@@ -131,8 +131,17 @@ public final class StellarisRibbons {
       }
    }
 
-   /** 一次 {@code glDrawArraysInstanced} 绘制本帧全部 3D 能量丝带段。 */
+   /** 一次 {@code glDrawArraysInstanced} 绘制本帧全部 3D 能量丝带段（兼容旧 6 参签名）。 */
    public int render(FxFrame frame, int depthTex, int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief) {
+      return this.render(frame, depthTex, reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief, 0, 1.0F, 1.0F, false);
+   }
+
+   /** 一次 {@code glDrawArraysInstanced} 绘制本帧全部 3D 能量丝带段（同步接入地形 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层前后互穿）。 */
+   public int render(
+      FxFrame frame, int depthTex,
+      int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief,
+      int heavyAuxTex, float heavyUvMaxX, float heavyUvMaxY, boolean hasHeavy
+   ) {
       if (this.segmentCount <= 0) {
          return 0;
       }
@@ -149,10 +158,13 @@ public final class StellarisRibbons {
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTex);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.RELIEF_META_UNIT);
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasRelief ? reliefMetaTex : depthTex);
+      GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.HEAVY_AUX_UNIT);
+      GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasHeavy ? heavyAuxTex : depthTex);
 
       if (tbo.rLocData >= 0) GL20.glUniform1i(tbo.rLocData, StellarisGlGuard.TBO_UNIT);
       if (tbo.rLocDepth >= 0) GL20.glUniform1i(tbo.rLocDepth, 0);
       if (tbo.rLocRelief >= 0) GL20.glUniform1i(tbo.rLocRelief, StellarisGlGuard.RELIEF_META_UNIT);
+      if (tbo.rLocHeavyAux >= 0) GL20.glUniform1i(tbo.rLocHeavyAux, StellarisGlGuard.HEAVY_AUX_UNIT);
       if (tbo.rLocViewProj >= 0) {
          frame.viewProjection.get(this.matScratch);
          GL20.glUniformMatrix4fv(tbo.rLocViewProj, false, this.matScratch);
@@ -166,6 +178,7 @@ public final class StellarisRibbons {
       if (tbo.rLocOutSize >= 0) GL20.glUniform2f(tbo.rLocOutSize, (float)frame.width, (float)frame.height);
       if (tbo.rLocSoftness >= 0) GL20.glUniform1f(tbo.rLocSoftness, 0.32F);
       if (tbo.rLocReliefParams >= 0) GL20.glUniform4f(tbo.rLocReliefParams, reliefUvMaxX, reliefUvMaxY, hasRelief ? 1.0F : 0.0F, 0.0F);
+      if (tbo.rLocHeavyParams >= 0) GL20.glUniform4f(tbo.rLocHeavyParams, heavyUvMaxX, heavyUvMaxY, hasHeavy ? 1.0F : 0.0F, 0.0F);
 
       GL30.glBindVertexArray(tbo.emptyVao());
       GL31.glDrawArraysInstanced(GL11.GL_TRIANGLE_STRIP, 0, 4, this.segmentCount);

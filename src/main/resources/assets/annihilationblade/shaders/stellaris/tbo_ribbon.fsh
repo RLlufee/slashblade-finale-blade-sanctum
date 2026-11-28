@@ -1,14 +1,16 @@
 #version 150
 
-// 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨迹片元着色器（4 风格 + texelFetch 深度 + 3D 浮雕法阵穿孔遮挡）
+// 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨迹片元着色器（Step 2：同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
 // 风格：0=致密等离子能流, 1=高速能量脉冲, 2=高频跃迁电弧, 3=星穹双螺旋虹吸丝
 uniform sampler2D DepthTex;
 uniform sampler2D ReliefMetaTex;
+uniform sampler2D HeavyAuxTex;
 uniform mat4 InvProj;
 uniform vec2 OutSize;
 uniform float StTime;
 uniform float Softness;
 uniform vec4 ReliefParams; // xy=reliefUvMax, z=hasRelief(>0.5), w=0
+uniform vec4 HeavyParams;  // xy=heavyUvMax, z=hasHeavy(>0.5), w=0
 
 in vec2 vUv;
 in vec3 vHdrColor;
@@ -53,6 +55,16 @@ void main() {
         if (rMeta.r < 5.0e5) {
             float behind = smoothstep(rMeta.r - 0.10, rMeta.r + 0.14, vViewDist);
             depthFade *= mix(1.0, clamp(rMeta.g, 0.0, 1.0), behind);
+        }
+    }
+
+    if (HeavyParams.z > 0.5) {
+        vec2 safeH = clamp(HeavyParams.xy, vec2(0.05), vec2(1.0));
+        vec2 hUv = clamp(screenUv * safeH, vec2(0.0005), max(vec2(0.0005), safeH - vec2(0.0005)));
+        vec4 hAux = texture(HeavyAuxTex, hUv);
+        if (hAux.r < 5.0e5) {
+            float behindBh = smoothstep(hAux.r - 0.18, hAux.r + 0.28, vViewDist);
+            depthFade *= mix(1.0, clamp(hAux.g, 0.0, 1.0), behindBh);
         }
     }
 

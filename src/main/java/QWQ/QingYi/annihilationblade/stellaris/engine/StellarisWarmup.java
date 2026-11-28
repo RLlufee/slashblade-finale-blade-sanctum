@@ -79,6 +79,8 @@ public final class StellarisWarmup {
             if (shader != null) {
                if (shader == StellarisShaders.relief) {
                   shader.safeGetUniform("ReliefConfig").set(0.0F, 1024.0F, 36.0F, 0.0F);
+               } else if (shader == StellarisShaders.blackHole) {
+                  shader.safeGetUniform("BhParams").set(0.0F, 0.0F, 0.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

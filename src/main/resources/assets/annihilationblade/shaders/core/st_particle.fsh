@@ -4,13 +4,15 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // 纯客户端天体物理粒子回退着色器（Tesselator 路径，供无 TBO 驱动兜底）：
-// 修复使用精确 texelFetch 读取共享 R32F 深度，并同步接入 3D 浮雕法阵 ReliefMeta 前后穿孔遮挡
+// 修复使用精确 texelFetch 读取共享 R32F 深度，并同步接入 3D 浮雕法阵 ReliefMeta 与黑洞 HeavyAux 四层前后遮挡
 uniform sampler2D Sampler0; // R32F 共享场景深度
 uniform sampler2D Sampler1; // 3D 浮雕法阵 RGBA32F ReliefMeta
+uniform sampler2D Sampler2; // Heavy MRT Attachment 1 (NEAREST 线性深度 Aux)
 uniform mat4 InvProj;
 uniform vec2 OutSize;
 uniform float Softness;
 uniform vec4 ReliefParams;  // xy=reliefUvMax, z=hasRelief(>0.5), w=0
+uniform vec4 HeavyParams;   // xy=heavyUvMax, z=hasHeavy(>0.5), w=0
 
 in vec4 vColor;
 in vec2 vUv;
@@ -37,6 +39,16 @@ void main() {
         if (rMeta.r < 5.0e5) {
             float behind = smoothstep(rMeta.r - 0.12, rMeta.r + 0.16, vViewDist);
             depthFade *= mix(1.0, stSaturate(rMeta.g), behind);
+        }
+    }
+
+    if (HeavyParams.z > 0.5) {
+        vec2 safeH = clamp(HeavyParams.xy, vec2(0.05), vec2(1.0));
+        vec2 hUv = clamp(screenUv * safeH, vec2(0.0005), max(vec2(0.0005), safeH - vec2(0.0005)));
+        vec4 hAux = texture(Sampler2, hUv);
+        if (hAux.r < 5.0e5) {
+            float behindBh = smoothstep(hAux.r - 0.18, hAux.r + 0.28, vViewDist);
+            depthFade *= mix(1.0, stSaturate(hAux.g), behindBh);
         }
     }
 

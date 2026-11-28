@@ -1,13 +1,15 @@
 #version 150
 
-// 星穹引擎 GPU 实例化 5 形态 HDR 天体粒子片元着色器（全 float32 线性 HDR + texelFetch 深度 + 3D 浮雕法阵穿孔遮挡）
+// 星穹引擎 GPU 实例化 5 形态 HDR 天体粒子片元着色器（Step 2：同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
 // 形态：0=星核十字闪芒, 1=棱面菱晶碎钻, 2=电影六边形焦外散景, 3=速度拖尾流线, 4=贴地炽热余烬
 uniform sampler2D DepthTex;
 uniform sampler2D ReliefMetaTex;
+uniform sampler2D HeavyAuxTex;
 uniform mat4 InvProj;
 uniform vec2 OutSize;
 uniform float Softness;
 uniform vec4 ReliefParams; // xy=reliefUvMax, z=hasRelief(>0.5), w=0
+uniform vec4 HeavyParams;  // xy=heavyUvMax, z=hasHeavy(>0.5), w=0
 
 in vec2 vUv;
 in vec3 vHdrColor;
@@ -47,6 +49,17 @@ void main() {
         if (rMeta.r < 5.0e5) {
             float behind = smoothstep(rMeta.r - 0.10, rMeta.r + 0.14, vViewDist);
             depthFade *= mix(1.0, clamp(rMeta.g, 0.0, 1.0), behind);
+        }
+    }
+
+    // 重型 MRT（史瓦西黑洞）真前后绕行遮挡：粒子绕到事件视界背后时按 HeavyAux 线性深度与透射率真实吞没
+    if (HeavyParams.z > 0.5) {
+        vec2 safeH = clamp(HeavyParams.xy, vec2(0.05), vec2(1.0));
+        vec2 hUv = clamp(screenUv * safeH, vec2(0.0005), max(vec2(0.0005), safeH - vec2(0.0005)));
+        vec4 hAux = texture(HeavyAuxTex, hUv);
+        if (hAux.r < 5.0e5) {
+            float behindBh = smoothstep(hAux.r - 0.18, hAux.r + 0.28, vViewDist);
+            depthFade *= mix(1.0, clamp(hAux.g, 0.0, 1.0), behindBh);
         }
     }
 

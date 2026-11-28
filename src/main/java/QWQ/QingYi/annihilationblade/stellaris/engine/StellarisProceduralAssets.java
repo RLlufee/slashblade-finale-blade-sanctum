@@ -12,17 +12,20 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 星穹引擎程序化 GPU 纹理资产库（Step 1.6 电影级物理烘焙版，后台异步构建 + PBO 安全上传）：
+ * 星穹引擎程序化 GPU 纹理资产库（Step 2 完整版，后台异步构建 + PBO/对齐安全上传）：
  * <ol>
  *   <li><b>64×64×64 可平铺 3D 体积与旋度噪声（{@code GL_TEXTURE_3D, RGBA8}）</b>：
  *       R = 无缝 Perlin-Worley 云密度、G = 锐利 Worley 脊线、B = 多八度周期梯度 fBm、A = 真正无散度 3D Curl 旋度湍流强度；</li>
  *   <li><b>64×64 可平铺四通道 Ulichney Void-and-Cluster 蓝噪声（{@code GL_TEXTURE_2D, RGBA8}）</b>：
  *       真正周期高斯能量核空洞-团簇迭代蓝噪声，彻底消灭 3×3 高通残留的 Nyquist 棋盘格条纹；</li>
  *   <li><b>256×1 精确普朗克辐射 × CIE 1931 物理黑体 LUT（{@code GL_TEXTURE_2D, RGBA16F}）</b>：
- *       对 380~780 nm 光谱精确积分至线性 Rec.709（sRGB），覆盖 {@code 1000 K ~ 40000 K} 对数色温并在极高温段顺滑融入切伦科夫冰青特征。</li>
+ *       对 380~780 nm 光谱精确积分至线性 Rec.709（sRGB），覆盖 {@code 1000 K ~ 40000 K} 对数色温并在极高温段顺滑融入切伦科夫冰青特征；</li>
+ *   <li><b>256×256 无缝带完整硬件 Mipmap 4 通道吸积盘脊噪声（{@code GL_TEXTURE_2D, RGBA8}）</b>：
+ *       R/G = 双尺度周期无缝 fBm、B = 预烘焙双尺度平方脊噪声 {@code (1 - |2*fbm - 1|)²} 等离子体磁丝、A = 高频湍流微丝，支持片元各向异性 {@code textureLod}。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
@@ -30,17 +33,19 @@ public final class StellarisProceduralAssets {
    public static final int NOISE3D_SIZE = 64;
    public static final int BLUE_NOISE_SIZE = 64;
    public static final int BLACKBODY_SIZE = 256;
+   public static final int DISK_NOISE_SIZE = 256;
 
    public static final StellarisProceduralAssets INSTANCE = new StellarisProceduralAssets();
 
    private int noise3dTex;
    private int blueNoiseTex;
    private int blackbodyTex;
+   private int diskNoiseTex;
    private volatile BakedPayload bakedPayload;
    private CompletableFuture<BakedPayload> bakingTask;
    private boolean failed;
 
-   private record BakedPayload(byte[] noise3dRgba, byte[] blueNoiseRgba, float[] blackbodyRgba) {
+   private record BakedPayload(byte[] noise3dRgba, byte[] blueNoiseRgba, float[] blackbodyRgba, byte[] diskNoiseRgba) {
    }
 
    private StellarisProceduralAssets() {
@@ -56,12 +61,13 @@ public final class StellarisProceduralAssets {
          byte[] noise3d = bakeNoise3D(NOISE3D_SIZE);
          byte[] blueNoise = bakeVoidAndClusterBlueNoise(BLUE_NOISE_SIZE);
          float[] blackbody = bakePlanckCieBlackbodyLut(BLACKBODY_SIZE);
+         byte[] diskNoise = bakeDiskRidgeNoise2D(DISK_NOISE_SIZE);
          long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
          Annihilationblade.LOGGER.info(
-            "[Stellaris Engine] Step 1.6 procedural GPU assets (Curl-3D / Void-and-Cluster BlueNoise / Planck-CIE Blackbody) baked in {} ms.",
+            "[Stellaris Engine] Procedural GPU assets (Curl-3D / VC-BlueNoise / Planck-CIE Blackbody / 256² Disk-Ridge+Mip) baked in {} ms.",
             elapsedMs
          );
-         BakedPayload payload = new BakedPayload(noise3d, blueNoise, blackbody);
+         BakedPayload payload = new BakedPayload(noise3d, blueNoise, blackbody, diskNoise);
          this.bakedPayload = payload;
          return payload;
       });
@@ -91,6 +97,7 @@ public final class StellarisProceduralAssets {
       int prev2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
       int prev3d = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
       int prevPbo = StellarisGlGuard.unbindPixelUnpackBuffer();
+      int prevAlign = StellarisGlGuard.saveAndSetUnpackAlignment(4);
       try {
          // 1. 上传 64^3 3D 体积与 Curl 旋度噪声
          ByteBuffer n3Buf = BufferUtils.createByteBuffer(payload.noise3dRgba.length);
@@ -129,6 +136,20 @@ public final class StellarisProceduralAssets {
          GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, BLACKBODY_SIZE, 1, 0, GL11.GL_RGBA, GL11.GL_FLOAT, bbBuf);
          this.blackbodyTex = bb;
 
+         // 4. 上传 256x256 无缝 RGBA8 带完整硬件 Mipmap 的 4 通道吸积盘脊噪声
+         ByteBuffer dnBuf = BufferUtils.createByteBuffer(payload.diskNoiseRgba.length);
+         dnBuf.put(payload.diskNoiseRgba).flip();
+         int dn = GlStateManager._genTexture();
+         GlStateManager._bindTexture(dn);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, DISK_NOISE_SIZE, DISK_NOISE_SIZE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, dnBuf);
+         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+         this.diskNoiseTex = dn;
+
          return true;
       } catch (Throwable throwable) {
          this.failed = true;
@@ -136,6 +157,7 @@ public final class StellarisProceduralAssets {
          Annihilationblade.LOGGER.error("[Stellaris Engine] Failed to upload procedural GPU textures.", throwable);
          return false;
       } finally {
+         StellarisGlGuard.restoreUnpackAlignment(prevAlign);
          StellarisGlGuard.restorePixelUnpackBuffer(prevPbo);
          GlStateManager._bindTexture(prev2d);
          GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
@@ -143,7 +165,7 @@ public final class StellarisProceduralAssets {
    }
 
    public boolean ready() {
-      return this.noise3dTex != 0 && this.blueNoiseTex != 0 && this.blackbodyTex != 0;
+      return this.noise3dTex != 0 && this.blueNoiseTex != 0 && this.blackbodyTex != 0 && this.diskNoiseTex != 0;
    }
 
    public int noise3dTexture() {
@@ -156,6 +178,10 @@ public final class StellarisProceduralAssets {
 
    public int blackbodyLutTexture() {
       return this.blackbodyTex;
+   }
+
+   public int diskNoiseTexture() {
+      return this.diskNoiseTex;
    }
 
    public void resetFailure() {
@@ -177,6 +203,11 @@ public final class StellarisProceduralAssets {
          RenderSystem.assertOnRenderThread();
          GlStateManager._deleteTexture(this.blackbodyTex);
          this.blackbodyTex = 0;
+      }
+      if (this.diskNoiseTex != 0) {
+         RenderSystem.assertOnRenderThread();
+         GlStateManager._deleteTexture(this.diskNoiseTex);
+         this.diskNoiseTex = 0;
       }
    }
 
@@ -478,6 +509,84 @@ public final class StellarisProceduralAssets {
       double t1 = (waveNm - 437.0) * (waveNm < 437.0 ? 0.0845 : 0.0278);
       double t2 = (waveNm - 459.0) * (waveNm < 459.0 ? 0.0385 : 0.0725);
       return 1.217 * Math.exp(-0.5 * t1 * t1) + 0.681 * Math.exp(-0.5 * t2 * t2);
+   }
+
+   // ─────────────────────────── 4. 256×256 无缝 4 通道吸积盘脊噪声（带完整硬件 Mipmap） ───────────────────────────
+
+   /**
+    * 烘焙 256×256 严格周期无缝的 4 通道吸积盘专用等离子体噪声纹理：
+    * <ul>
+    *   <li>R：大尺度周期 fBm（气团云带基础密度）；</li>
+    *   <li>G：中高频周期 fBm（剪切湍流细节）；</li>
+    *   <li>B：预烘焙双尺度平方脊噪声 {@code (1 - |2*fbm - 1|)²}，直接产出炽热锐利的吸积盘等离子磁丝；</li>
+    *   <li>A：高频微丝与局部热斑扰动。</li>
+    * </ul>
+    */
+   private static byte[] bakeDiskRidgeNoise2D(int size) {
+      byte[] data = new byte[size * size * 4];
+      float inv = 1.0F / size;
+      int idx = 0;
+      for (int y = 0; y < size; y++) {
+         float fy = y * inv;
+         for (int x = 0; x < size; x++) {
+            float fx = x * inv;
+            // 轻微域扭曲以打破网格正交感，同时严格保持周期 1.0 环面无缝
+            float warpX = (tileValueNoise2(fx, fy, 4, 2111) - 0.5F) * 0.075F;
+            float warpY = (tileValueNoise2(fx, fy, 4, 2237) - 0.5F) * 0.075F;
+            float wx = fx + warpX;
+            float wy = fy + warpY;
+
+            // R: 大尺度云团密度 fBm（4/8/16）
+            float coarse = tileValueNoise2(wx, wy, 4, 3001) * 0.54F
+               + tileValueNoise2(wx, wy, 8, 3119) * 0.30F
+               + tileValueNoise2(wx, wy, 16, 3251) * 0.16F;
+
+            // G: 中高频湍流 fBm（8/16/32）
+            float med = tileValueNoise2(wx, wy, 8, 4003) * 0.50F
+               + tileValueNoise2(wx, wy, 16, 4127) * 0.32F
+               + tileValueNoise2(wx, wy, 32, 4259) * 0.18F;
+
+            // B: 预烘焙双尺度平方脊噪声 (1 - |2*fbm - 1|)²，产生炽热磁化等离子丝带
+            float rBase1 = tileValueNoise2(wx, wy, 8, 5009) * 0.62F
+               + tileValueNoise2(wx, wy, 16, 5147) * 0.38F;
+            float rBase2 = tileValueNoise2(fx - warpY * 0.7F, fy + warpX * 0.7F, 16, 5279) * 0.60F
+               + tileValueNoise2(fx, fy, 32, 5413) * 0.40F;
+            float ridge1 = 1.0F - Math.abs(2.0F * rBase1 - 1.0F);
+            float ridge2 = 1.0F - Math.abs(2.0F * rBase2 - 1.0F);
+            float ridgeSq = clamp01(ridge1 * ridge1 * 0.64F + ridge2 * ridge2 * 0.36F);
+
+            // A: 高频热斑与纤细湍流（16/32/64）
+            float fine = tileValueNoise2(fx, fy, 16, 6011) * 0.45F
+               + tileValueNoise2(fx, fy, 32, 6143) * 0.35F
+               + tileValueNoise2(fx, fy, 64, 6277) * 0.20F;
+
+            data[idx++] = toByte(coarse);
+            data[idx++] = toByte(med);
+            data[idx++] = toByte(ridgeSq);
+            data[idx++] = toByte(fine);
+         }
+      }
+      return data;
+   }
+
+   private static float tileValueNoise2(float x, float y, int period, int seed) {
+      float px = x * period;
+      float py = y * period;
+      int ix = floorDivWrap((int)Math.floor(px), period);
+      int iy = floorDivWrap((int)Math.floor(py), period);
+      int ix1 = (ix + 1) % period;
+      int iy1 = (iy + 1) % period;
+
+      float fx = px - (float)Math.floor(px);
+      float fy = py - (float)Math.floor(py);
+      float ux = fade(fx);
+      float uy = fade(fy);
+
+      float c00 = hash01(ix, iy, 19, seed);
+      float c10 = hash01(ix1, iy, 19, seed);
+      float c01 = hash01(ix, iy1, 19, seed);
+      float c11 = hash01(ix1, iy1, 19, seed);
+      return lerp(lerp(c00, c10, ux), lerp(c01, c11, ux), uy);
    }
 
    private static float tileValueNoise3(float x, float y, float z, int period, int seed) {

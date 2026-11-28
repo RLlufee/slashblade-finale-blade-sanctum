@@ -10,6 +10,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisProceduralAssets;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import java.util.ArrayList;
@@ -61,23 +62,37 @@ public final class StellarisDebugOverlay {
       StellarisQuality.Spec spec = quality.effectiveSpec();
       StellarisGpuTimer timer = pipe.gpuTimer();
       StellarisRuneCache cache = pipe.targets().runeCache;
+      StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(14);
-      lines.add("§b§l[Stellaris Engine v3.5 Debug]");
+      List<String> lines = new ArrayList<>(15);
+      lines.add("§b§l[Stellaris Engine v3.6 Debug]");
       lines.add(String.format(
          Locale.ROOT,
-         "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx",
+         "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Binet:%d/%d",
          spec.preset().name(),
          quality.configuredPreset().name(),
          quality.adaptiveDropLevels(),
-         quality.currentHeavyScale()
+         quality.currentHeavyScale(),
+         spec.blackHoleSteps(),
+         spec.diskSubSamples()
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Active: %s§7 | MRT: §f%s§7 | Relief: §f%s",
+         "§7Active: %s§7 | BH: §f%s§7 | Relief: §f%s",
          pipe.active() ? "§aON" : "§cOFF",
-         StellarisShaders.mrtDiagnostic(),
+         StellarisShaders.blackHoleDiagnostic(),
          StellarisShaders.reliefDiagnostic()
+      ));
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7Capture: §b%s §7(%dpx %d/6 +%d/f) | Sec:§b%d§7(%.1fms) | Ent:§f%d",
+         worldCap.activeTrack().label,
+         worldCap.faceSize(),
+         worldCap.completedFaceCount(),
+         worldCap.facesUpdatedThisFrame(),
+         worldCap.meshCache().bakedSectionCount(),
+         worldCap.meshCache().lastBuildMs(),
+         worldCap.entityBatch().lastCapturedEntities()
       ));
       lines.add(String.format(
          Locale.ROOT,
@@ -89,7 +104,7 @@ public final class StellarisDebugOverlay {
       lines.add(String.format(
          Locale.ROOT,
          "§7Assets: %s§7 | ShaderPack: §f%s§7 | Fx: §b%d§7 | Part: §b%d§7 | Rib: §b%d",
-         StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§eBAKING",
+         StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY(4)" : "§eBAKING",
          FxCompat.shaderPackActive() ? "ON" : "OFF",
          StellarisManager.activeEffectCount(),
          StellarisManager.particles().activeCount(),
@@ -116,7 +131,7 @@ public final class StellarisDebugOverlay {
       int idx = 0;
       for (Map.Entry<StellarisGpuTimer.Stage, Float> entry : snap.entrySet()) {
          String seg = String.format(Locale.ROOT, "%s:%.2f  ", entry.getKey().label, entry.getValue());
-         if (idx < 5) {
+         if (idx < 6) {
             row1.append(seg);
          } else {
             row2.append(seg);

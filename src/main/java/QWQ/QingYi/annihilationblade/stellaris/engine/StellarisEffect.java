@@ -6,6 +6,7 @@ import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -122,6 +123,12 @@ public abstract class StellarisEffect {
 
    /** 每帧向 3D 物理圆管浮雕法阵通道（ReliefPass）提交立体天体仪描述符。 */
    public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
+   }
+
+   /** 可选：若本特效需要三轨 3×2 世界捕获（如史瓦西黑洞），返回捕获中心与半径请求。 */
+   @Nullable
+   public StellarisWorldCapture.Request worldCaptureRequest(FxFrame frame, StellarisQuality.Spec quality) {
+      return null;
    }
 
    /** 可选：在 {@code AFTER_BLOCK_ENTITIES}（不透明世界刚画完、水与半透明块前）执行的前置钩子。 */

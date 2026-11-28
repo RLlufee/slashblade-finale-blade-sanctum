@@ -36,12 +36,18 @@ public final class StellarisGlGuard {
    public static final int NOISE3D_UNIT = 12;
    /** Stage 4 SceneEmit 2D 纹理绑定单元 GL_TEXTURE12（用于 Composite Pass）。 */
    public static final int SCENE_EMIT_UNIT = 12;
-   /** TBO 实例化粒子/丝带缓冲纹理固定单元 GL_TEXTURE13（用于 Geometry Pass）。 */
+   /** TBO 实例化粒子/丝带缓冲纹理固定单元 GL_TEXTURE13（用于 Geometry/TBO Pass）。 */
    public static final int TBO_UNIT = 13;
+   /** 吸积盘 256² 带 Mipmap 4 通道脊噪声纹理绑定单元 GL_TEXTURE13（用于 Heavy MRT Pass）。 */
+   public static final int DISK_NOISE_UNIT = 13;
    /** 3D 浮雕法阵 ReliefColor 或 PrevSceneEmit 2D 纹理绑定单元 GL_TEXTURE13。 */
    public static final int RELIEF_COLOR_UNIT = 13;
    /** 3D 浮雕法阵 ReliefMeta (RGBA32F) 2D 纹理绑定单元 GL_TEXTURE14。 */
    public static final int RELIEF_META_UNIT = 14;
+   /** 三轨世界捕获 3×2 RGBA16F 图集绑定单元 GL_TEXTURE15（用于 Heavy MRT 黑洞 Pass）。 */
+   public static final int WORLD_CAPTURE_UNIT = 15;
+   /** Heavy MRT Attachment 1 (NEAREST 线性深度 Aux) 绑定单元 GL_TEXTURE15（用于 TBO 粒子/丝带绕行遮挡）。 */
+   public static final int HEAVY_AUX_UNIT = 15;
 
    private final int drawFbo;
    private final int readFbo;
@@ -51,6 +57,7 @@ public final class StellarisGlGuard {
    private final int arrayBuffer;
    private final int elementArrayBuffer;
    private final int pixelUnpackBuffer;
+   private final int unpackAlignment;
    private final int activeTexture;
 
    private final boolean blend;
@@ -88,6 +95,7 @@ public final class StellarisGlGuard {
       this.arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
       this.elementArrayBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
       this.pixelUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+      this.unpackAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
       this.activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
       this.blend = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -163,6 +171,22 @@ public final class StellarisGlGuard {
       }
    }
 
+   /** 成对保存当前 {@code GL_UNPACK_ALIGNMENT} 并设置为指定字节对齐（1/2/4/8），防止污染原版纹理上传。 */
+   public static int saveAndSetUnpackAlignment(int alignment) {
+      int prev = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+      if (prev != alignment) {
+         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+      }
+      return prev;
+   }
+
+   /** 还原先前保存的 {@code GL_UNPACK_ALIGNMENT} 对齐值。 */
+   public static void restoreUnpackAlignment(int prev) {
+      if (prev > 0) {
+         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prev);
+      }
+   }
+
    /** 检测是否支持独立 Sampler Objects（OpenGL 3.3 / ARB_sampler_objects）。 */
    public static boolean supportsSamplerObjects() {
       GLCapabilities caps = GL.getCapabilities();
@@ -205,6 +229,7 @@ public final class StellarisGlGuard {
       GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
       GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementArrayBuffer);
       GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, this.pixelUnpackBuffer);
+      GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, this.unpackAlignment);
       GL20.glUseProgram(this.program);
 
       // 经 RenderSystem 还原混合与深度/剔除状态，保证原版缓存与真实 GL 100% 一致

@@ -133,6 +133,7 @@ public final class StellarisManager {
       PARTICLES.clear();
       RIBBONS.resetFrame();
       StellarisCloudSuppression.clear();
+      StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
       shake = 0.0F;
       fovKick = 0.0F;
@@ -167,6 +168,7 @@ public final class StellarisManager {
 
       StellarisCloudSuppression.tick();
       StellarisPipeline.INSTANCE.quality().tick();
+      StellarisWorldCapture.INSTANCE.tickIdle();
       PARTICLES.setQualityLimit(StellarisPipeline.INSTANCE.quality().effectiveSpec().maxParticles());
       PARTICLES.tick();
 

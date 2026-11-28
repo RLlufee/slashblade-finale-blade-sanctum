@@ -11,6 +11,8 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisProceduralAssets;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -39,7 +41,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"blackhole", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -107,8 +109,9 @@ public final class StellarisDebugCommand {
       StellarisGpuTimer timer = pipe.gpuTimer();
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.5 (Step 1.6) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.6 (Step 2) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s",
@@ -121,19 +124,33 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Preset: §f%s §7(cfg=%s, drop=%d) | Scale: §b%.2fx §7| MaxPart: §b%d §7| Budget: §e%.1f ms",
+         "§7Preset: §f%s §7(cfg=%s, drop=%d) | Scale: §b%.2fx §7| Binet: §b%d§7/Disk:§b%d §7| Budget: §e%.1f ms",
          spec.preset().name(),
          quality.configuredPreset().name(),
          quality.adaptiveDropLevels(),
          quality.currentHeavyScale(),
-         spec.maxParticles(),
+         spec.blackHoleSteps(),
+         spec.diskSubSamples(),
          spec.frameBudgetMs()
       ));
-      sendMsg("§7MRT-3: §f" + StellarisShaders.mrtDiagnostic()
+      sendMsg("§7BlackHole MRT-3: §f" + StellarisShaders.blackHoleDiagnostic()
+         + " §7| CaptureShader: " + (StellarisShaders.captureReady() ? "§aOK" : "§cNO")
          + " §7| Relief-2: §f" + StellarisShaders.reliefDiagnostic()
          + " §7| RuneCache: §f" + (cache.ready() ? ("§a" + cache.size() + "²") : "§eLAZY"));
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7WorldCapture: track=§b%s §7| face=§f%dpx §7| rad=§f%.0f §7| faces=§a%d/6 §7(+%d/f) | meshSec=§b%d §7(%.2fms) | ent=§f%d",
+         worldCap.activeTrack().label,
+         worldCap.faceSize(),
+         worldCap.captureRadius(),
+         worldCap.completedFaceCount(),
+         worldCap.facesUpdatedThisFrame(),
+         worldCap.meshCache().bakedSectionCount(),
+         worldCap.meshCache().lastBuildMs(),
+         worldCap.entityBatch().lastCapturedEntities()
+      ));
       sendMsg("§7TBO Instanced: §f" + StellarisTboShaders.INSTANCE.diagnostic()
-         + " §7| Procedural(Curl3D/VC-BN/Planck-BB): " + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
+         + " §7| Assets(Curl3D/VC-BN/Planck-BB/256²DiskMip): " + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg("§7AT Probe: §f" + StellarisManager.probeViewAreaAccess()
          + " §7| ShaderPack: §f" + (FxCompat.shaderPackActive() ? "ON" : "OFF")
@@ -157,11 +174,20 @@ public final class StellarisDebugCommand {
       if (player == null) {
          return 0;
       }
+      if ("blackhole".equalsIgnoreCase(modeArg)) {
+         Vec3 eye = player.getEyePosition();
+         Vec3 look = player.getLookAngle().normalize();
+         Vec3 pos = eye.add(look.scale(14.0)).add(0.0, 2.2, 0.0);
+         StellarisManager.add(BlackHoleFx.createShowcase(pos));
+         sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 2 电影级史瓦西黑洞完整体（含三轨世界捕获 + 3D 浮雕环 + 16k 绕行粒子/丝带）！");
+         return 1;
+      }
+
       StellarisDebugSandboxEffect.Mode mode;
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 

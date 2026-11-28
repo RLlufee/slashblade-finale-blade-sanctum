@@ -169,10 +169,23 @@ public final class FxPipeline {
       int savedTexture = RenderSystem.getShaderTexture(0);
       boolean samplerSupported = StellarisGlGuard.supportsSamplerObjects();
       int savedSampler0 = samplerSupported ? GL33.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 0) : 0;
+      int mainDepthTex = main.getDepthTextureId();
+      int prevDepthCompareMode = GL11.GL_NONE;
+      boolean depthCompareModified = false;
       try {
          if (samplerSupported && savedSampler0 != 0) {
             GL33.glBindSampler(0, 0);
          }
+         // 显式关闭主深度纹理的硬件阴影比较模式（GL_TEXTURE_COMPARE_MODE = GL_NONE），杜绝部分光影/驱动返回 0/1 比较值
+         int prevBound2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+         GL11.glBindTexture(GL11.GL_TEXTURE_2D, mainDepthTex);
+         prevDepthCompareMode = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE);
+         if (prevDepthCompareMode != GL11.GL_NONE) {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+            depthCompareModified = true;
+         }
+         GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevBound2d);
+
          syncBlendCache();
          this.depth.ensure(main.width, main.height);
          this.depth.bindWrite();
@@ -180,7 +193,7 @@ public final class FxPipeline {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
-         RenderSystem.setShaderTexture(0, main.getDepthTextureId());
+         RenderSystem.setShaderTexture(0, mainDepthTex);
          this.fullscreen(shader);
          this.depthCaptured = true;
       } catch (Throwable throwable) {
@@ -190,6 +203,12 @@ public final class FxPipeline {
             Annihilationblade.LOGGER.error("[Stellaris Engine] Shared depth capture failed.", throwable);
          }
       } finally {
+         if (depthCompareModified) {
+            int cur2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, mainDepthTex);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, prevDepthCompareMode);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, cur2d);
+         }
          if (samplerSupported) {
             GL33.glBindSampler(0, savedSampler0);
          }

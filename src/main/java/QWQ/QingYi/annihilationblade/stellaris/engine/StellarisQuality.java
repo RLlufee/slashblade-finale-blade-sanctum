@@ -5,16 +5,20 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎 4 档画质规格表与 GPU 耗时自适应降档状态机（Step 1.6：帧快照读取 + 16384 万级 TBO 粒子预算 + 3D 浮雕步进预算）。
+ * 星穹引擎 4 档画质规格表与 GPU 耗时自适应降档状态机（Step 2 升级：2D Binet RK4 步数标定 + 0.85 面积迟滞防临界闪烁）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisQuality {
    public record Spec(
       ModConfig.StellarisQualityPreset preset,
       int blackHoleSteps,
+      int diskSubSamples,
       float heavyScaleMin,
       float heavyScaleMax,
       int captureFaceSize,
+      int captureRadius,
+      int captureFacesPerFrame,
+      boolean captureEntities,
       int godRaySteps,
       boolean fullResGodRays,
       int auroraLayers,
@@ -29,24 +33,26 @@ public final class StellarisQuality {
    }
 
    public static final Spec FALLBACK = new Spec(
-      ModConfig.StellarisQualityPreset.FALLBACK, 0, 0.5F, 0.5F, 0, 0, false, 0, 512, 0, StellarisRuneCache.SIZE_CINEMATIC, 3.0F
+      ModConfig.StellarisQualityPreset.FALLBACK, 0, 0, 0.50F, 0.50F, 0, 0, 0, false, 0, false, 0, 512, 0, StellarisRuneCache.SIZE_CINEMATIC, 3.0F
    );
    public static final Spec BALANCED = new Spec(
-      ModConfig.StellarisQualityPreset.BALANCED, 120, 0.5F, 0.5F, 256, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC, 6.0F
+      ModConfig.StellarisQualityPreset.BALANCED, 64, 10, 0.60F, 0.60F, 256, 64, 1, false, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC, 6.0F
    );
    public static final Spec CINEMATIC = new Spec(
-      ModConfig.StellarisQualityPreset.CINEMATIC, 220, 0.6F, 1.0F, 384, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC, 8.5F
+      ModConfig.StellarisQualityPreset.CINEMATIC, 96, 16, 0.60F, 1.00F, 384, 88, 1, true, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC, 8.5F
    );
    public static final Spec ULTIMATE = new Spec(
-      ModConfig.StellarisQualityPreset.ULTIMATE, 400, 1.0F, 1.0F, 512, 40, true, 24, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE, 11.5F
+      ModConfig.StellarisQualityPreset.ULTIMATE, 128, 24, 1.00F, 1.00F, 512, 112, 2, true, 40, true, 32, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE, 11.5F
    );
 
    private static final float[] SCALE_LADDER = new float[]{0.60F, 0.72F, 0.85F, 1.00F};
+   /** 动态分辨率升降面积迟滞系数（0.85）：要求目标像素面积有 >= 17.6% 余量才允许升档，杜绝临界点反复闪烁。 */
+   public static final float AREA_HYSTERESIS = 0.85F;
    private static final int OVER_BUDGET_FRAMES = 30;
    private static final int UNDER_BUDGET_FRAMES = 120;
    private static final int SCALE_STEP_FRAMES = 18;
    private static final int LOCK_TICKS = 100;
-   private static final int SCALE_COOLDOWN_TICKS = 30;
+   private static final int SCALE_COOLDOWN_TICKS = 36;
 
    private ModConfig.StellarisQualityPreset debugOverride;
    private int adaptiveDropLevels;
@@ -87,7 +93,7 @@ public final class StellarisQuality {
       return of(values[Math.min(ordinal, values.length - 1)]);
    }
 
-   /** 返回本帧重型 MRT / 3D 浮雕 Pass 的离散动态分辨率缩放比例（0.5 ~ 1.0）。 */
+   /** 返回本帧重型 MRT / 3D 浮雕 Pass 的离散动态分辨率缩放比例（0.60 ~ 1.00）。 */
    public float currentHeavyScale() {
       Spec spec = this.effectiveSpec();
       if (spec.heavyScaleMin >= spec.heavyScaleMax - 1.0E-4F) {
@@ -126,7 +132,13 @@ public final class StellarisQuality {
       }
    }
 
+   /** 兼容旧单参调用（默认按 1080p 视口面积计算迟滞）。 */
    public void recordFrameGpuMs(float totalMs) {
+      this.recordFrameGpuMs(totalMs, 1920, 1080);
+   }
+
+   /** 基于 GPU 毫秒耗时与 0.85 像素面积迟滞更新动态分辨率阶梯与自适应档位。 */
+   public void recordFrameGpuMs(float totalMs, int viewportW, int viewportH) {
       if (!StellarisConfigSnapshot.current().gpuAdaptive() || totalMs <= 0.01F || !Float.isFinite(totalMs)) {
          return;
       }
@@ -134,7 +146,10 @@ public final class StellarisQuality {
       float budget = spec.frameBudgetMs;
 
       if (spec.heavyScaleMax > spec.heavyScaleMin + 0.01F && this.scaleCooldownTicks <= 0) {
-         if (totalMs > budget * 0.88F) {
+         float curScale = this.currentHeavyScale();
+         double curArea = Math.max(1.0, (double)viewportW * curScale * (double)viewportH * curScale);
+
+         if (totalMs > budget * 0.90F) {
             this.scaleOverStreak++;
             this.scaleUnderStreak = 0;
             if (this.scaleOverStreak >= SCALE_STEP_FRAMES && this.scaleLadderIdx > 0) {
@@ -142,13 +157,23 @@ public final class StellarisQuality {
                this.scaleOverStreak = 0;
                this.scaleCooldownTicks = SCALE_COOLDOWN_TICKS;
             }
-         } else if (totalMs < budget * 0.62F) {
-            this.scaleUnderStreak++;
-            this.scaleOverStreak = 0;
-            if (this.scaleUnderStreak >= SCALE_STEP_FRAMES * 3 && this.scaleLadderIdx < SCALE_LADDER.length - 1) {
-               this.scaleLadderIdx++;
-               this.scaleUnderStreak = 0;
-               this.scaleCooldownTicks = SCALE_COOLDOWN_TICKS;
+         } else if (this.scaleLadderIdx < SCALE_LADDER.length - 1) {
+            float nextScale = Math.min(spec.heavyScaleMax, SCALE_LADDER[this.scaleLadderIdx + 1]);
+            double nextArea = Math.max(1.0, (double)viewportW * nextScale * (double)viewportH * nextScale);
+            float areaRatio = (float)(nextArea / curArea);
+            // 0.85 面积迟滞约束：按像素面积比例外推下一档耗时，必须严格低于 budget * AREA_HYSTERESIS * 0.85 才累计升档
+            float projectedMs = totalMs * areaRatio;
+            if (projectedMs < budget * AREA_HYSTERESIS * 0.85F) {
+               this.scaleUnderStreak++;
+               this.scaleOverStreak = 0;
+               if (this.scaleUnderStreak >= SCALE_STEP_FRAMES * 3) {
+                  this.scaleLadderIdx++;
+                  this.scaleUnderStreak = 0;
+                  this.scaleCooldownTicks = SCALE_COOLDOWN_TICKS;
+               }
+            } else {
+               this.scaleOverStreak = Math.max(0, this.scaleOverStreak - 1);
+               this.scaleUnderStreak = Math.max(0, this.scaleUnderStreak - 1);
             }
          } else {
             this.scaleOverStreak = Math.max(0, this.scaleOverStreak - 1);

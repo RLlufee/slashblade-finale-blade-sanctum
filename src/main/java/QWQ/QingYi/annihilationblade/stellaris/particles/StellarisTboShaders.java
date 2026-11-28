@@ -57,11 +57,11 @@ public final class StellarisTboShaders {
    private int ribbonTboTex;
 
    // 缓存常用 uniform 位置，避免每帧 glGetUniformLocation 字符串查找
-   int pLocData = -1, pLocDepth = -1, pLocRelief = -1, pLocViewProj = -1, pLocInvProj = -1;
-   int pLocCamLeft = -1, pLocCamUp = -1, pLocTime = -1, pLocOutSize = -1, pLocSoftness = -1, pLocReliefParams = -1;
+   int pLocData = -1, pLocDepth = -1, pLocRelief = -1, pLocHeavyAux = -1, pLocViewProj = -1, pLocInvProj = -1;
+   int pLocCamLeft = -1, pLocCamUp = -1, pLocTime = -1, pLocOutSize = -1, pLocSoftness = -1, pLocReliefParams = -1, pLocHeavyParams = -1;
 
-   int rLocData = -1, rLocDepth = -1, rLocRelief = -1, rLocViewProj = -1, rLocInvProj = -1;
-   int rLocCamUp = -1, rLocTime = -1, rLocOutSize = -1, rLocSoftness = -1, rLocReliefParams = -1;
+   int rLocData = -1, rLocDepth = -1, rLocRelief = -1, rLocHeavyAux = -1, rLocViewProj = -1, rLocInvProj = -1;
+   int rLocCamUp = -1, rLocTime = -1, rLocOutSize = -1, rLocSoftness = -1, rLocReliefParams = -1, rLocHeavyParams = -1;
 
    private StellarisTboShaders() {
    }
@@ -219,6 +219,7 @@ public final class StellarisTboShaders {
       this.pLocData = GL20.glGetUniformLocation(this.particleProgram, "ParticleData");
       this.pLocDepth = GL20.glGetUniformLocation(this.particleProgram, "DepthTex");
       this.pLocRelief = GL20.glGetUniformLocation(this.particleProgram, "ReliefMetaTex");
+      this.pLocHeavyAux = GL20.glGetUniformLocation(this.particleProgram, "HeavyAuxTex");
       this.pLocViewProj = GL20.glGetUniformLocation(this.particleProgram, "ViewProj");
       this.pLocInvProj = GL20.glGetUniformLocation(this.particleProgram, "InvProj");
       this.pLocCamLeft = GL20.glGetUniformLocation(this.particleProgram, "CamLeft");
@@ -227,10 +228,12 @@ public final class StellarisTboShaders {
       this.pLocOutSize = GL20.glGetUniformLocation(this.particleProgram, "OutSize");
       this.pLocSoftness = GL20.glGetUniformLocation(this.particleProgram, "Softness");
       this.pLocReliefParams = GL20.glGetUniformLocation(this.particleProgram, "ReliefParams");
+      this.pLocHeavyParams = GL20.glGetUniformLocation(this.particleProgram, "HeavyParams");
 
       this.rLocData = GL20.glGetUniformLocation(this.ribbonProgram, "RibbonData");
       this.rLocDepth = GL20.glGetUniformLocation(this.ribbonProgram, "DepthTex");
       this.rLocRelief = GL20.glGetUniformLocation(this.ribbonProgram, "ReliefMetaTex");
+      this.rLocHeavyAux = GL20.glGetUniformLocation(this.ribbonProgram, "HeavyAuxTex");
       this.rLocViewProj = GL20.glGetUniformLocation(this.ribbonProgram, "ViewProj");
       this.rLocInvProj = GL20.glGetUniformLocation(this.ribbonProgram, "InvProj");
       this.rLocCamUp = GL20.glGetUniformLocation(this.ribbonProgram, "CamUp");
@@ -238,6 +241,7 @@ public final class StellarisTboShaders {
       this.rLocOutSize = GL20.glGetUniformLocation(this.ribbonProgram, "OutSize");
       this.rLocSoftness = GL20.glGetUniformLocation(this.ribbonProgram, "Softness");
       this.rLocReliefParams = GL20.glGetUniformLocation(this.ribbonProgram, "ReliefParams");
+      this.rLocHeavyParams = GL20.glGetUniformLocation(this.ribbonProgram, "HeavyParams");
    }
 
    /** 采用 Buffer Orphaning 流式上传粒子或丝带数据至 TBO，彻底避免 CPU/GPU 同步等待。 */

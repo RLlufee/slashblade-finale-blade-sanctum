@@ -25,6 +25,7 @@ import org.lwjgl.opengl.GLCapabilities;
 @OnlyIn(Dist.CLIENT)
 public final class StellarisGpuTimer {
    public enum Stage {
+      WORLD_CAPTURE("capture"),
       INGEST("ingest"),
       RELIEF("relief"),
       GEOMETRY("geo+tbo"),

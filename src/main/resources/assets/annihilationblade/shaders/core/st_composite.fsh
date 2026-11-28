@@ -228,10 +228,18 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
         emitLin += max(stSanitize(texture(SceneEmitTex, suv).rgb), vec3(0.0));
     }
 
-    // 6. 6 级能量守恒双频泛光
+    // 6. 6 级能量守恒双频泛光 + 零额外显存独立 DOPPLER_SIGMA 单侧非对称多普勒镜头眩光
     if (OpticsWeights.x > 0.001) {
-        vec3 bloom = max(stSanitize(texture(Sampler5, suv).rgb), vec3(0.0));
+        vec4 bloomSample = stSanitize4(texture(Sampler5, suv));
+        vec3 bloom = max(bloomSample.rgb, vec3(0.0));
         emitLin += bloom * (OpticsWeights.x * 0.44);
+
+        float dopplerHalo = max(bloomSample.a, 0.0);
+        if (dopplerHalo > 1.0e-4) {
+            // 迎面高速吸积侧绽放切伦科夫冰青×冷白电影眩光，背离暗红侧保持通透锐利绝不洗白
+            vec3 dopplerTint = mix(vec3(0.28, 0.86, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(dopplerHalo * 0.24));
+            emitLin += dopplerTint * (dopplerHalo * OpticsWeights.x * 0.38);
+        }
     }
 
     // 7. 1/4 分辨率无串珠电影级变形水平星芒

@@ -129,8 +129,8 @@ void main() {
     vec3 relCam = -center;
     StBinetOrbit orb = stInitBinetOrbit(relCam, rd, rs);
 
-    int maxSteps = clamp(int(FrameMeta.y * 0.30 + 44.0), 72, 128);
-    float baseDphi = (FrameMeta.y > 260.0) ? 0.062 : ((FrameMeta.y > 160.0) ? 0.082 : 0.108);
+    int maxSteps = clamp(int(FrameMeta.y + 0.5), 64, 128);
+    float baseDphi = (maxSteps >= 120) ? 0.062 : ((maxSteps >= 90) ? 0.082 : 0.108);
 
     float n1 = dot(orb.e1, ringNormal);
     float n2 = dot(orb.e2, ringNormal);
@@ -355,5 +355,5 @@ void main() {
 
     outColor = vec4(stSanitize(worldLayerRgb), stSaturate(worldLayerAlpha));
     outAux = vec4(bestHitT, 1.0 - stSaturate(worldLayerAlpha), stSaturate(stLuma(emissiveLayer) * 0.25), 0.0);
-    outEmissive = vec4(stSanitize(emissiveLayer), 1.0);
+    outEmissive = vec4(stSanitize(emissiveLayer), 0.0);
 }

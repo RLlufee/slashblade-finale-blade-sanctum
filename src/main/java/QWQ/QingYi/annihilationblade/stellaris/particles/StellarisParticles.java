@@ -290,21 +290,41 @@ public final class StellarisParticles {
    }
 
    public int render(FxFrame frame, int depthTexture) {
-      return this.render(frame, depthTexture, 0, 1.0F, 1.0F, false);
+      return this.render(frame, depthTexture, 0, 1.0F, 1.0F, false, 0, 1.0F, 1.0F, false);
    }
 
-   /** 优先使用 OpenGL 3.2 TBO 实例化渲染万级多形态粒子，若驱动不支持自动无缝降级到 Tesselator 路径。 */
    public int render(FxFrame frame, int depthTexture, int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief) {
+      return this.render(frame, depthTexture, reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief, 0, 1.0F, 1.0F, false);
+   }
+
+   /** 优先使用 OpenGL 3.2 TBO 实例化渲染万级多形态粒子（接入地形 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层前后互穿）。 */
+   public int render(
+      FxFrame frame, int depthTexture,
+      int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief,
+      int heavyAuxTex, float heavyUvMaxX, float heavyUvMaxY, boolean hasHeavy
+   ) {
       if (this.count <= 0) {
          return 0;
       }
       if (StellarisTboShaders.INSTANCE.ensureReady()) {
-         return this.renderTboInstanced(frame, depthTexture, reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief);
+         return this.renderTboInstanced(
+            frame, depthTexture,
+            reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief,
+            heavyAuxTex, heavyUvMaxX, heavyUvMaxY, hasHeavy
+         );
       }
-      return this.renderFallbackTesselator(frame, depthTexture, reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief);
+      return this.renderFallbackTesselator(
+         frame, depthTexture,
+         reliefMetaTex, reliefUvMaxX, reliefUvMaxY, hasRelief,
+         heavyAuxTex, heavyUvMaxX, heavyUvMaxY, hasHeavy
+      );
    }
 
-   private int renderTboInstanced(FxFrame frame, int depthTexture, int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief) {
+   private int renderTboInstanced(
+      FxFrame frame, int depthTexture,
+      int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief,
+      int heavyAuxTex, float heavyUvMaxX, float heavyUvMaxY, boolean hasHeavy
+   ) {
       float pt = frame.partialTick;
       double camX = frame.camera.x;
       double camY = frame.camera.y;
@@ -359,10 +379,13 @@ public final class StellarisParticles {
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexture);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.RELIEF_META_UNIT);
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasRelief ? reliefMetaTex : depthTexture);
+      GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.HEAVY_AUX_UNIT);
+      GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasHeavy ? heavyAuxTex : depthTexture);
 
       if (tbo.pLocData >= 0) GL20.glUniform1i(tbo.pLocData, StellarisGlGuard.TBO_UNIT);
       if (tbo.pLocDepth >= 0) GL20.glUniform1i(tbo.pLocDepth, 0);
       if (tbo.pLocRelief >= 0) GL20.glUniform1i(tbo.pLocRelief, StellarisGlGuard.RELIEF_META_UNIT);
+      if (tbo.pLocHeavyAux >= 0) GL20.glUniform1i(tbo.pLocHeavyAux, StellarisGlGuard.HEAVY_AUX_UNIT);
       if (tbo.pLocViewProj >= 0) {
          frame.viewProjection.get(this.matScratch);
          GL20.glUniformMatrix4fv(tbo.pLocViewProj, false, this.matScratch);
@@ -377,6 +400,7 @@ public final class StellarisParticles {
       if (tbo.pLocOutSize >= 0) GL20.glUniform2f(tbo.pLocOutSize, (float)frame.width, (float)frame.height);
       if (tbo.pLocSoftness >= 0) GL20.glUniform1f(tbo.pLocSoftness, 0.45F);
       if (tbo.pLocReliefParams >= 0) GL20.glUniform4f(tbo.pLocReliefParams, reliefUvMaxX, reliefUvMaxY, hasRelief ? 1.0F : 0.0F, 0.0F);
+      if (tbo.pLocHeavyParams >= 0) GL20.glUniform4f(tbo.pLocHeavyParams, heavyUvMaxX, heavyUvMaxY, hasHeavy ? 1.0F : 0.0F, 0.0F);
 
       GL30.glBindVertexArray(tbo.emptyVao());
       GL31.glDrawArraysInstanced(GL11.GL_TRIANGLE_STRIP, 0, 4, drawn);
@@ -386,7 +410,11 @@ public final class StellarisParticles {
       return drawn;
    }
 
-   private int renderFallbackTesselator(FxFrame frame, int depthTexture, int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief) {
+   private int renderFallbackTesselator(
+      FxFrame frame, int depthTexture,
+      int reliefMetaTex, float reliefUvMaxX, float reliefUvMaxY, boolean hasRelief,
+      int heavyAuxTex, float heavyUvMaxX, float heavyUvMaxY, boolean hasHeavy
+   ) {
       ShaderInstance shader = StellarisShaders.particle;
       if (shader == null) {
          return 0;
@@ -394,10 +422,12 @@ public final class StellarisParticles {
 
       RenderSystem.setShaderTexture(0, depthTexture);
       RenderSystem.setShaderTexture(1, hasRelief ? reliefMetaTex : depthTexture);
+      RenderSystem.setShaderTexture(2, hasHeavy ? heavyAuxTex : depthTexture);
       shader.safeGetUniform("InvProj").set(frame.inverseProjection);
       shader.safeGetUniform("OutSize").set((float)frame.width, (float)frame.height);
       shader.safeGetUniform("Softness").set(0.45F);
       shader.safeGetUniform("ReliefParams").set(reliefUvMaxX, reliefUvMaxY, hasRelief ? 1.0F : 0.0F, 0.0F);
+      shader.safeGetUniform("HeavyParams").set(heavyUvMaxX, heavyUvMaxY, hasHeavy ? 1.0F : 0.0F, 0.0F);
       RenderSystem.setShader(() -> shader);
 
       float pt = frame.partialTick;

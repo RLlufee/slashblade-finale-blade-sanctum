@@ -48,6 +48,8 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance holdCopy;
    @Nullable public static ShaderInstance composite;
    @Nullable public static ShaderInstance particle;
+   @Nullable public static ShaderInstance blackHole;
+   @Nullable public static ShaderInstance capture;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -55,8 +57,10 @@ public final class StellarisShaders {
 
    private static int failures;
    private static boolean mrtVerified;
+   private static boolean blackHoleMrtVerified;
    private static boolean reliefMrtVerified;
    private static String mrtDiagnostic = "unverified";
+   private static String blackHoleDiagnostic = "unverified";
    private static String reliefDiagnostic = "unverified";
    private static Method cachedUpdateLocations;
    private static boolean updateLocationsLookedUp;
@@ -68,8 +72,10 @@ public final class StellarisShaders {
    public static void onRegisterShaders(RegisterShadersEvent event) {
       failures = 0;
       mrtVerified = false;
+      blackHoleMrtVerified = false;
       reliefMrtVerified = false;
       mrtDiagnostic = "pending";
+      blackHoleDiagnostic = "pending";
       reliefDiagnostic = "pending";
       SCENE_DUAL_EMIT.clear();
 
@@ -92,6 +98,17 @@ public final class StellarisShaders {
       register(event, "st_hold_copy", DefaultVertexFormat.POSITION, s -> holdCopy = s);
       register(event, "st_composite", DefaultVertexFormat.POSITION, s -> composite = s);
       register(event, "st_particle", DefaultVertexFormat.POSITION_COLOR_TEX, s -> particle = s);
+      register(event, "st_capture", DefaultVertexFormat.BLOCK, s -> capture = s);
+      register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
+         blackHole = s;
+         if (s != null) {
+            String[] diag = new String[1];
+            blackHoleMrtVerified = verifyThreeAttachmentMrt(s, diag);
+            blackHoleDiagnostic = diag[0];
+         } else {
+            blackHoleDiagnostic = "compile_failed";
+         }
+      });
       register(event, "st_debug_heavy_mrt", DefaultVertexFormat.POSITION, s -> {
          debugHeavyMrt = s;
          if (s != null) {
@@ -111,7 +128,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 14 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 16 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -151,9 +168,16 @@ public final class StellarisShaders {
 
    /** 校验 3 附件重型 MRT 着色器（0=outColor, 1=outAux, 2=outEmissive），老驱动重链时同步刷新 uniform location。 */
    public static boolean verifyMrtBindings(ShaderInstance shader) {
+      String[] diag = new String[1];
+      boolean ok = verifyThreeAttachmentMrt(shader, diag);
+      mrtVerified = ok;
+      mrtDiagnostic = diag[0];
+      return ok;
+   }
+
+   private static boolean verifyThreeAttachmentMrt(@Nullable ShaderInstance shader, String[] diagOut) {
       if (shader == null) {
-         mrtVerified = false;
-         mrtDiagnostic = "shader_null";
+         diagOut[0] = "shader_null";
          return false;
       }
       int program = shader.getId();
@@ -162,8 +186,7 @@ public final class StellarisShaders {
       int loc2 = GL30.glGetFragDataLocation(program, "outEmissive");
 
       if (loc0 == 0 && loc1 == 1 && loc2 == 2) {
-         mrtVerified = true;
-         mrtDiagnostic = "OK(0/1/2 explicit)";
+         diagOut[0] = "OK(0/1/2 explicit)";
          return true;
       }
 
@@ -176,15 +199,13 @@ public final class StellarisShaders {
       loc1 = GL30.glGetFragDataLocation(program, "outAux");
       loc2 = GL30.glGetFragDataLocation(program, "outEmissive");
       if (linkOk != 0 && loc0 == 0 && loc1 == 1 && loc2 == 2 && refreshShaderLocations(shader)) {
-         mrtVerified = true;
-         mrtDiagnostic = "OK(0/1/2 rebound+synced)";
+         diagOut[0] = "OK(0/1/2 rebound+synced)";
          Annihilationblade.LOGGER.warn("[Stellaris Engine] MRT bindings rebound & uniform locations synced on {}.", shader.getName());
          return true;
       }
 
-      mrtVerified = false;
-      mrtDiagnostic = "FAIL(" + loc0 + "/" + loc1 + "/" + loc2 + ",link=" + linkOk + ")";
-      Annihilationblade.LOGGER.error("[Stellaris Engine] MRT binding verification failed on {}: {}", shader.getName(), mrtDiagnostic);
+      diagOut[0] = "FAIL(" + loc0 + "/" + loc1 + "/" + loc2 + ",link=" + linkOk + ")";
+      Annihilationblade.LOGGER.error("[Stellaris Engine] MRT binding verification failed on {}: {}", shader.getName(), diagOut[0]);
       return false;
    }
 
@@ -246,7 +267,7 @@ public final class StellarisShaders {
 
    /** 返回适合 1×1 离屏预热的着色器列表。 */
    public static List<ShaderInstance> warmupCandidates() {
-      List<ShaderInstance> list = new ArrayList<>(12);
+      List<ShaderInstance> list = new ArrayList<>(13);
       addIfPresent(list, sceneIngest);
       addIfPresent(list, runeCache);
       addIfPresent(list, relief);
@@ -257,6 +278,7 @@ public final class StellarisShaders {
       addIfPresent(list, exposure);
       addIfPresent(list, holdCopy);
       addIfPresent(list, composite);
+      addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
       addIfPresent(list, debugScene);
       return list;
@@ -277,7 +299,15 @@ public final class StellarisShaders {
    }
 
    public static boolean mrtReady() {
-      return mrtVerified && debugHeavyMrt != null;
+      return (mrtVerified && debugHeavyMrt != null) || (blackHoleMrtVerified && blackHole != null);
+   }
+
+   public static boolean blackHoleReady() {
+      return blackHoleMrtVerified && blackHole != null;
+   }
+
+   public static boolean captureReady() {
+      return capture != null;
    }
 
    public static boolean reliefReady() {
@@ -290,6 +320,10 @@ public final class StellarisShaders {
 
    public static String mrtDiagnostic() {
       return mrtDiagnostic;
+   }
+
+   public static String blackHoleDiagnostic() {
+      return blackHoleDiagnostic;
    }
 
    public static String reliefDiagnostic() {
