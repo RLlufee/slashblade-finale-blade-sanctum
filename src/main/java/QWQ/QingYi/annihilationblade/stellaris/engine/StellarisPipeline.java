@@ -80,6 +80,7 @@ public final class StellarisPipeline {
    private final float[] reliefMotion = new float[StellarisReliefArray.MAX_ARRAYS * 4];
    private final float[] reliefColor = new float[StellarisReliefArray.MAX_ARRAYS * 4];
    private final float[] reliefViewBounds = new float[StellarisReliefArray.MAX_ARRAYS * 4];
+   private final float[] reliefFade = new float[StellarisReliefArray.MAX_ARRAYS * 4];
 
    private VertexBuffer fullscreenVbo;
    private boolean failed;
@@ -816,7 +817,7 @@ public final class StellarisPipeline {
 
       for (int i = 0; i < rawArrays.size() && visibleCount < StellarisReliefArray.MAX_ARRAYS; i++) {
          StellarisReliefArray arr = rawArrays.get(i);
-         if (arr.reveal() <= 0.005F || arr.intensity() <= 0.005F) {
+         if (arr.reveal() <= 0.005F || arr.intensity() <= 0.005F || arr.opacity() <= 0.002F) {
             continue;
          }
          StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, arr.center(), arr.radius() * 1.24F);
@@ -860,6 +861,11 @@ public final class StellarisPipeline {
          this.reliefViewBounds[o + 2] = maxU;
          this.reliefViewBounds[o + 3] = maxV;
 
+         this.reliefFade[o]     = arr.opacity();
+         this.reliefFade[o + 1] = 0.0F;
+         this.reliefFade[o + 2] = 0.0F;
+         this.reliefFade[o + 3] = 0.0F;
+
          visibleCount++;
       }
 
@@ -899,6 +905,7 @@ public final class StellarisPipeline {
          uploadVec4Array(programId, "ArrayMotion", this.reliefMotion);
          uploadVec4Array(programId, "ArrayColor", this.reliefColor);
          uploadVec4Array(programId, "ArrayViewBounds", this.reliefViewBounds);
+         uploadVec4Array(programId, "ArrayFade", this.reliefFade);
       };
       this.drawFullscreen(shader, arrayUploader, unionRect, activeW, activeH);
       return true;

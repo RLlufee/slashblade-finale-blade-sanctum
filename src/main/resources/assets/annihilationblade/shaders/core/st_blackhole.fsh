@@ -70,6 +70,7 @@ void evalDiskPoint(
     float outerR,
     float baseR,
     float energy,
+    float fadeEnv,
     float hawkingPulse,
     float stepWeight,
     out vec3 outMainCol,
@@ -154,11 +155,11 @@ void evalDiskPoint(
     float approachCyan = smoothstep(1.38, 2.25, gDoppler) * ntTemp * 0.32;
     bbCol = mix(bbCol, vec3(0.24, 0.92, 1.00), approachCyan);
 
-    // 5. 三轨光能解耦：
+    // 5. 三轨光能解耦（介质密度随 fadeEnv 同步衰减，使光深 tau 与辐射度同比归零，杜绝退场暗灰遮罩与 fadeEnv² 骤暗）：
     //    - 主显示清晰辐射（outMainCol → outColor.rgb，不进泛光，保丝状磁结构与高对比层次）
     //    - 常规对称泛光（outSymEmit → outEmissive.rgb，聚焦炽热高能区驱动 6 级对称双频泛光）
     //    - 超额多普勒聚束标量（outDopplerExcess → outEmissive.a，驱动零显存独立 1.65× DOPPLER_SIGMA 单侧镜头眩光）
-    float density = radialEnv * (0.20 + 1.38 * structure);
+    float density = radialEnv * (0.20 + 1.38 * structure) * stSaturate(fadeEnv);
     float tau = density * stepWeight * (1.28 / max(baseR, 0.1));
     float dopplerPower = stSafePow(gTotal, 2.65);
     float rawRadiant = density * dopplerPower * (0.35 + 1.55 * filaments + 0.75 * hotKnots) * energy * (stepWeight / max(baseR, 0.1));
@@ -184,6 +185,7 @@ void integrateDiskSegment(
     float outerR,
     float baseR,
     float energy,
+    float fadeEnv,
     float hawkingPulse,
     float blueJitter,
     int maxSubSamples,
@@ -293,7 +295,7 @@ void integrateDiskSegment(
         float tau;
         evalDiskPoint(
             pq, rayDir, ringU, ringV, ringNormal,
-            rs, innerR, outerR, baseR, energy, hawkingPulse, sampleWeight,
+            rs, innerR, outerR, baseR, energy, fadeEnv, hawkingPulse, sampleWeight,
             mainCol, symEmit, dopplerEx, tau
         );
         if (tau > 1.0e-5) {
@@ -726,7 +728,7 @@ void main() {
                         vec3 fgEnd = rayOrigin + rdRaw * sceneT - center;
                         integrateDiskSegment(
                             rayStart, fgEnd, rayDir, ringU, ringV, ringNormal,
-                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            rs, innerR, outerR, R, energy, fadeEnv, hawkingPulse, bn.g, diskSubBudget,
                             diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                         );
                         hitForegroundTerrain = true;
@@ -734,7 +736,7 @@ void main() {
                     } else {
                         integrateDiskSegment(
                             rayStart, capPos, rayDir, ringU, ringV, ringNormal,
-                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            rs, innerR, outerR, R, energy, fadeEnv, hawkingPulse, bn.g, diskSubBudget,
                             diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                         );
                         bestHitT = min(bestHitT, max(0.20, capDist));
@@ -784,7 +786,7 @@ void main() {
                         vec3 capSegDir = stBinetDir(orb, max(0.5 * (uPrev + uHorizon), 1.0e-5), 0.5 * (duPrev + du), 0.5 * (phiPrev + phi));
                         integrateDiskSegment(
                             pPrev, capPos, capSegDir, ringU, ringV, ringNormal,
-                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            rs, innerR, outerR, R, energy, fadeEnv, hawkingPulse, bn.g, diskSubBudget,
                             diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                         );
                         if (sceneDepth < 0.9999 && capDist >= sceneT) {
@@ -808,7 +810,7 @@ void main() {
                             vec3 segDir = stBinetDir(orb, max(0.5 * (uPrev + u), 1.0e-5), 0.5 * (duPrev + du), 0.5 * (phiPrev + phi));
                             integrateDiskSegment(
                                 pPrev, pCur, segDir, ringU, ringV, ringNormal,
-                                rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                                rs, innerR, outerR, R, energy, fadeEnv, hawkingPulse, bn.g, diskSubBudget,
                                 diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                             );
                             hitForegroundTerrain = true;
@@ -820,7 +822,7 @@ void main() {
                     vec3 segDir = stBinetDir(orb, max(0.5 * (uPrev + u), 1.0e-5), 0.5 * (duPrev + du), 0.5 * (phiPrev + phi));
                     integrateDiskSegment(
                         pPrev, pCur, segDir, ringU, ringV, ringNormal,
-                        rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                        rs, innerR, outerR, R, energy, fadeEnv, hawkingPulse, bn.g, diskSubBudget,
                         diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                     );
 
@@ -1067,16 +1069,16 @@ void main() {
         }
     }
 
-    // 汇总三轨辐射度：
+    // 汇总三轨辐射度（吸积盘、光子环、双极喷流均已按 fadeEnv¹ 严格线性衰减，此处不再重复乘 fadeEnv）：
     //  - 轨道 1 主显示清晰吸积盘磁丝 → 叠加进 Attachment 0（worldLayerRgb，不进泛光、保极高清晰度）
     //  - 轨道 2 对称纯自发光 → Attachment 2.rgb（驱动 6 级对称双频泛光 + 星芒）
     //  - 轨道 3 超额多普勒聚束标量 → Attachment 2.a（驱动零显存独立 1.65× DOPPLER_SIGMA 单侧镜头眩光）
-    vec3 totalSymEmit = (diskSymEmit + photonRingEmit + jetEmit) * fadeEnv;
-    float totalDoppler = (diskDoppler + photonRingDoppler + jetDoppler) * fadeEnv;
+    vec3 totalSymEmit = diskSymEmit + photonRingEmit + jetEmit;
+    float totalDoppler = diskDoppler + photonRingDoppler + jetDoppler;
 
-    // 致密吸积盘自身也会微弱遮挡背景，并把高清磁丝主显示色叠加到前景/暗核之上
-    float diskCover = (1.0 - diskTrans) * 0.78 * horizonFade;
-    worldLayerRgb += diskMainCol * fadeEnv;
+    // 致密吸积盘遮挡率随真实光深与淡出包络平滑归零，尾段自动过渡为纯净自发光淡出
+    float diskCover = (1.0 - diskTrans) * 0.78 * stSaturate(fadeEnv * 1.4);
+    worldLayerRgb += diskMainCol;
     worldLayerAlpha = max(worldLayerAlpha, diskCover);
 
     if (hitForegroundTerrain && diskTrans > 0.995 && worldLayerAlpha <= 0.002) {

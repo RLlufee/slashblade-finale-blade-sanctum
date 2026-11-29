@@ -49,6 +49,7 @@ vec4 evalAccretionDiskCrossing(
     float innerR,
     float outerR,
     float energy,
+    float fadeEnv,
     int orderIndex
 ) {
     float r = length(hitRelCenter);
@@ -80,7 +81,7 @@ vec4 evalAccretionDiskCrossing(
 
     float orderGain = (orderIndex == 0) ? 1.0 : ((orderIndex == 1) ? 0.88 : 0.64);
     float boost = stSafePow(gTotal, 2.35) * radialEnv * (0.16 + 1.28 * strands * strands) * energy * 2.65 * orderGain;
-    float alpha = stSaturate(radialEnv * (0.30 + 0.64 * strands) * (orderIndex == 0 ? 0.90 : 0.76));
+    float alpha = stSaturate(radialEnv * (0.30 + 0.64 * strands) * (orderIndex == 0 ? 0.90 : 0.76) * stSaturate(fadeEnv * 1.35));
     return vec4(bbCol * boost, alpha);
 }
 
@@ -207,7 +208,7 @@ void main() {
                     float hitCamDist = length(hitPos - relCam);
                     if (hitCamDist < sceneT) {
                         vec3 hitDir = stBinetDir(orb, uCross, duCross, phiCross);
-                        vec4 sampleDisk = evalAccretionDiskCrossing(hitPos, hitDir, ringU, ringV, rs, innerR, outerR, energy, diskCrossings);
+                        vec4 sampleDisk = evalAccretionDiskCrossing(hitPos, hitDir, ringU, ringV, rs, innerR, outerR, energy, fadeEnv, diskCrossings);
                         if (sampleDisk.a > 0.002) {
                             diskAccum += sampleDisk.rgb * diskTrans;
                             diskTrans *= (1.0 - sampleDisk.a * 0.72);
@@ -344,9 +345,8 @@ void main() {
         }
     }
 
-    // 被事件视界捕获像素压薄前景雾气，守住深渊中心纯黑反差
+    // 被事件视界捕获像素压薄前景雾气，守住深渊中心纯黑反差；纯自发光体积日冕仅入 emissiveLayer，绝不对背景产生暗遮罩
     vec3 emissiveLayer = diskAccum + photonRingCol + volRadiance * (captured ? 0.14 : 1.0);
-    worldLayerAlpha = max(worldLayerAlpha, volAlpha * 0.12 * horizonFade);
 
     if (hitForegroundTerrain && diskCrossings == 0 && worldLayerAlpha <= 0.002) {
         bestHitT = 1.0e6;

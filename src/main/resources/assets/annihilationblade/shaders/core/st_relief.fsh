@@ -32,6 +32,7 @@ uniform vec4 ArrayNormalSpin[ST_RELIEF_MAX];   // xyz = 单位法线,     w = �
 uniform vec4 ArrayMotion[ST_RELIEF_MAX];       // x = 内星阵旋转弧度, y = 管径倍率, z = 展开进度(0..1), w = HDR 强度
 uniform vec4 ArrayColor[ST_RELIEF_MAX];        // rgb = 线性主色,     a = 变体(0主阵/1聚焦阵/2七星环)
 uniform vec4 ArrayViewBounds[ST_RELIEF_MAX];   // xy = minUV, zw = maxUV
+uniform vec4 ArrayFade[ST_RELIEF_MAX];         // x = 几何退场不透明度 opacity (0..1), yzw = 预留
 
 in vec2 texCoord;
 
@@ -117,7 +118,8 @@ bool traceReliefArray(
     float radius = max(cr.w, 0.5);
     float reveal = stSaturate(mo.z);
     float intensity = mo.w;
-    if (reveal <= 0.005 || intensity <= 0.005) {
+    float opacity = stSaturate(ArrayFade[idx].x);
+    if (reveal <= 0.005 || intensity <= 0.005 || opacity <= 0.002) {
         return false;
     }
 
@@ -227,7 +229,8 @@ bool traceReliefArray(
             float leadFlash = (reveal >= 0.995) ? 0.0 : exp(-abs(sweepAng - reveal) * 42.0) * 1.8;
 
             float coverage = 1.0 - smoothstep(-eps, eps, bestD);
-            float alpha = stSaturate(coverage * arcReveal * smoothstep(0.0, 0.12, reveal));
+            // opacity 直接调制几何覆盖不透明度，与 intensity（恒定 HDR 表面光照）解耦，经预乘累加实现严格线性透亮淡出
+            float alpha = stSaturate(coverage * arcReveal * smoothstep(0.0, 0.12, reveal) * opacity);
             if (alpha <= 0.002) {
                 return false;
             }

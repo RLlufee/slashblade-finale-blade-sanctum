@@ -236,8 +236,8 @@ public final class BlackHoleFx extends StellarisEffect {
       float age = this.age(frame.partialTick);
       float reveal = FxMath.easeInOutSine(FxMath.window(age, 0.0F, 26.0F));
       float fadeOut = 1.0F - FxMath.window(age, this.lifetime - 32.0F, this.lifetime);
-      float env = reveal * fadeOut * this.cancelAlpha(frame.partialTick);
-      if (env <= 0.01F) {
+      float fadeAlpha = fadeOut * this.cancelAlpha(frame.partialTick);
+      if (reveal * fadeAlpha <= 0.005F) {
          return;
       }
       // 斜交大半径 3D 物理圆管浮雕浑天仪，前半圈横越事件视界前方、后半圈深入黑洞背后被真实吞没
@@ -249,9 +249,10 @@ public final class BlackHoleFx extends StellarisEffect {
          -age * 0.032F,
          1.08F,
          reveal,
-         2.05F * fadeOut * this.cancelAlpha(frame.partialTick),
+         2.05F,
          0x1DF5FF,
-         StellarisReliefArray.VARIANT_GRAND_ARMILLARY
+         StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+         fadeAlpha
       ));
    }
 
@@ -293,10 +294,10 @@ public final class BlackHoleFx extends StellarisEffect {
 
       Vector3f rel = frame.rel(this.center);
       Vector3f axis = this.computeDiskAxis(age);
-      // 诞生瞬间的微耀斑 + 坍缩尾段的霍金蒸发蓝白脉动
+      // 诞生瞬间的微耀斑 + 坍缩尾段的霍金蒸发蓝白脉动（BhParams.x 仅传标称能量，退场包络由 BhParams.y = fadeEnv 统一驱动，杜绝 fadeEnv^2/3 骤暗）
       float birthFlash = (float)Math.exp(-Math.pow((birthT - 0.55F) / 0.25F, 2.0)) * 0.35F * (1.0F - birthT * 0.5F);
       float hawkingPulse = (float)Math.exp(-Math.pow((collapseT - 0.48F) / 0.22F, 2.0)) * 0.72F * collapseRemain;
-      float totalEnergy = (this.energyScale + birthFlash) * fadeEnv;
+      float nominalEnergy = this.energyScale + birthFlash;
       float bobX = this.bobScratch.x;
       float bobY = this.bobScratch.y;
       float bobZ = this.bobScratch.z;
@@ -306,7 +307,7 @@ public final class BlackHoleFx extends StellarisEffect {
          shader -> {
             shader.safeGetUniform("BhSphere").set(rel.x, rel.y, rel.z, dynamicR);
             shader.safeGetUniform("BhAxis").set(axis.x, axis.y, axis.z, 1.0F);
-            shader.safeGetUniform("BhParams").set(totalEnergy, fadeEnv, this.jetStrength, hawkingPulse);
+            shader.safeGetUniform("BhParams").set(nominalEnergy, fadeEnv, this.jetStrength, hawkingPulse);
             shader.safeGetUniform("BobOffset").set(bobX, bobY, bobZ, 1.0F);
             shader.safeGetUniform("CamVel").set(velX, velY, velZ, beta);
          },

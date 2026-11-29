@@ -22,7 +22,8 @@ public record StellarisReliefArray(
    float reveal,
    float intensity,
    int rgb,
-   int variant
+   int variant,
+   float opacity
 ) {
    /** 单帧并行支持的最大 3D 浮雕法阵数量（足以覆盖天顶主阵 + 七星子阵）。 */
    public static final int MAX_ARRAYS = 8;
@@ -30,6 +31,22 @@ public record StellarisReliefArray(
    public static final int VARIANT_GRAND_ARMILLARY = 0;
    public static final int VARIANT_ORBITAL_FOCUS = 1;
    public static final int VARIANT_SEVEN_STAR_RING = 2;
+
+   /** 兼容既有 10 参调用（默认不透明度 1.0）。 */
+   public StellarisReliefArray(
+      Vec3 center,
+      Vector3f normal,
+      float radius,
+      float outerSpinRad,
+      float innerSpinRad,
+      float tubeScale,
+      float reveal,
+      float intensity,
+      int rgb,
+      int variant
+   ) {
+      this(center, normal, radius, outerSpinRad, innerSpinRad, tubeScale, reveal, intensity, rgb, variant, 1.0F);
+   }
 
    public StellarisReliefArray {
       normal = (normal == null || normal.lengthSquared() < 1.0E-6F)
@@ -39,5 +56,6 @@ public record StellarisReliefArray(
       tubeScale = Math.max(0.25F, Math.min(4.0F, tubeScale));
       reveal = Math.max(0.0F, Math.min(1.0F, reveal));
       intensity = Math.max(0.0F, intensity);
+      opacity = Math.max(0.0F, Math.min(1.0F, opacity));
    }
 }

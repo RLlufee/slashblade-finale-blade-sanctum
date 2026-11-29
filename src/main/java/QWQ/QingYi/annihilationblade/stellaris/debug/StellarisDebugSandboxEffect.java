@@ -179,13 +179,13 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       float age = this.age(frame.partialTick);
       float reveal = FxMath.easeInOutSine(FxMath.window(age, 0.0F, 24.0F));
       float fadeOut = 1.0F - FxMath.window(age, this.lifetime - 22.0F, this.lifetime);
-      float env = reveal * fadeOut * this.cancelAlpha(frame.partialTick);
-      if (env <= 0.01F) {
+      float fadeAlpha = fadeOut * this.cancelAlpha(frame.partialTick);
+      if (reveal * fadeAlpha <= 0.005F) {
          return;
       }
 
       if (this.mode == Mode.RELIEF) {
-         // 3 座嵌套反旋 3D 物理圆管浮雕天体仪：主浑天仪 + 斜倾聚焦环 + 下方七星副环
+         // 3 座嵌套反旋 3D 物理圆管浮雕天体仪：主浑天仪 + 斜倾聚焦环 + 下方七星副环（intensity 恒定，由 opacity 线性驱动退场淡出）
          out.add(new StellarisReliefArray(
             this.center,
             new Vector3f(0.18F, 0.96F, 0.21F),
@@ -194,9 +194,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             -age * 0.042F,
             1.15F,
             reveal,
-            2.35F * fadeOut * this.cancelAlpha(frame.partialTick),
+            2.35F,
             0x1DF5FF,
-            StellarisReliefArray.VARIANT_GRAND_ARMILLARY
+            StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+            fadeAlpha
          ));
          out.add(new StellarisReliefArray(
             this.center.add(0.0, 0.35, 0.0),
@@ -206,9 +207,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             age * 0.058F,
             1.05F,
             reveal,
-            2.15F * fadeOut * this.cancelAlpha(frame.partialTick),
+            2.15F,
             0x7C5CFF,
-            StellarisReliefArray.VARIANT_ORBITAL_FOCUS
+            StellarisReliefArray.VARIANT_ORBITAL_FOCUS,
+            fadeAlpha
          ));
          out.add(new StellarisReliefArray(
             this.center.add(0.0, -2.4, 0.0),
@@ -218,9 +220,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             -age * 0.028F,
             0.95F,
             reveal,
-            1.95F * fadeOut * this.cancelAlpha(frame.partialTick),
+            1.95F,
             0x7EE9FF,
-            StellarisReliefArray.VARIANT_SEVEN_STAR_RING
+            StellarisReliefArray.VARIANT_SEVEN_STAR_RING,
+            fadeAlpha
          ));
       } else {
          // OPTICS / HOLDFRAME：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿！
@@ -232,9 +235,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             -age * 0.038F,
             1.05F,
             reveal,
-            2.10F * fadeOut * this.cancelAlpha(frame.partialTick),
+            2.10F,
             0x1DF5FF,
-            StellarisReliefArray.VARIANT_GRAND_ARMILLARY
+            StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+            fadeAlpha
          ));
       }
    }
