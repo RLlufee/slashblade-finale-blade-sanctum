@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.stellaris.particles;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
+import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -154,8 +155,8 @@ public final class StellarisRibbons {
       tbo.uploadAndBindTbo(true, this.uploadBuffer);
 
       GL20.glUseProgram(tbo.ribbonProgram());
-      GL13.glActiveTexture(GL13.GL_TEXTURE0);
-      GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTex);
+      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlStateManager._bindTexture(depthTex);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.RELIEF_META_UNIT);
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasRelief ? reliefMetaTex : depthTex);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.HEAVY_AUX_UNIT);

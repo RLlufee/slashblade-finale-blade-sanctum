@@ -66,8 +66,20 @@ public final class FxClientDispatcher {
    }
 
    public static void handleSustain(FxSustainPacket packet) {
+      if (packet == null) {
+         return;
+      }
       ClientLevel level = Minecraft.getInstance().level;
       if (level == null) {
+         return;
+      }
+      if (packet.event() != null && !packet.event().hasFinitePayload()) {
+         Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Rejected sustain packet with non-finite geometry");
+         return;
+      }
+      if ((packet.action() == FxSustainPacket.START || packet.action() == FxSustainPacket.UPDATE)
+         && (packet.elapsed() < 0 || packet.duration() < 0)) {
+         Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Rejected sustain packet with negative timing");
          return;
       }
       switch (packet.action()) {
@@ -102,6 +114,10 @@ public final class FxClientDispatcher {
    }
 
    private static FxInstance create(FxEventPacket packet, int initialAge) {
+      if (packet == null || !packet.hasFinitePayload() || initialAge < 0) {
+         Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Rejected event packet with invalid geometry or age");
+         return null;
+      }
       ClientLevel level = Minecraft.getInstance().level;
       if (level == null) {
          return null;

@@ -60,6 +60,7 @@ public final class VacuumDecayFx extends FxInstance {
    private static final int BLAST_DURATION = 38;
    private static final int OPEN_END = 14;
    private static final int MAX_BOLTS = 160;
+   private static final int INFALL_SEGMENTS = 10;
 
    // 星穹视觉色彩规范：切伦科夫冰青 / 伽马电紫 / 恒星白热 / 黑体金 / 深渊黑曜底色
    private static final float[] CYAN = {0.11F, 0.96F, 1.0F};
@@ -98,6 +99,17 @@ public final class VacuumDecayFx extends FxInstance {
    private final List<InfallStream> infallStreams = new ArrayList<>();
    private final List<CollapseShard> collapseShards = new ArrayList<>();
    private final List<BlastShard> blastShards = new ArrayList<>();
+   private final List<Vector3f> infallPoints = new ArrayList<>(INFALL_SEGMENTS + 1);
+   private final float[] infallWidths = new float[INFALL_SEGMENTS + 1];
+   private final float[] infallAlphas = new float[INFALL_SEGMENTS + 1];
+   private final Vector3f renderPositionScratch = new Vector3f();
+   private final Vector3f emberHeadScratch = new Vector3f();
+   private final Vector3f emberTailScratch = new Vector3f();
+   private final Vector3f shardForwardScratch = new Vector3f();
+   private final Vector3f shardRightScratch = new Vector3f();
+   private final Vector3f shardUpScratch = new Vector3f();
+   private final Vector3f shardPerpendicularScratch = new Vector3f();
+   private final Vector3f shardBaseUpScratch = new Vector3f();
 
    private int totalDuration = DEFAULT_DURATION;
    private int plungeStartAge = SevenStarPattern.TICK_PLUNGE_START;
@@ -111,13 +123,16 @@ public final class VacuumDecayFx extends FxInstance {
    private boolean scorchSpawned;
    private boolean implosionSoundPlayed;
    private boolean detonationTriggered;
+   private boolean fallbackImpactTriggered;
+   private boolean fallbackDetonationTriggered;
+   private boolean stopTimelineCompressed;
    private boolean infallInitialized;
    private float strike;
 
    public VacuumDecayFx(ClientLevel level, FxEventPacket packet) {
       super(DEFAULT_DURATION);
       this.center = packet.origin();
-      this.half = Math.max(8.0F, packet.radius());
+      this.half = Mth.clamp(packet.radius(), 8.0F, 128.0F);
       float height = Math.max(8.0F, Math.min(96.0F, packet.scale()));
       this.above = height * 0.5F;
       this.below = height * 0.5F;
@@ -130,24 +145,40 @@ public final class VacuumDecayFx extends FxInstance {
       this.recomputeTimeline(DEFAULT_DURATION);
 
       // 地表与顶棚双重自适应探测：同时兼容平原、峡谷、深邃矿洞与下界基岩顶
+      int blockX = (int) Math.floor(this.center.x);
+      int blockZ = (int) Math.floor(this.center.z);
+      int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ);
       BlockHitResult groundHit = level.clip(new ClipContext(
-         this.center.add(0.0, 2.5, 0.0), this.center.subtract(0.0, 28.0, 0.0),
+         this.center.add(0.0, 2.5, 0.0), new Vec3(this.center.x, level.getMinBuildHeight() + 1.0, this.center.z),
          ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
       ));
-      this.groundY = groundHit.getType() == HitResult.Type.MISS ? this.center.y - 0.5 : groundHit.getLocation().y;
+      double groundFallback = Math.max(level.getMinBuildHeight(), Math.min(this.center.y - 0.5, surfaceY));
+      this.groundY = groundHit.getType() == HitResult.Type.MISS ? groundFallback : groundHit.getLocation().y;
 
       double desiredSingularityY = this.center.y + (this.above + this.half * 0.16) * Mth.clamp(this.visualScale, 0.65F, 1.35F);
       double probeTop = Math.min(level.getMaxBuildHeight() - 2.0, desiredSingularityY + 12.0);
-      BlockHitResult ceilingHit = level.clip(new ClipContext(
-         new Vec3(this.center.x, this.groundY + 1.5, this.center.z),
-         new Vec3(this.center.x, probeTop, this.center.z),
-         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
-      ));
-      this.ceilingY = ceilingHit.getType() == HitResult.Type.BLOCK
-         ? ceilingHit.getLocation().y - 1.5
-         : probeTop;
-      int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(this.center.x), (int) Math.floor(this.center.z));
-      this.enclosedSpace = level.dimensionType().hasCeiling() || ceilingHit.getType() == HitResult.Type.BLOCK || this.groundY < surfaceY - 8.0;
+      double probeStartY = Math.min(probeTop - 1.0, Math.max(this.center.y + 1.5, this.groundY + 1.5));
+      double probeRadius = Math.min(6.0, Math.max(2.0, this.half * 0.08));
+      double[] ceilingSamples = new double[9];
+      int ceilingHits = 0;
+      for (int i = 0; i < ceilingSamples.length; i++) {
+         double offsetX = (i % 3 - 1) * probeRadius;
+         double offsetZ = (i / 3 - 1) * probeRadius;
+         BlockHitResult ceilingHit = level.clip(new ClipContext(
+            new Vec3(this.center.x + offsetX, probeStartY, this.center.z + offsetZ),
+            new Vec3(this.center.x + offsetX, probeTop, this.center.z + offsetZ),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
+         ));
+         if (ceilingHit.getType() == HitResult.Type.BLOCK) {
+            ceilingSamples[i] = ceilingHit.getLocation().y - 1.5;
+            ceilingHits++;
+         } else {
+            ceilingSamples[i] = probeTop;
+         }
+      }
+      Arrays.sort(ceilingSamples);
+      this.ceilingY = ceilingSamples[ceilingSamples.length / 2];
+      this.enclosedSpace = level.dimensionType().hasCeiling() || ceilingHits >= 5 || this.groundY < surfaceY - 8.0;
 
       float sizeScale = Mth.clamp(this.visualScale, 0.55F, 1.6F);
       double clearance = Math.max(6.0, this.ceilingY - this.groundY);
@@ -165,12 +196,9 @@ public final class VacuumDecayFx extends FxInstance {
 
    /** 根据终幕清算拍点推算坠落、砸地、内爆、死寂的严格单调时间轴。 */
    private void recomputeTimeline(int duration) {
-      this.totalDuration = Math.max(28, duration);
+      this.totalDuration = Mth.clamp(duration, SevenStarPattern.TICK_FINAL_RECKONING + 6, 320);
       int unpacked = SevenStarPattern.unpackReckoningTick(this.rawIntParam, this.totalDuration);
-      if (unpacked >= this.totalDuration) {
-         unpacked = Math.max(24, this.totalDuration - BLAST_DURATION);
-      }
-      this.reckoningAge = Math.max(22, unpacked);
+      this.reckoningAge = Mth.clamp(unpacked, SevenStarPattern.TICK_FINAL_RECKONING, this.totalDuration - 6);
       this.silenceStartAge = Math.max(18, this.reckoningAge - 5);
       this.implosionStartAge = Math.max(14, this.silenceStartAge - 5);
       this.plungeImpactAge = Math.max(10, this.implosionStartAge - 8);
@@ -185,17 +213,34 @@ public final class VacuumDecayFx extends FxInstance {
 
    @Override
    public void onSustainedStop() {
-      if (this.age < this.reckoningAge) {
-         // 提前中断时快速收束：若尚未坠地则直接快坠后内爆，确保平滑无跳变
-         int now = this.age;
-         this.plungeStartAge = Math.min(this.plungeStartAge, now);
-         this.plungeImpactAge = Math.min(this.plungeImpactAge, now + 4);
-         this.implosionStartAge = Math.min(this.implosionStartAge, this.plungeImpactAge + 2);
-         this.silenceStartAge = Math.min(this.silenceStartAge, this.implosionStartAge + 3);
-         this.reckoningAge = this.silenceStartAge + 3;
-         this.totalDuration = this.reckoningAge + BLAST_DURATION;
-         this.lifetime = this.totalDuration;
+      if (this.stopTimelineCompressed) {
+         return;
       }
+      this.stopTimelineCompressed = true;
+      int now = this.age;
+      if (now >= this.silenceStartAge || now >= this.reckoningAge) {
+         if (now < this.reckoningAge) {
+            this.totalDuration = this.reckoningAge + BLAST_DURATION;
+            this.lifetime = this.totalDuration;
+         }
+         return;
+      }
+
+      if (now < this.plungeStartAge) {
+         this.plungeStartAge = Math.min(this.plungeStartAge, now + 8);
+         this.plungeImpactAge = Math.min(this.plungeImpactAge, this.plungeStartAge + 8);
+         this.implosionStartAge = Math.min(this.implosionStartAge, this.plungeImpactAge + 4);
+         this.silenceStartAge = Math.min(this.silenceStartAge, this.implosionStartAge + 3);
+      } else if (now < this.plungeImpactAge) {
+         this.implosionStartAge = Math.min(this.implosionStartAge, this.plungeImpactAge + 4);
+         this.silenceStartAge = Math.min(this.silenceStartAge, this.implosionStartAge + 3);
+      } else if (now < this.implosionStartAge) {
+         this.silenceStartAge = Math.min(this.silenceStartAge, this.implosionStartAge + 3);
+      }
+
+      this.reckoningAge = Math.max(now + 2, Math.min(this.reckoningAge, this.silenceStartAge + 3));
+      this.totalDuration = this.reckoningAge + BLAST_DURATION;
+      this.lifetime = this.totalDuration;
    }
 
    @Override
@@ -343,12 +388,12 @@ public final class VacuumDecayFx extends FxInstance {
          return this.coreMax * FxMath.lerp(1.0F, 1.08F, p * p);
       }
       if (a < this.implosionStartAge) {
-         float ov = FxMath.easeOutCubic(FxMath.window(a, this.plungeImpactAge, this.implosionStartAge));
+         float ov = this.overload(a);
          float pulse = 1.0F + 0.045F * ov * (float) Math.sin(a * 2.8F);
          return this.coreMax * FxMath.lerp(1.08F, 1.72F, ov) * pulse;
       }
       if (a < this.silenceStartAge) {
-         float imp = FxMath.easeInCubic(FxMath.window(a, this.implosionStartAge, this.silenceStartAge));
+         float imp = this.implosion(a);
          return this.coreMax * FxMath.lerp(1.72F, 0.062F, imp);
       }
       if (a < this.reckoningAge) {
@@ -466,7 +511,7 @@ public final class VacuumDecayFx extends FxInstance {
             double dist = (3.0 + this.random.nextDouble() * this.half * 0.45) * (1.0 - p * 0.35);
             Vec3 basePos = new Vec3(this.center.x + Math.cos(ang) * dist, this.groundY + 0.25, this.center.z + Math.sin(ang) * dist);
             float[] color = i % 3 == 0 ? VIOLET : CYAN;
-            this.embers.add(Ember.suckToward(basePos, curSingularity, 0.42 + p * 0.55, 10 + this.random.nextInt(8), color));
+            this.embers.add(Ember.suckToward(basePos, curSingularity, 0.42 + p * 0.55, 10 + this.random.nextInt(8), color, this.emberCaptureRadius(age)));
          }
          // 黑洞迎风面甩出灼热再入火花
          for (int i = 0; i < 4; i++) {
@@ -526,7 +571,7 @@ public final class VacuumDecayFx extends FxInstance {
             double r = this.coreMax * (2.6 + this.random.nextDouble() * 4.8);
             Vec3 start = this.impactSingularity.add(dir.x * r, Math.max(-this.impactSingularity.y + this.groundY + 0.25, dir.y * r * 0.65), dir.z * r);
             float[] color = BOLT_COLORS[i % BOLT_COLORS.length];
-            this.embers.add(Ember.suckToward(start, this.impactSingularity, 1.15 + this.random.nextDouble() * 1.1, 7 + this.random.nextInt(6), color));
+            this.embers.add(Ember.suckToward(start, this.impactSingularity, 1.15 + this.random.nextDouble() * 1.1, 7 + this.random.nextInt(6), color, this.emberCaptureRadius(age)));
          }
       }
 
@@ -536,7 +581,7 @@ public final class VacuumDecayFx extends FxInstance {
       }
 
       // ── 阶段 A6：第 134 tick 超新星真空坍缩大爆炸（与服务端热寂清算帧级对齐！） ──
-      if (!this.detonationTriggered && age >= this.reckoningAge) {
+      if (!this.detonationTriggered && age >= this.reckoningAge && age < this.reckoningAge + BLAST_DURATION) {
          this.detonationTriggered = true;
          this.bolts.clear();
          this.infallStreams.clear();
@@ -563,6 +608,10 @@ public final class VacuumDecayFx extends FxInstance {
             emberIterator.remove();
          }
       }
+   }
+
+   private double emberCaptureRadius(float age) {
+      return Math.max(0.02, Math.min(Math.sqrt(1.8), this.coreRadius(age) * 0.15));
    }
 
    /** 初始化接地过载与极速内爆阶段使用的 24 条螺旋倒灌流丝 + 42 枚 3D 立体向心棱晶。 */
@@ -621,7 +670,7 @@ public final class VacuumDecayFx extends FxInstance {
             this.impactSingularity,
             dir.x * speed, dir.y * speed, dir.z * speed,
             size,
-            26 + this.random.nextInt(18),
+            Math.min(BLAST_DURATION, 26 + this.random.nextInt(18)),
             this.random,
             color
          ));
@@ -689,7 +738,13 @@ public final class VacuumDecayFx extends FxInstance {
          level.addParticle(ParticleTypes.PORTAL, cur.x, cur.y, cur.z, 0.0, -0.35, 0.0);
          level.addParticle(ParticleTypes.END_ROD, cur.x, cur.y, cur.z, 0.0, 0.1, 0.0);
       }
-      if (age == this.plungeImpactAge || age == this.reckoningAge) {
+      if (!this.fallbackImpactTriggered && age >= this.plungeImpactAge && age < this.plungeImpactAge + 5) {
+         this.fallbackImpactTriggered = true;
+         level.addParticle(ParticleTypes.SONIC_BOOM, this.impactSingularity.x, this.impactSingularity.y, this.impactSingularity.z, 0.0, 0.0, 0.0);
+         level.addParticle(ParticleTypes.FLASH, this.impactSingularity.x, this.impactSingularity.y, this.impactSingularity.z, 0.0, 0.0, 0.0);
+      }
+      if (!this.fallbackDetonationTriggered && age >= this.reckoningAge && age < this.reckoningAge + BLAST_DURATION) {
+         this.fallbackDetonationTriggered = true;
          level.addParticle(ParticleTypes.SONIC_BOOM, this.impactSingularity.x, this.impactSingularity.y, this.impactSingularity.z, 0.0, 0.0, 0.0);
          level.addParticle(ParticleTypes.FLASH, this.impactSingularity.x, this.impactSingularity.y, this.impactSingularity.z, 0.0, 0.0, 0.0);
       }
@@ -781,7 +836,7 @@ public final class VacuumDecayFx extends FxInstance {
          }
 
          if (!this.blastShards.isEmpty()) {
-            this.drawBlastShards(body, frame, true);
+            this.drawBlastShards(body, frame, true, a);
          }
       }
    }
@@ -1205,7 +1260,7 @@ public final class VacuumDecayFx extends FxInstance {
 
          // 8f. 54 枚 3D 棱晶碎骸 HDR 锋刃与烧蚀溶解
          if (!this.blastShards.isEmpty()) {
-            this.drawBlastShards(g, frame, false);
+            this.drawBlastShards(g, frame, false, a);
          }
       }
 
@@ -1247,9 +1302,12 @@ public final class VacuumDecayFx extends FxInstance {
       if (!this.embers.isEmpty()) {
          g.begin(Style.RIBBON, 5.6F, 0.0F, 6.0F, 0.0F, 0.0F, 0.55F);
          for (Ember ember : this.embers) {
-            Vec3 p = ember.position(frame.partialTick);
-            Vec3 tail = p.subtract(ember.vx * 2.7, ember.vy * 2.7, ember.vz * 2.7);
-            g.streak(frame.rel(p), frame.rel(tail), 0.08F, ember.color[0], ember.color[1], ember.color[2], (float) ember.life / ember.maxLife);
+            double x = ember.px + (ember.x - ember.px) * frame.partialTick;
+            double y = ember.py + (ember.y - ember.py) * frame.partialTick;
+            double z = ember.pz + (ember.z - ember.pz) * frame.partialTick;
+            Vector3f head = frame.rel(x, y, z, this.emberHeadScratch);
+            Vector3f tail = frame.rel(x - ember.vx * 2.7, y - ember.vy * 2.7, z - ember.vz * 2.7, this.emberTailScratch);
+            g.streak(head, tail, 0.08F, ember.color[0], ember.color[1], ember.color[2], (float) ember.life / ember.maxLife);
          }
          g.end();
       }
@@ -1257,13 +1315,13 @@ public final class VacuumDecayFx extends FxInstance {
 
    /** 绘制单条 3D 螺旋向心倒灌流丝（从四周空间拧卷吸入地面黑洞）。 */
    private void drawInfallStream(FxGeometry g, FxFrame frame, InfallStream stream, float collapseStage, float imp) {
-      int segs = 10;
+      int segs = INFALL_SEGMENTS;
       float shrink = 1.0F - FxMath.easeInCubic(imp) * 0.94F;
       float outerR = Math.max(0.35F, stream.startRadius * (1.0F - collapseStage * 0.35F) * shrink);
       float innerR = Math.max(0.12F, this.coreMax * 0.45F * shrink);
-      List<Vector3f> pts = new ArrayList<>(segs + 1);
-      float[] widths = new float[segs + 1];
-      float[] alphas = new float[segs + 1];
+      List<Vector3f> pts = this.infallPoints;
+      float[] widths = this.infallWidths;
+      float[] alphas = this.infallAlphas;
       float cosEl = (float) Math.cos(stream.elevation);
       float sinEl = (float) Math.sin(stream.elevation);
 
@@ -1274,7 +1332,7 @@ public final class VacuumDecayFx extends FxInstance {
          double ox = Math.cos(ang) * cosEl * r;
          double oy = Math.max(this.groundY + 0.2 - this.impactSingularity.y, sinEl * r * (1.0 - t * 0.35));
          double oz = Math.sin(ang) * cosEl * r;
-         pts.add(frame.rel(this.impactSingularity.add(ox, oy, oz)));
+         frame.rel(this.impactSingularity.x + ox, this.impactSingularity.y + oy, this.impactSingularity.z + oz, pts.get(i));
          widths[i] = stream.width * FxMath.lerp(0.28F, 1.15F, (float) Math.sin(t * Math.PI)) * (0.45F + 0.55F * shrink);
          alphas[i] = (float) Math.sin(t * Math.PI) * (0.65F + 0.35F * imp);
       }
@@ -1299,9 +1357,11 @@ public final class VacuumDecayFx extends FxInstance {
       } else {
          g.begin(Style.CRYSTAL_SHARD, 6.2F + 8.0F * imp, 0.2F, 2.2F, 2.6F, imp, 0.0F);
       }
-      Vector3f forward = new Vector3f();
-      Vector3f right = new Vector3f();
-      Vector3f up = new Vector3f();
+      Vector3f forward = this.shardForwardScratch;
+      Vector3f right = this.shardRightScratch;
+      Vector3f up = this.shardUpScratch;
+      Vector3f basePerp = this.shardPerpendicularScratch;
+      Vector3f baseUp = this.shardBaseUpScratch;
       for (CollapseShard shard : this.collapseShards) {
          float r = Math.max(0.25F, shard.orbitRadius * (1.0F - collapseStage * 0.28F) * shrink);
          float ang = shard.azimuth + a * shard.orbitSpeed * (1.0F + imp * 1.8F);
@@ -1310,7 +1370,6 @@ public final class VacuumDecayFx extends FxInstance {
          double ox = Math.cos(ang) * cosEl * r;
          double oy = Math.max(this.groundY + 0.35 - this.impactSingularity.y, sinEl * r);
          double oz = Math.sin(ang) * cosEl * r;
-         Vec3 pos = this.impactSingularity.add(ox, oy, oz);
 
          // 碎刃尖端朝向黑洞中心切向俯冲
          forward.set((float) (-ox), (float) (-oy), (float) (-oz));
@@ -1319,8 +1378,8 @@ public final class VacuumDecayFx extends FxInstance {
          }
          forward.normalize();
          float roll = shard.rollPhase + a * 0.25F;
-         Vector3f basePerp = FxMath.perpendicular(forward);
-         Vector3f baseUp = new Vector3f(forward).cross(basePerp).normalize();
+         FxMath.perpendicular(forward, basePerp);
+         baseUp.set(forward).cross(basePerp).normalize();
          float cr = (float) Math.cos(roll);
          float sr = (float) Math.sin(roll);
          right.set(basePerp).mul(cr).fma(sr, baseUp);
@@ -1328,56 +1387,54 @@ public final class VacuumDecayFx extends FxInstance {
 
          float sz = shard.size * (0.45F + 0.55F * shrink);
          float[] col = bodyPass ? OBSIDIAN : shard.color;
-         g.bladeShard(frame.rel(pos), forward, right, up, sz * 2.1F, sz * 0.9F, sz * 0.42F, sz * 0.26F, col[0], col[1], col[2], alpha);
+         g.bladeShard(frame.rel(this.impactSingularity.x + ox, this.impactSingularity.y + oy, this.impactSingularity.z + oz, this.renderPositionScratch), forward, right, up, sz * 2.1F, sz * 0.9F, sz * 0.42F, sz * 0.26F, col[0], col[1], col[2], alpha);
       }
       g.end();
    }
 
    /** 绘制终幕超新星爆炸后 360° 高速抛射并沿晶脉烧蚀溶解的 3D 黑曜棱晶碎骸。 */
-   private void drawBlastShards(FxGeometry g, FxFrame frame, boolean bodyPass) {
-      Vector3f forward = new Vector3f();
-      Vector3f right = new Vector3f();
-      Vector3f up = new Vector3f();
-
-      // 按碎骸生命周期溶解度分组直接绘制（统一过载与溶解感）
-      for (int bucket = 0; bucket < 2; bucket++) {
-         boolean dissolvingBucket = bucket == 1;
-         float dissolve = dissolvingBucket ? 0.52F : 0.08F;
-         if (bodyPass) {
-            g.begin(Style.CRYSTAL_SHARD, 0.92F, 0.25F, 2.0F, 2.2F, 0.45F, dissolve);
-         } else {
-            g.begin(Style.CRYSTAL_SHARD, dissolvingBucket ? 6.5F : 9.5F, 0.25F, 2.0F, 2.6F, dissolvingBucket ? 0.85F : 0.55F, dissolve);
-         }
-         for (BlastShard shard : this.blastShards) {
-            float life01 = 1.0F - (float) shard.life / shard.maxLife;
-            boolean inDissolve = life01 > 0.55F;
-            if (inDissolve != dissolvingBucket) {
-               continue;
-            }
-            float fade = 1.0F - FxMath.easeInCubic(FxMath.window(life01, 0.55F, 1.0F));
-            if (fade <= 0.02F) {
-               continue;
-            }
-            Vec3 pos = shard.position(frame.partialTick);
-            float spin = shard.spinBase + life01 * shard.spinSpeed;
-            forward.set((float) shard.vx, (float) shard.vy, (float) shard.vz);
-            if (forward.lengthSquared() < 1.0E-5F) {
-               forward.set(shard.axis);
-            }
-            forward.normalize();
-            Vector3f basePerp = FxMath.perpendicular(forward);
-            Vector3f baseUp = new Vector3f(forward).cross(basePerp).normalize();
-            float cs = (float) Math.cos(spin);
-            float sn = (float) Math.sin(spin);
-            right.set(basePerp).mul(cs).fma(sn, baseUp);
-            up.set(baseUp).mul(cs).fma(-sn, basePerp);
-
-            float sz = shard.size * (0.65F + 0.35F * fade);
-            float[] col = bodyPass ? OBSIDIAN : shard.color;
-            g.bladeShard(frame.rel(pos), forward, right, up, sz * 2.25F, sz * 0.95F, sz * 0.46F, sz * 0.28F, col[0], col[1], col[2], fade);
-         }
-         g.end();
+   private void drawBlastShards(FxGeometry g, FxFrame frame, boolean bodyPass, float age) {
+      Vector3f forward = this.shardForwardScratch;
+      Vector3f right = this.shardRightScratch;
+      Vector3f up = this.shardUpScratch;
+      Vector3f basePerp = this.shardPerpendicularScratch;
+      Vector3f baseUp = this.shardBaseUpScratch;
+      float dissolveProgress = FxMath.window(this.aftermath(age), 0.55F, 1.0F);
+      float dissolve = FxMath.lerp(0.08F, 0.52F, dissolveProgress);
+      float overload = FxMath.lerp(0.55F, 0.85F, dissolveProgress);
+      float emission = FxMath.lerp(9.5F, 6.5F, dissolveProgress);
+      if (bodyPass) {
+         g.begin(Style.CRYSTAL_SHARD, 0.92F, 0.25F, 2.0F, 2.2F, 0.45F, dissolve);
+      } else {
+         g.begin(Style.CRYSTAL_SHARD, emission, 0.25F, 2.0F, 2.6F, overload, dissolve);
       }
+      for (BlastShard shard : this.blastShards) {
+         float life01 = 1.0F - (float) shard.life / shard.maxLife;
+         float fade = 1.0F - FxMath.easeInCubic(FxMath.window(life01, 0.55F, 1.0F));
+         if (fade <= 0.02F) {
+            continue;
+         }
+         double x = shard.px + (shard.x - shard.px) * frame.partialTick;
+         double y = shard.py + (shard.y - shard.py) * frame.partialTick;
+         double z = shard.pz + (shard.z - shard.pz) * frame.partialTick;
+         float spin = shard.spinBase + life01 * shard.spinSpeed;
+         forward.set((float) shard.vx, (float) shard.vy, (float) shard.vz);
+         if (forward.lengthSquared() < 1.0E-5F) {
+            forward.set(shard.axis);
+         }
+         forward.normalize();
+         FxMath.perpendicular(forward, basePerp);
+         baseUp.set(forward).cross(basePerp).normalize();
+         float cs = (float) Math.cos(spin);
+         float sn = (float) Math.sin(spin);
+         right.set(basePerp).mul(cs).fma(sn, baseUp);
+         up.set(baseUp).mul(cs).fma(-sn, basePerp);
+
+         float sz = shard.size * (0.65F + 0.35F * fade);
+         float[] col = bodyPass ? OBSIDIAN : shard.color;
+         g.bladeShard(frame.rel(x, y, z, this.renderPositionScratch), forward, right, up, sz * 2.25F, sz * 0.95F, sz * 0.46F, sz * 0.28F, col[0], col[1], col[2], fade);
+      }
+      g.end();
    }
 
    private static List<Vector3f> segment(FxFrame frame, Vec3 from, Vec3 to, int pieces) {
@@ -1475,8 +1532,9 @@ public final class VacuumDecayFx extends FxInstance {
 
    private float attenuation(Vec3 camera) {
       double dx = Math.max(0.0, Math.abs(camera.x - this.center.x) - this.half);
+      double dy = Math.max(0.0, Math.abs(camera.y - this.center.y) - (camera.y >= this.center.y ? this.above : this.below));
       double dz = Math.max(0.0, Math.abs(camera.z - this.center.z) - this.half);
-      return (float) Math.max(0.0, 1.0 - Math.sqrt(dx * dx + dz * dz) / 160.0);
+      return (float) Math.max(0.0, 1.0 - Math.sqrt(dx * dx + dy * dy + dz * dz) / 160.0);
    }
 
    @Override
@@ -1547,6 +1605,9 @@ public final class VacuumDecayFx extends FxInstance {
          // 遵守星穹引擎光敏安全配置（D3 铁律：OFF 关闭 / SAFE 默认非反相单拍 / FULL 剧场版三拍反相）
          ModConfig.StellarisEngine engineCfg = ModConfig.CLIENT.stellarisEngine;
          ModConfig.ImpactFrameMode impactMode = engineCfg.impactFrames.getValue();
+         if (impactMode == ModConfig.ImpactFrameMode.FULL && !Boolean.TRUE.equals(engineCfg.fullImpactWarningAcknowledged.getValue())) {
+            impactMode = ModConfig.ImpactFrameMode.SAFE;
+         }
          float impactIntensity = (float) Mth.clamp(engineCfg.impactFrameIntensity.getValue(), 0.0, 1.0);
          if (impactMode != ModConfig.ImpactFrameMode.OFF && impactIntensity > 0.01F && t < 3.0F) {
             if (impactMode == ModConfig.ImpactFrameMode.SAFE) {
@@ -1569,7 +1630,7 @@ public final class VacuumDecayFx extends FxInstance {
          }
 
          // 精准短促过曝瞬闪（仅前 4.5 tick 爆发，随后瞬间还清高对比星渊画面，彻底杜绝惨白糊屏！）
-         float flashCap = engineCfg.flashBlindnessEnabled.getValue() ? 0.56F : 0.30F;
+         float flashCap = 0.30F;
          float flash = Math.max(0.0F, 1.0F - t / 4.5F);
          screen.addFlash(0xE8F9FF, flashCap * flash * flash * att, 0.72F);
          screen.addAberration(1.22F * Math.max(0.0F, 1.0F - t / 15.0F) * att);
@@ -1718,9 +1779,6 @@ public final class VacuumDecayFx extends FxInstance {
          this.life--;
       }
 
-      Vec3 position(float partialTick) {
-         return new Vec3(this.px + (this.x - this.px) * partialTick, this.py + (this.y - this.py) * partialTick, this.pz + (this.z - this.pz) * partialTick);
-      }
    }
 
    private static final class Ember {
@@ -1738,8 +1796,13 @@ public final class VacuumDecayFx extends FxInstance {
       final float[] color;
       /** 非空时持续受目标奇点向心加速（用于坠落抽尘与内爆倒吸火花）。 */
       final Vec3 attractTarget;
+      final double captureRadiusSquared;
 
       private Ember(Vec3 origin, double vx, double vy, double vz, int life, float[] color, Vec3 attractTarget) {
+         this(origin, vx, vy, vz, life, color, attractTarget, 1.8);
+      }
+
+      private Ember(Vec3 origin, double vx, double vy, double vz, int life, float[] color, Vec3 attractTarget, double captureRadiusSquared) {
          this.x = this.px = origin.x;
          this.y = this.py = origin.y;
          this.z = this.pz = origin.z;
@@ -1750,6 +1813,7 @@ public final class VacuumDecayFx extends FxInstance {
          this.maxLife = life;
          this.color = color;
          this.attractTarget = attractTarget;
+         this.captureRadiusSquared = captureRadiusSquared;
       }
 
       static Ember at(Vec3 origin, RandomSource random, float[] color) {
@@ -1757,11 +1821,11 @@ public final class VacuumDecayFx extends FxInstance {
          return new Ember(origin, dir.x, Math.abs(dir.y) + 0.25, dir.z, 10 + random.nextInt(10), color, null);
       }
 
-      static Ember suckToward(Vec3 origin, Vec3 target, double speed, int life, float[] color) {
+      static Ember suckToward(Vec3 origin, Vec3 target, double speed, int life, float[] color, double captureRadius) {
          Vec3 delta = target.subtract(origin);
          double len = Math.max(0.25, delta.length());
          Vec3 v = delta.scale(speed / len);
-         return new Ember(origin, v.x, v.y, v.z, life, color, target);
+         return new Ember(origin, v.x, v.y, v.z, life, color, target, captureRadius * captureRadius);
       }
 
       void tick() {
@@ -1773,7 +1837,7 @@ public final class VacuumDecayFx extends FxInstance {
             double dy = this.attractTarget.y - this.y;
             double dz = this.attractTarget.z - this.z;
             double d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < 1.8) {
+            if (d2 < this.captureRadiusSquared) {
                this.life = 0;
                return;
             }
@@ -1781,6 +1845,17 @@ public final class VacuumDecayFx extends FxInstance {
             this.vx = this.vx * 0.92 + dx * inv;
             this.vy = this.vy * 0.92 + dy * inv;
             this.vz = this.vz * 0.92 + dz * inv;
+            double stepLengthSquared = this.vx * this.vx + this.vy * this.vy + this.vz * this.vz;
+            double closestT = stepLengthSquared > 1.0E-8
+               ? Math.max(0.0, Math.min(1.0, (dx * this.vx + dy * this.vy + dz * this.vz) / stepLengthSquared))
+               : 0.0;
+            double closestX = dx - this.vx * closestT;
+            double closestY = dy - this.vy * closestT;
+            double closestZ = dz - this.vz * closestT;
+            if (closestX * closestX + closestY * closestY + closestZ * closestZ < this.captureRadiusSquared) {
+               this.life = 0;
+               return;
+            }
             this.x += this.vx;
             this.y += this.vy;
             this.z += this.vz;
@@ -1795,8 +1870,5 @@ public final class VacuumDecayFx extends FxInstance {
          this.life--;
       }
 
-      Vec3 position(float partialTick) {
-         return new Vec3(this.px + (this.x - this.px) * partialTick, this.py + (this.y - this.py) * partialTick, this.pz + (this.z - this.pz) * partialTick);
-      }
    }
 }

@@ -291,6 +291,9 @@ public final class StellarisPipeline {
             } finally {
                this.gpuTimer.end(StellarisGpuTimer.Stage.WORLD_CAPTURE);
             }
+         } else if (captureReq != null) {
+            // 黑洞仍在世界中但暂离视锥/裁剪区时保活缓存，避免背对视角 10 秒后误销毁全部 VBO
+            StellarisWorldCapture.INSTANCE.keepAlive();
          }
 
          // ───────────────── 阶段 0b：GPU 1 帧预烘焙 RuneCache + 3D 物理圆管浮雕法阵（ReliefPass） ─────────────────
@@ -537,6 +540,7 @@ public final class StellarisPipeline {
 
          // ───────────────── 阶段 4.5（2f）：TBO 万级粒子 + 3D 能量丝带（叠加进 hdrGeo，同步接入 SceneDepth + ReliefMeta + HeavyAux 真前后绕行黑洞） ─────────────────
          if (hasParticles || hasRibbons) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.TBO);
             try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("tbo_particles_ribbons")) {
                this.targets.hdrGeo.bindWrite();
                RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
@@ -571,6 +575,8 @@ public final class StellarisPipeline {
                   }
                }
                RenderSystem.disableBlend();
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.TBO);
             }
          }
 
@@ -767,7 +773,9 @@ public final class StellarisPipeline {
          this.gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);
 
          this.gpuTimer.endFrame();
-         this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), width, height);
+         float scalableGpuMs = this.gpuTimer.smoothedMs(StellarisGpuTimer.Stage.RELIEF)
+            + this.gpuTimer.smoothedMs(StellarisGpuTimer.Stage.HEAVY_MRT);
+         this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), scalableGpuMs, width, height);
       } catch (Throwable throwable) {
          this.fail("render", throwable);
       } finally {

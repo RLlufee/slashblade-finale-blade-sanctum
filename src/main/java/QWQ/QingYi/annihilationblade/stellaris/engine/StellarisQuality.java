@@ -132,18 +132,25 @@ public final class StellarisQuality {
       }
    }
 
-   /** 兼容旧单参调用（默认按 1080p 视口面积计算迟滞）。 */
+   /** 兼容旧单参调用（默认按全可扩展与 1080p 视口面积计算迟滞）。 */
    public void recordFrameGpuMs(float totalMs) {
-      this.recordFrameGpuMs(totalMs, 1920, 1080);
+      this.recordFrameGpuMs(totalMs, totalMs, 1920, 1080);
    }
 
-   /** 基于 GPU 毫秒耗时与 0.85 像素面积迟滞更新动态分辨率阶梯与自适应档位。 */
+   /** 兼容三参调用（默认按全耗时参与分辨率缩放外推）。 */
    public void recordFrameGpuMs(float totalMs, int viewportW, int viewportH) {
+      this.recordFrameGpuMs(totalMs, totalMs, viewportW, viewportH);
+   }
+
+   /** 基于 GPU 毫秒耗时（拆分固定成本与可缩放 pass）与 0.85 面积迟滞更新动态分辨率阶梯与自适应档位。 */
+   public void recordFrameGpuMs(float totalMs, float scalableMs, int viewportW, int viewportH) {
       if (!StellarisConfigSnapshot.current().gpuAdaptive() || totalMs <= 0.01F || !Float.isFinite(totalMs)) {
          return;
       }
       Spec spec = this.effectiveSpec();
       float budget = spec.frameBudgetMs;
+      float cleanScalable = (Float.isFinite(scalableMs) && scalableMs >= 0.0F) ? Math.min(totalMs, scalableMs) : totalMs;
+      float fixedMs = Math.max(0.0F, totalMs - cleanScalable);
 
       if (spec.heavyScaleMax > spec.heavyScaleMin + 0.01F && this.scaleCooldownTicks <= 0) {
          float curScale = this.currentHeavyScale();
@@ -159,21 +166,26 @@ public final class StellarisQuality {
             }
          } else if (this.scaleLadderIdx < SCALE_LADDER.length - 1) {
             float nextScale = Math.min(spec.heavyScaleMax, SCALE_LADDER[this.scaleLadderIdx + 1]);
-            double nextArea = Math.max(1.0, (double)viewportW * nextScale * (double)viewportH * nextScale);
-            float areaRatio = (float)(nextArea / curArea);
-            // 0.85 面积迟滞约束：按像素面积比例外推下一档耗时，必须严格低于 budget * AREA_HYSTERESIS * 0.85 才累计升档
-            float projectedMs = totalMs * areaRatio;
-            if (projectedMs < budget * AREA_HYSTERESIS * 0.85F) {
-               this.scaleUnderStreak++;
-               this.scaleOverStreak = 0;
-               if (this.scaleUnderStreak >= SCALE_STEP_FRAMES * 3) {
-                  this.scaleLadderIdx++;
-                  this.scaleUnderStreak = 0;
-                  this.scaleCooldownTicks = SCALE_COOLDOWN_TICKS;
+            if (nextScale > curScale + 1.0E-4F) {
+               double nextArea = Math.max(1.0, (double)viewportW * nextScale * (double)viewportH * nextScale);
+               float areaRatio = (float)(nextArea / curArea);
+               // 0.85 面积迟滞约束：仅将可变分辨率 pass 耗时按像素面积比例外推，严格低于 budget * AREA_HYSTERESIS 才累计升档
+               float projectedMs = fixedMs + cleanScalable * areaRatio;
+               if (projectedMs < budget * AREA_HYSTERESIS) {
+                  this.scaleUnderStreak++;
+                  this.scaleOverStreak = 0;
+                  if (this.scaleUnderStreak >= SCALE_STEP_FRAMES * 3) {
+                     this.scaleLadderIdx++;
+                     this.scaleUnderStreak = 0;
+                     this.scaleCooldownTicks = SCALE_COOLDOWN_TICKS;
+                  }
+               } else {
+                  this.scaleOverStreak = Math.max(0, this.scaleOverStreak - 1);
+                  this.scaleUnderStreak = Math.max(0, this.scaleUnderStreak - 1);
                }
             } else {
                this.scaleOverStreak = Math.max(0, this.scaleOverStreak - 1);
-               this.scaleUnderStreak = Math.max(0, this.scaleUnderStreak - 1);
+               this.scaleUnderStreak = 0;
             }
          } else {
             this.scaleOverStreak = Math.max(0, this.scaleOverStreak - 1);

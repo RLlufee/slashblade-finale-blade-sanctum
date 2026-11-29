@@ -38,6 +38,7 @@ public final class StellarisProceduralAssets {
    public static final StellarisProceduralAssets INSTANCE = new StellarisProceduralAssets();
 
    private int noise3dTex;
+   private int dummyNoise3dTex;
    private int blueNoiseTex;
    private int blackbodyTex;
    private int diskNoiseTex;
@@ -169,7 +170,32 @@ public final class StellarisProceduralAssets {
    }
 
    public int noise3dTexture() {
-      return this.noise3dTex;
+      if (this.noise3dTex != 0) {
+         return this.noise3dTex;
+      }
+      if (this.dummyNoise3dTex == 0 && RenderSystem.isOnRenderThread()) {
+         int prev3d = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
+         int prevPbo = StellarisGlGuard.unbindPixelUnpackBuffer();
+         int prevAlign = StellarisGlGuard.saveAndSetUnpackAlignment(1);
+         try {
+            ByteBuffer one = BufferUtils.createByteBuffer(4);
+            one.put((byte)128).put((byte)128).put((byte)128).put((byte)0).flip();
+            int dummy = GlStateManager._genTexture();
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, dummy);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_R, GL11.GL_REPEAT);
+            GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL11.GL_RGBA8, 1, 1, 1, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, one);
+            this.dummyNoise3dTex = dummy;
+         } finally {
+            StellarisGlGuard.restoreUnpackAlignment(prevAlign);
+            StellarisGlGuard.restorePixelUnpackBuffer(prevPbo);
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
+         }
+      }
+      return this.dummyNoise3dTex;
    }
 
    public int blueNoiseTexture() {
@@ -193,6 +219,11 @@ public final class StellarisProceduralAssets {
          RenderSystem.assertOnRenderThread();
          GlStateManager._deleteTexture(this.noise3dTex);
          this.noise3dTex = 0;
+      }
+      if (this.dummyNoise3dTex != 0) {
+         RenderSystem.assertOnRenderThread();
+         GlStateManager._deleteTexture(this.dummyNoise3dTex);
+         this.dummyNoise3dTex = 0;
       }
       if (this.blueNoiseTex != 0) {
          RenderSystem.assertOnRenderThread();

@@ -104,8 +104,18 @@ void main() {
         float w4 = karisWeight(g4) * 0.500;
         outCol = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / max(w0 + w1 + w2 + w3 + w4, 1.0e-4);
 
-        // Alpha 通道采用更宽外圈权重，从首级即铺开单侧多普勒镜头辉光
-        outDoppler = e.a * 0.10 + (a.a + c.a + g.a + i.a) * 0.055 + (b.a + d.a + f.a + h.a) * 0.08 + (j.a + k.a + l.a + m.a) * 0.09;
+        // Alpha 通道同步在 5 个四连窗上施加标量 Karis 平均，抑制光子环亚像素单侧多普勒闪烁
+        float d0 = (a.a + b.a + d.a + e.a) * 0.25;
+        float d1 = (b.a + c.a + e.a + f.a) * 0.25;
+        float d2 = (d.a + e.a + g.a + h.a) * 0.25;
+        float d3 = (e.a + f.a + h.a + i.a) * 0.25;
+        float d4 = (j.a + k.a + l.a + m.a) * 0.25;
+        float kw0 = 0.125 / (1.0 + d0);
+        float kw1 = 0.125 / (1.0 + d1);
+        float kw2 = 0.125 / (1.0 + d2);
+        float kw3 = 0.125 / (1.0 + d3);
+        float kw4 = 0.500 / (1.0 + d4);
+        outDoppler = (d0 * kw0 + d1 * kw1 + d2 * kw2 + d3 * kw3 + d4 * kw4) / max(kw0 + kw1 + kw2 + kw3 + kw4, 1.0e-4);
     } else {
         outCol = e.rgb * 0.125 + (a.rgb + c.rgb + g.rgb + i.rgb) * 0.03125 + (b.rgb + d.rgb + f.rgb + h.rgb) * 0.0625 + (j.rgb + k.rgb + l.rgb + m.rgb) * 0.125;
         // 独立 DOPPLER_SIGMA 更宽扩散核权重（总和 = 0.08 + 4*0.06 + 4*0.09 + 4*0.08 = 1.00）

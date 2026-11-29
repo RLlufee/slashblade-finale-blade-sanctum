@@ -162,7 +162,7 @@ public final class BlackHoleFx extends StellarisEffect {
          int rgb = roll < 0.44F ? 0x1DF5FF : (roll < 0.72F ? 0xEFFBFF : (roll < 0.90F ? 0xFFB84D : 0x7C5CFF));
          float emit = 2.4F + this.rng.nextFloat() * 4.8F;
          StellarisParticles.Shape shape = roll < 0.48F ? StellarisParticles.Shape.VELOCITY_STREAK : shapes[this.rng.nextInt(4)];
-         float stretch = shape == StellarisParticles.Shape.VELOCITY_STREAK ? (1.8F + this.rng.nextFloat() * 1.4F) : 0.35F;
+         float stretch = shape == StellarisParticles.Shape.VELOCITY_STREAK ? (1.8F + this.rng.nextFloat() * 1.4F) : 0.0F;
          float pSize = shape == StellarisParticles.Shape.HEX_BOKEH
             ? (0.068F + this.rng.nextFloat() * 0.080F)
             : (0.032F + this.rng.nextFloat() * 0.052F);
@@ -274,8 +274,8 @@ public final class BlackHoleFx extends StellarisEffect {
       }
 
       float dynamicR = this.baseRadius * radiusScale;
-      // 8 角点投影紧致 Scissor（覆盖透镜球 5.2R + 安全护边，w <= 0.001 自动回退全屏）
-      StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, this.center, dynamicR * 5.45F);
+      // 8 角点投影紧致 Scissor（覆盖极向相对论喷流 5.8R + 透镜包络护边，w <= 0.001 自动回退全屏）
+      StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, this.center, dynamicR * 6.05F);
       if (rect != null && rect.empty()) {
          return;
       }

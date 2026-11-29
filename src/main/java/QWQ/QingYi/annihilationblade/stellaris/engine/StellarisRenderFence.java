@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import java.lang.reflect.Field;
 import java.util.Deque;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,11 +37,15 @@ public final class StellarisRenderFence implements AutoCloseable {
    private final String stageName;
    private final boolean backupProjection;
    private final int savedPoseDepth;
+   private final PoseStack.Pose savedPoseFrame;
    private final Matrix4f savedModelPose;
    private final Matrix3f savedModelNormal;
+   private final Matrix4f savedProjection;
+   private final VertexSorting savedVertexSorting;
    private final int savedDrawFbo;
    private final int savedReadFbo;
    private final int[] savedViewport = new int[4];
+   private final int[] savedScissorBox = new int[4];
    private final boolean savedScissor;
    private boolean closed;
 
@@ -51,15 +56,17 @@ public final class StellarisRenderFence implements AutoCloseable {
       PoseStack mv = RenderSystem.getModelViewStack();
       this.savedPoseDepth = queryPoseDepth(mv);
       PoseStack.Pose top = mv.last();
+      this.savedPoseFrame = top;
       this.savedModelPose = new Matrix4f(top.pose());
       this.savedModelNormal = new Matrix3f(top.normal());
 
-      if (backupProjection) {
-         RenderSystem.backupProjectionMatrix();
-      }
+      // 本地保存投影矩阵和排序器，避免覆盖 RenderSystem 全局单槽 backupProjectionMatrix()
+      this.savedProjection = backupProjection ? new Matrix4f(RenderSystem.getProjectionMatrix()) : null;
+      this.savedVertexSorting = backupProjection ? RenderSystem.getVertexSorting() : null;
       this.savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
       this.savedReadFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
       GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.savedViewport);
+      GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.savedScissorBox);
       this.savedScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
    }
 
@@ -99,32 +106,43 @@ public final class StellarisRenderFence implements AutoCloseable {
       try {
          PoseStack mv = RenderSystem.getModelViewStack();
          int curDepth = queryPoseDepth(mv);
-         if (this.savedPoseDepth > 0 && curDepth > this.savedPoseDepth) {
-            int toPop = Math.min(MAX_UNWIND_POPS, curDepth - this.savedPoseDepth);
-            for (int i = 0; i < toPop; i++) {
+         int pops = 0;
+         if (this.savedPoseDepth > 0 && curDepth > 0) {
+            int toPop = Math.min(MAX_UNWIND_POPS, Math.max(0, curDepth - this.savedPoseDepth));
+            while (pops < toPop && mv.last() != this.savedPoseFrame && !mv.clear()) {
                mv.popPose();
+               pops++;
             }
-            Annihilationblade.LOGGER.warn(
-               "[Stellaris Fence] Unwound {} leaked ModelViewStack pose(s) after stage '{}'.",
-               toPop, this.stageName
-            );
-         } else if (this.savedPoseDepth < 0) {
-            int pops = 0;
-            while (!mv.clear() && pops < MAX_UNWIND_POPS) {
+         } else {
+            // 深度反射不可用时，按进入时的栈帧对象定位，避免清到调用方的根栈。
+            while (pops < MAX_UNWIND_POPS && mv.last() != this.savedPoseFrame && !mv.clear()) {
                mv.popPose();
                pops++;
             }
          }
-         PoseStack.Pose top = mv.last();
-         top.pose().set(this.savedModelPose);
-         top.normal().set(this.savedModelNormal);
-         RenderSystem.applyModelViewMatrix();
+         if (pops > 0) {
+            Annihilationblade.LOGGER.warn(
+               "[Stellaris Fence] Unwound {} leaked ModelViewStack pose(s) after stage '{}'.",
+               pops, this.stageName
+            );
+         }
+         if (mv.last() == this.savedPoseFrame) {
+            PoseStack.Pose top = mv.last();
+            top.pose().set(this.savedModelPose);
+            top.normal().set(this.savedModelNormal);
+            RenderSystem.applyModelViewMatrix();
+         } else {
+            Annihilationblade.LOGGER.warn(
+               "[Stellaris Fence] Could not recover the original ModelViewStack frame after stage '{}'.",
+               this.stageName
+            );
+         }
       } catch (Throwable ignored) {
       }
 
-      if (this.backupProjection) {
+      if (this.backupProjection && this.savedProjection != null && this.savedVertexSorting != null) {
          try {
-            RenderSystem.restoreProjectionMatrix();
+            RenderSystem.setProjectionMatrix(this.savedProjection, this.savedVertexSorting);
          } catch (Throwable ignored) {
          }
       }
@@ -134,6 +152,7 @@ public final class StellarisRenderFence implements AutoCloseable {
       } catch (Throwable ignored) {
       }
 
+      GL11.glScissor(this.savedScissorBox[0], this.savedScissorBox[1], this.savedScissorBox[2], this.savedScissorBox[3]);
       if (this.savedScissor) {
          GL11.glEnable(GL11.GL_SCISSOR_TEST);
       } else {
@@ -153,7 +172,20 @@ public final class StellarisRenderFence implements AutoCloseable {
                f.setAccessible(true);
                cachedPoseDequeField = f;
                break;
-            } catch (NoSuchFieldException ignored) {
+            } catch (Throwable ignored) {
+            }
+         }
+         if (cachedPoseDequeField == null) {
+            for (Field field : PoseStack.class.getDeclaredFields()) {
+               if (!Deque.class.isAssignableFrom(field.getType())) {
+                  continue;
+               }
+               try {
+                  field.setAccessible(true);
+                  cachedPoseDequeField = field;
+                  break;
+               } catch (Throwable ignored) {
+               }
             }
          }
       }

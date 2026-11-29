@@ -46,7 +46,19 @@ public final class FxFrame {
    }
 
    public Vector3f rel(Vec3 world) {
-      return new Vector3f((float)(world.x - this.camera.x), (float)(world.y - this.camera.y), (float)(world.z - this.camera.z));
+      return this.rel(world.x, world.y, world.z, new Vector3f());
+   }
+
+   public Vector3f rel(Vec3 world, Vector3f destination) {
+      return this.rel(world.x, world.y, world.z, destination);
+   }
+
+   public Vector3f rel(double x, double y, double z, Vector3f destination) {
+      return destination.set(
+         (float) (x - this.camera.x),
+         (float) (y - this.camera.y),
+         (float) (z - this.camera.z)
+      );
    }
 
    /** 世界坐标投影到屏幕 UV（0..1，左下为原点）；位于相机背后或紧贴近平面发散时返回 null。 */

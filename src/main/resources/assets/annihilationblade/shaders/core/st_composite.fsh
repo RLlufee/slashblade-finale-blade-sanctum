@@ -195,11 +195,12 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
 
     float heavyA = stSaturate(heavyWorld.a);
     vec3 heavyWorldRgb = max(heavyWorld.rgb, vec3(0.0));
+    float heavyTrans = useHeavy ? stSaturate(heavyAux.g) : 1.0;
     float reliefA = stSaturate(reliefCol.a);
     vec3 reliefEmit = max(reliefCol.rgb, vec3(0.0));
 
-    // 前后真深度互穿：立体浮雕环在黑洞前方时遮挡黑洞、在黑洞背后时被事件视界吞没
-    bool reliefInFront = reliefA > 0.002 && (reliefAux.r < heavyAux.r);
+    // 前后真深度互穿：立体浮雕环在黑洞前方时遮挡黑洞、在黑洞背后时按 heavyAux.g 真透射率被事件视界吞没
+    bool reliefInFront = reliefA > 0.002 && (!useHeavy || reliefAux.r < heavyAux.r);
     if (reliefInFront) {
         if (useHeavy) {
             world = world * (1.0 - heavyA) + heavyWorldRgb;
@@ -210,7 +211,7 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
     } else {
         if (reliefA > 0.002) {
             world *= (1.0 - reliefA);
-            emitLin += reliefEmit * (1.0 - heavyA);
+            emitLin += reliefEmit * heavyTrans;
         }
         if (useHeavy) {
             world = world * (1.0 - heavyA) + heavyWorldRgb;

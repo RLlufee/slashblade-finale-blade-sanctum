@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.stellaris.particles;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -375,8 +376,8 @@ public final class StellarisParticles {
       tbo.uploadAndBindTbo(false, this.tboUpload);
 
       GL20.glUseProgram(tbo.particleProgram());
-      GL13.glActiveTexture(GL13.GL_TEXTURE0);
-      GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexture);
+      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlStateManager._bindTexture(depthTexture);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.RELIEF_META_UNIT);
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, hasRelief ? reliefMetaTex : depthTexture);
       GL13.glActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.HEAVY_AUX_UNIT);

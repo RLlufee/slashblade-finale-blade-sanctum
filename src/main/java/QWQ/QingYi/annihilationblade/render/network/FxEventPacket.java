@@ -30,6 +30,22 @@ public record FxEventPacket(
    /** 单包最多携带的关联实体数，防止异常数据撑爆缓冲区。 */
    public static final int MAX_ENTITIES = 256;
 
+   /** 拒绝非有限值或超出 Minecraft 世界坐标范围的异常几何载荷。 */
+   public boolean hasFinitePayload() {
+      return this.origin != null
+         && this.direction != null
+         && isFinite(this.origin)
+         && isFinite(this.direction)
+         && Float.isFinite(this.radius)
+         && Float.isFinite(this.scale);
+   }
+
+   private static boolean isFinite(Vec3 value) {
+      return Double.isFinite(value.x) && Math.abs(value.x) <= 30_000_000.0
+         && Double.isFinite(value.y) && Math.abs(value.y) <= 30_000_000.0
+         && Double.isFinite(value.z) && Math.abs(value.z) <= 30_000_000.0;
+   }
+
    /** 保持其余特效现有构造入口，只有需要逐目标时间轴的效果才填写 targetTicks。 */
    public FxEventPacket(int type, Vec3 origin, Vec3 direction, float radius, float scale, int intParam, long seed, int casterId, int[] entityIds) {
       this(type, origin, direction, radius, scale, intParam, seed, casterId, entityIds, new int[0]);

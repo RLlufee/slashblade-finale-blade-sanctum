@@ -119,10 +119,12 @@ void evalDiskPoint(
     vec4 n1 = textureLod(DiskNoiseTex, uv1, diskLod);
     vec4 dn = mix(n0, n1, bandBlend);
 
-    // 叠加轻微 3D Curl 旋度纵向翻涌，让厚盘具有真实立体云雾厚度
+    // 叠加轻微 3D Curl 旋度纵向翻涌，双开普勒环带同步按 bandBlend 插值，消除周期跳变
     float hLocal = dot(p, ringNormal) / max(evalDiskScaleHeight(r, innerR, outerR, baseR), 1.0e-3);
-    vec3 volCoord = vec3(uv0.x, uv0.y, hLocal * 0.14 + StTime * 0.025);
-    float curl3d = texture(Noise3D, volCoord).a;
+    float zVol = hLocal * 0.14 + StTime * 0.025;
+    float curl0 = texture(Noise3D, vec3(uv0.x, uv0.y, zVol)).a;
+    float curl1 = texture(Noise3D, vec3(uv1.x, uv1.y, zVol)).a;
+    float curl3d = mix(curl0, curl1, bandBlend);
 
     // 预烘焙平方脊噪声 (dn.b) 驱动锐利炽热等离子磁丝，R/G 驱动云带基底，A 驱动细碎热斑
     float cloudBase = dn.r * 0.54 + dn.g * 0.28 + curl3d * 0.18;
@@ -247,9 +249,9 @@ void integrateDiskSegment(
     float vA = zA * invSqrt2H;
     float vB = zB * invSqrt2H;
 
-    // 按穿段垂直跨度分配子样本数（1..8），配合总步数在 10/16/24 子样预算内彻底消除掠射切片
+    // 按穿段垂直跨度分配子样本数（1..12），匹配 BALANCED/CINEMATIC/ULTIMATE 的 10/16/24 子样预算
     float spanH = abs(dzSeg) / max(H, 1.0e-4);
-    int subN = clamp(int(ceil(spanH * 1.45 + segLen / max(H * 2.2, 0.08))), 1, clamp(maxSubSamples / 2, 2, 8));
+    int subN = clamp(int(ceil(spanH * 1.45 + segLen / max(H * 2.2, 0.08))), 1, clamp(maxSubSamples / 2, 2, 12));
     bool useErfImportance = abs(dzSeg) > H * 0.06;
 
     float cA = useErfImportance ? stErf(vA) : 0.0;
@@ -262,7 +264,7 @@ void integrateDiskSegment(
         ? (abs(cB - cA) * 0.5 * 1.253314137 * (1.41421356 * H) * (segLen / max(abs(dzSeg), 1.0e-4)) * invSub)
         : 0.0;
 
-    for (int q = 0; q < 8; q++) {
+    for (int q = 0; q < 12; q++) {
         if (q >= subN || diskTrans <= 0.015) {
             break;
         }
@@ -497,24 +499,47 @@ bool traceWorldCaptureAtlas(
         return false;
     }
 
-    const int CAP_STEPS = 10;
+    const int CAP_STEPS = 14;
+    float rStart = length(oCap + dir * tStart);
+    float prevDiff = -60000.0;
+    vec4 s0 = vec4(0.0, 0.0, 0.0, 60000.0);
+    if (rStart >= 0.25) {
+        s0 = stSampleCaptureAtlas(WorldCaptureTex, (oCap + dir * tStart) / rStart, faceSize);
+        if (s0.a < 55000.0) {
+            prevDiff = rStart - s0.a;
+        }
+    }
+
     float tPrev = tStart;
     bool hit = false;
     float hitLo = tStart;
     float hitHi = tEnd;
     vec4 hitSample = vec4(0.0);
 
-    for (int i = 1; i <= CAP_STEPS; i++) {
+    // 起点贴近表面（轻微渗入 <= 2.5m）直接锁定；若已深处障碍物背后阴影锥（prevDiff > 2.5）则不误判穿越
+    if (prevDiff > 0.0 && prevDiff <= 2.5) {
+        hit = true;
+        hitLo = tStart;
+        hitHi = tStart;
+        hitSample = s0;
+    }
+
+    for (int i = 1; i <= CAP_STEPS && !hit; i++) {
         float frac = float(i) / float(CAP_STEPS);
         float tCur = mix(tStart, tEnd, frac * frac);
+        float stepLen = max(tCur - tPrev, 0.05);
         vec3 pCap = oCap + dir * tCur;
         float rCap = length(pCap);
         if (rCap < 0.25) {
             tPrev = tCur;
+            prevDiff = -60000.0;
             continue;
         }
         vec4 s = stSampleCaptureAtlas(WorldCaptureTex, pCap / rCap, faceSize);
-        if (s.a < 55000.0 && rCap >= s.a) {
+        float curDiff = (s.a < 55000.0) ? (rCap - s.a) : -60000.0;
+        float thickTol = max(4.0, min(18.0, stepLen * 1.65));
+        // 穿越守卫 + 厚度上限：防止光线掠过柱体/树木后方进入背侧无穷投影阴影锥时被假命中截断
+        if (prevDiff <= 0.0 && curDiff > 0.0 && curDiff <= thickTol) {
             hit = true;
             hitLo = tPrev;
             hitHi = tCur;
@@ -522,6 +547,7 @@ bool traceWorldCaptureAtlas(
             break;
         }
         tPrev = tCur;
+        prevDiff = curDiff;
     }
 
     if (!hit) {
@@ -529,25 +555,31 @@ bool traceWorldCaptureAtlas(
     }
 
     // 6 步二分精确锁定捕获图集三维命中点
-    for (int b = 0; b < 6; b++) {
-        float mid = 0.5 * (hitLo + hitHi);
-        vec3 pm = oCap + dir * mid;
-        float rm = length(pm);
-        if (rm > 0.2) {
-            vec4 sm = stSampleCaptureAtlas(WorldCaptureTex, pm / rm, faceSize);
-            if (sm.a < 55000.0 && rm >= sm.a) {
-                hitHi = mid;
-                hitSample = sm;
+    if (hitHi > hitLo + 1.0e-3) {
+        for (int b = 0; b < 6; b++) {
+            float mid = 0.5 * (hitLo + hitHi);
+            vec3 pm = oCap + dir * mid;
+            float rm = length(pm);
+            if (rm > 0.2) {
+                vec4 sm = stSampleCaptureAtlas(WorldCaptureTex, pm / rm, faceSize);
+                if (sm.a < 55000.0 && rm >= sm.a) {
+                    hitHi = mid;
+                    hitSample = sm;
+                } else {
+                    hitLo = mid;
+                }
             } else {
                 hitLo = mid;
             }
-        } else {
-            hitLo = mid;
         }
     }
 
     vec3 hitPosCap = oCap + dir * hitHi;
     float hitDistCap = length(hitPosCap);
+    // 二分残差复核：拒绝跨轮廓进入孤立物体背侧阴影锥导致的深度断裂假命中
+    if (hitSample.a >= 55000.0 || abs(hitDistCap - hitSample.a) > 3.2) {
+        return false;
+    }
     vec3 hitPosRel = capOrigin + hitPosCap;
 
     // 捕获命中点回投当前帧 ViewProj：若正好落在实时屏可见区且深度一致，立即升级采样全分辨率高清 SceneColor！
@@ -619,6 +651,8 @@ void main() {
     bool captured = false;
     bool hitForegroundTerrain = false;
     bool enteredLens = false;
+    bool worldInsideHit = false;
+    vec3 worldInsideCol = vec3(0.0);
 
     vec3 diskMainCol = vec3(0.0);
     vec3 diskSymEmit = vec3(0.0);
@@ -649,9 +683,15 @@ void main() {
                 rayDir = normalize(mix(rayDir, coordDir, insideLensBlend * 0.85));
 
                 if (CamVel.w > 0.002 && dot(CamVel.xyz, CamVel.xyz) > 0.01) {
-                    float effBeta = CamVel.w * (0.35 + 0.65 * insideLensBlend);
-                    rayDir = stAberrationDir(rayDir, CamVel.xyz, effBeta);
-                    observerDopplerG = stDopplerFactor(normalize(CamVel.xyz) * effBeta, -rdRaw);
+                    // effBeta 随 insideLensBlend 从 0 平滑切入，彻底消除透镜球边界跳变
+                    float effBeta = CamVel.w * insideLensBlend;
+                    if (effBeta > 0.001) {
+                        vec3 camVelDir = normalize(CamVel.xyz);
+                        rayDir = stAberrationDir(rayDir, camVelDir, effBeta);
+                        // 前冲接近发光体应触发蓝移 (g > 1)，且无分母奇点
+                        float obsGamma = inversesqrt(max(1.0 - effBeta * effBeta, 0.05));
+                        observerDopplerG = clamp(obsGamma * (1.0 + effBeta * dot(camVelDir, rdRaw)), 0.35, 2.5);
+                    }
                 }
             } else if (lensHit.x > 0.0) {
                 // 2. 透镜球外：有限段解析预偏折，零步进将射线无缝送入透镜球表面
@@ -675,16 +715,60 @@ void main() {
             float uHorizon = 1.0 / max(rs * 1.02, 1.0e-4);
             float uEscape = 1.0 / max(lensR * 1.03, 0.5);
 
-            if (!captured) {
+            if (captured) {
+                // 极小冲击参数（b≈0 或直指黑洞核心）同样必须完成前景地形遮挡检查与前景吸积盘积分
+                float rPlunge0 = length(rayStart);
+                if (rPlunge0 > rs * 1.001) {
+                    vec3 radialUnit = rayStart / max(rPlunge0, 1.0e-4);
+                    vec3 capPos = radialUnit * (rs * 1.02);
+                    float capDist = length(capPos - relCamRaw);
+                    if (sceneDepth < 0.9999 && capDist >= sceneT) {
+                        vec3 fgEnd = rayOrigin + rdRaw * sceneT - center;
+                        integrateDiskSegment(
+                            rayStart, fgEnd, rayDir, ringU, ringV, ringNormal,
+                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
+                        );
+                        hitForegroundTerrain = true;
+                        captured = false;
+                    } else {
+                        integrateDiskSegment(
+                            rayStart, capPos, rayDir, ringU, ringV, ringNormal,
+                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
+                        );
+                        bestHitT = min(bestHitT, max(0.20, capDist));
+                    }
+                } else {
+                    bestHitT = min(bestHitT, 0.20);
+                }
+            } else {
                 vec3 pPrev = stBinetPos(orb, max(u, 1.0e-5), phi);
                 minRadiusVisited = min(minRadiusVisited, length(pPrev));
                 float firstJitter = 0.86 + 0.28 * bn.r;
+
+                bool trackInsideCap = (CaptureMeta.z > 0.5 && CaptureCenter.w >= 4.0);
+                vec3 capCheckPrev = pPrev + center - CaptureCenter.xyz;
+                float rCapCheckPrev = length(capCheckPrev);
+                float diffCapPrev = -60000.0;
+                if (trackInsideCap && rCapCheckPrev > 0.25 && rCapCheckPrev < CaptureCenter.w) {
+                    vec4 sCap0 = stSampleCaptureAtlas(WorldCaptureTex, capCheckPrev / rCapCheckPrev, CaptureMeta.x);
+                    if (sCap0.a < 55000.0) {
+                        diffCapPrev = rCapCheckPrev - sCap0.a;
+                    }
+                }
+
+                int stepsDone = 0;
+                bool escapedOrTerminated = false;
 
                 for (int step = 0; step < 128; step++) {
                     if (step >= cfgSteps) {
                         break;
                     }
-                    float dphi = stBinetAdaptiveDphi(u, rs, baseDphi) * (step == 0 ? firstJitter : 1.0);
+                    stepsDone++;
+                    // 按 |du| 限幅极角步长 dphi，消除小 b 近径向直落首步跨越十余格及步进洞穿吸积盘问题
+                    float duLimit = (0.32 * max(u, 1.0 / max(lensR, 1.0)) + 0.04 / max(rs, 0.05)) / max(abs(du), 1.0e-4);
+                    float dphi = min(stBinetAdaptiveDphi(u, rs, baseDphi), max(0.012, duLimit)) * (step == 0 ? firstJitter : 1.0);
                     float uPrev = u;
                     float duPrev = du;
                     float phiPrev = phi;
@@ -697,12 +781,19 @@ void main() {
                         captured = true;
                         vec3 capPos = stBinetPos(orb, uHorizon, phi);
                         float capDist = length(capPos - relCamRaw);
+                        vec3 capSegDir = stBinetDir(orb, max(0.5 * (uPrev + uHorizon), 1.0e-5), 0.5 * (duPrev + du), 0.5 * (phiPrev + phi));
+                        integrateDiskSegment(
+                            pPrev, capPos, capSegDir, ringU, ringV, ringNormal,
+                            rs, innerR, outerR, R, energy, hawkingPulse, bn.g, diskSubBudget,
+                            diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
+                        );
                         if (sceneDepth < 0.9999 && capDist >= sceneT) {
                             hitForegroundTerrain = true;
                             captured = false;
                         } else {
-                            bestHitT = min(bestHitT, capDist);
+                            bestHitT = min(bestHitT, max(0.20, capDist));
                         }
+                        escapedOrTerminated = true;
                         break;
                     }
 
@@ -721,6 +812,7 @@ void main() {
                                 diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                             );
                             hitForegroundTerrain = true;
+                            escapedOrTerminated = true;
                             break;
                         }
                     }
@@ -732,18 +824,88 @@ void main() {
                         diskMainCol, diskSymEmit, diskDoppler, diskTrans, bestHitT, relCamRaw, sceneT
                     );
 
+                    // 透镜球内部弯曲轨迹世界捕获检查点（每 6 步采样一次 WorldCaptureTex，弯曲命中近景建筑/柱体同样真实折射）
+                    if (trackInsideCap && (step % 6 == 5)) {
+                        vec3 capCheckCur = pCur + center - CaptureCenter.xyz;
+                        float rCapCur = length(capCheckCur);
+                        if (rCapCur > 0.25 && rCapCur < CaptureCenter.w) {
+                            vec4 cs = stSampleCaptureAtlas(WorldCaptureTex, capCheckCur / rCapCur, CaptureMeta.x);
+                            float cDiff = (cs.a < 55000.0) ? (rCapCur - cs.a) : -60000.0;
+                            float chordLen = max(length(capCheckCur - capCheckPrev), 0.1);
+                            float thickTol = max(4.0, min(18.0, chordLen * 1.65));
+                            if (diffCapPrev <= 0.0 && cDiff > 0.0 && cDiff <= thickTol) {
+                                float loT = 0.0;
+                                float hiT = 1.0;
+                                vec4 hitSm = cs;
+                                for (int b = 0; b < 4; b++) {
+                                    float midT = 0.5 * (loT + hiT);
+                                    vec3 pm = mix(capCheckPrev, capCheckCur, midT);
+                                    float rm = length(pm);
+                                    if (rm > 0.2) {
+                                        vec4 sm = stSampleCaptureAtlas(WorldCaptureTex, pm / rm, CaptureMeta.x);
+                                        if (sm.a < 55000.0 && rm >= sm.a) {
+                                            hiT = midT;
+                                            hitSm = sm;
+                                        } else {
+                                            loT = midT;
+                                        }
+                                    } else {
+                                        loT = midT;
+                                    }
+                                }
+                                vec3 hitPosCap = mix(capCheckPrev, capCheckCur, hiT);
+                                float hitRm = length(hitPosCap);
+                                if (hitSm.a < 55000.0 && abs(hitRm - hitSm.a) <= 3.5) {
+                                    vec3 hitPosRel = CaptureCenter.xyz + hitPosCap;
+                                    vec3 resolvedCol = max(hitSm.rgb, vec3(0.0));
+                                    vec2 projUv;
+                                    float projDist;
+                                    if (projectToScreen(hitPosRel, rayOrigin, projUv, projDist)) {
+                                        if (projUv.x >= 0.006 && projUv.x <= 0.994 && projUv.y >= 0.006 && projUv.y <= 0.994) {
+                                            float liveDepth = texture(Sampler1, projUv).r;
+                                            if (liveDepth < 0.9999) {
+                                                float liveDist = length(reconstructSceneWorldRel(liveDepth, projUv) - rayOrigin);
+                                                float tol = max(1.5, 0.025 * projDist);
+                                                if (abs(projDist - liveDist) < tol) {
+                                                    vec3 liveCol = max(stSanitize(texture(Sampler0, projUv).rgb), vec3(0.0));
+                                                    float edgeGuard = smoothstep(0.006, 0.04, min(min(projUv.x, 1.0 - projUv.x), min(projUv.y, 1.0 - projUv.y)));
+                                                    resolvedCol = mix(resolvedCol, liveCol, edgeGuard);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    worldInsideHit = true;
+                                    worldInsideCol = resolvedCol;
+                                    escPosRel = hitPosRel;
+                                    escapedOrTerminated = true;
+                                    break;
+                                }
+                            }
+                            capCheckPrev = capCheckCur;
+                            diffCapPrev = cDiff;
+                        }
+                    }
+
                     pPrev = pCur;
                     if (u <= uEscape && du < 0.0) {
+                        escapedOrTerminated = true;
                         break;
                     }
                     if (phi > ST_TAU * 2.4) {
                         captured = true;
                         bestHitT = min(bestHitT, max(0.25, camDistCenter - rs * 1.15));
+                        escapedOrTerminated = true;
                         break;
                     }
                 }
 
-                if (!captured && !hitForegroundTerrain) {
+                // 步数耗尽仍在光子球内侧且继续向视界坠落时安全封闭为视界捕获，消除 BALANCED 64 步外圈伪洞
+                if (!escapedOrTerminated && stepsDone >= cfgSteps && u > 1.0 / max(rs * 2.2, 1.0e-4) && du > 0.0) {
+                    captured = true;
+                    bestHitT = min(bestHitT, max(0.25, camDistCenter - rs * 1.15));
+                }
+
+                if (!captured && !hitForegroundTerrain && !worldInsideHit) {
                     vec3 escRelCenter = stBinetPos(orb, max(u, 1.0e-5), phi);
                     vec3 rawExit = stBinetDir(orb, max(u, 1.0e-5), du, phi);
                     // 4. 离开透镜球：有限段解析尾偏折
@@ -782,7 +944,9 @@ void main() {
             vec3 irid = stThinFilmIridescence(stSaturate(abs(impactB - 2.598076 * rs) / max(rs * 0.25, 0.04)), 490.0 + 110.0 * sin(StTime * 1.4));
             photonRingEmit = mix(bbRing, irid, 0.24) * (prGlow * energy * (3.2 + hawkingPulse * 2.2) * fadeEnv);
             photonRingDoppler = max(dopplerAsym - 1.05, 0.0) * prGlow * energy * 0.55 * fadeEnv;
-            bestHitT = min(bestHitT, max(0.25, camDistCenter - rs * 1.8));
+            if (prGlow > 0.08) {
+                bestHitT = min(bestHitT, max(0.25, camDistCenter - rs * 1.8));
+            }
         }
     }
 
@@ -818,7 +982,7 @@ void main() {
         float envEdge = 1.0 - smoothstep(lensR * 0.62, lensR * 0.99, impactB);
         float effectiveDefl = deflMag * lensGain * max(envEdge, insideLensBlend);
 
-        if (effectiveDefl > 0.0008 || insideLensBlend > 0.02) {
+        if (effectiveDefl > 0.0008 || insideLensBlend > 0.02 || worldInsideHit) {
             vec3 finalExit = normalize(rdRaw + baseDefl * (lensGain * mix(envEdge, 1.0, insideLensBlend)));
             float traceCap = max(CaptureCenter.w * 1.15, 96.0);
             float protectNear = max(0.25, camDistCenter - R * 1.25);
@@ -827,8 +991,14 @@ void main() {
             vec2 ssrUv = texCoord;
             bool resolved = false;
 
+            if (worldInsideHit) {
+                bgLin = worldInsideCol;
+                resolved = true;
+                hitKind = 0.75;
+            }
+
             // Tier 1: 活屏 SSR
-            if (traceLiveScreenSsr(escPosRel, finalExit, rayOrigin, traceCap, protectNear, bgLin, ssrUv)) {
+            if (!resolved && traceLiveScreenSsr(escPosRel, finalExit, rayOrigin, traceCap, protectNear, bgLin, ssrUv)) {
                 resolved = true;
                 hitKind = 0.50;
                 // 仅在位移温和的 SSR 像素上启用高频细节回传，强畸变区保持纯净防重影
@@ -845,7 +1015,7 @@ void main() {
                 hitKind = 0.75;
             }
 
-            // Tier 3: 逃逸天空实时借景（卷曲原版霞光/光影云海）→ 边缘羽化过渡回 st_astro 深空 + 展宽星弧
+            // Tier 3: 逃逸天空实时借景（卷曲原版霞光/光影云海）→ 昼夜自适应天空基色 + st_astro 深空 + 展宽星弧
             if (!resolved) {
                 vec3 skyLin = vec3(0.0);
                 float liveSkyWeight = 0.0;
@@ -868,7 +1038,17 @@ void main() {
                 astro += stSpiralGalaxy(finalExit, normalize(vec3(0.55, 0.35, -0.75)), vec3(0.0, 1.0, 0.0), 0.18, 5.2, vec3(0.95, 0.88, 0.78), vec3(0.18, 0.72, 1.00));
                 astro += stStarfieldLut(finalExit, StTime, lensedPixA, Sampler2) * (0.35 + 0.65 * dustTrans);
 
-                vec3 tier3Col = mix(astro, skyLin, liveSkyWeight * (1.0 - insideLensBlend * 0.45));
+                // 白昼保底：捕获图集若命中原版亮天光，则平滑溶向原版线性天色，消灭白天黑洞周遭夜空暗环
+                vec3 envSky = astro;
+                if (CaptureMeta.z > 0.5) {
+                    vec4 skyCap = stSampleCaptureAtlas(WorldCaptureTex, finalExit, CaptureMeta.x);
+                    if (skyCap.a >= 55000.0) {
+                        float dayFactor = smoothstep(0.015, 0.14, stLuma(skyCap.rgb));
+                        envSky = mix(astro, max(skyCap.rgb, vec3(0.0)), dayFactor);
+                    }
+                }
+
+                vec3 tier3Col = mix(envSky, skyLin, liveSkyWeight * (1.0 - insideLensBlend * 0.45));
                 bgLin = (capFade > 0.01) ? mix(tier3Col, capLin, capFade) : tier3Col;
                 if (capFade <= 0.01) {
                     hitKind = 1.0;
@@ -880,11 +1060,10 @@ void main() {
                 bgLin = mix(bgLin, stDopplerSpectralShift3Band(bgLin, observerDopplerG), insideLensBlend);
             }
 
-            float solidAlpha = max(smoothstep(0.0008, 0.018, effectiveDefl), insideLensBlend * 0.92) * lensFade;
-            // 被致密前景吸积盘遮挡的背景按 diskTrans 真实衰减
+            float solidAlpha = max(smoothstep(0.0008, 0.018, effectiveDefl), max(insideLensBlend * 0.92, worldInsideHit ? 1.0 : 0.0)) * lensFade;
+            // 被致密前景吸积盘遮挡的背景按 diskTrans 真实衰减（折射世界层绝不覆盖 bestHitT，保持透明区浮雕/TBO 真实前后深度）
             worldLayerRgb = bgLin * solidAlpha * (0.18 + 0.82 * diskTrans);
             worldLayerAlpha = solidAlpha;
-            bestHitT = min(bestHitT, max(0.25, camDistCenter - rs * 1.65));
         }
     }
 
@@ -902,12 +1081,10 @@ void main() {
 
     if (hitForegroundTerrain && diskTrans > 0.995 && worldLayerAlpha <= 0.002) {
         bestHitT = 1.0e6;
-    } else if (bestHitT > 5.0e5 && (worldLayerAlpha > 0.002 || stLuma(totalSymEmit) > 0.005)) {
-        bestHitT = max(0.25, camDistCenter - rs * 1.65);
     }
 
-    // 透射率：事件视界核心=0.0（完全吞没背后 TBO 粒子与 3D 浮雕），亮盘边缘平滑透射
-    float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate(1.0 - max(diskCover, worldLayerAlpha * 0.85));
+    // 透射率严格解耦 outColor.a：事件视界=0、致密吸积盘按 diskCover 衰减，折射背景透明区保持 1.0 不吞没浮雕/粒子
+    float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate(1.0 - diskCover);
 
     outColor = vec4(stSanitize(worldLayerRgb), stSaturate(worldLayerAlpha));
     outAux = vec4(bestHitT, auxTransmittance, hitKind, detailMask);

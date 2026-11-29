@@ -45,30 +45,40 @@ void main() {
     vec3 axisV;
     vec3 dopplerTint = vec3(1.0);
     float spd2 = dot(vel, vel);
-    bool useStreak = (shapeId > 2.5 && shapeId < 3.5) || (stretch > 0.05 && spd2 > 1.0e-6);
+    bool useStreak = (shapeId > 2.5 && shapeId < 3.5) || (stretch > 0.55 && spd2 > 1.0e-6);
 
-    if (useStreak && spd2 > 1.0e-7) {
+    if (spd2 > 1.0e-7) {
         float spd = sqrt(spd2);
         vec3 velDir = vel / spd;
-        vec3 side = cross(pos, velDir);
-        float sideLen2 = dot(side, side);
-        if (sideLen2 > 1.0e-7) {
-            side *= inversesqrt(sideLen2);
-            float streakBoost = (shapeId > 2.5 && shapeId < 3.5) ? max(stretch, 1.5) : stretch;
-            float halfLen = radius * (1.0 + min(7.5, spd * 7.2 * streakBoost));
-            float halfW = radius * ((shapeId > 2.5 && shapeId < 3.5) ? 0.44 : 0.56);
-            axisU = velDir * halfLen;
-            axisV = side * halfW;
-        } else {
-            axisU = CamLeft * radius;
-            axisV = CamUp * radius;
-        }
-        // 高速绕行粒子相对论切向多普勒微调（朝向相机略偏冷青白、背离相机略偏暖金绯）
+        // 全部高速绕行粒子共享相对论切向多普勒微调（朝向相机略偏冷青白、背离相机略偏暖金绯）
         vec3 toCam = -pos / centerDist;
         float approach = clamp(dot(velDir, toCam) * min(spd * 2.2, 1.0), -1.0, 1.0);
         vec3 blueShift = vec3(0.84, 1.06, 1.24);
         vec3 redShift = vec3(1.22, 0.86, 0.72);
         dopplerTint = (approach >= 0.0) ? mix(vec3(1.0), blueShift, approach * 0.55) : mix(vec3(1.0), redShift, -approach * 0.55);
+
+        if (useStreak) {
+            vec3 side = cross(pos, velDir);
+            float sideLen2 = dot(side, side);
+            if (sideLen2 > 1.0e-7) {
+                side *= inversesqrt(sideLen2);
+                float streakBoost = (shapeId > 2.5 && shapeId < 3.5) ? max(stretch, 1.5) : stretch;
+                float halfLen = radius * (1.0 + min(7.5, spd * 7.2 * streakBoost));
+                float halfW = radius * ((shapeId > 2.5 && shapeId < 3.5) ? 0.44 : 0.56);
+                axisU = velDir * halfLen;
+                axisV = side * halfW;
+            } else {
+                axisU = CamLeft * radius;
+                axisV = CamUp * radius;
+            }
+        } else {
+            float spinRate = (shapeId > 0.5 && shapeId < 1.5) ? 1.8 : 0.45;
+            float ang = seed * 6.2831853 + StTime * spinRate * ((seed > 0.5) ? 1.0 : -1.0);
+            float c = cos(ang);
+            float s = sin(ang);
+            axisU = (CamLeft * c + CamUp * s) * radius;
+            axisV = (CamUp * c - CamLeft * s) * radius;
+        }
     } else {
         float spinRate = (shapeId > 0.5 && shapeId < 1.5) ? 1.8 : 0.45;
         float ang = seed * 6.2831853 + StTime * spinRate * ((seed > 0.5) ? 1.0 : -1.0);

@@ -101,6 +101,7 @@ public final class FxGeometry {
    private final Vector3f cubePNP = new Vector3f();
    private final Vector3f cubeNPP = new Vector3f();
    private final Vector3f cubePPP = new Vector3f();
+   private Vector3f[] ribbonSides = new Vector3f[0];
 
    public FxGeometry(FxFrame frame) {
       this(frame, false, null);
@@ -248,14 +249,21 @@ public final class FxGeometry {
       if (this.builder == null || count < 2) {
          return;
       }
-      Vector3f[] sides = new Vector3f[count];
+      if (this.ribbonSides.length < count) {
+         this.ribbonSides = new Vector3f[count];
+      }
+      for (int i = 0; i < count; i++) {
+         if (this.ribbonSides[i] == null) {
+            this.ribbonSides[i] = new Vector3f();
+         }
+      }
       Vector3f prevSide = null;
       for (int i = 0; i < count; i++) {
          Vector3f prev = points.get(Math.max(0, i - 1));
          Vector3f next = points.get(Math.min(count - 1, i + 1));
          Vector3f tangent = this.tmpA.set(next).sub(prev);
          Vector3f toCamera = this.tmpB.set(points.get(i)).negate();
-         Vector3f side = new Vector3f(tangent).cross(toCamera);
+         Vector3f side = this.tmpC.set(tangent).cross(toCamera);
          if (side.lengthSquared() < 1.0E-8F) {
             if (prevSide != null && prevSide.lengthSquared() > 1.0E-8F) {
                side.set(prevSide);
@@ -268,16 +276,16 @@ public final class FxGeometry {
                side.negate();
             }
          }
-         prevSide = side;
-         sides[i] = new Vector3f(side).mul(widths[i]);
+         prevSide = this.tmpD.set(side);
+         this.ribbonSides[i].set(side).mul(widths[i]);
       }
       for (int i = 0; i < count - 1; i++) {
          Vector3f a = points.get(i);
          Vector3f c = points.get(i + 1);
          float u0 = (float)i / (count - 1);
          float u1 = (float)(i + 1) / (count - 1);
-         Vector3f sa = sides[i];
-         Vector3f sc = sides[i + 1];
+         Vector3f sa = this.ribbonSides[i];
+         Vector3f sc = this.ribbonSides[i + 1];
          float aa = alphas[i];
          float ac = alphas[i + 1];
          if (aa <= 0.0F && ac <= 0.0F) {

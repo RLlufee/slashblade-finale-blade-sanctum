@@ -331,7 +331,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       if (this.mode != Mode.OPTICS && this.mode != Mode.GODRAYS && this.mode != Mode.STREAK && this.mode != Mode.HOLDFRAME) {
          return;
       }
-      if (StellarisShaders.debugHeavyMrt == null) {
+      if (!StellarisShaders.debugMrtReady()) {
          return;
       }
 

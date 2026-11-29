@@ -8,6 +8,7 @@ import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -128,6 +129,8 @@ public final class StellarisWorldCapture {
    private int facesUpdatedThisFrame;
    private int idleTicks;
    private boolean validThisFrame;
+   private int frameCounter;
+   private final int[] lastUpdatedFrame = new int[6];
 
    private StellarisWorldCapture() {
    }
@@ -148,6 +151,14 @@ public final class StellarisWorldCapture {
       this.validThisFrame = false;
    }
 
+   /** 黑洞仍在世界中但暂离视锥裁剪区时保活缓存，避免背对视角 10 秒后误销毁 VBO。 */
+   public void keepAlive() {
+      this.idleTicks = 0;
+      if (this.atlasTex != 0 && this.doneMask != 0) {
+         this.validThisFrame = true;
+      }
+   }
+
    /**
     * 更新本帧 3×2 世界捕获图集（首帧快速填满 6 面，稳态每帧摊销刷新 1~2 面）。
     *
@@ -164,6 +175,7 @@ public final class StellarisWorldCapture {
       }
 
       this.detectChunkOptimizationMods();
+      this.frameCounter++;
       int targetFace = spec.captureFaceSize();
       float targetRadius = Math.min(Math.max(24.0F, request.captureRadius()), (float)spec.captureRadius());
       Vec3 reqCenter = request.center();
@@ -176,6 +188,7 @@ public final class StellarisWorldCapture {
          if (resized || this.doneMask == 0 || reqCenter.distanceToSqr(this.captureCenter) > 4.0) {
             this.captureCenter = reqCenter;
             this.doneMask = 0;
+            Arrays.fill(this.lastUpdatedFrame, 0);
          }
          this.captureRadius = targetRadius;
 
@@ -224,6 +237,7 @@ public final class StellarisWorldCapture {
                );
                vanillaDrawnTotal += drawn;
                this.doneMask |= (1 << f);
+               this.lastUpdatedFrame[f] = this.frameCounter;
                this.facesUpdatedThisFrame++;
             }
 
@@ -235,6 +249,7 @@ public final class StellarisWorldCapture {
                      this.forcedMeshFallback = true;
                      this.activeTrack = Track.MESH_CACHE;
                      this.doneMask = 0;
+                     Arrays.fill(this.lastUpdatedFrame, 0);
                      Annihilationblade.LOGGER.info("[Stellaris WorldCapture] Vanilla ViewArea returned 0 renderable chunks; switching automatically to Track 2 (MeshCache).");
                   }
                } else {
@@ -271,12 +286,38 @@ public final class StellarisWorldCapture {
             picked++;
          }
       }
-      // 稳态轮询刷新，同时偏置当前相机看向黑洞方向（爱因斯坦环最易映射区域）
-      while (picked < count) {
-         int face = this.nextFaceCursor % 6;
-         this.nextFaceCursor = (this.nextFaceCursor + 1) % 6;
-         if ((mask & (1 << face)) == 0) {
-            mask |= (1 << face);
+      // 稳态按陈旧度（帧龄）+ 相机看向黑洞方向对齐度联合打分选面，优先刷新爱因斯坦环高概率投影面且绝不饿死背面
+      if (picked < count) {
+         Vector3f viewDir = frame != null ? frame.rel(this.captureCenter) : new Vector3f(0.0F, 0.0F, 1.0F);
+         float lenSq = viewDir.lengthSquared();
+         if (lenSq > 1.0E-4F) {
+            viewDir.mul(1.0F / (float)Math.sqrt(lenSq));
+         } else {
+            viewDir.set(0.0F, 0.0F, 1.0F);
+         }
+         int scanStart = Math.floorMod(this.nextFaceCursor, 6);
+         while (picked < count) {
+            int bestFace = -1;
+            float bestScore = -1.0E9F;
+            for (int k = 0; k < 6; k++) {
+               int face = (scanStart + k) % 6;
+               if ((mask & (1 << face)) != 0) {
+                  continue;
+               }
+               int age = Math.max(0, this.frameCounter - this.lastUpdatedFrame[face]);
+               float alignBias = Math.max(0.0F, FACE_FWD[face].dot(viewDir)) * 2.5F;
+               float score = age + alignBias;
+               if (score > bestScore) {
+                  bestScore = score;
+                  bestFace = face;
+               }
+            }
+            if (bestFace < 0) {
+               break;
+            }
+            mask |= (1 << bestFace);
+            this.nextFaceCursor = (bestFace + 1) % 6;
+            scanStart = this.nextFaceCursor;
             picked++;
          }
       }
@@ -355,8 +396,8 @@ public final class StellarisWorldCapture {
       RenderSystem.depthMask(false);
       RenderSystem.disableCull();
       RenderSystem.enableBlend();
-      GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
-      GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+      RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
+      RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
 
       shader.setSampler("Sampler0", blockAtlasId);
       shader.setSampler("Sampler1", lightTexId);
@@ -382,6 +423,7 @@ public final class StellarisWorldCapture {
 
       RenderSystem.depthMask(true);
       RenderSystem.disableBlend();
+      RenderSystem.enableCull();
       return drawnTotal;
    }
 
@@ -568,6 +610,7 @@ public final class StellarisWorldCapture {
       this.forcedMeshFallback = false;
       this.vanillaZeroChunkStreak = 0;
       this.doneMask = 0;
+      Arrays.fill(this.lastUpdatedFrame, 0);
       this.chunkModChecked = false;
    }
 
@@ -626,6 +669,7 @@ public final class StellarisWorldCapture {
       }
       this.faceSize = 0;
       this.doneMask = 0;
+      Arrays.fill(this.lastUpdatedFrame, 0);
    }
 
    public void destroy() {

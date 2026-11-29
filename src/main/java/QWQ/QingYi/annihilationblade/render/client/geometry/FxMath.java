@@ -61,7 +61,14 @@ public final class FxMath {
 
    /** 求一个与 axis 垂直的单位向量。 */
    public static Vector3f perpendicular(Vector3f axis) {
-      Vector3f reference = Math.abs(axis.y) < 0.9F ? new Vector3f(0.0F, 1.0F, 0.0F) : new Vector3f(1.0F, 0.0F, 0.0F);
-      return new Vector3f(axis).cross(reference).normalize();
+      return perpendicular(axis, new Vector3f());
+   }
+
+   /** 将与 axis 垂直的单位向量写入调用方提供的缓冲。 */
+   public static Vector3f perpendicular(Vector3f axis, Vector3f destination) {
+      if (Math.abs(axis.y) < 0.9F) {
+         return destination.set(axis).cross(0.0F, 1.0F, 0.0F).normalize();
+      }
+      return destination.set(axis).cross(1.0F, 0.0F, 0.0F).normalize();
    }
 }

@@ -64,6 +64,7 @@ public final class StellarisGlGuard {
    private final boolean depthTest;
    private final boolean cull;
    private final boolean scissor;
+   private final int[] scissorBox = new int[4];
    private final boolean depthMask;
    private final int depthFunc;
    private final int srcRgb;
@@ -102,6 +103,7 @@ public final class StellarisGlGuard {
       this.depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
       this.cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
       this.scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+      GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
       this.depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
       this.depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
 
@@ -195,6 +197,7 @@ public final class StellarisGlGuard {
 
    /** 还原全部捕获的 OpenGL 与 RenderSystem 状态，并确保最终不残留脏绑定。 */
    public void restore() {
+      GL11.glScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
       if (this.scissor) {
          GL11.glEnable(GL11.GL_SCISSOR_TEST);
       } else {

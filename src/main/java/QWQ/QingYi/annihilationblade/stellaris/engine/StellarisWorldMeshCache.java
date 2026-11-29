@@ -59,8 +59,8 @@ public final class StellarisWorldMeshCache {
    public static final long BUILD_BUDGET_NANOS = 4_000_000L;
    /** 每帧轮询复查已烘焙段哈希的上限（控制日常 CPU 扫描开销）。 */
    private static final int RECHECK_SECTIONS_PER_FRAME = 20;
-   /** 缓存段数量硬上限，超出时淘汰最远/最久未使用段以控显存。 */
-   private static final int MAX_CACHED_SECTIONS = 1400;
+   /** 缓存段数量硬上限，超出时淘汰最远/最久未使用段以控显存（112m 球域约含 ~1450 个段，留足余量防频繁逐出）。 */
+   private static final int MAX_CACHED_SECTIONS = 2400;
 
    private static final Direction[] DIRS = Direction.values();
 
@@ -71,6 +71,7 @@ public final class StellarisWorldMeshCache {
       final int secZ;
       long contentHash;
       boolean dirty = true;
+      boolean evicted;
       boolean empty;
       int lastUsedFrame;
       @Nullable VertexBuffer opaqueVbo;
@@ -103,6 +104,7 @@ public final class StellarisWorldMeshCache {
    private final PoseStack bakePose = new PoseStack();
    private final BlockPos.MutableBlockPos mutPos = new BlockPos.MutableBlockPos();
    private final BlockPos.MutableBlockPos mutNeighbor = new BlockPos.MutableBlockPos();
+   private final RandomSource bakeRandom = RandomSource.create();
 
    private ClientLevel lastLevel;
    private int recheckCursor;
@@ -153,9 +155,9 @@ public final class StellarisWorldMeshCache {
             }
             LevelChunkSection[] sections = chunk.getSections();
             for (int sy = minSy; sy <= maxSy; sy++) {
-               double dx = (sx * 16 + 8) - captureCenter.x;
-               double dy = (sy * 16 + 8) - captureCenter.y;
-               double dz = (sz * 16 + 8) - captureCenter.z;
+               double dx = (sx * 16 + 8) - qx;
+               double dy = (sy * 16 + 8) - qy;
+               double dz = (sz * 16 + 8) - qz;
                if (dx * dx + dy * dy + dz * dz > radiusSq) {
                   continue;
                }
@@ -251,7 +253,7 @@ public final class StellarisWorldMeshCache {
                   break;
                }
                SectionEntry entry = this.dirtyQueue.get(cursor++);
-               if (!entry.dirty) {
+               if (entry.evicted || !entry.dirty) {
                   continue;
                }
                this.bakeSection(level, blockRenderer, entry, minSecY);
@@ -267,10 +269,8 @@ public final class StellarisWorldMeshCache {
          }
       }
 
-      // 4. 显存上限保护：超限时淘汰最久未使用且离当前中心最远的旧段
-      if (this.entries.size() > MAX_CACHED_SECTIONS) {
-         this.evictStaleSections(captureCenter, radiusSq * 1.45);
-      }
+      // 4. 每帧回收保留半径外或长期未使用的段，并在超限时淘汰最旧/最远段。
+      this.evictStaleSections(captureCenter, radiusSq * 1.45);
 
       int validCount = 0;
       for (SectionEntry e : this.entries.values()) {
@@ -346,6 +346,9 @@ public final class StellarisWorldMeshCache {
    }
 
    private void bakeSection(ClientLevel level, BlockRenderDispatcher blockRenderer, SectionEntry entry, int minSecY) {
+      if (entry.evicted) {
+         return;
+      }
       entry.dirty = false;
       LevelChunk chunk = level.getChunkSource().getChunk(entry.secX, entry.secZ, false);
       if (chunk == null) {
@@ -371,7 +374,7 @@ public final class StellarisWorldMeshCache {
       int baseX = entry.secX << 4;
       int baseY = entry.secY << 4;
       int baseZ = entry.secZ << 4;
-      RandomSource random = RandomSource.create();
+      RandomSource random = this.bakeRandom;
 
       boolean opaqueStarted = false;
       boolean transStarted = false;
@@ -528,6 +531,7 @@ public final class StellarisWorldMeshCache {
    }
 
    private void evictStaleSections(Vec3 center, double farSq) {
+      boolean removedAny = false;
       ObjectIterator<Long2ObjectMap.Entry<SectionEntry>> it = this.entries.long2ObjectEntrySet().iterator();
       while (it.hasNext()) {
          SectionEntry e = it.next().getValue();
@@ -536,12 +540,43 @@ public final class StellarisWorldMeshCache {
          double dz = (e.secZ * 16 + 8) - center.z;
          if (this.frameSeq - e.lastUsedFrame > 180 || dx * dx + dy * dy + dz * dz > farSq) {
             e.closeBuffers();
+            e.evicted = true;
+            e.dirty = false;
             it.remove();
+            removedAny = true;
          }
       }
-      this.recheckRing.clear();
-      this.recheckRing.addAll(this.entries.values());
-      this.recheckCursor = 0;
+      if (this.entries.size() > MAX_CACHED_SECTIONS) {
+         List<SectionEntry> overflow = new ArrayList<>(this.entries.values());
+         overflow.sort((a, b) -> {
+            int cmp = Integer.compare(a.lastUsedFrame, b.lastUsedFrame);
+            if (cmp != 0) {
+               return cmp;
+            }
+            double adx = (a.secX * 16 + 8) - center.x;
+            double ady = (a.secY * 16 + 8) - center.y;
+            double adz = (a.secZ * 16 + 8) - center.z;
+            double bdx = (b.secX * 16 + 8) - center.x;
+            double bdy = (b.secY * 16 + 8) - center.y;
+            double bdz = (b.secZ * 16 + 8) - center.z;
+            return Double.compare(bdx * bdx + bdy * bdy + bdz * bdz, adx * adx + ady * ady + adz * adz);
+         });
+         int excess = this.entries.size() - MAX_CACHED_SECTIONS;
+         for (int i = 0; i < excess && i < overflow.size(); i++) {
+            SectionEntry victim = overflow.get(i);
+            victim.closeBuffers();
+            victim.evicted = true;
+            victim.dirty = false;
+            this.entries.remove(victim.key);
+            removedAny = true;
+         }
+      }
+      if (removedAny) {
+         this.dirtyQueue.removeIf(e -> e.evicted);
+         this.recheckRing.clear();
+         this.recheckRing.addAll(this.entries.values());
+         this.recheckCursor = 0;
+      }
    }
 
    public int bakedSectionCount() {
@@ -564,6 +599,8 @@ public final class StellarisWorldMeshCache {
       if (!this.entries.isEmpty()) {
          RenderSystem.assertOnRenderThread();
          for (SectionEntry entry : this.entries.values()) {
+            entry.evicted = true;
+            entry.dirty = false;
             entry.closeBuffers();
          }
          this.entries.clear();

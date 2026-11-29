@@ -237,7 +237,9 @@ void main() {
         vec3 irid = stThinFilmIridescence(stSaturate(abs(orb.b - 2.598076 * rs) / max(rs * 0.35, 0.05)), 480.0 + 130.0 * sin(StTime * 1.5));
         vec3 bbRing = stSampleBlackbodyLut(Sampler2, 14500.0);
         photonRingCol = mix(bbRing, irid, 0.34) * (photonRing * energy * 3.8);
-        bestHitT = min(bestHitT, max(0.2, camDistCenter - rs * 2.5));
+        if (photonRing > 0.08) {
+            bestHitT = min(bestHitT, max(0.2, camDistCenter - rs * 2.5));
+        }
     }
 
     // 4. 体积星云日冕（仅包裹在吸积盘外侧，保持中心事件视界深邃漆黑！）
@@ -263,7 +265,6 @@ void main() {
             volAlpha = stSaturate(volAlpha + dens * 0.24);
             t += stepLen;
         }
-        bestHitT = min(bestHitT, tStart);
     }
 
     // 5. 严格分离世界遮挡/强引力透镜折射层（Attachment 0）与纯自发光层（Attachment 2）
@@ -277,6 +278,7 @@ void main() {
         // 绝对深渊事件视界：随 fadeEnv 平滑显影与蒸发，彻底杜绝末帧闪灭
         worldLayerRgb = vec3(0.0);
         worldLayerAlpha = horizonFade;
+        bestHitT = min(bestHitT, max(0.2, camDistCenter - rs * 1.15));
     } else if (!hitForegroundTerrain && lensFade > 0.002) {
         // 逃逸光线精确偏折 + 远场弱引力补全（消除包络外截断感）
         vec3 escPos = stBinetPos(orb, max(u, 1.0e-5), phi);
@@ -339,7 +341,6 @@ void main() {
             float solidAlpha = smoothstep(0.0003, 0.0038, realShift) * lensFade;
             worldLayerRgb = lensedBg * solidAlpha;
             worldLayerAlpha = solidAlpha;
-            bestHitT = min(bestHitT, max(0.2, camDistCenter - rs * 2.0));
         }
     }
 
@@ -349,11 +350,11 @@ void main() {
 
     if (hitForegroundTerrain && diskCrossings == 0 && worldLayerAlpha <= 0.002) {
         bestHitT = 1.0e6;
-    } else if (bestHitT > 5.0e5) {
-        bestHitT = max(0.2, camDistCenter - rs * 2.0);
     }
 
+    // 透射率严格解耦 outColor.a：事件视界=0、致密吸积盘按 diskTrans 衰减，折射背景透明区保持 1.0 不吞没浮雕/粒子
+    float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate(diskTrans);
     outColor = vec4(stSanitize(worldLayerRgb), stSaturate(worldLayerAlpha));
-    outAux = vec4(bestHitT, 1.0 - stSaturate(worldLayerAlpha), stSaturate(stLuma(emissiveLayer) * 0.25), 0.0);
+    outAux = vec4(bestHitT, auxTransmittance, stSaturate(stLuma(emissiveLayer) * 0.25), 0.0);
     outEmissive = vec4(stSanitize(emissiveLayer), 0.0);
 }

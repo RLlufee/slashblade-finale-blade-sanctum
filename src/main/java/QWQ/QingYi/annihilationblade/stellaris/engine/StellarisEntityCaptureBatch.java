@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,10 +79,18 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
       VertexBuffer vbo;
       boolean started;
       boolean readyForDraw;
+      boolean usedThisFrame;
+      int idleFrames;
 
       Bucket(ResourceLocation texture) {
          this.texture = texture;
          this.adapter = new BlockFormatAdapter(this.builder);
+      }
+
+      void beginFrame() {
+         this.releaseStray();
+         this.adapter.resetState();
+         this.usedThisFrame = false;
       }
 
       VertexConsumer beginAndGet() {
@@ -89,6 +98,8 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
             this.builder.begin(Mode.QUADS, DefaultVertexFormat.BLOCK);
             this.started = true;
          }
+         this.usedThisFrame = true;
+         this.idleFrames = 0;
          return this.adapter;
       }
 
@@ -230,14 +241,39 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
       public void unsetDefaultColor() {
          this.hasDefaultColor = false;
       }
+
+      void resetState() {
+         this.x = 0.0;
+         this.y = 0.0;
+         this.z = 0.0;
+         this.r = 255;
+         this.g = 255;
+         this.b = 255;
+         this.a = 255;
+         this.u = 0.0F;
+         this.v = 0.0F;
+         this.lu = 240;
+         this.lv = 240;
+         this.nx = 0.0F;
+         this.ny = 1.0F;
+         this.nz = 0.0F;
+         this.hasDefaultColor = false;
+         this.defR = 255;
+         this.defG = 255;
+         this.defB = 255;
+         this.defA = 255;
+      }
    }
 
    /** 收集捕获中心附近可见实体至按贴图分桶的 {@code BLOCK} 缓冲（每帧只需收集 1 次，可跨面复绘）。 */
    public boolean captureNearby(ClientLevel level, Vec3 captureCenter, float partialTick) {
-      this.resetBuckets();
-      this.lastCapturedEntities = 0;
-      if (level == null || this.capturing) {
+      if (this.capturing) {
          return false;
+      }
+      this.beginFrameBuckets();
+      this.lastCapturedEntities = 0;
+      if (level == null) {
+         return this.finishFrameBuckets();
       }
 
       Minecraft mc = Minecraft.getInstance();
@@ -252,7 +288,7 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
          this.scratchEntities.add(e);
       }
       if (this.scratchEntities.isEmpty()) {
-         return false;
+         return this.finishFrameBuckets();
       }
 
       // 优先捕获距离捕获中心最近、视觉存在感最强的实体
@@ -278,6 +314,9 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
                if (packedLight <= 0) {
                   packedLight = LightTexture.FULL_BRIGHT;
                }
+               for (Bucket b : this.buckets.values()) {
+                  b.adapter.resetState();
+               }
                dispatcher.render(entity, ex, ey, ez, Mth.lerp(partialTick, entity.yRotO, entity.getYRot()), partialTick, this.entityPose, this, packedLight);
                this.lastCapturedEntities++;
             } catch (Throwable ignored) {
@@ -293,11 +332,25 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
          this.capturing = false;
       }
 
-      // 将本帧已收集的全部贴图桶一次性烘焙到各自的复用 VBO，供本帧 1~6 个立方体面零重复上传绘制
+      return this.finishFrameBuckets();
+   }
+
+   private boolean finishFrameBuckets() {
+      // 将本帧已收集的全部贴图桶一次性烘焙到各自的复用 VBO，并释放连续空闲超过 60 帧的桶。
       boolean anyBaked = false;
-      for (Bucket b : this.buckets.values()) {
-         if (b.bakeToVbo()) {
-            anyBaked = true;
+      Iterator<Map.Entry<ResourceLocation, Bucket>> it = this.buckets.entrySet().iterator();
+      while (it.hasNext()) {
+         Bucket b = it.next().getValue();
+         if (b.usedThisFrame) {
+            if (b.bakeToVbo()) {
+               anyBaked = true;
+            }
+         } else {
+            b.idleFrames++;
+            if (b.idleFrames > 60) {
+               b.closeVbo();
+               it.remove();
+            }
          }
       }
       return anyBaked;
@@ -310,6 +363,8 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
       }
       Minecraft mc = Minecraft.getInstance();
 
+      // 关闭背面剔除，保证玩家皮肤外层/披风/翅膀等双面平面在立方体捕获取样时不丢失背面
+      RenderSystem.disableCull();
       try {
          captureShader.safeGetUniform("CaptureParams").set(0.08F, 0.0F, 1.0F, 1.0F);
          Uniform offset = captureShader.CHUNK_OFFSET;
@@ -333,8 +388,6 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
                continue;
             }
             captureShader.setSampler("Sampler0", texId);
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
             b.vbo.bind();
             captureShader.apply();
             if (offset != null) {
@@ -347,6 +400,7 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
          }
       } catch (Throwable ignored) {
       } finally {
+         RenderSystem.enableCull();
          StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
       }
    }
@@ -367,7 +421,23 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
       Bucket bucket = this.buckets.get(tex);
       if (bucket == null) {
          if (this.buckets.size() >= MAX_TEXTURE_BUCKETS) {
-            return NOOP_CONSUMER;
+            // 优先淘汰本帧尚未使用且最闲置的旧桶，释放其 VBO 后再让位给新纹理
+            ResourceLocation evictKey = null;
+            int maxIdle = -1;
+            for (Map.Entry<ResourceLocation, Bucket> entry : this.buckets.entrySet()) {
+               Bucket cand = entry.getValue();
+               if (!cand.usedThisFrame && cand.idleFrames > maxIdle) {
+                  maxIdle = cand.idleFrames;
+                  evictKey = entry.getKey();
+               }
+            }
+            if (evictKey == null) {
+               return NOOP_CONSUMER;
+            }
+            Bucket evicted = this.buckets.remove(evictKey);
+            if (evicted != null) {
+               evicted.closeVbo();
+            }
          }
          bucket = new Bucket(tex);
          this.buckets.put(tex, bucket);
@@ -437,11 +507,10 @@ public final class StellarisEntityCaptureBatch implements MultiBufferSource {
       }
    }
 
-   private void resetBuckets() {
+   private void beginFrameBuckets() {
       for (Bucket b : this.buckets.values()) {
-         b.releaseStray();
+         b.beginFrame();
       }
-      this.buckets.clear();
    }
 
    public int lastCapturedEntities() {

@@ -302,6 +302,10 @@ public final class StellarisShaders {
       return (mrtVerified && debugHeavyMrt != null) || (blackHoleMrtVerified && blackHole != null);
    }
 
+   public static boolean debugMrtReady() {
+      return mrtVerified && debugHeavyMrt != null;
+   }
+
    public static boolean blackHoleReady() {
       return blackHoleMrtVerified && blackHole != null;
    }
