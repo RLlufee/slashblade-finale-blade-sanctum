@@ -20,6 +20,7 @@ public abstract class FxInstance {
    protected int age;
    protected int lifetime;
    private int handle = -1;
+   private boolean renderFailed;
 
    protected FxInstance(int lifetime) {
       this.age = Math.max(0, pendingInitialAge);
@@ -138,5 +139,15 @@ public abstract class FxInstance {
 
    public int ageTicks() {
       return this.age;
+   }
+
+   /** 当前实例是否因渲染异常被局部隔离（不连坐整条 FxPipeline 及其他特效）。 */
+   public final boolean isRenderFailed() {
+      return this.renderFailed;
+   }
+
+   /** 标记当前实例渲染失败并停止后续帧渲染回调。 */
+   public final void markRenderFailed() {
+      this.renderFailed = true;
    }
 }

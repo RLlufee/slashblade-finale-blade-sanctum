@@ -7,6 +7,10 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeShellCache;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisGuiHaloRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.stellaris.optics.HoldFrame;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
@@ -59,6 +63,27 @@ import org.lwjgl.opengl.GL20;
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisPipeline {
+   /** Step 3+ 统一渲染上下文：将已摄入的线性场景图、共享深度、浮雕元数据、硬件自遮挡 D24 状态及 5 项程序化 GPU 纹理一次性透传给自定义几何与扭曲通道。 */
+   public record RenderContext(
+      int width,
+      int height,
+      int sceneColorTex,
+      int depthTex,
+      int reliefMetaTex,
+      float reliefUvMaxX,
+      float reliefUvMaxY,
+      boolean hasRelief,
+      boolean hasGeoDepth,
+      int noise3dTex,
+      int blackbodyTex,
+      int blueNoiseTex,
+      int diskNoiseTex,
+      int wingAtlasTex,
+      StellarisQuality.Spec quality,
+      int frameCounter
+   ) {
+   }
+
    public static final StellarisPipeline INSTANCE = new StellarisPipeline();
    /** 3D 体积噪声固定绑定的高纹理单元 GL_TEXTURE12。 */
    public static final int NOISE3D_TEXTURE_UNIT = StellarisGlGuard.NOISE3D_UNIT;
@@ -167,6 +192,10 @@ public final class StellarisPipeline {
       this.warmup.reset();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
       StellarisProceduralAssets.INSTANCE.resetFailure();
+      StellarisBladeShellCache.INSTANCE.clear();
+      StellarisBladeRenderTypes.clearCaches();
+      StellarisBladeRenderQueue.clearVboCache();
+      StellarisHandPostPass.INSTANCE.onShadersReloaded();
    }
 
    public void resetDiagnostics() {
@@ -265,6 +294,28 @@ public final class StellarisPipeline {
       boolean captureHoldThisFrame = this.holdFrame.update(optics, dtSeconds);
       boolean hasParticles = !particles.isEmpty() && (StellarisTboShaders.INSTANCE.isReady() || StellarisShaders.particle != null);
       boolean hasRibbons = !ribbons.isEmpty();
+      boolean hasBladeHdr = StellarisBladeRenderQueue.hasPending();
+      boolean anyCustomGeo = false;
+      boolean anyWarpGeo = false;
+      boolean anyBodyRequested = false;
+      for (StellarisEffect effect : effects) {
+         if (effect.hasBody()) {
+            anyBodyRequested = true;
+         }
+         if (effect.hasCustomGeometry()) {
+            anyCustomGeo = true;
+         }
+         if (effect.hasWarpGeometry()) {
+            anyWarpGeo = true;
+         }
+      }
+      boolean hasHeavyMrt = !heavyPasses.isEmpty();
+      boolean hasScenePasses = !scenePasses.isEmpty();
+      boolean hasHoldActive = this.holdFrame.active();
+      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+         this.gpuTimer.recordIdleFrame();
+         return;
+      }
 
       StellarisGlGuard guard = StellarisGlGuard.capture();
       RenderSystem.backupProjectionMatrix();
@@ -282,6 +333,7 @@ public final class StellarisPipeline {
          int blackbodyTex = StellarisProceduralAssets.INSTANCE.blackbodyLutTexture();
          int noise3dTex = StellarisProceduralAssets.INSTANCE.noise3dTexture();
          int diskNoiseTex = StellarisProceduralAssets.INSTANCE.diskNoiseTexture();
+         int wingAtlasTex = StellarisProceduralAssets.INSTANCE.wingAtlasTexture();
 
          // ───────────────── 阶段 0a：三轨自适应世界捕获（仅黑洞激活时摊销 1~2 面/帧） ─────────────────
          boolean worldCaptureReady = false;
@@ -324,81 +376,7 @@ public final class StellarisPipeline {
             }
          }
 
-         // ───────────────── 阶段 2a：星穹原生线性暗部本体层 + HDR 普通网格几何（TBO 粒子/丝带将在 Heavy MRT 后叠加写入以读取黑洞深度） ─────────────────
-         this.gpuTimer.begin(StellarisGpuTimer.Stage.GEOMETRY);
-         boolean hasBody = false;
-         boolean hasHdrGeo = false;
-         try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("geometry")) {
-            RenderSystem.setShaderTexture(0, depthTex);
-            RenderSystem.setShaderTexture(1, FLOW_NOISE);
-            RenderSystem.setShaderTexture(2, reliefRendered ? reliefMetaTex : depthTex);
-            if (StellarisShaders.geometry != null) {
-               StellarisShaders.geometry.safeGetUniform("FxOutSize").set((float)width, (float)height);
-               StellarisShaders.geometry.safeGetUniform("FxReliefParams").set(reliefUvMaxX, reliefUvMaxY, reliefRendered ? 1.0F : 0.0F, 0.0F);
-            }
-
-            RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
-            modelView.setIdentity();
-            modelView.mulPoseMatrix(frame.view);
-            RenderSystem.applyModelViewMatrix();
-
-            boolean anyBodyRequested = false;
-            for (StellarisEffect effect : effects) {
-               if (effect.hasBody()) {
-                  anyBodyRequested = true;
-                  break;
-               }
-            }
-            if (anyBodyRequested) {
-               this.targets.body.ensure(width, height);
-               this.targets.body.clear();
-               this.targets.body.bindWrite();
-               RenderSystem.disableDepthTest();
-               RenderSystem.depthMask(false);
-               RenderSystem.disableCull();
-               RenderSystem.enableBlend();
-               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-               FxGeometry bodyGeo = new FxGeometry(frame, true, StellarisShaders.geometry);
-               for (StellarisEffect effect : effects) {
-                  if (effect.hasBody()) {
-                     effect.renderBody(bodyGeo, frame);
-                     bodyGeo.clearOccluder();
-                     bodyGeo.clearGeoCenter();
-                  }
-               }
-               hasBody = bodyGeo.drawCalls() > 0;
-            }
-
-            this.targets.hdrGeo.ensure(width, height);
-            this.targets.hdrGeo.clear();
-            this.targets.hdrGeo.bindWrite();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
-
-            FxGeometry hdrGeo = new FxGeometry(frame, false, StellarisShaders.geometry);
-            for (StellarisEffect effect : effects) {
-               effect.renderGeometry(hdrGeo, frame);
-               hdrGeo.clearOccluder();
-               hdrGeo.clearGeoCenter();
-            }
-            hasHdrGeo = hdrGeo.drawCalls() > 0;
-            RenderSystem.disableBlend();
-         } finally {
-            this.gpuTimer.end(StellarisGpuTimer.Stage.GEOMETRY);
-         }
-
-         boolean hasHeavyMrt = !heavyPasses.isEmpty();
-         boolean hasScenePasses = !scenePasses.isEmpty();
-         boolean hasHoldActive = this.holdFrame.active();
-         if (!hasBody && !hasHdrGeo && !hasParticles && !hasRibbons && !reliefRendered && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
-            this.gpuTimer.endFrame();
-            return;
-         }
-
-         // ───────────────── 阶段 1：主画面精确 IEC 线性 HDR 摄入（Main RGBA8 → SceneA.color RGBA16F） ─────────────────
+         // ───────────────── 阶段 1：主画面精确 IEC 线性 HDR 摄入（Main RGBA8 → SceneA.color RGBA16F，早于折射几何零自采样） ─────────────────
          this.gpuTimer.begin(StellarisGpuTimer.Stage.INGEST);
          this.targets.sceneA.ensure(width, height);
          this.targets.sceneA.clearEmitOnly();
@@ -413,6 +391,201 @@ public final class StellarisPipeline {
          int currentEmitTex = this.targets.sceneA.emitTexture();
          boolean hasSceneEmit = false;
          this.gpuTimer.end(StellarisGpuTimer.Stage.INGEST);
+
+         // ───────────────── 阶段 2a：星穹原生线性暗部/折射本体层 + 共享 D24 硬件深度自遮挡 + 自定义高级几何 + 3D 刀身 HDR 泛光队列 ─────────────────
+         this.gpuTimer.begin(StellarisGpuTimer.Stage.GEOMETRY);
+         boolean hasBody = false;
+         boolean hasHdrGeo = false;
+         this.targets.hdrGeo.ensure(width, height);
+         boolean hasGeoDepth = false;
+         if (anyBodyRequested || anyCustomGeo) {
+            this.targets.body.ensure(width, height);
+            hasGeoDepth = this.targets.ensureGeoDepthShared(width, height);
+         }
+         RenderContext renderCtx = new RenderContext(
+            width, height,
+            currentSceneTex, depthTex,
+            reliefRendered ? reliefMetaTex : depthTex,
+            reliefUvMaxX, reliefUvMaxY, reliefRendered,
+            hasGeoDepth,
+            noise3dTex, blackbodyTex, blueNoiseTex, diskNoiseTex, wingAtlasTex,
+            spec, this.frameCounter
+         );
+
+         try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("geometry")) {
+            RenderSystem.setShaderTexture(0, depthTex);
+            RenderSystem.setShaderTexture(1, FLOW_NOISE);
+            RenderSystem.setShaderTexture(2, reliefRendered ? reliefMetaTex : depthTex);
+            if (StellarisShaders.geometry != null) {
+               StellarisShaders.geometry.safeGetUniform("FxOutSize").set((float)width, (float)height);
+               StellarisShaders.geometry.safeGetUniform("FxReliefParams").set(reliefUvMaxX, reliefUvMaxY, reliefRendered ? 1.0F : 0.0F, 0.0F);
+            }
+
+            RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+            modelView.setIdentity();
+            modelView.mulPoseMatrix(frame.view);
+            RenderSystem.applyModelViewMatrix();
+
+            if (anyBodyRequested || anyCustomGeo) {
+               this.targets.body.clear();
+               this.targets.body.bindWrite();
+               if (hasGeoDepth) {
+                  // 清空共享 24-bit 硬件深度缓冲为 1.0，供 body 不透明骨架写入并供后续 hdrGeo 精确自遮挡读取
+                  this.targets.clearGeoDepthOnBoundFbo();
+               }
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+               if (anyBodyRequested) {
+                  FxGeometry bodyGeo = new FxGeometry(frame, true, StellarisShaders.geometry);
+                  for (StellarisEffect effect : effects) {
+                     if (effect.hasBody()) {
+                        effect.renderBody(bodyGeo, frame);
+                        bodyGeo.clearOccluder();
+                        bodyGeo.clearGeoCenter();
+                     }
+                  }
+                  if (bodyGeo.drawCalls() > 0) {
+                     hasBody = true;
+                  }
+               }
+               if (anyCustomGeo) {
+                  for (StellarisEffect effect : effects) {
+                     if (effect.hasCustomGeometry()) {
+                        if (effect.renderCustomBody(frame, renderCtx)) {
+                           hasBody = true;
+                        }
+                     }
+                  }
+                  RenderSystem.depthMask(false);
+                  RenderSystem.disableDepthTest();
+                  RenderSystem.disableCull();
+               }
+            }
+
+            // 注意：hdrGeo.clear() 仅清 GL_COLOR_BUFFER_BIT，完整保留刚写入的共享 24-bit 硬件深度！
+            this.targets.hdrGeo.clear();
+            this.targets.hdrGeo.bindWrite();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+
+            // 还原 FxGeometry 默认绑定（防止自定义 body Pass 改变了纹理槽）
+            RenderSystem.setShaderTexture(0, depthTex);
+            RenderSystem.setShaderTexture(1, FLOW_NOISE);
+            RenderSystem.setShaderTexture(2, reliefRendered ? reliefMetaTex : depthTex);
+            RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+            modelView.setIdentity();
+            modelView.mulPoseMatrix(frame.view);
+            RenderSystem.applyModelViewMatrix();
+
+            FxGeometry hdrGeo = new FxGeometry(frame, false, StellarisShaders.geometry);
+            for (StellarisEffect effect : effects) {
+               effect.renderGeometry(hdrGeo, frame);
+               hdrGeo.clearOccluder();
+               hdrGeo.clearGeoCenter();
+            }
+            if (hdrGeo.drawCalls() > 0) {
+               hasHdrGeo = true;
+            }
+            if (anyCustomGeo) {
+               for (StellarisEffect effect : effects) {
+                  if (effect.hasCustomGeometry()) {
+                     if (effect.renderCustomHdr(frame, renderCtx)) {
+                        hasHdrGeo = true;
+                     }
+                  }
+               }
+               RenderSystem.depthMask(false);
+               RenderSystem.disableDepthTest();
+               RenderSystem.disableCull();
+            }
+            if (hasBladeHdr) {
+               if (StellarisBladeRenderQueue.flushIntoHdrGeo(frame, renderCtx)) {
+                  hasHdrGeo = true;
+               }
+            }
+            RenderSystem.disableBlend();
+         } finally {
+            this.gpuTimer.end(StellarisGpuTimer.Stage.GEOMETRY);
+         }
+
+         // ───────────────── 阶段 2b：双阶段复用网格空间扭曲 Pass（WarpMask RGBA16F → st_warp_apply 写回 SceneB） ─────────────────
+         boolean drewWarp = false;
+         if (anyWarpGeo && StellarisShaders.warpReady()) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.WARP);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("warp")) {
+               int warpW = (spec.preset() == ModConfig.StellarisQualityPreset.BALANCED) ? Math.max(2, width / 2) : width;
+               int warpH = (spec.preset() == ModConfig.StellarisQualityPreset.BALANCED) ? Math.max(2, height / 2) : height;
+               this.targets.warpMask.ensure(warpW, warpH);
+               this.targets.warpMask.clear();
+               this.targets.warpMask.bindWrite();
+
+               RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+               modelView.setIdentity();
+               modelView.mulPoseMatrix(frame.view);
+               RenderSystem.applyModelViewMatrix();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+
+               RenderContext warpCtx = (warpW == width && warpH == height) ? renderCtx : new RenderContext(
+                  warpW, warpH,
+                  currentSceneTex, depthTex,
+                  reliefRendered ? reliefMetaTex : depthTex,
+                  reliefUvMaxX, reliefUvMaxY, reliefRendered,
+                  false,
+                  noise3dTex, blackbodyTex, blueNoiseTex, diskNoiseTex, wingAtlasTex,
+                  spec, this.frameCounter
+               );
+
+               for (StellarisEffect effect : effects) {
+                  if (effect.hasWarpGeometry()) {
+                     if (effect.renderWarpMask(frame, warpCtx)) {
+                        drewWarp = true;
+                     }
+                  }
+               }
+               RenderSystem.disableBlend();
+
+               if (drewWarp && StellarisShaders.warpApply != null) {
+                  this.targets.sceneB.ensure(width, height);
+                  this.targets.sceneB.clearEmitOnly();
+                  this.targets.sceneB.bindWriteSingle();
+                  RenderSystem.disableDepthTest();
+                  RenderSystem.depthMask(false);
+                  RenderSystem.disableCull();
+                  RenderSystem.disableBlend();
+
+                  RenderSystem.setShaderTexture(0, currentSceneTex);
+                  RenderSystem.setShaderTexture(1, depthTex);
+                  RenderSystem.setShaderTexture(2, this.targets.warpMask.texture());
+                  RenderSystem.setShaderTexture(3, reliefRendered ? reliefMetaTex : depthTex);
+                  ShaderInstance warpApply = StellarisShaders.warpApply;
+                  warpApply.safeGetUniform("InvProj").set(frame.inverseProjection);
+                  warpApply.safeGetUniform("OutSize").set((float)width, (float)height);
+                  warpApply.safeGetUniform("ReliefParams").set(reliefUvMaxX, reliefUvMaxY, reliefRendered ? 1.0F : 0.0F, 0.0F);
+                  warpApply.safeGetUniform("WarpParams").set(1.0F, 1.0F, 0.0F, 0.0F);
+                  this.drawFullscreen(warpApply, null, null, width, height);
+
+                  currentSceneTex = this.targets.sceneB.colorTexture();
+                  currentEmitTex = this.targets.sceneB.emitTexture();
+               }
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.WARP);
+            }
+         }
+
+         if (!hasBody && !hasHdrGeo && !drewWarp && !hasParticles && !hasRibbons && !reliefRendered && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+            this.gpuTimer.endFrame();
+            return;
+         }
 
          // ───────────────── 阶段 3：零重建动态分辨率 3 附件重型 MRT Pass（史瓦西黑洞完整体） ─────────────────
          boolean heavyRendered = false;
@@ -487,7 +660,8 @@ public final class StellarisPipeline {
             this.gpuTimer.begin(StellarisGpuTimer.Stage.SCENE);
             try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("scene")) {
                this.targets.sceneB.ensure(width, height);
-               boolean writeB = true;
+               // 若 Stage 2b Warp 已将结果写入 sceneB，则首趟场景改写须回写 sceneA，彻底杜绝 FBO 自采样 UB
+               boolean writeB = (currentSceneTex == this.targets.sceneA.colorTexture());
                RenderSystem.disableDepthTest();
                RenderSystem.depthMask(false);
                RenderSystem.disableCull();
@@ -1289,16 +1463,19 @@ public final class StellarisPipeline {
 
    void drawWarmupDummy(ShaderInstance shader, int dummy2dTex) {
       int diskTex = StellarisProceduralAssets.INSTANCE.ready() ? StellarisProceduralAssets.INSTANCE.diskNoiseTexture() : dummy2dTex;
+      int wingTex = StellarisProceduralAssets.INSTANCE.ready() ? StellarisProceduralAssets.INSTANCE.wingAtlasTexture() : dummy2dTex;
       this.drawFullscreen(shader, programId -> {
          bindNoise3D(programId, StellarisProceduralAssets.INSTANCE.noise3dTexture());
          bindOptional2D(programId, "SceneEmitTex", StellarisGlGuard.SCENE_EMIT_UNIT, dummy2dTex);
          bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, dummy2dTex);
          bindOptional2D(programId, "ReliefColorTex", StellarisGlGuard.RELIEF_COLOR_UNIT, dummy2dTex);
          bindOptional2D(programId, "DiskNoiseTex", StellarisGlGuard.DISK_NOISE_UNIT, diskTex);
+         bindOptional2D(programId, "WingAtlasTex", StellarisGlGuard.WING_ATLAS_UNIT, wingTex);
          bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, dummy2dTex);
          bindOptional2D(programId, "WorldCaptureTex", StellarisGlGuard.WORLD_CAPTURE_UNIT, dummy2dTex);
          setOptionalVec4(programId, "CaptureCenter", 0.0F, 0.0F, -12.0F, 64.0F);
          setOptionalVec4(programId, "CaptureMeta", 256.0F, 0.0F, 0.0F, 0.0F);
+         setOptionalVec4(programId, "WarpParams", 0.0F, 0.0F, 0.0F, 0.0F);
       }, null, 1, 1);
    }
 
@@ -1314,6 +1491,13 @@ public final class StellarisPipeline {
       this.targets.destroyAll();
       StellarisWorldCapture.INSTANCE.destroy();
       StellarisTboShaders.INSTANCE.destroyGlObjects();
+      StellarisBladeShellCache.INSTANCE.clear();
+      StellarisBladeRenderTypes.clearCaches();
+      StellarisBladeRenderQueue.clearVboCache();
+      StellarisBladeRenderQueue.beginWorldFrame();
+      StellarisHandPostPass.INSTANCE.release();
+      StellarisGuiHaloRenderer.destroy();
+      StellarisShadowProxy.INSTANCE.clear();
       this.gpuTimer.destroy();
       this.warmup.destroy();
       this.autoExposure.reset();

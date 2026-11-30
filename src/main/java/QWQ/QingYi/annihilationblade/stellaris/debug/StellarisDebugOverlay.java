@@ -2,15 +2,21 @@ package QWQ.QingYi.annihilationblade.stellaris.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisCloudSuppression;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisProceduralAssets;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import java.util.ArrayList;
@@ -64,8 +70,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(15);
-      lines.add("§b§l[Stellaris Engine v3.6 Debug]");
+      List<String> lines = new ArrayList<>(18);
+      lines.add("§b§l[Stellaris Engine v3.7 Step 3.6 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Binet:%d/%d",
@@ -104,11 +110,35 @@ public final class StellarisDebugOverlay {
       lines.add(String.format(
          Locale.ROOT,
          "§7Assets: %s§7 | ShaderPack: §f%s§7 | Fx: §b%d§7 | Part: §b%d§7 | Rib: §b%d",
-         StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY(4)" : "§eBAKING",
+         StellarisProceduralAssets.INSTANCE.ready()
+            ? String.format(Locale.ROOT, "§aREADY(5,%.0fx)", StellarisProceduralAssets.INSTANCE.appliedAnisotropy())
+            : "§eBAKING",
          FxCompat.shaderPackActive() ? "ON" : "OFF",
          StellarisManager.activeEffectCount(),
          StellarisManager.particles().activeCount(),
          StellarisManager.ribbons().segmentCount()
+      ));
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7Step3.6(29+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Hand=%s§7/Gui=%s | D24:%s §7| Pres:§b%d§7 | Arcs:§b%d",
+         StellarisShaders.bladeCosmicReady() && StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
+         StellarisShaders.warpReady() ? "§aOK" : "§cNO",
+         StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
+         StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.guiHaloReady() ? "§aOK" : "§cNO",
+         pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--",
+         StellarisPresenceController.INSTANCE.visiblePlayerCount(),
+         StellarisSlashTrailManager.INSTANCE.activeArcCount()
+      ));
+      StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7Phase:§d%.2f §7| HandBloom:§b%s §7| Guard:§f%s §7| SlashInt:§b%d §7| GuiHalo:%s",
+         StellarisPhaseState.bladePhase(),
+         StellarisHandPostPass.INSTANCE.statusTag(),
+         cfgSnap.firstPersonGuardRingMode().name(),
+         StellarisSlashTrailManager.INSTANCE.interceptedVanillaSlashes(),
+         cfgSnap.guiRelicHaloEnabled() ? "§aON" : "§7OFF"
       ));
       lines.add(String.format(
          Locale.ROOT,

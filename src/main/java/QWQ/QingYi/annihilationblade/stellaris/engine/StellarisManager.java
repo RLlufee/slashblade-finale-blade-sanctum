@@ -3,6 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.engine;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
@@ -132,6 +136,10 @@ public final class StellarisManager {
       SUSTAINED.clear();
       PARTICLES.clear();
       RIBBONS.resetFrame();
+      StellarisBladeRenderQueue.beginWorldFrame();
+      StellarisPhaseState.reset();
+      StellarisPresenceController.INSTANCE.clear();
+      StellarisSlashTrailManager.INSTANCE.clear();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
@@ -143,11 +151,11 @@ public final class StellarisManager {
       if (!StellarisPipeline.INSTANCE.active()) {
          return false;
       }
-      if (!PARTICLES.isEmpty() || StellarisPipeline.INSTANCE.holdFrame().active()) {
+      if (!PARTICLES.isEmpty() || StellarisPipeline.INSTANCE.holdFrame().active() || StellarisBladeRenderQueue.hasPending()) {
          return true;
       }
       for (StellarisEffect effect : ACTIVE) {
-         if (effect.focus().distanceTo(cameraPos) <= effect.cullDistance()) {
+         if (!effect.isVisuallyIdle() && effect.focus().distanceTo(cameraPos) <= effect.cullDistance()) {
             return true;
          }
       }
@@ -169,6 +177,9 @@ public final class StellarisManager {
       StellarisCloudSuppression.tick();
       StellarisPipeline.INSTANCE.quality().tick();
       StellarisWorldCapture.INSTANCE.tickIdle();
+      StellarisPresenceController.INSTANCE.tick(level);
+      StellarisSlashTrailManager.INSTANCE.tick(level);
+      StellarisPhaseState.tick(level, false);
       PARTICLES.setQualityLimit(StellarisPipeline.INSTANCE.quality().effectiveSpec().maxParticles());
       PARTICLES.tick();
 

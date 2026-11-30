@@ -162,6 +162,23 @@ public final class FxGeometry {
       this.geoCenter[3] = 0.0F;
    }
 
+   /** 异常恢复：安全中止未闭合的 BufferBuilder 批次并复位遮挡球与解析中心，避免污染后续特效。 */
+   public void abortBatch() {
+      if (this.builder != null) {
+         BufferBuilder current = this.builder;
+         this.builder = null;
+         if (current.building()) {
+            BufferBuilder.RenderedBuffer stray = current.endOrDiscardIfEmpty();
+            if (stray != null) {
+               stray.release();
+            }
+         }
+      }
+      this.batchVertices = 0;
+      this.occluder[3] = 0.0F;
+      this.geoCenter[3] = 0.0F;
+   }
+
    /**
     * @param emission HDR 发光倍率（Body 层则为本体亮度缩放，暗黑切口可设为 0.0..1.0）
     * @param softness 软深度距离（格）：与场景几何相交处的淡出宽度，0 表示硬裁剪

@@ -145,6 +145,36 @@ public abstract class StellarisEffect {
    public void renderGeometry(FxGeometry geometry, FxFrame frame) {
    }
 
+   /** 可选（Step 3+）：是否存在需要直接使用自定义着色器绘制进 {@code body} / {@code hdrGeo} 的高级几何（如浑天仪×观测翼、双阶段星空刀光）。 */
+   public boolean hasCustomGeometry() {
+      return false;
+   }
+
+   /** 可选（Step 3+）：向预乘 Alpha 暗部/折射本体层 {@code body} 绘制自定义着色器几何（此时 {@code ctx.sceneColorTex()} 已就绪）。 */
+   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
+   }
+
+   /** 可选（Step 3+）：向线性 HDR 自发光层 {@code hdrGeo} 绘制自定义着色器几何（直接进入 6 级 AgX 泛光与变形星芒）。 */
+   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
+   }
+
+   /** 可选（Step 3+）：是否存在双阶段复用网格空间扭曲 Pass（写入 {@code warpMask RGBA16F}）。 */
+   public boolean hasWarpGeometry() {
+      return false;
+   }
+
+   /** 可选（Step 3+）：向 {@code warpMask} 加法累积屏幕空间 UV 扭曲向量与色散权重（与 Stage 1 复用同一 VBO）。 */
+   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
+   }
+
+   /** 可选（Step 3+）：若本实例当前帧没有任何可见绘制（如第一人称已完全淡出的常驻单例），返回 true 让调度器 0 耗短路。 */
+   public boolean isVisuallyIdle() {
+      return false;
+   }
+
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
    }
 

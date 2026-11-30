@@ -42,16 +42,21 @@ public final class StellarisGlGuard {
    public static final int DISK_NOISE_UNIT = 13;
    /** 3D 浮雕法阵 ReliefColor 或 PrevSceneEmit 2D 纹理绑定单元 GL_TEXTURE13。 */
    public static final int RELIEF_COLOR_UNIT = 13;
+   /** Step 3 512² 8× 各向异性极星羽翼与浑天仪精密图集绑定单元 GL_TEXTURE13（用于 Custom Geometry Pass）。 */
+   public static final int WING_ATLAS_UNIT = 13;
    /** 3D 浮雕法阵 ReliefMeta (RGBA32F) 2D 纹理绑定单元 GL_TEXTURE14。 */
    public static final int RELIEF_META_UNIT = 14;
    /** 三轨世界捕获 3×2 RGBA16F 图集绑定单元 GL_TEXTURE15（用于 Heavy MRT 黑洞 Pass）。 */
    public static final int WORLD_CAPTURE_UNIT = 15;
    /** Heavy MRT Attachment 1 (NEAREST 线性深度 Aux) 绑定单元 GL_TEXTURE15（用于 TBO 粒子/丝带绕行遮挡）。 */
    public static final int HEAVY_AUX_UNIT = 15;
+   /** Step 3 RGBA16F 屏幕扭曲偏移缓冲 WarpMask 绑定单元 GL_TEXTURE15（用于 Stage 2b Warp Apply）。 */
+   public static final int WARP_MASK_UNIT = 15;
 
    private final int drawFbo;
    private final int readFbo;
    private final int[] viewport = new int[4];
+   private final double[] depthRange = new double[2];
    private final int program;
    private final int vao;
    private final int arrayBuffer;
@@ -90,6 +95,7 @@ public final class StellarisGlGuard {
       this.drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
       this.readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
       GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.viewport);
+      GL11.glGetDoublev(GL11.GL_DEPTH_RANGE, this.depthRange);
 
       this.program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
       this.vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
@@ -258,7 +264,8 @@ public final class StellarisGlGuard {
          RenderSystem.disableCull();
       }
 
-      // 还原 Read/Draw FBO 与视口
+      // 还原 Read/Draw FBO、视口与深度切片范围
+      GL11.glDepthRange(this.depthRange[0], this.depthRange[1]);
       GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFbo);
       GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFbo);
       GlStateManager._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);

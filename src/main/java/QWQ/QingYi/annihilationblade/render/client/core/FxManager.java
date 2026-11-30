@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.render.client.core;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -44,11 +45,33 @@ public final class FxManager {
    private static final FxScreenState SCREEN = new FxScreenState();
    private static final Matrix4f VIEW = new Matrix4f();
    private static final Matrix4f PROJECTION = new Matrix4f();
+   private static Vec3 lastCameraPos = Vec3.ZERO;
    private static boolean matricesCaptured;
+   private static boolean inLevelRender;
    private static float shake;
    private static float fovKick;
 
    private FxManager() {
+   }
+
+   /** 当前是否正处于 3D 世界主场景渲染阶段（AFTER_SKY ~ AFTER_LEVEL 之间；供 0 Mixin 精准区分第一人称手部与 3D 实体）。 */
+   public static boolean isInLevelRender() {
+      return inLevelRender;
+   }
+
+   /** 返回本帧最近捕获的世界视图矩阵（只读引用，调用方切勿原地修改）。 */
+   public static Matrix4f capturedView() {
+      return VIEW;
+   }
+
+   /** 返回本帧最近捕获的世界投影矩阵（只读引用，调用方切勿原地修改）。 */
+   public static Matrix4f capturedProjection() {
+      return PROJECTION;
+   }
+
+   /** 返回本帧最近捕获的相机世界坐标。 */
+   public static Vec3 capturedCameraPos() {
+      return lastCameraPos;
    }
 
    public static void add(FxInstance instance) {
@@ -181,7 +204,10 @@ public final class FxManager {
             }
             VIEW.set(event.getPoseStack().last().pose());
             PROJECTION.set(event.getProjectionMatrix());
+            lastCameraPos = event.getCamera().getPosition();
             matricesCaptured = true;
+            inLevelRender = true;
+            StellarisBladeRenderQueue.beginWorldFrame();
             FxPipeline.INSTANCE.beginFrame();
          }
       } else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
@@ -192,7 +218,7 @@ public final class FxManager {
          boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
          boolean needStellarisDepth = StellarisManager.hasWorkToRender(camPos);
          if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
-            FxPipeline.INSTANCE.captureDepth();
+            FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
             if (needStellarisDepth) {
                Minecraft mc = Minecraft.getInstance();
                if (mc.level != null) {
@@ -213,7 +239,7 @@ public final class FxManager {
             boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
             boolean needStellarisDepth = StellarisManager.hasWorkToRender(camPos);
             if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
-               FxPipeline.INSTANCE.captureDepth();
+               FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
             }
          }
       } else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
@@ -221,6 +247,7 @@ public final class FxManager {
             renderFrame(event.getCamera(), event.getPartialTick());
          } finally {
             matricesCaptured = false;
+            inLevelRender = false;
             FxPipeline.INSTANCE.endFrame();
          }
       }
@@ -258,10 +285,18 @@ public final class FxManager {
          SCREEN.reset();
          float strongestShake = 0.0F;
          for (FxInstance instance : ACTIVE) {
+            if (instance.isRenderFailed()) {
+               continue;
+            }
             if (instance.focus().distanceTo(cameraPos) <= instance.cullDistance()) {
                visible.add(instance);
-               instance.screen(frame, SCREEN);
-               strongestShake = Math.max(strongestShake, instance.shake(frame));
+               try {
+                  instance.screen(frame, SCREEN);
+                  strongestShake = Math.max(strongestShake, instance.shake(frame));
+               } catch (RuntimeException ex) {
+                  instance.markRenderFailed();
+                  Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated screen/shake failure in {}; keeping pipeline active.", instance.getClass().getSimpleName(), ex);
+               }
             }
          }
          shake = strongestShake;

@@ -1,0 +1,23 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_hand_composite",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" },
+    { "name": "Sampler4" }
+  ],
+  "uniforms": [
+    { "name": "HandParams", "type": "float", "count": 4, "values": [0.72, 0.52, 0.14, 0.0] },
+    { "name": "StreakTint", "type": "float", "count": 4, "values": [0.14, 0.88, 1.0, 0.0] }
+  ]
+}

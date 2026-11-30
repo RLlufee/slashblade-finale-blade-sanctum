@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxMath;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
@@ -96,6 +97,13 @@ public final class BlackHoleFx extends StellarisEffect {
    @Override
    public double cullDistance() {
       return Math.max(240.0, this.baseRadius * 75.0);
+   }
+
+   @Override
+   public void tick(ClientLevel level) {
+      if (this.ageTicks() < (int)(this.lifetime * 0.88F)) {
+         StellarisPhaseState.triggerExternalSurge(0.95F, 0.8F);
+      }
    }
 
    @Override

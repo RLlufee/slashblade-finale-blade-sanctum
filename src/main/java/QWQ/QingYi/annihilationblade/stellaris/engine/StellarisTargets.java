@@ -1,11 +1,17 @@
 package QWQ.QingYi.annihilationblade.stellaris.engine;
 
+import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL30;
 
 /**
- * 星穹引擎全部离屏浮点目标的统一仓库（Step 1.6 升级：双输出 SceneEmit + RuneCache + 3D ReliefPass MRT）。
+ * 星穹引擎全部离屏浮点目标的统一仓库（Step 3 终极升格：新增共享 24-bit 硬件自遮挡深度 RBO 供 body 与 hdrGeo 零穿模同步）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisTargets {
@@ -18,9 +24,9 @@ public final class StellarisTargets {
    public final StellarisRuneCache runeCache = new StellarisRuneCache();
    /** 3D 物理圆管浮雕法阵 2 附件 MRT（Attachment 0=HDR 辐射度, Attachment 1=RGBA32F ReliefMeta 深度与透射率）。 */
    public final StellarisReliefTarget relief = new StellarisReliefTarget();
-   /** 预乘 Alpha 暗部本体层（按需分配，与 HDR 几何层分离、不直接进入泛光）。 */
+   /** 预乘 Alpha 暗部本体层（按需分配，挂载共享 D24 硬件深度附件，不直接进入泛光）。 */
    public final FxTarget body = new FxTarget(FxTarget.Format.RGBA16F);
-   /** 全分辨率 HDR 几何与 TBO 粒子/丝带累积层（加法混合，进入泛光与变形星芒）。 */
+   /** 全分辨率 HDR 几何与 TBO 粒子/丝带累积层（加法混合，共享同一 D24 深度缓冲实现零穿模自遮挡发光）。 */
    public final FxTarget hdrGeo = new FxTarget(FxTarget.Format.RGBA16F);
    /** 低分辨率（0.5 ~ 1.0x）3 附件 MRT 目标：0=主辐射度/折射、1=线性深度/遮挡、2=纯自发光提取。 */
    public final StellarisMrtTarget heavyMrt = new StellarisMrtTarget();
@@ -43,8 +49,17 @@ public final class StellarisTargets {
    /** 半分辨率 Hold-Frame 视网膜闪盲残像持久目标（捕获完整预合成视觉烙印）。 */
    public final FxTarget holdFrame = new FxTarget(FxTarget.Format.RGBA16F);
 
-   /** 预留给 Step 3 刀尖 Warp 尾迹的反向扭曲遮罩缓冲（a=强度, gb=位移向量，按需分配）。 */
-   public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA8);
+   /** Step 3+ 通用三阶段空间扭曲偏移缓冲（RG=有符号屏幕 UV 偏移, B=加权刀光距离 arcDist*w, A=扭曲权重；RGBA16F 按需分配）。 */
+   public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA16F);
+
+   // 共享 24-bit 硬件深度缓冲：同时挂接于 body 与 hdrGeo FBO，实现浑天仪/观测翼/双面星晶真 3D 硬件自遮挡
+   private int sharedGeoDepthRbo;
+   private int geoDepthWidth;
+   private int geoDepthHeight;
+   private int boundBodyFbo;
+   private int boundHdrFbo;
+   private boolean geoDepthReady;
+   private boolean geoDepthFailed;
 
    public StellarisTargets() {
       for (int i = 0; i < BLOOM_LEVELS; i++) {
@@ -53,7 +68,110 @@ public final class StellarisTargets {
       }
    }
 
+   /**
+    * 按需惰性分配并同步挂接 24-bit 硬件深度 Renderbuffer 至 {@link #body} 与 {@link #hdrGeo} FBO。
+    * 若驱动不支持则安全卸载并标记回退，绝不导致黑屏或崩溃。
+    */
+   public boolean ensureGeoDepthShared(int width, int height) {
+      if (this.geoDepthFailed || !this.body.ready() || !this.hdrGeo.ready()) {
+         return false;
+      }
+      int bodyFbo = this.body.framebuffer();
+      int hdrFbo = this.hdrGeo.framebuffer();
+      if (bodyFbo <= 0 || hdrFbo <= 0) {
+         return false;
+      }
+      if (this.geoDepthReady
+         && this.sharedGeoDepthRbo != 0
+         && this.geoDepthWidth == width
+         && this.geoDepthHeight == height
+         && this.boundBodyFbo == bodyFbo
+         && this.boundHdrFbo == hdrFbo) {
+         return true;
+      }
+
+      int prevDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+      int prevRbo = GL11.glGetInteger(GL30.GL_RENDERBUFFER_BINDING);
+      try {
+         if (this.sharedGeoDepthRbo == 0) {
+            this.sharedGeoDepthRbo = GL30.glGenRenderbuffers();
+         }
+         if (this.geoDepthWidth != width || this.geoDepthHeight != height) {
+            GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, this.sharedGeoDepthRbo);
+            GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL14.GL_DEPTH_COMPONENT24, Math.max(1, width), Math.max(1, height));
+            this.geoDepthWidth = width;
+            this.geoDepthHeight = height;
+            this.boundBodyFbo = 0;
+            this.boundHdrFbo = 0;
+         }
+
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, bodyFbo);
+         GL30.glFramebufferRenderbuffer(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, this.sharedGeoDepthRbo);
+         int statusBody = GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER);
+
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, hdrFbo);
+         GL30.glFramebufferRenderbuffer(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, this.sharedGeoDepthRbo);
+         int statusHdr = GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER);
+
+         if (statusBody != GL30.GL_FRAMEBUFFER_COMPLETE || statusHdr != GL30.GL_FRAMEBUFFER_COMPLETE) {
+            // 安全解绑并永久降级回无硬件深度模式
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, bodyFbo);
+            GL30.glFramebufferRenderbuffer(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, 0);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, hdrFbo);
+            GL30.glFramebufferRenderbuffer(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, 0);
+            GL30.glDeleteRenderbuffers(this.sharedGeoDepthRbo);
+            this.sharedGeoDepthRbo = 0;
+            this.geoDepthReady = false;
+            this.geoDepthFailed = true;
+            Annihilationblade.LOGGER.warn(
+               "[Stellaris Engine] Shared D24 GeoDepth incomplete (body=0x{}, hdr=0x{}); falling back cleanly.",
+               Integer.toHexString(statusBody), Integer.toHexString(statusHdr)
+            );
+            return false;
+         }
+
+         this.boundBodyFbo = bodyFbo;
+         this.boundHdrFbo = hdrFbo;
+         this.geoDepthReady = true;
+         return true;
+      } catch (Throwable throwable) {
+         this.geoDepthReady = false;
+         this.geoDepthFailed = true;
+         Annihilationblade.LOGGER.warn("[Stellaris Engine] Failed to attach shared D24 GeoDepth: {}", throwable.toString());
+         return false;
+      } finally {
+         GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, prevRbo);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+      }
+   }
+
+   /** 清空当前已绑定 FBO 的 24-bit 硬件深度缓冲（严格临时开启 depthMask(true) 防止 glClear 被驱动静默忽略）。 */
+   public void clearGeoDepthOnBoundFbo() {
+      if (!this.geoDepthReady) {
+         return;
+      }
+      RenderSystem.depthMask(true);
+      GL11.glClearDepth(1.0);
+      GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+      RenderSystem.depthMask(false);
+   }
+
+   public boolean hasGeoDepthReady() {
+      return this.geoDepthReady;
+   }
+
    public void destroyAll() {
+      if (this.sharedGeoDepthRbo != 0 && RenderSystem.isOnRenderThread()) {
+         GL30.glDeleteRenderbuffers(this.sharedGeoDepthRbo);
+         this.sharedGeoDepthRbo = 0;
+      }
+      this.geoDepthWidth = 0;
+      this.geoDepthHeight = 0;
+      this.boundBodyFbo = 0;
+      this.boundHdrFbo = 0;
+      this.geoDepthReady = false;
+      this.geoDepthFailed = false;
+
       this.sceneA.destroy();
       this.sceneB.destroy();
       this.runeCache.destroy();

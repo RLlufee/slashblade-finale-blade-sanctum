@@ -1,11 +1,12 @@
 package QWQ.QingYi.annihilationblade.stellaris.engine;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import javax.annotation.Nullable;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹渲染引擎帧级不可变配置快照（Step 1.6）。
+ * 星穹渲染引擎帧级不可变配置快照（Step 3.6 扩充版）。
  * <p>
  * 借鉴不可变配置快照思想：在每帧入口一次性将 Jupiter 配置条目读取并冻结为不可变 {@code record}，
  * 既避免渲染热路径每帧重复触发数十次 {@code ConfigEntry.getValue()} 与自动拆箱，
@@ -35,9 +36,16 @@ public record StellarisConfigSnapshot(
    boolean gpuAdaptive,
    boolean disableHeavyPassesWithShaderPack,
    boolean irisDeferHandWithShaderPack,
-   boolean relief3dEnabled
+   boolean relief3dEnabled,
+   boolean firstPersonHandHdrBloom,
+   ModConfig.FirstPersonGuardRingMode firstPersonGuardRingMode,
+   boolean replaceVanillaSlashEffect,
+   boolean guiRelicHaloEnabled,
+   boolean dynamicPhaseShiftEnabled
 ) {
    private static volatile StellarisConfigSnapshot latest = captureNow();
+   @Nullable private static volatile Boolean debugHandBloomOverride;
+   @Nullable private static volatile ModConfig.FirstPersonGuardRingMode debugGuardModeOverride;
 
    /** 立即从 ModConfig 捕获一份原子一致的最新快照并发布为最新帧快照。 */
    public static StellarisConfigSnapshot refresh() {
@@ -51,9 +59,38 @@ public record StellarisConfigSnapshot(
       return latest;
    }
 
+   /** 供 {@code /stellaris debug handbloom} 临时 A/B 切换第一人称真 Bloom（{@code null} 恢复配置文件）。 */
+   public static void setDebugHandBloomOverride(@Nullable Boolean override) {
+      debugHandBloomOverride = override;
+      refresh();
+   }
+
+   /** 供 {@code /stellaris debug guard} 临时切换第一人称护手环模式（{@code null} 恢复配置文件）。 */
+   public static void setDebugGuardModeOverride(@Nullable ModConfig.FirstPersonGuardRingMode override) {
+      debugGuardModeOverride = override;
+      refresh();
+   }
+
+   @Nullable
+   public static Boolean debugHandBloomOverride() {
+      return debugHandBloomOverride;
+   }
+
+   @Nullable
+   public static ModConfig.FirstPersonGuardRingMode debugGuardModeOverride() {
+      return debugGuardModeOverride;
+   }
+
    private static StellarisConfigSnapshot captureNow() {
       ModConfig.ClientRenderer r = ModConfig.CLIENT.clientRenderer;
       ModConfig.StellarisEngine s = ModConfig.CLIENT.stellarisEngine;
+      boolean handBloom = debugHandBloomOverride != null
+         ? debugHandBloomOverride
+         : Boolean.TRUE.equals(s.firstPersonHandHdrBloom.getValue());
+      ModConfig.FirstPersonGuardRingMode guardMode = debugGuardModeOverride != null
+         ? debugGuardModeOverride
+         : (s.firstPersonGuardRingMode.getValue() != null ? s.firstPersonGuardRingMode.getValue() : ModConfig.FirstPersonGuardRingMode.REFINED);
+
       return new StellarisConfigSnapshot(
          Boolean.TRUE.equals(r.enabled.getValue()),
          Boolean.TRUE.equals(r.volumetric.getValue()),
@@ -77,7 +114,12 @@ public record StellarisConfigSnapshot(
          Boolean.TRUE.equals(s.gpuAdaptive.getValue()),
          Boolean.TRUE.equals(s.disableHeavyPassesWithShaderPack.getValue()),
          Boolean.TRUE.equals(s.irisDeferHandWithShaderPack.getValue()),
-         Boolean.TRUE.equals(s.relief3dEnabled.getValue())
+         Boolean.TRUE.equals(s.relief3dEnabled.getValue()),
+         handBloom,
+         guardMode,
+         Boolean.TRUE.equals(s.replaceVanillaSlashEffect.getValue()),
+         Boolean.TRUE.equals(s.guiRelicHaloEnabled.getValue()),
+         Boolean.TRUE.equals(s.dynamicPhaseShiftEnabled.getValue())
       );
    }
 

@@ -21,6 +21,7 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
@@ -50,6 +51,19 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance particle;
    @Nullable public static ShaderInstance blackHole;
    @Nullable public static ShaderInstance capture;
+   @Nullable public static ShaderInstance bladeCosmic;
+   @Nullable public static ShaderInstance bladeLuminous;
+   @Nullable public static ShaderInstance bladeHdr;
+   @Nullable public static ShaderInstance bladeShell;
+   @Nullable public static ShaderInstance bladeShellHdr;
+   @Nullable public static ShaderInstance warpArc;
+   @Nullable public static ShaderInstance warpArcBody;
+   @Nullable public static ShaderInstance warpApply;
+   @Nullable public static ShaderInstance armillaryBody;
+   @Nullable public static ShaderInstance armillaryWing;
+   @Nullable public static ShaderInstance handComposite;
+   @Nullable public static ShaderInstance guiHalo;
+   @Nullable public static ShaderInstance guiHaloOverlay;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -99,6 +113,28 @@ public final class StellarisShaders {
       register(event, "st_composite", DefaultVertexFormat.POSITION, s -> composite = s);
       register(event, "st_particle", DefaultVertexFormat.POSITION_COLOR_TEX, s -> particle = s);
       register(event, "st_capture", DefaultVertexFormat.BLOCK, s -> capture = s);
+      register(event, "st_blade_cosmic", DefaultVertexFormat.NEW_ENTITY, s -> {
+         bladeCosmic = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_blade_luminous", DefaultVertexFormat.NEW_ENTITY, s -> {
+         bladeLuminous = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         bladeHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
+      register(event, "st_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
+      register(event, "st_warp_arc", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArc = s);
+      register(event, "st_warp_arc_body", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArcBody = s);
+      register(event, "st_warp_apply", DefaultVertexFormat.POSITION, s -> warpApply = s);
+      register(event, "st_armillary_body", DefaultVertexFormat.NEW_ENTITY, s -> armillaryBody = s);
+      register(event, "st_armillary_wing", DefaultVertexFormat.NEW_ENTITY, s -> armillaryWing = s);
+      register(event, "st_hand_composite", DefaultVertexFormat.POSITION, s -> handComposite = s);
+      register(event, "st_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "st_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -128,7 +164,34 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 16 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 29 core shaders + 2 TBO instanced shaders queued for registration.");
+      }
+   }
+
+   /**
+    * 链接期静态写入自定义高槽位采样器单元号（例如 {@code Noise3D = 12}）。
+    * <p>
+    * 原版 {@code RenderType} 的 {@code TexturingStateShard#setupState} 先于 {@code ShaderInstance#apply()} 执行，
+    * 静态固化后即可在 {@code setupState} 中只做纹理绑定而无需触发额外 {@code glUseProgram}。
+    */
+   private static void bindStaticSamplerUnit(@Nullable ShaderInstance shader, String uniformName, int textureUnit) {
+      if (shader == null) {
+         return;
+      }
+      int program = shader.getId();
+      if (program <= 0) {
+         return;
+      }
+      int loc = GL20.glGetUniformLocation(program, uniformName);
+      if (loc < 0) {
+         return;
+      }
+      int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+      try {
+         GL20.glUseProgram(program);
+         GL20.glUniform1i(loc, textureUnit);
+      } finally {
+         GL20.glUseProgram(prevProgram);
       }
    }
 
@@ -278,6 +341,8 @@ public final class StellarisShaders {
       addIfPresent(list, exposure);
       addIfPresent(list, holdCopy);
       addIfPresent(list, composite);
+      addIfPresent(list, handComposite);
+      addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
       addIfPresent(list, debugScene);
@@ -314,8 +379,32 @@ public final class StellarisShaders {
       return capture != null;
    }
 
+   public static boolean bladeCosmicReady() {
+      return bladeCosmic != null && bladeLuminous != null && bladeHdr != null;
+   }
+
+   public static boolean bladeShellReady() {
+      return bladeShell != null && bladeShellHdr != null;
+   }
+
+   public static boolean warpReady() {
+      return warpArc != null && warpArcBody != null && warpApply != null;
+   }
+
+   public static boolean armillaryWingReady() {
+      return armillaryBody != null && armillaryWing != null;
+   }
+
    public static boolean reliefReady() {
       return reliefMrtVerified && relief != null && runeCache != null;
+   }
+
+   public static boolean handPostReady() {
+      return sceneIngest != null && bloomDown != null && bloomUp != null && handComposite != null;
+   }
+
+   public static boolean guiHaloReady() {
+      return guiHalo != null && guiHaloOverlay != null;
    }
 
    public static int failureCount() {

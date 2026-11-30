@@ -10,10 +10,13 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLCapabilities;
 
 /**
  * 星穹引擎程序化 GPU 纹理资产库（Step 2 完整版，后台异步构建 + PBO/对齐安全上传）：
@@ -34,6 +37,7 @@ public final class StellarisProceduralAssets {
    public static final int BLUE_NOISE_SIZE = 64;
    public static final int BLACKBODY_SIZE = 256;
    public static final int DISK_NOISE_SIZE = 256;
+   public static final int WING_ATLAS_SIZE = 512;
 
    public static final StellarisProceduralAssets INSTANCE = new StellarisProceduralAssets();
 
@@ -42,11 +46,19 @@ public final class StellarisProceduralAssets {
    private int blueNoiseTex;
    private int blackbodyTex;
    private int diskNoiseTex;
+   private int wingAtlasTex;
+   private float appliedAnisotropy = 1.0F;
    private volatile BakedPayload bakedPayload;
    private CompletableFuture<BakedPayload> bakingTask;
    private boolean failed;
 
-   private record BakedPayload(byte[] noise3dRgba, byte[] blueNoiseRgba, float[] blackbodyRgba, byte[] diskNoiseRgba) {
+   private record BakedPayload(
+      byte[] noise3dRgba,
+      byte[] blueNoiseRgba,
+      float[] blackbodyRgba,
+      byte[] diskNoiseRgba,
+      byte[] wingAtlasRgba
+   ) {
    }
 
    private StellarisProceduralAssets() {
@@ -63,12 +75,13 @@ public final class StellarisProceduralAssets {
          byte[] blueNoise = bakeVoidAndClusterBlueNoise(BLUE_NOISE_SIZE);
          float[] blackbody = bakePlanckCieBlackbodyLut(BLACKBODY_SIZE);
          byte[] diskNoise = bakeDiskRidgeNoise2D(DISK_NOISE_SIZE);
+         byte[] wingAtlas = bakeWingAndArmillaryAtlas(WING_ATLAS_SIZE);
          long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
          Annihilationblade.LOGGER.info(
-            "[Stellaris Engine] Procedural GPU assets (Curl-3D / VC-BlueNoise / Planck-CIE Blackbody / 256² Disk-Ridge+Mip) baked in {} ms.",
+            "[Stellaris Engine] Procedural GPU assets (Curl-3D / VC-BlueNoise / Planck-CIE Blackbody / 256² Disk-Ridge+Mip / 512² Wing-Atlas+8xAniso) baked in {} ms.",
             elapsedMs
          );
-         BakedPayload payload = new BakedPayload(noise3d, blueNoise, blackbody, diskNoise);
+         BakedPayload payload = new BakedPayload(noise3d, blueNoise, blackbody, diskNoise, wingAtlas);
          this.bakedPayload = payload;
          return payload;
       });
@@ -151,6 +164,30 @@ public final class StellarisProceduralAssets {
          GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
          this.diskNoiseTex = dn;
 
+         // 5. 上传 512x512 无缝 RGBA8 极星羽翼与浑天仪精密纹样图集（主动开启 8× 各向异性动态 Mipmap 防远距摩尔纹）
+         ByteBuffer waBuf = BufferUtils.createByteBuffer(payload.wingAtlasRgba.length);
+         waBuf.put(payload.wingAtlasRgba).flip();
+         int wa = GlStateManager._genTexture();
+         GlStateManager._bindTexture(wa);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, WING_ATLAS_SIZE, WING_ATLAS_SIZE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, waBuf);
+         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+         this.appliedAnisotropy = 1.0F;
+         GLCapabilities caps = GL.getCapabilities();
+         if (caps.GL_EXT_texture_filter_anisotropic || caps.GL_ARB_texture_filter_anisotropic || caps.OpenGL46) {
+            float maxAniso = GL11.glGetFloat(EXTTextureFilterAnisotropic.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+            if (Float.isFinite(maxAniso) && maxAniso > 1.0F) {
+               float targetAniso = Math.min(8.0F, maxAniso);
+               GL11.glTexParameterf(GL11.GL_TEXTURE_2D, EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, targetAniso);
+               this.appliedAnisotropy = targetAniso;
+            }
+         }
+         this.wingAtlasTex = wa;
+
          return true;
       } catch (Throwable throwable) {
          this.failed = true;
@@ -166,7 +203,22 @@ public final class StellarisProceduralAssets {
    }
 
    public boolean ready() {
-      return this.noise3dTex != 0 && this.blueNoiseTex != 0 && this.blackbodyTex != 0 && this.diskNoiseTex != 0;
+      return this.noise3dTex != 0 && this.blueNoiseTex != 0 && this.blackbodyTex != 0 && this.diskNoiseTex != 0 && this.wingAtlasTex != 0;
+   }
+
+   /** 非阻塞上传尝试：供 GUI/手持刀体渲染使用，后台烘焙完成瞬间即刻上传，未完成时零阻塞返回 false。 */
+   public boolean tryUploadNonBlocking() {
+      if (this.ready()) {
+         return true;
+      }
+      if (this.failed) {
+         return false;
+      }
+      this.startBackgroundBake();
+      if (this.bakedPayload != null && RenderSystem.isOnRenderThread()) {
+         return this.ensureUploaded();
+      }
+      return false;
    }
 
    public int noise3dTexture() {
@@ -210,6 +262,14 @@ public final class StellarisProceduralAssets {
       return this.diskNoiseTex;
    }
 
+   public int wingAtlasTexture() {
+      return this.wingAtlasTex;
+   }
+
+   public float appliedAnisotropy() {
+      return this.appliedAnisotropy;
+   }
+
    public void resetFailure() {
       this.failed = false;
    }
@@ -240,6 +300,12 @@ public final class StellarisProceduralAssets {
          GlStateManager._deleteTexture(this.diskNoiseTex);
          this.diskNoiseTex = 0;
       }
+      if (this.wingAtlasTex != 0) {
+         RenderSystem.assertOnRenderThread();
+         GlStateManager._deleteTexture(this.wingAtlasTex);
+         this.wingAtlasTex = 0;
+      }
+      this.appliedAnisotropy = 1.0F;
    }
 
    // ─────────────────────────── 1. 64^3 可平铺 3D 体积 + 无散度 Curl 噪声烘焙 ───────────────────────────
@@ -595,6 +661,99 @@ public final class StellarisProceduralAssets {
             data[idx++] = toByte(med);
             data[idx++] = toByte(ridgeSq);
             data[idx++] = toByte(fine);
+         }
+      }
+      return data;
+   }
+
+   // ─────────────────────────── 5. 512×512 无缝极星羽翼与浑天仪精密纹样图集（8× 各向异性 Mipmap） ───────────────────────────
+
+   /**
+    * 烘焙 512×512 严格周期无缝的 4 通道观测翼与浑天仪精密纹样图集（8× 各向异性 Mipmap）：
+    * <ul>
+    *   <li>R：双频倾斜人字羽枝微纤维 + 各向异性金属拉丝微纹；</li>
+    *   <li>G：立体主羽轴、分叉骨肋与倒角高度场（驱动片元法线微扰与 6 波长薄膜厚度渐变）；</li>
+    *   <li>B：单行 24 格周期高精度星穹篆星微文带（{@code u∈[0..1]} 为 24 格，{@code v∈[0..1]} 为完整环带高度，带上下星轨边线与 45° 过孔电路，严格对齐着色器采样）；</li>
+    *   <li>A：蓝宝石高阶微晶闪烁与柔光羽脉掩码。</li>
+    * </ul>
+    */
+   private static byte[] bakeWingAndArmillaryAtlas(int size) {
+      byte[] data = new byte[size * size * 4];
+      float inv = 1.0F / size;
+      int idx = 0;
+      for (int y = 0; y < size; y++) {
+         float fy = y * inv;
+         for (int x = 0; x < size; x++) {
+            float fx = x * inv;
+
+            // R: 双频斜向人字羽枝微纤维 + 金属拉丝微条纹
+            float chevron = Math.abs(fy - 0.5F) * 2.0F;
+            float barbA = 0.5F + 0.5F * (float)Math.sin((fx * 32.0F - chevron * 7.0F) * Math.PI * 2.0);
+            float barbB = 0.5F + 0.5F * (float)Math.sin((fx * 64.0F - chevron * 13.5F) * Math.PI * 2.0);
+            float brushed = tileValueNoise2(fx * 2.0F, fy, 16, 7001) * 0.55F
+               + tileValueNoise2(fx * 4.0F, fy, 32, 7129) * 0.45F;
+            float featherStrand = clamp01(barbA * 0.36F + barbB * 0.18F + brushed * 0.46F);
+
+            // G: 羽骨压花高度场（主羽轴 + 多级弧形分叉肋脉 + 金属磨砂）
+            float shaft = (float)Math.exp(-Math.pow((fy - 0.5F) * 15.0F, 2.0));
+            float ribs = (float)Math.pow(0.5F + 0.5F * (float)Math.cos((fx * 14.0F - chevron * 2.8F) * Math.PI * 2.0), 4.5)
+               * (1.0F - chevron * 0.62F);
+            float microGrain = tileValueNoise2(fx, fy, 16, 7253) * 0.52F + tileValueNoise2(fx, fy, 48, 7369) * 0.48F;
+            float heightField = clamp01(shaft * 0.56F + ribs * 0.30F + microGrain * 0.24F);
+
+            // B: 单行 24 格周期高精度星穹篆星微文（上下预留 0.12 安全边防止 Mipmap 跨 V 边界渗色）
+            float cellX = fx * 24.0F;
+            int glyphId = floorDivWrap((int)Math.floor(cellX), 24);
+            float gx = (cellX - (float)Math.floor(cellX) - 0.5F) * 2.0F; // [-1, 1]
+            float gy = (fy - 0.5F) * 2.0F;                               // [-1, 1]
+            int gh = hashInt(glyphId, 17, 31, 7507);
+            float dGlyph = 1.0F;
+
+            // 上下双轨道精密星环边线 + 格间分隔过孔点
+            dGlyph = Math.min(dGlyph, Math.abs(Math.abs(gy) - 0.74F));
+            float sepDot = (float)Math.sqrt((Math.abs(gx) - 0.94F) * (Math.abs(gx) - 0.94F) + gy * gy) - 0.08F;
+            dGlyph = Math.min(dGlyph, Math.max(sepDot, 0.0F));
+
+            // 精致天文几何铭文主干（圆环 / 十字星标 / 日食弧 / 45° 电路折线 / 菱星）
+            if ((gh & 1) != 0) {
+               dGlyph = Math.min(dGlyph, Math.max(Math.abs(gx), Math.abs(gy) - 0.54F));
+            }
+            if ((gh & 2) != 0) {
+               dGlyph = Math.min(dGlyph, Math.max(Math.abs(gy), Math.abs(gx) - 0.58F));
+            }
+            if ((gh & 4) != 0) {
+               float diag = Math.abs(gx * 0.7071F - gy * 0.7071F);
+               dGlyph = Math.min(dGlyph, Math.max(diag, Math.max(Math.abs(gx) - 0.52F, Math.abs(gy) - 0.52F)));
+            }
+            if ((gh & 8) != 0) {
+               float diag2 = Math.abs(gx * 0.7071F + gy * 0.7071F);
+               dGlyph = Math.min(dGlyph, Math.max(diag2, Math.max(Math.abs(gx) - 0.52F, Math.abs(gy) - 0.52F)));
+            }
+            if ((gh & 16) != 0) {
+               float ring = Math.abs((float)Math.sqrt(gx * gx + gy * gy) - 0.40F);
+               dGlyph = Math.min(dGlyph, ring);
+            }
+            if ((gh & 32) != 0) {
+               // 日食偏心双弧
+               float arc = Math.abs((float)Math.sqrt((gx - 0.16F) * (gx - 0.16F) + gy * gy) - 0.34F);
+               dGlyph = Math.min(dGlyph, Math.max(arc, -gx - 0.15F));
+            }
+            if ((gh & 64) != 0) {
+               // 中心菱形星点
+               float diamond = (Math.abs(gx) + Math.abs(gy)) - 0.24F;
+               dGlyph = Math.min(dGlyph, Math.max(diamond, 0.0F));
+            }
+            float borderGuard = 1.0F - remap01(Math.abs(gy), 0.84F, 0.96F);
+            float glyphInk = clamp01((1.0F - remap01(dGlyph, 0.045F, 0.135F)) * borderGuard);
+
+            // A: 蓝宝石微晶闪烁与羽脉柔光
+            float sparkle = tileValueNoise2(fx, fy, 32, 7643) * 0.52F + tileValueNoise2(fx, fy, 64, 7757) * 0.48F;
+            float crystalGlint = clamp01((float)Math.pow(sparkle, 2.0));
+
+            data[idx++] = toByte(featherStrand);
+            data[idx++] = toByte(heightField);
+            data[idx++] = toByte(glyphInk);
+            data[idx++] = toByte(crystalGlint);
          }
       }
       return data;

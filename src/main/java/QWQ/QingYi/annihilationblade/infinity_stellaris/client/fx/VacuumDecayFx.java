@@ -13,6 +13,7 @@ import QWQ.QingYi.annihilationblade.render.client.geometry.FxLightningBolt;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxMath;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxShaders;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -131,6 +132,9 @@ public final class VacuumDecayFx extends FxInstance {
 
    public VacuumDecayFx(ClientLevel level, FxEventPacket packet) {
       super(DEFAULT_DURATION);
+      for (int i = 0; i <= INFALL_SEGMENTS; i++) {
+         this.infallPoints.add(new Vector3f());
+      }
       this.center = packet.origin();
       this.half = Mth.clamp(packet.radius(), 8.0F, 128.0F);
       float height = Math.max(8.0F, Math.min(96.0F, packet.scale()));
@@ -413,9 +417,10 @@ public final class VacuumDecayFx extends FxInstance {
       Vec3 curSingularity = this.singularityPos(age);
       this.strike *= 0.8F;
 
-      // 结界夺夜期间平滑退让持刀永昼，保证黑洞与超新星深空高反差
+      // 结界夺夜期间平滑退让持刀永昼，保证黑洞与超新星深空高反差；同步拉升无尽星空动态相变至超新星炽紫×绯红
       if (age < this.totalDuration - 8 && this.attenuation(camera) > 0.25F) {
          ClientBladeVision.suppressFullbrightForTicks(4);
+         StellarisPhaseState.triggerExternalSurge(1.0F, 1.2F);
       }
 
       // 更新闪电与七星激波环
@@ -1320,6 +1325,9 @@ public final class VacuumDecayFx extends FxInstance {
       float outerR = Math.max(0.35F, stream.startRadius * (1.0F - collapseStage * 0.35F) * shrink);
       float innerR = Math.max(0.12F, this.coreMax * 0.45F * shrink);
       List<Vector3f> pts = this.infallPoints;
+      while (pts.size() <= segs) {
+         pts.add(new Vector3f());
+      }
       float[] widths = this.infallWidths;
       float[] alphas = this.infallAlphas;
       float cosEl = (float) Math.cos(stream.elevation);

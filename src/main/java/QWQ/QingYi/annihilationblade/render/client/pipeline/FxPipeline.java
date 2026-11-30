@@ -152,6 +152,11 @@ public final class FxPipeline {
       this.captureDepthInternal(false);
    }
 
+   /** 复制当前主深度；当 {@code allowWhenOldFailed} 为 true 时，即便旧管线熔断仍为星穹引擎抢先抓取不透明深度。 */
+   public void captureDepth(boolean allowWhenOldFailed) {
+      this.captureDepthInternal(allowWhenOldFailed);
+   }
+
    private void captureDepthInternal(boolean allowWhenOldFailed) {
       ShaderInstance shader = FxShaders.depthCopy;
       if (shader == null || (!allowWhenOldFailed && this.failed)) {
@@ -262,7 +267,7 @@ public final class FxPipeline {
          // 0. 预乘 Alpha 本体/暗部层（按需启用：暗芯刀弧、深色烟壳、半透明护盾膜）
          boolean anyBodyRequested = false;
          for (FxInstance instance : instances) {
-            if (instance.hasBody()) {
+            if (!instance.isRenderFailed() && instance.hasBody()) {
                anyBodyRequested = true;
                break;
             }
@@ -279,10 +284,16 @@ public final class FxPipeline {
             RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
             FxGeometry bodyGeometry = new FxGeometry(frame, true);
             for (FxInstance instance : instances) {
-               if (instance.hasBody()) {
-                  instance.renderBody(bodyGeometry, frame);
-                  bodyGeometry.clearOccluder();
-                  bodyGeometry.clearGeoCenter();
+               if (!instance.isRenderFailed() && instance.hasBody()) {
+                  try {
+                     instance.renderBody(bodyGeometry, frame);
+                     bodyGeometry.clearOccluder();
+                     bodyGeometry.clearGeoCenter();
+                  } catch (RuntimeException ex) {
+                     bodyGeometry.abortBatch();
+                     instance.markRenderFailed();
+                     Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated renderBody failure in {}; keeping pipeline active for other effects.", instance.getClass().getSimpleName(), ex);
+                  }
                }
             }
             hasBody = bodyGeometry.drawCalls() > 0;
@@ -299,9 +310,18 @@ public final class FxPipeline {
          RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
          FxGeometry geometry = new FxGeometry(frame, false);
          for (FxInstance instance : instances) {
-            instance.renderGeometry(geometry, frame);
-            geometry.clearOccluder();
-            geometry.clearGeoCenter();
+            if (instance.isRenderFailed()) {
+               continue;
+            }
+            try {
+               instance.renderGeometry(geometry, frame);
+               geometry.clearOccluder();
+               geometry.clearGeoCenter();
+            } catch (RuntimeException ex) {
+               geometry.abortBatch();
+               instance.markRenderFailed();
+               Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated renderGeometry failure in {}; keeping pipeline active for other effects.", instance.getClass().getSimpleName(), ex);
+            }
          }
          boolean hasGeometry = geometry.drawCalls() > 0;
          modelView.setIdentity();
@@ -313,7 +333,15 @@ public final class FxPipeline {
          if (this.volumetricEnabled()) {
             List<FxPass> passes = new ArrayList<>();
             for (FxInstance instance : instances) {
-               instance.collectPasses(frame, passes);
+               if (instance.isRenderFailed()) {
+                  continue;
+               }
+               try {
+                  instance.collectPasses(frame, passes);
+               } catch (RuntimeException ex) {
+                  instance.markRenderFailed();
+                  Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated collectPasses failure in {}; keeping pipeline active for other effects.", instance.getClass().getSimpleName(), ex);
+               }
             }
             for (FxPass pass : passes) {
                if (pass.shader().get() != null) {

@@ -124,6 +124,22 @@ public final class ModConfig {
       }
    }
 
+   /** 第一人称护手双法阵环显示模式（D10 定案：默认精细透化保留，可切隐藏）。 */
+   public enum FirstPersonGuardRingMode {
+      REFINED("config.annihilationblade.stellaris_engine.guard_ring.refined"),
+      HIDDEN("config.annihilationblade.stellaris_engine.guard_ring.hidden");
+
+      private final String translationKey;
+
+      FirstPersonGuardRingMode(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
    /**
     * 无尽星空专属「星穹渲染引擎（Stellaris Engine）」客户端配置。
     * 仅控制客户端视觉、画质降级、光敏安全档与音效演出，不影响服务端玩法判定。
@@ -175,6 +191,26 @@ public final class ModConfig {
       /** 启用 GPU 首次预烘焙 2048²/4096² 距离场与 3D 物理圆管浮雕法阵（允许光柱与粒子真实前后穿插遮挡）。 */
       public final BooleanEntry relief3dEnabled = boolValue(
          "stellaris_relief_3d_enabled", true, "config.annihilationblade.stellaris_relief_3d_enabled.tooltip"
+      );
+      /** 无光影原版下启用第一人称独立手部 HDR 4 级局部真 Bloom 与微变形星芒（光影包开启时自动退让）。 */
+      public final BooleanEntry firstPersonHandHdrBloom = boolValue(
+         "stellaris_first_person_hand_hdr_bloom", true, "config.annihilationblade.stellaris_first_person_hand_hdr_bloom.tooltip"
+      );
+      /** 第一人称护手双法阵环显示模式（REFINED=精细透化与近距柔化保留；HIDDEN=第一人称隐藏以专注星云刀身）。 */
+      public final EnumEntry<FirstPersonGuardRingMode> firstPersonGuardRingMode = enumKey(
+         "stellaris_first_person_guard_ring_mode", FirstPersonGuardRingMode.REFINED, FirstPersonGuardRingMode::translationKey
+      );
+      /** 启用客户端 Mixin 屏蔽无尽星空挥刀触发的原版绿青斩击实体贴图，由三阶段星穹刀光 100% 接管。 */
+      public final BooleanEntry replaceVanillaSlashEffect = boolValue(
+         "stellaris_replace_vanilla_slash_effect", true, "config.annihilationblade.stellaris_replace_vanilla_slash_effect.tooltip"
+      );
+      /** 为无尽星空在快捷栏、背包、容器与 JEI/EMI 槽位绘制圣物级圆形呼吸星云 Halo、旋转微刻度与掠过星芒。 */
+      public final BooleanEntry guiRelicHaloEnabled = boolValue(
+         "stellaris_gui_relic_halo_enabled", true, "config.annihilationblade.stellaris_gui_relic_halo_enabled.tooltip"
+      );
+      /** 启用刀身/护手/浑天仪/六翼/星晶/刀光随连段、SA 蓄力与大招平滑跃迁至超新星炽紫×绯红的连续动态相变。 */
+      public final BooleanEntry dynamicPhaseShiftEnabled = boolValue(
+         "stellaris_dynamic_phase_shift_enabled", true, "config.annihilationblade.stellaris_dynamic_phase_shift_enabled.tooltip"
       );
 
       private StellarisEngine() {

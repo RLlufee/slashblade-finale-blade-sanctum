@@ -3,16 +3,22 @@ package QWQ.QingYi.annihilationblade.stellaris.debug;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisProceduralAssets;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -41,13 +47,31 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"blackhole", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"blackhole", "presence", "slash", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
          new String[]{"fallback", "balanced", "cinematic", "ultimate", "config"},
+         builder
+      );
+
+   private static final SuggestionProvider<CommandSourceStack> PHASE_SUGGESTIONS = (ctx, builder) ->
+      SharedSuggestionProvider.suggest(
+         new String[]{"0.0", "0.35", "0.65", "1.0", "auto"},
+         builder
+      );
+
+   private static final SuggestionProvider<CommandSourceStack> GUARD_SUGGESTIONS = (ctx, builder) ->
+      SharedSuggestionProvider.suggest(
+         new String[]{"refined", "hidden", "config"},
+         builder
+      );
+
+   private static final SuggestionProvider<CommandSourceStack> HANDBLOOM_SUGGESTIONS = (ctx, builder) ->
+      SharedSuggestionProvider.suggest(
+         new String[]{"on", "off", "config"},
          builder
       );
 
@@ -88,6 +112,29 @@ public final class StellarisDebugCommand {
                      .executes(ctx -> setPreset(StringArgumentType.getString(ctx, "level")))
                   )
                )
+               .then(Commands.literal("phase")
+                  .then(Commands.argument("value", StringArgumentType.word())
+                     .suggests(PHASE_SUGGESTIONS)
+                     .executes(ctx -> setPhase(StringArgumentType.getString(ctx, "value")))
+                  )
+               )
+               .then(Commands.literal("guard")
+                  .then(Commands.argument("mode", StringArgumentType.word())
+                     .suggests(GUARD_SUGGESTIONS)
+                     .executes(ctx -> setGuardMode(StringArgumentType.getString(ctx, "mode")))
+                  )
+               )
+               .then(Commands.literal("handbloom")
+                  .then(Commands.argument("state", StringArgumentType.word())
+                     .suggests(HANDBLOOM_SUGGESTIONS)
+                     .executes(ctx -> setHandBloom(StringArgumentType.getString(ctx, "state")))
+                  )
+               )
+               .then(Commands.literal("unsheathe").executes(ctx -> {
+                  StellarisPhaseState.triggerDrawWave();
+                  sendMsg("§b[Stellaris] §a已触发拔刀星海点亮波与刀鞘符文共振脉冲。");
+                  return 1;
+               }))
                .then(Commands.literal("clear").executes(ctx -> {
                   StellarisManager.clear();
                   sendMsg("§b[Stellaris] §7已清空全部星穹活跃特效、TBO 粒子与丝带池。");
@@ -111,7 +158,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.6 (Step 2) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 3.6) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s",
@@ -150,9 +197,36 @@ public final class StellarisDebugCommand {
          worldCap.entityBatch().lastCapturedEntities()
       ));
       sendMsg("§7TBO Instanced: §f" + StellarisTboShaders.INSTANCE.diagnostic()
-         + " §7| Assets(Curl3D/VC-BN/Planck-BB/256²DiskMip): " + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
+         + " §7| Assets(5x incl. 512² WingAtlas " + String.format(Locale.ROOT, "%.0fx", StellarisProceduralAssets.INSTANCE.appliedAnisotropy()) + " Aniso): "
+         + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
-      sendMsg("§7AT Probe: §f" + StellarisManager.probeViewAreaAccess()
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7Step 3.6 Shaders(29+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Hand=%s§7/Gui=%s §7| GeoDepth(D24): %s",
+         StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
+         StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
+         StellarisShaders.warpReady() ? "§aOK" : "§cNO",
+         StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
+         StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.guiHaloReady() ? "§aOK" : "§cNO",
+         pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
+      ));
+      Float phaseLock = StellarisPhaseState.debugPhaseOverride();
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7Aesthetics 3.0: Phase=§d%.2f%s §7| Guard=§f%s §7| HandBloom=§b%s §7| GuiHalo=%s §7| SlashInt=§b%d §7| Presence=§b%d§7(vis=%d) | Arcs=§b%d",
+         StellarisPhaseState.bladePhase(),
+         phaseLock != null ? "§e(LOCK)" : "§7(auto)",
+         snap.firstPersonGuardRingMode().name(),
+         StellarisHandPostPass.INSTANCE.statusTag(),
+         snap.guiRelicHaloEnabled() ? "§aON" : "§7OFF",
+         StellarisSlashTrailManager.INSTANCE.interceptedVanillaSlashes(),
+         StellarisPresenceController.INSTANCE.trackedPlayerCount(),
+         StellarisPresenceController.INSTANCE.visiblePlayerCount(),
+         StellarisSlashTrailManager.INSTANCE.activeArcCount()
+      ));
+      sendMsg("§7ShadowProxy: §b" + StellarisShadowProxy.INSTANCE.activeShadowTriangles()
+         + "§7tris | AT Probe: §f" + StellarisManager.probeViewAreaAccess()
          + " §7| ShaderPack: §f" + (FxCompat.shaderPackActive() ? "ON" : "OFF")
          + " §7| IrisHandDefer: §f" + (snap.irisDeferHandWithShaderPack() ? "ON" : "OFF"));
 
@@ -182,12 +256,35 @@ public final class StellarisDebugCommand {
          sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 2 电影级史瓦西黑洞完整体（含三轨世界捕获 + 3D 浮雕环 + 16k 绕行粒子/丝带）！");
          return 1;
       }
+      if ("presence".equalsIgnoreCase(modeArg)) {
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         Vec3 feetPos = player.position().add(horiz.scale(3.8));
+         // 让展示体面朝玩家，方便直接绕行 360° 检验三轴浑天仪、6 偏振观测翼、翼尖 TIR 晶核与 4 态切换
+         float faceYaw = player.getYRot() + 180.0F;
+         StellarisManager.add(PresenceFx.createShowcase(feetPos, faceYaw, 260));
+         sendMsg("§b[Stellaris] §a已于前方 3.8 格生成 Step 3 浑天仪×6偏振观测翼×凸包星晶展示体（13s 内自动轮播 IDLE→SPRINT→HOVER→COMBAT）！");
+         return 1;
+      }
+      if ("slash".equalsIgnoreCase(modeArg)) {
+         Vec3 eye = player.getEyePosition();
+         Vec3 look = player.getLookAngle().normalize();
+         Vec3 pos = eye.add(look.scale(5.2));
+         StellarisSlashTrailManager.INSTANCE.spawnShowcaseSlashes(pos, look);
+         sendMsg("§b[Stellaris] §a已于前方 5.2 格斩出 3 道多仰角双阶段复用星海刀光（检验 16 层星海切片 + 2×2 UV 雅可比切向空间折射）！");
+         return 1;
+      }
 
       StellarisDebugSandboxEffect.Mode mode;
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, presence, slash, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 
@@ -222,6 +319,70 @@ public final class StellarisDebugCommand {
       StellarisPipeline.INSTANCE.quality().setDebugOverride(preset);
       sendMsg("§b[Stellaris] §a已临时切换星穹画质档位为：§f" + preset.name());
       return 1;
+   }
+
+   private static int setPhase(String valueArg) {
+      String lower = valueArg.toLowerCase(Locale.ROOT);
+      if ("auto".equals(lower)) {
+         StellarisPhaseState.setDebugPhaseOverride(null);
+         sendMsg("§b[Stellaris] §a已恢复动态相变自动联动（响应连段评价 / 蓄力 / SA 爆发）。");
+         return 1;
+      }
+      try {
+         float parsed = Float.parseFloat(valueArg);
+         if (!Float.isFinite(parsed)) {
+            throw new NumberFormatException();
+         }
+         float clamped = Math.max(0.0F, Math.min(1.0F, parsed));
+         StellarisPhaseState.setDebugPhaseOverride(clamped);
+         sendMsg(String.format(Locale.ROOT, "§b[Stellaris] §a已锁定动态相变 BladePhase = §d%.2f§7（0=极夜蓝紫×星金，1=超新星炽紫×绯红）。", clamped));
+         return 1;
+      } catch (NumberFormatException ex) {
+         sendMsg("§c无效相位值: " + valueArg + "（请输入 0.0~1.0 或 auto）");
+         return 0;
+      }
+   }
+
+   private static int setGuardMode(String modeArg) {
+      String lower = modeArg.toLowerCase(Locale.ROOT);
+      if ("config".equals(lower)) {
+         StellarisConfigSnapshot.setDebugGuardModeOverride(null);
+         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称护手法阵环模式：§f" + StellarisConfigSnapshot.current().firstPersonGuardRingMode().name());
+         return 1;
+      }
+      if ("refined".equals(lower)) {
+         StellarisConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.REFINED);
+         sendMsg("§b[Stellaris] §a第一人称护手法阵环已切换为：§fREFINED（精细透化四分频星环）");
+         return 1;
+      }
+      if ("hidden".equals(lower)) {
+         StellarisConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.HIDDEN);
+         sendMsg("§b[Stellaris] §a第一人称护手法阵环已切换为：§fHIDDEN（第一人称隐藏，第三人称完整保留）");
+         return 1;
+      }
+      sendMsg("§c未知模式: " + modeArg + "（可用: refined, hidden, config）");
+      return 0;
+   }
+
+   private static int setHandBloom(String stateArg) {
+      String lower = stateArg.toLowerCase(Locale.ROOT);
+      if ("config".equals(lower)) {
+         StellarisConfigSnapshot.setDebugHandBloomOverride(null);
+         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称独立真 HDR Bloom 开关（当前状态：" + StellarisHandPostPass.INSTANCE.statusTag() + "）。");
+         return 1;
+      }
+      if ("on".equals(lower)) {
+         StellarisConfigSnapshot.setDebugHandBloomOverride(Boolean.TRUE);
+         sendMsg("§b[Stellaris] §a已临时开启第一人称独立真 HDR 4 级 Bloom（当前状态：" + StellarisHandPostPass.INSTANCE.statusTag() + "）。");
+         return 1;
+      }
+      if ("off".equals(lower)) {
+         StellarisConfigSnapshot.setDebugHandBloomOverride(Boolean.FALSE);
+         sendMsg("§b[Stellaris] §7已临时关闭第一人称独立真 HDR Bloom（切回极克制锐边退让壳便于 A/B 对比）。");
+         return 1;
+      }
+      sendMsg("§c未知参数: " + stateArg + "（可用: on, off, config）");
+      return 0;
    }
 
    private static void sendMsg(String text) {

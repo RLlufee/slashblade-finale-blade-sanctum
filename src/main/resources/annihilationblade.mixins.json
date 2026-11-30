@@ -15,7 +15,9 @@
     "StellarisLevelRendererMixin",
     "StellarisGameRendererMixin",
     "StellarisIrisHandMixin",
-    "StellarisLegacyIrisHandMixin"
+    "StellarisLegacyIrisHandMixin",
+    "StellarisSlashEffectRendererMixin",
+    "StellarisGuiItemMixin"
   ],
   "server": []
 }

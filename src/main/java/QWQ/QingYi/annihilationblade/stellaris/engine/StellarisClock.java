@@ -1,5 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.engine;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -66,6 +68,18 @@ public final class StellarisClock {
    /** 返回带 partialTick 插值的连续秒数。 */
    public float seconds(float partialTick) {
       return this.at(partialTick) * 0.05F;
+   }
+
+   private static final long START_NS = System.nanoTime();
+
+   /** 返回全局平滑客户端渲染秒数（世界中跟随游戏时钟并在 ESC 暂停时冻结，界面中回落平滑单调时钟）。 */
+   public static float renderTimeSeconds() {
+      Minecraft mc = Minecraft.getInstance();
+      ClientLevel level = mc.level;
+      if (level != null) {
+         return ((level.getGameTime() % 72000L) + mc.getFrameTime()) * 0.05F;
+      }
+      return (float)((System.nanoTime() - START_NS) / 1.0E9);
    }
 
    /**

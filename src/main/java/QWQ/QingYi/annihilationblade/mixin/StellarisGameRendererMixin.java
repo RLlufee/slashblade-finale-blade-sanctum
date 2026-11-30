@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -89,6 +90,32 @@ public abstract class StellarisGameRendererMixin {
       } finally {
          modelView.popPose();
          RenderSystem.applyModelViewMatrix();
+      }
+   }
+
+   @Inject(
+      method = "renderItemInHand",
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"
+      )
+   )
+   private void annihilationblade$beginHandHdrCapture(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
+      StellarisHandPostPass.INSTANCE.beginHandCapture();
+   }
+
+   @Inject(
+      method = "renderItemInHand",
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V",
+         shift = At.Shift.AFTER
+      )
+   )
+   private void annihilationblade$finishHandHdrComposite(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
+      if (StellarisHandPostPass.INSTANCE.isCapturing()) {
+         this.renderBuffers.bufferSource().endBatch();
+         StellarisHandPostPass.INSTANCE.finishAndComposite(this.minecraft);
       }
    }
 }
