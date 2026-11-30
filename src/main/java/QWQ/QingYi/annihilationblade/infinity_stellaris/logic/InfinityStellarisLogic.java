@@ -6,9 +6,11 @@ import QWQ.QingYi.annihilationblade.common.VoidRescueSupport;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import java.util.UUID;
+import mods.flammpfeil.slashblade.entity.EntityDrive;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent.Phase;
 import net.minecraftforge.event.TickEvent.PlayerTickEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -32,6 +34,22 @@ public final class InfinityStellarisLogic {
    private static final String FLIGHT_TOKEN = "infinity_stellaris";
 
    private InfinityStellarisLogic() {
+   }
+
+   /**
+    * 兼容 {@code More SlashBlade Ex Enchantment Effects} 等为拔刀剑投射物附加穿透附魔的附属模组：
+    * <p>
+    * {@link EntityDrive} 继承自 {@code EntityAbstractSummonedSword}，若被外部 Mixin 写入 {@code pierce > 0}，
+    * 其覆写的 {@code onHitEntity} 不会将目标加入 {@code alreadyHits} 也不会自毁，导致命中无限血量假人（如 {@code dummmmmmy:target_dummy}）
+    * 或一击未死的高血量 Boss 时在双端 {@code tick()} 的 {@code while (this.isAlive())} 中永久死循环卡死。
+    * 在命中事件触发瞬间（{@code onHit} 与 {@code getPierce() <= 0} 判出前）安全归零 {@code pierce}，既保留原版完整剑气伤害与穿透，
+    * 又彻底根治服务端与客户端双端假死。
+    */
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public static void onProjectileImpact(ProjectileImpactEvent event) {
+      if (event.getProjectile() instanceof EntityDrive drive && drive.getPierce() > 0) {
+         drive.setPierce((byte) 0);
+      }
    }
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)

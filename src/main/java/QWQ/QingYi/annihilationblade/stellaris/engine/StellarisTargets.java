@@ -51,6 +51,8 @@ public final class StellarisTargets {
 
    /** Step 3+ 通用三阶段空间扭曲偏移缓冲（RG=有符号屏幕 UV 偏移, B=加权刀光距离 arcDist*w, A=扭曲权重；RGBA16F 按需分配）。 */
    public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA16F);
+   /** Step 3.7 立体体积星海光幕 2 附件 MRT（0=HDR自发光+累计光学深度, 1=加权入射深度+相变元数据；按需惰性分配）。 */
+   public final StellarisVeilTarget veil = new StellarisVeilTarget();
 
    // 共享 24-bit 硬件深度缓冲：同时挂接于 body 与 hdrGeo FBO，实现浑天仪/观测翼/双面星晶真 3D 硬件自遮挡
    private int sharedGeoDepthRbo;
@@ -190,5 +192,6 @@ public final class StellarisTargets {
       this.exposureB.destroy();
       this.holdFrame.destroy();
       this.warpMask.destroy();
+      this.veil.destroy();
    }
 }

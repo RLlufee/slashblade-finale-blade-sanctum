@@ -25,24 +25,40 @@ public final class StellarisQuality {
       int maxParticles,
       int reliefSteps,
       int runeCacheSize,
+      int veilSteps,
+      float veilScaleMin,
+      float veilScaleMax,
+      int veilMaxPanels,
       float frameBudgetMs
    ) {
       public boolean heavyEnabled() {
          return this.preset != ModConfig.StellarisQualityPreset.FALLBACK;
       }
+
+      /** 计算综合当前画质档与用户配置覆写后的星海光幕活跃面数软上限。 */
+      public int effectiveVeilMaxPanels(int configuredOverride) {
+         if (this.veilSteps <= 0 || this.veilMaxPanels <= 0) {
+            return 0;
+         }
+         return configuredOverride > 0 ? Math.max(1, Math.min(24, configuredOverride)) : this.veilMaxPanels;
+      }
    }
 
    public static final Spec FALLBACK = new Spec(
-      ModConfig.StellarisQualityPreset.FALLBACK, 0, 0, 0.50F, 0.50F, 0, 0, 0, false, 0, false, 0, 512, 0, StellarisRuneCache.SIZE_CINEMATIC, 3.0F
+      ModConfig.StellarisQualityPreset.FALLBACK, 0, 0, 0.50F, 0.50F, 0, 0, 0, false, 0, false, 0, 512, 0, StellarisRuneCache.SIZE_CINEMATIC,
+      0, 0.50F, 0.50F, 0, 3.0F
    );
    public static final Spec BALANCED = new Spec(
-      ModConfig.StellarisQualityPreset.BALANCED, 64, 10, 0.60F, 0.60F, 256, 64, 1, false, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC, 6.0F
+      ModConfig.StellarisQualityPreset.BALANCED, 64, 10, 0.60F, 0.60F, 256, 64, 1, false, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC,
+      6, 0.60F, 0.60F, 6, 6.0F
    );
    public static final Spec CINEMATIC = new Spec(
-      ModConfig.StellarisQualityPreset.CINEMATIC, 96, 16, 0.60F, 1.00F, 384, 88, 1, true, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC, 8.5F
+      ModConfig.StellarisQualityPreset.CINEMATIC, 96, 16, 0.60F, 1.00F, 384, 88, 1, true, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC,
+      8, 0.75F, 1.00F, 12, 8.5F
    );
    public static final Spec ULTIMATE = new Spec(
-      ModConfig.StellarisQualityPreset.ULTIMATE, 128, 24, 1.00F, 1.00F, 512, 112, 2, true, 40, true, 32, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE, 11.5F
+      ModConfig.StellarisQualityPreset.ULTIMATE, 128, 24, 1.00F, 1.00F, 512, 112, 2, true, 40, true, 32, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE,
+      12, 1.00F, 1.00F, 20, 11.5F
    );
 
    private static final float[] SCALE_LADDER = new float[]{0.60F, 0.72F, 0.85F, 1.00F};
@@ -101,6 +117,16 @@ public final class StellarisQuality {
       }
       float chosen = SCALE_LADDER[Math.max(0, Math.min(SCALE_LADDER.length - 1, this.scaleLadderIdx))];
       return Math.max(spec.heavyScaleMin, Math.min(spec.heavyScaleMax, chosen));
+   }
+
+   /** 返回本帧立体体积星海光幕的离散动态分辨率缩放比例（BALANCED 0.60 / CINEMATIC 0.75~1.00 / ULTIMATE 1.00）。 */
+   public float currentVeilScale() {
+      Spec spec = this.effectiveSpec();
+      if (spec.veilScaleMin >= spec.veilScaleMax - 1.0E-4F) {
+         return spec.veilScaleMax;
+      }
+      float chosen = SCALE_LADDER[Math.max(0, Math.min(SCALE_LADDER.length - 1, this.scaleLadderIdx))];
+      return Math.max(spec.veilScaleMin, Math.min(spec.veilScaleMax, chosen));
    }
 
    public int adaptiveDropLevels() {

@@ -388,14 +388,22 @@ public final class StellarisSlashTrailManager {
       float duration = Math.max(0.32F, slash.getLifetime() * 0.05F + 0.16F);
       float offsetRad = (float)Math.toRadians(slash.getRotationOffset());
 
+      Vec3 center = slash.position();
+      Vec3 axisU = new Vec3(u.x, u.y, u.z);
+      Vec3 axisV = new Vec3(v.x, v.y, v.z);
+      float innerR = size * 0.40F;
+      float outerR = size * 1.24F;
+      float startAng = offsetRad - 1.58F;
+      float sweepAng = 3.06F;
+
       this.spawnPairedCrescent(
-         slash.position(),
-         new Vec3(u.x, u.y, u.z),
-         new Vec3(v.x, v.y, v.z),
-         size * 0.40F,
-         size * 1.24F,
-         offsetRad - 1.58F,
-         3.06F,
+         center,
+         axisU,
+         axisV,
+         innerR,
+         outerR,
+         startAng,
+         sweepAng,
          nowSec,
          duration,
          0.92F,
@@ -403,6 +411,29 @@ public final class StellarisSlashTrailManager {
          0.88F
       );
       this.triggerMicroStreak(0.22F);
+
+      // Step 3.7 模式 A：上报主斩弧中脊控制点，0.85s 连斩窗口内自第 2 刀起自动编织滞空立体星海绸带
+      Entity owner = slash.getOwner();
+      if (owner == null) {
+         owner = slash.getShooter();
+      }
+      int ownerId = owner != null ? owner.getId() : -1;
+      Vec3 uNorm = axisU.normalize();
+      Vec3 vNorm = axisV.normalize();
+      double midR = outerR * 0.82;
+      List<Vec3> veilStrand = new ArrayList<>(11);
+      for (int i = 0; i <= 10; i++) {
+         float frac = i / 10.0F;
+         float ang = startAng + sweepAng * frac;
+         double ca = Math.cos(ang);
+         double sa = Math.sin(ang);
+         veilStrand.add(new Vec3(
+            center.x + (uNorm.x * ca + vNorm.x * sa) * midR,
+            center.y + (uNorm.y * ca + vNorm.y * sa) * midR,
+            center.z + (uNorm.z * ca + vNorm.z * sa) * midR
+         ));
+      }
+      StarSeaVeilManager.INSTANCE.onSlashArcObserved(ownerId, veilStrand, center, outerR);
    }
 
    /** 成对生成：主宽深空星海月牙弧 + 微倾角（7.5°）极细切伦科夫伴生星轨辅助弧，建立震撼 3D 立体层次！ */

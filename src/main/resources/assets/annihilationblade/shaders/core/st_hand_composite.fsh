@@ -40,6 +40,6 @@ void main() {
     }
 
     vec3 composedLin = stCompositeHdrEnergy(backdropLin, totalEmit, 1.0);
-    vec3 finalSrgb = stLinearToSrgb(composedLin) + stDither8Blue(Sampler4, gl_FragCoord.xy, HandParams.w);
+    vec3 finalSrgb = stDither8Blue(stLinearToSrgb(composedLin), Sampler4, gl_FragCoord.xy, HandParams.w);
     fragColor = vec4(stSanitize(stSaturate3(finalSrgb)), 1.0);
 }

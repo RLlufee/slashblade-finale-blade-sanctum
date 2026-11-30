@@ -212,6 +212,16 @@ public final class ModConfig {
       public final BooleanEntry dynamicPhaseShiftEnabled = boolValue(
          "stellaris_dynamic_phase_shift_enabled", true, "config.annihilationblade.stellaris_dynamic_phase_shift_enabled.tooltip"
       );
+      /** 启用封闭 3D 放样棱柱壳与 Far-Face-Only 穿行安全立体体积星海光幕（连斩绸带、幻影剑银河拱桥与 SE2/SA 星幕）。 */
+      public final BooleanEntry starSeaVeilEnabled = boolValue(
+         "stellaris_star_sea_veil_enabled", true, "config.annihilationblade.stellaris_star_sea_veil_enabled.tooltip"
+      );
+      /** 活跃星海光幕面数软上限（0 = 自动跟随当前画质档 6/12/20；1~24 = 手动覆写上限）。 */
+      public final IntegerEntry starSeaVeilMaxPanels = intKey("stellaris_star_sea_veil_max_panels", 0, 0, 24);
+      /** 启用客户端 Mixin 接管归属无尽星空的全族原生幻影剑，升级为 3D 星渊蓝宝石棱晶剑体与破空光锥。 */
+      public final BooleanEntry replaceVanillaSummonedSword = boolValue(
+         "stellaris_replace_vanilla_summoned_sword", true, "config.annihilationblade.stellaris_replace_vanilla_summoned_sword.tooltip"
+      );
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");

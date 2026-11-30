@@ -41,7 +41,10 @@ public record StellarisConfigSnapshot(
    ModConfig.FirstPersonGuardRingMode firstPersonGuardRingMode,
    boolean replaceVanillaSlashEffect,
    boolean guiRelicHaloEnabled,
-   boolean dynamicPhaseShiftEnabled
+   boolean dynamicPhaseShiftEnabled,
+   boolean starSeaVeilEnabled,
+   int starSeaVeilMaxPanels,
+   boolean replaceVanillaSummonedSword
 ) {
    private static volatile StellarisConfigSnapshot latest = captureNow();
    @Nullable private static volatile Boolean debugHandBloomOverride;
@@ -119,8 +122,18 @@ public record StellarisConfigSnapshot(
          guardMode,
          Boolean.TRUE.equals(s.replaceVanillaSlashEffect.getValue()),
          Boolean.TRUE.equals(s.guiRelicHaloEnabled.getValue()),
-         Boolean.TRUE.equals(s.dynamicPhaseShiftEnabled.getValue())
+         Boolean.TRUE.equals(s.dynamicPhaseShiftEnabled.getValue()),
+         Boolean.TRUE.equals(s.starSeaVeilEnabled.getValue()),
+         clampInt(s.starSeaVeilMaxPanels.getValue(), 0, 24, 0),
+         Boolean.TRUE.equals(s.replaceVanillaSummonedSword.getValue())
       );
+   }
+
+   private static int clampInt(Integer val, int min, int max, int fallback) {
+      if (val == null) {
+         return fallback;
+      }
+      return Math.max(min, Math.min(max, val));
    }
 
    private static float clampFloat(Double val, float min, float max, float fallback) {

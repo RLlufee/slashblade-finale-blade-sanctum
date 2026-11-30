@@ -17,6 +17,7 @@
     "StellarisIrisHandMixin",
     "StellarisLegacyIrisHandMixin",
     "StellarisSlashEffectRendererMixin",
+    "StellarisSummonedSwordRendererMixin",
     "StellarisGuiItemMixin"
   ],
   "server": []

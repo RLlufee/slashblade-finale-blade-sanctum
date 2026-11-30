@@ -64,6 +64,14 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance handComposite;
    @Nullable public static ShaderInstance guiHalo;
    @Nullable public static ShaderInstance guiHaloOverlay;
+   @Nullable public static ShaderInstance starSeaVeilVol;
+   @Nullable public static ShaderInstance starSeaVeilResolveBody;
+   @Nullable public static ShaderInstance starSeaVeilResolveHdr;
+   @Nullable public static ShaderInstance starSeaVeilWarp;
+   @Nullable public static ShaderInstance starSeaVeilRelight;
+   @Nullable public static ShaderInstance starSeaSkeleton;
+   @Nullable public static ShaderInstance starSeaSwordBody;
+   @Nullable public static ShaderInstance starSeaSwordHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -73,9 +81,11 @@ public final class StellarisShaders {
    private static boolean mrtVerified;
    private static boolean blackHoleMrtVerified;
    private static boolean reliefMrtVerified;
+   private static boolean veilMrtVerified;
    private static String mrtDiagnostic = "unverified";
    private static String blackHoleDiagnostic = "unverified";
    private static String reliefDiagnostic = "unverified";
+   private static String veilDiagnostic = "unverified";
    private static Method cachedUpdateLocations;
    private static boolean updateLocationsLookedUp;
 
@@ -88,9 +98,11 @@ public final class StellarisShaders {
       mrtVerified = false;
       blackHoleMrtVerified = false;
       reliefMrtVerified = false;
+      veilMrtVerified = false;
       mrtDiagnostic = "pending";
       blackHoleDiagnostic = "pending";
       reliefDiagnostic = "pending";
+      veilDiagnostic = "pending";
       SCENE_DUAL_EMIT.clear();
 
       register(event, "st_scene_ingest", DefaultVertexFormat.POSITION, s -> sceneIngest = s);
@@ -99,7 +111,9 @@ public final class StellarisShaders {
       register(event, "st_relief", DefaultVertexFormat.POSITION, s -> {
          relief = s;
          if (s != null) {
-            reliefMrtVerified = verifyTwoAttachmentMrt(s, "outColor", "outAux", true);
+            String[] diag = new String[1];
+            reliefMrtVerified = verifyTwoAttachmentMrt(s, "outColor", "outAux", diag);
+            reliefDiagnostic = diag[0];
          } else {
             reliefDiagnostic = "compile_failed";
          }
@@ -135,6 +149,33 @@ public final class StellarisShaders {
       register(event, "st_hand_composite", DefaultVertexFormat.POSITION, s -> handComposite = s);
       register(event, "st_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
       register(event, "st_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
+      register(event, "st_star_sea_veil_vol", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSeaVeilVol = s;
+         if (s != null) {
+            String[] diag = new String[1];
+            veilMrtVerified = verifyTwoAttachmentMrt(s, "outEmit", "outMeta", diag);
+            veilDiagnostic = diag[0];
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         } else {
+            veilDiagnostic = "compile_failed";
+         }
+      });
+      register(event, "st_star_sea_veil_resolve_body", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveBody = s);
+      register(event, "st_star_sea_veil_resolve_hdr", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveHdr = s);
+      register(event, "st_star_sea_veil_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSeaVeilWarp = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_star_sea_veil_relight", DefaultVertexFormat.POSITION, s -> starSeaVeilRelight = s);
+      register(event, "st_star_sea_skeleton", DefaultVertexFormat.POSITION_COLOR_TEX, s -> starSeaSkeleton = s);
+      register(event, "st_star_sea_sword_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSeaSwordBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_star_sea_sword_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSeaSwordHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -164,7 +205,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 29 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 37 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -217,7 +258,7 @@ public final class StellarisShaders {
       if (GL30.glGetFragDataLocation(program, "outEmit") < 0 && GL30.glGetFragDataLocation(program, "outColor") < 0) {
          return false;
       }
-      if (verifyTwoAttachmentMrt(shader, "outColor", "outEmit", false)) {
+      if (verifyTwoAttachmentMrt(shader, "outColor", "outEmit", null)) {
          SCENE_DUAL_EMIT.add(shader);
          return true;
       }
@@ -272,14 +313,14 @@ public final class StellarisShaders {
       return false;
    }
 
-   /** 校验 2 附件 MRT 着色器（用于 st_relief 与双输出 SCENE Pass），重链时同步刷新 uniform location。 */
-   private static boolean verifyTwoAttachmentMrt(ShaderInstance shader, String name0, String name1, boolean isRelief) {
+   /** 校验 2 附件 MRT 着色器（用于 st_relief、st_star_sea_veil_vol 与双输出 SCENE Pass），重链时同步刷新 uniform location。 */
+   private static boolean verifyTwoAttachmentMrt(ShaderInstance shader, String name0, String name1, @Nullable String[] diagOut) {
       int program = shader.getId();
       int loc0 = GL30.glGetFragDataLocation(program, name0);
       int loc1 = GL30.glGetFragDataLocation(program, name1);
       if (loc0 == 0 && loc1 == 1) {
-         if (isRelief) {
-            reliefDiagnostic = "OK(0/1 explicit)";
+         if (diagOut != null && diagOut.length > 0) {
+            diagOut[0] = "OK(0/1 explicit)";
          }
          return true;
       }
@@ -290,13 +331,13 @@ public final class StellarisShaders {
       loc0 = GL30.glGetFragDataLocation(program, name0);
       loc1 = GL30.glGetFragDataLocation(program, name1);
       if (linkOk != 0 && loc0 == 0 && loc1 == 1 && refreshShaderLocations(shader)) {
-         if (isRelief) {
-            reliefDiagnostic = "OK(0/1 rebound+synced)";
+         if (diagOut != null && diagOut.length > 0) {
+            diagOut[0] = "OK(0/1 rebound+synced)";
          }
          return true;
       }
-      if (isRelief) {
-         reliefDiagnostic = "FAIL(" + loc0 + "/" + loc1 + ",link=" + linkOk + ")";
+      if (diagOut != null && diagOut.length > 0) {
+         diagOut[0] = "FAIL(" + loc0 + "/" + loc1 + ",link=" + linkOk + ")";
       }
       Annihilationblade.LOGGER.error("[Stellaris Engine] 2-attachment MRT verification failed on {} ({}/{}): loc={}/{}", shader.getName(), name0, name1, loc0, loc1);
       return false;
@@ -342,6 +383,9 @@ public final class StellarisShaders {
       addIfPresent(list, holdCopy);
       addIfPresent(list, composite);
       addIfPresent(list, handComposite);
+      addIfPresent(list, starSeaVeilResolveBody);
+      addIfPresent(list, starSeaVeilResolveHdr);
+      addIfPresent(list, starSeaVeilRelight);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -407,6 +451,22 @@ public final class StellarisShaders {
       return guiHalo != null && guiHaloOverlay != null;
    }
 
+   public static boolean veilReady() {
+      return veilMrtVerified
+         && starSeaVeilVol != null
+         && starSeaVeilResolveBody != null
+         && starSeaVeilResolveHdr != null
+         && starSeaSkeleton != null;
+   }
+
+   public static boolean veilSwordReady() {
+      return starSeaSwordBody != null && starSeaSwordHdr != null;
+   }
+
+   public static boolean veilInteractReady() {
+      return starSeaVeilWarp != null && starSeaVeilRelight != null;
+   }
+
    public static int failureCount() {
       return failures;
    }
@@ -421,5 +481,9 @@ public final class StellarisShaders {
 
    public static String reliefDiagnostic() {
       return reliefDiagnostic;
+   }
+
+   public static String veilDiagnostic() {
+      return veilDiagnostic;
    }
 }

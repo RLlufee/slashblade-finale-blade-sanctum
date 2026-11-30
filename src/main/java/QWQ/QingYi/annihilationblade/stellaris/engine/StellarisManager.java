@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
@@ -140,6 +141,7 @@ public final class StellarisManager {
       StellarisPhaseState.reset();
       StellarisPresenceController.INSTANCE.clear();
       StellarisSlashTrailManager.INSTANCE.clear();
+      StarSeaVeilManager.INSTANCE.clear();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
@@ -179,6 +181,7 @@ public final class StellarisManager {
       StellarisWorldCapture.INSTANCE.tickIdle();
       StellarisPresenceController.INSTANCE.tick(level);
       StellarisSlashTrailManager.INSTANCE.tick(level);
+      StarSeaVeilManager.INSTANCE.tick(level);
       StellarisPhaseState.tick(level, false);
       PARTICLES.setQualityLimit(StellarisPipeline.INSTANCE.quality().effectiveSpec().maxParticles());
       PARTICLES.tick();

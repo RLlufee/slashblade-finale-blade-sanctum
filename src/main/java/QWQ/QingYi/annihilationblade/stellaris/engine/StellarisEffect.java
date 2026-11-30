@@ -170,6 +170,26 @@ public abstract class StellarisEffect {
       return false;
    }
 
+   /** 可选（Step 3.7）：是否存在立体体积星海光幕或全分辨率骨架/星渊棱晶剑体绘制需求。 */
+   public boolean hasVolumetricVeil() {
+      return false;
+   }
+
+   /** 可选（Step 3.7）：向动态分辨率 MRT-2 {@code veilTarget} 执行 Far-Face-Only 单遍体积步进。 */
+   public boolean renderVeilVolume(FxFrame frame, StellarisPipeline.RenderContext ctx, int activeW, int activeH) {
+      return false;
+   }
+
+   /** 可选（Step 3.7）：向全分辨率 {@code body}（含 D24 硬件深度）绘制星渊棱晶幻影剑等前景实体层。 */
+   public boolean renderVeilOverlayBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
+   }
+
+   /** 可选（Step 3.7）：向全分辨率 {@code hdrGeo} 绘制星海骨架白丝、破空锥光与星渊棱晶幻影剑自发光层。 */
+   public boolean renderVeilOverlayHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
+   }
+
    /** 可选（Step 3+）：若本实例当前帧没有任何可见绘制（如第一人称已完全淡出的常驻单例），返回 true 让调度器 0 耗短路。 */
    public boolean isVisuallyIdle() {
       return false;

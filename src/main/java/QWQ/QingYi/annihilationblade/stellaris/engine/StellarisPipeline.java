@@ -111,6 +111,7 @@ public final class StellarisPipeline {
    private boolean failed;
    private boolean heavyDegraded;
    private boolean reliefDegraded;
+   private boolean veilDegraded;
    private boolean loggedFailure;
    private long lastFrameNs;
    private int frameCounter;
@@ -154,6 +155,15 @@ public final class StellarisPipeline {
       return this.reliefDegraded;
    }
 
+   public boolean isVeilDegraded() {
+      return this.veilDegraded;
+   }
+
+   public boolean veilPassesAllowed(StellarisQuality.Spec spec) {
+      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      return !this.veilDegraded && snap.starSeaVeilEnabled() && spec.veilSteps() > 0 && StellarisShaders.veilReady();
+   }
+
    public boolean active() {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       if (this.failed || !snap.rendererEnabled() || !StellarisShaders.coreReady()) {
@@ -185,6 +195,7 @@ public final class StellarisPipeline {
       this.failed = false;
       this.heavyDegraded = false;
       this.reliefDegraded = false;
+      this.veilDegraded = false;
       this.loggedFailure = false;
       this.targets.runeCache.invalidate();
       this.autoExposure.reset();
@@ -202,6 +213,7 @@ public final class StellarisPipeline {
       this.failed = false;
       this.heavyDegraded = false;
       this.reliefDegraded = false;
+      this.veilDegraded = false;
       this.loggedFailure = false;
       this.targets.runeCache.invalidate();
       this.quality.resetAdaptive();
@@ -298,6 +310,7 @@ public final class StellarisPipeline {
       boolean anyCustomGeo = false;
       boolean anyWarpGeo = false;
       boolean anyBodyRequested = false;
+      boolean anyVeilRequested = false;
       for (StellarisEffect effect : effects) {
          if (effect.hasBody()) {
             anyBodyRequested = true;
@@ -307,6 +320,9 @@ public final class StellarisPipeline {
          }
          if (effect.hasWarpGeometry()) {
             anyWarpGeo = true;
+         }
+         if (effect.hasVolumetricVeil()) {
+            anyVeilRequested = true;
          }
       }
       boolean hasHeavyMrt = !heavyPasses.isEmpty();
@@ -398,7 +414,7 @@ public final class StellarisPipeline {
          boolean hasHdrGeo = false;
          this.targets.hdrGeo.ensure(width, height);
          boolean hasGeoDepth = false;
-         if (anyBodyRequested || anyCustomGeo) {
+         if (anyBodyRequested || anyCustomGeo || anyVeilRequested) {
             this.targets.body.ensure(width, height);
             hasGeoDepth = this.targets.ensureGeoDepthShared(width, height);
          }
@@ -426,7 +442,7 @@ public final class StellarisPipeline {
             modelView.mulPoseMatrix(frame.view);
             RenderSystem.applyModelViewMatrix();
 
-            if (anyBodyRequested || anyCustomGeo) {
+            if (anyBodyRequested || anyCustomGeo || anyVeilRequested) {
                this.targets.body.clear();
                this.targets.body.bindWrite();
                if (hasGeoDepth) {
@@ -512,6 +528,152 @@ public final class StellarisPipeline {
             RenderSystem.disableBlend();
          } finally {
             this.gpuTimer.end(StellarisGpuTimer.Stage.GEOMETRY);
+         }
+
+         // ───────────────── 阶段 2c+：立体体积星海光幕 Pass（MRT-2 Far-Face-Only 体积步进 → 双边升采样 Resolve → 全分辨率棱晶剑与骨架白丝） ─────────────────
+         if (anyVeilRequested) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.VEIL);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("veil")) {
+               boolean drewVeilVol = false;
+               int veilActiveW = width;
+               int veilActiveH = height;
+               if (this.veilPassesAllowed(spec)) {
+                  try {
+                     int allocW = Math.max(2, Math.round(width * spec.veilScaleMax()));
+                     int allocH = Math.max(2, Math.round(height * spec.veilScaleMax()));
+                     this.targets.veil.ensureAllocated(allocW, allocH);
+
+                     float veilScale = this.quality.currentVeilScale();
+                     veilActiveW = Math.max(2, Math.min(allocW, Math.round(width * veilScale)));
+                     veilActiveH = Math.max(2, Math.min(allocH, Math.round(height * veilScale)));
+                     this.targets.veil.bindAndClearActive(veilActiveW, veilActiveH);
+
+                     RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+                     modelView.setIdentity();
+                     modelView.mulPoseMatrix(frame.view);
+                     RenderSystem.applyModelViewMatrix();
+
+                     RenderContext veilCtx = (veilActiveW == width && veilActiveH == height) ? renderCtx : new RenderContext(
+                        veilActiveW, veilActiveH,
+                        currentSceneTex, depthTex,
+                        reliefRendered ? reliefMetaTex : depthTex,
+                        reliefUvMaxX, reliefUvMaxY, reliefRendered,
+                        false,
+                        noise3dTex, blackbodyTex, blueNoiseTex, diskNoiseTex, wingAtlasTex,
+                        spec, this.frameCounter
+                     );
+                     for (StellarisEffect effect : effects) {
+                        if (effect.hasVolumetricVeil()) {
+                           if (effect.renderVeilVolume(frame, veilCtx, veilActiveW, veilActiveH)) {
+                              drewVeilVol = true;
+                           }
+                        }
+                     }
+                     RenderSystem.disableBlend();
+                     RenderSystem.disableCull();
+                  } catch (Throwable veilError) {
+                     this.veilDegraded = true;
+                     drewVeilVol = false;
+                     Annihilationblade.LOGGER.error("[Stellaris Engine] Volumetric Star-Sea Veil pass degraded safely until resource reload.", veilError);
+                  }
+               }
+
+               if (drewVeilVol && StellarisShaders.starSeaVeilResolveBody != null && StellarisShaders.starSeaVeilResolveHdr != null) {
+                  float veilUvMaxX = this.targets.veil.uvMaxX();
+                  float veilUvMaxY = this.targets.veil.uvMaxY();
+                  int veilEmitTex = this.targets.veil.emitTexture();
+                  int veilMetaTex = this.targets.veil.metaTexture();
+                  float camFx = (float)(frame.camera.x - Math.floor(frame.camera.x / 64.0) * 64.0);
+                  float camFy = (float)(frame.camera.y - Math.floor(frame.camera.y / 64.0) * 64.0);
+                  float camFz = (float)(frame.camera.z - Math.floor(frame.camera.z / 64.0) * 64.0);
+
+                  // Resolve 1: 按比尔-朗伯定律 1 - exp(-sumTau) 回混极夜深靛吸光托底至 body
+                  this.targets.body.bindWrite();
+                  RenderSystem.disableDepthTest();
+                  RenderSystem.depthMask(false);
+                  RenderSystem.disableCull();
+                  RenderSystem.enableBlend();
+                  RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+                  RenderSystem.setShaderTexture(0, veilEmitTex);
+                  RenderSystem.setShaderTexture(1, veilMetaTex);
+                  RenderSystem.setShaderTexture(2, depthTex);
+                  RenderSystem.setShaderTexture(3, blackbodyTex);
+                  ShaderInstance resBody = StellarisShaders.starSeaVeilResolveBody;
+                  resBody.safeGetUniform("InvProj").set(frame.inverseProjection);
+                  resBody.safeGetUniform("InvView").set(frame.inverseView);
+                  resBody.safeGetUniform("StTime").set(frame.time);
+                  resBody.safeGetUniform("OutSize").set((float)width, (float)height);
+                  resBody.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
+                  resBody.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
+                  resBody.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(this.frameCounter & 4095));
+                  resBody.safeGetUniform("ResolveParams").set(0.0F, 1.0F, 0.0F, 0.0F);
+                  this.drawFullscreen(resBody, null, null, width, height);
+                  hasBody = true;
+
+                  // Resolve 2: 全分辨率斜坡双边升采样 + 像素级 3D 视差深空星海 + 保色相软膝盖写入 hdrGeo（入 6 级 Bloom & AgX）
+                  this.targets.hdrGeo.bindWrite();
+                  RenderSystem.disableDepthTest();
+                  RenderSystem.depthMask(false);
+                  RenderSystem.disableCull();
+                  RenderSystem.enableBlend();
+                  RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+                  RenderSystem.setShaderTexture(0, veilEmitTex);
+                  RenderSystem.setShaderTexture(1, veilMetaTex);
+                  RenderSystem.setShaderTexture(2, depthTex);
+                  RenderSystem.setShaderTexture(3, blackbodyTex);
+                  ShaderInstance resHdr = StellarisShaders.starSeaVeilResolveHdr;
+                  resHdr.safeGetUniform("InvProj").set(frame.inverseProjection);
+                  resHdr.safeGetUniform("InvView").set(frame.inverseView);
+                  resHdr.safeGetUniform("StTime").set(frame.time);
+                  resHdr.safeGetUniform("OutSize").set((float)width, (float)height);
+                  resHdr.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
+                  resHdr.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
+                  resHdr.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(this.frameCounter & 4095));
+                  resHdr.safeGetUniform("ResolveParams").set(1.0F, 1.0F, 0.0F, 0.0F);
+                  this.drawFullscreen(resHdr, null, null, width, height);
+                  hasHdrGeo = true;
+               }
+
+               // 全分辨率前景锐度层：星渊蓝宝石棱晶幻影剑（body 写 D24 → hdrGeo 读 D24）+ 全分辨率星白骨架丝与破空锥光
+               RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+               modelView.setIdentity();
+               modelView.mulPoseMatrix(frame.view);
+               RenderSystem.applyModelViewMatrix();
+
+               this.targets.body.bindWrite();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+               for (StellarisEffect effect : effects) {
+                  if (effect.hasVolumetricVeil()) {
+                     if (effect.renderVeilOverlayBody(frame, renderCtx)) {
+                        hasBody = true;
+                     }
+                  }
+               }
+
+               this.targets.hdrGeo.bindWrite();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+               for (StellarisEffect effect : effects) {
+                  if (effect.hasVolumetricVeil()) {
+                     if (effect.renderVeilOverlayHdr(frame, renderCtx)) {
+                        hasHdrGeo = true;
+                     }
+                  }
+               }
+               RenderSystem.depthMask(false);
+               RenderSystem.disableDepthTest();
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.VEIL);
+            }
          }
 
          // ───────────────── 阶段 2b：双阶段复用网格空间扭曲 Pass（WarpMask RGBA16F → st_warp_apply 写回 SceneB） ─────────────────
@@ -949,6 +1111,7 @@ public final class StellarisPipeline {
 
          this.gpuTimer.endFrame();
          float scalableGpuMs = this.gpuTimer.smoothedMs(StellarisGpuTimer.Stage.RELIEF)
+            + this.gpuTimer.smoothedMs(StellarisGpuTimer.Stage.VEIL)
             + this.gpuTimer.smoothedMs(StellarisGpuTimer.Stage.HEAVY_MRT);
          this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), scalableGpuMs, width, height);
       } catch (Throwable throwable) {
@@ -1379,7 +1542,7 @@ public final class StellarisPipeline {
    }
 
    /** 上传 vec4[] 数组 uniform（兼容 NVIDIA/AMD/Intel 驱动的 baseName 与 baseName[0] 命名习惯）。 */
-   private static void uploadVec4Array(int programId, String baseName, float[] values) {
+   public static void uploadVec4Array(int programId, String baseName, float[] values) {
       int loc = GL20.glGetUniformLocation(programId, baseName);
       if (loc < 0) {
          loc = GL20.glGetUniformLocation(programId, baseName + "[0]");
@@ -1476,6 +1639,8 @@ public final class StellarisPipeline {
          setOptionalVec4(programId, "CaptureCenter", 0.0F, 0.0F, -12.0F, 64.0F);
          setOptionalVec4(programId, "CaptureMeta", 256.0F, 0.0F, 0.0F, 0.0F);
          setOptionalVec4(programId, "WarpParams", 0.0F, 0.0F, 0.0F, 0.0F);
+         setOptionalVec4(programId, "ResolveParams", 0.0F, 0.0F, 0.0F, 0.0F);
+         setOptionalVec4(programId, "RelightMeta", 0.0F, 0.0F, 0.0F, 0.0F);
       }, null, 1, 1);
    }
 

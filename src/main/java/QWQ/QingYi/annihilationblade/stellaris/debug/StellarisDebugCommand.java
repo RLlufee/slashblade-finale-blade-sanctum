@@ -17,6 +17,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
@@ -47,7 +48,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"blackhole", "presence", "slash", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -158,30 +159,34 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 3.6) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 3.8) ==========");
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s",
+         "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s",
          pipe.active() ? "§aACTIVE" : "§cINACTIVE",
          StellarisShaders.coreReady() ? "§aOK" : "§cNO",
          StellarisShaders.fullOpticsReady() ? "§aOK" : "§ePARTIAL",
          pipe.isFailed() ? "§cYES" : "§aNO",
          pipe.isHeavyDegraded() ? "§eYES" : "§aNO",
-         pipe.isReliefDegraded() ? "§eYES" : "§aNO"
+         pipe.isReliefDegraded() ? "§eYES" : "§aNO",
+         pipe.isVeilDegraded() ? "§eYES" : "§aNO"
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Preset: §f%s §7(cfg=%s, drop=%d) | Scale: §b%.2fx §7| Binet: §b%d§7/Disk:§b%d §7| Budget: §e%.1f ms",
+         "§7Preset: §f%s §7(cfg=%s, drop=%d) | Scale: §b%.2fx §7| VeilScale: §b%.2fx §7(%dst, cap=%d) | Binet: §b%d§7/Disk:§b%d §7| Budget: §e%.1f ms",
          spec.preset().name(),
          quality.configuredPreset().name(),
          quality.adaptiveDropLevels(),
          quality.currentHeavyScale(),
+         quality.currentVeilScale(),
+         spec.veilSteps(),
+         spec.effectiveVeilMaxPanels(snap.starSeaVeilMaxPanels()),
          spec.blackHoleSteps(),
          spec.diskSubSamples(),
          spec.frameBudgetMs()
       ));
       sendMsg("§7BlackHole MRT-3: §f" + StellarisShaders.blackHoleDiagnostic()
-         + " §7| CaptureShader: " + (StellarisShaders.captureReady() ? "§aOK" : "§cNO")
+         + " §7| Veil MRT-2: §f" + StellarisShaders.veilDiagnostic()
          + " §7| Relief-2: §f" + StellarisShaders.reliefDiagnostic()
          + " §7| RuneCache: §f" + (cache.ready() ? ("§a" + cache.size() + "²") : "§eLAZY"));
       sendMsg(String.format(
@@ -202,11 +207,14 @@ public final class StellarisDebugCommand {
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 3.6 Shaders(29+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Hand=%s§7/Gui=%s §7| GeoDepth(D24): %s",
+         "§7Step 3.8 Shaders(37+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Sword=%s§7/Hand=%s§7/Gui=%s §7| D24=%s",
          StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
          StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
          StellarisShaders.warpReady() ? "§aOK" : "§cNO",
          StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
+         StellarisShaders.veilReady() ? "§aOK" : "§cNO",
+         StellarisShaders.veilInteractReady() ? "§aOK" : "§cNO",
+         StellarisShaders.veilSwordReady() ? "§aOK" : "§cNO",
          StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
          StellarisShaders.guiHaloReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
@@ -224,6 +232,19 @@ public final class StellarisDebugCommand {
          StellarisPresenceController.INSTANCE.trackedPlayerCount(),
          StellarisPresenceController.INSTANCE.visiblePlayerCount(),
          StellarisSlashTrailManager.INSTANCE.activeArcCount()
+      ));
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7StarSeaVeil 3.8: VeilCfg=%s §7| SwordRep=%s §7| Panels=§b%d§7/%d | Swords=§b%d §7(Int=%d) | Knots=§e%d §7| Rings=§b%d §7| Relight=§b%d",
+         snap.starSeaVeilEnabled() ? "§aON" : "§7OFF",
+         snap.replaceVanillaSummonedSword() ? "§aON" : "§7OFF",
+         StarSeaVeilManager.INSTANCE.activePanelCount(),
+         spec.effectiveVeilMaxPanels(snap.starSeaVeilMaxPanels()),
+         StarSeaVeilManager.INSTANCE.activeSwordCount(),
+         StarSeaVeilManager.INSTANCE.interceptedSwordRenders(),
+         StarSeaVeilManager.INSTANCE.activeKnotCount(),
+         StarSeaVeilManager.INSTANCE.activeImpactRingCount(),
+         StarSeaVeilManager.INSTANCE.lastRelightCount()
       ));
       sendMsg("§7ShadowProxy: §b" + StellarisShadowProxy.INSTANCE.activeShadowTriangles()
          + "§7tris | AT Probe: §f" + StellarisManager.probeViewAreaAccess()
@@ -279,12 +300,19 @@ public final class StellarisDebugCommand {
          sendMsg("§b[Stellaris] §a已于前方 5.2 格斩出 3 道多仰角双阶段复用星海刀光（检验 16 层星海切片 + 2×2 UV 雅可比切向空间折射）！");
          return 1;
       }
+      if ("veil".equalsIgnoreCase(modeArg)) {
+         Vec3 look = player.getLookAngle();
+         StarSeaVeilManager.INSTANCE.spawnShowcaseVeil(player.position(), look);
+         sendMsg("§b[Stellaris] §a已于前方生成 Step 3.8 星海光幕震撼化综合验收场（16s：织梭诞生→旋臂核球银河拱桥→噪声烧蚀 + 连斩星结 + 4 棱晶剑与命中冲击环）！");
+         sendMsg("§7验收提示：观察首 0.35s 织梭拉幕、暗尘裂谷 0.92 吸光与背光银边、3 股螺旋丝彗星头、轮廓边缘透镜折射与下方草地/崖壁星海焦散照明。");
+         return 1;
+      }
 
       StellarisDebugSandboxEffect.Mode mode;
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, presence, slash, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 
