@@ -479,13 +479,15 @@ public final class StarSeaVeilManager {
       }
       List<Vec3> copyA = new ArrayList<>(railA);
       List<Vec3> copyB = new ArrayList<>(railB);
-      if (shouldReverseSecondRail(copyA, copyB)) {
+      // 注册时一次性锁定第二轨翻转方向，避免动态 updateCustomVeil 在临界角反复调头引发 UV/织梭闪跳
+      boolean revB = shouldReverseSecondRail(copyA, copyB);
+      if (revB) {
          Collections.reverse(copyB);
       }
       float now = StellarisClock.renderTimeSeconds();
       int id = this.nextPanelId++;
       VeilPanel panel = new VeilPanel(
-         id, mode, copyA, copyB, null, null, false,
+         id, mode, copyA, copyB, null, null, revB,
          now, durationSec, halfThickness, archHeight, energyScale, this.nextSeed(), emitStars, true
       );
       this.addPanelWithCap(panel, now);
@@ -505,7 +507,8 @@ public final class StarSeaVeilManager {
             p.railA.addAll(railA);
             p.railB.clear();
             p.railB.addAll(railB);
-            if (shouldReverseSecondRail(p.railA, p.railB)) {
+            // 严格沿用注册期锁定的 reverseB，保证整段生命周期端点拓扑与 revealFront 连续
+            if (p.reverseB) {
                Collections.reverse(p.railB);
             }
             return;
