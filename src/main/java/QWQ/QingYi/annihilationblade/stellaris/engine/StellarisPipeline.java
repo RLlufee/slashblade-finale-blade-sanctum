@@ -112,6 +112,7 @@ public final class StellarisPipeline {
    private boolean heavyDegraded;
    private boolean reliefDegraded;
    private boolean veilDegraded;
+   private boolean skyDegraded;
    private boolean loggedFailure;
    private String lastFailureSummary = "";
    private long lastFrameNs;
@@ -164,6 +165,18 @@ public final class StellarisPipeline {
       return this.veilDegraded;
    }
 
+   public boolean isSkyDegraded() {
+      return this.skyDegraded;
+   }
+
+   public boolean skyDomeAllowed(StellarisQuality.Spec spec) {
+      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      if (this.skyDegraded || !snap.celestialNebulaDomeEnabled() || !snap.volumetricEnabled() || spec.domeSteps() <= 0 || !StellarisShaders.celestialDomeReady()) {
+         return false;
+      }
+      return !FxCompat.shaderPackActive() || !snap.disableHeavyPassesWithShaderPack();
+   }
+
    public boolean veilPassesAllowed(StellarisQuality.Spec spec) {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       return !this.veilDegraded && snap.starSeaVeilEnabled() && spec.veilSteps() > 0 && StellarisShaders.veilReady();
@@ -201,6 +214,7 @@ public final class StellarisPipeline {
       this.heavyDegraded = false;
       this.reliefDegraded = false;
       this.veilDegraded = false;
+      this.skyDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -220,6 +234,7 @@ public final class StellarisPipeline {
       this.heavyDegraded = false;
       this.reliefDegraded = false;
       this.veilDegraded = false;
+      this.skyDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -270,6 +285,7 @@ public final class StellarisPipeline {
       StellarisQuality.Spec spec = this.quality.effectiveSpec();
       boolean allowHeavy = this.heavyPassesAllowed(spec);
       boolean allowRelief = this.reliefPassesAllowed(spec);
+      boolean allowSky = this.skyDomeAllowed(spec);
 
       // 提前收集三轨世界捕获请求、3D 浮雕法阵、重型 MRT Pass、全屏场景 Pass 与 3D 丝带
       StellarisWorldCapture.Request captureReq = null;
@@ -295,13 +311,18 @@ public final class StellarisPipeline {
          effect.collectRibbons(frame, ribbons);
       }
 
+      List<StellarisPass> skyPasses = new ArrayList<>();
       List<StellarisPass> heavyPasses = new ArrayList<>();
       List<StellarisPass> scenePasses = new ArrayList<>();
       for (StellarisPass pass : rawPasses) {
          if (pass.shader().get() == null) {
             continue;
          }
-         if (pass.kind() == StellarisPass.Kind.HEAVY_MRT) {
+         if (pass.kind() == StellarisPass.Kind.SKY) {
+            if (allowSky) {
+               skyPasses.add(pass);
+            }
+         } else if (pass.kind() == StellarisPass.Kind.HEAVY_MRT) {
             if (allowHeavy && (pass.scissorRect() == null || !pass.scissorRect().empty())) {
                heavyPasses.add(pass);
             }
@@ -332,10 +353,11 @@ public final class StellarisPipeline {
             anyVeilRequested = true;
          }
       }
+      boolean hasSkyPasses = !skyPasses.isEmpty();
       boolean hasHeavyMrt = !heavyPasses.isEmpty();
       boolean hasScenePasses = !scenePasses.isEmpty();
       boolean hasHoldActive = this.holdFrame.active();
-      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -751,9 +773,76 @@ public final class StellarisPipeline {
             }
          }
 
-         if (!hasBody && !hasHdrGeo && !drewWarp && !hasParticles && !hasRibbons && !reliefRendered && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+         if (!hasBody && !hasHdrGeo && !drewWarp && !hasParticles && !hasRibbons && !reliefRendered && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
             this.gpuTimer.endFrame();
             return;
+         }
+
+         // ───────────────── 阶段 2e：天空与立体体积星海穹顶段（严格位于 WARP 之后、HEAVY_MRT 黑洞之前，零槽位冲突且可供黑洞 Tier 3 逃逸天空借景） ─────────────────
+         if (hasSkyPasses) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.SKY);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("sky")) {
+               this.targets.sceneB.ensure(width, height);
+               boolean writeB = (currentSceneTex == this.targets.sceneA.colorTexture());
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+
+               final int finalReliefMeta = reliefRendered ? reliefMetaTex : depthTex;
+               final float finalReliefMaxX = reliefUvMaxX;
+               final float finalReliefMaxY = reliefUvMaxY;
+               final boolean finalHasRelief = reliefRendered;
+
+               for (StellarisPass pass : skyPasses) {
+                  ShaderInstance shader = pass.shader().get();
+                  if (shader == null) {
+                     continue;
+                  }
+                  StellarisSceneTarget srcTarget = writeB ? this.targets.sceneA : this.targets.sceneB;
+                  StellarisSceneTarget out = writeB ? this.targets.sceneB : this.targets.sceneA;
+                  boolean dualEmit = StellarisShaders.hasSceneDualEmit(shader);
+                  if (dualEmit) {
+                     out.bindWriteDual();
+                  } else {
+                     out.bindWriteSingle();
+                  }
+                  RenderSystem.setShaderTexture(0, currentSceneTex);
+                  RenderSystem.setShaderTexture(1, depthTex);
+                  RenderSystem.setShaderTexture(2, blackbodyTex);
+                  RenderSystem.setShaderTexture(3, blueNoiseTex);
+                  this.setCommonUniforms(shader, frame, width, height, spec);
+                  pass.uniforms().accept(shader);
+                  final int prevEmitForPass = currentEmitTex;
+                  IntConsumer combinedExtra = programId -> {
+                     bindNoise3D(programId, noise3dTex);
+                     bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, prevEmitForPass);
+                     bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, finalReliefMeta);
+                     setOptionalVec4(programId, "ReliefParams", finalReliefMaxX, finalReliefMaxY, finalHasRelief ? 1.0F : 0.0F, 0.0F);
+                     if (pass.extraGlBinder() != null) {
+                        pass.extraGlBinder().accept(programId);
+                     }
+                  };
+                  this.drawFullscreen(shader, combinedExtra, null, width, height);
+                  currentSceneTex = out.colorTexture();
+                  if (dualEmit) {
+                     currentEmitTex = out.emitTexture();
+                     hasSceneEmit = true;
+                  } else if (hasSceneEmit) {
+                     out.copyEmitFrom(srcTarget);
+                     currentEmitTex = out.emitTexture();
+                  } else {
+                     out.clearEmitOnly();
+                     currentEmitTex = out.emitTexture();
+                  }
+                  writeB = !writeB;
+               }
+            } catch (Throwable skyError) {
+               this.skyDegraded = true;
+               Annihilationblade.LOGGER.error("[Stellaris Engine] Stage 2e SKY dome pass degraded safely until resource reload.", skyError);
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.SKY);
+            }
          }
 
          // ───────────────── 阶段 3：零重建动态分辨率 3 附件重型 MRT Pass（史瓦西黑洞完整体） ─────────────────
@@ -846,6 +935,7 @@ public final class StellarisPipeline {
                   if (shader == null) {
                      continue;
                   }
+                  StellarisSceneTarget srcTarget = writeB ? this.targets.sceneA : this.targets.sceneB;
                   StellarisSceneTarget out = writeB ? this.targets.sceneB : this.targets.sceneA;
                   boolean dualEmit = StellarisShaders.hasSceneDualEmit(shader);
                   if (dualEmit) {
@@ -874,6 +964,12 @@ public final class StellarisPipeline {
                   if (dualEmit) {
                      currentEmitTex = out.emitTexture();
                      hasSceneEmit = true;
+                  } else if (hasSceneEmit) {
+                     out.copyEmitFrom(srcTarget);
+                     currentEmitTex = out.emitTexture();
+                  } else {
+                     out.clearEmitOnly();
+                     currentEmitTex = out.emitTexture();
                   }
                   writeB = !writeB;
                }

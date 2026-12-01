@@ -222,6 +222,10 @@ public final class ModConfig {
       public final BooleanEntry replaceVanillaSummonedSword = boolValue(
          "stellaris_replace_vanilla_summoned_sword", true, "config.annihilationblade.stellaris_replace_vanilla_summoned_sword.tooltip"
       );
+      /** 启用帧图 2e 天空段「立体体积星海穹顶」（SE 3 局部天顶星海撕裂口 / SA 全天 360° 立体星海穹顶，与史瓦西黑洞零槽位冲突）。 */
+      public final BooleanEntry celestialNebulaDomeEnabled = boolValue(
+         "stellaris_celestial_nebula_dome_enabled", true, "config.annihilationblade.stellaris_celestial_nebula_dome_enabled.tooltip"
+      );
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");
@@ -648,9 +652,9 @@ public final class ModConfig {
          this.range = doubleValue("range", 32.0, 6.0, 96.0, "宇宙弦切常态中远程弦网索敌半径（格）。", "Default Cosmic String Cut web range in blocks.");
          this.shiftRange = doubleValue("shift_range", 64.0, 12.0, 128.0, "潜行（Shift）挥刀时的远距弦网索敌半径（格）。", "Extended Cosmic String Cut range in blocks while sneaking.");
          this.maxTargets = intValue("max_targets", 10, 1, 32, "单次宇宙弦网最多锁定的目标数量。", "Maximum targets bound by a single Cosmic String Cut.");
-         this.bindTicks = intValue("bind_ticks", 20, 2, 60, "弦网束缚至拨弦崩断结算的延迟 tick（默认 9 tick）。", "Ticks from string binding to pluck detonation (default 9).");
+         this.bindTicks = intValue("bind_ticks", 20, 2, 60, "弦网束缚至拨弦崩断结算的延迟 tick（默认 20 tick）。", "Ticks from string binding to pluck detonation (default 20).");
          this.cooldownTicks = intValue("cooldown_ticks", 14, 0, 120, "宇宙弦切触发冷却（tick）。", "Cosmic String Cut trigger cooldown in ticks.");
-         this.entropyMarksApplied = intValue("entropy_marks_applied", 10, 0, 20, "每次拨弦结算为命中目标叠加的熵增印记层数。", "Entropy marks applied to each hit target on pluck.");
+         this.entropyMarksApplied = intValue("entropy_marks_applied", 10, 0, 20, "每次拨弦结算为命中目标叠加的熵增印记层数（默认 10 层）。", "Entropy marks applied to each hit target on pluck (default 10).");
          this.visualScale = visualScale(1.0);
       }
    }

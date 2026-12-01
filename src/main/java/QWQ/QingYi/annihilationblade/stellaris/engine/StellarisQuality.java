@@ -29,6 +29,7 @@ public final class StellarisQuality {
       float veilScaleMin,
       float veilScaleMax,
       int veilMaxPanels,
+      int domeSteps,
       float frameBudgetMs
    ) {
       public boolean heavyEnabled() {
@@ -46,19 +47,19 @@ public final class StellarisQuality {
 
    public static final Spec FALLBACK = new Spec(
       ModConfig.StellarisQualityPreset.FALLBACK, 0, 0, 0.50F, 0.50F, 0, 0, 0, false, 0, false, 0, 512, 0, StellarisRuneCache.SIZE_CINEMATIC,
-      0, 0.50F, 0.50F, 0, 3.0F
+      0, 0.50F, 0.50F, 0, 0, 3.0F
    );
    public static final Spec BALANCED = new Spec(
       ModConfig.StellarisQualityPreset.BALANCED, 64, 10, 0.60F, 0.60F, 256, 64, 1, false, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC,
-      6, 0.60F, 0.60F, 6, 6.0F
+      6, 0.60F, 0.60F, 6, 8, 6.0F
    );
    public static final Spec CINEMATIC = new Spec(
       ModConfig.StellarisQualityPreset.CINEMATIC, 96, 16, 0.60F, 1.00F, 384, 88, 1, true, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC,
-      8, 0.75F, 1.00F, 12, 8.5F
+      8, 0.75F, 1.00F, 12, 12, 8.5F
    );
    public static final Spec ULTIMATE = new Spec(
       ModConfig.StellarisQualityPreset.ULTIMATE, 128, 24, 1.00F, 1.00F, 512, 112, 2, true, 40, true, 32, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE,
-      12, 1.00F, 1.00F, 20, 11.5F
+      12, 1.00F, 1.00F, 20, 16, 11.5F
    );
 
    private static final float[] SCALE_LADDER = new float[]{0.60F, 0.72F, 0.85F, 1.00F};

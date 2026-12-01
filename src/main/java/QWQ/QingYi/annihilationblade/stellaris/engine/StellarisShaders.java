@@ -80,6 +80,15 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance heatDeathCoreBody;
    @Nullable public static ShaderInstance heatDeathCoreHdr;
    @Nullable public static ShaderInstance stringCut;
+   @Nullable public static ShaderInstance celestialDome;
+   @Nullable public static ShaderInstance gammaTelemetry;
+   @Nullable public static ShaderInstance gammaPrecursorBody;
+   @Nullable public static ShaderInstance gammaPrecursorHdr;
+   @Nullable public static ShaderInstance gammaBeamWarp;
+   @Nullable public static ShaderInstance gammaBeamCoreBody;
+   @Nullable public static ShaderInstance gammaBeamCoreHdr;
+   @Nullable public static ShaderInstance gammaBeamFxBody;
+   @Nullable public static ShaderInstance gammaBeamFxHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -174,7 +183,12 @@ public final class StellarisShaders {
          starSeaVeilWarp = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_star_sea_veil_relight", DefaultVertexFormat.POSITION, s -> starSeaVeilRelight = s);
+      register(event, "st_star_sea_veil_relight", DefaultVertexFormat.POSITION, s -> {
+         starSeaVeilRelight = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+         }
+      });
       register(event, "st_star_sea_skeleton", DefaultVertexFormat.POSITION_COLOR_TEX, s -> starSeaSkeleton = s);
       register(event, "st_star_sea_sword_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          starSeaSwordBody = s;
@@ -210,6 +224,41 @@ public final class StellarisShaders {
             bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
          }
       });
+      register(event, "st_celestial_dome", DefaultVertexFormat.POSITION, s -> {
+         celestialDome = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_gamma_telemetry", DefaultVertexFormat.POSITION, s -> {
+         gammaTelemetry = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+         }
+      });
+      register(event, "st_gamma_precursor_body", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorBody = s);
+      register(event, "st_gamma_precursor_hdr", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorHdr = s);
+      register(event, "st_gamma_beam_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
+         gammaBeamWarp = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_gamma_beam_core_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         gammaBeamCoreBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_gamma_beam_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         gammaBeamCoreHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_gamma_beam_fx_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         gammaBeamFxBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_gamma_beam_fx_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         gammaBeamFxHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -239,7 +288,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 45 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 54 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -422,6 +471,8 @@ public final class StellarisShaders {
       addIfPresent(list, starSeaVeilRelight);
       addIfPresent(list, heatDeathBubble);
       addIfPresent(list, stringCut);
+      addIfPresent(list, celestialDome);
+      addIfPresent(list, gammaTelemetry);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -520,6 +571,29 @@ public final class StellarisShaders {
 
    public static boolean cosmicStringReady() {
       return stringCut != null && hasSceneDualEmit(stringCut);
+   }
+
+   public static boolean celestialDomeReady() {
+      return celestialDome != null && hasSceneDualEmit(celestialDome);
+   }
+
+   public static boolean gammaTelemetryReady() {
+      return gammaTelemetry != null && hasSceneDualEmit(gammaTelemetry);
+   }
+
+   public static boolean gammaPrecursorReady() {
+      return gammaPrecursorBody != null && gammaPrecursorHdr != null;
+   }
+
+   public static boolean gammaBeamWarpReady() {
+      return gammaBeamWarp != null && warpApply != null;
+   }
+
+   public static boolean gammaBeamReady() {
+      return gammaBeamCoreBody != null
+         && gammaBeamCoreHdr != null
+         && gammaBeamFxBody != null
+         && gammaBeamFxHdr != null;
    }
 
    public static int failureCount() {

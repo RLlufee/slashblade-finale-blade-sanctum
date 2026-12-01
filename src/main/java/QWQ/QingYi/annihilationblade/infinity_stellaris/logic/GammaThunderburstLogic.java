@@ -8,9 +8,10 @@ import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.entity.GammaThunderboltEntity;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.visual.InfinityStellarisVisuals;
 import QWQ.QingYi.annihilationblade.registry.ModEntities;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
+import QWQ.QingYi.annihilationblade.render.FxEvents;
+import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -130,21 +131,47 @@ public final class GammaThunderburstLogic {
       int warningTicks = Math.max(4, config.warningTicks.getValue());
       int beamTicks = Math.max(6, config.beamTicks.getValue());
       double radius = Math.max(2.0, config.radius.getValue());
+      double visualScale = Math.max(0.25, config.visualScale.getValue());
       int entropyMarks = Math.max(0, config.entropyMarksApplied.getValue());
 
-      // 地表贴合 + 洞穴/下界净空探测：确保空中飞怪也把光柱贯地落于战场，并在室内自适应阵列高度
+      // 地表贴合 + 严格净空探测：露天撕开天顶星海裂口，低矮矿洞/下界贴顶安全缩放悬浮且伤害柱绝不隔墙穿打楼上
       StrikeAnchor anchor = resolveStrikeAnchor(level, targetPos);
       Vec3 groundPos = anchor.groundPos();
-      double ceilingY = anchor.ceilingY();
+      double clearance = anchor.clearance();
+      boolean skyOpen = anchor.skyOpen();
+      boolean lowCeiling = !skyOpen && clearance < 14.0;
+      double targetElev = targetPos.y - groundPos.y;
 
-      // 预警期（tick 0 与中点）：双拍收缩定位提示
-      level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5F, 1.65F);
-      InfinityStellarisVisuals.spawnGammaWarningPlaceholder(level, groundPos, ceilingY, radius, false);
-      int midWarning = warningTicks / 2;
-      if (midWarning >= 2 && midWarning < warningTicks) {
-         ServerTickScheduler.schedule(midWarning, () -> {
+      long seed = mixSeed(level.getGameTime(), groundPos, player.getId());
+      FxEvents.send(
+         level,
+         GammaBurstPattern.buildPacket(
+            groundPos,
+            clearance,
+            targetElev,
+            radius,
+            visualScale,
+            warningTicks,
+            beamTicks,
+            GammaBurstPattern.DEFAULT_AFTERMATH_TICKS,
+            skyOpen,
+            lowCeiling,
+            false,
+            seed,
+            player.getId()
+         )
+      );
+
+      // 预警首拍（tick 0）：低沉轨道信标锁定 + 聚焦蓄能启鸣（距离衰减、绝不爆音）
+      level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.45F, 1.55F);
+      level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.05F, 0.78F);
+
+      // 先导坠落卡点（贯地前 3 tick）：高能轨道聚焦过载上升音，与先导点击穿 3 层凝结环及地表预照亮精准同步
+      int precursorTick = Math.max(2, warningTicks - 3);
+      if (precursorTick < warningTicks) {
+         ServerTickScheduler.schedule(precursorTick, () -> {
             if (player.isAlive() && !player.isRemoved() && player.level() == level) {
-               InfinityStellarisVisuals.spawnGammaWarningPlaceholder(level, groundPos, ceilingY, radius, true);
+               level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.35F, 1.82F);
             }
          });
       }
@@ -153,7 +180,7 @@ public final class GammaThunderburstLogic {
       for (int offset = 0; offset < beamTicks; offset += BEAM_DAMAGE_INTERVAL) {
          boolean firstPulse = offset == 0;
          int delay = warningTicks + offset;
-         ServerTickScheduler.schedule(delay, () -> executeBeamPulse(level, player, groundPos, ceilingY, radius, basePanel, entropyMarks, markedTargets, firstPulse));
+         ServerTickScheduler.schedule(delay, () -> executeBeamPulse(level, player, anchor, radius, basePanel, entropyMarks, markedTargets, firstPulse));
       }
    }
 
@@ -168,23 +195,40 @@ public final class GammaThunderburstLogic {
          ? floorHit.getLocation()
          : targetPos;
 
-      double maxProbeY = Math.min(level.getMaxBuildHeight() - 2.0, Math.max(groundPos.y, targetPos.y) + 64.0);
+      double worldTop = level.getMaxBuildHeight() - 2.0;
+      double maxProbeY = Math.min(worldTop, groundPos.y + 72.0);
       BlockHitResult ceilingHit = level.clip(new ClipContext(
-         groundPos.add(0.0, 1.5, 0.0),
+         groundPos.add(0.0, 0.8, 0.0),
          new Vec3(groundPos.x, maxProbeY, groundPos.z),
          ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
       ));
-      double ceilingY = ceilingHit.getType() == HitResult.Type.BLOCK
-         ? Math.max(targetPos.y + 6.0, ceilingHit.getLocation().y - 1.0)
-         : maxProbeY;
-      return new StrikeAnchor(groundPos, ceilingY);
+
+      boolean hasCeilingDim = level.dimensionType().hasCeiling();
+      if (ceilingHit.getType() == HitResult.Type.BLOCK) {
+         // 命中实心屋顶：严格按真实净空截断，杜绝低矮矿洞中聚焦阵列穿顶或伤害箱隔墙打楼上
+         double ceilingBlockY = ceilingHit.getLocation().y;
+         double clearance = Math.max(2.6, ceilingBlockY - groundPos.y - 0.35);
+         double damageTopY = Math.min(ceilingBlockY - 0.05, groundPos.y + 36.0);
+         return new StrikeAnchor(groundPos, clearance, Math.max(groundPos.y + 2.2, damageTopY), false);
+      }
+
+      if (hasCeilingDim) {
+         // 下界等有顶维度即使 72 格内未碰块也视作室内密闭顶空，不强撕主世界星海裂口
+         double safeTop = Math.min(124.0, maxProbeY);
+         double clearance = Math.max(6.0, safeTop - groundPos.y);
+         return new StrikeAnchor(groundPos, clearance, Math.min(safeTop, groundPos.y + 36.0), false);
+      }
+
+      // 主世界/末地等无顶露天苍穹：进一步校验头顶直至天空无高空平台遮挡
+      double clearance = Math.max(30.0, Math.min(54.0, worldTop - groundPos.y - 2.0));
+      double damageTopY = Math.max(groundPos.y + 36.0, groundPos.y + clearance);
+      return new StrikeAnchor(groundPos, clearance, damageTopY, true);
    }
 
    private static void executeBeamPulse(
       ServerLevel level,
       ServerPlayer player,
-      Vec3 groundPos,
-      double ceilingY,
+      StrikeAnchor anchor,
       double radius,
       float basePanel,
       int entropyMarks,
@@ -195,14 +239,14 @@ public final class GammaThunderburstLogic {
          return;
       }
 
+      Vec3 groundPos = anchor.groundPos();
       if (firstPulse) {
-         // 贯地首帧：带距离衰减的适度低频雷鸣，彻底告别 10000.0F 爆音
+         // 贯地首帧：带距离衰减的适度低频雷鸣，彻底告别 10000.0F 爆音（音量严格 ≤ 4.0F）
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 0.72F);
-         level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.8F, 1.25F);
+         level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.65F, 1.18F);
       }
-      InfinityStellarisVisuals.spawnGammaBeamPulsePlaceholder(level, groundPos, ceilingY, radius, firstPulse);
 
-      double topY = Math.max(groundPos.y + 32.0, ceilingY);
+      double topY = anchor.damageTopY();
       AABB column = new AABB(
          groundPos.x - radius, groundPos.y - 2.0, groundPos.z - radius,
          groundPos.x + radius, topY, groundPos.z + radius
@@ -235,7 +279,15 @@ public final class GammaThunderburstLogic {
       }
    }
 
-   private record StrikeAnchor(Vec3 groundPos, double ceilingY) {
+   private static long mixSeed(long gameTime, Vec3 pos, int casterId) {
+      long h = gameTime * 0x9E3779B97F4A7C15L;
+      h ^= Double.doubleToLongBits(Math.floor(pos.x * 16.0)) * 0xBF58476D1CE4E5B9L;
+      h ^= Double.doubleToLongBits(Math.floor(pos.z * 16.0)) * 0x94D049BB133111EBL;
+      h ^= (long)casterId * 0x517CC1B727220A95L;
+      return h == 0L ? 0x57E11A515CA11001L : h;
+   }
+
+   private record StrikeAnchor(Vec3 groundPos, double clearance, double damageTopY, boolean skyOpen) {
    }
 
    /**

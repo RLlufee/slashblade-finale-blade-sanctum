@@ -44,7 +44,8 @@ public record StellarisConfigSnapshot(
    boolean dynamicPhaseShiftEnabled,
    boolean starSeaVeilEnabled,
    int starSeaVeilMaxPanels,
-   boolean replaceVanillaSummonedSword
+   boolean replaceVanillaSummonedSword,
+   boolean celestialNebulaDomeEnabled
 ) {
    private static volatile StellarisConfigSnapshot latest = captureNow();
    @Nullable private static volatile Boolean debugHandBloomOverride;
@@ -125,7 +126,8 @@ public record StellarisConfigSnapshot(
          Boolean.TRUE.equals(s.dynamicPhaseShiftEnabled.getValue()),
          Boolean.TRUE.equals(s.starSeaVeilEnabled.getValue()),
          clampInt(s.starSeaVeilMaxPanels.getValue(), 0, 24, 0),
-         Boolean.TRUE.equals(s.replaceVanillaSummonedSword.getValue())
+         Boolean.TRUE.equals(s.replaceVanillaSummonedSword.getValue()),
+         Boolean.TRUE.equals(s.celestialNebulaDomeEnabled.getValue())
       );
    }
 

@@ -115,6 +115,33 @@ public final class StellarisSceneTarget {
       GL30.glClearBufferfv(GL11.GL_COLOR, 1, CLEAR_ZERO);
    }
 
+   /**
+    * 仅复制另一乒乓目标的 Attachment 1（{@code emitTex}）到当前目标，保证单输出与双输出 Pass 混排时
+    * {@code currentSceneTex} 与 {@code currentEmitTex} 永远同侧对齐，100% 根绝 FBO 附件自采样 UB。
+    */
+   public void copyEmitFrom(StellarisSceneTarget src) {
+      if (src == null || src == this || this.fbo == 0 || src.fbo == 0) {
+         return;
+      }
+      boolean scissorWasOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+      if (scissorWasOn) {
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+      }
+      try {
+         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, src.fbo);
+         GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT1);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.fbo);
+         GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT1);
+         GL30.glBlitFramebuffer(0, 0, src.width, src.height, 0, 0, this.width, this.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+      } finally {
+         GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+         GL20.glDrawBuffers(DRAW_DUAL);
+         if (scissorWasOn) {
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+         }
+      }
+   }
+
    public int colorTexture() {
       return this.colorTex;
    }

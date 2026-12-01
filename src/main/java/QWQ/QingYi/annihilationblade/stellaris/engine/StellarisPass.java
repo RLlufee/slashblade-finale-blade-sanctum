@@ -24,7 +24,9 @@ public record StellarisPass(
    @Nullable ScreenRect scissorRect
 ) {
    public enum Kind {
-      /** 低分辨率 3 附件重型 Pass（黑洞 Binet RK4、体积吸积盘、尘墙、云洞、测试星核）。 */
+      /** 帧图 2e 天空与立体体积星海穹顶段（位于 Stage 2b WARP 之后、Stage 3 HEAVY_MRT 之前，与黑洞零槽位冲突且可供黑洞 Tier 3 逃逸天空借景）。 */
+      SKY,
+      /** 低分辨率 3 附件重型 Pass（黑洞 Binet RK4、体积吸积盘、尘墙、测试星核）。 */
       HEAVY_MRT,
       /** 全分辨率线性 HDR 场景改写 Pass（夺夜、动态重打光、锥形亏角双像折射、地表遥测、解析透镜，支持双输出 SceneEmit）。 */
       SCENE
@@ -117,6 +119,14 @@ public record StellarisPass(
    @Nullable
    public static ScreenRect projectSphereRect(FxFrame frame, Vec3 worldCenter, float boundRadius) {
       return projectAabbRect(frame, worldCenter, boundRadius, boundRadius, boundRadius);
+   }
+
+   public static StellarisPass sky(
+      Supplier<ShaderInstance> shader,
+      Consumer<ShaderInstance> uniforms,
+      @Nullable IntConsumer extraGlBinder
+   ) {
+      return new StellarisPass(Kind.SKY, shader, uniforms, extraGlBinder, null);
    }
 
    public static StellarisPass heavyMrt(

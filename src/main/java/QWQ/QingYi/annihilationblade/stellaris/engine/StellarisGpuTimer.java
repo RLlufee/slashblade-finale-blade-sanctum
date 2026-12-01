@@ -31,6 +31,7 @@ public final class StellarisGpuTimer {
       GEOMETRY("geo"),
       VEIL("veil"),
       WARP("warp"),
+      SKY("sky"),
       HEAVY_MRT("heavy_mrt"),
       SCENE("scene"),
       TBO("tbo"),

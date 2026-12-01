@@ -83,6 +83,12 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("BhParams").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.heatDeathBubble) {
                   shader.safeGetUniform("BubbleMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.celestialDome) {
+                  shader.safeGetUniform("DomeMeta").set(0.0F, 8.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.gammaTelemetry) {
+                  shader.safeGetUniform("TeleMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.stringCut) {
+                  shader.safeGetUniform("StringMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

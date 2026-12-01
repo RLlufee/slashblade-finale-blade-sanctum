@@ -15,8 +15,10 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
@@ -74,8 +76,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(19);
-      lines.add("§b§l[Stellaris Engine v3.7 Step 4.4 Debug]");
+      List<String> lines = new ArrayList<>(20);
+      lines.add("§b§l[Stellaris Engine v3.7 Step 5.1 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -125,37 +127,38 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step4.4(45+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/Ent=%s§7/HD=%s§7/SC=%s | D24:%s",
+         "§7Step5.2(54+2): Blade=%s§7/Veil=%s§7/HD=%s§7/SC=%s§7/Dome=%s§7/GTele=%s§7/GBeam=%s§7/GWarp=%s | D24:%s",
          StellarisShaders.bladeCosmicReady() && StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
-         StellarisShaders.warpReady() ? "§aOK" : "§cNO",
-         StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
          StellarisShaders.veilReady() ? "§aOK" : "§cNO",
-         StellarisShaders.entropyHudReady() ? "§aOK" : "§cNO",
          StellarisShaders.heatDeathReady() ? "§aOK" : "§cNO",
          StellarisShaders.cosmicStringReady() ? "§aOK" : "§cNO",
+         StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
+         StellarisShaders.gammaTelemetryReady() ? "§aOK" : "§cNO",
+         StellarisShaders.gammaBeamReady() ? "§aOK" : "§cNO",
+         StellarisShaders.gammaBeamWarpReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--"
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Veil/SE1/SE2: P:§b%d§7/%d | Ent:§b%d§7(c:%d) | HD:§b%d§7 | SC:§b%d§7(S:%d/L:%d/Sh:%d)",
-         StarSeaVeilManager.INSTANCE.activePanelCount(),
-         spec.effectiveVeilMaxPanels(cfgSnap.starSeaVeilMaxPanels()),
+         "§7SE1/2/3: Ent:§b%d§7(c:%d) | HD:§b%d§7 | SC:§b%d§7 | Gamma:§b%d§7/2(Beam:%d Rift:%d Tele:%d StepDn:%.1f)",
          EntropyStackFx.activeTargetCount(),
          EntropyStackFx.cachedMeshCount(),
          EntropyHeatDeathFx.lastBatchedBubbleCount(),
          StringCutFx.activeCastCount(),
-         StringCutFx.lastBatchedSegmentCount(),
-         StringCutFx.lastBatchedLoopCount(),
-         StringCutFx.activeShatterTargetCount()
+         GammaBurstFx.activeStrikeCount(),
+         GammaBurstFx.activeBeamCount(),
+         CelestialNebulaDomePass.lastBatchedRiftCount(),
+         GammaBurstFx.lastBatchedTelemetryCount(),
+         GammaBurstFx.lastStepDownDepth()
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Phase:§d%.2f §7| HandBloom:§b%s §7| Guard:§f%s §7| GuiHalo:%s §7| VeilDeg:%s",
+         "§7Phase:§d%.2f §7| HandBloom:§b%s §7| Guard:§f%s §7| SkyDeg:%s §7| VeilDeg:%s",
          StellarisPhaseState.bladePhase(),
          StellarisHandPostPass.INSTANCE.statusTag(),
          cfgSnap.firstPersonGuardRingMode().name(),
-         cfgSnap.guiRelicHaloEnabled() ? "§aON" : "§7OFF",
+         pipe.isSkyDegraded() ? "§eYES" : "§aNO",
          pipe.isVeilDegraded() ? "§eYES" : "§aNO"
       ));
       lines.add(String.format(
@@ -179,7 +182,7 @@ public final class StellarisDebugOverlay {
       int idx = 0;
       for (Map.Entry<StellarisGpuTimer.Stage, Float> entry : snap.entrySet()) {
          String seg = String.format(Locale.ROOT, "%s:%.2f  ", entry.getKey().label, entry.getValue());
-         if (idx < 7) {
+         if (idx < 8) {
             row1.append(seg);
          } else {
             row2.append(seg);

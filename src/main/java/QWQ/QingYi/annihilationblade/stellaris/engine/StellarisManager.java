@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
@@ -175,6 +176,7 @@ public final class StellarisManager {
       StellarisSlashTrailManager.INSTANCE.clear();
       StarSeaVeilManager.INSTANCE.clear();
       EntropyStackFx.clearMeshCache();
+      CelestialNebulaDomePass.resetDiagnostics();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
