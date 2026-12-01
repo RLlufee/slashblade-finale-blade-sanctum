@@ -6,6 +6,7 @@ import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.render.network.FxSustainPacket;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -35,7 +36,9 @@ public final class StellarisClientDispatcher {
       POOLED_HANDLERS.put(FxTypes.STELLARIS_ENTROPY_STACK, EntropyStackFx::absorbOrCreate);
       // Step 4.2：SE 1 满层热寂归零终幕（0~6t 锁纯白 0.00 K + 热寂泡双输出寒霜焦散 + 3D Voronoi 晶裂 + 心脏薄盘 + Starlink 星座）
       FACTORIES.put(FxTypes.STELLARIS_HEAT_DEATH, EntropyHeatDeathFx::fromPacket);
-      // Step 4.3 ~ Step 7 将依次于此注册 22(宇宙弦切) / 23(伽马霆爆) / 24-25(曲率领域与坍缩) / 27(新版真空衰变)
+      // Step 4.3：SE 2 宇宙弦切（双阶段 BIND_START/DETONATE_SYNC：巨幅月牙母弧 Warp + 64 段驻波弦网 + 波节星锚与 3D 双斜切准星 + 模式 C 外翼星海光幕 + 首拍预抓拍）
+      POOLED_HANDLERS.put(FxTypes.STELLARIS_STRING_CUT, StringCutFx::handlePacket);
+      // Step 5 ~ Step 7 将依次于此注册 23(伽马霆爆) / 24-25(曲率领域与坍缩) / 27(新版真空衰变)
    }
 
    private StellarisClientDispatcher() {

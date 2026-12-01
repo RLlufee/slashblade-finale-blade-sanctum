@@ -7,8 +7,11 @@ import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.visual.InfinityStellarisVisuals;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
+import QWQ.QingYi.annihilationblade.render.FxEvents;
+import QWQ.QingYi.annihilationblade.render.FxTypes;
+import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -97,7 +100,8 @@ public final class CosmicStringCutLogic {
          return;
       }
 
-      double range = player.isShiftKeyDown() ? config.shiftRange.getValue() : config.range.getValue();
+      boolean shiftExtended = player.isShiftKeyDown();
+      double range = shiftExtended ? config.shiftRange.getValue() : config.range.getValue();
       int maxTargets = Math.max(1, config.maxTargets.getValue());
       List<LivingEntity> targets = selectTargets(level, player, range, maxTargets);
       if (targets.isEmpty()) {
@@ -111,24 +115,67 @@ public final class CosmicStringCutLogic {
 
       int bindTicks = Math.max(2, config.bindTicks.getValue());
       int entropyMarks = Math.max(0, config.entropyMarksApplied.getValue());
+      float visualScale = Math.max(0.35F, config.visualScale.getValue().floatValue());
       float basePanel = Math.max(10.0F, state.getBaseAttackModifier() > 0.0F ? state.getBaseAttackModifier() : InfinityStellarisDefinitions.BASE_ATTACK_MODIFIER);
-      String castToken = "cosmic_string_cut:" + playerId + ":" + CAST_SEQUENCE.getAndIncrement();
+      long seq = CAST_SEQUENCE.getAndIncrement();
+      String castToken = "cosmic_string_cut:" + playerId + ":" + seq;
+      long seed = (seq * 0x9E3779B97F4A7C15L) ^ (gameTime * 0xBF58476D1CE4E5B9L) ^ ((long)player.getId() << 32);
 
       Vec3 origin = SpecialEffectSupport.centerOf(player);
-      level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.4F, 1.35F);
-      level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.75F);
+      Vec3 lookDir = player.getLookAngle();
+      if (lookDir.lengthSqr() < 1.0E-6) {
+         lookDir = new Vec3(0.0, 0.0, 1.0);
+      } else {
+         lookDir = lookDir.normalize();
+      }
+      float rollDeg = event.getRoll();
 
-      List<UUID> targetIds = new ArrayList<>(targets.size());
-      for (LivingEntity target : targets) {
+      // 首拍电影级距离衰减音效：低沉次声时空撕裂 + 极高频高张力弦鸣（音量严格 <= 1.35F）
+      level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.10F, 0.52F);
+      level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.25F, 1.38F);
+      level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.15F, 1.92F);
+
+      int count = targets.size();
+      List<UUID> targetIds = new ArrayList<>(count);
+      int[] entityIdArray = new int[count];
+      int[] bindMetaArray = new int[count];
+      for (int i = 0; i < count; i++) {
+         LivingEntity target = targets.get(i);
          EntitySuspensionManager.acquire(target, castToken, true, true);
          target.setDeltaMovement(Vec3.ZERO);
          target.hasImpulse = true;
          targetIds.add(target.getUUID());
+         entityIdArray[i] = target.getId();
+         bindMetaArray[i] = StringCutPattern.packTargetBindMeta(
+            target.getBbWidth(),
+            target.getBbHeight(),
+            TerminusLogic.preservesDeathSequence(target)
+         );
       }
-      // 首拍立刻输出克制弦线锚点占位，消除 9 tick 束缚期的“空气定身”错觉
-      InfinityStellarisVisuals.spawnStringBindPlaceholder(level, origin, targets);
 
-      PendingCast cast = new PendingCast(castToken, targetIds);
+      // Step 4.3 + 4.4：首拍广播 FxTypes.STELLARIS_STRING_CUT (22) BIND_START，客户端立刻撕开贯穿天地极细宇宙弦、
+      // 景深比例无畸变双像、Kaiser-Stebbins 断层与尺度 2 强反色裂缝，并对冻结目标执行静默 3D 活体网格预抓拍
+      int bindIntParam = StringCutPattern.packIntParam(bindTicks, rollDeg, StringCutPattern.KIND_BIND_START, shiftExtended);
+      FxEvents.send(
+         level,
+         new FxEventPacket(
+            FxTypes.STELLARIS_STRING_CUT,
+            origin,
+            lookDir,
+            (float)range,
+            visualScale,
+            bindIntParam,
+            seed,
+            player.getId(),
+            entityIdArray,
+            bindMetaArray
+         )
+      );
+
+      PendingCast cast = new PendingCast(
+         castToken, targetIds, entityIdArray, origin, lookDir, rollDeg,
+         (float)range, visualScale, bindTicks, shiftExtended, seed
+      );
       ACTIVE_CASTS.computeIfAbsent(playerId, ignored -> new HashSet<>()).add(cast);
 
       ServerTickScheduler.schedule(bindTicks, () -> detonateCast(level, player, cast, basePanel, entropyMarks));
@@ -150,7 +197,11 @@ public final class CosmicStringCutLogic {
       DamageSource damageSource = canResolveDamage ? level.damageSources().indirectMagic(player, player) : null;
       boolean playedImpactSound = false;
 
-      for (UUID targetId : cast.targetIds) {
+      int count = cast.targetIds.size();
+      int[] detonateMeta = new int[count];
+
+      for (int i = 0; i < count; i++) {
+         UUID targetId = cast.targetIds.get(i);
          LivingEntity target = SpecialEffectSupport.findLivingEntity(level, targetId);
          EntitySuspensionManager.release(targetId, target, cast.token);
 
@@ -160,14 +211,14 @@ public final class CosmicStringCutLogic {
 
          if (!playedImpactSound) {
             Vec3 soundPos = SpecialEffectSupport.centerOf(target);
-            level.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5F, 1.6F);
-            level.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4F, 1.35F);
+            // 次拍拓扑重连崩断距离衰减音效：极高频现实脆断 + 低沉时空坍缩次声 + 晶簇裂响（音量 <= 1.45F）
+            level.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.38F, 1.82F);
+            level.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.42F, 0.62F);
+            level.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.20F, 1.70F);
             playedImpactSound = true;
          }
 
-         // 先发视觉再结算伤害，为 Step 4 3D 活体网格切裂抓拍留出完整时序窗口
-         InfinityStellarisVisuals.spawnStringCutPlaceholder(level, target);
-
+         boolean preserveDeath = TerminusLogic.preservesDeathSequence(target);
          float damage = basePanel * 1.5F + target.getMaxHealth() * 0.15F;
          target.invulnerableTime = 0;
          INTERNAL_DAMAGE.add(targetId);
@@ -177,13 +228,39 @@ public final class CosmicStringCutLogic {
             INTERNAL_DAMAGE.remove(targetId);
          }
 
-         if (!target.isAlive() && !target.isRemoved() && !TerminusLogic.preservesDeathSequence(target)) {
-            // 跳过非 Boss 实体 20 tick 红尸侧翻动画，保持弦切崩解画面干净利落
-            target.discard();
+         boolean killed = !target.isAlive() || target.isRemoved();
+         detonateMeta[i] = StringCutPattern.packTargetDetonateMeta(true, killed, preserveDeath);
+
+         if (killed && !target.isRemoved() && !preserveDeath) {
+            // 延迟 1 tick 静默清除非 Boss 红尸，既完整保留原版 die() 战利品/经验结算及 SE 1 叠加同演窗口，又消除 20 tick 红尸侧翻穿模
+            LivingEntity deadRef = target;
+            ServerTickScheduler.schedule(1, () -> {
+               if (!deadRef.isRemoved() && !deadRef.isAlive()) {
+                  deadRef.discard();
+               }
+            });
          } else if (target.isAlive() && entropyMarks > 0) {
             EntropyDissolutionLogic.applyMarks(level, player, target, entropyMarks);
          }
       }
+
+      // 次拍统一广播 1 次 DETONATE_SYNC（复合同 seed 精准锚定客户端崩断拍点并回传各目标命中/击杀标志，供 Step 4.3/4.4 共用）
+      int detonateIntParam = StringCutPattern.packIntParam(cast.bindTicks, cast.rollDeg, StringCutPattern.KIND_DETONATE_SYNC, cast.shiftExtended);
+      FxEvents.send(
+         level,
+         new FxEventPacket(
+            FxTypes.STELLARIS_STRING_CUT,
+            cast.origin,
+            cast.lookDir,
+            cast.range,
+            cast.visualScale,
+            detonateIntParam,
+            cast.seed,
+            player.getId(),
+            cast.entityIds,
+            detonateMeta
+         )
+      );
    }
 
    private static List<LivingEntity> selectTargets(ServerLevel level, ServerPlayer player, double range, int maxTargets) {
@@ -230,6 +307,18 @@ public final class CosmicStringCutLogic {
       return null;
    }
 
-   private record PendingCast(String token, List<UUID> targetIds) {
+   private record PendingCast(
+      String token,
+      List<UUID> targetIds,
+      int[] entityIds,
+      Vec3 origin,
+      Vec3 lookDir,
+      float rollDeg,
+      float range,
+      float visualScale,
+      int bindTicks,
+      boolean shiftExtended,
+      long seed
+   ) {
    }
 }

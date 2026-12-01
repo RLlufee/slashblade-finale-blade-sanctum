@@ -335,3 +335,42 @@ vec4 stEntropyArcGaugeFp(vec2 p, float radius, float bandHalfW, float fillRatio,
 
     return vec4(microTicks, majorTicks, fillArc, headSpot + oppSpot);
 }
+
+// ─────────────────────────── Step 4.3：SE 2 宇宙弦切波节精密编号原语（零 UB 解析脚印） ───────────────────────────
+
+// 星穹几何字母「S」（带微斜角，区别于七段数字 5，高度与 stSevenSegDigitFp 统一为 [-0.56, +0.56]）
+float stUnitSFp(vec2 uv, float pxFootprint) {
+    float d = 1.0e5;
+    d = min(d, stSegDist(uv, vec2( 0.28,  0.48), vec2(-0.14,  0.56)));
+    d = min(d, stSegDist(uv, vec2(-0.14,  0.56), vec2(-0.32,  0.34)));
+    d = min(d, stSegDist(uv, vec2(-0.32,  0.34), vec2(-0.24,  0.10)));
+    d = min(d, stSegDist(uv, vec2(-0.24,  0.10), vec2( 0.24, -0.10)));
+    d = min(d, stSegDist(uv, vec2( 0.24, -0.10), vec2( 0.32, -0.34)));
+    d = min(d, stSegDist(uv, vec2( 0.32, -0.34), vec2( 0.14, -0.56)));
+    d = min(d, stSegDist(uv, vec2( 0.14, -0.56), vec2(-0.28, -0.48)));
+    return stAaStrokeFp(d, 0.056, pxFootprint);
+}
+
+// 宇宙弦波节精密编号读数「S-01」~「S-32」与下方毫米级张力微条
+// 返回 vec2(x = 编号字形遮罩, y = 张力进度条遮罩)；坐标系 p：水平约 [-2.15, +2.15]，字形位于 y ≈ +0.16，微条位于 y ≈ -0.78
+vec2 stStringTagReadoutFp(vec2 p, int tagIndex, float tension01, float pxFootprint) {
+    int clamped = clamp(tagIndex, 1, 32);
+    int d0 = (clamped / 10) % 10;
+    int d1 = clamped % 10;
+
+    vec2 tp = p - vec2(0.0, 0.16);
+    float glyph = 0.0;
+    glyph = max(glyph, stUnitSFp(tp - vec2(-1.44, 0.0), pxFootprint));
+    // 紧凑星穹连接横杠「-」
+    glyph = max(glyph, stAaStrokeFp(stSegDist(tp, vec2(-0.88, 0.0), vec2(-0.42, 0.0)), 0.052, pxFootprint));
+    glyph = max(glyph, stSevenSegDigitFp(tp - vec2( 0.22, 0.0), d0, pxFootprint));
+    glyph = max(glyph, stSevenSegDigitFp(tp - vec2( 1.24, 0.0), d1, pxFootprint));
+
+    // 下方精密张力进度微条（轨道底框 + 实时充能填充）
+    float barLen = 3.24;
+    float barX0 = -1.62;
+    float barX1 = barX0 + barLen * clamp(tension01, 0.0, 1.0);
+    float barFill = stAaStrokeFp(stSegDist(p, vec2(barX0, -0.76), vec2(max(barX0 + 0.02, barX1), -0.76)), 0.072, pxFootprint);
+    float barTrack = stAaStrokeFp(stSegDist(p, vec2(barX0, -0.76), vec2(barX0 + barLen, -0.76)), 0.032, pxFootprint) * 0.28;
+    return vec2(glyph, max(barFill, barTrack));
+}

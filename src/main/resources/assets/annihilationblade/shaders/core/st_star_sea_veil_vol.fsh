@@ -158,10 +158,11 @@ void main() {
         ? (smoothstep(0.02, 0.15, edgeWisp) * 0.36 * smoothstep(0.03, 0.15, uDist))
         : smoothstep(0.02, 0.42, cosExit + edgeWisp * 0.55);
 
-    // P3 织梭诞生包络与炽亮电离前锋带
+    // P3 织梭诞生包络与炽亮电离前锋带（模式 C 两端额外做羽化收敛，杜绝末端平截白杠）
     float revealClip = smoothstep(revealFront + 0.035, revealFront - 0.020, u);
     float shuttleActive = 1.0 - smoothstep(0.94, 1.14, revealFront);
-    float shuttleBand = exp(-pow((u - min(revealFront, 1.0)) / 0.042, 2.0)) * shuttleActive;
+    float shuttleEndGuard = (vModeId == 2) ? (smoothstep(0.02, 0.14, u) * (1.0 - smoothstep(0.84, 0.98, u))) : 1.0;
+    float shuttleBand = exp(-pow((u - min(revealFront, 1.0)) / 0.042, 2.0)) * shuttleActive * shuttleEndGuard;
     float condenseZone = smoothstep(0.0, 0.12, max(0.0, revealFront - u));
 
     float organicEnv = vFeather * uFeather * grazeFeather * lifeFade * revealClip * geoSoftFade * reliefVis;
@@ -222,8 +223,10 @@ void main() {
     float normOptical = clamp(marchLen / max(halfThick * 1.85, 0.24), 0.42, 2.20);
     float flowT = StTime * 0.10;
 
-    float modeDensityScale = (vModeId == 2) ? 0.82 : (isMelee ? 1.02 : 1.24);
-    float modeTauScale = (vModeId == 2) ? 1.15 : (isMelee ? 1.55 : 2.35);
+    // 模式 C（SE2 宇宙弦切双翼银河牢笼）：与空中银河拱桥同级的极夜深空吸光（2.65）与浓郁四色星云浓度（1.26），
+    // 在正午绿草背景前彻底撕出深邃黑绒宇宙裂隙并激活全分辨率繁星，杜绝灰白透绿塑料感！
+    float modeDensityScale = (vModeId == 2) ? 1.26 : (isMelee ? 1.02 : 1.24);
+    float modeTauScale = (vModeId == 2) ? 2.65 : (isMelee ? 1.55 : 2.35);
 
     vec3 accumEmit = vec3(0.0);
     float accumTau = 0.0;

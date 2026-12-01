@@ -188,28 +188,32 @@ void main() {
         return;
     }
 
-    // ── Mode 1: SE 2 宇宙弦切 · 双斜切 4 块刚体滑移崩解 ──
-    float scanLine = 0.5 + 0.5 * sin(vBodyPos.y * 62.0 - StTime * 14.0 + float(vSubTag) * 1.7);
-    float seamSharp = stSafePow(progB, 2.2);
-    float seamCore = stSafePow(progB, 5.5);
-    float flashBeat = exp(-pow((progA - 0.08) * 10.0, 2.0));
+    // ── Mode 1: SE 2 真·物理宇宙弦切 · 双斜切 4 块刚体滑移崩解（与尺度 2 强反色伪真空裂缝 100% 统一） ──
+    float seamSharp = stSafePow(progB, 3.0);
+    float seamCore = stSafePow(progB, 7.5);
+    float flashBeat = exp(-pow((progA - 0.08) * 11.0, 2.0));
+    vec3 cCherenkov = mix(vec3(0.06, 0.94, 1.00), phViolet, phase * 0.35);
+    vec3 cUvEdge = mix(vec3(0.56, 0.14, 1.00), vec3(1.00, 0.16, 0.62), phase * 0.50);
 
     if (!hdrPass) {
-        vec2 refrOff = Nv.xy * (0.014 + 0.024 * seamSharp);
+        vec2 refrOff = Nv.xy * (0.012 + 0.022 * seamSharp);
         vec3 refrBg = sampleProtectedBg(screenUv, refrOff, fragDist);
-        vec3 voidShell = mix(phAbyss * 1.8 + vec3(0.014, 0.010, 0.042), refrBg * vec3(0.24, 0.22, 0.48), 0.26);
-        voidShell += irid * (fresnel * 0.16 + seamSharp * 0.22);
-        float outA = stSaturate((0.80 + 0.14 * fresnel) * alpha * depthVis);
+        // 断口贴缝引入尺度 2 感知负片伪真空反色隔离带，与宇宙弦本体撕裂质感浑然一体
+        vec3 negSeam = stSrgbToLinear(stSaturate3(vec3(1.0) - stLinearToSrgb(stSaturate3(refrBg))));
+        vec3 voidShell = mix(phAbyss * 1.45 + vec3(0.006, 0.008, 0.024), refrBg * vec3(0.18, 0.22, 0.42), 0.22);
+        voidShell = mix(voidShell, negSeam * vec3(0.86, 0.90, 1.15), seamSharp * 0.68);
+        voidShell += irid * (fresnel * 0.14);
+        float outA = stSaturate((0.84 + 0.12 * fresnel) * alpha * depthVis);
         fragColor = vec4(stSanitize(voidShell * outA), outA);
         return;
     }
 
-    vec3 holoFill = mix(phViolet, phCyan, 0.38 + 0.30 * scanLine) * (0.16 + 0.24 * fresnel + 0.12 * n3.b);
-    vec3 rimGlow = mix(phCyan, phGold, 0.22 + 0.25 * seamSharp) * (bevelEdge * 1.15);
-    vec3 seamBand = mix(phViolet, phCyan, 0.45) * (seamSharp * 2.10) + irid * (seamSharp * 0.85);
-    vec3 baseFill = stSoftKneeClamp(holoFill + rimGlow + seamBand, 0.24);
+    // 极克制暗冷晶壳轮廓 + 刀锋级白热奇点切缝与窄紫外/电青色散锋边
+    vec3 rimGlow = mix(cCherenkov, cUvEdge, 0.45) * (bevelEdge * (0.95 + 0.65 * seamSharp) + fresnel * 0.32);
+    vec3 seamBand = mix(cUvEdge, cCherenkov, 0.52) * (seamSharp * 2.40) + irid * (seamSharp * 0.65);
+    vec3 baseFill = stSoftKneeClamp(rimGlow + seamBand, 0.20);
 
-    vec3 spikes = phWhite * (seamCore * (4.2 + 3.2 * flashBeat) + sparkle * 1.65 + bevelEdge * seamSharp * 2.4);
+    vec3 spikes = phWhite * (seamCore * (5.6 + 4.4 * flashBeat) + sparkle * 1.85 + bevelEdge * seamSharp * 3.0);
     vec3 totalEmit = (baseFill + spikes) * energyScale * alpha * depthVis;
     fragColor = vec4(stSanitize(totalEmit), 0.0);
 }
