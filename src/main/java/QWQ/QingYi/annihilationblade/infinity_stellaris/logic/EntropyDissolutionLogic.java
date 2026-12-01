@@ -8,6 +8,9 @@ import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.visual.InfinityStellarisVisuals;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
+import QWQ.QingYi.annihilationblade.render.FxEvents;
+import QWQ.QingYi.annihilationblade.render.FxTypes;
+import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -156,8 +159,39 @@ public final class EntropyDissolutionLogic {
          marks = Math.max(1, required - 1);
          setMarks(player, target, marks);
       }
-      InfinityStellarisVisuals.spawnEntropyMarkFeedback(level, target, marks, required);
+      sendEntropyStackEvent(level, player, target, marks, required, config.visualScale.getValue().floatValue());
       return marks;
+   }
+
+   private static void sendEntropyStackEvent(
+      ServerLevel level,
+      Player attacker,
+      LivingEntity target,
+      int marks,
+      int required,
+      float visualScale
+   ) {
+      Vec3 targetCenter = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+      Vec3 bladeOrigin = attacker.getEyePosition()
+         .add(attacker.getLookAngle().scale(0.9))
+         .subtract(0.0, 0.26, 0.0);
+      int packedMarks = (Math.min(255, Math.max(1, marks)) & 0xFF) | ((Math.min(255, Math.max(1, required)) & 0xFF) << 8);
+      long seed = ((long)target.getId() << 32) ^ (level.getGameTime() * 0x9E3779B97F4A7C15L);
+      FxEvents.send(
+         level,
+         new FxEventPacket(
+            FxTypes.STELLARIS_ENTROPY_STACK,
+            bladeOrigin,
+            targetCenter,
+            Math.max(0.42F, target.getBbWidth()),
+            Math.max(0.35F, visualScale),
+            packedMarks,
+            seed,
+            attacker.getId(),
+            new int[]{target.getId()},
+            new int[]{Math.max(40, Math.round(target.getBbHeight() * 100.0F))}
+         )
+      );
    }
 
    public static int getMarks(Player player, LivingEntity target) {

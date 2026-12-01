@@ -15,6 +15,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
@@ -72,7 +73,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(19);
-      lines.add("§b§l[Stellaris Engine v3.7 Step 3.8 Debug]");
+      lines.add("§b§l[Stellaris Engine v3.7 Step 4.1 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -122,27 +123,26 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step3.8(37+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Swd=%s§7/Hand=%s | D24:%s",
+         "§7Step4.1(41+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/EntHud=%s§7/Shat=%s§7/Hand=%s | D24:%s",
          StellarisShaders.bladeCosmicReady() && StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
          StellarisShaders.warpReady() ? "§aOK" : "§cNO",
          StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
          StellarisShaders.veilReady() ? "§aOK" : "§cNO",
-         StellarisShaders.veilInteractReady() ? "§aOK" : "§cNO",
-         StellarisShaders.veilSwordReady() ? "§aOK" : "§cNO",
+         StellarisShaders.entropyHudReady() ? "§aOK" : "§cNO",
+         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
          StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--"
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Veil3.8: P:§b%d§7/%d | Swd:§b%d§7(%d) | Kn:§e%d§7 | Rg:§b%d§7 | Lgt:§b%d§7 | Pres:§b%d§7 | Arcs:§b%d",
+         "§7Veil/SE1: P:§b%d§7/%d | Swd:§b%d§7(%d) | EntTgt:§b%d§7/%d | Pres:§b%d§7 | Arcs:§b%d",
          StarSeaVeilManager.INSTANCE.activePanelCount(),
          spec.effectiveVeilMaxPanels(cfgSnap.starSeaVeilMaxPanels()),
          StarSeaVeilManager.INSTANCE.activeSwordCount(),
          StarSeaVeilManager.INSTANCE.interceptedSwordRenders(),
-         StarSeaVeilManager.INSTANCE.activeKnotCount(),
-         StarSeaVeilManager.INSTANCE.activeImpactRingCount(),
-         StarSeaVeilManager.INSTANCE.lastRelightCount(),
+         EntropyStackFx.activeTargetCount(),
+         EntropyStackFx.MAX_TARGETS,
          StellarisPresenceController.INSTANCE.visiblePlayerCount(),
          StellarisSlashTrailManager.INSTANCE.activeArcCount()
       ));

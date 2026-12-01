@@ -16,14 +16,18 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
@@ -32,7 +36,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -48,7 +54,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -143,7 +149,8 @@ public final class StellarisDebugCommand {
                }))
                .then(Commands.literal("reset").executes(ctx -> {
                   StellarisPipeline.INSTANCE.resetDiagnostics();
-                  sendMsg("§b[Stellaris] §a已重置熔断状态、浮雕缓存、自适应降档与自动曝光缓冲。");
+                  StellarisEntityMeshCapture.resetDiagnostics();
+                  sendMsg("§b[Stellaris] §a已重置熔断状态、浮雕缓存、活体抓拍熔断、自适应降档与自动曝光缓冲。");
                   return 1;
                }))
             )
@@ -159,7 +166,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 3.8) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 4.1) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s",
@@ -171,6 +178,9 @@ public final class StellarisDebugCommand {
          pipe.isReliefDegraded() ? "§eYES" : "§aNO",
          pipe.isVeilDegraded() ? "§eYES" : "§aNO"
       ));
+      if (pipe.isFailed() && !pipe.lastFailureSummary().isEmpty()) {
+         sendMsg("§cLastFailure: §f" + pipe.lastFailureSummary());
+      }
       sendMsg(String.format(
          Locale.ROOT,
          "§7Preset: §f%s §7(cfg=%s, drop=%d) | Scale: §b%.2fx §7| VeilScale: §b%.2fx §7(%dst, cap=%d) | Binet: §b%d§7/Disk:§b%d §7| Budget: §e%.1f ms",
@@ -207,7 +217,7 @@ public final class StellarisDebugCommand {
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 3.8 Shaders(37+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Sword=%s§7/Hand=%s§7/Gui=%s §7| D24=%s",
+         "§7Step 4.1 Shaders(41+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Sword=%s§7/Hand=%s§7/Gui=%s§7/EntHud=%s§7/Shat=%s §7| D24=%s",
          StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
          StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
          StellarisShaders.warpReady() ? "§aOK" : "§cNO",
@@ -217,7 +227,15 @@ public final class StellarisDebugCommand {
          StellarisShaders.veilSwordReady() ? "§aOK" : "§cNO",
          StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
          StellarisShaders.guiHaloReady() ? "§aOK" : "§cNO",
+         StellarisShaders.entropyHudReady() ? "§aOK" : "§cNO",
+         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
+      ));
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7Step 4.1 SE1 Pool: ActiveMarkedTargets=§b%d§7/%d",
+         EntropyStackFx.activeTargetCount(),
+         EntropyStackFx.MAX_TARGETS
       ));
       Float phaseLock = StellarisPhaseState.debugPhaseOverride();
       sendMsg(String.format(
@@ -269,6 +287,70 @@ public final class StellarisDebugCommand {
       if (player == null) {
          return 0;
       }
+      if ("entropy_stack".equalsIgnoreCase(modeArg)) {
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         Vec3 right = new Vec3(-horiz.z, 0.0, horiz.x);
+         Vec3 base = player.position().add(horiz.scale(5.5));
+         Vec3[] targets = new Vec3[]{
+            base.add(right.scale(-2.8)),
+            base,
+            base.add(right.scale(2.8))
+         };
+         Vec3 handPos = player.getEyePosition().add(look.normalize().scale(0.85)).subtract(0.0, 0.25, 0.0);
+         int maxMarks = Math.max(4, ModConfig.COMMON.infinityStellaris.entropyDissolution.entropyMarks.getValue());
+         EntropyStackFx.spawnDebugShowcase(handPos, targets, maxMarks);
+         sendMsg("§b[Stellaris] §a已于前方 5.5 格生成 Step 4.1 SE1「熵增蚀解」三阶全息标尺验收场（13s 自动阶梯滚字 10^7 K → 10^3 K → 0.00 K + 星河虹吸丝带）！");
+         sendMsg("§7验收提示：观察极夜暗核托底环在白昼下的对比度、72刻度陀螺环随熵增收紧骤缓、科学计数法 0.25s 急坠滚字及 BladePhase 变色联动。");
+         return 1;
+      }
+      if ("shatter".equalsIgnoreCase(modeArg)) {
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         Vec3 right = new Vec3(-horiz.z, 0.0, horiz.x);
+         Vec3 base = player.position().add(horiz.scale(4.6));
+         Vec3 leftFeet = base.add(right.scale(-1.55));
+         Vec3 rightFeet = base.add(right.scale(1.55));
+
+         LivingEntity sampleTarget = null;
+         if (mc.level != null) {
+            AABB searchBox = player.getBoundingBox().inflate(12.0);
+            List<LivingEntity> nearby = mc.level.getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
+            nearby.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+            if (!nearby.isEmpty()) {
+               sampleTarget = nearby.get(0);
+            }
+         }
+         LivingEntity captureSource = sampleTarget != null ? sampleTarget : player;
+         long seed = System.nanoTime();
+         StellarisEntityMeshCapture.CapturedMesh liveMesh = StellarisEntityMeshCapture.captureOrProxy(
+            captureSource, captureSource.getBbWidth(), captureSource.getBbHeight(), seed
+         );
+         StellarisEntityMeshCapture.CapturedMesh proxyMesh = StellarisEntityMeshCapture.createCrystalProxy(
+            0.95F, 2.25F, player.getYRot() + 180.0F, seed ^ 0x5A17C0DEL
+         );
+         StellarisManager.add(new StellarisShatterShowcaseFx(liveMesh, proxyMesh, leftFeet, rightFeet));
+         sendMsg(String.format(
+            Locale.ROOT,
+            "§b[Stellaris] §a已生成 Step 4.1 独立 3D 活体碎解双模验收场（左=真实抓拍 %s [%d tris, proxy=%s]，右=Boss 晶化代理 [%d tris]）！",
+            captureSource.getName().getString(),
+            liveMesh.triCount,
+            liveMesh.proxy ? "YES" : "NO",
+            proxyMesh.triCount
+         ));
+         sendMsg("§7验收提示：前 4 秒演示 SE1 FROST_CRACK 3D Voronoi 晶脉冻结晶裂剥离，后 4 秒切换 SE2 STRING_SLICE 双斜切 4 块刚体滑移崩解。");
+         return 1;
+      }
       if ("blackhole".equalsIgnoreCase(modeArg)) {
          Vec3 eye = player.getEyePosition();
          Vec3 look = player.getLookAngle().normalize();
@@ -312,7 +394,7 @@ public final class StellarisDebugCommand {
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 

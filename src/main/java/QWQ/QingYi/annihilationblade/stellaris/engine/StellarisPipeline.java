@@ -113,6 +113,7 @@ public final class StellarisPipeline {
    private boolean reliefDegraded;
    private boolean veilDegraded;
    private boolean loggedFailure;
+   private String lastFailureSummary = "";
    private long lastFrameNs;
    private int frameCounter;
 
@@ -145,6 +146,10 @@ public final class StellarisPipeline {
 
    public boolean isFailed() {
       return this.failed;
+   }
+
+   public String lastFailureSummary() {
+      return this.lastFailureSummary;
    }
 
    public boolean isHeavyDegraded() {
@@ -197,6 +202,7 @@ public final class StellarisPipeline {
       this.reliefDegraded = false;
       this.veilDegraded = false;
       this.loggedFailure = false;
+      this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
       this.autoExposure.reset();
       this.holdFrame.reset();
@@ -215,6 +221,7 @@ public final class StellarisPipeline {
       this.reliefDegraded = false;
       this.veilDegraded = false;
       this.loggedFailure = false;
+      this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
       this.quality.resetAdaptive();
       this.autoExposure.reset();
@@ -1646,6 +1653,8 @@ public final class StellarisPipeline {
 
    private void fail(String stage, Throwable throwable) {
       this.failed = true;
+      this.lastFailureSummary = stage + ": " + throwable.getClass().getSimpleName()
+         + (throwable.getMessage() != null ? (" - " + throwable.getMessage()) : "");
       if (!this.loggedFailure) {
          this.loggedFailure = true;
          Annihilationblade.LOGGER.error("[Stellaris Engine] Disabled after error during {}; falling back until F3+T reload.", stage, throwable);

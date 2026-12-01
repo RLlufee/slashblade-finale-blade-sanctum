@@ -109,6 +109,22 @@ public final class StellarisManager {
       return SUSTAINED.get(handle);
    }
 
+   /** 查找当前活跃列表（含本 tick 待入队队列）中首个未取消的指定类型星穹特效，供池化单例吸收使用。 */
+   @Nullable
+   public static <T extends StellarisEffect> T findActive(Class<T> type) {
+      for (StellarisEffect effect : ACTIVE) {
+         if (type.isInstance(effect) && !effect.isCancelling() && !effect.finished()) {
+            return type.cast(effect);
+         }
+      }
+      for (StellarisEffect effect : PENDING_ADD) {
+         if (type.isInstance(effect) && !effect.isCancelling() && !effect.finished()) {
+            return type.cast(effect);
+         }
+      }
+      return null;
+   }
+
    private static void remove(StellarisEffect effect) {
       if (effect.handle() >= 0) {
          SUSTAINED.remove(effect.handle(), effect);

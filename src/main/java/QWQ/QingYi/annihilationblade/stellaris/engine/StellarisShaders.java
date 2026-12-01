@@ -72,6 +72,10 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance starSeaSkeleton;
    @Nullable public static ShaderInstance starSeaSwordBody;
    @Nullable public static ShaderInstance starSeaSwordHdr;
+   @Nullable public static ShaderInstance entityShatterBody;
+   @Nullable public static ShaderInstance entityShatterHdr;
+   @Nullable public static ShaderInstance entropyHudBody;
+   @Nullable public static ShaderInstance entropyHudHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -176,6 +180,16 @@ public final class StellarisShaders {
          starSeaSwordHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
+      register(event, "st_entity_shatter_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         entityShatterBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_entity_shatter_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         entityShatterHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_entropy_hud_body", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudBody = s);
+      register(event, "st_entropy_hud_hdr", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudHdr = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -205,7 +219,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 37 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 41 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -465,6 +479,14 @@ public final class StellarisShaders {
 
    public static boolean veilInteractReady() {
       return starSeaVeilWarp != null && starSeaVeilRelight != null;
+   }
+
+   public static boolean shatterReady() {
+      return entityShatterBody != null && entityShatterHdr != null;
+   }
+
+   public static boolean entropyHudReady() {
+      return entropyHudBody != null && entropyHudHdr != null;
    }
 
    public static int failureCount() {
