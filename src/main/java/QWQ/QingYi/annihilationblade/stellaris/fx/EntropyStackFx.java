@@ -56,10 +56,19 @@ public final class EntropyStackFx extends StellarisEffect {
    private static final int TARGET_IDLE_TICKS = 240;
    /** 目标死亡/超时后的平滑淡出时长（tick，0.5 秒）。 */
    private static final int FADE_OUT_TICKS = 10;
+   /** Step 4.2 满层热寂归零：0~6t 锁死纯白 0.00 K 剧烈收紧，6~8t 随心脏爆发外弹碎散。 */
+   public static final int ZERO_LOCK_HOLD_TICKS = 6;
+   private static final int ZERO_LOCK_TOTAL_TICKS = 8;
+   /** 叠层期间静默预抓拍 3D 活体网格缓存配置（防满层同 tick 处决 discard 竞态）。 */
+   private static final int MAX_PRECAPTURED_MESHES = 48;
+   private static final long MESH_CACHE_TTL_TICKS = 160L;
+   private static final long MESH_REFRESH_INTERVAL_TICKS = 12L;
    /** 温度对数滚动动画时长（秒，0.25s 机械急坠）。 */
    private static final float TEMP_ROLL_DURATION_SEC = 0.25F;
    /** 命中瞬间虹吸丝带存续时长（tick）。 */
    private static final int RIBBON_LIFE_TICKS = 9;
+
+   private static final Int2ObjectLinkedOpenHashMap<CachedMeshRecord> PRECAPTURED_MESHES = new Int2ObjectLinkedOpenHashMap<>();
 
    private final Int2ObjectLinkedOpenHashMap<TargetEntry> targets = new Int2ObjectLinkedOpenHashMap<>();
    private final List<SiphonRibbon> ribbons = new ArrayList<>();
@@ -90,14 +99,108 @@ public final class EntropyStackFx extends StellarisEffect {
       pool.absorbPacket(level, packet);
    }
 
-   /** 预留接口（Step 4.2 热寂归零触发时立即移除该目标叠层标尺，避免与 0.00 K 晶化终幕重叠）。 */
+   /** Step 4.2：满层热寂归零触发时，令该目标全息标尺进入 0~6t 纯白 0.00 K 绝对零度锁死收束态，并于 t=6~8t 随心脏爆裂碎散退场。 */
+   public static void lockZeroAndShatter(
+      int entityId,
+      Vec3 feetPos,
+      float width,
+      float height,
+      float visualScale,
+      int maxMarks,
+      long seed
+   ) {
+      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      if (pool == null) {
+         pool = new EntropyStackFx(feetPos);
+         StellarisManager.add(pool);
+      }
+      int safeMax = Math.max(1, maxMarks);
+      int key = entityId >= 0 ? entityId : (int)(seed ^ (seed >>> 32));
+      TargetEntry entry = pool.targets.getAndMoveToLast(key);
+      if (entry == null) {
+         while (pool.targets.size() >= MAX_TARGETS) {
+            pool.targets.removeFirst();
+         }
+         entry = new TargetEntry(key, feetPos, width, height, visualScale, safeMax, safeMax, seed, false, feetPos);
+         pool.targets.putAndMoveToLast(key, entry);
+      }
+      entry.enterZeroLock(feetPos, width, height, visualScale, safeMax);
+      pool.cachedFocus = feetPos.add(0.0, height * 0.55, 0.0);
+      pool.extendLife(Math.max(ZERO_LOCK_TOTAL_TICKS + 12, 30));
+   }
+
+   /** 兼容接口：快速淡出指定目标的叠层标尺。 */
    public static void removeTarget(int entityId) {
       EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
       if (pool != null) {
          TargetEntry entry = pool.targets.get(entityId);
-         if (entry != null) {
+         if (entry != null && !entry.zeroLocked) {
             entry.fadingOut = true;
             entry.fadeTicks = Math.max(entry.fadeTicks, FADE_OUT_TICKS - 3);
+         }
+      }
+   }
+
+   /** 消费（取出并移除）叠层阶段为指定实体静默预抓拍的真实 3D 活体网格（超时自动丢弃）。 */
+   @Nullable
+   public static StellarisEntityMeshCapture.CapturedMesh consumeCachedMesh(int entityId, long nowGameTime) {
+      if (entityId < 0 || PRECAPTURED_MESHES.isEmpty()) {
+         return null;
+      }
+      CachedMeshRecord rec = PRECAPTURED_MESHES.remove(entityId);
+      if (rec == null || rec.mesh == null) {
+         return null;
+      }
+      if (nowGameTime - rec.gameTime > MESH_CACHE_TTL_TICKS) {
+         return null;
+      }
+      return rec.mesh;
+   }
+
+   /** 清空预抓拍活体网格缓存（切世界或 /stellaris debug clear 时调用）。 */
+   public static void clearMeshCache() {
+      PRECAPTURED_MESHES.clear();
+   }
+
+   /** 返回当前缓存的预抓拍活体网格数量（供调试状态指令显示）。 */
+   public static int cachedMeshCount() {
+      return PRECAPTURED_MESHES.size();
+   }
+
+   private static void precacheLivingMesh(
+      LivingEntity living,
+      float width,
+      float height,
+      int marks,
+      int maxMarks,
+      long seed,
+      long nowGameTime
+   ) {
+      if (living == null || !living.isAlive() || living.isRemoved()) {
+         return;
+      }
+      int id = living.getId();
+      CachedMeshRecord existing = PRECAPTURED_MESHES.get(id);
+      boolean nearFull = marks >= Math.max(1, maxMarks - 2);
+      boolean stale = existing == null || (nowGameTime - existing.gameTime) >= MESH_REFRESH_INTERVAL_TICKS;
+      if (!nearFull && !stale) {
+         return;
+      }
+      StellarisEntityMeshCapture.CapturedMesh captured = StellarisEntityMeshCapture.captureOrProxy(living, width, height, seed);
+      if (captured != null && captured.triCount > 0) {
+         while (PRECAPTURED_MESHES.size() >= MAX_PRECAPTURED_MESHES) {
+            PRECAPTURED_MESHES.removeFirst();
+         }
+         PRECAPTURED_MESHES.putAndMoveToLast(id, new CachedMeshRecord(captured, nowGameTime));
+      }
+      // 顺带清理过期尾部条目（单次最多扫 4 条，零开销）
+      int pruned = 0;
+      while (!PRECAPTURED_MESHES.isEmpty() && pruned++ < 4) {
+         CachedMeshRecord oldest = PRECAPTURED_MESHES.get(PRECAPTURED_MESHES.firstIntKey());
+         if (oldest != null && nowGameTime - oldest.gameTime > MESH_CACHE_TTL_TICKS) {
+            PRECAPTURED_MESHES.removeFirst();
+         } else {
+            break;
          }
       }
    }
@@ -168,6 +271,8 @@ public final class EntropyStackFx extends StellarisEffect {
             width = Math.max(0.42F, living.getBbWidth());
             height = Math.max(0.55F, living.getBbHeight());
             targetCenter = feetPos.add(0.0, height * 0.55, 0.0);
+            // Step 4.2 防竞态：叠层期间静默预抓拍真实 3D 活体网格，确保满层同 tick 处决时 100% 拿到真实生物碎裂姿态
+            precacheLivingMesh(living, width, height, marks, maxMarks, packet.seed(), level.getGameTime());
          }
       }
 
@@ -241,6 +346,31 @@ public final class EntropyStackFx extends StellarisEffect {
          TargetEntry e = it.next();
          e.ageTicks++;
          e.idleTicks++;
+
+         if (e.zeroLocked) {
+            // Step 4.2 热寂锁死收束态：固定于终结坐标，0~6t 绝对零度锁死收紧，6~8t 随心脏爆发外弹碎散（不因目标被同 tick discard 提前中止）
+            e.zeroLockTicks++;
+            e.prevFeetPos = e.feetPos;
+            e.prevSpinA = e.spinA;
+            e.prevSpinB = e.spinB;
+            // 绝对零度时间凝滞：角速度趋近于零
+            e.spinA += 0.004F;
+            e.spinB -= 0.003F;
+            e.prevHitPulse = e.hitPulse;
+            e.hitPulse = e.zeroLockTicks <= ZERO_LOCK_HOLD_TICKS ? (0.72F + 0.28F * (e.zeroLockTicks / (float)ZERO_LOCK_HOLD_TICKS)) : 1.0F;
+            e.prevDisplayLog10K = -2.0F;
+            e.displayLog10K = -2.0F;
+            if (e.zeroLockTicks >= ZERO_LOCK_TOTAL_TICKS) {
+               it.remove();
+               continue;
+            }
+            double d2 = e.feetPos.distanceToSqr(camPos);
+            if (d2 < nearestDistSq) {
+               nearestDistSq = d2;
+               nearestPos = e.feetPos;
+            }
+            continue;
+         }
 
          if (e.showcase) {
             // 调试沙盒自动每 26 tick 递增一层并循环演示 1 → max-1 → 0.00 K → 重置
@@ -572,8 +702,27 @@ public final class EntropyStackFx extends StellarisEffect {
       }
 
       for (TargetEntry e : this.targets.values()) {
-         float fadeIn = Mth.clamp((e.ageTicks + pt) / 4.0F, 0.0F, 1.0F);
-         float fadeOut = e.fadingOut ? (1.0F - Mth.clamp((e.fadeTicks + pt) / (float)FADE_OUT_TICKS, 0.0F, 1.0F)) : 1.0F;
+         float fadeIn = e.zeroLocked ? 1.0F : Mth.clamp((e.ageTicks + pt) / 4.0F, 0.0F, 1.0F);
+         float fadeOut;
+         float lockScaleMod = 1.0F;
+         float tremorAmp = 0.0F;
+         if (e.zeroLocked) {
+            float lt = e.zeroLockTicks + pt;
+            if (lt <= ZERO_LOCK_HOLD_TICKS) {
+               float holdP = Mth.clamp(lt / (float)ZERO_LOCK_HOLD_TICKS, 0.0F, 1.0F);
+               // 0~6t 急速收紧陀螺环至 0.72× 并伴高频低温微颤
+               lockScaleMod = Mth.lerp(holdP * holdP, 1.0F, 0.72F);
+               tremorAmp = 0.024F * holdP;
+               fadeOut = 1.0F;
+            } else {
+               float shatterP = Mth.clamp((lt - ZERO_LOCK_HOLD_TICKS) / (float)Math.max(1, ZERO_LOCK_TOTAL_TICKS - ZERO_LOCK_HOLD_TICKS), 0.0F, 1.0F);
+               // 6~8t 与心脏爆裂同步向外炸开碎散消退
+               lockScaleMod = Mth.lerp(shatterP, 0.74F, 1.42F);
+               fadeOut = 1.0F - shatterP;
+            }
+         } else {
+            fadeOut = e.fadingOut ? (1.0F - Mth.clamp((e.fadeTicks + pt) / (float)FADE_OUT_TICKS, 0.0F, 1.0F)) : 1.0F;
+         }
          float alpha = fadeIn * fadeOut * fadeOut;
          if (alpha <= 0.004F) {
             continue;
@@ -583,9 +732,13 @@ public final class EntropyStackFx extends StellarisEffect {
          double fy = Mth.lerp(pt, e.prevFeetPos.y, e.feetPos.y);
          double fz = Mth.lerp(pt, e.prevFeetPos.z, e.feetPos.z);
 
-         float relX = (float)(fx - frame.camera.x);
-         float relY = (float)(fy - frame.camera.y);
-         float relZ = (float)(fz - frame.camera.z);
+         float tremorX = tremorAmp > 0.0F ? (float)Math.sin(frame.time * 135.0F + e.seed01 * 17.0F) * tremorAmp : 0.0F;
+         float tremorY = tremorAmp > 0.0F ? (float)Math.cos(frame.time * 162.0F + e.seed01 * 29.0F) * tremorAmp * 0.65F : 0.0F;
+         float tremorZ = tremorAmp > 0.0F ? (float)Math.sin(frame.time * 148.0F + e.seed01 * 43.0F) * tremorAmp : 0.0F;
+
+         float relX = (float)(fx - frame.camera.x) + tremorX;
+         float relY = (float)(fy - frame.camera.y) + tremorY;
+         float relZ = (float)(fz - frame.camera.z) + tremorZ;
 
          float bodyRadius = Math.max(0.42F, e.width * 0.62F);
          float centerY = relY + e.height * 0.54F;
@@ -594,19 +747,19 @@ public final class EntropyStackFx extends StellarisEffect {
             continue;
          }
 
-         float ratio = e.ratio();
+         float ratio = e.zeroLocked ? 1.0F : e.ratio();
          float hitPulse = Mth.lerp(pt, e.prevHitPulse, e.hitPulse);
-         boolean zeroLocked = e.marks >= e.maxMarks;
-         float isCrit = (e.marks >= Math.max(1, e.maxMarks - 1)) ? 1.0F : 0.0F;
-         float log10K = Mth.lerp(pt, e.prevDisplayLog10K, e.displayLog10K);
+         boolean zeroLocked = e.zeroLocked || e.marks >= e.maxMarks;
+         float isCrit = (zeroLocked || e.marks >= Math.max(1, e.maxMarks - 1)) ? 1.0F : 0.0F;
+         float log10K = zeroLocked ? -2.0F : Mth.lerp(pt, e.prevDisplayLog10K, e.displayLog10K);
          float spinA = Mth.lerp(pt, e.prevSpinA, e.spinA);
          float spinB = Mth.lerp(pt, e.prevSpinB, e.spinB);
 
-         // 随熵增收紧陀螺环半径（1.18 → 0.84），命中瞬间轻微外弹回缩
-         float tighten = Mth.lerp(ratio, 1.18F, 0.84F) + hitPulse * 0.08F;
+         // 随熵增收紧陀螺环半径（1.18 → 0.84），满层锁死期再压紧至 0.72×，爆发瞬外弹碎散
+         float tighten = (Mth.lerp(ratio, 1.18F, 0.84F) + hitPulse * 0.08F) * lockScaleMod;
          float ringRadiusA = (bodyRadius * 1.48F + 0.30F) * tighten * e.visualScale;
          float ringRadiusB = (bodyRadius * 1.82F + 0.36F) * tighten * e.visualScale;
-         float groundRadius = (bodyRadius * 1.38F + 0.22F) * e.visualScale;
+         float groundRadius = (bodyRadius * 1.38F + 0.22F) * (e.zeroLocked ? lockScaleMod : 1.0F) * e.visualScale;
 
          int logPacked = packLog10Kelvin(log10K);
          int zeroBit = zeroLocked ? 16 : 0;
@@ -848,6 +1001,8 @@ public final class EntropyStackFx extends StellarisEffect {
       int idleTicks;
       boolean fadingOut;
       int fadeTicks;
+      boolean zeroLocked;
+      int zeroLockTicks;
       int showcaseStepOffset;
 
       TargetEntry(
@@ -901,11 +1056,37 @@ public final class EntropyStackFx extends StellarisEffect {
          this.idleTicks = 0;
          this.fadingOut = false;
          this.fadeTicks = 0;
+         this.zeroLocked = false;
+         this.zeroLockTicks = 0;
+      }
+
+      void enterZeroLock(Vec3 pos, float w, float h, float scale, int maxMarks) {
+         this.feetPos = pos;
+         this.prevFeetPos = pos;
+         this.width = Math.max(0.42F, w);
+         this.height = Math.max(0.55F, h);
+         this.visualScale = Mth.clamp(scale, 0.35F, 2.5F);
+         this.maxMarks = Math.max(1, maxMarks);
+         this.marks = this.maxMarks;
+         this.rollStartLog10K = -2.0F;
+         this.targetLog10K = -2.0F;
+         this.displayLog10K = -2.0F;
+         this.prevDisplayLog10K = -2.0F;
+         this.rollElapsedSec = TEMP_ROLL_DURATION_SEC;
+         this.hitPulse = 1.0F;
+         this.prevHitPulse = 1.0F;
+         this.fadingOut = false;
+         this.fadeTicks = 0;
+         this.zeroLocked = true;
+         this.zeroLockTicks = 0;
       }
 
       float ratio() {
          return Mth.clamp(this.marks / (float)Math.max(1, this.maxMarks), 0.0F, 1.0F);
       }
+   }
+
+   private record CachedMeshRecord(StellarisEntityMeshCapture.CapturedMesh mesh, long gameTime) {
    }
 
    private static final class SiphonRibbon {

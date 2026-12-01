@@ -103,8 +103,17 @@ void main() {
     vec3 primaryCol, accentCol, goldCol, whiteCol;
     entropyPalette(ratio, phase, isCrit, primaryCol, accentCol, goldCol, whiteCol);
 
+    // Step 4.2 满层热寂 0.00 K 锁死态：全标尺转入极冷星白高压态，陀螺刻度锐利锁定
+    float lockBoost = (vZeroLocked == 1) ? 1.0 : 0.0;
+    if (lockBoost > 0.5) {
+        primaryCol = mix(primaryCol, whiteCol, 0.58);
+        accentCol = mix(accentCol, whiteCol, 0.45);
+    }
+
     // 临界倒数第一层叠加冷静高频警示脉动（不闪烁刺眼）
-    float critPulse = (isCrit > 0.5) ? (0.78 + 0.28 * sin(StTime * 15.0 + seed01 * ST_TAU)) : 1.0;
+    float critPulse = (lockBoost > 0.5)
+        ? (1.06 + 0.16 * sin(StTime * 38.0 + seed01 * ST_TAU))
+        : ((isCrit > 0.5) ? (0.78 + 0.28 * sin(StTime * 15.0 + seed01 * ST_TAU)) : 1.0);
     vec2 p = texCoord0 * 2.0 - 1.0;
 
     // ═══════════════════════════════ Part 0：内倾 3D 陀螺仪 72 刻度收缩环 ═══════════════════════════════
@@ -264,21 +273,25 @@ void main() {
         float cornerGlint = stGlint(q - vec2(-panelHalf.x + 0.16, panelHalf.y - 0.16), 0.13)
             + stGlint(q - vec2(panelHalf.x - 0.16, -panelHalf.y + 0.16), 0.13);
 
-        vec3 bracketCol = mix(primaryCol, goldCol, 0.26 + 0.20 * isCrit);
-        vec3 digitCol = (vZeroLocked == 1)
+        vec3 bracketCol = (vZeroLocked == 1)
             ? mix(whiteCol, primaryCol, 0.22)
+            : mix(primaryCol, goldCol, 0.26 + 0.20 * isCrit);
+        vec3 digitCol = (vZeroLocked == 1)
+            ? whiteCol
             : mix(primaryCol, whiteCol, 0.42 + 0.38 * hitPulse + 0.20 * isCrit);
-        vec3 pipCol = mix(primaryCol, accentCol, 0.35 + 0.45 * ratio);
+        vec3 pipCol = (vZeroLocked == 1)
+            ? mix(whiteCol, primaryCol, 0.18)
+            : mix(primaryCol, accentCol, 0.35 + 0.45 * ratio);
 
-        vec3 baseFill = bracketCol * (brackets * (1.28 + 0.65 * hitPulse))
+        vec3 baseFill = bracketCol * (brackets * (1.28 + 0.65 * hitPulse + 0.35 * lockBoost))
             + goldCol * (topRule * 0.48 + topTicks * 0.58)
-            + pipCol * (pipLit * 1.15 + pipFrame * 0.55)
-            + digitCol * (readout * 1.75);
+            + pipCol * (pipLit * (1.15 + 0.45 * lockBoost) + pipFrame * 0.55)
+            + digitCol * (readout * (1.75 + 0.45 * lockBoost));
         baseFill = stSoftKneeClamp(baseFill * critPulse, 0.24);
 
-        vec3 spikes = whiteCol * (readout * (0.85 + 1.45 * hitPulse + (vZeroLocked == 1 ? 1.8 : 0.0))
-            + cornerGlint * (1.25 + 1.10 * hitPulse)
-            + pipLit * hitPulse * 0.75);
+        vec3 spikes = whiteCol * (readout * (0.85 + 1.45 * hitPulse + lockBoost * 2.45)
+            + cornerGlint * (1.25 + 1.10 * hitPulse + lockBoost * 1.40)
+            + pipLit * (hitPulse * 0.75 + lockBoost * 0.95));
 
         vec3 emit = (baseFill + spikes) * energyScale * entryAlpha * depthVis;
         fragColor = vec4(stSanitize(emit), 0.0);

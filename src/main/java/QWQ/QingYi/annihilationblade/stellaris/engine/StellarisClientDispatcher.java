@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.render.network.FxSustainPacket;
+import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.function.BiConsumer;
@@ -32,7 +33,9 @@ public final class StellarisClientDispatcher {
    static {
       // Step 4.1：SE 1 熵增蚀解叠层全息标尺（池化单例合批，支持同屏最多 48 个受蚀目标）
       POOLED_HANDLERS.put(FxTypes.STELLARIS_ENTROPY_STACK, EntropyStackFx::absorbOrCreate);
-      // Step 4.2 ~ Step 7 将依次于此注册 21(热寂归零) / 22(宇宙弦切) / 23(伽马霆爆) / 24-25(曲率领域与坍缩) / 27(新版真空衰变)
+      // Step 4.2：SE 1 满层热寂归零终幕（0~6t 锁纯白 0.00 K + 热寂泡双输出寒霜焦散 + 3D Voronoi 晶裂 + 心脏薄盘 + Starlink 星座）
+      FACTORIES.put(FxTypes.STELLARIS_HEAT_DEATH, EntropyHeatDeathFx::fromPacket);
+      // Step 4.3 ~ Step 7 将依次于此注册 22(宇宙弦切) / 23(伽马霆爆) / 24-25(曲率领域与坍缩) / 27(新版真空衰变)
    }
 
    private StellarisClientDispatcher() {

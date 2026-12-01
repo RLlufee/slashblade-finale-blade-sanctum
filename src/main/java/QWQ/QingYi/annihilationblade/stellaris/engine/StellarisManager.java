@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
+import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
@@ -52,6 +53,7 @@ public final class StellarisManager {
    private static double shakeClockSec;
    private static long lastShakeNs;
    private static boolean shakeRegistered;
+   private static int renderFrameSeq;
 
    private StellarisManager() {
    }
@@ -125,6 +127,20 @@ public final class StellarisManager {
       return null;
    }
 
+   /** 收集当前全部未结束的指定类型活跃星穹特效（供同帧单次合批 SCENE Pass 如多热寂泡复用）。 */
+   public static <T extends StellarisEffect> void collectActive(Class<T> type, List<T> out) {
+      for (StellarisEffect effect : ACTIVE) {
+         if (type.isInstance(effect) && !effect.finished()) {
+            out.add(type.cast(effect));
+         }
+      }
+   }
+
+   /** 返回单调递增的星穹渲染帧序号（用于同帧去重提交合批 Pass）。 */
+   public static int renderFrameSeq() {
+      return renderFrameSeq;
+   }
+
    private static void remove(StellarisEffect effect) {
       if (effect.handle() >= 0) {
          SUSTAINED.remove(effect.handle(), effect);
@@ -158,6 +174,7 @@ public final class StellarisManager {
       StellarisPresenceController.INSTANCE.clear();
       StellarisSlashTrailManager.INSTANCE.clear();
       StarSeaVeilManager.INSTANCE.clear();
+      EntropyStackFx.clearMeshCache();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
@@ -263,6 +280,7 @@ public final class StellarisManager {
          return;
       }
 
+      renderFrameSeq++;
       List<StellarisEffect> visible = new ArrayList<>(ACTIVE.size());
       OPTICS.reset();
       float strongestShake = 0.0F;

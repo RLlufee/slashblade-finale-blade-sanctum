@@ -6,7 +6,6 @@ import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.visual.InfinityStellarisVisuals;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import QWQ.QingYi.annihilationblade.render.FxEvents;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
@@ -24,6 +23,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -49,9 +49,15 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "annihilationblade")
 public final class EntropyDissolutionLogic {
    private static final float EXECUTION_DAMAGE = 1.0E9F;
+   /** 同一玩家同一 tick 内最多播放的主热寂音效次数（防止群杀 / SA 134t 集体处决爆音）。 */
+   private static final int MAX_HEAT_DEATH_SOUNDS_PER_TICK = 2;
    private static final Map<UUID, Map<UUID, Integer>> MARKS = new HashMap<>();
    private static final Map<UUID, Long> BLACKLISTED_UNTIL = new HashMap<>();
    private static final Set<UUID> INTERNAL_EXECUTION = new HashSet<>();
+   private static long lastThrottleGameTime = Long.MIN_VALUE;
+   private static final Set<UUID> HEAT_DEATH_FX_SENT_THIS_TICK = new HashSet<>();
+   private static final Map<UUID, Integer> KILL_FX_COUNT_THIS_TICK = new HashMap<>();
+   private static final Map<UUID, Integer> SOUND_COUNT_THIS_TICK = new HashMap<>();
 
    private EntropyDissolutionLogic() {
    }
@@ -257,7 +263,7 @@ public final class EntropyDissolutionLogic {
       int killCountBefore = getKillCount(scoringBlade);
 
       if (playHeatDeathFx && target.level() instanceof ServerLevel level) {
-         playHeatDeathAudioAndPlaceholder(level, target);
+         sendHeatDeathEventAndAudio(level, attacker, target, preserveDeath);
       }
 
       UUID targetId = target.getUUID();
@@ -307,12 +313,77 @@ public final class EntropyDissolutionLogic {
       MARKS.clear();
       BLACKLISTED_UNTIL.clear();
       INTERNAL_EXECUTION.clear();
+      lastThrottleGameTime = Long.MIN_VALUE;
+      HEAT_DEATH_FX_SENT_THIS_TICK.clear();
+      KILL_FX_COUNT_THIS_TICK.clear();
+      SOUND_COUNT_THIS_TICK.clear();
    }
 
-   @SubscribeEvent
+   @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void onLivingDeath(LivingDeathEvent event) {
-      if (!event.getEntity().level().isClientSide) {
-         removeTargetFromAllMarks(event.getEntity().getUUID());
+      LivingEntity target = event.getEntity();
+      if (target.level().isClientSide) {
+         return;
+      }
+      UUID targetId = target.getUUID();
+      if (!event.isCanceled()) {
+         removeTargetFromAllMarks(targetId);
+      }
+      if (event.isCanceled()
+            || isInternalExecution(target)
+            || TerminusLogic.isExecuting()
+            || VacuumDecayCollapseLogic.isInternalDamage(target)) {
+         return;
+      }
+
+      ModConfig.EntropyDissolutionConfig config = ModConfig.COMMON.infinityStellaris.entropyDissolution;
+      if (!config.enabled.getValue() || !config.triggerFxOnKill.getValue()) {
+         return;
+      }
+      if (!(target.level() instanceof ServerLevel level)) {
+         return;
+      }
+
+      DamageSource source = event.getSource();
+      Entity attackerEntity = source != null ? source.getEntity() : null;
+      if (!(attackerEntity instanceof Player player)) {
+         return;
+      }
+      if (!canTriggerKillFinale(player, target)) {
+         return;
+      }
+
+      boolean isInternalSeSkill = CosmicStringCutLogic.isInternalDamage(target)
+         || GammaThunderburstLogic.isInternalDamage(target)
+         || CurvatureRuptureLogic.isInternalDamage(target);
+      // 只要持有效挂载 entropy_dissolution SE 的拔刀剑（含无尽星空本体及移植刀）击杀目标，均以「热寂归零」终幕收尾
+      if (!InfinityStellarisItemSupport.isSlashAttackWithActiveSe(
+            player, source, source.getDirectEntity(), ModSpecialEffects.ENTROPY_DISSOLUTION.getId(), isInternalSeSkill)) {
+         return;
+      }
+
+      long gameTime = level.getGameTime();
+      resetTickThrottlesIfNeeded(gameTime);
+      if (HEAT_DEATH_FX_SENT_THIS_TICK.contains(targetId)) {
+         return;
+      }
+      int maxPerTick = Math.max(1, config.maxKillHeatDeathPerTick.getValue());
+      int sentForPlayer = KILL_FX_COUNT_THIS_TICK.getOrDefault(player.getUUID(), 0);
+      if (sentForPlayer >= maxPerTick) {
+         return;
+      }
+      KILL_FX_COUNT_THIS_TICK.put(player.getUUID(), sentForPlayer + 1);
+
+      boolean preserveDeath = TerminusLogic.preservesDeathSequence(target);
+      sendHeatDeathEventAndAudio(level, player, target, preserveDeath);
+
+      // 非 Boss 常规击杀延迟 1 tick 移除尸体：保证原版 die() 完整结算掉落物、经验与任务统计，同时消除 20 tick 红尸侧翻穿模
+      if (!preserveDeath) {
+         ServerTickScheduler.schedule(1, () -> {
+            if (!target.isAlive() && !target.isRemoved() && !TerminusLogic.preservesDeathSequence(target)) {
+               target.discard();
+            }
+         });
       }
    }
 
@@ -326,6 +397,21 @@ public final class EntropyDissolutionLogic {
    @SubscribeEvent
    public static void onServerStopping(ServerStoppingEvent event) {
       clearAll();
+   }
+
+   /**
+    * 死亡事件专属击杀演播目标校验：
+    * 注意在 {@link LivingDeathEvent} 触发时目标生命值已归零，{@code target.isAlive()} 恒为 {@code false}，
+    * 因此绝不可复用要求存活的 {@link SlashBladeTargeting#canAttack}，改为校验非自杀、未移除、非友军且非普通盔甲架。
+    */
+   private static boolean canTriggerKillFinale(Player player, LivingEntity target) {
+      if (player == null || target == null || player == target || target.isRemoved() || player.isAlliedTo(target)) {
+         return false;
+      }
+      if (target instanceof ArmorStand stand && !stand.isMarker()) {
+         return false;
+      }
+      return true;
    }
 
    private static void removeTargetFromAllMarks(UUID targetId) {
@@ -436,10 +522,86 @@ public final class EntropyDissolutionLogic {
       }
    }
 
-   private static void playHeatDeathAudioAndPlaceholder(ServerLevel level, LivingEntity target) {
-      Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.5F, 0.48F);
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2F, 1.45F);
-      InfinityStellarisVisuals.spawnHeatDeathPlaceholder(level, target);
+   private static void resetTickThrottlesIfNeeded(long gameTime) {
+      if (lastThrottleGameTime != gameTime) {
+         lastThrottleGameTime = gameTime;
+         HEAT_DEATH_FX_SENT_THIS_TICK.clear();
+         KILL_FX_COUNT_THIS_TICK.clear();
+         SOUND_COUNT_THIS_TICK.clear();
+      }
+   }
+
+   /**
+    * Step 4.2：先广播 {@code FxTypes.STELLARIS_HEAT_DEATH (21)} 网络事件再执行处决，并播放三层距离衰减音效。
+    * <p>
+    * <ul>
+    *   <li>内置同 tick 目标去重与玩家级音效节流（同 tick 最多 2 声主音效），防止满层处决双发与群体/SA 清算炸耳；</li>
+    *   <li>{@code t = 0}：高频晶体骤停冻结 + 次声抽空（音量严格 {@code <= 1.35F}，绝不使用 10000 音量）；</li>
+    *   <li>{@code t = 6}：经 {@link ServerTickScheduler} 精准卡点心脏 4/8 芒衍射星芒与视界薄盘爆裂，奏响晶钟爆碎与冰冷星尘余响。</li>
+    * </ul>
+    */
+   private static void sendHeatDeathEventAndAudio(ServerLevel level, Player attacker, LivingEntity target, boolean preserveDeath) {
+      long gameTime = level.getGameTime();
+      resetTickThrottlesIfNeeded(gameTime);
+      if (!HEAT_DEATH_FX_SENT_THIS_TICK.add(target.getUUID())) {
+         return;
+      }
+
+      ModConfig.EntropyDissolutionConfig config = ModConfig.COMMON.infinityStellaris.entropyDissolution;
+      Vec3 feet = target.position();
+      Vec3 heart = feet.add(0.0, target.getBbHeight() * 0.55, 0.0);
+      float width = Math.max(0.45F, target.getBbWidth());
+      float height = Math.max(0.55F, target.getBbHeight());
+      float visualScale = Math.max(0.35F, config.visualScale.getValue().floatValue());
+      int requiredMarks = Math.max(1, config.entropyMarks.getValue());
+
+      int heightCm = Math.max(40, Math.min(0xFFFF, Math.round(height * 100.0F)));
+      float wrappedYaw = ((target.yBodyRot % 360.0F) + 360.0F) % 360.0F;
+      int yawBits = Math.max(0, Math.min(3599, Math.round(wrappedYaw * 10.0F)));
+      int packedParam = (heightCm & 0xFFFF) | ((yawBits & 0x7FFF) << 16) | (preserveDeath ? (1 << 31) : 0);
+      long seed = ((long)target.getId() << 32) ^ (gameTime * 0x9E3779B97F4A7C15L) ^ 0x4EA7D3A7L;
+
+      FxEvents.send(
+         level,
+         new FxEventPacket(
+            FxTypes.STELLARIS_HEAT_DEATH,
+            feet,
+            heart,
+            width,
+            visualScale,
+            packedParam,
+            seed,
+            attacker.getId(),
+            new int[]{target.getId()},
+            new int[]{requiredMarks}
+         )
+      );
+
+      // 玩家级同 tick 音效节流（防止群杀或 SA 134t 批量处决时音效叠加炸耳）
+      UUID attackerId = attacker.getUUID();
+      int soundsPlayed = SOUND_COUNT_THIS_TICK.getOrDefault(attackerId, 0);
+      if (soundsPlayed >= MAX_HEAT_DEATH_SOUNDS_PER_TICK) {
+         return;
+      }
+      SOUND_COUNT_THIS_TICK.put(attackerId, soundsPlayed + 1);
+      float volScale = soundsPlayed == 0 ? 1.0F : 0.65F;
+
+      // 第一/二层（t = 0）：高频晶体骤停冻结 + 次声空间抽空
+      level.playSound(null, heart.x, heart.y, heart.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1.10F * volScale, 1.85F);
+      level.playSound(null, heart.x, heart.y, heart.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.55F * volScale, 1.95F);
+      level.playSound(null, heart.x, heart.y, heart.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.30F * volScale, 0.46F);
+
+      // 第三层（t = 6）：精准卡点心脏爆裂的晶钟碎裂与冰冷星尘余响（按固定坐标播音，不依赖已移除目标）
+      double hx = heart.x;
+      double hy = heart.y;
+      double hz = heart.z;
+      ServerTickScheduler.schedule(6, () -> {
+         if (level.getServer() == null || !level.getServer().isRunning()) {
+            return;
+         }
+         level.playSound(null, hx, hy, hz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.35F * volScale, 1.62F);
+         level.playSound(null, hx, hy, hz, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.15F * volScale, 1.22F);
+         level.playSound(null, hx, hy, hz, SoundEvents.RESPAWN_ANCHOR_DEPLETE.get(), SoundSource.PLAYERS, 0.75F * volScale, 1.58F);
+      });
    }
 }

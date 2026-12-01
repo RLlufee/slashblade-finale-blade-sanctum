@@ -610,14 +610,24 @@ public final class ModConfig {
       public final DoubleEntry entropyPercent;
       public final IntegerEntry entropyMarks;
       public final IntegerEntry entropyBlacklistTicks;
+      public final BooleanEntry triggerFxOnKill;
+      public final IntegerEntry maxKillHeatDeathPerTick;
       public final DoubleEntry visualScale;
 
       private EntropyDissolutionConfig() {
          super("infinity_stellaris.entropy_dissolution", "config.annihilationblade.infinity_stellaris.entropy_dissolution.title");
          this.enabled = infinitySeEnabled("entropy_dissolution");
-         this.entropyPercent = doubleValue("entropy_percent", 0.10, 0.0, 1.0, "熵增蚀解每次命中额外削减的目标最大生命比例。", "Max-health ratio stripped per hit by Entropy Dissolution.");
-         this.entropyMarks = intValue("entropy_marks", 10, 1, 100, "触发热寂归零处决所需累计熵增层数。", "Entropy marks required to trigger Heat Death execution.");
+         this.entropyPercent = doubleValue("entropy_percent", 0.06, 0.0, 1.0, "熵增蚀解每次命中额外削减的目标最大生命比例（默认 6%，确保高血 Boss 稳定进入 5 层满层热寂处决）。", "Max-health ratio stripped per hit by Entropy Dissolution (default 6%).");
+         this.entropyMarks = intValue("entropy_marks", 5, 1, 100, "触发热寂归零强制处决所需累计熵增层数（默认 5 层）。", "Entropy marks required to trigger Heat Death execution (default 5).");
          this.entropyBlacklistTicks = intValue("entropy_blacklist_ticks", 40, 0, 400, "普通非玩家目标处决后的防重复触发黑名单时长（tick）。", "Short blacklist duration in ticks after non-player execution.");
+         this.triggerFxOnKill = boolValue(
+            "trigger_fx_on_kill", true, "config.annihilationblade.infinity_stellaris.entropy_dissolution.trigger_fx_on_kill.tooltip"
+         );
+         this.maxKillHeatDeathPerTick = intValue(
+            "max_kill_heat_death_per_tick", 4, 1, 12,
+            "单 tick 内击杀直触热寂归零终幕的最大并发数（防止群秒小怪过曝卡顿）。",
+            "Maximum Heat Death finales triggered per tick by direct SE kills."
+         );
          this.visualScale = visualScale(1.0);
       }
    }

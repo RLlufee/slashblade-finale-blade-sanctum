@@ -16,6 +16,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
@@ -54,7 +55,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -166,7 +167,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 4.1) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 4.2) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s",
@@ -217,25 +218,26 @@ public final class StellarisDebugCommand {
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 4.1 Shaders(41+2): Blade=%s§7/Shell=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Sword=%s§7/Hand=%s§7/Gui=%s§7/EntHud=%s§7/Shat=%s §7| D24=%s",
+         "§7Step 4.2 Shaders(44+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/VInt=%s§7/Hand=%s§7/Gui=%s§7/EntHud=%s§7/Shat=%s§7/HeatDeath=%s §7| D24=%s",
          StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
-         StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
          StellarisShaders.warpReady() ? "§aOK" : "§cNO",
          StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
          StellarisShaders.veilReady() ? "§aOK" : "§cNO",
          StellarisShaders.veilInteractReady() ? "§aOK" : "§cNO",
-         StellarisShaders.veilSwordReady() ? "§aOK" : "§cNO",
          StellarisShaders.handPostReady() ? "§aOK" : "§cNO",
          StellarisShaders.guiHaloReady() ? "§aOK" : "§cNO",
          StellarisShaders.entropyHudReady() ? "§aOK" : "§cNO",
          StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
+         StellarisShaders.heatDeathReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 4.1 SE1 Pool: ActiveMarkedTargets=§b%d§7/%d",
+         "§7Step 4.2 SE1 Pool: MarkedTargets=§b%d§7/%d | MeshCache=§b%d §7| BatchedBubbles=§b%d§7/6",
          EntropyStackFx.activeTargetCount(),
-         EntropyStackFx.MAX_TARGETS
+         EntropyStackFx.MAX_TARGETS,
+         EntropyStackFx.cachedMeshCount(),
+         EntropyHeatDeathFx.lastBatchedBubbleCount()
       ));
       Float phaseLock = StellarisPhaseState.debugPhaseOverride();
       sendMsg(String.format(
@@ -286,6 +288,52 @@ public final class StellarisDebugCommand {
       Player player = mc.player;
       if (player == null) {
          return 0;
+      }
+      if ("heat_death".equalsIgnoreCase(modeArg)) {
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         Vec3 right = new Vec3(-horiz.z, 0.0, horiz.x);
+         Vec3 base = player.position().add(horiz.scale(5.2));
+         Vec3 liveFeet = base.add(right.scale(-1.6));
+         Vec3 proxyFeet = base.add(right.scale(1.8));
+
+         LivingEntity sampleTarget = null;
+         if (mc.level != null) {
+            AABB searchBox = player.getBoundingBox().inflate(14.0);
+            List<LivingEntity> nearby = mc.level.getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
+            nearby.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+            if (!nearby.isEmpty()) {
+               sampleTarget = nearby.get(0);
+            }
+         }
+         LivingEntity captureSource = sampleTarget != null ? sampleTarget : player;
+         long seedA = System.nanoTime();
+         long seedB = seedA ^ 0x4EA7D3A77F1EL;
+         int maxMarks = Math.max(4, ModConfig.COMMON.infinityStellaris.entropyDissolution.entropyMarks.getValue());
+
+         StellarisEntityMeshCapture.CapturedMesh liveMesh = StellarisEntityMeshCapture.captureOrProxy(
+            captureSource, captureSource.getBbWidth(), captureSource.getBbHeight(), seedA
+         );
+         StellarisEntityMeshCapture.CapturedMesh proxyMesh = StellarisEntityMeshCapture.createCrystalProxy(
+            0.95F, 2.25F, player.getYRot() + 180.0F, seedB
+         );
+
+         StellarisManager.add(EntropyHeatDeathFx.createShowcase(liveFeet, liveMesh, -9501, maxMarks, seedA, false));
+         StellarisManager.add(EntropyHeatDeathFx.createShowcase(proxyFeet, proxyMesh, -9502, maxMarks, seedB, false));
+         sendMsg(String.format(
+            Locale.ROOT,
+            "§b[Stellaris] §a已于前方 5.2 格生成 Step 4.2 SE1 满层「热寂归零」双泡合批终幕验收场（左=真实抓拍 %s [%d tris]，右=Boss 晶化代理 [%d tris]）！",
+            captureSource.getName().getString(),
+            liveMesh.triCount,
+            proxyMesh.triCount
+         ));
+         sendMsg("§7验收提示：0~6t 锁纯白 0.00 K 标尺收紧 + 热寂泡抽色/薄膜折射/地面墙面寒霜焦散；t=6t 心脏 4/8 芒星芒与水平视界薄盘爆发；6~24t 3D Voronoi 晶裂剥离 + 冰骸 Starlink 星座连线。");
+         return 1;
       }
       if ("entropy_stack".equalsIgnoreCase(modeArg)) {
          Vec3 look = player.getLookAngle();
@@ -394,7 +442,7 @@ public final class StellarisDebugCommand {
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: heat_death, entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 

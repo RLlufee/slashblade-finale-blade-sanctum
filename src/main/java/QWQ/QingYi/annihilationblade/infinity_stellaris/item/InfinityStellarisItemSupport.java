@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
+import mods.flammpfeil.slashblade.entity.IShootable;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -124,7 +125,7 @@ public final class InfinityStellarisItemSupport {
    }
 
    public static boolean isSlashBladeEntity(Entity entity) {
-      return entity != null && entity.getType().toString().contains("slashblade");
+      return entity != null && (entity.getType().toString().contains("slashblade") || entity instanceof IShootable);
    }
 
    /** 校验单把拔刀剑是否处于有效态（未破损、未封印）且挂载指定 SE。 */
@@ -135,6 +136,68 @@ public final class InfinityStellarisItemSupport {
       return SlashBladeStateSupport.state(stack)
          .map(state -> !state.isBroken() && !state.isSealed() && state.hasSpecialEffect(seId))
          .orElse(false);
+   }
+
+   /** 严格校验某把物品是否为「无尽星空本体」且处于有效态（未破损、未封印）并挂载指定 SE。 */
+   public static boolean isInfinityBladeWithActiveSe(ItemStack stack, ResourceLocation seId) {
+      return isInfinityStellaris(stack) && hasActiveSpecialEffect(stack, seId);
+   }
+
+   /**
+    * 严格校验本次攻击/击杀是否来自「无尽星空本体」且该无尽星空本体挂载了有效指定 SE。
+    */
+   public static boolean isInfinityAttackWithActiveSe(
+      Player player,
+      DamageSource source,
+      Entity directSource,
+      ResourceLocation seId,
+      boolean allowInternalSeSkill
+   ) {
+      return matchesAttackActiveSe(player, source, directSource, seId, allowInternalSeSkill, true);
+   }
+
+   /**
+    * 校验本次攻击/击杀是否来自任意挂载了有效指定 SE 的拔刀剑（支持无尽星空本体及移植至其他拔刀剑）：
+    * <ul>
+    *   <li>直接近战攻击（{@code directSource == player && "player".equals(msgId)}）：仅允许主手拔刀剑挂载有效 SE；</li>
+    *   <li>SlashBlade 刀光 / 幻影剑实体攻击或同刀内部 SE 技能：允许主手或副手拔刀剑挂载有效 SE；</li>
+    *   <li>非拔刀剑远程投射物（弓箭、三叉戟等）返回 {@code false}。</li>
+    * </ul>
+    */
+   public static boolean isSlashAttackWithActiveSe(
+      Player player,
+      DamageSource source,
+      Entity directSource,
+      ResourceLocation seId,
+      boolean allowInternalSeSkill
+   ) {
+      return matchesAttackActiveSe(player, source, directSource, seId, allowInternalSeSkill, false);
+   }
+
+   private static boolean matchesAttackActiveSe(
+      Player player,
+      DamageSource source,
+      Entity directSource,
+      ResourceLocation seId,
+      boolean allowInternalSeSkill,
+      boolean requireInfinityBlade
+   ) {
+      if (player == null || source == null || seId == null) {
+         return false;
+      }
+      boolean isDirectMelee = directSource == player && "player".equals(source.getMsgId());
+      if (isDirectMelee) {
+         ItemStack main = player.getMainHandItem();
+         return requireInfinityBlade ? isInfinityBladeWithActiveSe(main, seId) : hasActiveSpecialEffect(main, seId);
+      }
+      if (isSlashBladeEntity(directSource) || allowInternalSeSkill) {
+         ItemStack main = player.getMainHandItem();
+         ItemStack off = player.getOffhandItem();
+         return requireInfinityBlade
+            ? (isInfinityBladeWithActiveSe(main, seId) || isInfinityBladeWithActiveSe(off, seId))
+            : (hasActiveSpecialEffect(main, seId) || hasActiveSpecialEffect(off, seId));
+      }
+      return false;
    }
 
    /** 校验单把拔刀剑是否处于有效态（未破损、未封印）且挂载指定 SA。 */

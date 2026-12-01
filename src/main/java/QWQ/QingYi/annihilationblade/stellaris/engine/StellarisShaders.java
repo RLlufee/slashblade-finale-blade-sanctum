@@ -76,6 +76,9 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance entityShatterHdr;
    @Nullable public static ShaderInstance entropyHudBody;
    @Nullable public static ShaderInstance entropyHudHdr;
+   @Nullable public static ShaderInstance heatDeathBubble;
+   @Nullable public static ShaderInstance heatDeathCoreBody;
+   @Nullable public static ShaderInstance heatDeathCoreHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -190,6 +193,15 @@ public final class StellarisShaders {
       });
       register(event, "st_entropy_hud_body", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudBody = s);
       register(event, "st_entropy_hud_hdr", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudHdr = s);
+      register(event, "st_heat_death_bubble", DefaultVertexFormat.POSITION, s -> {
+         heatDeathBubble = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_heat_death_core_body", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreBody = s);
+      register(event, "st_heat_death_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreHdr = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -219,7 +231,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 41 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 44 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -400,6 +412,7 @@ public final class StellarisShaders {
       addIfPresent(list, starSeaVeilResolveBody);
       addIfPresent(list, starSeaVeilResolveHdr);
       addIfPresent(list, starSeaVeilRelight);
+      addIfPresent(list, heatDeathBubble);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -487,6 +500,13 @@ public final class StellarisShaders {
 
    public static boolean entropyHudReady() {
       return entropyHudBody != null && entropyHudHdr != null;
+   }
+
+   public static boolean heatDeathReady() {
+      return heatDeathBubble != null
+         && hasSceneDualEmit(heatDeathBubble)
+         && heatDeathCoreBody != null
+         && heatDeathCoreHdr != null;
    }
 
    public static int failureCount() {
