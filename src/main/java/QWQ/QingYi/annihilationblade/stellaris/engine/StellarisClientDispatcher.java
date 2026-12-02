@@ -10,6 +10,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -47,7 +48,8 @@ public final class StellarisClientDispatcher {
       FACTORIES.put(FxTypes.STELLARIS_CURVATURE_DOMAIN, CurvatureDomainFx::fromPacket);
       // Step 6.3：SE 4 满层虫洞坍缩终幕（6t 同步捏缩 + 多虫洞防互吞解析透镜 + 3D 切地压波 + Stage 4c 2D Verlet 物理曲率波纹）
       POOLED_HANDLERS.put(FxTypes.STELLARIS_CURVATURE_COLLAPSE, CurvatureCollapseFx::handlePacket);
-      // Step 7 将于此注册 27(新版真空衰变)
+      // Step 7.1+：SA 真空衰变·坍缩（184t 七幕星穹交响：全天 360° 立体星海穹顶 × 2×2 棋盘 Beer-Powder 体积云洞 × 浑天仪升空 × 薄膜真空泡 × 测地线黑洞）
+      FACTORIES.put(FxTypes.STELLARIS_VACUUM_COLLAPSE, VacuumCollapseFx::fromPacket);
    }
 
    private StellarisClientDispatcher() {

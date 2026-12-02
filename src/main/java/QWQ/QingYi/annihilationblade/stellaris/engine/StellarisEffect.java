@@ -243,6 +243,15 @@ public abstract class StellarisEffect {
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
    }
 
+   /** 可选（Step 7.1+）：向 Stage 2e {@code SKY} 统一聚合器提交局部天顶裂口、全天立体星海穹顶或球壳体积云洞请求。 */
+   public void collectSkyRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisSkyRequest out) {
+   }
+
+   /** 可选（Step 7.1+）：声明本特效对 256 格多人并发天空渲染预算的负载权重（SA=1.0, 轨道炮=0.45, 默认=0）。 */
+   public float skyBudgetWeight() {
+      return 0.0F;
+   }
+
    /** 可选（Step 6.2+）：向 Stage 4b {@code TEMPORAL} 局部历史帧重投影通道提交时间膨胀残影球域与施法者豁免配置。 */
    public void collectTemporalRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisTemporalRequest out) {
    }

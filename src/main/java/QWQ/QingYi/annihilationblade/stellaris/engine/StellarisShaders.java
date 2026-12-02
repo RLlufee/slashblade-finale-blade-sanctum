@@ -109,6 +109,11 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance curvatureShockwaveHdr;
    @Nullable public static ShaderInstance verletStep;
    @Nullable public static ShaderInstance verletApply;
+   @Nullable public static ShaderInstance cloudsHoleTrace;
+   @Nullable public static ShaderInstance cloudsHoleComposite;
+   @Nullable public static ShaderInstance vacuumDomain;
+   @Nullable public static ShaderInstance vacuumBubbleBody;
+   @Nullable public static ShaderInstance vacuumBubbleHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -346,6 +351,31 @@ public final class StellarisShaders {
             registerSceneDualEmitIfPresent(s);
          }
       });
+      register(event, "st_clouds_hole_trace", DefaultVertexFormat.POSITION, s -> {
+         cloudsHoleTrace = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_clouds_hole_composite", DefaultVertexFormat.POSITION, s -> {
+         cloudsHoleComposite = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+         }
+      });
+      register(event, "st_vacuum_domain", DefaultVertexFormat.POSITION, s -> {
+         vacuumDomain = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_vacuum_bubble_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         vacuumBubbleBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_vacuum_bubble_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         vacuumBubbleHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -565,6 +595,9 @@ public final class StellarisShaders {
       addIfPresent(list, curvatureWormhole);
       addIfPresent(list, verletStep);
       addIfPresent(list, verletApply);
+      addIfPresent(list, cloudsHoleTrace);
+      addIfPresent(list, cloudsHoleComposite);
+      addIfPresent(list, vacuumDomain);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -742,6 +775,18 @@ public final class StellarisShaders {
 
    public static boolean verletApplyReady() {
       return verletApply != null && hasSceneDualEmit(verletApply);
+   }
+
+   public static boolean cloudHoleReady() {
+      return cloudsHoleTrace != null && cloudsHoleComposite != null && hasSceneDualEmit(cloudsHoleComposite);
+   }
+
+   public static boolean vacuumDomainReady() {
+      return vacuumDomain != null && hasSceneDualEmit(vacuumDomain);
+   }
+
+   public static boolean vacuumBubbleReady() {
+      return vacuumBubbleBody != null && vacuumBubbleHdr != null;
    }
 
    public static int failureCount() {

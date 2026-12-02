@@ -849,39 +849,44 @@ public final class GammaBurstFx extends StellarisEffect {
    }
 
    @Override
+   public float skyBudgetWeight() {
+      return this.spec.skyOpen() ? 0.45F : 0.0F;
+   }
+
+   @Override
+   public void collectSkyRequests(FxFrame frame, StellarisQuality.Spec quality, QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest out) {
+      int frameSeq = StellarisManager.renderFrameSeq();
+      if (lastSkySubmitFrame == frameSeq) {
+         return;
+      }
+      lastSkySubmitFrame = frameSeq;
+      FRAME_SCRATCH.clear();
+      StellarisManager.collectActive(GammaBurstFx.class, FRAME_SCRATCH);
+      FRAME_SCRATCH.sort((a, b) -> Boolean.compare(a.isCancelling(), b.isCancelling()));
+      lastActiveCount = FRAME_SCRATCH.size();
+      for (GammaBurstFx fx : FRAME_SCRATCH) {
+         if (!fx.spec.skyOpen()) {
+            continue;
+         }
+         CelestialNebulaDomePass.RiftDesc rift = fx.buildRiftDesc(frame);
+         if (rift != null) {
+            out.addRift(rift);
+         }
+      }
+      FRAME_SCRATCH.clear();
+   }
+
+   @Override
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
       int frameSeq = StellarisManager.renderFrameSeq();
 
-      // 1. 同帧去重：由首个活跃 GammaBurstFx 一次性合批提交 Stage 2e SKY 局部星海裂口
-      if (lastSkySubmitFrame != frameSeq) {
-         lastSkySubmitFrame = frameSeq;
-         FRAME_SCRATCH.clear();
-         RIFT_SCRATCH.clear();
-         StellarisManager.collectActive(GammaBurstFx.class, FRAME_SCRATCH);
-         FRAME_SCRATCH.sort((a, b) -> Boolean.compare(a.isCancelling(), b.isCancelling()));
-         lastActiveCount = FRAME_SCRATCH.size();
-
-         for (GammaBurstFx fx : FRAME_SCRATCH) {
-            if (!fx.spec.skyOpen()) {
-               continue;
-            }
-            CelestialNebulaDomePass.RiftDesc rift = fx.buildRiftDesc(frame);
-            if (rift != null && RIFT_SCRATCH.size() < CelestialNebulaDomePass.MAX_RIFTS) {
-               RIFT_SCRATCH.add(rift);
-            }
-         }
-         StellarisPass skyPass = CelestialNebulaDomePass.buildPass(frame, quality, RIFT_SCRATCH, null);
-         if (skyPass != null) {
-            out.add(skyPass);
-         }
-      }
-
-      // 2. 同帧去重：由首个活跃 GammaBurstFx 一次性合批提交 Stage 4 SCENE 地表 3×3 轴吸附精密遥测
+      // 同帧去重：由首个活跃 GammaBurstFx 一次性合批提交 Stage 4 SCENE 地表 3×3 轴吸附精密遥测
       if (lastTeleSubmitFrame != frameSeq && StellarisShaders.gammaTelemetryReady()) {
          lastTeleSubmitFrame = frameSeq;
          FRAME_SCRATCH.clear();
          StellarisManager.collectActive(GammaBurstFx.class, FRAME_SCRATCH);
          FRAME_SCRATCH.sort((a, b) -> Boolean.compare(a.isCancelling(), b.isCancelling()));
+         lastActiveCount = FRAME_SCRATCH.size();
          StellarisPass telePass = buildBatchedTelemetryPass(frame, FRAME_SCRATCH);
          if (telePass != null) {
             out.add(telePass);

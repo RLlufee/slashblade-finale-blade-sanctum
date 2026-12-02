@@ -99,6 +99,12 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("VerletMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.verletApply) {
                   shader.safeGetUniform("RippleMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.cloudsHoleTrace) {
+                  shader.safeGetUniform("CloudMeta").set(8.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.cloudsHoleComposite) {
+                  shader.safeGetUniform("CloudTraceSize").set(1.0F, 1.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.vacuumDomain) {
+                  shader.safeGetUniform("VacMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

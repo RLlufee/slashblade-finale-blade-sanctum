@@ -24,6 +24,7 @@
     { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 96.0, 24.0, 16.0] },
     { "name": "DomeMeta", "type": "float", "count": 4, "values": [0.0, 12.0, 0.0, 0.0] },
     { "name": "FullDomeCenter", "type": "float", "count": 4, "values": [0.0, 48.0, 0.0, 140.0] },
-    { "name": "FullDomeState", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 0.0] }
+    { "name": "FullDomeState", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 0.0] },
+    { "name": "FullDomeRedraw", "type": "float", "count": 4, "values": [0.0, 12.0, 0.0, 0.0] }
   ]
 }

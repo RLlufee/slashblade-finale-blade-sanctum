@@ -137,12 +137,25 @@ public final class StellarisPipeline {
    private int lastRippleH;
    private int lastRippleFrame = -999;
 
+   // Step 7.1：Stage 2e SKY 统一天空请求聚合器与 1/2 分辨率 2×2 棋盘 Beer-Powder 体积云洞时域重投影状态
+   private final StellarisSkyRequest skyReq = new StellarisSkyRequest();
+   private final Matrix4f prevCloudViewProj = new Matrix4f();
+   private double prevCloudCamX;
+   private double prevCloudCamY;
+   private double prevCloudCamZ;
+   private boolean cloudHistoryValid;
+   private boolean cloudReadA = true;
+   private int lastCloudFrame = -999;
+   private int lastCloudW;
+   private int lastCloudH;
+
    private VertexBuffer fullscreenVbo;
    private boolean failed;
    private boolean heavyDegraded;
    private boolean reliefDegraded;
    private boolean veilDegraded;
    private boolean skyDegraded;
+   private boolean cloudDegraded;
    private boolean loggedFailure;
    private String lastFailureSummary = "";
    private long lastFrameNs;
@@ -197,6 +210,27 @@ public final class StellarisPipeline {
 
    public boolean isSkyDegraded() {
       return this.skyDegraded;
+   }
+
+   public boolean isCloudDegraded() {
+      return this.cloudDegraded;
+   }
+
+   public void resetCloudHistory() {
+      this.cloudHistoryValid = false;
+      this.cloudReadA = true;
+      this.lastCloudFrame = -999;
+      this.lastCloudW = 0;
+      this.lastCloudH = 0;
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.resetDiagnostics();
+   }
+
+   public boolean cloudHoleAllowed(StellarisQuality.Spec spec) {
+      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      if (this.cloudDegraded || !snap.celestialNebulaDomeEnabled() || !snap.volumetricEnabled() || spec.cloudHoleSteps() <= 0 || !StellarisShaders.cloudHoleReady()) {
+         return false;
+      }
+      return !FxCompat.shaderPackActive() || !snap.disableHeavyPassesWithShaderPack();
    }
 
    public boolean skyDomeAllowed(StellarisQuality.Spec spec) {
@@ -259,6 +293,7 @@ public final class StellarisPipeline {
       this.reliefDegraded = false;
       this.veilDegraded = false;
       this.skyDegraded = false;
+      this.cloudDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -266,6 +301,7 @@ public final class StellarisPipeline {
       this.holdFrame.reset();
       this.resetTemporalHistory();
       this.resetRippleSim();
+      this.resetCloudHistory();
       this.warmup.reset();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
       StellarisProceduralAssets.INSTANCE.resetFailure();
@@ -281,6 +317,7 @@ public final class StellarisPipeline {
       this.reliefDegraded = false;
       this.veilDegraded = false;
       this.skyDegraded = false;
+      this.cloudDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -289,6 +326,7 @@ public final class StellarisPipeline {
       this.holdFrame.reset();
       this.resetTemporalHistory();
       this.resetRippleSim();
+      this.resetCloudHistory();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
    }
 
@@ -339,15 +377,18 @@ public final class StellarisPipeline {
       this.frameCounter++;
 
       StellarisQuality.Spec spec = this.quality.effectiveSpec();
+      SkyRenderBudget.updateFrame(frame.camera, effects);
       boolean allowHeavy = this.heavyPassesAllowed(spec);
       boolean allowRelief = this.reliefPassesAllowed(spec);
       boolean allowSky = this.skyDomeAllowed(spec);
+      boolean allowCloudHole = this.cloudHoleAllowed(spec);
 
-      // 提前收集三轨世界捕获请求、3D 浮雕法阵、重型 MRT Pass、全屏场景 Pass 与 3D 丝带
+      // 提前收集三轨世界捕获请求、3D 浮雕法阵、天空穹顶/云洞请求、重型 MRT Pass、全屏场景 Pass 与 3D 丝带
       StellarisWorldCapture.Request captureReq = null;
       double bestCaptureDistSq = Double.MAX_VALUE;
       List<StellarisReliefArray> rawRelief = new ArrayList<>();
       List<StellarisPass> rawPasses = new ArrayList<>();
+      this.skyReq.reset();
       this.temporalReq.reset();
       this.rippleReq.reset();
       ribbons.resetFrame();
@@ -365,6 +406,7 @@ public final class StellarisPipeline {
          if (allowRelief) {
             effect.collectReliefArrays(frame, spec, rawRelief);
          }
+         effect.collectSkyRequests(frame, spec, this.skyReq);
          effect.collectPasses(frame, spec, rawPasses);
          effect.collectTemporalRequests(frame, spec, this.temporalReq);
          effect.collectRippleRequests(frame, spec, this.rippleReq);
@@ -372,6 +414,19 @@ public final class StellarisPipeline {
       }
 
       List<StellarisPass> skyPasses = new ArrayList<>();
+      if (allowSky && this.skyReq.hasDomeWork()) {
+         StellarisPass unifiedDomePass = QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass.buildPassFromRequest(frame, spec, this.skyReq);
+         if (unifiedDomePass != null) {
+            skyPasses.add(unifiedDomePass);
+         }
+      } else {
+         QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass.resetDiagnostics();
+      }
+      boolean hasCloudHoleWork = allowCloudHole && this.skyReq.hasCloudHoleWork();
+      if (!hasCloudHoleWork) {
+         QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.resetDiagnostics();
+      }
+
       List<StellarisPass> heavyPasses = new ArrayList<>();
       List<StellarisPass> scenePasses = new ArrayList<>();
       for (StellarisPass pass : rawPasses) {
@@ -417,7 +472,7 @@ public final class StellarisPipeline {
             anySceneModulate = true;
          }
       }
-      boolean hasSkyPasses = !skyPasses.isEmpty();
+      boolean hasSkyPasses = !skyPasses.isEmpty() || hasCloudHoleWork;
       boolean hasHeavyMrt = !heavyPasses.isEmpty();
       boolean hasScenePasses = !scenePasses.isEmpty();
       boolean hasHoldActive = this.holdFrame.active();
@@ -946,6 +1001,93 @@ public final class StellarisPipeline {
                      currentEmitTex = out.emitTexture();
                   }
                   writeB = !writeB;
+               }
+
+               // Step 7.1：球壳双尺度 3 八度 Beer-Powder 体积云洞（1/2 分辨率 2×2 棋盘时域追踪 → 全分辨率双输出合成，早于黑洞零自采样）
+               if (hasCloudHoleWork && this.skyReq.cloudHole() != null) {
+                  try {
+                     QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.CloudHoleDesc hole = this.skyReq.cloudHole();
+                     int traceW = Math.max(2, width / 2);
+                     int traceH = Math.max(2, height / 2);
+                     FxTarget prevCloud = this.cloudReadA ? this.targets.cloudA : this.targets.cloudB;
+                     FxTarget dstCloud = this.cloudReadA ? this.targets.cloudB : this.targets.cloudA;
+                     boolean allocPrev = prevCloud.ensure(traceW, traceH);
+                     boolean allocDst = dstCloud.ensure(traceW, traceH);
+
+                     double dCamX = frame.camera.x - this.prevCloudCamX;
+                     double dCamY = frame.camera.y - this.prevCloudCamY;
+                     double dCamZ = frame.camera.z - this.prevCloudCamZ;
+                     double jumpSq = dCamX * dCamX + dCamY * dCamY + dCamZ * dCamZ;
+                     boolean historyOk = this.cloudHistoryValid
+                        && !allocPrev && !allocDst
+                        && (this.frameCounter - this.lastCloudFrame <= 2)
+                        && this.lastCloudW == traceW
+                        && this.lastCloudH == traceH
+                        && jumpSq < (28.0 * 28.0)
+                        && prevCloud.ready();
+
+                     int historyTex = historyOk ? prevCloud.texture() : blueNoiseTex;
+
+                     // 子 Pass 1：1/2 分辨率球壳云洞光线步进（2×2 棋盘 + 5-tap Catmull-Rom 重投影，读 prevCloud 写 dstCloud 零自采样）
+                     dstCloud.bindWrite();
+                     RenderSystem.disableDepthTest();
+                     RenderSystem.depthMask(false);
+                     RenderSystem.disableCull();
+                     RenderSystem.disableBlend();
+                     RenderSystem.setShaderTexture(0, historyTex);
+                     RenderSystem.setShaderTexture(1, depthTex);
+                     RenderSystem.setShaderTexture(2, blackbodyTex);
+                     RenderSystem.setShaderTexture(3, blueNoiseTex);
+                     ShaderInstance traceShader = StellarisShaders.cloudsHoleTrace;
+                     this.setCommonUniforms(traceShader, frame, traceW, traceH, spec);
+                     QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.applyTraceUniforms(
+                        traceShader, frame, spec, hole, traceW, traceH, this.frameCounter,
+                        historyOk, this.prevCloudViewProj, (float)dCamX, (float)dCamY, (float)dCamZ
+                     );
+                     this.drawFullscreen(traceShader, programId -> bindNoise3D(programId, noise3dTex), null, traceW, traceH);
+
+                     this.prevCloudViewProj.set(frame.viewProjection);
+                     this.prevCloudCamX = frame.camera.x;
+                     this.prevCloudCamY = frame.camera.y;
+                     this.prevCloudCamZ = frame.camera.z;
+                     this.cloudHistoryValid = true;
+                     this.lastCloudFrame = this.frameCounter;
+                     this.lastCloudW = traceW;
+                     this.lastCloudH = traceH;
+                     this.cloudReadA = !this.cloudReadA;
+
+                     // 子 Pass 2：全分辨率双输出合成到 Stage 2e SKY（叠加在 st_celestial_dome 立体星海之上、黑洞之前）
+                     StellarisSceneTarget out = writeB ? this.targets.sceneB : this.targets.sceneA;
+                     out.bindWriteDual();
+                     RenderSystem.disableDepthTest();
+                     RenderSystem.depthMask(false);
+                     RenderSystem.disableCull();
+                     RenderSystem.disableBlend();
+                     RenderSystem.setShaderTexture(0, currentSceneTex);
+                     RenderSystem.setShaderTexture(1, depthTex);
+                     RenderSystem.setShaderTexture(2, dstCloud.texture());
+                     RenderSystem.setShaderTexture(3, blueNoiseTex);
+                     ShaderInstance compShader = StellarisShaders.cloudsHoleComposite;
+                     this.setCommonUniforms(compShader, frame, width, height, spec);
+                     QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.applyCompositeUniforms(
+                        compShader, frame, hole, traceW, traceH
+                     );
+                     final int prevEmitForCloud = currentEmitTex;
+                     this.drawFullscreen(compShader, programId -> {
+                        bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, prevEmitForCloud);
+                     }, null, width, height);
+
+                     currentSceneTex = out.colorTexture();
+                     currentEmitTex = out.emitTexture();
+                     hasSceneEmit = true;
+                     writeB = !writeB;
+                  } catch (Throwable cloudError) {
+                     this.cloudDegraded = true;
+                     this.resetCloudHistory();
+                     Annihilationblade.LOGGER.error("[Stellaris Engine] Volumetric Beer-Powder cloud hole pass degraded safely until resource reload.", cloudError);
+                  }
+               } else {
+                  this.cloudHistoryValid = false;
                }
             } catch (Throwable skyError) {
                this.skyDegraded = true;
@@ -2159,8 +2301,10 @@ public final class StellarisPipeline {
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureCageRenderer.destroy();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.destroy();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisVacuumBubbleRenderer.destroy();
       this.resetTemporalHistory();
       this.resetRippleSim();
+      this.resetCloudHistory();
       StellarisShadowProxy.INSTANCE.clear();
       this.gpuTimer.destroy();
       this.warmup.destroy();

@@ -177,12 +177,16 @@ public final class StellarisManager {
       StarSeaVeilManager.INSTANCE.clear();
       EntropyStackFx.clearMeshCache();
       CelestialNebulaDomePass.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
+      SkyRenderBudget.reset();
       StellarisPipeline.INSTANCE.resetTemporalHistory();
       StellarisPipeline.INSTANCE.resetRippleSim();
+      StellarisPipeline.INSTANCE.resetCloudHistory();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();

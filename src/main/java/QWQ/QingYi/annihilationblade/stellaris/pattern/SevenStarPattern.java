@@ -32,9 +32,21 @@ public final class SevenStarPattern {
    public static final int TICK_IMPLOSION_START = 124;
    /** 第 129 tick：5 tick 绝对死寂呼吸拍起点（零雷、零震、针尖白热奇点悬停）。 */
    public static final int TICK_SILENCE_START = 129;
+   /** 第 130 tick（死寂拍首帧后 1 tick）：服务端广播最多 24 名待清算活体目标 IDs 供客户端静默 3D 活体预抓拍。 */
+   public static final int TICK_SHATTER_PRECAPTURE = TICK_SILENCE_START + 1;
    /** 第 134 tick：超新星真空坍缩大爆炸与全场热寂同步清算。 */
    public static final int TICK_FINAL_RECKONING = 134;
    public static final int DEFAULT_DURATION = 184;
+   /** 终幕统一 3D 活体晶化瓦解单次同步目标上限（远低于 FxEventPacket.MAX_ENTITIES = 256）。 */
+   public static final int MAX_SHATTER_VICTIMS = 24;
+
+   /** A1 夺夜星穹刻蚀窗口 [0, 20]。 */
+   public static final int TICK_A1_END = 20;
+   /** A2 6 波长薄膜真空泡与球壳 Beer-Powder 体积云洞开天窗口 [14, 40]。 */
+   public static final int TICK_A2_START = 14;
+   public static final int TICK_A2_END = 40;
+   /** A7 现实重绘波擦回世界窗口 [160, 184]。 */
+   public static final int TICK_REDRAW_START = 160;
 
    private SevenStarPattern() {
    }
@@ -81,6 +93,40 @@ public final class SevenStarPattern {
          oz *= scale;
       }
       return new Vec3(center.x + ox, center.y, center.z + oz);
+   }
+
+   /** 计算第 {@code starIndex}（0..6）座高空星座锚点在天穹上的单位方向向量（供天穹 8 芒导航主星与地面 3D 浮雕严格同源对齐）。 */
+   public static Vec3 starSkyDirection(long seed, int starIndex, double radius, double skyHeight) {
+      Vec3 offset = starAnchorOffset(seed, starIndex, radius);
+      double h = Math.max(24.0, skyHeight);
+      return new Vec3(offset.x, h, offset.z).normalize();
+   }
+
+   /** 计算第 {@code starIndex}（0..6）座星座锚点的确定性光年测距基准值（12.40 ~ 94.80 ly，供 A1 地面七段读数使用）。 */
+   public static float starDistanceLightYears(long seed, int starIndex) {
+      int idx = Math.floorMod(starIndex, STAR_COUNT);
+      return (float)(12.4 + hash01(seed, 900 + idx * 41) * 82.4);
+   }
+
+   /**
+    * 将单个待清算活体目标的 Boss 死亡保护标志与身形高度（cm）打包进 {@code FxEventPacket.targetTicks}，零协议扩展。
+    * <ul>
+    *   <li>bit 0：{@code 1} 表示保留原生 Boss 死亡序列（客户端叠加半透晶蜕不强制隐藏红尸）；</li>
+    *   <li>bits 1..15：目标高度（厘米，40..2000 cm）。</li>
+    * </ul>
+    */
+   public static int packVictimMeta(boolean preserveBossDeath, float heightMeters) {
+      int cm = Mth.clamp(Math.round(heightMeters * 100.0F), 40, 2000);
+      return (preserveBossDeath ? 1 : 0) | (cm << 1);
+   }
+
+   public static boolean unpackVictimIsBoss(int packed) {
+      return (packed & 1) != 0;
+   }
+
+   public static float unpackVictimHeightMeters(int packed) {
+      int cm = (packed >>> 1) & 0x7FFF;
+      return cm <= 0 ? 1.8F : Mth.clamp(cm / 100.0F, 0.4F, 20.0F);
    }
 
    /**

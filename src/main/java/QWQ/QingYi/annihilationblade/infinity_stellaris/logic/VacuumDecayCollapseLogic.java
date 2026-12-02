@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris.logic;
 
+import QWQ.QingYi.annihilationblade.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationblade.common.EntitySuspensionManager;
 import QWQ.QingYi.annihilationblade.common.ServerTickScheduler;
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
@@ -13,6 +14,7 @@ import QWQ.QingYi.annihilationblade.render.FxSustained;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -142,7 +144,7 @@ public final class VacuumDecayCollapseLogic {
       int fxHandle = startZoneFx(level, player, center, zoneRadius, castRange, durationTicks, visualScale, seed);
 
       AnnihilationZone zone = new AnnihilationZone(
-         level, player, center, zoneRadius, durationTicks, clearDrops, basePanel, fxHandle, seed
+         level, player, center, zoneRadius, durationTicks, clearDrops, visualScale, basePanel, fxHandle, seed
       );
       ACTIVE_ZONES.put(playerId, zone);
       tickZone(zone);
@@ -221,6 +223,10 @@ public final class VacuumDecayCollapseLogic {
       // 100..133t 临界悬停与向心坍缩期：坠落与内爆阶段持续向爆心收敛，129~133t 死寂拍完全定格
       if (zone.age > SevenStarPattern.TICK_CRITICAL_PINCH && zone.age < SevenStarPattern.TICK_FINAL_RECKONING) {
          maintainCriticalSuspension(zone);
+      }
+
+      if (zone.age == SevenStarPattern.TICK_SHATTER_PRECAPTURE) {
+         broadcastShatterPrecapture(zone);
       }
 
       if (zone.age == SevenStarPattern.TICK_FINAL_RECKONING) {
@@ -452,7 +458,7 @@ public final class VacuumDecayCollapseLogic {
       float heightParam = (float) Math.max(ZONE_HEIGHT, Math.max(0.0, castRange - 160.0));
       int packed = SevenStarPattern.packIntParam(LEGACY_BOLTS_PER_TICK, visualScale, SevenStarPattern.TICK_FINAL_RECKONING);
       return FxSustained.start(level, new FxEventPacket(
-         FxTypes.VACUUM_DECAY,
+         FxTypes.STELLARIS_VACUUM_COLLAPSE,
          center,
          player.getLookAngle(),
          (float) zoneRadius,
@@ -463,6 +469,39 @@ public final class VacuumDecayCollapseLogic {
          new int[0]), durationTicks);
    }
 
+   /**
+    * 第 130 tick（5t 绝对死寂拍内提前 4 tick）：广播最多 24 名待清算活体目标 IDs 与身形/Boss 标志，
+    * 供客户端 {@code VacuumCollapseFx} 静默预抓拍 3D 活体网格，在 134t 终幕清算瞬间零竞态同步爆裂晶化。
+    */
+   private static void broadcastShatterPrecapture(AnnihilationZone zone) {
+      List<LivingEntity> victims = findTargets(zone);
+      if (victims.isEmpty()) {
+         return;
+      }
+      victims.sort(Comparator.comparingDouble(e -> e.position().distanceToSqr(zone.center)));
+      int count = Math.min(SevenStarPattern.MAX_SHATTER_VICTIMS, victims.size());
+      int[] ids = new int[count];
+      int[] metas = new int[count];
+      for (int i = 0; i < count; i++) {
+         LivingEntity victim = victims.get(i);
+         ids[i] = victim.getId();
+         metas[i] = SevenStarPattern.packVictimMeta(TerminusLogic.preservesDeathSequence(victim), victim.getBbHeight());
+      }
+      int packed = SevenStarPattern.packIntParam(LEGACY_BOLTS_PER_TICK, zone.visualScale, SevenStarPattern.TICK_FINAL_RECKONING);
+      FxSustained.updateSnapshot(zone.fxHandle, new FxEventPacket(
+         FxTypes.STELLARIS_VACUUM_COLLAPSE,
+         zone.center,
+         zone.player.getLookAngle(),
+         (float) zone.zoneRadius,
+         (float) ZONE_HEIGHT,
+         packed,
+         zone.seed,
+         zone.player.getId(),
+         ids,
+         metas
+      ));
+   }
+
    private static final class AnnihilationZone {
       private final ServerLevel level;
       private final Player player;
@@ -470,6 +509,7 @@ public final class VacuumDecayCollapseLogic {
       private final double zoneRadius;
       private final int durationTicks;
       private final boolean clearDrops;
+      private final float visualScale;
       private final float basePanel;
       private final int fxHandle;
       private final long seed;
@@ -483,6 +523,7 @@ public final class VacuumDecayCollapseLogic {
          double zoneRadius,
          int durationTicks,
          boolean clearDrops,
+         float visualScale,
          float basePanel,
          int fxHandle,
          long seed
@@ -493,6 +534,7 @@ public final class VacuumDecayCollapseLogic {
          this.zoneRadius = zoneRadius;
          this.durationTicks = durationTicks;
          this.clearDrops = clearDrops;
+         this.visualScale = visualScale;
          this.basePanel = basePanel;
          this.fxHandle = fxHandle;
          this.seed = seed;
