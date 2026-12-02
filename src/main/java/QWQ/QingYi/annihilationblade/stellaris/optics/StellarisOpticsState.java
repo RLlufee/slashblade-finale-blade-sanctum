@@ -269,6 +269,33 @@ public final class StellarisOpticsState {
       }
    }
 
+   /** 基于世界坐标锚定 10-tap 径向缩放模糊中心（自带相机背向平滑淡出，防止目标位于身后时投影翻转拉扯画面）。 */
+   public void addZoomBlur(FxFrame frame, Vec3 worldPos, float amount) {
+      if (frame == null || worldPos == null || amount <= 1.0E-3F) {
+         return;
+      }
+      Vector3f rel = frame.rel(worldPos);
+      float dist = rel.length();
+      if (dist < 1.0E-4F) {
+         this.addZoomBlur(amount, new float[]{0.5F, 0.5F});
+         return;
+      }
+      Vector4f viewPos = frame.view.transform(new Vector4f(rel.x, rel.y, rel.z, 1.0F));
+      float viewCos = -viewPos.z / dist;
+      float t = Math.max(0.0F, Math.min(1.0F, (viewCos - 0.05F) / (0.42F - 0.05F)));
+      float cosFade = t * t * (3.0F - 2.0F * t);
+      if (cosFade <= 1.0E-3F) {
+         return;
+      }
+      float[] uv = frame.screenUv(worldPos);
+      if (uv == null) {
+         return;
+      }
+      float cu = Math.max(-0.15F, Math.min(1.15F, uv[0]));
+      float cv = Math.max(-0.15F, Math.min(1.15F, uv[1]));
+      this.addZoomBlur(amount * cosFade, new float[]{cu, cv});
+   }
+
    public void addVignette(int rgb, float strength) {
       if (strength > this.vignette) {
          this.vignette = Math.min(1.0F, strength);

@@ -103,7 +103,7 @@
   "se.annihilationblade.curvature_rupture": "§b§lCurvature Rupture",
   "se.annihilationblade.curvature_rupture.desc": "§7Disabled by default; toggle authoritatively with §b I §7. Suppresses legal targets within §b22 blocks§7 and builds Curvature Strain; full marks trigger §dMetric Collapse§7 (strips buffs/absorption, clears i-frames, inward pinch + heavy shock damage and §b2 Entropy Marks§7). AI safely restores on exit or unequip.§r",
   "se.annihilationblade.gamma_thunderburst": "§d§lGamma Thunderburst",
-  "se.annihilationblade.gamma_thunderburst.desc": "§7Valid hits call down a §dGamma Orbital Cannon§7: after a §f12-tick§7 warning, an i-frame-piercing §b5.5-block§7 gamma beam strikes for §f18 ticks§7 and applies §b2 Entropy Marks§7.§r",
+  "se.annihilationblade.gamma_thunderburst.desc": "§7When active alongside §bCosmic String Cut§7, drops §d1 Gamma Orbital Cannon§7 on the primary survivor (or cut site) right after string detonation; when active alone, slashes target up to §f5§7 legal foes (§b32§7/§f64§7 sneaking blocks) with staggered §b5.5-block§7 i-frame-piercing gamma beams for §f18 ticks§7 each, applying §b2 Entropy Marks§7.§r",
   "se.annihilationblade.cosmic_string_cut": "§b§lCosmic String Cut",
   "se.annihilationblade.cosmic_string_cut.desc": "§7Slashing weaves a §b32-block§7 (§f64-block§7 sneaking) cosmic string web binding up to §f10§7 legal targets for §f20 ticks§7 before plucking for heavy damage and §b10 Entropy Marks§7.§r",
   "se.annihilationblade.demonic_blood_parasite": "§5§lDemonic Blood Parasite§8 · §dAbyssal Flame Mark",

@@ -328,10 +328,9 @@ public final class FxManager {
       out[2] += (float)Math.sin(t * 29.0 + 0.7) * 2.6F * amount;
    }
 
-   /** 上一帧特效给出的视野冲击比例（合并旧管线与星穹引擎）。 */
+   /** 上一帧旧特效管线给出的视野冲击比例。 */
    static float fovKick() {
-      float sKick = StellarisManager.fovKick();
-      return Math.abs(sKick) > Math.abs(fovKick) ? sKick : fovKick;
+      return fovKick;
    }
 
    @SubscribeEvent

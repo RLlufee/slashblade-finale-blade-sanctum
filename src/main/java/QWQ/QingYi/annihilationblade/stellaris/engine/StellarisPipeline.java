@@ -1767,6 +1767,7 @@ public final class StellarisPipeline {
       StellarisBladeRenderQueue.beginWorldFrame();
       StellarisHandPostPass.INSTANCE.release();
       StellarisGuiHaloRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer.destroy();
       StellarisShadowProxy.INSTANCE.clear();
       this.gpuTimer.destroy();
       this.warmup.destroy();

@@ -71,12 +71,16 @@ public final class FxCameraShake {
       if (minecraft.player == null || minecraft.isPaused()) {
          return;
       }
-      float kick = FxManager.fovKick();
+      float screenScale = (float)Math.max(0.0, Math.min(1.0, minecraft.options.screenEffectScale().get()));
+      float legacyKick = FxManager.fovKick();
+      float stellarisKick = QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager.fovKick() * screenScale;
+      float kick = Math.abs(stellarisKick) > Math.abs(legacyKick) ? stellarisKick : legacyKick;
       if (Math.abs(kick) < 1.0E-4F || !event.usedConfiguredFov()) {
          return;
       }
       float multiplier = (float)Math.min(1.0, ModConfig.CLIENT.clientRenderer.screenShake.getValue());
-      event.setFOV(event.getFOV() * (1.0 + kick * multiplier));
+      float clampedKick = Math.max(-0.25F, Math.min(0.25F, kick * multiplier));
+      event.setFOV(event.getFOV() * (1.0 + clampedKick));
    }
 
    private static float clamp(float value, float cap) {

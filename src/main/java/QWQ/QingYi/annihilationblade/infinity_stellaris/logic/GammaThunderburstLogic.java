@@ -1,40 +1,35 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris.logic;
 
-import QWQ.QingYi.annihilationblade.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationblade.common.ServerTickScheduler;
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.entity.GammaThunderboltEntity;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.registry.ModEntities;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import QWQ.QingYi.annihilationblade.render.FxEvents;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
+import mods.flammpfeil.slashblade.event.SlashBladeEvent.DoSlashEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -43,13 +38,19 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * <p>
  * <ul>
  *   <li>支持 SE 独立拆装（读取 {@code ISlashBladeState.hasSpecialEffect} 且校验未破损/未封印）与独立冷却；</li>
- *   <li>彻底停止为无尽星空刷出 36 个服务端雷电实体，改为「12 tick 预警 → 18 tick 贯地光柱（半径 5.5 格，破无敌帧 + 叠 2 层熵增）」权威结算；</li>
+ *   <li><b>双模触发策略</b>：
+ *       ① 当同刀同时启用「宇宙弦切」时，关闭单独挥刀触发，改为在 {@link CosmicStringCutLogic} 崩断收尾后优先锁定高血量存活敌人（全灭则取主切点）降下 1 束完整天基轨道炮补杀；
+ *       ② 未启用「宇宙弦切」时，挥刀（{@link DoSlashEvent}）直接复用前向加权索敌（常态 32 格 / 潜行 64 格，最多 5 名敌人），按同屏并发上限 {@code 2} 分批错峰齐射（0t 2 座 → 次批 2 座 → 末批 1 座）；</li>
  *   <li>保留 {@link #spawnBolt(ServerLevel, Vec3)} 与 {@link #spawnBolt(ServerLevel, Vec3, int)} 兼容外壳，确保魔龙夜陨灭界龙威零回归。</li>
  * </ul>
  */
 @EventBusSubscriber(modid = "annihilationblade")
 public final class GammaThunderburstLogic {
    private static final int BEAM_DAMAGE_INTERVAL = 3;
+   private static final int STANDALONE_MAX_TARGETS = 5;
+   private static final int SALVO_BATCH_SIZE = 2;
+   private static final double STANDALONE_RANGE = 32.0;
+   private static final double STANDALONE_SHIFT_RANGE = 64.0;
    private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
    private static final Map<UUID, Long> LAST_TRIGGER_TICK = new HashMap<>();
    private static final Set<UUID> INTERNAL_DAMAGE = new HashSet<>();
@@ -74,38 +75,21 @@ public final class GammaThunderburstLogic {
       INTERNAL_DAMAGE.clear();
    }
 
-   @SubscribeEvent(priority = EventPriority.LOW)
-   public static void onHurt(LivingHurtEvent event) {
-      LivingEntity target = event.getEntity();
-      if (event.isCanceled()
-            || target.level().isClientSide
-            || EntropyDissolutionLogic.isInternalExecution(target)
-            || TerminusLogic.isExecuting()
-            || isInternalDamage(target)
-            || CosmicStringCutLogic.isInternalDamage(target)
-            || CurvatureRuptureLogic.isInternalDamage(target)
-            || VacuumDecayCollapseLogic.isInternalDamage(target)) {
+   /** 未开启宇宙弦切时：挥刀即复用前向加权索敌，在周围最多 5 名敌人头顶分批降下天基轨道炮。 */
+   @SubscribeEvent
+   public static void onDoingSlash(DoSlashEvent event) {
+      if (!(event.getUser() instanceof ServerPlayer player) || player.level().isClientSide) {
          return;
       }
 
       ModConfig.GammaThunderburstConfig config = ModConfig.COMMON.infinityStellaris.gammaThunderburst;
-      if (!config.enabled.getValue()) {
+      ISlashBladeState state = event.getSlashBladeState();
+      if (!isGammaThunderburstActive(state)) {
          return;
       }
 
-      Entity source = event.getSource().getEntity();
-      Entity directSource = event.getSource().getDirectEntity();
-      if (!(source instanceof ServerPlayer player) || directSource instanceof GammaThunderboltEntity) {
-         return;
-      }
-      if (!SlashBladeTargeting.canAttack(player, target)) {
-         return;
-      }
-
-      Optional<ISlashBladeState> stateOpt = InfinityStellarisItemSupport.resolveAttackSpecialEffect(
-         player, event.getSource(), directSource, ModSpecialEffects.GAMMA_THUNDERBURST.getId()
-      );
-      if (stateOpt.isEmpty()) {
+      // 与宇宙弦切同刀启用时让位给弦切收尾联动，防止挥刀瞬间抢占冷却
+      if (isCosmicStringCutActive(state)) {
          return;
       }
 
@@ -115,18 +99,120 @@ public final class GammaThunderburstLogic {
       if (LAST_TRIGGER_TICK.getOrDefault(playerId, Long.MIN_VALUE) == gameTime) {
          return;
       }
+
+      double range = player.isShiftKeyDown() ? STANDALONE_SHIFT_RANGE : STANDALONE_RANGE;
+      List<LivingEntity> targets = SpecialEffectSupport.forwardWeightedTargets(level, player, range, STANDALONE_MAX_TARGETS);
+      if (targets.isEmpty()) {
+         return;
+      }
+
       if (!SpecialEffectSupport.tryStartCooldown(COOLDOWNS, player, gameTime, Math.max(0, config.cooldownTicks.getValue()))) {
          return;
       }
       LAST_TRIGGER_TICK.put(playerId, gameTime);
 
-      float rawPanel = stateOpt.get().getBaseAttackModifier();
+      float rawPanel = state.getBaseAttackModifier();
       float basePanel = Math.max(10.0F, rawPanel > 0.0F ? rawPanel : InfinityStellarisDefinitions.BASE_ATTACK_MODIFIER);
-      scheduleOrbitalStrike(level, player, target.position(), basePanel, config);
+      scheduleStaggeredSalvo(level, player, targets, basePanel, config);
+   }
+
+   /** 判定起手拔刀剑是否启用且有效挂载了「伽马霆爆」SE。 */
+   public static boolean isGammaThunderburstActive(ISlashBladeState state) {
+      return ModConfig.COMMON.infinityStellaris.gammaThunderburst.enabled.getValue()
+         && state != null
+         && !state.isBroken()
+         && !state.isSealed()
+         && state.hasSpecialEffect(ModSpecialEffects.GAMMA_THUNDERBURST.getId());
+   }
+
+   /**
+    * 宇宙弦切收尾联动入口：起手挥刀快照已确认挂载「伽马霆爆」后，即便束缚期间切走主手刀，弦切结束时仍稳定降下 1 束完整天基轨道炮。
+    */
+   public static void triggerLinkedStrikeAfterStringCut(
+      ServerLevel level, ServerPlayer player, Vec3 strikePos, float basePanel
+   ) {
+      if (level == null || player == null || strikePos == null
+            || !player.isAlive() || player.isRemoved() || player.level() != level) {
+         return;
+      }
+      ModConfig.GammaThunderburstConfig config = ModConfig.COMMON.infinityStellaris.gammaThunderburst;
+      if (!config.enabled.getValue()) {
+         return;
+      }
+      long gameTime = level.getGameTime();
+      UUID playerId = player.getUUID();
+      if (LAST_TRIGGER_TICK.getOrDefault(playerId, Long.MIN_VALUE) == gameTime) {
+         return;
+      }
+      LAST_TRIGGER_TICK.put(playerId, gameTime);
+      float resolvedPanel = Math.max(10.0F, basePanel > 0.0F ? basePanel : InfinityStellarisDefinitions.BASE_ATTACK_MODIFIER);
+      scheduleOrbitalStrike(level, player, strikePos, resolvedPanel, config, true, 0L);
+   }
+
+   private static boolean isCosmicStringCutActive(ISlashBladeState state) {
+      return ModConfig.COMMON.infinityStellaris.cosmicStringCut.enabled.getValue()
+         && state != null
+         && !state.isBroken()
+         && !state.isSealed()
+         && state.hasSpecialEffect(ModSpecialEffects.COSMIC_STRING_CUT.getId());
+   }
+
+   /**
+    * 按渲染并发上限（同屏 2 座）分批错峰齐射，避免 5 座同时生成导致前 3 座在预警期被强行淡出截断。
+    */
+   private static void scheduleStaggeredSalvo(
+      ServerLevel level,
+      ServerPlayer player,
+      List<LivingEntity> targets,
+      float basePanel,
+      ModConfig.GammaThunderburstConfig config
+   ) {
+      int warningTicks = Math.max(4, config.warningTicks.getValue());
+      int beamTicks = Math.max(6, config.beamTicks.getValue());
+      // 默认 12 + 9 - 1 = 20 tick 错峰间隔：前批光柱充分展示后再切入下一批，且延迟批实时追踪目标最新坐标
+      int waveInterval = Math.max(15, warningTicks + Math.max(6, beamTicks / 2) - 1);
+
+      List<SalvoTarget> snapshots = new ArrayList<>(targets.size());
+      for (LivingEntity target : targets) {
+         snapshots.add(new SalvoTarget(target.getUUID(), target.position()));
+      }
+
+      int total = snapshots.size();
+      for (int waveStart = 0; waveStart < total; waveStart += SALVO_BATCH_SIZE) {
+         int waveEnd = Math.min(total, waveStart + SALVO_BATCH_SIZE);
+         int delay = (waveStart / SALVO_BATCH_SIZE) * waveInterval;
+         if (delay == 0) {
+            for (int i = waveStart; i < waveEnd; i++) {
+               scheduleOrbitalStrike(level, player, snapshots.get(i).fallbackPos(), basePanel, config, i == waveStart, i * 17L);
+            }
+         } else {
+            final int startIdx = waveStart;
+            final int endIdx = waveEnd;
+            ServerTickScheduler.schedule(delay, () -> {
+               if (!player.isAlive() || player.isRemoved() || player.level() != level) {
+                  return;
+               }
+               for (int i = startIdx; i < endIdx; i++) {
+                  SalvoTarget snapshot = snapshots.get(i);
+                  LivingEntity current = SpecialEffectSupport.findLivingEntity(level, snapshot.targetId());
+                  Vec3 strikePos = (current != null && current.isAlive() && !current.isRemoved())
+                     ? current.position()
+                     : snapshot.fallbackPos();
+                  scheduleOrbitalStrike(level, player, strikePos, basePanel, config, i == startIdx, i * 17L);
+               }
+            });
+         }
+      }
    }
 
    private static void scheduleOrbitalStrike(
-      ServerLevel level, ServerPlayer player, Vec3 targetPos, float basePanel, ModConfig.GammaThunderburstConfig config
+      ServerLevel level,
+      ServerPlayer player,
+      Vec3 targetPos,
+      float basePanel,
+      ModConfig.GammaThunderburstConfig config,
+      boolean playAudio,
+      long seedSalt
    ) {
       int warningTicks = Math.max(4, config.warningTicks.getValue());
       int beamTicks = Math.max(6, config.beamTicks.getValue());
@@ -142,7 +228,7 @@ public final class GammaThunderburstLogic {
       boolean lowCeiling = !skyOpen && clearance < 14.0;
       double targetElev = targetPos.y - groundPos.y;
 
-      long seed = mixSeed(level.getGameTime(), groundPos, player.getId());
+      long seed = mixSeed(level.getGameTime() ^ seedSalt, groundPos, player.getId());
       FxEvents.send(
          level,
          GammaBurstPattern.buildPacket(
@@ -162,25 +248,39 @@ public final class GammaThunderburstLogic {
          )
       );
 
-      // 预警首拍（tick 0）：低沉轨道信标锁定 + 聚焦蓄能启鸣（距离衰减、绝不爆音）
-      level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.45F, 1.55F);
-      level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.05F, 0.78F);
+      // 预警首拍（tick 0）：同批齐射仅主炮播报完整音效，避免同帧双音效相位叠加爆响
+      if (playAudio) {
+         level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.45F, 1.55F);
+         level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.05F, 0.78F);
 
-      // 先导坠落卡点（贯地前 3 tick）：高能轨道聚焦过载上升音，与先导点击穿 3 层凝结环及地表预照亮精准同步
-      int precursorTick = Math.max(2, warningTicks - 3);
-      if (precursorTick < warningTicks) {
-         ServerTickScheduler.schedule(precursorTick, () -> {
-            if (player.isAlive() && !player.isRemoved() && player.level() == level) {
-               level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.35F, 1.82F);
-            }
-         });
+         // 先导坠落卡点（贯地前 3 tick）：高能轨道聚焦过载上升音，与先导点击穿 3 层凝结环及地表预照亮精准同步
+         int precursorTick = Math.max(2, warningTicks - 3);
+         if (precursorTick < warningTicks) {
+            ServerTickScheduler.schedule(precursorTick, () -> {
+               if (player.isAlive() && !player.isRemoved() && player.level() == level) {
+                  level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.35F, 1.82F);
+               }
+            });
+         }
       }
 
       Set<UUID> markedTargets = new HashSet<>();
       for (int offset = 0; offset < beamTicks; offset += BEAM_DAMAGE_INTERVAL) {
-         boolean firstPulse = offset == 0;
+         boolean firstPulse = playAudio && offset == 0;
          int delay = warningTicks + offset;
          ServerTickScheduler.schedule(delay, () -> executeBeamPulse(level, player, anchor, radius, basePanel, entropyMarks, markedTargets, firstPulse));
+      }
+
+      if (playAudio) {
+         // 第三段空间衰减音效（冷却淬火，tick = warningTicks + beamTicks）：天基炮停机泄压 + 熔融裂纹淬火 + 星渊低鸣（音量严格 ≤ 4.0F）
+         int coolingTick = warningTicks + beamTicks;
+         ServerTickScheduler.schedule(coolingTick, () -> {
+            if (player.level() == level) {
+               level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.45F, 0.62F);
+               level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.PLAYERS, 1.15F, 0.72F);
+               level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.get(), SoundSource.PLAYERS, 0.90F, 0.58F);
+            }
+         });
       }
    }
 
@@ -241,8 +341,9 @@ public final class GammaThunderburstLogic {
 
       Vec3 groundPos = anchor.groundPos();
       if (firstPulse) {
-         // 贯地首帧：带距离衰减的适度低频雷鸣，彻底告别 10000.0F 爆音（音量严格 ≤ 4.0F）
+         // 贯地首帧：带距离衰减的适度低频雷鸣 + 高能电离脆响，彻底告别 10000.0F 爆音（音量严格 ≤ 4.0F）
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 0.72F);
+         level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.35F, 1.38F);
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.65F, 1.18F);
       }
 
@@ -288,6 +389,9 @@ public final class GammaThunderburstLogic {
    }
 
    private record StrikeAnchor(Vec3 groundPos, double clearance, double damageTopY, boolean skyOpen) {
+   }
+
+   private record SalvoTarget(UUID targetId, Vec3 fallbackPos) {
    }
 
    /**

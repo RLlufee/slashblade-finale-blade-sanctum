@@ -150,7 +150,7 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // SlashBlade: Resharped 1.9.65 (1.20.1 最终稳定版)
+    // SlashBlade: Resharped 1.9.65 (1.20.1 并非最终稳定版，突然的更新给我打了个措手不及)
     implementation(fg.deobf("curse.maven:slashblade-resharped-1022428:8090912")) {
         exclude group: 'org.apache.logging.log4j'
     }

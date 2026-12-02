@@ -103,7 +103,7 @@
   "se.annihilationblade.curvature_rupture": "§b§l曲率撕裂",
   "se.annihilationblade.curvature_rupture.desc": "§7預設關閉，按§b I §7權威切換。開啟且手持掛載此 SE 的拔刀劍時，壓制周圍§b22格§7內合法目標並週期疊加曲率應力；滿層觸發§d度規坍縮§7（剝增益與護盾、清無敵幀、向心捏壓高傷並疊§b2層熵增§7），離圈/切手自動恢復 AI。§r",
   "se.annihilationblade.gamma_thunderburst": "§d§l伽馬霆爆",
-  "se.annihilationblade.gamma_thunderburst.desc": "§7合法命中觸發§d天基軌道炮§7：在目標落點經§f12 tick§7預警後降下持續§f18 tick§7、半徑§b5.5格§7的破無敵伽馬光柱，並為範圍內目標疊加§b2層熵增印記§7。§r",
+  "se.annihilationblade.gamma_thunderburst.desc": "§7與§b宇宙弦切§7同刀啟用時，弦切崩斷後自動向存活主目標（或主切點）降下§d1束天基軌道炮§7收尾；單獨啟用時揮刀索敵周圍最多§f5名§7合法目標（§b32格§7/潛行§f64格§7）分批錯峰齊射§d5.5格§7破無敵伽馬光柱，每次持續§f18 tick§7並疊加§b2層熵增印記§7。§r",
   "se.annihilationblade.cosmic_string_cut": "§b§l宇宙弦切",
   "se.annihilationblade.cosmic_string_cut.desc": "§7揮刀織出§b32格§7（潛行§f64格§7）宇宙弦網，鎖定最多§f10名§7合法目標束縛§f20 tick§7後二拍撥弦崩斷，造成高額弦切傷害並疊加§b10層熵增印記§7。§r",
   "se.annihilationblade.demonic_blood_parasite": "§5§l魔血寄生§8·§d黯焰印記",

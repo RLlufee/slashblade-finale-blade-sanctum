@@ -95,6 +95,30 @@ public final class SpecialEffectSupport {
       return targets.size() <= maxTargets ? targets : new ArrayList<>(targets.subList(0, maxTargets));
    }
 
+   /**
+    * 准星前向加权索敌（宇宙弦切与伽马霆爆共用）：优先锁定位于准星前方且距离更近的合法目标。
+    */
+   public static List<LivingEntity> forwardWeightedTargets(ServerLevel level, Player player, double range, int maxTargets) {
+      if (maxTargets <= 0) {
+         return new ArrayList<>();
+      }
+      Vec3 eye = player.getEyePosition();
+      Vec3 look = player.getLookAngle();
+      Vec3 forward = look.lengthSqr() < 1.0E-6 ? FORWARD : look.normalize();
+      List<LivingEntity> candidates = radialTargets(level, player, centerOf(player), range);
+      if (candidates.size() <= maxTargets) {
+         return candidates;
+      }
+
+      candidates.sort(Comparator.comparingDouble(entity -> {
+         Vec3 toTarget = centerOf(entity).subtract(eye);
+         double dist = Math.max(0.5, toTarget.length());
+         double align = toTarget.scale(1.0 / dist).dot(forward);
+         return dist * (1.35 - 0.55 * Math.max(-1.0, align));
+      }));
+      return limit(candidates, maxTargets);
+   }
+
    public static List<LivingEntity> nearestChain(ServerLevel level, Player player, LivingEntity firstTarget, double radius, int maxTargets) {
       List<LivingEntity> chain = new ArrayList<>();
       Set<UUID> used = new HashSet<>();

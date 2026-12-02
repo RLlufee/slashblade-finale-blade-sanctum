@@ -298,12 +298,15 @@ void main() {
         colorLin = evaluatePrimaryComposite(uv);
     } else {
         if (PostParams.w > 0.001) {
+            // 10-tap 蓝噪子步抖动径向缩放模糊（锚定世界落点投影，彻底消除大强度拉伸环形条带）
+            vec4 bnZoom = stBlueNoise(Sampler11, gl_FragCoord.xy, FrameMeta.x);
+            float jitter = (bnZoom.r - 0.5) * 0.45;
             vec3 sum = vec3(0.0);
             float wSum = 0.0;
-            for (int i = 0; i < 8; i++) {
-                float k = float(i) / 7.0;
-                float w = 1.0 - k * 0.55;
-                vec2 sUv = clamp(uv - fromCenter * PostParams.w * 0.095 * k, vec2(0.0005), vec2(0.9995));
+            for (int i = 0; i < 10; i++) {
+                float k = clamp((float(i) + jitter) / 9.0, 0.0, 1.0);
+                float w = 1.0 - k * 0.58;
+                vec2 sUv = clamp(uv - fromCenter * PostParams.w * 0.105 * k, vec2(0.0005), vec2(0.9995));
                 sum += max(stSanitize(texture(Sampler0, sUv).rgb), vec3(0.0)) * w;
                 wSum += w;
             }

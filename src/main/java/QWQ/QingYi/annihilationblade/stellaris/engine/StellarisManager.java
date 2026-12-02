@@ -177,6 +177,7 @@ public final class StellarisManager {
       StarSeaVeilManager.INSTANCE.clear();
       EntropyStackFx.clearMeshCache();
       CelestialNebulaDomePass.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx.resetDiagnostics();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
@@ -310,7 +311,8 @@ public final class StellarisManager {
       }
       lastShakeNs = now;
 
-      float amount = shake * shake;
+      float screenScale = (float)Math.max(0.0, Math.min(1.0, mc.options.screenEffectScale().get()));
+      float amount = shake * shake * screenScale;
       if (amount <= 1.0E-4F || mc.isPaused()) {
          return;
       }

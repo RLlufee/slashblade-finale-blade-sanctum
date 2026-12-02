@@ -89,6 +89,11 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance gammaBeamCoreHdr;
    @Nullable public static ShaderInstance gammaBeamFxBody;
    @Nullable public static ShaderInstance gammaBeamFxHdr;
+   @Nullable public static ShaderInstance lightning;
+   @Nullable public static ShaderInstance gammaDustBody;
+   @Nullable public static ShaderInstance gammaDustHdr;
+   @Nullable public static ShaderInstance craterAbyssBody;
+   @Nullable public static ShaderInstance craterAbyssHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -259,6 +264,23 @@ public final class StellarisShaders {
          gammaBeamFxHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
+      register(event, "st_lightning", DefaultVertexFormat.POSITION, s -> lightning = s);
+      register(event, "st_gamma_dust_body", DefaultVertexFormat.POSITION, s -> {
+         gammaDustBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_gamma_dust_hdr", DefaultVertexFormat.POSITION, s -> {
+         gammaDustHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_crater_abyss_body", DefaultVertexFormat.POSITION, s -> {
+         craterAbyssBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_crater_abyss_hdr", DefaultVertexFormat.POSITION, s -> {
+         craterAbyssHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -288,7 +310,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 54 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 59 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -594,6 +616,18 @@ public final class StellarisShaders {
          && gammaBeamCoreHdr != null
          && gammaBeamFxBody != null
          && gammaBeamFxHdr != null;
+   }
+
+   public static boolean lightningReady() {
+      return lightning != null;
+   }
+
+   public static boolean gammaDustReady() {
+      return gammaDustBody != null && gammaDustHdr != null;
+   }
+
+   public static boolean craterAbyssReady() {
+      return craterAbyssBody != null && craterAbyssHdr != null;
    }
 
    public static int failureCount() {

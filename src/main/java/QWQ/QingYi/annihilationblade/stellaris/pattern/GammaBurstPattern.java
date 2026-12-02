@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 public final class GammaBurstPattern {
    public static final int DEFAULT_WARNING_TICKS = 12;
    public static final int DEFAULT_BEAM_TICKS = 18;
-   public static final int DEFAULT_AFTERMATH_TICKS = 22;
+   public static final int DEFAULT_AFTERMATH_TICKS = 36;
 
    public static final int FLAG_SKY_OPEN = 1 << 24;
    public static final int FLAG_LOW_CEILING = 1 << 25;
@@ -63,6 +63,19 @@ public final class GammaBurstPattern {
       float phase01,
       float delay01,
       float colorMix
+   ) {
+   }
+
+   /** Step 5.3 绕柱 3D 体积分形闪电确定性锚点（顶锚锁定 3D 浮雕环缘，底锚由客户端贴合真实地表）。 */
+   public record LightningAnchor(
+      Vec3 topWorld,
+      Vec3 bottomNominalWorld,
+      float radiusScale,
+      float swayScale,
+      int branchCount,
+      float cycleTicks,
+      float phaseOffset01,
+      float seedBase
    ) {
    }
 
@@ -275,6 +288,45 @@ public final class GammaBurstPattern {
          result[i] = new SatelliteFilament(topPos, botPos, h0, h3 * 0.45F, h2);
       }
       return result;
+   }
+
+   /** 生成绕柱 4~6 道（低矮矿洞自动缩为 3~4 道）3D 体积分形闪电确定性锚点，顶部扣死 3D 浮雕聚焦环、底部均匀分布于环形打击区。 */
+   public static LightningAnchor[] buildLightningAnchors(CastSpec spec, Layout layout) {
+      int count = layout.arrayLayerCount() >= 3 ? 6 : (layout.arrayLayerCount() == 2 ? 4 : 3);
+      LightningAnchor[] anchors = new LightningAnchor[count];
+      Vec3 g = spec.groundPos();
+      float strikeR = spec.radius() * Math.max(0.55F, Math.min(1.65F, spec.visualScale()));
+      float baseAngle = hash01(spec.seed(), 1301) * (float)(Math.PI * 2.0);
+      int layers = Math.max(1, layout.arrayLayerCount());
+
+      for (int i = 0; i < count; i++) {
+         float h0 = hash01(spec.seed(), 1400 + i * 29 + 1);
+         float h1 = hash01(spec.seed(), 1400 + i * 29 + 7);
+         float h2 = hash01(spec.seed(), 1400 + i * 29 + 13);
+         float h3 = hash01(spec.seed(), 1400 + i * 29 + 19);
+
+         // 顶锚错落锁定各层 3D 圆管浮雕环（外环或中环缘，使闪电从高空金属浮雕环放电劈向大地）
+         int layerIdx = (layers >= 3) ? (i % 3) : (i % layers);
+         float topY = layout.arrayRelY()[layerIdx];
+         float topRingR = layout.arrayRadius()[layerIdx] * (0.68F + 0.24F * h0);
+
+         double angTop = baseAngle + (i / (double)count) * (Math.PI * 2.0) + (h1 - 0.5) * 0.32;
+         // 底部稍微向顺/逆时针旋扭 16°~28°，强化绕柱立体螺旋放电张力
+         double angBot = angTop + ((i % 2 == 0) ? 1.0 : -1.0) * (0.26 + 0.22 * h2);
+         float botDist = strikeR * (0.82F + 0.68F * h3) * layout.ceilingScale();
+
+         Vec3 topPos = new Vec3(g.x + Math.cos(angTop) * topRingR, g.y + topY, g.z + Math.sin(angTop) * topRingR);
+         Vec3 botPos = new Vec3(g.x + Math.cos(angBot) * botDist, g.y, g.z + Math.sin(angBot) * botDist);
+
+         float radScale = (0.88F + 0.34F * h0) * Math.max(0.62F, layout.ceilingScale());
+         float swayScale = (0.85F + 0.35F * h2) * Math.max(0.55F, layout.ceilingScale());
+         int branches = layout.ceilingScale() >= 0.72F ? (3 + (i % 2)) : 2;
+         float cycle = 3.2F + h1 * 2.4F; // 每 3.2~5.6 tick 错峰闪击重劈
+         float phaseOff = i / (float)count + h3 * 0.15F;
+
+         anchors[i] = new LightningAnchor(topPos, botPos, radScale, swayScale, branches, cycle, phaseOff, h0 * 0.85F + 0.07F);
+      }
+      return anchors;
    }
 
    /** 基于双端确定性 64 位 SplitMix 混洗生成 {@code [0, 1)} 浮点随机数。 */

@@ -14,17 +14,19 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// SE 3「伽马霆爆」3×3 轴吸附地表精密遥测 × 柱外白昼压暗 × 沿柱多点 stWorldRelight（Step 5.1 + 5.2）
+// SE 3「伽马霆爆」3×3 轴吸附地表精密遥测 × 柱外白昼压暗 × 沿柱多点 stWorldRelight × 非 Voronoi 黑体熔裂纹（Step 5.1~5.4）
 //   - 单次合批最多 2 座并发天基轨道炮，严格零纹理、零动态分支 fwidth UB；
 //   - 3×3 最小深度梯度 + 体素主轴平滑吸附（snapAxis），在斜坡、台阶与侧面崖壁上严丝合缝零黑线；
 //   - Step 5.1：蜂巢六边形靶心网、双反向收缩环/72刻度游标、四角括弧、雷达扇面、45° 连通电路、七段读数与预照亮；
-//   - Step 5.2：贯地期柱外空间衰减白昼压暗（独霸光源且保全 Stage 2e SKY 星海裂口辉光）+ 沿柱 3 点
-//     （解析柱轴最近点 + 接地焦散溅射 + 中高空炮口光）实时照亮地表、崖壁、树木与建筑！
+//   - Step 5.2：贯地期柱外空间衰减白昼压暗（独霸光源且保全 Stage 2e SKY 星海裂口辉光）+ 沿柱 3 点重打光；
+//   - Step 5.4：炮坑外围 12 主裂 + 单侧分叉 + 残缺冲击环 + 细密 craze 非 Voronoi 黑体冷却熔裂纹（经 Planck-CIE
+//     BlackbodyLut 由炽白冰青→电紫→岩浆绯红冷却，带掠射坡面容差与焦黑熔渣描边）+ 冷却电路余晖！
 // =================================================================================================
 #define ST_MAX_GAMMA_TELE 2
 
 uniform sampler2D Sampler0;      // 线性 HDR 当前场景
 uniform sampler2D Sampler1;      // R32F 纯净不透明场景深度
+uniform sampler2D Sampler2;      // 256×1 RGBA16F 普朗克×CIE 物理黑体 LUT
 uniform sampler2D PrevSceneEmit; // GL_TEXTURE13: 上一阶段自发光累积
 
 uniform mat4 InvProj;
@@ -34,12 +36,13 @@ uniform float StTime;
 uniform vec2 OutSize;
 uniform vec4 TeleMeta; // x=strikeCount(0..2), y=bladePhase(0..1), z=0, w=0
 
-// Java 端通过 GL20.glUniform4fv 批量上传（5×2 = 10 vec4 = 40 floats）
+// Java 端通过 GL20.glUniform4fv 批量上传（6×2 = 12 vec4 = 48 floats）
 uniform vec4 StrikePosRad[ST_MAX_GAMMA_TELE];   // xyz=落点相对相机坐标, w=打击半径 R(m)
 uniform vec4 StrikePhase[ST_MAX_GAMMA_TELE];    // x=warnProg(0..1), y=beamActive(0..1), z=aftermathFade(0..1), w=totalAlpha(0..1)
 uniform vec4 StrikeReadout[ST_MAX_GAMMA_TELE];  // x=countdownSec(0..99.99), y=powerPct(0..99.99), z=prelightStrength(0..1+), w=seed01
 uniform vec4 StrikeFacing[ST_MAX_GAMMA_TELE];   // xy=落点朝向玩家水平单位前向(xz), zw=临界闪烁因子(0..1) / 垂直高度上限
 uniform vec4 StrikeBeam[ST_MAX_GAMMA_TELE];     // x=beamEnv(0..1), y=beamTopRelY(m), z=beamCoreRadius(m), w=exteriorDimStrength(0..1)
+uniform vec4 StrikeCrater[ST_MAX_GAMMA_TELE];   // x=crackReveal(0..1), y=coolingProg(0..1), z=craterMouthNorm(0..1), w=crackAlpha(0..1)
 
 in vec2 texCoord;
 
@@ -90,6 +93,123 @@ float evalTelemetryReadout(vec2 p, vec2 fwdXZ, float radius, float countdownSec,
         mask = max(mask, max(frame, midBar));
     }
     return mask;
+}
+
+// 真实物理黑体×星穹电离冷却色带（26,000K 炽白冰青 → 8,500K 电紫 → 2,600K 炽橙绯红 → 1,150K 暗烬红）
+vec3 evalMoltenBlackbody(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3 cWhite) {
+    float h = stSaturate(heat);
+    float kelvin = mix(1100.0, 24000.0, stSafePow(h, 2.1));
+    vec3 bb = stSampleBlackbodyLut(Sampler2, kelvin);
+    vec3 ember = bb * vec3(1.22, 0.72, 0.54);
+    vec3 violetCrust = mix(bb * vec3(1.06, 0.52, 1.32), cViolet * 1.48, 0.60);
+    vec3 plasma = mix(cCyan, cWhite, smoothstep(0.72, 0.98, h));
+    vec3 col = mix(ember, violetCrust, smoothstep(0.28, 0.56, h));
+    col = mix(col, plasma, smoothstep(0.56, 0.85, h));
+    return mix(col, mix(col, vec3(1.00, 0.24, 0.34), 0.36), phase * 0.45);
+}
+
+// Step 5.4：非 Voronoi 有机分叉熔融裂纹（12 主漫步裂 + 单侧支裂 + 3 道噪声残缺冲击环 + 玻璃细裂 craze，带掠射容差防闪烁）
+void evalNonVoronoiMoltenCracks(
+    vec2 pSurf,
+    float hDist,
+    float rad,
+    float mouthNorm,
+    float crackReveal,
+    float seed,
+    float fpCrack,
+    out float outCharMask,
+    out float outVeinCore,
+    out float outVeinHalo,
+    out float outHeatBias
+) {
+    outCharMask = 0.0;
+    outVeinCore = 0.0;
+    outVeinHalo = 0.0;
+    outHeatBias = 0.0;
+
+    float maxReach = rad * 2.15 * crackReveal;
+    if (crackReveal <= 0.004 || hDist > maxReach + 0.45) {
+        return;
+    }
+
+    float ang = stSafeAtan(pSurf.y, pSurf.x);
+    vec2 dir2 = (hDist > 1.0e-4) ? (pSurf / hDist) : vec2(1.0, 0.0);
+    float rNorm = hDist / max(rad, 1.0);
+    // 坑口内部平滑淡出（由 st_crater_abyss 接管），裂纹自坑唇向外撕裂蔓延
+    float mouthStart = smoothstep(max(0.05, mouthNorm * 0.72), max(0.18, mouthNorm * 0.98), rNorm);
+    if (mouthStart <= 0.002) {
+        return;
+    }
+
+    float bestDist = 1.0e5;
+    float bestLum = 0.0;
+    float bestIsPrimary = 0.0;
+
+    for (int k = 0; k < 12; k++) {
+        float fk = float(k);
+        float baseA = (fk + 0.44 * stHash12(vec2(fk, seed * 17.3 + 1.3))) / 12.0 * ST_TAU;
+        // 双八度有机折曲漫步，彻底无多边形 Voronoi 细胞感
+        float meander = 0.26 * (stNoise2(vec2(hDist * 0.34, fk * 7.1 + seed * 13.0)) - 0.5)
+                      + 0.08 * (stNoise2(vec2(hDist * 1.38, fk * 3.3 + seed * 19.0)) - 0.5);
+        float a = baseA + meander;
+        float da = abs(mod(ang - a + ST_PI, ST_TAU) - ST_PI);
+        float distM = da * max(hDist, 0.28);
+
+        float reachK = rad * (1.26 + 0.80 * stHash12(vec2(fk, seed * 29.1 + 2.7))) * crackReveal;
+        float alive = (1.0 - smoothstep(reachK * 0.58, max(reachK, 0.08), hDist));
+        if (distM < bestDist && alive > 0.005) {
+            bestDist = distM;
+            bestLum = alive;
+            bestIsPrimary = 1.0;
+        }
+
+        // 单侧分叉支裂（中途以 18°~34° 角撕出次级分支）
+        float fromR = rad * (0.52 + 0.50 * stHash12(vec2(fk, seed * 11.7 + 3.9)));
+        float side = (stHash12(vec2(fk, seed * 23.3 + 4.7)) > 0.5) ? 1.0 : -1.0;
+        float branchGrow = stSaturate((hDist - fromR) / max(rad * 0.52, 0.45));
+        float ab = a + side * (0.14 + 0.30 * branchGrow)
+                 + 0.06 * (stNoise2(vec2(hDist * 1.18, fk * 5.2 + 2.0 + seed * 7.0)) - 0.5);
+        float distB = abs(mod(ang - ab + ST_PI, ST_TAU) - ST_PI) * max(hDist, 0.28);
+        float endB = fromR + reachK * (0.38 + 0.16 * stHash12(vec2(fk, seed * 5.9 + 6.1)));
+        float onB = smoothstep(fromR - 0.05, fromR + 0.14, hDist)
+                  * (1.0 - smoothstep(endB * 0.72, max(endB, fromR + 0.20), hDist)) * alive;
+        if (distB < bestDist && onB > 0.01) {
+            bestDist = distB;
+            bestLum = onB * 0.82;
+            bestIsPrimary = 0.35;
+        }
+    }
+
+    // 掠射坡面容差线宽：随距离与掠射角平滑展宽，杜绝远距楼梯/斜坡 Z-fighting 与闪烁
+    float wCore = max(0.030 + 0.028 * (1.0 - stSaturate(rNorm * 0.48)) * (0.55 + 0.45 * bestIsPrimary), fpCrack * 1.25);
+    float coreMain = bestLum * exp(-(bestDist * bestDist) / max(wCore * wCore * 1.25, 0.0008));
+    float haloMain = bestLum * exp(-bestDist / max(wCore * 4.2, 0.15));
+    float charMain = bestLum * exp(-bestDist / max(wCore * 3.6, 0.16));
+
+    // 3 道噪声门控残缺同心冲击裂环（绝非完整死板圆环）
+    float ringCore = 0.0;
+    float ringChar = 0.0;
+    for (int j = 0; j < 3; j++) {
+        float fj = float(j);
+        float ringR = rad * (0.72 + fj * 0.40) * (1.0 + 0.09 * (stNoise2(dir2 * 3.4 + fj * 5.1 + seed * 9.0) - 0.5));
+        float present = smoothstep(0.45, 0.62, stNoise2(dir2 * (2.6 + fj * 1.1) + vec2(fj * 8.3 + seed * 13.0, 2.1)));
+        float aliveR = (1.0 - smoothstep(maxReach * 0.72, max(maxReach, 0.1), ringR)) * smoothstep(0.15, 0.55, crackReveal);
+        float dr = abs(hDist - ringR);
+        float rw = max(0.026, fpCrack * 1.18);
+        ringCore += present * aliveR * exp(-(dr * dr) / max(rw * rw * 1.3, 0.0007)) * 0.78;
+        ringChar += present * aliveR * exp(-dr / max(rw * 3.4, 0.14)) * 0.65;
+    }
+
+    // 主裂周遭细密琉璃 craze 碎裂纹
+    float crazeRaw = stSafePow(1.0 - abs(2.0 * stNoise2(pSurf * 1.48 + vec2(seed * 19.3, -seed * 11.7)) - 1.0), 12.0);
+    float crazeMask = crazeRaw * exp(-bestDist / 0.85) * bestLum * 0.62;
+
+    float flicker = 0.82 + 0.18 * stNoise2(vec2(hDist * 0.55 - StTime * 0.42, ang * 2.5 + seed * 11.0));
+    outVeinCore = stSaturate(coreMain + ringCore + crazeMask) * mouthStart * flicker;
+    outVeinHalo = stSaturate(haloMain * 0.72 + ringCore * 0.42) * mouthStart;
+    outCharMask = stSaturate(max(charMain, ringChar) + crazeMask * 0.45) * mouthStart;
+    // 热惯性偏置：近坑主裂芯部保热最久（+0.22），细支裂与远端最先退红熄灭（-0.26）
+    outHeatBias = (1.0 - stSaturate(rNorm * 0.52)) * 0.24 + bestIsPrimary * 0.14 - (1.0 - coreMain) * 0.22;
 }
 
 void main() {
@@ -294,11 +414,11 @@ void main() {
         float darkenAmt = innerDisc * (0.40 + 0.14 * critPulse + 0.18 * beamActive) * localAlpha;
         worldOut = mix(worldOut, max(worldOut * 0.34, cAbyss * 1.4), stSaturate(darkenAmt));
 
-        // ── 2. 蜂巢六边形靶心度规网（随锁定由外向内扫亮） ──
+        // ── 2. 蜂巢六边形靶心度规网（随锁定由外向内扫亮，严格 edge0 < edge1 零跨卡 UB） ──
         float hexScale = 1.35;
         vec4 hex = stHexGrid(pSurf * hexScale + vec2(seed * 9.7, -seed * 5.3));
         float hexStroke = stAaStrokeFp(hex.z, 0.026, fpWorld * hexScale);
-        float hexReveal = smoothstep(1.12 - warnProg * 1.25, 0.82 - warnProg * 1.15, rNorm);
+        float hexReveal = 1.0 - smoothstep(0.82 - warnProg * 1.15, 1.12 - warnProg * 1.25, rNorm);
         float hexEnv = (1.0 - smoothstep(0.62, 1.08, rNorm)) * hexReveal * (1.0 - aftermathFade * 0.72);
         float hexCellBlink = 0.55 + 0.45 * sin(StTime * 4.8 + hex.w * ST_TAU);
         float hexMask = hexStroke * hexEnv * hexCellBlink;
@@ -341,11 +461,13 @@ void main() {
         }
         pulseWave *= (1.0 - aftermathFade * 0.85);
 
-        // ── 6. 外围 45° 倒角连通轨道电路迹线与过孔（沿地表/墙面自然攀爬蔓延） ──
+        // ── 6. 外围 45° 倒角连通轨道电路迹线与过孔（余韵期转为断续衰减冷却电脉冲余晖） ──
         float circScale = 0.72;
         float circRaw = stCircuitTracesFp(pSurf * circScale + vec2(seed * 13.1, seed * 7.9), StTime, fpWorld * circScale);
         float circBand = smoothstep(0.76, 1.02, rNorm) * (1.0 - smoothstep(1.58, 2.15, rNorm));
-        float circMask = circRaw * circBand * smoothstep(0.08, 0.45, warnProg + beamActive * 0.5) * (1.0 - aftermathFade * 0.35);
+        float coolFlicker = 0.55 + 0.45 * sin(StTime * 9.5 + rNorm * 6.0 + seed * ST_TAU);
+        float circAfterEnv = mix(1.0, (1.0 - aftermathFade * 0.72) * (0.58 + 0.42 * coolFlicker), smoothstep(0.02, 0.22, aftermathFade));
+        float circMask = circRaw * circBand * smoothstep(0.08, 0.45, warnProg + beamActive * 0.5) * circAfterEnv;
 
         // ── 7. 面向玩家的七段数码管双行读数（顶面清晰呈现，绝不倒立） ──
         float readoutMask = 0.0;
@@ -354,13 +476,15 @@ void main() {
                 * (1.0 - aftermathFade * 0.78);
         }
 
-        // ── 8. 配色组合（极夜暗底 + 切伦科夫冰青主网 + 天文星金刻度/锁定框 + 临界最后 3t 白热×电紫跃迁） ──
+        // ── 8. 配色组合（极夜暗底 + 切伦科夫冰青主网 + 天文星金刻度/锁定框 + 临界跃迁 + 冷却电路余晖） ──
         vec3 critAccent = mix(cGold, mix(cViolet, cWhite, 0.58), critPulse);
         vec3 cyanLineCol = mix(cCyan, cWhite, critPulse * 0.36);
+        vec3 circCoolCol = mix(cyanLineCol, mix(cViolet, cGold, 0.38), smoothstep(0.05, 0.85, aftermathFade));
 
         vec3 teleRgb = vec3(0.0);
-        // 冰青基础结构：蜂巢网 + 外虚线环 + 雷达扫描 + 轨道电路
-        teleRgb += cyanLineCol * (hexMask * 0.58 + outerDash * 1.15 + outerThin * 0.55 + radarMask * 0.78 + pulseWave * 0.88 + circMask * 0.74);
+        // 冰青基础结构：蜂巢网 + 外虚线环 + 雷达扫描 + 向心脉冲；外围轨道电路独立走冷却余晖色带
+        teleRgb += cyanLineCol * (hexMask * 0.58 + outerDash * 1.15 + outerThin * 0.55 + radarMask * 0.78 + pulseWave * 0.88);
+        teleRgb += circCoolCol * (circMask * (0.78 + 0.35 * smoothstep(0.05, 0.45, aftermathFade)));
         // 天文星金精密仪器：72 细刻度 + 12 宫主刻度 + 四角斜切瞄准括弧 + 十字标尺
         teleRgb += critAccent * (gauge.x * 0.72 + gauge.y * 1.48 + brackets * 1.42 + crosshair * 0.95);
         // 高能充能弧 + 读头尖峰 + 七段数码管 + 靶心奇点
@@ -371,6 +495,40 @@ void main() {
         // 临界最后 3t 极克制微脉冲呼吸（频率严格克制不闪烁刺眼）
         float critBoost = 1.0 + critPulse * (0.28 + 0.16 * sin(StTime * 18.0));
         vec3 teleFinal = teleRgb * (localAlpha * critBoost);
+
+        // ── 8b. Step 5.4 非 Voronoi 分叉黑体冷却熔裂纹（带掠射坡面容差与焦黑熔渣压暗，白昼草地/沙地同样锋利） ──
+        float crackReveal = stSaturate(StrikeCrater[i].x);
+        float coolingProg = stSaturate(StrikeCrater[i].y);
+        float mouthNorm   = stSaturate(StrikeCrater[i].z);
+        float crackAlpha  = stSaturate(StrikeCrater[i].w);
+        if (crackReveal > 0.004 && crackAlpha > 0.004) {
+            // 洞穴天花板底面不生裂纹，斜坡/台阶/墙面自然攀爬
+            float crackUpMask = smoothstep(-0.35, -0.05, surfN.y);
+            float crackSlopeSoft = smoothstep(0.08, 0.28, absNdotV);
+            float fpCrack = max(fpWorld, 0.016 / max(absNdotV, 0.22));
+            float charMask;
+            float veinCore;
+            float veinHalo;
+            float heatBias;
+            evalNonVoronoiMoltenCracks(
+                pSurf, hDist, rad, mouthNorm, crackReveal, seed, fpCrack,
+                charMask, veinCore, veinHalo, heatBias
+            );
+            float effCrackAlpha = crackAlpha * vertFade * crackUpMask * crackSlopeSoft;
+            if (effCrackAlpha > 0.003 && (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003)) {
+                // 裂纹两侧焦黑黑曜熔渣压暗（确保正午强光下熔裂纹拥有电影级高反差）
+                float charDark = stSaturate(charMask * (0.68 - 0.34 * coolingProg) * effCrackAlpha);
+                worldOut = mix(worldOut, max(worldOut * 0.24, vec3(0.005, 0.007, 0.014)), charDark);
+
+                // 按热惯性走 Planck-CIE 黑体冷却：炽白冰青 → 电紫 → 岩浆绯红 → 暗烬熄灭
+                float localHeat = stSaturate((1.0 - coolingProg * 0.90) + heatBias);
+                vec3 moltenCol = evalMoltenBlackbody(localHeat, phase, cCyan, cViolet, cWhite);
+                float heatEnergy = (4.6 - 3.6 * coolingProg) * smoothstep(0.04, 0.26, localHeat);
+                vec3 crackEmit = moltenCol * ((veinCore * 1.45 + veinHalo * 0.32) * heatEnergy * effCrackAlpha);
+                worldOut += stSoftKneeClamp(crackEmit, 0.62) * 0.55;
+                emitAdd += stSoftKneeClamp(crackEmit, 0.14);
+            }
+        }
 
         // ── 9. 命中前 3 tick（9~12t）提前亮起的 stWorldRelight 地表焦散预照亮环（贯地后无缝交棒给上方沿柱 3 点重打光） ──
         float prelightOnly = prelight * (1.0 - beamEnv * 0.85);

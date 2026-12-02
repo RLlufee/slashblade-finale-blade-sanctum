@@ -13,7 +13,6 @@ import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -172,9 +171,11 @@ public final class CosmicStringCutLogic {
          )
       );
 
+      Vec3 primaryTargetPos = targets.get(0).position();
+      boolean gammaLinked = GammaThunderburstLogic.isGammaThunderburstActive(state);
       PendingCast cast = new PendingCast(
-         castToken, targetIds, entityIdArray, origin, lookDir, rollDeg,
-         (float)range, visualScale, bindTicks, shiftExtended, seed
+         castToken, targetIds, entityIdArray, origin, lookDir, primaryTargetPos, rollDeg,
+         (float)range, visualScale, bindTicks, shiftExtended, gammaLinked, seed
       );
       ACTIVE_CASTS.computeIfAbsent(playerId, ignored -> new HashSet<>()).add(cast);
 
@@ -199,6 +200,8 @@ public final class CosmicStringCutLogic {
 
       int count = cast.targetIds.size();
       int[] detonateMeta = new int[count];
+      LivingEntity bestSurvivor = null;
+      Vec3 fallbackStrikePos = null;
 
       for (int i = 0; i < count; i++) {
          UUID targetId = cast.targetIds.get(i);
@@ -207,6 +210,9 @@ public final class CosmicStringCutLogic {
 
          if (!canResolveDamage || target == null || !target.isAlive() || !SlashBladeTargeting.canAttack(player, target)) {
             continue;
+         }
+         if (fallbackStrikePos == null) {
+            fallbackStrikePos = target.position();
          }
 
          if (!playedImpactSound) {
@@ -239,8 +245,13 @@ public final class CosmicStringCutLogic {
                   deadRef.discard();
                }
             });
-         } else if (target.isAlive() && entropyMarks > 0) {
-            EntropyDissolutionLogic.applyMarks(level, player, target, entropyMarks);
+         } else if (target.isAlive()) {
+            if (bestSurvivor == null || target.getHealth() > bestSurvivor.getHealth()) {
+               bestSurvivor = target;
+            }
+            if (entropyMarks > 0) {
+               EntropyDissolutionLogic.applyMarks(level, player, target, entropyMarks);
+            }
          }
       }
 
@@ -261,24 +272,20 @@ public final class CosmicStringCutLogic {
             detonateMeta
          )
       );
+
+      // 弦切收尾联动「伽马霆爆」：以挥刀起手快照的 gammaLinked 为准，即使束缚期切走主手刀也稳定降下 1 束完整天基轨道炮
+      if (canResolveDamage && cast.gammaLinked) {
+         Vec3 linkedPos = bestSurvivor != null
+            ? bestSurvivor.position()
+            : (fallbackStrikePos != null ? fallbackStrikePos : cast.primaryTargetPos);
+         if (linkedPos != null) {
+            GammaThunderburstLogic.triggerLinkedStrikeAfterStringCut(level, player, linkedPos, basePanel);
+         }
+      }
    }
 
    private static List<LivingEntity> selectTargets(ServerLevel level, ServerPlayer player, double range, int maxTargets) {
-      Vec3 eye = player.getEyePosition();
-      Vec3 look = player.getLookAngle().normalize();
-      List<LivingEntity> candidates = SpecialEffectSupport.radialTargets(level, player, SpecialEffectSupport.centerOf(player), range);
-      if (candidates.size() <= maxTargets) {
-         return candidates;
-      }
-
-      // 优先选择位于准星前方且距离更近的目标，兼顾中远程指哪打哪的手感
-      candidates.sort(Comparator.comparingDouble(entity -> {
-         Vec3 toTarget = SpecialEffectSupport.centerOf(entity).subtract(eye);
-         double dist = Math.max(0.5, toTarget.length());
-         double align = toTarget.scale(1.0 / dist).dot(look);
-         return dist * (1.35 - 0.55 * Math.max(-1.0, align));
-      }));
-      return SpecialEffectSupport.limit(candidates, maxTargets);
+      return SpecialEffectSupport.forwardWeightedTargets(level, player, range, maxTargets);
    }
 
    private static void releaseActiveCasts(MinecraftServer server, UUID playerId) {
@@ -313,11 +320,13 @@ public final class CosmicStringCutLogic {
       int[] entityIds,
       Vec3 origin,
       Vec3 lookDir,
+      Vec3 primaryTargetPos,
       float rollDeg,
       float range,
       float visualScale,
       int bindTicks,
       boolean shiftExtended,
+      boolean gammaLinked,
       long seed
    ) {
    }

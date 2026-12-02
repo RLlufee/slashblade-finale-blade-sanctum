@@ -170,7 +170,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 5.2) ==========");
+      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 5.4) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s",
@@ -222,7 +222,7 @@ public final class StellarisDebugCommand {
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 5.2 Shaders(54+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/EntHud=%s§7/Shat=%s§7/HD=%s§7/StrCut=%s§7/Dome=%s§7/GTele=%s§7/GPrec=%s§7/GBeam=%s§7/GWarp=%s §7| D24=%s",
+         "§7Step 5.4 Shaders(59+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/EntHud=%s§7/Shat=%s§7/HD=%s§7/StrCut=%s§7/Dome=%s§7/GTele=%s§7/GPrec=%s§7/GBeam=%s§7/GWarp=%s§7/Light=%s§7/Dust=%s§7/Crt=%s §7| D24=%s",
          StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
          StellarisShaders.warpReady() ? "§aOK" : "§cNO",
          StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
@@ -236,11 +236,14 @@ public final class StellarisDebugCommand {
          StellarisShaders.gammaPrecursorReady() ? "§aOK" : "§cNO",
          StellarisShaders.gammaBeamReady() ? "§aOK" : "§cNO",
          StellarisShaders.gammaBeamWarpReady() ? "§aOK" : "§cNO",
+         StellarisShaders.lightningReady() ? "§aOK" : "§cNO",
+         StellarisShaders.gammaDustReady() ? "§aOK" : "§cNO",
+         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
          pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SE1/SE2/SE3: EntTgt=§b%d§7/%d (c:%d) | HDBub=§b%d§7/6 | Str=§b%d§7(S:%d L:%d) | Gamma=§b%d§7/2 (Beam:%d StepDn:%.1fm Rift:%d DomeCfg:%s %dst Tele:%d)",
+         "§7SE1/SE2/SE3: EntTgt=§b%d§7/%d (c:%d) | HDBub=§b%d§7/6 | Str=§b%d§7(S:%d L:%d) | Gamma=§b%d§7/2 (Beam:%d Bolt:%d[%dst] Dust:%d[%dst] Crt:%d[%dst] Plm:%d Rift:%d Tele:%d)",
          EntropyStackFx.activeTargetCount(),
          EntropyStackFx.MAX_TARGETS,
          EntropyStackFx.cachedMeshCount(),
@@ -250,10 +253,14 @@ public final class StellarisDebugCommand {
          StringCutFx.lastBatchedLoopCount(),
          GammaBurstFx.activeStrikeCount(),
          GammaBurstFx.activeBeamCount(),
-         GammaBurstFx.lastStepDownDepth(),
+         GammaBurstFx.lastLightningBoltCount(),
+         spec.lightningSteps(),
+         GammaBurstFx.lastDustActiveCount(),
+         spec.dustSteps(),
+         GammaBurstFx.lastCraterActiveCount(),
+         spec.craterSteps(),
+         GammaBurstFx.lastPlumeActiveCount(),
          CelestialNebulaDomePass.lastBatchedRiftCount(),
-         snap.celestialNebulaDomeEnabled() ? "§aON" : "§7OFF",
-         spec.domeSteps(),
          GammaBurstFx.lastBatchedTelemetryCount()
       ));
       Float phaseLock = StellarisPhaseState.debugPhaseOverride();
@@ -320,9 +327,9 @@ public final class StellarisDebugCommand {
          Vec3 approxTarget = player.position().add(horiz.scale(14.0));
          double rad = ModConfig.COMMON.infinityStellaris.gammaThunderburst.radius.getValue();
          GammaBurstFx.spawnShowcase(mc.level, approxTarget, rad);
-         sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 5.1 + 5.2 SE3「伽马霆爆」联合双幕实机验收场！");
-         sendMsg("§7第 1 幕（慢赏 48t 预警 + 70t 贯地主柱 + 30t 余韵 = 7.4s）：预警期抬头验 Stage 2e 星海裂口/3层3D圆管阵/伴生细丝，低头验3×3轴吸附地表遥测与预照亮；贯地期验白昼柱外压暗、三层分桶不透光白热实心主柱、切向热浪WARP（防前景鬼影）、stepDown斜坡贴地、3D圆管真穿孔、D24遮挡3螺旋带与5反旋条码壳、柱侧毫米级线框蓝图与光谱标尺，以及尾声抽丝熄灭！");
-         sendMsg("§7第 2 幕（随后自动续播实战 12t/18t/22t 原速节奏）：检验真实战斗高张力节拍与室内低顶棚自动缩尺贴顶适配。");
+         sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 5.1~5.4 SE3「伽马霆爆」完整天基轨道炮双幕实机验收场！");
+         sendMsg("§7第 1 幕（慢赏 48t 预警 + 70t 贯地 + 80t 余韵 = 9.9s）：贯地首拍验 GAMMA_IMPACT 冲击帧 / 10-tap 径向模糊 / Hold-Frame / FOV 冲压；贯地期验白热实心柱、octLod 6 道 3D 体积闪电（近锐远稳/绕柱穿插）与 Far-Face-Only 翻卷电离尘浪（可直步走入）；余韵 4s 请走近炮坑正上方俯视与绕圈——验零方块破坏 3D 视差阶梯黑曜岩壁与无底星海、非 Voronoi 黑体冷却熔裂纹（冰青→电紫→暗绯红）、冷却电路余晖、高空扭曲电离残云柱及维度缝合闭合！");
+         sendMsg("§7第 2 幕（随后自动续播实战 12t/18t/36t 原速节奏）：检验真实战斗高张力节拍、洞穴/下界/浅水河床适配与余韵自然收尾。");
          return 1;
       }
       if ("string_cut".equalsIgnoreCase(modeArg)) {

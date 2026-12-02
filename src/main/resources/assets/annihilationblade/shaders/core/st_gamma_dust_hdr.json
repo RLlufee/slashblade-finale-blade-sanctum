@@ -1,0 +1,31 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "one"
+  },
+  "vertex": "annihilationblade:st_gamma_dust",
+  "fragment": "annihilationblade:st_gamma_dust",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "StTime", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "CameraFrac", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "ReliefParams", "type": "float", "count": 4, "values": [1.0, 1.0, 0.0, 0.0] },
+    { "name": "DustBoxCenter", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 12.0] },
+    { "name": "DustBoxExtents", "type": "float", "count": 4, "values": [2.2, 6.0, 5.5, -1.8] },
+    { "name": "DustParams", "type": "float", "count": 4, "values": [1.0, 12.0, 0.5, 1.0] },
+    { "name": "DustLighting", "type": "float", "count": 4, "values": [1.0, 0.5, 0.0, 2.3] },
+    { "name": "DustBeamSpan", "type": "float", "count": 4, "values": [-4.0, 40.0, 0.0, 0.0] }
+  ]
+}
