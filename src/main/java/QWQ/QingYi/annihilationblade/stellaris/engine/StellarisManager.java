@@ -178,6 +178,11 @@ public final class StellarisManager {
       EntropyStackFx.clearMeshCache();
       CelestialNebulaDomePass.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
+      StellarisPipeline.INSTANCE.resetTemporalHistory();
+      StellarisPipeline.INSTANCE.resetRippleSim();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
@@ -189,7 +194,10 @@ public final class StellarisManager {
       if (!StellarisPipeline.INSTANCE.active()) {
          return false;
       }
-      if (!PARTICLES.isEmpty() || StellarisPipeline.INSTANCE.holdFrame().active() || StellarisBladeRenderQueue.hasPending()) {
+      if (!PARTICLES.isEmpty()
+         || StellarisPipeline.INSTANCE.holdFrame().active()
+         || StellarisPipeline.INSTANCE.isRippleSimActive()
+         || StellarisBladeRenderQueue.hasPending()) {
          return true;
       }
       for (StellarisEffect effect : ACTIVE) {

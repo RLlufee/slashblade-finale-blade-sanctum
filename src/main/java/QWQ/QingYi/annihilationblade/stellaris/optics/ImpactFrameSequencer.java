@@ -22,6 +22,7 @@ public final class ImpactFrameSequencer {
    public enum Preset {
       STRING_SNAP,
       GAMMA_IMPACT,
+      CURVATURE_COLLAPSE,
       VACUUM_CLIMAX
    }
 
@@ -59,6 +60,11 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 0.85F, 0.30F, 0.003F, 0xEFFBFF, 0x02040D)
    };
 
+   private static final BeatDef[] CURVATURE_BEATS = new BeatDef[]{
+      new BeatDef(true,  1.28F, 0.48F, 0.009F, 0xFFE49E, 0x05091B),
+      new BeatDef(false, 0.96F, 0.34F, 0.004F, 0x35F2FF, 0x02040D)
+   };
+
    private static final BeatDef[] CLIMAX_BEATS = new BeatDef[]{
       new BeatDef(false, 1.25F, 0.55F, 0.007F, 0x1DF5FF, 0x02040D),
       new BeatDef(true,  1.35F, 0.65F, 0.015F, 0xEFFBFF, 0x170B33),
@@ -83,6 +89,11 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.32F, 0.56F, 0.0F, 0x99F7FF, 0x02040D),
       new BeatDef(false, 1.18F, 0.48F, 0.0F, 0x8F84FF, 0x02040D),
       new BeatDef(false, 0.88F, 0.26F, 0.0F, 0x70E6FF, 0x02040D)
+   };
+
+   private static final BeatDef[] CURVATURE_SAFE_BEATS = new BeatDef[]{
+      new BeatDef(false, 1.24F, 0.44F, 0.0F, 0xA8F6FF, 0x02040D),
+      new BeatDef(false, 0.92F, 0.28F, 0.0F, 0xFFD98A, 0x02040D)
    };
 
    private static final BeatDef[] CLIMAX_SAFE_BEATS = new BeatDef[]{
@@ -126,12 +137,14 @@ public final class ImpactFrameSequencer {
          table = switch (optics.impactPreset) {
             case STRING_SNAP -> STRING_BEATS;
             case GAMMA_IMPACT -> GAMMA_BEATS;
+            case CURVATURE_COLLAPSE -> CURVATURE_BEATS;
             case VACUUM_CLIMAX -> CLIMAX_BEATS;
          };
       } else {
          table = switch (optics.impactPreset) {
             case STRING_SNAP -> STRING_SAFE_BEATS;
             case GAMMA_IMPACT -> GAMMA_SAFE_BEATS;
+            case CURVATURE_COLLAPSE -> CURVATURE_SAFE_BEATS;
             case VACUUM_CLIMAX -> CLIMAX_SAFE_BEATS;
          };
       }

@@ -4,6 +4,8 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.render.network.FxSustainPacket;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
@@ -41,7 +43,11 @@ public final class StellarisClientDispatcher {
       POOLED_HANDLERS.put(FxTypes.STELLARIS_STRING_CUT, StringCutFx::handlePacket);
       // Step 5.1+：SE 3 伽马霆爆（Stage 2e 天顶立体星海裂口 + 3 层反旋 3D 圆管浮雕聚焦阵 + 先导校准几何 + 3×3 轴吸附地表遥测与预照亮）
       FACTORIES.put(FxTypes.STELLARIS_GAMMA_BURST, GammaBurstFx::fromPacket);
-      // Step 6 ~ Step 7 将依次于此注册 24-25(曲率领域与坍缩) / 27(新版真空衰变)
+      // Step 6.1~6.2：SE 4 曲率撕裂持续随身领域（Stage 1b 明暗焦散 + 64×64 3D 漏斗 + 双交叉约束环 + 双层时膨）
+      FACTORIES.put(FxTypes.STELLARIS_CURVATURE_DOMAIN, CurvatureDomainFx::fromPacket);
+      // Step 6.3：SE 4 满层虫洞坍缩终幕（6t 同步捏缩 + 多虫洞防互吞解析透镜 + 3D 切地压波 + Stage 4c 2D Verlet 物理曲率波纹）
+      POOLED_HANDLERS.put(FxTypes.STELLARIS_CURVATURE_COLLAPSE, CurvatureCollapseFx::handlePacket);
+      // Step 7 将于此注册 27(新版真空衰变)
    }
 
    private StellarisClientDispatcher() {

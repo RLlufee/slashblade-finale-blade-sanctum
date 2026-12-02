@@ -21,6 +21,10 @@ vec4 stSaturate4(vec4 v) {
 }
 
 // NaN / Inf 防火墙：阻断异常浮点进入 6 级 HDR 泛光金字塔导致全屏黑块
+float stSanitize1(float x) {
+    return (isnan(x) || isinf(x)) ? 0.0 : x;
+}
+
 vec3 stSanitize(vec3 c) {
     bvec3 bad = bvec3(
         isnan(c.r) || isinf(c.r),
@@ -349,4 +353,30 @@ float stIntersectPlane(vec3 ro, vec3 rd, vec3 planePoint, vec3 planeNormal) {
         return -1.0;
     }
     return dot(planePoint - ro, planeNormal) / denom;
+}
+
+// Minecraft 体素主轴平滑吸附法线：保住斜坡/弧面同时彻底消除方块 90° 棱角法线黑缝
+vec3 stSnapVoxelAxis(vec3 rawN) {
+    vec3 a = abs(rawN);
+    vec3 axis;
+    if (a.y >= a.x && a.y >= a.z) {
+        axis = vec3(0.0, rawN.y >= 0.0 ? 1.0 : -1.0, 0.0);
+    } else if (a.x >= a.z) {
+        axis = vec3(rawN.x >= 0.0 ? 1.0 : -1.0, 0.0, 0.0);
+    } else {
+        axis = vec3(0.0, 0.0, rawN.z >= 0.0 ? 1.0 : -1.0);
+    }
+    return normalize(mix(rawN, axis, 0.72));
+}
+
+// 体素主轴三平面投影坐标（平地 xz / 东西墙 zy / 南北墙 xy，保证斜面与立面投影零拉伸）
+vec2 stTriplanarVoxelUv(vec3 relPos, vec3 snapN) {
+    vec3 an = abs(snapN);
+    if (an.y >= an.x && an.y >= an.z) {
+        return relPos.xz;
+    }
+    if (an.x >= an.z) {
+        return relPos.zy;
+    }
+    return relPos.xy;
 }

@@ -1,0 +1,25 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_verlet_step",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "InvView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ViewProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "PrevViewProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "StTime", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "OutSize", "type": "float", "count": 2, "values": [224.0, 126.0] },
+    { "name": "VerletMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.215, 0.026] },
+    { "name": "VerletTexel", "type": "float", "count": 4, "values": [0.00446, 0.00793, 1.7778, 0.0] }
+  ]
+}

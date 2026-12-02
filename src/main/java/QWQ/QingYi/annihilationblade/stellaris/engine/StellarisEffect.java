@@ -29,9 +29,11 @@ public abstract class StellarisEffect {
    protected int age;
    protected int lifetime;
    private int handle = -1;
+   private boolean indefiniteSustained;
    private boolean cancelling;
    private int cancelAge;
    private int cancelDuration;
+   private float cancelStartAlpha = 1.0F;
 
    protected StellarisEffect(int lifetime) {
       this.lifetime = Math.max(1, lifetime);
@@ -40,14 +42,20 @@ public abstract class StellarisEffect {
    public final void bindSustained(int handle, int elapsed, int duration) {
       this.handle = handle;
       this.age = Math.max(0, elapsed);
+      this.indefiniteSustained = (duration <= 0);
       this.cancelling = false;
       this.cancelAge = 0;
       this.cancelDuration = 0;
+      this.cancelStartAlpha = 1.0F;
       this.onSustainedStart(duration);
    }
 
    public final int handle() {
       return this.handle;
+   }
+
+   public final boolean isIndefiniteSustained() {
+      return this.indefiniteSustained;
    }
 
    /** 解除服务端持续句柄绑定，使其以独立平滑淡出残影形态自然收尾（避免被新技能覆盖时瞬间消失）。 */
@@ -57,7 +65,9 @@ public abstract class StellarisEffect {
    }
 
    protected void onSustainedStart(int duration) {
-      this.lifetime = Math.max(this.lifetime, duration);
+      if (duration > 0) {
+         this.lifetime = Math.max(this.lifetime, duration);
+      }
    }
 
    /** 持续特效收到服务端 {@code UPDATE} 增量同步包时回调（供 Step 6 曲率领域 / Step 7 真空衰变使用）。 */
@@ -69,10 +79,19 @@ public abstract class StellarisEffect {
       this.beginCancelFade(10);
    }
 
-   /** 主动进入平滑取消淡出阶段（若已在更短的淡出中则保持现有节奏）。 */
+   /**
+    * 返回当前帧（取消前）的瞬时可见包络系数（{@code [0, 1]}），
+    * 供 {@link #beginCancelFade(int)} 锁存 {@code discardStartAlpha}，杜绝“刚开 0.2s 秒关时先跳满 1.0 再淡出”的视觉瑕疵。
+    */
+   protected float currentVisibilityAlpha(float partialTick) {
+      return 1.0F;
+   }
+
+   /** 主动进入平滑取消淡出阶段（首次进入时锁存当前可见系数 {@code discardStartAlpha}）。 */
    public final void beginCancelFade(int fadeTicks) {
       int duration = Math.max(1, fadeTicks);
       if (!this.cancelling) {
+         this.cancelStartAlpha = Math.max(0.04F, Math.min(1.0F, this.currentVisibilityAlpha(0.0F)));
          this.cancelling = true;
          this.cancelAge = 0;
          this.cancelDuration = duration;
@@ -89,14 +108,22 @@ public abstract class StellarisEffect {
       return this.cancelling;
    }
 
-   /** 返回取消淡出系数（正常态恒为 {@code 1.0}，淡出期间按平方缓动丝滑归零）。 */
+   /** 返回取消淡出系数（正常态恒为 {@code 1.0}，淡出期间自锁存值 {@code cancelStartAlpha} 按平方缓动丝滑归零）。 */
    public final float cancelAlpha(float partialTick) {
       if (!this.cancelling || this.cancelDuration <= 0) {
          return 1.0F;
       }
       float t = Math.max(0.0F, Math.min(1.0F, (this.cancelAge + partialTick) / (float)this.cancelDuration));
       float remain = 1.0F - t;
-      return remain * remain;
+      return this.cancelStartAlpha * remain * remain;
+   }
+
+   /** 返回平滑取消淡出的归一化进度（{@code 0.0} 未取消，{@code 0..1} 淡出进行中）。 */
+   public final float cancelProgress(float partialTick) {
+      if (!this.cancelling || this.cancelDuration <= 0) {
+         return 0.0F;
+      }
+      return Math.max(0.0F, Math.min(1.0F, (this.cancelAge + partialTick) / (float)this.cancelDuration));
    }
 
    public void extendLife(int ticks) {
@@ -148,6 +175,19 @@ public abstract class StellarisEffect {
    }
 
    public void renderGeometry(FxGeometry geometry, FxFrame frame) {
+   }
+
+   /** 可选（Step 6.1+）：是否存在 Stage 1b 单 Pass 硬件明暗同混焦散层（{@code GL_DST_COLOR, GL_SRC_ALPHA} 直混于线性场景 {@code sceneA}）。 */
+   public boolean hasSceneModulate() {
+      return false;
+   }
+
+   /**
+    * 可选（Step 6.1+）：向线性 HDR 场景 {@code sceneA} 执行硬件 {@code GL_DST_COLOR, GL_SRC_ALPHA} 单 Pass 明暗同混绘制
+    * （{@code out = dst * (srcRGB + srcA)}，严禁采样当前写入的 {@code sceneA}，仅读取深度与 3D 噪声）。
+    */
+   public boolean renderSceneModulate(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return false;
    }
 
    /** 可选（Step 3+）：是否存在需要直接使用自定义着色器绘制进 {@code body} / {@code hdrGeo} 的高级几何（如浑天仪×观测翼、双阶段星空刀光）。 */
@@ -203,6 +243,14 @@ public abstract class StellarisEffect {
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
    }
 
+   /** 可选（Step 6.2+）：向 Stage 4b {@code TEMPORAL} 局部历史帧重投影通道提交时间膨胀残影球域与施法者豁免配置。 */
+   public void collectTemporalRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisTemporalRequest out) {
+   }
+
+   /** 可选（Step 6.3+）：向 Stage 4c {@code RIPPLE} GPU 2D Verlet 物理波场提交瞬态环形脉冲与解析波环兜底请求。 */
+   public void collectRippleRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+   }
+
    public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
    }
 
@@ -232,10 +280,16 @@ public abstract class StellarisEffect {
       if (this.cancelling && this.cancelAge >= this.cancelDuration) {
          return true;
       }
+      if (this.indefiniteSustained) {
+         return false;
+      }
       return this.age >= this.lifetime;
    }
 
    public float age(float partialTick) {
+      if (this.indefiniteSustained) {
+         return this.age + partialTick;
+      }
       return Math.min(this.age + partialTick, this.lifetime);
    }
 

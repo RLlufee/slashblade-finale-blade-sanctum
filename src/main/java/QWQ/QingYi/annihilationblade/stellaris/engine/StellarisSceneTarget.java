@@ -142,6 +142,42 @@ public final class StellarisSceneTarget {
       }
    }
 
+   /**
+    * 将另一乒乓目标的 Attachment 0（主场景颜色）及可选 Attachment 1（自发光）完整回拷至本目标。
+    * <p>
+    * 供 Stage 4 {@code SCENE} 带 {@code scissorRect} 局部子矩形渲染前（例如多虫洞由远及近重叠防互吞）
+    * 保留裁剪框外的原始画面与自发光，彻底消除矩形硬边与前后透镜互相吞噬。
+    */
+   public void copyColorAndEmitFrom(StellarisSceneTarget src, boolean includeEmit) {
+      if (src == null || src == this || this.fbo == 0 || src.fbo == 0) {
+         return;
+      }
+      boolean scissorWasOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+      if (scissorWasOn) {
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+      }
+      try {
+         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, src.fbo);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.fbo);
+
+         GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+         GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
+         GL30.glBlitFramebuffer(0, 0, src.width, src.height, 0, 0, this.width, this.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+
+         if (includeEmit) {
+            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT1);
+            GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT1);
+            GL30.glBlitFramebuffer(0, 0, src.width, src.height, 0, 0, this.width, this.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+         }
+      } finally {
+         GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+         GL20.glDrawBuffers(DRAW_DUAL);
+         if (scissorWasOn) {
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+         }
+      }
+   }
+
    public int colorTexture() {
       return this.colorTex;
    }

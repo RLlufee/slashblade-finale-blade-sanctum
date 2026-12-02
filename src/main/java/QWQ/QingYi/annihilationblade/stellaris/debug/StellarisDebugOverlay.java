@@ -16,6 +16,8 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
@@ -77,7 +79,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(20);
-      lines.add("§b§l[Stellaris Engine v3.7 Step 5.4 Debug]");
+      lines.add("§b§l[Stellaris Engine v4.0 Step 6.3 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -127,33 +129,34 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step5.4(59+2): Blade=%s§7/Veil=%s§7/HD=%s§7/SC=%s§7/Dome=%s§7/GTele=%s§7/GBeam=%s§7/Lt=%s§7/Dst=%s§7/Crt=%s | D24:%s",
-         StellarisShaders.bladeCosmicReady() && StellarisShaders.bladeShellReady() ? "§aOK" : "§cNO",
-         StellarisShaders.veilReady() ? "§aOK" : "§cNO",
-         StellarisShaders.heatDeathReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cosmicStringReady() ? "§aOK" : "§cNO",
-         StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaTelemetryReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaBeamReady() ? "§aOK" : "§cNO",
-         StellarisShaders.lightningReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaDustReady() ? "§aOK" : "§cNO",
-         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
-         pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--"
+         "§7Step6.3(74+2): Curv=%s§7/Fn=%s§7/Cg=%s§7/Gh=%s§7/Tm=%s§7/Wm=%s§7/Sk=%s§7/Vl=%s | D24:%s | Rip:%s",
+         (StellarisShaders.curvatureCausticReady() && StellarisShaders.curvatureDomainReady() && StellarisShaders.curvatureRingReady()) ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureFunnelReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureCageReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureGhostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.temporalGhostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureWormholeReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureShockwaveReady() ? "§aOK" : "§cNO",
+         (StellarisShaders.verletStepReady() && StellarisShaders.verletApplyReady()) ? "§aOK" : "§cNO",
+         pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--",
+         pipe.isRippleSimActive() ? "§aRUN" : "§7IDLE"
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7SE1/2/3: Ent:§b%d§7(c:%d) | HD:§b%d§7 | SC:§b%d§7 | Gamma:§b%d§7/2(Beam:%d Bolt:%d Dust:%d Crt:%d Plm:%d)",
+         "§7SE1~4: Ent:§b%d §7| HD:§b%d §7| SC:§b%d §7| Gm:§b%d §7| Curv:§b%d§7(W:%d Fn:%d Cg:%d Gh:%d | Wm:%d Spl:%d Sk:%d)",
          EntropyStackFx.activeTargetCount(),
-         EntropyStackFx.cachedMeshCount(),
          EntropyHeatDeathFx.lastBatchedBubbleCount(),
          StringCutFx.activeCastCount(),
          GammaBurstFx.activeStrikeCount(),
-         GammaBurstFx.activeBeamCount(),
-         GammaBurstFx.lastLightningBoltCount(),
-         GammaBurstFx.lastDustActiveCount(),
-         GammaBurstFx.lastCraterActiveCount(),
-         GammaBurstFx.lastPlumeActiveCount()
+         CurvatureDomainFx.activeDomainCount(),
+         CurvatureDomainFx.lastBatchedWellCount(),
+         CurvatureDomainFx.lastFunnelCount(),
+         CurvatureDomainFx.lastCageCount(),
+         CurvatureDomainFx.lastGhostCount(),
+         CurvatureCollapseFx.lastWormholeCount(),
+         CurvatureCollapseFx.lastOverlapSplits(),
+         CurvatureCollapseFx.lastShockwaveCount()
       ));
       lines.add(String.format(
          Locale.ROOT,
@@ -185,7 +188,7 @@ public final class StellarisDebugOverlay {
       int idx = 0;
       for (Map.Entry<StellarisGpuTimer.Stage, Float> entry : snap.entrySet()) {
          String seg = String.format(Locale.ROOT, "%s:%.2f  ", entry.getKey().label, entry.getValue());
-         if (idx < 8) {
+         if (idx < 9) {
             row1.append(seg);
          } else {
             row2.append(seg);

@@ -27,6 +27,7 @@ public final class StellarisGpuTimer {
    public enum Stage {
       WORLD_CAPTURE("capture"),
       INGEST("ingest"),
+      MODULATE("modulate"),
       RELIEF("relief"),
       GEOMETRY("geo"),
       VEIL("veil"),
@@ -34,6 +35,8 @@ public final class StellarisGpuTimer {
       SKY("sky"),
       HEAVY_MRT("heavy_mrt"),
       SCENE("scene"),
+      TEMPORAL("temporal"),
+      RIPPLE("ripple"),
       TBO("tbo"),
       BLOOM("bloom"),
       STREAK("streak"),

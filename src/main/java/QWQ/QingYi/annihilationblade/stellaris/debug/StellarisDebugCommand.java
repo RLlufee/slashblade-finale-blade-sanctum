@@ -17,6 +17,8 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
@@ -58,7 +60,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -170,7 +172,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v3.7 (Step 5.4) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.0 (Step 6.3) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s",
@@ -222,46 +224,37 @@ public final class StellarisDebugCommand {
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 5.4 Shaders(59+2): Blade=%s§7/Warp=%s§7/Wing=%s§7/Veil=%s§7/EntHud=%s§7/Shat=%s§7/HD=%s§7/StrCut=%s§7/Dome=%s§7/GTele=%s§7/GPrec=%s§7/GBeam=%s§7/GWarp=%s§7/Light=%s§7/Dust=%s§7/Crt=%s §7| D24=%s",
-         StellarisShaders.bladeCosmicReady() ? "§aOK" : "§cNO",
-         StellarisShaders.warpReady() ? "§aOK" : "§cNO",
-         StellarisShaders.armillaryWingReady() ? "§aOK" : "§cNO",
-         StellarisShaders.veilReady() ? "§aOK" : "§cNO",
-         StellarisShaders.entropyHudReady() ? "§aOK" : "§cNO",
-         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
-         StellarisShaders.heatDeathReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cosmicStringReady() ? "§aOK" : "§cNO",
-         StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaTelemetryReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaPrecursorReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaBeamReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaBeamWarpReady() ? "§aOK" : "§cNO",
-         StellarisShaders.lightningReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaDustReady() ? "§aOK" : "§cNO",
-         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
-         pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE"
+         "§7Step 6.3 Shaders(74+2): CurvDom=%s§7/Fn=%s§7/Cg=%s§7/Gh=%s§7/Tm=%s§7/Worm=%s§7/Shk=%s§7/VStp=%s§7/VApp=%s §7| D24=%s §7| Verlet=%s",
+         (StellarisShaders.curvatureCausticReady() && StellarisShaders.curvatureDomainReady() && StellarisShaders.curvatureRingReady()) ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureFunnelReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureCageReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureGhostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.temporalGhostReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureWormholeReady() ? "§aOK" : "§cNO",
+         StellarisShaders.curvatureShockwaveReady() ? "§aOK" : "§cNO",
+         StellarisShaders.verletStepReady() ? "§aOK" : "§cNO",
+         StellarisShaders.verletApplyReady() ? "§aOK" : "§cNO",
+         pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE",
+         pipe.isRippleSimActive() ? ("§aRUN(" + spec.verletRippleWidth() + "px)") : ("§7IDLE(" + spec.verletRippleWidth() + "px)")
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SE1/SE2/SE3: EntTgt=§b%d§7/%d (c:%d) | HDBub=§b%d§7/6 | Str=§b%d§7(S:%d L:%d) | Gamma=§b%d§7/2 (Beam:%d Bolt:%d[%dst] Dust:%d[%dst] Crt:%d[%dst] Plm:%d Rift:%d Tele:%d)",
+         "§7SE1~SE4: Ent=§b%d§7/%d | HD=§b%d§7 | Str=§b%d§7 | Gamma=§b%d§7/2 | Curv=§b%d§7/2(W:%d Fn:%d Cg:%d Gh:%d Tm:%d | Worm:%d/%d Spl:%d Shk:%d)",
          EntropyStackFx.activeTargetCount(),
          EntropyStackFx.MAX_TARGETS,
-         EntropyStackFx.cachedMeshCount(),
          EntropyHeatDeathFx.lastBatchedBubbleCount(),
          StringCutFx.activeCastCount(),
-         StringCutFx.lastBatchedSegmentCount(),
-         StringCutFx.lastBatchedLoopCount(),
          GammaBurstFx.activeStrikeCount(),
-         GammaBurstFx.activeBeamCount(),
-         GammaBurstFx.lastLightningBoltCount(),
-         spec.lightningSteps(),
-         GammaBurstFx.lastDustActiveCount(),
-         spec.dustSteps(),
-         GammaBurstFx.lastCraterActiveCount(),
-         spec.craterSteps(),
-         GammaBurstFx.lastPlumeActiveCount(),
-         CelestialNebulaDomePass.lastBatchedRiftCount(),
-         GammaBurstFx.lastBatchedTelemetryCount()
+         CurvatureDomainFx.activeDomainCount(),
+         CurvatureDomainFx.lastBatchedWellCount(),
+         CurvatureDomainFx.lastFunnelCount(),
+         CurvatureDomainFx.lastCageCount(),
+         CurvatureDomainFx.lastGhostCount(),
+         CurvatureDomainFx.lastTemporalZoneCount(),
+         CurvatureCollapseFx.lastWormholeCount(),
+         spec.maxWormholeLenses(),
+         CurvatureCollapseFx.lastOverlapSplits(),
+         CurvatureCollapseFx.lastShockwaveCount()
       ));
       Float phaseLock = StellarisPhaseState.debugPhaseOverride();
       sendMsg(String.format(
@@ -312,6 +305,41 @@ public final class StellarisDebugCommand {
       Player player = mc.player;
       if (player == null) {
          return 0;
+      }
+      if ("curvature_collapse".equalsIgnoreCase(modeArg)) {
+         if (mc.level == null) {
+            return 0;
+         }
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         CurvatureCollapseFx.spawnShowcase(mc.level, player.position(), horiz);
+         sendMsg("§b[Stellaris] §a已于前方 9~16 格生成 Step 6.3 SE4「三虫洞重叠防互吞 × 2D Verlet 物理曲率波纹」慢赏验收场！");
+         sendMsg("§7防互吞二次透镜验收：观察远/中/近 3 座重叠虫洞按由远及近局部回拷乒乓渲染，近虫洞真实二次弯曲远虫洞爱因斯坦环零吞噬；可站于方块柱边验收三重深度零前景鬼影！");
+         sendMsg("§7崩断压波与物理干涉验收：3 虫洞依次崩断触发 D3 合规冲击帧 + 3D 球形切地交线压波壳 + Stage 4c GPU 2D Verlet 三波源叠加干涉波纹与 RGB 柯西色散（转头不粘屏，衰减后自动休眠 0 耗时）！");
+         return 1;
+      }
+      if ("curvature".equalsIgnoreCase(modeArg)) {
+         if (mc.level == null) {
+            return 0;
+         }
+         Vec3 look = player.getLookAngle();
+         Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+         if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            horiz = horiz.normalize();
+         }
+         Vec3 showcaseCenter = player.position().add(horiz.scale(15.0));
+         StellarisManager.add(CurvatureDomainFx.createDebugShowcase(mc.level, showcaseCenter, horiz, 14.0F));
+         sendMsg("§b[Stellaris] §a已于前方 15 格生成 Step 6.2 SE4「曲率撕裂」全景实机验收场（半径 14m · 持续 25s · 5 座 1~4 层完整重力井）！");
+         sendMsg("§7真 3D 漏斗验收：走近 5 座不同应力井旁俯视 64×64 爱因斯坦橡胶膜下陷曲面（-1.55m→-4.65m）、4×4 地形起伏贴合、共享 D24 前后壁硬件真自遮挡与喉底旋转光子环；隔墙/山坡观察检验双深度零穿墙！");
+         sendMsg("§7囚笼与双层时膨验收：检验目标胸腹双交叉倾斜自旋 3D 约束环（4 段离散应力弧 + 4 方位锁扣 + 虹吸丝带）、层 A 前导冷青蓝移/滞后多普勒红移 3D 活体量子时间切片，以及层 B Stage 4b 1.5/255 死区局部历史帧时间重投影（走入泡内/站于井旁检验施法者 100% 清澈零拖影）！");
+         return 1;
       }
       if ("gamma_burst".equalsIgnoreCase(modeArg)) {
          if (mc.level == null) {

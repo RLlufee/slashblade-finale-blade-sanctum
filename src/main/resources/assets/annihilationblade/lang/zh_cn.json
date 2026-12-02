@@ -101,7 +101,7 @@
   "se.annihilationblade.entropy_dissolution": "§b§l熵增蚀解",
   "se.annihilationblade.entropy_dissolution.desc": "§7每次合法攻击追加削减目标§b6%最大生命值§7并叠加熵增印记（同刀弦切/伽马/曲率均可叠层）；满§f5层§7触发§f热寂归零§7安全处决，持挂载本 SE 的拔刀剑直接击杀敌人亦以热寂终幕收尾（完整保护末影龙与 Boss 死亡序列）。§r",
   "se.annihilationblade.curvature_rupture": "§b§l曲率撕裂",
-  "se.annihilationblade.curvature_rupture.desc": "§7默认关闭，按§b I §7权威切换。开启且手持挂载此 SE 的拔刀剑时，压制周围§b22格§7内合法目标并周期叠加曲率应力；满层触发§d度规坍缩§7（剥增益与护盾、清无敌帧、向心捏压高伤并叠§b2层熵增§7），离圈/切手自动恢复 AI。§r",
+  "se.annihilationblade.curvature_rupture.desc": "§7默认开启，按§b I §7权威切换。开启且手持挂载此 SE 的拔刀剑时，压制周围§b22格§7内合法目标并周期叠加曲率应力；满层触发§d度规坍缩§7（剥增益与护盾、清无敌帧、向心捏压高伤并叠§b2层熵增§7），离圈/切手自动恢复 AI。§r",
   "se.annihilationblade.gamma_thunderburst": "§d§l伽马霆爆",
   "se.annihilationblade.gamma_thunderburst.desc": "§7与§b宇宙弦切§7同刀启用时，弦切崩断后自动向存活主目标（或主切点）降下§d1束天基轨道炮§7收尾；单独启用时挥刀索敌周围最多§f5名§7合法目标（§b32格§7/潜行§f64格§7）分批错峰齐射§d5.5格§7破无敌伽马光柱，每次持续§f18 tick§7并叠加§b2层熵增印记§7。§r",
   "se.annihilationblade.cosmic_string_cut": "§b§l宇宙弦切",

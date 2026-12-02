@@ -46,20 +46,6 @@ uniform vec4 StrikeCrater[ST_MAX_GAMMA_TELE];   // x=crackReveal(0..1), y=coolin
 
 in vec2 texCoord;
 
-// Minecraft 体素主轴平滑吸附：保住斜坡/弧面同时彻底消除方块 90° 棱角法线黑缝
-vec3 stSnapVoxelAxis(vec3 rawN) {
-    vec3 a = abs(rawN);
-    vec3 axis;
-    if (a.y >= a.x && a.y >= a.z) {
-        axis = vec3(0.0, rawN.y >= 0.0 ? 1.0 : -1.0, 0.0);
-    } else if (a.x >= a.z) {
-        axis = vec3(rawN.x >= 0.0 ? 1.0 : -1.0, 0.0, 0.0);
-    } else {
-        axis = vec3(0.0, 0.0, rawN.z >= 0.0 ? 1.0 : -1.0);
-    }
-    return normalize(mix(rawN, axis, 0.72));
-}
-
 // 面向玩家正视方向的七段双行遥测标签（上行：倒计时秒数，下行：相对功率飙升；临界态白热×电紫闪耀）
 float evalTelemetryReadout(vec2 p, vec2 fwdXZ, float radius, float countdownSec, float powerPct, float fp) {
     // 构造以玩家水平观察方向为正前方的局部阅读坐标系，无论从哪个方位观察数字永远正立可读

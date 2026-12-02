@@ -40,9 +40,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 
 /**
@@ -106,6 +108,34 @@ public final class StellarisPipeline {
    private final float[] reliefColor = new float[StellarisReliefArray.MAX_ARRAYS * 4];
    private final float[] reliefViewBounds = new float[StellarisReliefArray.MAX_ARRAYS * 4];
    private final float[] reliefFade = new float[StellarisReliefArray.MAX_ARRAYS * 4];
+
+   // Step 6.2：Stage 4b 局部历史帧时间重投影状态与零 GC 上传缓冲
+   private final StellarisTemporalRequest temporalReq = new StellarisTemporalRequest();
+   private final float[] temporalZonePosRad = new float[StellarisTemporalRequest.MAX_ZONES * 4];
+   private final float[] temporalZoneMeta = new float[StellarisTemporalRequest.MAX_ZONES * 4];
+   private final Matrix4f prevViewProj = new Matrix4f();
+   private double prevCamX;
+   private double prevCamY;
+   private double prevCamZ;
+   private boolean temporalHistoryValid;
+   private boolean temporalReadA = true;
+   private int lastTemporalFrame = -999;
+   private int lastTemporalWidth;
+   private int lastTemporalHeight;
+
+   // Step 6.3：Stage 4c GPU 2D Verlet 物理曲率波纹求解器状态（零活跃能量自动休眠 0 开销）
+   private final StellarisRippleRequest rippleReq = new StellarisRippleRequest();
+   private final float[] rippleImpulseUvRad = new float[StellarisRippleRequest.MAX_IMPULSES * 4];
+   private final float[] rippleRingScreen = new float[StellarisRippleRequest.MAX_ANALYTIC_RINGS * 4];
+   private final float[] rippleRingMeta = new float[StellarisRippleRequest.MAX_ANALYTIC_RINGS * 4];
+   private final Matrix4f prevRippleViewProj = new Matrix4f();
+   private boolean rippleHistoryValid;
+   private boolean rippleReadA = true;
+   private int rippleCooldownFrames;
+   private float rippleStepAccum;
+   private int lastRippleW;
+   private int lastRippleH;
+   private int lastRippleFrame = -999;
 
    private VertexBuffer fullscreenVbo;
    private boolean failed;
@@ -209,6 +239,20 @@ public final class StellarisPipeline {
       return !FxCompat.shaderPackActive() || !snap.disableHeavyPassesWithShaderPack();
    }
 
+   public boolean isRippleSimActive() {
+      return this.rippleCooldownFrames > 0;
+   }
+
+   public void resetRippleSim() {
+      this.rippleHistoryValid = false;
+      this.rippleCooldownFrames = 0;
+      this.rippleStepAccum = 0.0F;
+      this.lastRippleFrame = -999;
+      this.lastRippleW = 0;
+      this.lastRippleH = 0;
+      this.rippleReadA = true;
+   }
+
    public void onShadersReloaded() {
       this.failed = false;
       this.heavyDegraded = false;
@@ -220,6 +264,8 @@ public final class StellarisPipeline {
       this.targets.runeCache.invalidate();
       this.autoExposure.reset();
       this.holdFrame.reset();
+      this.resetTemporalHistory();
+      this.resetRippleSim();
       this.warmup.reset();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
       StellarisProceduralAssets.INSTANCE.resetFailure();
@@ -241,7 +287,17 @@ public final class StellarisPipeline {
       this.quality.resetAdaptive();
       this.autoExposure.reset();
       this.holdFrame.reset();
+      this.resetTemporalHistory();
+      this.resetRippleSim();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
+   }
+
+   /** 立即失效局部历史帧重投影缓冲（切维、清空特效或资源重载时调用，杜绝跨维鬼影）。 */
+   public void resetTemporalHistory() {
+      this.temporalHistoryValid = false;
+      this.lastTemporalFrame = -999;
+      this.lastTemporalWidth = 0;
+      this.lastTemporalHeight = 0;
    }
 
    public void tickWarmupIfIdle() {
@@ -292,6 +348,8 @@ public final class StellarisPipeline {
       double bestCaptureDistSq = Double.MAX_VALUE;
       List<StellarisReliefArray> rawRelief = new ArrayList<>();
       List<StellarisPass> rawPasses = new ArrayList<>();
+      this.temporalReq.reset();
+      this.rippleReq.reset();
       ribbons.resetFrame();
       for (StellarisEffect effect : effects) {
          if (allowHeavy) {
@@ -308,6 +366,8 @@ public final class StellarisPipeline {
             effect.collectReliefArrays(frame, spec, rawRelief);
          }
          effect.collectPasses(frame, spec, rawPasses);
+         effect.collectTemporalRequests(frame, spec, this.temporalReq);
+         effect.collectRippleRequests(frame, spec, this.rippleReq);
          effect.collectRibbons(frame, ribbons);
       }
 
@@ -339,6 +399,7 @@ public final class StellarisPipeline {
       boolean anyWarpGeo = false;
       boolean anyBodyRequested = false;
       boolean anyVeilRequested = false;
+      boolean anySceneModulate = false;
       for (StellarisEffect effect : effects) {
          if (effect.hasBody()) {
             anyBodyRequested = true;
@@ -352,12 +413,17 @@ public final class StellarisPipeline {
          if (effect.hasVolumetricVeil()) {
             anyVeilRequested = true;
          }
+         if (effect.hasSceneModulate()) {
+            anySceneModulate = true;
+         }
       }
       boolean hasSkyPasses = !skyPasses.isEmpty();
       boolean hasHeavyMrt = !heavyPasses.isEmpty();
       boolean hasScenePasses = !scenePasses.isEmpty();
       boolean hasHoldActive = this.holdFrame.active();
-      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+      boolean hasRippleWork = (this.rippleReq.hasImpulses() || this.rippleReq.hasAnalyticRings() || this.rippleCooldownFrames > 0)
+         && StellarisShaders.verletApplyReady();
+      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !hasRippleWork && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -436,6 +502,50 @@ public final class StellarisPipeline {
          int currentEmitTex = this.targets.sceneA.emitTexture();
          boolean hasSceneEmit = false;
          this.gpuTimer.end(StellarisGpuTimer.Stage.INGEST);
+
+         // ───────────────── 阶段 1b：单 Pass 硬件明暗同混焦散层（GL_DST_COLOR, GL_SRC_ALPHA 直混于线性 sceneA，不自采样 sceneA） ─────────────────
+         boolean drewSceneModulate = false;
+         if (anySceneModulate) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.MODULATE);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("modulate")) {
+               this.targets.sceneA.bindWriteSingle();
+               RenderSystem.setProjectionMatrix(frame.projection, VertexSorting.DISTANCE_TO_ORIGIN);
+               modelView.setIdentity();
+               modelView.mulPoseMatrix(frame.view);
+               RenderSystem.applyModelViewMatrix();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               // 单 Pass 明暗同混：out = dst * (srcRGB + srcA)，覆盖压暗阴影 (f<1) 与棱镜焦散提亮 (f∈(1,2])
+               GL14.glBlendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+
+               // 严格防自采样：modulateCtx 不暴露当前绑定的 sceneA 纹理，改以 blueNoiseTex 占位
+               RenderContext modulateCtx = new RenderContext(
+                  width, height,
+                  blueNoiseTex, depthTex,
+                  reliefRendered ? reliefMetaTex : depthTex,
+                  reliefUvMaxX, reliefUvMaxY, reliefRendered,
+                  false,
+                  noise3dTex, blackbodyTex, blueNoiseTex, diskNoiseTex, wingAtlasTex,
+                  spec, this.frameCounter
+               );
+
+               for (StellarisEffect effect : effects) {
+                  if (effect.hasSceneModulate()) {
+                     if (effect.renderSceneModulate(frame, modulateCtx)) {
+                        drewSceneModulate = true;
+                     }
+                  }
+               }
+               GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+               RenderSystem.disableBlend();
+               RenderSystem.disableCull();
+               FxPipeline.syncBlendCache();
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.MODULATE);
+            }
+         }
 
          // ───────────────── 阶段 2a：星穹原生线性暗部/折射本体层 + 共享 D24 硬件深度自遮挡 + 自定义高级几何 + 3D 刀身 HDR 泛光队列 ─────────────────
          this.gpuTimer.begin(StellarisGpuTimer.Stage.GEOMETRY);
@@ -773,7 +883,7 @@ public final class StellarisPipeline {
             }
          }
 
-         if (!hasBody && !hasHdrGeo && !drewWarp && !hasParticles && !hasRibbons && !reliefRendered && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
+         if (!drewSceneModulate && !hasBody && !hasHdrGeo && !drewWarp && !hasParticles && !hasRibbons && !reliefRendered && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !optics.hasScreenPost()) {
             this.gpuTimer.endFrame();
             return;
          }
@@ -935,9 +1045,20 @@ public final class StellarisPipeline {
                   if (shader == null) {
                      continue;
                   }
+                  StellarisPass.ScreenRect scissor = pass.scissorRect();
+                  if (scissor != null && scissor.empty()) {
+                     continue;
+                  }
                   StellarisSceneTarget srcTarget = writeB ? this.targets.sceneA : this.targets.sceneB;
                   StellarisSceneTarget out = writeB ? this.targets.sceneB : this.targets.sceneA;
                   boolean dualEmit = StellarisShaders.hasSceneDualEmit(shader);
+                  // Step 6.3：若为局部子矩形场景改写（如重叠解析虫洞由远及近防互吞），先完整回拷框外 Color+Emit
+                  if (scissor != null) {
+                     out.copyColorAndEmitFrom(srcTarget, hasSceneEmit);
+                     if (!hasSceneEmit && dualEmit) {
+                        out.clearEmitOnly();
+                     }
+                  }
                   if (dualEmit) {
                      out.bindWriteDual();
                   } else {
@@ -959,13 +1080,15 @@ public final class StellarisPipeline {
                         pass.extraGlBinder().accept(programId);
                      }
                   };
-                  this.drawFullscreen(shader, combinedExtra, null, width, height);
+                  this.drawFullscreen(shader, combinedExtra, scissor, width, height);
                   currentSceneTex = out.colorTexture();
                   if (dualEmit) {
                      currentEmitTex = out.emitTexture();
                      hasSceneEmit = true;
                   } else if (hasSceneEmit) {
-                     out.copyEmitFrom(srcTarget);
+                     if (scissor == null) {
+                        out.copyEmitFrom(srcTarget);
+                     }
                      currentEmitTex = out.emitTexture();
                   } else {
                      out.clearEmitOnly();
@@ -976,6 +1099,269 @@ public final class StellarisPipeline {
             } finally {
                this.gpuTimer.end(StellarisGpuTimer.Stage.SCENE);
             }
+         }
+
+         // ───────────────── 阶段 4b：局部历史帧时间重投影残影 Pass（Stage 4b TEMPORAL · 1.5/255 死区防鬼影 + 施法者原色豁免） ─────────────────
+         if (this.temporalReq.hasWork() && StellarisShaders.temporalGhostReady()) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.TEMPORAL);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("temporal")) {
+               FxTarget prevTarget = this.temporalReadA ? this.targets.temporalA : this.targets.temporalB;
+               FxTarget dstTarget = this.temporalReadA ? this.targets.temporalB : this.targets.temporalA;
+               prevTarget.ensure(width, height);
+               dstTarget.ensure(width, height);
+
+               double dCamX = frame.camera.x - this.prevCamX;
+               double dCamY = frame.camera.y - this.prevCamY;
+               double dCamZ = frame.camera.z - this.prevCamZ;
+               double jumpSq = dCamX * dCamX + dCamY * dCamY + dCamZ * dCamZ;
+               boolean continuityOk = this.temporalHistoryValid
+                  && (this.frameCounter - this.lastTemporalFrame <= 2)
+                  && this.lastTemporalWidth == width
+                  && this.lastTemporalHeight == height
+                  && jumpSq < (24.0 * 24.0);
+
+               int historySrcTex = (continuityOk && prevTarget.ready()) ? prevTarget.texture() : currentSceneTex;
+
+               int zCount = Math.min(StellarisTemporalRequest.MAX_ZONES, this.temporalReq.zoneCount);
+               java.util.Arrays.fill(this.temporalZonePosRad, 0.0F);
+               java.util.Arrays.fill(this.temporalZoneMeta, 0.0F);
+               for (int z = 0; z < zCount; z++) {
+                  Vector3f zRel = frame.rel(this.temporalReq.zoneCenters[z]);
+                  int o = z * 4;
+                  this.temporalZonePosRad[o]     = zRel.x;
+                  this.temporalZonePosRad[o + 1] = zRel.y;
+                  this.temporalZonePosRad[o + 2] = zRel.z;
+                  this.temporalZonePosRad[o + 3] = this.temporalReq.zoneRadii[z];
+
+                  this.temporalZoneMeta[o]     = this.temporalReq.zoneStrengths[z];
+                  this.temporalZoneMeta[o + 1] = this.temporalReq.zoneStrains[z];
+                  this.temporalZoneMeta[o + 2] = 0.0F;
+                  this.temporalZoneMeta[o + 3] = 0.0F;
+               }
+               Vector3f exemptRel = (this.temporalReq.exemptRadius > 0.05F)
+                  ? frame.rel(this.temporalReq.exemptCenter)
+                  : new Vector3f(0.0F, -9999.0F, 0.0F);
+
+               dstTarget.bindWrite();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+
+               RenderSystem.setShaderTexture(0, currentSceneTex);
+               RenderSystem.setShaderTexture(1, depthTex);
+               RenderSystem.setShaderTexture(2, historySrcTex);
+               RenderSystem.setShaderTexture(3, blueNoiseTex);
+
+               ShaderInstance tShader = StellarisShaders.temporalGhost;
+               this.setCommonUniforms(tShader, frame, width, height, spec);
+               tShader.safeGetUniform("PrevViewProj").set(continuityOk ? this.prevViewProj : frame.viewProjection);
+               tShader.safeGetUniform("DeltaCam").set(
+                  continuityOk ? (float)dCamX : 0.0F,
+                  continuityOk ? (float)dCamY : 0.0F,
+                  continuityOk ? (float)dCamZ : 0.0F,
+                  continuityOk ? 1.0F : 0.0F
+               );
+               tShader.safeGetUniform("TemporalMeta").set(
+                  (float)zCount,
+                  this.temporalReq.decayFactor,
+                  this.temporalReq.tintMix,
+                  QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState.bladePhase()
+               );
+               tShader.safeGetUniform("ExemptSphere").set(exemptRel.x, exemptRel.y, exemptRel.z, this.temporalReq.exemptRadius);
+               this.drawFullscreen(tShader, programId -> {
+                  uploadVec4Array(programId, "ZonePosRad", this.temporalZonePosRad);
+                  uploadVec4Array(programId, "ZoneMeta", this.temporalZoneMeta);
+               }, null, width, height);
+
+               currentSceneTex = dstTarget.texture();
+               this.prevViewProj.set(frame.viewProjection);
+               this.prevCamX = frame.camera.x;
+               this.prevCamY = frame.camera.y;
+               this.prevCamZ = frame.camera.z;
+               this.temporalHistoryValid = true;
+               this.lastTemporalFrame = this.frameCounter;
+               this.lastTemporalWidth = width;
+               this.lastTemporalHeight = height;
+               this.temporalReadA = !this.temporalReadA;
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.TEMPORAL);
+            }
+         } else {
+            this.temporalHistoryValid = false;
+         }
+
+         // ───────────────── 阶段 4c：GPU 2D Verlet 物理曲率波纹 PDE 求解与柯西色散折射 Pass（Stage 4c RIPPLE） ─────────────────
+         boolean useGpuVerlet = spec.verletRippleWidth() > 0 && StellarisShaders.verletStepReady() && StellarisShaders.verletApplyReady();
+         boolean runVerletSim = useGpuVerlet && (this.rippleReq.hasImpulses() || this.rippleCooldownFrames > 0);
+         boolean runAnalyticRipple = !useGpuVerlet && this.rippleReq.hasAnalyticRings() && StellarisShaders.verletApplyReady();
+         if (runVerletSim || runAnalyticRipple) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.RIPPLE);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("ripple")) {
+               int activeRippleTex = blueNoiseTex;
+               int rw = Math.max(64, spec.verletRippleWidth() > 0 ? spec.verletRippleWidth() : 224);
+               int rh = Math.max(36, Math.round(rw * ((float)height / (float)Math.max(1, width))));
+               float aspect = (float)width / (float)Math.max(1, height);
+
+               if (runVerletSim) {
+                  if (this.rippleReq.hasImpulses()) {
+                     // 注入新波源后保持约 1.6s（96 物理帧）自由传播衰减，衰减完毕自动 0 开销休眠
+                     this.rippleCooldownFrames = 96;
+                  }
+                  boolean resized = (rw != this.lastRippleW || rh != this.lastRippleH);
+                  boolean ensuredA = this.targets.rippleA.ensure(rw, rh);
+                  boolean ensuredB = this.targets.rippleB.ensure(rw, rh);
+                  if (resized || ensuredA || ensuredB || !this.rippleHistoryValid || (this.frameCounter - this.lastRippleFrame > 4)) {
+                     this.targets.rippleA.clear();
+                     this.targets.rippleB.clear();
+                     this.rippleReadA = true;
+                     this.rippleHistoryValid = false;
+                  }
+
+                  // 打包本帧新注入脉冲的屏幕投影坐标（仅在第 1 子步注入一次，防止多子步重复叠能）
+                  int impCount = 0;
+                  java.util.Arrays.fill(this.rippleImpulseUvRad, 0.0F);
+                  Vector4f clipTmp = new Vector4f();
+                  for (int i = 0; i < this.rippleReq.impulseCount && impCount < StellarisRippleRequest.MAX_IMPULSES; i++) {
+                     Vector3f rel = frame.rel(this.rippleReq.impulseWorldPos[i]);
+                     frame.viewProjection.transform(clipTmp.set(rel.x, rel.y, rel.z, 1.0F));
+                     if (clipTmp.w <= 0.05F) {
+                        continue;
+                     }
+                     float u = (clipTmp.x / clipTmp.w) * 0.5F + 0.5F;
+                     float v = (clipTmp.y / clipTmp.w) * 0.5F + 0.5F;
+                     if (u < -0.35F || u > 1.35F || v < -0.35F || v > 1.35F) {
+                        continue;
+                     }
+                     int o = impCount * 4;
+                     this.rippleImpulseUvRad[o]     = u;
+                     this.rippleImpulseUvRad[o + 1] = v;
+                     this.rippleImpulseUvRad[o + 2] = this.rippleReq.impulseRadius[i];
+                     this.rippleImpulseUvRad[o + 3] = this.rippleReq.impulseAmplitude[i];
+                     impCount++;
+                  }
+
+                  // 60Hz 固定步长累加器（每渲染帧至多 2 子步，同时支持高刷与低帧率稳定波速）
+                  this.rippleStepAccum = Math.min(0.045F, this.rippleStepAccum + Math.max(0.004F, dtSeconds));
+                  int subSteps = 0;
+                  while (this.rippleStepAccum >= (1.0F / 60.0F) && subSteps < 2) {
+                     this.rippleStepAccum -= (1.0F / 60.0F);
+                     subSteps++;
+                  }
+                  if (subSteps == 0 && (impCount > 0 || !this.rippleHistoryValid)) {
+                     subSteps = 1;
+                  }
+
+                  RenderSystem.disableDepthTest();
+                  RenderSystem.depthMask(false);
+                  RenderSystem.disableCull();
+                  RenderSystem.disableBlend();
+
+                  ShaderInstance stepShader = StellarisShaders.verletStep;
+                  for (int step = 0; step < subSteps; step++) {
+                     FxTarget srcR = this.rippleReadA ? this.targets.rippleA : this.targets.rippleB;
+                     FxTarget dstR = this.rippleReadA ? this.targets.rippleB : this.targets.rippleA;
+                     dstR.bindWrite();
+                     RenderSystem.setShaderTexture(0, srcR.texture());
+                     this.setCommonUniforms(stepShader, frame, rw, rh, spec);
+                     boolean useReproj = (step == 0) && this.rippleHistoryValid;
+                     stepShader.safeGetUniform("PrevViewProj").set(useReproj ? this.prevRippleViewProj : frame.viewProjection);
+                     int stepImp = (step == 0) ? impCount : 0;
+                     stepShader.safeGetUniform("VerletMeta").set((float)stepImp, useReproj ? 1.0F : 0.0F, 0.215F, 0.026F);
+                     stepShader.safeGetUniform("VerletTexel").set(1.0F / (float)rw, 1.0F / (float)rh, (float)rw / (float)rh, frame.time);
+                     this.drawFullscreen(stepShader, programId -> uploadVec4Array(programId, "ImpulseUvRad", this.rippleImpulseUvRad), null, rw, rh);
+                     this.rippleReadA = !this.rippleReadA;
+                     this.rippleCooldownFrames = Math.max(0, this.rippleCooldownFrames - 1);
+                  }
+
+                  FxTarget latestR = this.rippleReadA ? this.targets.rippleA : this.targets.rippleB;
+                  activeRippleTex = latestR.texture();
+                  this.prevRippleViewProj.set(frame.viewProjection);
+                  this.rippleHistoryValid = true;
+                  this.lastRippleW = rw;
+                  this.lastRippleH = rh;
+                  this.lastRippleFrame = this.frameCounter;
+                  if (this.rippleCooldownFrames <= 0) {
+                     this.rippleHistoryValid = false;
+                  }
+               }
+
+               // 打包 BALANCED 档解析波环参数（当 useGpuVerlet == false 时启用）
+               int ringCount = 0;
+               if (!useGpuVerlet) {
+                  java.util.Arrays.fill(this.rippleRingScreen, 0.0F);
+                  java.util.Arrays.fill(this.rippleRingMeta, 0.0F);
+                  float projScale = Math.abs(frame.projection.m11());
+                  Vector4f clipTmp = new Vector4f();
+                  for (int i = 0; i < this.rippleReq.analyticRingCount && ringCount < StellarisRippleRequest.MAX_ANALYTIC_RINGS; i++) {
+                     Vector3f rel = frame.rel(this.rippleReq.ringWorldPos[i]);
+                     frame.viewProjection.transform(clipTmp.set(rel.x, rel.y, rel.z, 1.0F));
+                     if (clipTmp.w <= 0.08F) {
+                        continue;
+                     }
+                     float u = (clipTmp.x / clipTmp.w) * 0.5F + 0.5F;
+                     float v = (clipTmp.y / clipTmp.w) * 0.5F + 0.5F;
+                     float dist = Math.max(0.5F, rel.length());
+                     float rUv = Math.min(1.45F, (this.rippleReq.ringWorldRadius[i] * projScale) / dist);
+                     int o = ringCount * 4;
+                     this.rippleRingScreen[o]     = u;
+                     this.rippleRingScreen[o + 1] = v;
+                     this.rippleRingScreen[o + 2] = rUv;
+                     this.rippleRingScreen[o + 3] = this.rippleReq.ringStrength[i];
+
+                     this.rippleRingMeta[o]     = dist;
+                     this.rippleRingMeta[o + 1] = this.rippleReq.ringProgress[i];
+                     this.rippleRingMeta[o + 2] = aspect;
+                     this.rippleRingMeta[o + 3] = 0.0F;
+                     ringCount++;
+                  }
+               }
+
+               // 双输出应用折射、RGB 柯西色散与波峰曲率焦散（严格挑选与 currentSceneTex/currentEmitTex 双异的乒乓目标，0 自采样）
+               this.targets.sceneB.ensure(width, height);
+               boolean writeOutB = (currentSceneTex == this.targets.sceneA.colorTexture())
+                  || (currentEmitTex == this.targets.sceneA.emitTexture());
+               StellarisSceneTarget outRippleScene = writeOutB ? this.targets.sceneB : this.targets.sceneA;
+               outRippleScene.bindWriteDual();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+
+               RenderSystem.setShaderTexture(0, currentSceneTex);
+               RenderSystem.setShaderTexture(1, depthTex);
+               RenderSystem.setShaderTexture(2, activeRippleTex);
+               RenderSystem.setShaderTexture(3, blueNoiseTex);
+
+               ShaderInstance applyShader = StellarisShaders.verletApply;
+               this.setCommonUniforms(applyShader, frame, width, height, spec);
+               applyShader.safeGetUniform("RippleMeta").set(
+                  runVerletSim ? 1.0F : 0.0F,
+                  (float)ringCount,
+                  this.rippleReq.chromaScale,
+                  this.rippleReq.glowScale
+               );
+               applyShader.safeGetUniform("RippleTexel").set(
+                  1.0F / (float)rw,
+                  1.0F / (float)rh,
+                  hasSceneEmit ? 1.0F : 0.0F,
+                  QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState.bladePhase()
+               );
+               final int prevEmitForRipple = currentEmitTex;
+               this.drawFullscreen(applyShader, programId -> {
+                  bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, prevEmitForRipple);
+                  uploadVec4Array(programId, "RingScreen", this.rippleRingScreen);
+                  uploadVec4Array(programId, "RingMeta", this.rippleRingMeta);
+               }, null, width, height);
+
+               currentSceneTex = outRippleScene.colorTexture();
+               currentEmitTex = outRippleScene.emitTexture();
+               hasSceneEmit = true;
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.RIPPLE);
+            }
+         } else {
+            this.rippleHistoryValid = false;
          }
 
          // ───────────────── 阶段 4.5（2f）：TBO 万级粒子 + 3D 能量丝带（叠加进 hdrGeo，同步接入 SceneDepth + ReliefMeta + HeavyAux 真前后绕行黑洞） ─────────────────
@@ -1768,6 +2154,13 @@ public final class StellarisPipeline {
       StellarisHandPostPass.INSTANCE.release();
       StellarisGuiHaloRenderer.destroy();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.destroySharedBuffers();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisGravityFunnelRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureCageRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.destroy();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRenderer.destroy();
+      this.resetTemporalHistory();
+      this.resetRippleSim();
       StellarisShadowProxy.INSTANCE.clear();
       this.gpuTimer.destroy();
       this.warmup.destroy();

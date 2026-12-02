@@ -53,6 +53,12 @@ public final class StellarisTargets {
    public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA16F);
    /** Step 3.7 立体体积星海光幕 2 附件 MRT（0=HDR自发光+累计光学深度, 1=加权入射深度+相变元数据；按需惰性分配）。 */
    public final StellarisVeilTarget veil = new StellarisVeilTarget();
+   /** Step 6.2 局部历史帧时间重投影乒乓目标（全分辨率 RGBA16F，按需惰性分配，内置 1.5/255 死区防脏痕）。 */
+   public final FxTarget temporalA = new FxTarget(FxTarget.Format.RGBA16F);
+   public final FxTarget temporalB = new FxTarget(FxTarget.Format.RGBA16F);
+   /** Step 6.3 GPU 2D Verlet 物理曲率波纹乒乓目标（低分辨率 RG16F：R=当前波高 u^n, G=上步波高 u^{n-1}，总显存 <400 KB）。 */
+   public final FxTarget rippleA = new FxTarget(FxTarget.Format.RG16F);
+   public final FxTarget rippleB = new FxTarget(FxTarget.Format.RG16F);
 
    // 共享 24-bit 硬件深度缓冲：同时挂接于 body 与 hdrGeo FBO，实现浑天仪/观测翼/双面星晶真 3D 硬件自遮挡
    private int sharedGeoDepthRbo;
@@ -193,5 +199,9 @@ public final class StellarisTargets {
       this.holdFrame.destroy();
       this.warpMask.destroy();
       this.veil.destroy();
+      this.temporalA.destroy();
+      this.temporalB.destroy();
+      this.rippleA.destroy();
+      this.rippleB.destroy();
    }
 }

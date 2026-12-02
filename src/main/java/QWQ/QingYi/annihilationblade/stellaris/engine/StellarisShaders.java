@@ -94,6 +94,21 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance gammaDustHdr;
    @Nullable public static ShaderInstance craterAbyssBody;
    @Nullable public static ShaderInstance craterAbyssHdr;
+   @Nullable public static ShaderInstance curvatureCaustic;
+   @Nullable public static ShaderInstance curvatureDomain;
+   @Nullable public static ShaderInstance curvatureRingBody;
+   @Nullable public static ShaderInstance curvatureRingHdr;
+   @Nullable public static ShaderInstance curvatureFunnelBody;
+   @Nullable public static ShaderInstance curvatureFunnelHdr;
+   @Nullable public static ShaderInstance curvatureCageBody;
+   @Nullable public static ShaderInstance curvatureCageHdr;
+   @Nullable public static ShaderInstance curvatureGhost;
+   @Nullable public static ShaderInstance temporalGhost;
+   @Nullable public static ShaderInstance curvatureWormhole;
+   @Nullable public static ShaderInstance curvatureShockwaveBody;
+   @Nullable public static ShaderInstance curvatureShockwaveHdr;
+   @Nullable public static ShaderInstance verletStep;
+   @Nullable public static ShaderInstance verletApply;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -281,6 +296,56 @@ public final class StellarisShaders {
          craterAbyssHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
+      register(event, "st_curvature_caustic", DefaultVertexFormat.POSITION, s -> {
+         curvatureCaustic = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_curvature_domain", DefaultVertexFormat.POSITION, s -> {
+         curvatureDomain = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_curvature_ring_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingBody = s);
+      register(event, "st_curvature_ring_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingHdr = s);
+      register(event, "st_curvature_funnel_body", DefaultVertexFormat.POSITION, s -> {
+         curvatureFunnelBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_curvature_funnel_hdr", DefaultVertexFormat.POSITION, s -> {
+         curvatureFunnelHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_curvature_cage_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageBody = s);
+      register(event, "st_curvature_cage_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageHdr = s);
+      register(event, "st_curvature_ghost", DefaultVertexFormat.NEW_ENTITY, s -> {
+         curvatureGhost = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_temporal_ghost", DefaultVertexFormat.POSITION, s -> temporalGhost = s);
+      register(event, "st_curvature_wormhole", DefaultVertexFormat.POSITION, s -> {
+         curvatureWormhole = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_curvature_shockwave_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         curvatureShockwaveBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_curvature_shockwave_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         curvatureShockwaveHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_verlet_step", DefaultVertexFormat.POSITION, s -> verletStep = s);
+      register(event, "st_verlet_apply", DefaultVertexFormat.POSITION, s -> {
+         verletApply = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+         }
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -310,7 +375,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 59 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 74 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -495,6 +560,11 @@ public final class StellarisShaders {
       addIfPresent(list, stringCut);
       addIfPresent(list, celestialDome);
       addIfPresent(list, gammaTelemetry);
+      addIfPresent(list, curvatureDomain);
+      addIfPresent(list, temporalGhost);
+      addIfPresent(list, curvatureWormhole);
+      addIfPresent(list, verletStep);
+      addIfPresent(list, verletApply);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -628,6 +698,50 @@ public final class StellarisShaders {
 
    public static boolean craterAbyssReady() {
       return craterAbyssBody != null && craterAbyssHdr != null;
+   }
+
+   public static boolean curvatureCausticReady() {
+      return curvatureCaustic != null;
+   }
+
+   public static boolean curvatureDomainReady() {
+      return curvatureDomain != null && hasSceneDualEmit(curvatureDomain);
+   }
+
+   public static boolean curvatureRingReady() {
+      return curvatureRingBody != null && curvatureRingHdr != null;
+   }
+
+   public static boolean curvatureFunnelReady() {
+      return curvatureFunnelBody != null && curvatureFunnelHdr != null;
+   }
+
+   public static boolean curvatureCageReady() {
+      return curvatureCageBody != null && curvatureCageHdr != null;
+   }
+
+   public static boolean curvatureGhostReady() {
+      return curvatureGhost != null;
+   }
+
+   public static boolean temporalGhostReady() {
+      return temporalGhost != null;
+   }
+
+   public static boolean curvatureWormholeReady() {
+      return curvatureWormhole != null && hasSceneDualEmit(curvatureWormhole);
+   }
+
+   public static boolean curvatureShockwaveReady() {
+      return curvatureShockwaveBody != null && curvatureShockwaveHdr != null;
+   }
+
+   public static boolean verletStepReady() {
+      return verletStep != null;
+   }
+
+   public static boolean verletApplyReady() {
+      return verletApply != null && hasSceneDualEmit(verletApply);
    }
 
    public static int failureCount() {

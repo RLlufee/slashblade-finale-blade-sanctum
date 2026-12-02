@@ -145,4 +145,18 @@ public record StellarisPass(
    ) {
       return new StellarisPass(Kind.SCENE, shader, uniforms, extraGlBinder, null);
    }
+
+   /**
+    * 带局部屏幕裁剪框的全分辨率场景改写 Pass（Step 6.3）：
+    * 管线在执行前会自动回拷乒乓目标的 Color + Emit，再仅在 {@code scissorRect} 内运行片元，
+    * 使多座重叠解析虫洞得以由远及近逐座二次弯曲远景与远虫洞爱因斯坦环，彻底根绝互相吞噬。
+    */
+   public static StellarisPass sceneScissored(
+      Supplier<ShaderInstance> shader,
+      Consumer<ShaderInstance> uniforms,
+      @Nullable IntConsumer extraGlBinder,
+      @Nullable ScreenRect scissorRect
+   ) {
+      return new StellarisPass(Kind.SCENE, shader, uniforms, extraGlBinder, scissorRect);
+   }
 }

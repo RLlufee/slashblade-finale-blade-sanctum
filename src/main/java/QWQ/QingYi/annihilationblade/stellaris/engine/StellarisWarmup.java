@@ -89,6 +89,16 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("TeleMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.stringCut) {
                   shader.safeGetUniform("StringMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.curvatureDomain) {
+                  shader.safeGetUniform("DomainMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.temporalGhost) {
+                  shader.safeGetUniform("TemporalMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.curvatureWormhole) {
+                  shader.safeGetUniform("WormholeMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.verletStep) {
+                  shader.safeGetUniform("VerletMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.verletApply) {
+                  shader.safeGetUniform("RippleMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

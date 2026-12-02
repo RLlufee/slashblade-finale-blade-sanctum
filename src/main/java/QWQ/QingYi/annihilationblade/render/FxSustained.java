@@ -47,11 +47,24 @@ public final class FxSustained {
     * @return 句柄，用于后续 update / stop
     */
    public static int start(ServerLevel level, FxEventPacket event, int duration) {
+      return startInternal(level, event, Math.max(1, duration), false);
+   }
+
+   /**
+    * 开始一个无限持久的随身/开关型持续特效（如 SE 4「曲率撕裂」领域）：
+    * 不会因 {@code age >= duration} 自动超时，仅由显式 {@link #stop(int)}、停服或持有者失效结束。
+    * 发包保持 {@code PROTOCOL_VERSION = "17"}，客户端以 {@code duration == 0} 识别无限持续态。
+    */
+   public static int startIndefinite(ServerLevel level, FxEventPacket event) {
+      return startInternal(level, event, 0, true);
+   }
+
+   private static int startInternal(ServerLevel level, FxEventPacket event, int duration, boolean indefinite) {
       int handle = nextHandle++;
       if (nextHandle == Integer.MAX_VALUE) {
          nextHandle = 1;
       }
-      Entry entry = new Entry(handle, level, event, Math.max(1, duration));
+      Entry entry = new Entry(handle, level, event, duration, indefinite);
       ACTIVE.put(handle, entry);
       entry.syncViewers();
       return handle;
@@ -114,7 +127,7 @@ public final class FxSustained {
       while (iterator.hasNext()) {
          Entry entry = iterator.next();
          entry.age++;
-         if (entry.age >= entry.duration) {
+         if (!entry.indefinite && entry.age >= entry.duration) {
             iterator.remove();
          } else if (entry.age % SYNC_INTERVAL == 0) {
             entry.syncViewers();
@@ -147,16 +160,18 @@ public final class FxSustained {
       final int handle;
       final ServerLevel level;
       final int duration;
+      final boolean indefinite;
       final Set<UUID> viewers = new HashSet<>();
       FxEventPacket startEvent;
       FxEventPacket latestUpdate;
       int age;
 
-      Entry(int handle, ServerLevel level, FxEventPacket event, int duration) {
+      Entry(int handle, ServerLevel level, FxEventPacket event, int duration, boolean indefinite) {
          this.handle = handle;
          this.level = level;
          this.startEvent = event;
          this.duration = duration;
+         this.indefinite = indefinite;
       }
 
       double viewRange() {
@@ -164,11 +179,36 @@ public final class FxSustained {
          return Math.max(Math.max(this.startEvent.radius(), ref.radius()), Math.max(this.startEvent.scale(), ref.scale())) + VIEW_MARGIN;
       }
 
-      /** 给范围内尚未收到 START 的玩家补发（带已运行时间；若有增量更新则紧随补发最新状态）。 */
+      /**
+       * 动态维护可视玩家集合：以最新快照的 {@code origin} 计算可视距离，
+       * 为新进入视野的玩家补发 START + 最新 UPDATE，并对已远离视野的联机旁观者清理并发 STOP 防止残留幽灵特效。
+       */
       void syncViewers() {
-         Vec3 origin = this.startEvent.origin();
+         FxEventPacket ref = this.latestUpdate != null ? this.latestUpdate : this.startEvent;
+         Vec3 origin = ref.origin();
          double range = this.viewRange();
          double rangeSqr = range * range;
+         double leaveRange = range + 32.0;
+         double leaveRangeSqr = leaveRange * leaveRange;
+
+         if (!this.viewers.isEmpty()) {
+            Iterator<UUID> it = this.viewers.iterator();
+            while (it.hasNext()) {
+               UUID id = it.next();
+               ServerPlayer existing = this.level.getServer().getPlayerList().getPlayer(id);
+               if (existing == null || existing.level() != this.level) {
+                  it.remove();
+                  continue;
+               }
+               double dx = existing.getX() - origin.x;
+               double dz = existing.getZ() - origin.z;
+               if (dx * dx + dz * dz > leaveRangeSqr) {
+                  it.remove();
+                  ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> existing), FxSustainPacket.stop(this.handle));
+               }
+            }
+         }
+
          for (ServerPlayer player : this.level.players()) {
             if (this.viewers.contains(player.getUUID())) {
                continue;

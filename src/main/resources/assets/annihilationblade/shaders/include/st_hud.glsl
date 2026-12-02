@@ -374,3 +374,172 @@ vec2 stStringTagReadoutFp(vec2 p, int tagIndex, float tension01, float pxFootpri
     float barTrack = stAaStrokeFp(stSegDist(p, vec2(barX0, -0.76), vec2(barX0 + barLen, -0.76)), 0.032, pxFootprint) * 0.28;
     return vec2(glyph, max(barFill, barTrack));
 }
+
+// ─────────────────────────── Step 6.1：零几何体屏幕空间近平面裁剪 12 棱解析框线（stBoxFrameGlow） ───────────────────────────
+
+// 单条 3D 棱的齐次近平面精确裁剪 + 透视校正 1/w 深度软遮挡 + 三层指数光晕与沿棱巡航脉冲
+// 返回 vec3(x = 锐利核心线, y = 中外柔光晕, z = 沿棱脉冲与角端 L 支架高亮)
+vec3 stEvalClippedBoxEdge(
+    vec3 pA,
+    vec3 pB,
+    vec4 cA,
+    vec4 cB,
+    vec2 fragPx,
+    vec2 outSize,
+    float sceneT,
+    float time,
+    float pxScale,
+    float edgeSeed
+) {
+    const float nearW = 0.05;
+    if (cA.w <= nearW && cB.w <= nearW) {
+        return vec3(0.0);
+    }
+    float uStart = 0.0;
+    float uEnd = 1.0;
+    if (cA.w <= nearW) {
+        float t = clamp((nearW - cA.w) / max(cB.w - cA.w, 1.0e-5), 0.0, 1.0);
+        cA = mix(cA, cB, t);
+        pA = mix(pA, pB, t);
+        uStart = t;
+    } else if (cB.w <= nearW) {
+        float t = clamp((nearW - cB.w) / max(cA.w - cB.w, 1.0e-5), 0.0, 1.0);
+        cB = mix(cB, cA, t);
+        pB = mix(pB, pA, t);
+        uEnd = 1.0 - t;
+    }
+
+    vec2 sA = (cA.xy / max(cA.w, nearW) * 0.5 + 0.5) * outSize;
+    vec2 sB = (cB.xy / max(cB.w, nearW) * 0.5 + 0.5) * outSize;
+
+    // 紧致屏幕像素包围盒快筛：95%+ 无关像素 0 耗时早退
+    float margin = 16.0 * max(pxScale, 0.65);
+    vec2 bMin = min(sA, sB) - vec2(margin);
+    vec2 bMax = max(sA, sB) + vec2(margin);
+    if (fragPx.x < bMin.x || fragPx.x > bMax.x || fragPx.y < bMin.y || fragPx.y > bMax.y) {
+        return vec3(0.0);
+    }
+
+    vec2 ab = sB - sA;
+    float abLenSq = dot(ab, ab);
+    if (abLenSq < 1.0e-4) {
+        return vec3(0.0);
+    }
+    float segU = clamp(dot(fragPx - sA, ab) / abLenSq, 0.0, 1.0);
+    float dPx = length(fragPx - (sA + ab * segU)) / max(pxScale, 0.65);
+    if (dPx > 16.0) {
+        return vec3(0.0);
+    }
+
+    // 透视校正 1/w 深度插值：精确判定棱段位于真实地形前/后，被山体建筑遮挡时平滑退为 18% 透视虚影
+    float invWa = 1.0 / max(cA.w, nearW);
+    float invWb = 1.0 / max(cB.w, nearW);
+    float edgeT = mix(length(pA) * invWa, length(pB) * invWb, segU) / max(mix(invWa, invWb, segU), 1.0e-5);
+    float occ = (edgeT <= sceneT + 0.35)
+        ? 1.0
+        : mix(0.18, 1.0, exp(-(edgeT - sceneT - 0.35) * 0.58));
+
+    // 真实 3D 棱长归一化坐标（即使被近平面截断依然严密锁定在原 3D 棱上不滑动）
+    float edgeU = mix(uStart, uEnd, segU);
+    float cornerEnd = 1.0 - smoothstep(0.05, 0.16, min(edgeU, 1.0 - edgeU));
+    // 中段极克制虚实节奏 + 棱端 L 支架重点高亮，塑造精密天文测距笼体
+    float midDash = 0.66 + 0.34 * smoothstep(-0.15, 0.25, sin(edgeU * 44.0 + edgeSeed * ST_TAU));
+    float structW = mix(midDash, 1.38, cornerEnd);
+
+    // 三层指数光晕剖面（针芯 + 切伦科夫中晕 + 电紫外辉）
+    float core = exp(-(dPx * dPx) / 0.85) * structW;
+    float glow = (exp(-dPx / 2.65) * 0.44 + exp(-dPx / 8.2) * 0.14) * (0.72 + 0.28 * cornerEnd);
+
+    // 沿棱双向高速巡航的毫米级能量脉冲光点
+    float pAFrac = abs(fract(edgeU - time * 0.24 + edgeSeed) - 0.5);
+    float pBFrac = abs(fract(edgeU + time * 0.17 + edgeSeed * 1.73) - 0.5);
+    float pulse = (exp(-pAFrac * pAFrac * 520.0) + exp(-pBFrac * pBFrac * 680.0) * 0.65) * exp(-dPx / 2.2);
+
+    return vec3(core, glow, pulse + cornerEnd * core * 0.55) * occ;
+}
+
+// 零几何体屏幕空间近平面裁剪 12 棱解析领域框线（完整支持任意旋转 3D 盒子与 8 顶点精密十字角标）
+// 返回 vec3(x = 锐利核心线, y = 柔光晕, z = 顶点十字角标 + 沿棱脉冲)
+vec3 stBoxFrameGlow(
+    vec3 centerRel,
+    vec3 axisX,
+    vec3 axisY,
+    vec3 axisZ,
+    vec3 halfExt,
+    mat4 viewProj,
+    vec2 uv,
+    vec2 outSize,
+    float sceneT,
+    float time,
+    float pxScale
+) {
+    vec2 fragPx = uv * outSize;
+    vec3 vx = axisX * halfExt.x;
+    vec3 vy = axisY * halfExt.y;
+    vec3 vz = axisZ * halfExt.z;
+
+    // 8 顶点相对相机坐标与裁剪空间齐次坐标
+    vec3 p0 = centerRel - vx - vy - vz;
+    vec3 p1 = centerRel + vx - vy - vz;
+    vec3 p2 = centerRel + vx - vy + vz;
+    vec3 p3 = centerRel - vx - vy + vz;
+    vec3 p4 = centerRel - vx + vy - vz;
+    vec3 p5 = centerRel + vx + vy - vz;
+    vec3 p6 = centerRel + vx + vy + vz;
+    vec3 p7 = centerRel - vx + vy + vz;
+
+    vec4 c0 = viewProj * vec4(p0, 1.0);
+    vec4 c1 = viewProj * vec4(p1, 1.0);
+    vec4 c2 = viewProj * vec4(p2, 1.0);
+    vec4 c3 = viewProj * vec4(p3, 1.0);
+    vec4 c4 = viewProj * vec4(p4, 1.0);
+    vec4 c5 = viewProj * vec4(p5, 1.0);
+    vec4 c6 = viewProj * vec4(p6, 1.0);
+    vec4 c7 = viewProj * vec4(p7, 1.0);
+
+    vec3 acc = vec3(0.0);
+    // 底面 4 棱
+    acc += stEvalClippedBoxEdge(p0, p1, c0, c1, fragPx, outSize, sceneT, time, pxScale, 0.07);
+    acc += stEvalClippedBoxEdge(p1, p2, c1, c2, fragPx, outSize, sceneT, time, pxScale, 0.19);
+    acc += stEvalClippedBoxEdge(p2, p3, c2, c3, fragPx, outSize, sceneT, time, pxScale, 0.31);
+    acc += stEvalClippedBoxEdge(p3, p0, c3, c0, fragPx, outSize, sceneT, time, pxScale, 0.43);
+    // 顶面 4 棱
+    acc += stEvalClippedBoxEdge(p4, p5, c4, c5, fragPx, outSize, sceneT, time, pxScale, 0.55);
+    acc += stEvalClippedBoxEdge(p5, p6, c5, c6, fragPx, outSize, sceneT, time, pxScale, 0.67);
+    acc += stEvalClippedBoxEdge(p6, p7, c6, c7, fragPx, outSize, sceneT, time, pxScale, 0.79);
+    acc += stEvalClippedBoxEdge(p7, p4, c7, c4, fragPx, outSize, sceneT, time, pxScale, 0.91);
+    // 竖直 4 棱
+    acc += stEvalClippedBoxEdge(p0, p4, c0, c4, fragPx, outSize, sceneT, time, pxScale, 0.13);
+    acc += stEvalClippedBoxEdge(p1, p5, c1, c5, fragPx, outSize, sceneT, time, pxScale, 0.37);
+    acc += stEvalClippedBoxEdge(p2, p6, c2, c6, fragPx, outSize, sceneT, time, pxScale, 0.61);
+    acc += stEvalClippedBoxEdge(p3, p7, c3, c7, fragPx, outSize, sceneT, time, pxScale, 0.85);
+
+    // 8 角点 3D 精密十字星标（仅近平面前方顶点参与，自动深度软遮挡）
+    vec3 cornerP[8];
+    cornerP[0] = p0; cornerP[1] = p1; cornerP[2] = p2; cornerP[3] = p3;
+    cornerP[4] = p4; cornerP[5] = p5; cornerP[6] = p6; cornerP[7] = p7;
+    vec4 cornerC[8];
+    cornerC[0] = c0; cornerC[1] = c1; cornerC[2] = c2; cornerC[3] = c3;
+    cornerC[4] = c4; cornerC[5] = c5; cornerC[6] = c6; cornerC[7] = c7;
+
+    float vStar = 0.0;
+    for (int i = 0; i < 8; i++) {
+        if (cornerC[i].w <= 0.12) {
+            continue;
+        }
+        vec2 sc = (cornerC[i].xy / cornerC[i].w * 0.5 + 0.5) * outSize;
+        vec2 dp = (fragPx - sc) / max(pxScale, 0.65);
+        if (abs(dp.x) > 10.0 || abs(dp.y) > 10.0) {
+            continue;
+        }
+        float vDist = length(cornerP[i]);
+        float vOcc = (vDist <= sceneT + 0.45) ? 1.0 : 0.22;
+        float crossH = exp(-abs(dp.y) * 1.45 - abs(dp.x) * 0.26);
+        float crossV = exp(-abs(dp.x) * 1.45 - abs(dp.y) * 0.26);
+        float dotCore = exp(-dot(dp, dp) * 0.32);
+        vStar += (dotCore * 1.15 + (crossH + crossV) * 0.55) * vOcc;
+    }
+
+    acc.z += vStar;
+    return acc;
+}
