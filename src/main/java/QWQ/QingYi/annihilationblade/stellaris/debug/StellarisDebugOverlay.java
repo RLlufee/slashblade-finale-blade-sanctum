@@ -82,7 +82,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(22);
-      lines.add("§b§l[Stellaris Engine v4.1 Step 7.1 Debug]");
+      lines.add("§b§l[Stellaris Engine v4.2 Step 7.2 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -133,25 +133,29 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step7.1(79+2): Dome=%s§7/Cld=%s§7/VDom=%s§7/VBub=%s | Cld:%s§7(%dst %s) | SkyB:%.2f",
+         "§7Step7.2(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/VB=%s§7/Au=%s§7/Sp=%s | Cld:%s§7(%dst) | SkyB:%.2f",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumBubbleReady() ? "§aOK" : "§cNO",
+         StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
+         (StellarisShaders.starSpearReady() && StellarisShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
          StellarisCloudHolePass.lastActive() ? "§aON" : "§7--",
          StellarisCloudHolePass.lastSteps(),
-         StellarisCloudHolePass.lastCheckerboard() ? "2x2" : "FL",
          skyBudget.concurrentLoad()
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7SA: §b%d§7(%s) | FullDome:%s§7(%dst) | D24:%s | Rip:%s",
+         "§7SA: §b%d§7(%s) | BH:%s §7Au:%s §7Sp:§b%d §7Lt:§b%d §7SL:§b%d §7| Dome:%s§7(%dst)",
          VacuumCollapseFx.activeCount(),
          VacuumCollapseFx.lastActiveActLabel(),
+         VacuumCollapseFx.lastBlackHoleActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastActiveSpearCount(),
+         VacuumCollapseFx.lastActiveLightningCount(),
+         VacuumCollapseFx.lastStarlinkEdgeCount(),
          CelestialNebulaDomePass.lastFullDomeActive() ? "§aON" : "§7--",
-         CelestialNebulaDomePass.lastEffectiveSteps(),
-         pipe.targets().hasGeoDepthReady() ? "§aON" : "§7--",
-         pipe.isRippleSimActive() ? "§aRUN" : "§7IDLE"
+         CelestialNebulaDomePass.lastEffectiveSteps()
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(

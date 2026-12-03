@@ -11,6 +11,7 @@ import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeShellCache;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisGuiHaloRenderer;
+import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.stellaris.optics.HoldFrame;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
@@ -383,22 +384,26 @@ public final class StellarisPipeline {
       boolean allowSky = this.skyDomeAllowed(spec);
       boolean allowCloudHole = this.cloudHoleAllowed(spec);
 
-      // 提前收集三轨世界捕获请求、3D 浮雕法阵、天空穹顶/云洞请求、重型 MRT Pass、全屏场景 Pass 与 3D 丝带
+      // 提前收集三轨世界捕获请求、3D 浮雕法阵、天空穹顶/云洞请求、重型 MRT Pass（同屏上限 1 座主黑洞）、全屏场景 Pass 与 3D 丝带
       StellarisWorldCapture.Request captureReq = null;
-      double bestCaptureDistSq = Double.MAX_VALUE;
+      double bestCaptureScore = Double.MAX_VALUE;
+      StellarisPass primaryHeavyPass = null;
+      double bestHeavyScore = Double.MAX_VALUE;
       List<StellarisReliefArray> rawRelief = new ArrayList<>();
       List<StellarisPass> rawPasses = new ArrayList<>();
+      List<StellarisPass> effectPasses = new ArrayList<>(4);
       this.skyReq.reset();
       this.temporalReq.reset();
       this.rippleReq.reset();
       ribbons.resetFrame();
       for (StellarisEffect effect : effects) {
+         double fxPenalty = effect.isCancelling() ? 9.0 : 1.0;
          if (allowHeavy) {
             StellarisWorldCapture.Request req = effect.worldCaptureRequest(frame, spec);
             if (req != null) {
-               double d2 = req.center().distanceToSqr(frame.camera);
-               if (d2 < bestCaptureDistSq) {
-                  bestCaptureDistSq = d2;
+               double score = req.center().distanceToSqr(frame.camera) * fxPenalty;
+               if (score < bestCaptureScore) {
+                  bestCaptureScore = score;
                   captureReq = req;
                }
             }
@@ -407,7 +412,22 @@ public final class StellarisPipeline {
             effect.collectReliefArrays(frame, spec, rawRelief);
          }
          effect.collectSkyRequests(frame, spec, this.skyReq);
-         effect.collectPasses(frame, spec, rawPasses);
+         effectPasses.clear();
+         effect.collectPasses(frame, spec, effectPasses);
+         for (int pIdx = 0; pIdx < effectPasses.size(); pIdx++) {
+            StellarisPass pass = effectPasses.get(pIdx);
+            if (pass.kind() == StellarisPass.Kind.HEAVY_MRT) {
+               if (allowHeavy && pass.shader().get() != null && (pass.scissorRect() == null || !pass.scissorRect().empty())) {
+                  double score = effect.focus().distanceToSqr(frame.camera) * fxPenalty;
+                  if (score < bestHeavyScore) {
+                     bestHeavyScore = score;
+                     primaryHeavyPass = pass;
+                  }
+               }
+            } else {
+               rawPasses.add(pass);
+            }
+         }
          effect.collectTemporalRequests(frame, spec, this.temporalReq);
          effect.collectRippleRequests(frame, spec, this.rippleReq);
          effect.collectRibbons(frame, ribbons);
@@ -427,7 +447,10 @@ public final class StellarisPipeline {
          QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.resetDiagnostics();
       }
 
-      List<StellarisPass> heavyPasses = new ArrayList<>();
+      List<StellarisPass> heavyPasses = new ArrayList<>(1);
+      if (primaryHeavyPass != null) {
+         heavyPasses.add(primaryHeavyPass);
+      }
       List<StellarisPass> scenePasses = new ArrayList<>();
       for (StellarisPass pass : rawPasses) {
          if (pass.shader().get() == null) {
@@ -436,10 +459,6 @@ public final class StellarisPipeline {
          if (pass.kind() == StellarisPass.Kind.SKY) {
             if (allowSky) {
                skyPasses.add(pass);
-            }
-         } else if (pass.kind() == StellarisPass.Kind.HEAVY_MRT) {
-            if (allowHeavy && (pass.scissorRect() == null || !pass.scissorRect().empty())) {
-               heavyPasses.add(pass);
             }
          } else {
             scenePasses.add(pass);
@@ -1129,6 +1148,10 @@ public final class StellarisPipeline {
                final Vector3f captureRel = finalHasCapture ? frame.rel(StellarisWorldCapture.INSTANCE.captureCenter()) : new Vector3f();
                final float captureRadius = finalHasCapture ? StellarisWorldCapture.INSTANCE.captureRadius() : 0.0F;
                final float captureFaceSize = finalHasCapture ? (float)StellarisWorldCapture.INSTANCE.faceSize() : 256.0F;
+               final float bhBladePhase = StellarisPhaseState.bladePhase();
+               final float bhNightOverride = (allowSky && this.skyReq.fullDome() != null)
+                  ? Math.max(0.0F, Math.min(1.0F, this.skyReq.fullDome().nightBlend() * this.skyReq.fullDome().strength()))
+                  : 0.0F;
 
                for (StellarisPass pass : heavyPasses) {
                   ShaderInstance shader = pass.shader().get();
@@ -1148,7 +1171,7 @@ public final class StellarisPipeline {
                      bindOptional2D(programId, "WorldCaptureTex", StellarisGlGuard.WORLD_CAPTURE_UNIT, finalCaptureTex);
                      setOptionalVec4(programId, "ReliefParams", finalReliefMaxX, finalReliefMaxY, finalHasRelief ? 1.0F : 0.0F, 0.0F);
                      setOptionalVec4(programId, "CaptureCenter", captureRel.x, captureRel.y, captureRel.z, captureRadius);
-                     setOptionalVec4(programId, "CaptureMeta", captureFaceSize, 1.0F, finalHasCapture ? 1.0F : 0.0F, 0.0F);
+                     setOptionalVec4(programId, "CaptureMeta", captureFaceSize, bhBladePhase, finalHasCapture ? 1.0F : 0.0F, bhNightOverride);
                      if (pass.extraGlBinder() != null) {
                         pass.extraGlBinder().accept(programId);
                      }
@@ -1830,7 +1853,7 @@ public final class StellarisPipeline {
          this.reliefViewBounds[o + 3] = maxV;
 
          this.reliefFade[o]     = arr.opacity();
-         this.reliefFade[o + 1] = 0.0F;
+         this.reliefFade[o + 1] = arr.innerClearRadius();
          this.reliefFade[o + 2] = 0.0F;
          this.reliefFade[o + 3] = 0.0F;
 

@@ -48,7 +48,7 @@ uniform vec4 CamVel;        // xyz=相机局部速度方向(归一化), w=抵近
 // 以下高槽位附加参数由 Java 侧 extraGlBinder 注入（不强制写入 JSON）
 uniform vec4 ReliefParams;  // xy=reliefUvMax, z=hasRelief(>0.5), w=0
 uniform vec4 CaptureCenter; // xyz=世界捕获中心(相对当前相机), w=捕获有效半径
-uniform vec4 CaptureMeta;   // x=faceSize(256/384/512), y=skyMixBoost, z=hasCapture(>0.5), w=0
+uniform vec4 CaptureMeta;   // x=faceSize(256/384/512), y=bladePhase(0..1), z=hasCapture(>0.5), w=nightOverride(0..1)
 
 in vec2 texCoord;
 
@@ -151,9 +151,10 @@ void evalDiskPoint(
     baseKelvin += hotKnots * 4200.0 * ntTemp + hawkingPulse * 6500.0;
     vec3 bbCol = stSampleBlackbodyLut(Sampler2, baseKelvin * gTotal);
 
-    // 极高温迎面区自然叠加一抹切伦科夫冰青特征，贴合无尽星空色彩母题
-    float approachCyan = smoothstep(1.38, 2.25, gDoppler) * ntTemp * 0.32;
-    bbCol = mix(bbCol, vec3(0.24, 0.92, 1.00), approachCyan);
+    // 极高温迎面区自然叠加一抹切伦科夫冰青特征，并在 SA 相变期（CaptureMeta.y）融入超新星炽紫余韵
+    float approachCyan = smoothstep(1.38, 2.25, gDoppler) * ntTemp * 0.34;
+    vec3 phaseAccent = mix(vec3(0.24, 0.92, 1.00), vec3(0.76, 0.42, 1.00), stSaturate(CaptureMeta.y) * 0.48);
+    bbCol = mix(bbCol, phaseAccent, approachCyan);
 
     // 5. 三轨光能解耦（介质密度随 fadeEnv 同步衰减，使光深 tau 与辐射度同比归零，杜绝退场暗灰遮罩与 fadeEnv² 骤暗）：
     //    - 主显示清晰辐射（outMainCol → outColor.rgb，不进泛光，保丝状磁结构与高对比层次）
@@ -364,10 +365,13 @@ void evalBipolarJet(
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.55, 1.0e-4));
                 float longEnv = smoothstep(0.0, 0.16, hNorm) * stSafePow(1.0 - hNorm, 1.65);
 
-                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热
+                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热，SA 相变期同步融入星穹炽紫绯红
                 vec3 jetDir = axis * poleSign;
                 float gJet = stDopplerFactor(jetDir * 0.48, -rayDir);
-                vec3 jetCol = mix(vec3(0.32, 0.16, 1.00), vec3(0.14, 0.92, 1.00), stSaturate((gJet - 0.65) * 0.95));
+                float jPhase = stSaturate(CaptureMeta.y);
+                vec3 jetFar = mix(vec3(0.32, 0.16, 1.00), vec3(0.74, 0.16, 0.72), jPhase * 0.58);
+                vec3 jetNear = mix(vec3(0.14, 0.92, 1.00), vec3(0.46, 0.88, 1.00), jPhase * 0.35);
+                vec3 jetCol = mix(jetFar, jetNear, stSaturate((gJet - 0.65) * 0.95));
                 jetCol = mix(jetCol, vec3(0.96, 0.99, 1.00), coreProf * 0.42);
 
                 float dens = coreProf * longEnv * helixStrand * (0.40 + 0.60 * n3.a) * (dt / max(baseR, 0.1));
@@ -1033,19 +1037,29 @@ void main() {
                     }
                 }
 
-                // 程序化深空（银河 + 旋涡星系 + 透镜角足迹展宽星场）
+                // 程序化深空（银河 + 多座旋涡星系 + 透镜角足迹展宽星场，与 Stage 2e 全天星海穹顶无缝对齐）
+                float nightOv = stSaturate(CaptureMeta.w);
+                float bhPhase = stSaturate(CaptureMeta.y);
                 float dustTrans = 1.0;
-                vec3 astro = stCosmicAtmosphereTwilight(finalExit, normalize(vec3(0.2, 0.9, -0.3))) * 0.72;
-                astro += stMilkyWayTex(finalExit, StTime, Noise3D, dustTrans) * 1.15;
+                vec3 astro = stCosmicAtmosphereTwilight(finalExit, normalize(vec3(0.2, 0.9, -0.3))) * (0.72 + 0.22 * nightOv);
+                astro += stMilkyWayTex(finalExit, StTime, Noise3D, dustTrans) * (1.15 + 0.35 * nightOv);
                 astro += stSpiralGalaxy(finalExit, normalize(vec3(0.55, 0.35, -0.75)), vec3(0.0, 1.0, 0.0), 0.18, 5.2, vec3(0.95, 0.88, 0.78), vec3(0.18, 0.72, 1.00));
+                if (nightOv > 0.01) {
+                    vec3 galArmA = mix(vec3(0.28, 0.78, 1.00), vec3(0.88, 0.34, 0.96), bhPhase * 0.52);
+                    vec3 galArmB = mix(vec3(0.58, 0.32, 1.00), vec3(1.00, 0.36, 0.62), bhPhase * 0.55);
+                    astro += stSpiralGalaxy(finalExit, normalize(vec3(-0.68, 0.44, 0.58)), vec3(0.18, 0.95, -0.22), 0.14, 4.6, vec3(1.00, 0.90, 0.76), galArmA) * nightOv;
+                    astro += stSpiralGalaxy(finalExit, normalize(vec3(0.24, 0.62, 0.75)), vec3(-0.28, 0.92, 0.25), 0.11, 5.8, vec3(0.92, 0.96, 1.00), galArmB) * (0.85 * nightOv);
+                    // SA 夺夜期与全天星海穹顶统一基色，杜绝屏幕内外边缘亮度断层
+                    astro += mix(stPhaseNebulaCyan(bhPhase), stPhaseNebulaViolet(bhPhase), 0.52) * (0.045 * nightOv * (0.35 + 0.65 * dustTrans));
+                }
                 astro += stStarfieldLut(finalExit, StTime, lensedPixA, Sampler2) * (0.35 + 0.65 * dustTrans);
 
-                // 白昼保底：捕获图集若命中原版亮天光，则平滑溶向原版线性天色，消灭白天黑洞周遭夜空暗环
+                // 白昼保底：捕获图集若命中原版亮天光，则平滑溶向原版线性天色；SA 夺夜（nightOv → 1）彻底压除蓝天渗边！
                 vec3 envSky = astro;
-                if (CaptureMeta.z > 0.5) {
+                if (CaptureMeta.z > 0.5 && nightOv < 0.995) {
                     vec4 skyCap = stSampleCaptureAtlas(WorldCaptureTex, finalExit, CaptureMeta.x);
                     if (skyCap.a >= 55000.0) {
-                        float dayFactor = smoothstep(0.015, 0.14, stLuma(skyCap.rgb));
+                        float dayFactor = smoothstep(0.015, 0.14, stLuma(skyCap.rgb)) * (1.0 - nightOv);
                         envSky = mix(astro, max(skyCap.rgb, vec3(0.0)), dayFactor);
                     }
                 }

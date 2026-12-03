@@ -105,6 +105,8 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("CloudTraceSize").set(1.0F, 1.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.vacuumDomain) {
                   shader.safeGetUniform("VacMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.vacuumAurora) {
+                  shader.safeGetUniform("AuroraParams").set(0.0F, 0.0F, 0.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

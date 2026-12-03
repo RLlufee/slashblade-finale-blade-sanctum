@@ -114,6 +114,10 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance vacuumDomain;
    @Nullable public static ShaderInstance vacuumBubbleBody;
    @Nullable public static ShaderInstance vacuumBubbleHdr;
+   @Nullable public static ShaderInstance vacuumAurora;
+   @Nullable public static ShaderInstance starSpearWarp;
+   @Nullable public static ShaderInstance starSpearBody;
+   @Nullable public static ShaderInstance starSpearHdr;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -376,6 +380,25 @@ public final class StellarisShaders {
          vacuumBubbleHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
+      register(event, "st_vacuum_aurora", DefaultVertexFormat.POSITION, s -> {
+         vacuumAurora = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
+      register(event, "st_star_spear_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSpearWarp = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSpearBody = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         starSpearHdr = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -405,7 +428,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 74 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 83 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -598,6 +621,7 @@ public final class StellarisShaders {
       addIfPresent(list, cloudsHoleTrace);
       addIfPresent(list, cloudsHoleComposite);
       addIfPresent(list, vacuumDomain);
+      addIfPresent(list, vacuumAurora);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -787,6 +811,18 @@ public final class StellarisShaders {
 
    public static boolean vacuumBubbleReady() {
       return vacuumBubbleBody != null && vacuumBubbleHdr != null;
+   }
+
+   public static boolean vacuumAuroraReady() {
+      return vacuumAurora != null && hasSceneDualEmit(vacuumAurora);
+   }
+
+   public static boolean starSpearReady() {
+      return starSpearBody != null && starSpearHdr != null;
+   }
+
+   public static boolean starSpearWarpReady() {
+      return starSpearWarp != null && warpApply != null;
    }
 
    public static int failureCount() {

@@ -63,7 +63,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"vacuum_collapse", "vacuum_collapse_live", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"vacuum_collapse", "vacuum_collapse_a3a4", "vacuum_collapse_live", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -175,7 +175,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.1 (Step 7.1) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.2 (Step 7.2) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s",
@@ -229,11 +229,14 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 7.1 Shaders(79+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyBudget: load=§b%.2f§7(d=%.2f c=%.2f p=%.2f)",
+         "§7Step 7.2 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/SprW=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyBudget: load=§b%.2f§7(d=%.2f c=%.2f a=%.2f)",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumBubbleReady() ? "§aOK" : "§cNO",
+         StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
+         StellarisShaders.starSpearReady() ? "§aOK" : "§cNO",
+         StellarisShaders.starSpearWarpReady() ? "§aOK" : "§cNO",
          StellarisCloudHolePass.lastActive() ? "§aRUN" : "§7IDLE",
          StellarisCloudHolePass.lastTraceW(),
          StellarisCloudHolePass.lastTraceH(),
@@ -242,18 +245,20 @@ public final class StellarisDebugCommand {
          skyBudget.concurrentLoad(),
          skyBudget.domeStepScale(),
          skyBudget.cloudStepScale(),
-         skyBudget.particleRateScale()
+         skyBudget.auroraLayerScale()
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| FullDome=%s§7(%dst) | Rifts=§b%d §7| CurvD24=%s §7| Verlet=%s",
+         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| BH=%s §7| Aur=%s §7| Spr=§b%d §7| Ltn=§b%d §7| SL=§b%d §7| FullDome=%s§7(%dst)",
          VacuumCollapseFx.activeCount(),
          VacuumCollapseFx.lastActiveActLabel(),
+         VacuumCollapseFx.lastBlackHoleActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastActiveSpearCount(),
+         VacuumCollapseFx.lastActiveLightningCount(),
+         VacuumCollapseFx.lastStarlinkEdgeCount(),
          CelestialNebulaDomePass.lastFullDomeActive() ? "§aON" : "§7OFF",
-         CelestialNebulaDomePass.lastEffectiveSteps(),
-         CelestialNebulaDomePass.lastBatchedRiftCount(),
-         pipe.targets().hasGeoDepthReady() ? "§aON" : "§eIDLE",
-         pipe.isRippleSimActive() ? ("§aRUN(" + spec.verletRippleWidth() + "px)") : ("§7IDLE(" + spec.verletRippleWidth() + "px)")
+         CelestialNebulaDomePass.lastEffectiveSteps()
       ));
       sendMsg(String.format(
          Locale.ROOT,
@@ -324,29 +329,41 @@ public final class StellarisDebugCommand {
       if (player == null) {
          return 0;
       }
-      if ("vacuum_collapse".equalsIgnoreCase(modeArg) || "vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
+      if ("vacuum_collapse".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_a3a4".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
          if (mc.level == null) {
             return 0;
          }
-         boolean slow = "vacuum_collapse".equalsIgnoreCase(modeArg);
+         VacuumCollapseFx.ShowcaseMode mode = "vacuum_collapse_live".equalsIgnoreCase(modeArg)
+            ? VacuumCollapseFx.ShowcaseMode.LIVE
+            : ("vacuum_collapse_a3a4".equalsIgnoreCase(modeArg) ? VacuumCollapseFx.ShowcaseMode.FAST_A3A4 : VacuumCollapseFx.ShowcaseMode.SLOW_FULL);
          double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
          float rad = (float)Math.max(20.0, Math.min(44.0, cfgRad));
-         StellarisManager.add(VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), slow));
-         if (slow) {
+         StellarisManager.add(VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), mode));
+         if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.1 SA「真空衰变·坍缩」A1+A2 慢赏验收场（半径 %.0fm · 260t / 13s 慢速放大）！",
+               "§b[Stellaris] §a已于当前脚下生成 Step 7.2 SA「A3 黑洞×双层极光 + A4 七星星幕齐射」直入慢赏验收场（半径 %.0fm · 240t / 12s）！",
                rad
             ));
-            sendMsg("§7A1 慢赏（0~2.5s）：抬头与环视检验浑天仪自背后螺旋升空、天顶径向夺夜波前与撕裂裂纹、360° 立体双旋臂星海与 3 座星系、7 颗高空导航主星连线、7 座贴地 3D 圆管星座环与地面六边形电路/45° 星轨/永远正立面向玩家的 XX.XX ly 读数！");
-            sendMsg("§7A2 慢赏（2.0~6.0s + 5.25s 巡游）：检验中心白热成核与水平星芒、48×28 球壳 6 波长物理薄膜虹彩真空泡（含走入泡内 cameraInside 零遮挡通透护眼）、头顶 1/2 分辨率 2×2 棋盘 Beer-Powder 银边积雨云洞、以及泡扫过处的深蓝量子蓝图大地！");
+            sendMsg("§7A3 抬头验收：检验天顶史瓦西黑洞 360° 弯曲星海穹顶/银边云墙/山川零白昼蓝天渗边、正水平外扩苍穹星盘环抱视界（中心留空零遮挡）、绕盘 16k 星尘与 360° 双层极光软穿插山脉建筑！");
+            sendMsg("§7A4 环视验收：检验 14 波三层分桶分层星矢（切向热浪/共享 D24 暗核晶矛/6 波长切地激波环）、相邻星矢间模式 D 立体星海光幕尾迹、octLod 3D 体积天雷与 StellarisStarlink 螺旋倒灌星链！");
+         } else if (mode == VacuumCollapseFx.ShowcaseMode.SLOW_FULL) {
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已于当前脚下生成 Step 7.1+7.2 SA「真空衰变·坍缩」A1→A4 全幕慢赏大片（半径 %.0fm · 320t / 16s）！",
+               rad
+            ));
+            sendMsg("§70~3.6s（A1+A2+A3 诞生）：浑天仪升空、径向夺夜、360° 星海、6 波长薄膜真空泡、Beer-Powder 银边云洞与天顶黑洞撕裂诞生。");
+            sendMsg("§73.6~13.6s（A3+A4 高潮）：史瓦西黑洞实景耦合（零蓝边）× 360° 双层极光 × 14 波七星分层星矢 × 模式 D 星海光幕 × octLod 天雷 × 星座星链倒灌！");
          } else {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.1 SA「真空衰变·坍缩」184t 原速实战节奏验收场（半径 %.0fm · 9.2s）！",
+               "§b[Stellaris] §a已于当前脚下生成 Step 7.2 SA「真空衰变·坍缩」184t 原速实战节奏验收场（半径 %.0fm · 9.2s）！",
                rad
             ));
-            sendMsg("§7验收提示：检验 A1（0~20t）夺夜刻蚀与 A2（14~40t）真空相变泡+体积云洞的实战高张力衔接、44~96t 七星波次共振脉冲与 160~184t 平滑现实重绘收尾。");
+            sendMsg("§7验收提示：检验 A1（0~20t）→ A2（14~40t）→ A3 黑洞×极光（28~96t）→ A4 14 波七星星幕齐射（44~96t）实战高张力无缝递进与 160~184t 平滑重绘。");
          }
          return 1;
       }
@@ -569,7 +586,7 @@ public final class StellarisDebugCommand {
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         sendMsg("§c未知测试模式: " + modeArg + "（可用: vacuum_collapse, vacuum_collapse_live, curvature_collapse, curvature, gamma_burst, string_cut, heat_death, entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         sendMsg("§c未知测试模式: " + modeArg + "（可用: vacuum_collapse, vacuum_collapse_a3a4, vacuum_collapse_live, curvature_collapse, curvature, gamma_burst, string_cut, heat_death, entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 

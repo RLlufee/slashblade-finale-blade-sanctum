@@ -32,12 +32,21 @@ uniform vec4 ArrayNormalSpin[ST_RELIEF_MAX];   // xyz = 单位法线,     w = �
 uniform vec4 ArrayMotion[ST_RELIEF_MAX];       // x = 内星阵旋转弧度, y = 管径倍率, z = 展开进度(0..1), w = HDR 强度
 uniform vec4 ArrayColor[ST_RELIEF_MAX];        // rgb = 线性主色,     a = 变体(0主阵/1聚焦阵/2七星环)
 uniform vec4 ArrayViewBounds[ST_RELIEF_MAX];   // xy = minUV, zw = maxUV
-uniform vec4 ArrayFade[ST_RELIEF_MAX];         // x = 几何退场不透明度 opacity (0..1), yzw = 预留
+uniform vec4 ArrayFade[ST_RELIEF_MAX];         // x = 几何退场不透明度 opacity (0..1), y = innerClearRadius (0..0.72 中心黑洞留空半径), zw = 预留
 
 in vec2 texCoord;
 
-// 采样 4 通道预烘焙距离场（带外环/内星阵独立反旋）
-vec4 samplePlanarFields(vec2 lp, float outerSpin, float innerSpin, float reveal, float variant, float radius) {
+// 采样 4 通道预烘焙距离场（带外环/内星阵独立反旋与中心天体平滑留空退让）
+vec4 samplePlanarFields(
+    vec2 lp,
+    float outerSpin,
+    float innerSpin,
+    float reveal,
+    float variant,
+    float radius,
+    float innerClear,
+    float baseTube
+) {
     vec2 pOut = stRot2(outerSpin) * (lp / radius);
     vec2 pIn  = stRot2(innerSpin) * (lp / radius);
     vec2 uvOut = pOut / 2.36 + 0.5;
@@ -67,6 +76,23 @@ vec4 samplePlanarFields(vec2 lp, float outerSpin, float innerSpin, float reveal,
         dInner = radius * 2.0;
     } else if (variant > 0.5) {
         dRunes = mix(dRunes, radius * 2.0, 0.35);
+    }
+
+    // 中心天体平滑留空（Step 7.2 A3：随着黑洞诞生，内核心环/内微文/内六芒星沿 1-Lipschitz 距离平滑化细退让，
+    // 完整让出中央 36m 苍穹星窗给黑洞视界与吸积盘，并在 r=0.682 浮现精密内界星轨环框住黑洞）
+    if (innerClear > 0.01) {
+        float clearPad = max(baseTube * 2.4, 0.35);
+        float coreFade = smoothstep(0.04, 0.28, innerClear);
+        float hexFade  = smoothstep(0.20, 0.62, innerClear);
+        dCore  += coreFade * clearPad;
+        dInner += hexFade * clearPad;
+        // 仅隐退内圈 18 篆星（rNorm < 0.54），100% 保留外圈 48 篆星微文带（rNorm ∈ [0.808, 0.924]）
+        float innerRuneBand = 1.0 - smoothstep(0.46, 0.60, rNorm);
+        dRunes += (hexFade * innerRuneBand) * clearPad;
+        // 外环内界引导金环（rNorm = 0.682），随黑洞展开丝滑凝结成完整天穹星盘内框
+        float haloGrow = smoothstep(0.30, 0.66, innerClear);
+        float dHaloRing = abs(rNorm - 0.682) * radius + (1.0 - haloGrow) * clearPad;
+        dOuter = min(dOuter, dHaloRing);
     }
     return vec4(dOuter, dInner, dRunes, dCore);
 }
@@ -119,6 +145,7 @@ bool traceReliefArray(
     float reveal = stSaturate(mo.z);
     float intensity = mo.w;
     float opacity = stSaturate(ArrayFade[idx].x);
+    float innerClear = clamp(ArrayFade[idx].y, 0.0, 0.72);
     if (reveal <= 0.005 || intensity <= 0.005 || opacity <= 0.002) {
         return false;
     }
@@ -161,7 +188,7 @@ bool traceReliefArray(
             return false;
         }
         vec3 pL = roL + rdL * t;
-        vec4 planar = samplePlanarFields(pL.xz, outerSpin, innerSpin, reveal, variant, radius);
+        vec4 planar = samplePlanarFields(pL.xz, outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube);
         float d = min4(tubesFromPlanar(planar, pL.y, tubeRadii));
 
         if (d < eps) {
@@ -172,7 +199,7 @@ bool traceReliefArray(
             for (int sub = 1; sub <= 8; sub++) {
                 float candT = min(tEnd, t + eps * float(sub) * 0.25);
                 vec3 candP = roL + rdL * candT;
-                vec4 cp = samplePlanarFields(candP.xz, outerSpin, innerSpin, reveal, variant, radius);
+                vec4 cp = samplePlanarFields(candP.xz, outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube);
                 float cd = min4(tubesFromPlanar(cp, candP.y, tubeRadii));
                 if (cd < bestD) {
                     bestD = cd;
@@ -186,13 +213,13 @@ bool traceReliefArray(
 
             // 仅需额外 4 次平面采样（Y 轴直接复用 planar 零额外纹理采样）即可重建精确 3D 圆管表面法线！
             float e = max(0.0012, radius * 0.00022);
-            vec4 pBase = samplePlanarFields(bestP.xz, outerSpin, innerSpin, reveal, variant, radius);
-            float dx = min4(tubesFromPlanar(samplePlanarFields(bestP.xz + vec2(e, 0.0), outerSpin, innerSpin, reveal, variant, radius), bestP.y, tubeRadii))
-                     - min4(tubesFromPlanar(samplePlanarFields(bestP.xz - vec2(e, 0.0), outerSpin, innerSpin, reveal, variant, radius), bestP.y, tubeRadii));
+            vec4 pBase = samplePlanarFields(bestP.xz, outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube);
+            float dx = min4(tubesFromPlanar(samplePlanarFields(bestP.xz + vec2(e, 0.0), outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube), bestP.y, tubeRadii))
+                     - min4(tubesFromPlanar(samplePlanarFields(bestP.xz - vec2(e, 0.0), outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube), bestP.y, tubeRadii));
             float dy = min4(tubesFromPlanar(pBase, bestP.y + e, tubeRadii))
                      - min4(tubesFromPlanar(pBase, bestP.y - e, tubeRadii));
-            float dz = min4(tubesFromPlanar(samplePlanarFields(bestP.xz + vec2(0.0, e), outerSpin, innerSpin, reveal, variant, radius), bestP.y, tubeRadii))
-                     - min4(tubesFromPlanar(samplePlanarFields(bestP.xz - vec2(0.0, e), outerSpin, innerSpin, reveal, variant, radius), bestP.y, tubeRadii));
+            float dz = min4(tubesFromPlanar(samplePlanarFields(bestP.xz + vec2(0.0, e), outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube), bestP.y, tubeRadii))
+                     - min4(tubesFromPlanar(samplePlanarFields(bestP.xz - vec2(0.0, e), outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube), bestP.y, tubeRadii));
             vec3 nL = normalize(vec3(dx, dy, dz) + vec3(0.0, 1.0e-5, 0.0));
 
             // 3D 晶体/星穹合金管壁立体受光：顶面明亮、侧面金属高光、掠射角白热棱边 + 环向流动脉冲
@@ -223,9 +250,9 @@ bool traceReliefArray(
             shaded += mix(matCol, starWhite, 0.55) * (bevelEdge * 0.55 + fresnel * 0.85 + spec * 1.15);
             shaded += starWhite * (flowWave * 0.65);
 
-            // 展开弧度前沿脉冲
+            // 展开弧度前沿脉冲（严格升序边防 GLSL UB）
             float sweepAng = (ang + ST_PI) / ST_TAU;
-            float arcReveal = (reveal >= 0.995) ? 1.0 : smoothstep(reveal + 0.02, reveal - 0.04, sweepAng);
+            float arcReveal = (reveal >= 0.995) ? 1.0 : (1.0 - smoothstep(reveal - 0.04, reveal + 0.02, sweepAng));
             float leadFlash = (reveal >= 0.995) ? 0.0 : exp(-abs(sweepAng - reveal) * 42.0) * 1.8;
 
             float coverage = 1.0 - smoothstep(-eps, eps, bestD);
