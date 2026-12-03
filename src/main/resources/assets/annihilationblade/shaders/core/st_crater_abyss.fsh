@@ -76,18 +76,18 @@ float intersectCraterBeamCore(vec3 rd, vec2 coreXZ, float coreR, float botY, flo
     return tHit;
 }
 
-// 冷却阶段真实物理黑体×星穹电离色带（24,000K 炽白冰青 → 8,500K 电紫 → 2,400K 炽橙绯红 → 1,100K 暗烬红）
+// Step 7.5 宇宙星渊纯冷冷却色带（炽星白 #F2FAFF → 切伦科夫冰青 #1DF5FF → 皇家蓝 #1E6BFF → 极夜深靛 #19245A，含极克制星金边缘折射，绝无暗橘红粉紫）
 vec3 evalCraterCoolingColor(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3 cWhite) {
     float h = stSaturate(heat);
-    float kelvin = mix(1050.0, 22000.0, stSafePow(h, 2.15));
-    vec3 bb = stSampleBlackbodyLut(Sampler2, kelvin);
-    vec3 lowEmber = bb * vec3(1.18, 0.72, 0.56);
-    vec3 midViolet = mix(bb * vec3(1.05, 0.55, 1.30), cViolet * 1.45, 0.62);
-    vec3 hiPlasma = mix(cCyan, cWhite, smoothstep(0.74, 0.98, h));
-    vec3 col = mix(lowEmber, midViolet, smoothstep(0.28, 0.58, h));
-    col = mix(col, hiPlasma, smoothstep(0.58, 0.86, h));
-    // 兼顾超新星高相变色温
-    return mix(col, mix(col, vec3(1.00, 0.24, 0.34), 0.35), phase * 0.45);
+    vec3 deepIndigo = vec3(0.06, 0.11, 0.32);
+    vec3 royalBlue  = mix(vec3(0.10, 0.38, 0.98), cViolet, 0.32);
+    vec3 iceCyan    = mix(vec3(0.09, 0.92, 1.00), cCyan, 0.45);
+    vec3 starWhite  = mix(cWhite, vec3(0.98, 0.96, 0.88), 0.10);
+    vec3 col = mix(deepIndigo, royalBlue, smoothstep(0.05, 0.42, h));
+    col = mix(col, iceCyan, smoothstep(0.42, 0.78, h));
+    col = mix(col, starWhite, smoothstep(0.78, 0.98, h));
+    float hotGold = smoothstep(0.84, 1.0, h) * 0.08 * (0.65 + 0.35 * phase);
+    return mix(col, vec3(0.98, 0.82, 0.44), hotGold);
 }
 
 // 无 ±π 接缝的有机锯齿裂口轮廓半径缩放
@@ -342,10 +342,10 @@ void main() {
     float lipIntensity = (3.85 - 2.65 * coolingProg) * (0.65 + 0.35 * sin(StTime * 5.2 + scorchNoise * ST_TAU));
     hdrAccum += lipCol * (lipCore * lipIntensity + lipHalo * lipIntensity * 0.28);
 
-    // 闭合缝合阶段（openScale 收紧归零前）：裂口边缘绽放星金×电紫维度缝合电弧
+    // 闭合缝合阶段（30s 余韵收官 26~30s 收缩闭合）：裂口边缘绽放冰青×炽白×克制星金维度缝合锋线
     if (sutureGlow > 0.004) {
-        vec3 sutureCol = mix(cViolet, mix(cGold, cWhite, 0.45), 0.52 + 0.48 * scorchNoise);
-        hdrAccum += sutureCol * (lipCore * 4.8 + lipHalo * 1.25) * sutureGlow;
+        vec3 sutureCol = mix(cCyan, mix(cWhite, cGold, 0.34), 0.56 + 0.44 * scorchNoise);
+        hdrAccum += sutureCol * (lipCore * 5.2 + lipHalo * 1.35) * sutureGlow;
     }
 
     vec3 finalHdr = stSoftKneeClamp(hdrAccum, 0.16) * (masterAlpha * surfMask);

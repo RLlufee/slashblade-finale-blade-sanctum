@@ -396,5 +396,14 @@
   "message.annihilationblade.vacuum_decay_cooldown": "§bVacuum Decay Collapse§8: §7Cooldown §f%s§7s remaining",
   "config.annihilationblade.blade_fullbright_vision": "Blade Fullbright Vision",
   "config.annihilationblade.blade_fullbright_vision.tooltip": "Enables fullbright vision while carrying Annihilation Blade or Infinity Stellaris; automatically yields during Stellaris night-steal/dimming setpieces and shader packs to preserve deep-space contrast.",
-  "message.annihilationblade.stellaris.impact_full_requires_ack": "§b[Stellaris Engine] §eFull impact frames contain high-frequency polarity inversions (photosensitivity risk) and fell back to Safe mode. Check 'Full Impact Warning Acknowledged' in client config to unlock Full mode."
+  "message.annihilationblade.stellaris.impact_full_requires_ack": "§b[Stellaris Engine] §eFull impact frames contain high-frequency polarity inversions (photosensitivity risk) and fell back to Safe mode. Check 'Full Impact Warning Acknowledged' in client config to unlock Full mode.",
+  "config.annihilationblade.stellaris_sa_aftermath_seconds": "SA Aftermath Duration (sec)",
+  "config.annihilationblade.stellaris_sa_aftermath_seconds.tooltip": "Independent lingering aftermath duration after Vacuum Decay Collapse detonation — cooling scorch veins, 3D parallax abyss crater, wind-sheared ionized plume, and drifting stardust (default 30s; 0 disables aftermath).",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds": "SA Sky Cloud Scar Duration (sec)",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "Duration in seconds for the torn Overworld open-sky drifting cloud scar to slowly heal back after Vacuum Decay Collapse (default 75s; 0 ends with the cast).",
+  "config.annihilationblade.stellaris_sa_cast_banner_enabled": "SA Astronomical Cast Banner",
+  "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip": "Displays a minimalist astronomical telemetry title banner on Vacuum Decay Collapse cast and a subtle cooling footnote during aftermath (visible within 192 blocks, respects Screen Effects scale).",
+  "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",
+  "banner.annihilationblade.vacuum_collapse.title": "「 VACUUM DECAY · COLLAPSE 」",
+  "banner.annihilationblade.vacuum_collapse.aftermath": "EVENT HORIZON COLLAPSED  ·  COSMIC AFTERGLOW COOLING"
 }

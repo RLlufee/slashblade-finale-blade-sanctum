@@ -197,9 +197,9 @@ void main() {
 
             // 沿环高速旋进的双峰引力星芒调制
             float azimPulse = 0.78 + 0.22 * cos(angle * 2.0 - StTime * (5.5 + 8.0 * pinch) + seed * 6.283);
-            vec3 colCyan = mix(vec3(0.18, 0.92, 1.0), vec3(0.95, 0.56, 1.0), phase * 0.55);
-            vec3 colViolet = mix(vec3(0.54, 0.36, 1.0), vec3(1.0, 0.32, 0.54), phase);
-            vec3 colGold = vec3(1.0, 0.84, 0.48);
+            vec3 colCyan = mix(vec3(0.16, 0.92, 1.00), vec3(0.42, 0.96, 1.00), phase * 0.50);
+            vec3 colViolet = mix(vec3(0.16, 0.34, 0.98), vec3(0.28, 0.38, 0.98), phase * 0.55);
+            vec3 colGold = vec3(0.98, 0.84, 0.48);
             vec3 ringTint = mix(colCyan, colGold, pinch * pinch * 0.72);
 
             vec3 ringLight = (

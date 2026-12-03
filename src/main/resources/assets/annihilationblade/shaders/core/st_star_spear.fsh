@@ -91,21 +91,21 @@ void main() {
     vec4 n3 = texture(Noise3D, fract(wp * 0.34 + vec3(0.0, StTime * 4.8, 0.0) + vec3(seed * 2.7, 0.0, seed * 1.9)));
 
     if (!isHdr) {
-        // ───────────── Bucket 1 BODY（写共享 D24，深邃极夜蓝紫暗核立住正午白昼锋芒） ─────────────
+        // ───────────── Bucket 1 BODY（写共享 D24，极夜深海蓝宝石暗核立住正午白昼锋芒） ─────────────
         if (vRole == 0) {
-            // 实心矛体暗核：中心近乎不透光（0.94），边缘泛起冷冽电紫暗壳
+            // 实心矛体暗核：中心近乎不透光（0.94），边缘泛起冷冽冰青皇家蓝暗壳
             float bodyA = clamp((0.88 + 0.08 * ndv) * alpha * reliefVis, 0.0, 0.96);
-            vec3 coreDark = mix(vec3(0.010, 0.018, 0.062), vec3(0.048, 0.016, 0.095), phase * 0.55);
-            vec3 rimDark = mix(vec3(0.032, 0.16, 0.34), vec3(0.24, 0.08, 0.36), phase * 0.60);
+            vec3 coreDark = mix(vec3(0.006, 0.016, 0.058), vec3(0.014, 0.032, 0.105), phase * 0.45);
+            vec3 rimDark = mix(vec3(0.025, 0.16, 0.38), vec3(0.055, 0.24, 0.52), phase * 0.50);
             vec3 col = mix(coreDark, rimDark, fresnel * 0.72 + n3.r * 0.15);
             fragColor = vec4(col * bodyA, bodyA);
             return;
         }
         if (vRole == 1) {
-            // 八面体晶锋箭头：深蓝宝石内部吸收 + 锐利暗边
+            // 八面体晶锋箭头：纯正深蓝宝石内部吸收 + 锐利冷青暗边
             float bodyA = clamp(0.92 * alpha * reliefVis, 0.0, 0.95);
-            vec3 crystalDark = mix(vec3(0.014, 0.032, 0.115), vec3(0.085, 0.025, 0.145), phase * 0.55);
-            crystalDark += cCyan * (fresnel * 0.14);
+            vec3 crystalDark = mix(vec3(0.010, 0.032, 0.125), vec3(0.022, 0.058, 0.185), phase * 0.45);
+            crystalDark += cCyan * (fresnel * 0.16);
             fragColor = vec4(crystalDark * bodyA, bodyA);
             return;
         }

@@ -1682,11 +1682,12 @@ public final class StellarisPipeline {
             heavyRendered ? 1.0F : 0.0F,
             optics.detailPreservation
          );
+         float erasureFlareStrength = Math.min(1.0F, optics.erasureFlare * snap.screenFlash());
          comp.safeGetUniform("ExtraLayerWeights").set(
             reliefRendered ? 1.0F : 0.0F,
             hasSceneEmit ? 1.0F : 0.0F,
             optics.selectiveDarkVeil,
-            0.0F
+            erasureFlareStrength
          );
          comp.safeGetUniform("OpticsWeights").set(
             bloomTex != 0 ? bloomStrength : 0.0F,

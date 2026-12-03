@@ -380,6 +380,30 @@ void main() {
         color = mix(color + Flash.rgb * glare * 0.58, Flash.rgb, clamp(glare * 0.45, 0.0, 0.84));
     }
 
+    // Step 7.6：爆心锚定多刺放射耀斑 + 抹除式白炽淹没与宏大退潮（复用 ExtraLayerWeights.w，严格单波平滑零高频频闪）
+    float erasureFlare = stSaturate(ExtraLayerWeights.w);
+    if (erasureFlare > 0.001) {
+        vec2 fcAspect = fromCenter * vec2(aspect, 1.0);
+        float ang = stSafeAtan(fcAspect.y, fcAspect.x);
+        float f0 = 1.0 / (radialDist * 13.5 + 1.35);
+        f0 *= min(1.0, erasureFlare * 4.2);
+
+        // 多频非对称放射星芒尖刺（纯正星穹冰青×炽星白，忠实转化 DE explosion_flash 视觉冲击）
+        float spikeNoise = 0.5 + 0.5 * sin(ang * 7.0 + sin(ang * 13.0 + safeCenter.x * 6.0) * 1.6);
+        float spikeFine  = stSafePow(0.5 + 0.5 * cos(ang * 18.0 - safeCenter.y * 5.0), 3.0);
+        float crossAxis  = exp(-abs(fcAspect.y) * 24.0) * exp(-abs(fcAspect.x) * 1.45)
+                         + exp(-abs(fcAspect.x) * 30.0) * exp(-abs(fcAspect.y) * 2.05) * 0.65;
+        float rays = f0 * (0.72 + 0.48 * spikeNoise + 0.36 * spikeFine) + crossAxis * erasureFlare * 1.15;
+
+        // 抹除式洪峰白光：erasureFlare 高峰期由爆心向外全屏淹没，退潮期丝滑收拢回爆心耀斑露出冲天巨柱
+        float floodWave = stSafePow(erasureFlare, 1.35) * (0.58 + 0.42 * exp(-radialDist * 1.15));
+        float flarePower = clamp(rays * (0.68 + 0.55 * erasureFlare) + floodWave, 0.0, 1.65);
+
+        vec3 flareTint = mix(vec3(0.42, 0.94, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(0.45 + 0.55 * flarePower));
+        vec3 lifted = color + flareTint * (rays * 0.72);
+        color = mix(lifted, flareTint, clamp(floodWave * 0.88 + rays * 0.24, 0.0, 0.94));
+    }
+
     // 12fps 动漫级多风格冲击帧（解析抗锯齿半调网点，无分支 fwidth）
     if (PostMode > 1.5 && ImpactMeta.x > 0.001) {
         float beatId = ImpactBg.a;

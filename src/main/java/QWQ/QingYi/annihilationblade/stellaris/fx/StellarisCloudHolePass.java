@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisCloudHolePass {
-   /** 球壳双尺度体积云洞描述符（由 SA {@code VacuumCollapseFx} 在 {@code collectSkyRequests} 提交）。 */
+   /** 球壳双尺度体积云洞描述符（由 SA {@code VacuumCollapseFx} 与余韵 {@code VacuumAftermathFx} 在 {@code collectSkyRequests} 提交）。 */
    public record CloudHoleDesc(
       Vec3 center,
       float holeRadius,
@@ -34,8 +34,28 @@ public final class StellarisCloudHolePass {
       float lightStrength,
       float seed01,
       float redrawRadius,
-      float redrawFeather
+      float redrawFeather,
+      int maxStepsOverride
    ) {
+      /** 兼容既有 14 参数构造（默认遵循画质档步数）。 */
+      public CloudHoleDesc(
+         Vec3 center,
+         float holeRadius,
+         float wallOuterRadius,
+         float cloudBaseRelY,
+         float cloudThickness,
+         float openProgress,
+         float wallIntensity,
+         float alpha,
+         Vec3 lightWorldPos,
+         int lightRgb,
+         float lightStrength,
+         float seed01,
+         float redrawRadius,
+         float redrawFeather
+      ) {
+         this(center, holeRadius, wallOuterRadius, cloudBaseRelY, cloudThickness, openProgress, wallIntensity, alpha, lightWorldPos, lightRgb, lightStrength, seed01, redrawRadius, redrawFeather, 0);
+      }
    }
 
    private static boolean lastActive;
@@ -100,7 +120,12 @@ public final class StellarisCloudHolePass {
    ) {
       float stepScale = SkyRenderBudget.current().cloudStepScale();
       int effectiveSteps = Math.max(8, Math.round(spec.cloudHoleSteps() * stepScale));
-      boolean useChecker = spec.cloudCheckerboard() && historyValid;
+      boolean forceChecker = false;
+      if (desc.maxStepsOverride() > 0) {
+         effectiveSteps = Math.max(8, Math.min(effectiveSteps, desc.maxStepsOverride()));
+         forceChecker = true;
+      }
+      boolean useChecker = (spec.cloudCheckerboard() || forceChecker) && historyValid;
 
       Vector3f cRel = frame.rel(desc.center());
       Vector3f lRel = frame.rel(desc.lightWorldPos());
@@ -134,7 +159,7 @@ public final class StellarisCloudHolePass {
       shader.safeGetUniform("CloudStyle").set(
          clamp01(desc.wallIntensity()),
          desc.seed01(),
-         Math.max(0.0F, desc.redrawRadius()),
+         Math.max(-1.0F, desc.redrawRadius()),
          Math.max(2.0F, desc.redrawFeather())
       );
 
@@ -153,7 +178,7 @@ public final class StellarisCloudHolePass {
       shader.safeGetUniform("CloudCenter").set(cRel.x, cRel.y, cRel.z, Math.max(8.0F, desc.holeRadius()));
       shader.safeGetUniform("CloudTraceSize").set((float)traceW, (float)traceH, clamp01(desc.alpha()), StellarisPhaseState.bladePhase());
       shader.safeGetUniform("CloudRedraw").set(
-         Math.max(0.0F, desc.redrawRadius()),
+         Math.max(-1.0F, desc.redrawRadius()),
          Math.max(2.0F, desc.redrawFeather()),
          clamp01(desc.wallIntensity()),
          clamp01(desc.openProgress())

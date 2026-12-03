@@ -142,8 +142,8 @@ void main() {
 
     float phase = stSaturate(BladePhase.x);
     vec3 cStarWhite = stPhaseStarWhite(phase);
-    vec3 cCherenkov = mix(vec3(0.08, 0.92, 1.00), vec3(0.75, 0.32, 1.00), phase * 0.45);
-    vec3 cUltraviolet = mix(vec3(0.56, 0.14, 1.00), vec3(1.00, 0.18, 0.62), phase * 0.55);
+    vec3 cCherenkov = mix(vec3(0.08, 0.92, 1.00), vec3(0.32, 0.96, 1.00), phase * 0.45);
+    vec3 cUltraviolet = mix(vec3(0.16, 0.32, 0.98), vec3(0.28, 0.42, 1.00), phase * 0.55);
 
     // ────────────────────────── 状态聚合器 ──────────────────────────
     // 1. 景深比例无畸变双像与 Kaiser-Stebbins 断层（主支配弦 + 辅弦微叠加，避免交叉点矢量抵消变糊）

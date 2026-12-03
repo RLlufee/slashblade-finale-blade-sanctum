@@ -192,8 +192,8 @@ void main() {
     float seamSharp = stSafePow(progB, 3.0);
     float seamCore = stSafePow(progB, 7.5);
     float flashBeat = exp(-pow((progA - 0.08) * 11.0, 2.0));
-    vec3 cCherenkov = mix(vec3(0.06, 0.94, 1.00), phViolet, phase * 0.35);
-    vec3 cUvEdge = mix(vec3(0.56, 0.14, 1.00), vec3(1.00, 0.16, 0.62), phase * 0.50);
+    vec3 cCherenkov = mix(vec3(0.08, 0.94, 1.00), phCyan, 0.45);
+    vec3 cUvEdge = mix(vec3(0.18, 0.34, 0.98), vec3(0.30, 0.46, 1.00), phase * 0.50);
 
     if (!hdrPass) {
         vec2 refrOff = Nv.xy * (0.012 + 0.022 * seamSharp);

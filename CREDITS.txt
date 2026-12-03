@@ -97,4 +97,13 @@ for this mod. Its design was informed by the following projects:
       reimagined independently via the dedicated FX renderer in PhantomJudgementFx and
       Style.CRYSTAL_SHARD. No code, models, or textures were copied.
 
+  * Draconic Evolution by brandon3055 (CoFH "Don't Be a Jerk" License / All Rights Reserved)
+      Visual concept reference only for multi-wave obliteration detonation choreography:
+      oblate turbulent core detonation sphere, high-speed leading horizontal shear waves,
+      staggered multi-tier blast wave domes, whiteout erasure fog veils, and blast-anchored
+      radial lens-flare flash with gradual retreat (ExplosionFX / explosion_flash concept),
+      reimagined independently in the Stellaris Engine (VacuumCollapseFx,
+      StellarisCurvatureShockwaveRenderer, st_curvature_shockwave, st_geometry, and
+      st_composite). No code, shaders, models, textures, or audio assets were copied.
+
 Thank you to these authors.

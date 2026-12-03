@@ -233,16 +233,22 @@ void main() {
     float wallBoost = CloudStyle.x;
     float seed = CloudStyle.y;
     float phase = stSaturate(CloudLightCol.a);
+    // Step 7.5：CloudStyle.z < 0 时编码 L4 持续云洞伤疤的日光过渡系数 (0=夜幕风暴云墙 → 1=自然冷银积云伤疤)
+    float scarDay = (CloudStyle.z < -0.001) ? stSaturate(-CloudStyle.z) : 0.0;
 
     vec3 lightPos = CloudLightPos.xyz;
     float lightStr = CloudLightPos.w;
     vec3 lightCol = max(CloudLightCol.rgb, vec3(0.05));
-    // 融入无尽星空色阶与动态相变（常态切伦科夫冰青×星白银边，高能相变融入炽紫×星金）
-    vec3 silverTint = mix(lightCol, mix(stPhaseNebulaCyan(phase), stPhaseStarWhite(phase), 0.52), 0.45);
+    // 纯正极夜深空蓝青银边 × 自然冷银积云过渡（彻底移除粉紫绯红偏移）
+    vec3 silverTint = mix(lightCol, mix(stPhaseNebulaCyan(phase), stPhaseStarWhite(phase), 0.56), 0.45);
+    silverTint = mix(silverTint, vec3(0.84, 0.92, 1.00), scarDay * 0.65);
     vec3 goldRim = stPhaseAstroGold(phase);
-    vec3 bellyAmbient = mix(vec3(0.012, 0.024, 0.068), vec3(0.042, 0.016, 0.062), phase * 0.55);
-    vec3 topSkyFill = mix(vec3(0.032, 0.085, 0.195), vec3(0.115, 0.042, 0.165), phase * 0.60);
-    vec3 groundBounce = mix(vec3(0.016, 0.072, 0.125), vec3(0.075, 0.025, 0.088), phase * 0.45);
+    vec3 nightBelly = mix(vec3(0.010, 0.022, 0.064), vec3(0.016, 0.036, 0.095), phase * 0.45);
+    vec3 nightTop   = mix(vec3(0.028, 0.082, 0.195), vec3(0.048, 0.135, 0.295), phase * 0.50);
+    vec3 nightGnd   = mix(vec3(0.014, 0.068, 0.132), vec3(0.024, 0.105, 0.195), phase * 0.45);
+    vec3 bellyAmbient = mix(nightBelly, vec3(0.14, 0.18, 0.28), scarDay);
+    vec3 topSkyFill   = mix(nightTop,   vec3(0.50, 0.58, 0.74), scarDay);
+    vec3 groundBounce = mix(nightGnd,   vec3(0.11, 0.16, 0.24), scarDay);
 
     float rayLen = t1 - t0;
     float baseDt = rayLen / float(steps);
@@ -305,7 +311,7 @@ void main() {
             // 洞壁正对奇点面强银边，云腹背光面深邃压暗立住体积层次
             float silverBoost = (0.45 + 1.45 * wallFactor) * (0.35 + 0.65 * powder) * distAtten * lightStr;
 
-            vec3 directLit = mix(silverTint, goldRim, stSaturate(wallFactor * 0.32 * (1.0 - hNorm))) * (multiScatter * silverBoost * 2.25);
+            vec3 directLit = mix(silverTint, goldRim, stSaturate(wallFactor * 0.14 * (1.0 - hNorm) * (1.0 - scarDay))) * (multiScatter * silverBoost * 2.25);
             vec3 ambientLit = mix(bellyAmbient + groundBounce * (1.0 - hNorm), topSkyFill, hNorm) * (0.65 + 0.35 * (1.0 - dens * 0.45));
 
             // 远方地平线指数空气透视柔化，消除硬切边

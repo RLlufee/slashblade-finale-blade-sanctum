@@ -393,11 +393,9 @@ public final class VacuumDecayCollapseLogic {
       }
    }
 
-   /** 第 134 tick：超新星坍缩终幕最终清算；统一由客户端 VacuumCollapseFx 演播全场 3D 活体 Voronoi 晶化，仅当 clear_drops = true 时清空掉落物。 */
+   /** 第 134 tick：超新星坍缩终幕最终清算；服务端仅发清脆光速碎裂音，重磅音速延迟重力轰鸣由各客户端 VacuumCollapseFx 按物理光声时差精准演播。 */
    private static void executeFinalReckoning(AnnihilationZone zone) {
-      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 3.5F, 0.42F);
-      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.1F, 0.38F);
-      zone.level.playSound(null, zone.center.x, zone.center.y + 1.5, zone.center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.62F);
+      zone.level.playSound(null, zone.center.x, zone.center.y + 2.0, zone.center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.85F, 0.78F);
       for (LivingEntity target : findTargets(zone)) {
          if (zone.clearDrops) {
             target.getPersistentData().putBoolean(NO_DROPS_TAG, true);
@@ -470,9 +468,8 @@ public final class VacuumDecayCollapseLogic {
          level.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.8F, 0.50F);
          level.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.65F);
       } else if (age == SevenStarPattern.TICK_IMPLOSION_START) {
-         // A5 124t 5t 极速重力内爆吸气
-         level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 2.6F, 0.45F);
-         level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2.0F, 0.52F);
+         // Step 7.5：124t 真空倒吸交由客户端 StellarisProceduralAudio 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
+         level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.15F, 0.54F);
       } else if (age == SevenStarPattern.TICK_REDRAW_START) {
          // A7 160t 6 波长棱镜现实重绘治愈回响
          level.playSound(null, center.x, center.y + 3.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.4F, 1.15F);
@@ -491,8 +488,8 @@ public final class VacuumDecayCollapseLogic {
       float visualScale,
       long seed
    ) {
-      // 确保 FxSustained.viewRange() >= castRange，防止调大 cast_range 且调小 zone_radius 时远程隐身
-      float heightParam = (float) Math.max(ZONE_HEIGHT, Math.max(0.0, castRange - 160.0));
+      // Step 7.5：确保 FxSustained.viewRange() >= 328m（VIEW_MARGIN=192m + scale>=136m），令 320m+ 远景旁观者同样饱览天际线奇观与音速延迟轰鸣
+      float heightParam = (float) Math.max(ZONE_HEIGHT, Math.max(136.0, Math.max(zoneRadius * 2.2, castRange - 120.0)));
       int packed = SevenStarPattern.packIntParam(LEGACY_BOLTS_PER_TICK, visualScale, SevenStarPattern.TICK_FINAL_RECKONING);
       return FxSustained.start(level, new FxEventPacket(
          FxTypes.STELLARIS_VACUUM_COLLAPSE,

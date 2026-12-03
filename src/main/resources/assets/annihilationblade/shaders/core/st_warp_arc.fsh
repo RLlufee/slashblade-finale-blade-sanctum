@@ -104,7 +104,7 @@ void main() {
         if (outAlpha <= 0.004) {
             discard;
         }
-        vec3 rimAbyss = mix(vec3(0.005, 0.018, 0.062), vec3(0.055, 0.008, 0.048), phase);
+        vec3 rimAbyss = mix(vec3(0.005, 0.018, 0.062), vec3(0.012, 0.034, 0.110), phase);
         vec3 deepSpace = mix(stPhaseAbyss(phase) * 1.15, rimAbyss, smoothstep(0.65, 0.92, v));
         fragColor = vec4(stSanitize(deepSpace * outAlpha), outAlpha);
         return;

@@ -70,16 +70,17 @@ void main() {
     float seamGap = abs(sceneDist - vFragDist);
     float groundSeam = (rawDepth < 0.9999) ? exp(-seamGap * 4.2) : 0.0;
 
-    // 64³ Curl 3D 噪声驱动薄膜物理厚度流动（340 ~ 760 nm 产生丝绸般 6 波长光谱干涉）
+    // 64³ Curl 3D 噪声驱动清透真空泡冷白冰青薄膜干涉（压低红粉分量，凸显透白冰晶皂膜质感）
     vec4 n3 = texture(Noise3D, fract(n * 1.35 + vec3(StTime * 0.14, -prog * 0.95, seed)));
     vec4 n3Fine = texture(Noise3D, fract(n * 3.10 - vec3(StTime * 0.22, prog * 1.4, -seed)));
-    float filmNm = 350.0 + 290.0 * n3.r + 120.0 * n3Fine.g + 160.0 * prog;
-    vec3 irid6 = stThinFilmIridescence6Band(ndv, filmNm, 1.46);
+    float filmNm = 390.0 + 220.0 * n3.r + 95.0 * n3Fine.g + 120.0 * prog;
+    vec3 iridRaw = stThinFilmIridescence6Band(ndv, filmNm, 1.46);
+    vec3 irid6 = mix(vec3(0.74, 0.95, 1.00), iridRaw * vec3(0.72, 1.04, 1.15), 0.38);
 
-    // 球壳表面精密量子测地纬线 + 高频波纹
-    float latLine = pow(0.5 + 0.5 * cos(n.y * 28.0 - StTime * 3.8 + n3.a * 3.0), 8.0);
-    float lonLine = pow(0.5 + 0.5 * cos(stSafeAtan(n.z, n.x) * 14.0 + StTime * 1.5 + n3.r * 2.2), 10.0);
-    float quantumMesh = max(latLine, lonLine * 0.72) * (0.35 + 0.65 * fresnel);
+    // 球壳表面精密冷白经纬细线 + 流动涟漪
+    float latLine = pow(0.5 + 0.5 * cos(n.y * 24.0 - StTime * 3.4 + n3.a * 2.6), 10.0);
+    float lonLine = pow(0.5 + 0.5 * cos(stSafeAtan(n.z, n.x) * 12.0 + StTime * 1.3 + n3.r * 1.8), 12.0);
+    float quantumMesh = max(latLine, lonLine * 0.65) * (0.28 + 0.72 * fresnel);
 
     vec3 cCyan = stPhaseNebulaCyan(phase);
     vec3 cViolet = stPhaseNebulaViolet(phase);
@@ -87,25 +88,25 @@ void main() {
     vec3 cWhite = stPhaseStarWhite(phase);
 
     if (BubbleStyle.x < 0.5) {
-        // body 通道：深邃极夜紫靛薄暗膜，在正午白昼下立住巨型真空泡边缘轮廓
-        float bodyA = clamp((fresnel * 0.34 * centerGuard + grazingRim * 0.28 + groundSeam * 0.38) * alpha, 0.0, 0.44);
+        // body 通道：极克制深空冷蓝薄暗膜，在正午白昼下衬出半透白泡锐利边缘且绝不遮挡天穹
+        float bodyA = clamp((fresnel * 0.24 * centerGuard + grazingRim * 0.22 + groundSeam * 0.32) * alpha, 0.0, 0.36);
         if (bodyA <= 0.003) {
             discard;
         }
-        vec3 bodyCol = mix(vec3(0.012, 0.022, 0.075), vec3(0.055, 0.020, 0.115), n3.b);
-        bodyCol = mix(bodyCol, vec3(0.025, 0.14, 0.26), groundSeam * 0.65);
+        vec3 bodyCol = mix(vec3(0.010, 0.024, 0.068), vec3(0.018, 0.062, 0.145), n3.b);
+        bodyCol = mix(bodyCol, vec3(0.025, 0.16, 0.28), groundSeam * 0.65);
         fragColor = vec4(bodyCol * bodyA, bodyA);
     } else {
-        // hdr 通道：6 波长物理薄膜虹彩 + 掠射白热硬边 + 量子测地网格 + 3D 切地炽白切割锋线
-        vec3 shellGlow = irid6 * (fresnel * (1.85 * centerGuard) + grazingRim * 3.4)
-            + mix(cCyan, cViolet, n3.b) * (quantumMesh * (0.95 * centerGuard + 0.45 * fresnel))
-            + mix(cWhite, cGold, 0.35) * (grazingRim * grazingRim * 3.8);
+        // hdr 通道：透白×切伦科夫冰青真空相变膜 + 掠射炽白硬边 + 3D 切地星白切割锋线
+        vec3 shellGlow = mix(cWhite, irid6, 0.48) * (fresnel * (1.72 * centerGuard) + grazingRim * 3.2)
+            + mix(cCyan, cWhite, 0.45) * (quantumMesh * (0.78 * centerGuard + 0.42 * fresnel))
+            + mix(cWhite, cGold, 0.12) * (grazingRim * grazingRim * 3.4);
 
         // A2 成核期（12~16t）中心纯白奇点微芒过载
-        vec3 nucGlow = mix(cWhite, cCyan, 0.28) * (nucCore * (1.8 + 4.2 * pow(ndv, 2.0)));
+        vec3 nucGlow = mix(cWhite, cCyan, 0.24) * (nucCore * (1.8 + 4.0 * pow(ndv, 2.0)));
 
-        // 切地/切山坡 3D 相变交线环（强高能进 Bloom 与变形星芒）
-        vec3 seamGlow = mix(irid6, cWhite, 0.58) * (groundSeam * (4.6 + 2.2 * (1.0 - prog)));
+        // 切地/切山坡 3D 相变交线环（清透冰白高能进 Bloom）
+        vec3 seamGlow = mix(cCyan, cWhite, 0.68) * (groundSeam * (4.4 + 2.0 * (1.0 - prog)));
 
         vec3 hdr = (shellGlow + nucGlow + seamGlow) * alpha;
         if (dot(hdr, vec3(1.0)) <= 0.002) {

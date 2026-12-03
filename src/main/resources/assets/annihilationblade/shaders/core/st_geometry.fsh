@@ -199,16 +199,27 @@ float stRuneBand(float angle, float r, float inner, float outer, float count, fl
     return stRuneGlyph(local, h, aa);
 }
 
-// 0. GLOW：针尖星核 + 柔晕 + 可选横向星芒
+// 0. GLOW：针尖星核 + 柔晕 + 可选横向星芒 + Step 7.5 韦布 8 芒衍射星芒（FxParams.w > 0.5 启用，100% 向下兼容）
 vec4 stStyleGlow(vec2 uv) {
     float r = length(uv);
     float core = exp(-r * r * max(FxParams.x, 0.5) * 4.2);
     float halo = exp(-r * max(FxParams.y, 0.5) * 2.1);
     float streak = FxParams.z * exp(-abs(uv.y) * 28.0) * (1.0 - smoothstep(0.0, 1.0, abs(uv.x)));
     float edge = 1.0 - smoothstep(0.72, 1.0, r);
-    float intensity = (core * 1.25 + halo * 0.50) * edge + streak * 0.65;
-    vec3 col = gLinColor * intensity + vec3(0.96, 0.99, 1.0) * (core * core * 0.85 * edge);
-    float alpha = stSaturate(core * edge + halo * 0.45 * edge);
+    float webb = 0.0;
+    if (FxParams.w > 0.5) {
+        float wGain = FxParams.w;
+        // 4 道主轴超细针尖衍射星芒 + 4 道 45° 次级星芒（模拟詹姆斯·韦布望远镜六/八角衍射锐度）
+        float axX = exp(-abs(uv.y) * 68.0) * exp(-abs(uv.x) * 2.35) * (1.0 - smoothstep(0.84, 1.0, abs(uv.x)));
+        float axY = exp(-abs(uv.x) * 68.0) * exp(-abs(uv.y) * 2.35) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
+        vec2 dUv = vec2(uv.x + uv.y, uv.x - uv.y) * 0.70710678;
+        float dgA = exp(-abs(dUv.y) * 95.0) * exp(-abs(dUv.x) * 3.40) * (1.0 - smoothstep(0.68, 0.92, abs(dUv.x)));
+        float dgB = exp(-abs(dUv.x) * 95.0) * exp(-abs(dUv.y) * 3.40) * (1.0 - smoothstep(0.68, 0.92, abs(dUv.y)));
+        webb = ((axX + axY) * 1.15 + (dgA + dgB) * 0.62) * wGain;
+    }
+    float intensity = (core * 1.25 + halo * 0.50) * edge + streak * 0.65 + webb;
+    vec3 col = gLinColor * intensity + vec3(0.95, 0.99, 1.0) * ((core * core * 0.85 * edge) + webb * 0.65);
+    float alpha = stSaturate(core * edge + halo * 0.45 * edge + webb * 0.5);
     return vec4(col, alpha);
 }
 
@@ -391,10 +402,41 @@ vec4 stStyleCurtain(vec2 uv) {
     return vec4(col, stSaturate(intensity));
 }
 
-// 6. DISK：吸积盘（quad，线性高对比）
+// 6. DISK：吸积盘 / Step 7.5 宇宙旋涡星系盘（FxParams.w < -0.5 时切换 100m 级双主臂+双副臂对数旋涡星系盘）
 vec4 stStyleDisk(vec2 uv) {
     float r = length(uv);
     float inner = FxParams.x;
+    if (FxParams.w < -0.5) {
+        if (r > 1.0) {
+            return vec4(0.0);
+        }
+        float spin = FxTime * FxParams.y;
+        float ang = stSafeAtan(uv.y, uv.x);
+        float logR = log(max(r, 0.035));
+        float spiral2 = ang * 2.0 + logR * 4.8 - spin;
+        float spiral4 = ang * 4.0 + logR * 6.4 - spin * 1.25 + FxParams.z * ST_TAU;
+        float armMain = stSafePow(0.5 + 0.5 * cos(spiral2), 2.8);
+        float armSub  = stSafePow(0.5 + 0.5 * cos(spiral4), 3.6) * 0.52;
+        vec2 rotUv = stRot2(-spin * 0.25 + logR * 1.2) * uv;
+        float nCloud = stNoise3(vec3(rotUv * 6.5, FxParams.z * 7.0 + r * 4.0));
+        float nFine  = stNoise3(vec3(rotUv * 18.0, FxParams.z * 11.0 - r * 8.0));
+        // 暗尘带切割旋臂内侧，立出深邃星系层次
+        float dustRift = smoothstep(0.32, 0.72, stSafePow(0.5 + 0.5 * cos(spiral2 - 0.55), 3.2) * (0.45 + 0.55 * nCloud));
+        float arms = (armMain + armSub) * (0.42 + 0.78 * nCloud) * (1.0 - dustRift * 0.48);
+        float bulge = exp(-r * r * 18.0);
+        float radialEnv = smoothstep(max(inner * 0.6, 0.01), max(inner * 1.35, 0.08), r) * stSafePow(1.0 - smoothstep(0.18, 1.0, r), 1.65);
+        // 嵌入高频星团微闪
+        float clusters = smoothstep(0.76, 0.96, nFine) * arms * smoothstep(0.10, 0.85, r);
+        vec3 coreGoldWhite = mix(vec3(0.96, 0.98, 1.00), vec3(0.98, 0.84, 0.48), 0.22);
+        vec3 armSapphire   = mix(vec3(0.10, 0.36, 1.00), gLinColor, 0.65);
+        vec3 armCyan       = vec3(0.16, 0.92, 1.00);
+        vec3 galCol = mix(armSapphire, armCyan, stSaturate(armMain * 0.75 + nFine * 0.35)) * (arms * 1.25 * radialEnv)
+            + coreGoldWhite * (bulge * 1.95 * (1.0 - smoothstep(0.45, 0.85, r)))
+            + vec3(0.95, 0.99, 1.00) * (clusters * 1.65 * radialEnv);
+        float galGain = clamp(abs(FxParams.w), 0.5, 2.5);
+        float alpha = stSaturate((arms * radialEnv + bulge) * galGain);
+        return vec4(galCol * galGain, alpha);
+    }
     if (r > 1.0 || r < inner * 0.8) {
         return vec4(0.0);
     }
@@ -404,9 +446,9 @@ vec4 stStyleDisk(vec2 uv) {
     float profile = smoothstep(inner * 0.9, inner * 1.15, r) * stSafePow(1.0 - smoothstep(inner, 1.0, r), 1.5);
     float doppler = 1.0 + FxParams.w * sin(stSafeAtan(uv.y, uv.x));
     float hot = exp(-(r - inner) * 14.0);
-    vec3 insideLin = vec3(1.0, 0.68, 0.32);
+    vec3 insideLin = vec3(0.96, 0.92, 0.78);
     vec3 tint = mix(insideLin, gLinColor, smoothstep(inner, 0.8, r));
-    vec3 col = (tint * (bands * 0.78 + fine * 0.42) + vec3(0.96, 0.94, 0.88) * hot * 1.6) * profile * max(doppler, 0.1);
+    vec3 col = (tint * (bands * 0.78 + fine * 0.42) + vec3(0.95, 0.98, 1.00) * hot * 1.6) * profile * max(doppler, 0.1);
     return vec4(col, stSaturate(profile));
 }
 
@@ -473,10 +515,72 @@ vec4 stStyleSprite(vec2 uv) {
 }
 
 // 9. PLASMA_BEAM：3D 圆柱/锥台嵌套等离子光柱（伽马轨道炮 / 磁流体喷流）
+//    Step 7.6 扩充：当 FxParams.x < -0.5 时启用「毁灭级实心白热冲天伽马天柱」模式（100% 向下兼容既有正值）：
+//      - Body：96% 不透光深空暗蓝实心柱芯，正午白昼晴空零穿透，彻底立住擎天巨柱威压；
+//      - HDR ：绝对星白轴芯 + 双速螺旋上冲等离子纤维 + 多道沿柱高速呼啸升空的马赫爆震环 + 柱基熔融喷发与尾段捏缩暴亮。
 vec4 stStylePlasmaBeam(vec2 uv) {
     vec3 normal = gFaceNormal;
     vec3 viewDir = stSafeViewDir(relativePos);
     float ndv = stSaturate(abs(dot(normal, viewDir)));
+
+    if (FxParams.x < -0.5) {
+        float scale = max(floor(abs(FxParams.x) + 0.5), 1.0);
+        float speed = FxParams.y;       // 负值 = 自地底向天穹高速轰射
+        float collapse = stSaturate(FxParams.z);
+        float wavePos = FxParams.w;
+
+        // 实心巨柱轮廓：内芯绝对扎实，仅最外缘柔和抗锯齿羽化（彻底告别旧版发虚半透明感）
+        float solidProfile = smoothstep(0.03, 0.24, ndv);
+        float hardInterior = smoothstep(0.12, 0.38, ndv);
+        float rimEdge = stSafePow(1.0 - ndv, 3.2) * solidProfile;
+
+        vec2 offset = stSampleFlow(vec2(uv.x * scale, uv.y * 2.6 * scale), abs(speed) * 0.55 + 0.55);
+        float t = FxTime * speed;
+        vec4 sFast = texture(Sampler1, fract(vec2(uv.x * 2.0 * scale + offset.x * 1.15, uv.y * 2.8 * scale + t * 0.72 + offset.y)));
+        vec4 sSpiral = texture(Sampler1, fract(vec2(uv.x * 4.0 * scale + uv.y * 2.0 - t * 0.36, uv.y * 5.2 * scale + t * 1.18)));
+
+        float ridgeA = stSafePow(1.0 - abs(sFast.r * 2.0 - 1.0), 2.5);
+        float ridgeB = stSafePow(1.0 - abs(sSpiral.g * 2.0 - 1.0), 2.2);
+        float groove = smoothstep(0.62, 0.94, sFast.r * 0.55 + sSpiral.r * 0.45);
+        float plasmaRibs = (ridgeA * 0.95 + ridgeB * 0.80) * (1.0 - groove * 0.35);
+
+        // 沿柱身高速向上喷涌的周期马赫激波节 + 主贯天冲击波头
+        float machWave = stSafePow(0.5 + 0.5 * sin(uv.y * 26.0 + t * 6.8 + offset.y * 6.0), 5.0);
+        float qLead = (uv.y - wavePos) * 5.2;
+        float leadBurst = exp(-(qLead * qLead));
+
+        // 柱基（地底爆心喷口）熔融炽亮 + 柱顶柔和收尖（绝不硬切）
+        float baseFlare = exp(-uv.y * 7.5);
+        float topFade = 1.0 - smoothstep(0.90, 1.0, uv.y);
+        float botFade = smoothstep(0.0, 0.015, uv.y);
+        float endFade = botFade * topFade;
+
+        // 收尾极限捏缩时的瞬时白热过载脉冲（pinchSpike）
+        float pinchSpike = smoothstep(0.45, 0.92, collapse) * (1.0 - smoothstep(0.92, 1.0, collapse));
+        float collapseFade = 1.0 - smoothstep(0.88, 1.0, collapse);
+
+        if (FxBlendMode > 0.5) {
+            float bodyA = stSaturate(solidProfile * (0.94 * mix(0.84, 1.0, hardInterior)) * endFade * collapseFade);
+            vec3 darkCore = mix(vec3(0.006, 0.014, 0.048), gLinColor * 0.24, hardInterior * 0.55 + plasmaRibs * 0.22);
+            return vec4(darkCore, bodyA);
+        }
+
+        // 轴心炽白热脊 + 外鞘高饱和切伦科夫冰青×皇家深蓝滚涌等离子
+        float axialCore = stSafePow(ndv, 1.35);
+        float sheath = smoothstep(0.06, 0.46, ndv) * (1.0 - smoothstep(0.72, 0.98, ndv) * 0.38);
+        vec3 whiteHot = vec3(0.96, 0.99, 1.00);
+        vec3 deepBlue = vec3(0.09, 0.36, 1.00);
+        vec3 sheathTint = mix(deepBlue, gLinColor, stSaturate(0.45 + 0.55 * ridgeA));
+
+        float corePower = (2.15 + 1.45 * leadBurst + 0.95 * machWave + 1.85 * pinchSpike + 1.35 * baseFlare) * (0.85 + 0.30 * ridgeB);
+        vec3 col = mix(gLinColor, whiteHot, 0.78) * (axialCore * corePower)
+                 + sheathTint * (sheath * (0.95 + 1.45 * plasmaRibs + 0.75 * machWave))
+                 + mix(gLinColor, whiteHot, 0.45) * (rimEdge * (1.35 + 1.15 * ridgeA + 0.90 * leadBurst))
+                 + whiteHot * ((baseFlare * 1.45 + leadBurst * 1.10) * solidProfile);
+        col *= endFade * collapseFade;
+        return vec4(col, stSaturate((axialCore + sheath * 0.65 + rimEdge * 0.5) * endFade * collapseFade));
+    }
+
     float softEdge = smoothstep(0.05, 0.48, ndv);
     float rim = stSafePow(1.0 - ndv, 2.2) * softEdge;
 
@@ -552,7 +656,7 @@ vec4 stStyleReentry(vec2 uv) {
 
     float energy = frontMask * (0.22 + lick * 0.72 + noseHot * 0.55) + rim * tailFade * (0.35 + lick * 0.75) + shockRing * 0.55;
     vec3 col = mix(gLinColor * 0.42, gLinColor, stSaturate(turb * 1.15 + front * 0.25));
-    col = mix(col, vec3(1.0, 0.92, 0.76), stSaturate(noseHot * 0.60 + shockRing * 0.42));
+    col = mix(col, mix(gLinColor, vec3(0.95, 0.99, 1.00), 0.82), stSaturate(noseHot * 0.62 + shockRing * 0.45));
     return vec4(col * energy, stSaturate(energy));
 }
 

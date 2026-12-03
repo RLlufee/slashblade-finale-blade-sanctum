@@ -232,8 +232,8 @@ vec3 stAuroraCylinder(
         float ribbon = stSafePow(fold, 6.5) * curtainGaps * verticalEnv;
         // 96 频竖直极光光丝纤维
         float fibers = stSafePow(0.5 + 0.5 * sin(ang * 96.0 + h * 4.5 - time * 2.1), 10.0);
-        vec3 col = mix(vec3(0.015, 0.92, 1.00), vec3(0.36, 0.14, 1.00), smoothstep(0.12, 0.72, h));
-        col = mix(col, vec3(0.92, 0.18, 0.42), smoothstep(0.72, 1.0, h) * 0.38);
+        vec3 col = mix(vec3(0.015, 0.92, 1.00), vec3(0.16, 0.34, 0.98), smoothstep(0.12, 0.72, h));
+        col = mix(col, vec3(0.26, 0.56, 0.98), smoothstep(0.72, 1.0, h) * 0.34);
         total += col * ribbon * (0.42 + fibers * 0.75);
     }
     return total * 1.35;
@@ -390,8 +390,8 @@ vec3 stAuroraCurtainsJittered(vec3 dir, float time, int layers, float jitter) {
         vec2 p = (d.xz / max(d.y, 0.08)) * h;
         float ribbon = stTriNoise2D(p * 0.28 + vec2(0.0, fi * 0.30), time);
         float mask = smoothstep(0.30, 0.90, ribbon) * exp(-fi * 1.60);
-        vec3 col = mix(vec3(0.02, 0.88, 1.00), vec3(0.32, 0.12, 1.00), smoothstep(0.14, 0.72, fi));
-        col = mix(col, vec3(0.88, 0.14, 0.34), smoothstep(0.74, 1.0, fi) * 0.36);
+        vec3 col = mix(vec3(0.02, 0.88, 1.00), vec3(0.16, 0.32, 0.98), smoothstep(0.14, 0.72, fi));
+        col = mix(col, vec3(0.28, 0.54, 0.98), smoothstep(0.74, 1.0, fi) * 0.32);
         accum += col * mask * invLayers;
     }
     float horizonFade = smoothstep(0.03, 0.26, d.y) * (1.0 - smoothstep(0.78, 0.98, d.y));

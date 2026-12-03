@@ -671,35 +671,35 @@ vec3 stSoftKneeClamp(vec3 c, float kneeK) {
     return safeC * (1.0 / (1.0 + peak * max(kneeK, 0.0)));
 }
 
-// D8 方案 A（常态极夜星海蓝紫 × 天文星金）↔ 高能/SA（超新星炽紫 × 多普勒绯红）连续相变调色板
+// Step 7.5 无尽星空全域统一深空星穹色板（纯正极夜蓝黑 / 切伦科夫冰青 / 炽星白 / 极光深靛 R<=0.34 / 克制星金，彻底消除粉紫绯红偏色）
 vec3 stPhaseAbyss(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(0.0012, 0.0028, 0.0118), vec3(0.0095, 0.0015, 0.0135), p);
+    return mix(vec3(0.0012, 0.0030, 0.0115), vec3(0.0032, 0.0070, 0.0225), p);
 }
 
 vec3 stPhaseNebulaCyan(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(0.035, 0.64, 0.98), vec3(0.76, 0.14, 0.98), p);
+    return mix(vec3(0.035, 0.68, 0.99), vec3(0.16, 0.93, 1.00), p);
 }
 
 vec3 stPhaseNebulaViolet(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(0.32, 0.13, 0.94), vec3(0.96, 0.08, 0.24), p);
+    return mix(vec3(0.11, 0.24, 0.94), vec3(0.28, 0.34, 0.98), p);
 }
 
 vec3 stPhaseNebulaRose(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(0.64, 0.24, 0.88), vec3(1.00, 0.36, 0.20), p);
+    return mix(vec3(0.18, 0.56, 0.98), vec3(0.68, 0.89, 1.00), p);
 }
 
 vec3 stPhaseAstroGold(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(1.00, 0.78, 0.34), vec3(1.00, 0.58, 0.22), p);
+    return mix(vec3(0.96, 0.78, 0.40), vec3(1.00, 0.88, 0.58), p);
 }
 
 vec3 stPhaseStarWhite(float phase) {
     float p = stSaturate(phase);
-    return mix(vec3(0.94, 0.985, 1.00), vec3(1.00, 0.93, 0.95), p);
+    return mix(vec3(0.94, 0.985, 1.00), vec3(0.97, 0.995, 1.00), p);
 }
 
 // 武器刃面 / 观测星翼 / 圣物图标专用：高辨识度无极点 3D 4 芒 / 8 芒呼吸主星（原创 2×2×2 球面单元算法）

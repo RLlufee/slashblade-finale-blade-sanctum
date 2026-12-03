@@ -36,14 +36,27 @@ public final class StellarisCurvatureShockwaveRenderer {
    private static final int LON_SEGS = 32;
    private static final int LAT_SEGS = 20;
 
-   /** 单座真 3D 球形压波描述符。 */
+   /** 球壳渲染模式：0=经典时空压波薄壳；1=抹除沸腾核心巨球；2=先导水平切割刃波；3=多层错峰毁灭波穹；4=苍白吞噬光雾穹壳。 */
+   public static final int MODE_CLASSIC_SHOCKWAVE = 0;
+   public static final int MODE_ANNIHILATION_CORE = 1;
+   public static final int MODE_LEADING_BLADE = 2;
+   public static final int MODE_BLAST_DOME = 3;
+   public static final int MODE_WHITEOUT_VEIL = 4;
+
+   /** 单座真 3D 球形/扁球形压波与核爆波穹描述符（保留 5 参构造完全向下兼容 SE 4）。 */
    public record ShockwaveDesc(
       Vec3 worldCenter,
       float radius,
       float alpha,
       float progress01,
-      float seed01
+      float seed01,
+      float verticalScale,
+      int mode,
+      float intensityBoost
    ) {
+      public ShockwaveDesc(Vec3 worldCenter, float radius, float alpha, float progress01, float seed01) {
+         this(worldCenter, radius, alpha, progress01, seed01, 1.0F, MODE_CLASSIC_SHOCKWAVE, 1.0F);
+      }
    }
 
    @Nullable private static VertexBuffer staticSphereVbo;
@@ -182,7 +195,8 @@ public final class StellarisCurvatureShockwaveRenderer {
       shader.safeGetUniform("StTime").set(frame.time);
       shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
-      shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), 0.0F, 0.0F, 0.0F);
+      float bladePhase = StellarisPhaseState.bladePhase();
+      shader.safeGetUniform("BladePhase").set(bladePhase, 1.0F, 0.0F, 1.0F);
 
       int drawn = 0;
       vbo.bind();
@@ -192,13 +206,16 @@ public final class StellarisCurvatureShockwaveRenderer {
             if (w == null || w.alpha() <= 0.003F || w.radius() <= 0.12F) {
                continue;
             }
-            StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, w.worldCenter(), w.radius() * 1.12F);
+            float vScale = w.verticalScale() > 0.001F ? w.verticalScale() : 1.0F;
+            float cullRadius = w.radius() * Math.max(1.12F, vScale * 1.12F);
+            StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, w.worldCenter(), cullRadius);
             if (rect != null && rect.empty()) {
                continue;
             }
             Vector3f cRel = frame.rel(w.worldCenter());
             shader.safeGetUniform("WaveOrigin").set(cRel.x, cRel.y, cRel.z, w.radius());
             shader.safeGetUniform("WaveStyle").set(bodyPass ? 0.0F : 1.0F, w.alpha(), w.progress01(), w.seed01());
+            shader.safeGetUniform("BladePhase").set(bladePhase, vScale, (float)w.mode(), w.intensityBoost() > 0.001F ? w.intensityBoost() : 1.0F);
             shader.apply();
             StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             vbo.draw();

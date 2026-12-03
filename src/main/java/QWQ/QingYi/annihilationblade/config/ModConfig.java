@@ -226,6 +226,14 @@ public final class ModConfig {
       public final BooleanEntry celestialNebulaDomeEnabled = boolValue(
          "stellaris_celestial_nebula_dome_enabled", true, "config.annihilationblade.stellaris_celestial_nebula_dome_enabled.tooltip"
       );
+      /** Step 7.5：SA 终幕爆裂后独立余韵主时长（秒，0~90，默认 30s；0 关闭独立余韵）。 */
+      public final DoubleEntry saAftermathSeconds = doubleKey("stellaris_sa_aftermath_seconds", 30.0, 0.0, 90.0);
+      /** Step 7.5：主世界露天释放 SA 后高空漂移云洞伤疤完全愈合时长（秒，0~180，默认 75s；0 随主演出即刻消散）。 */
+      public final DoubleEntry saCloudScarSeconds = doubleKey("stellaris_sa_cloud_scar_seconds", 75.0, 0.0, 180.0);
+      /** Step 7.5：SA 起手极简天文遥测幕标与余韵注脚开关（192 格内可见）。 */
+      public final BooleanEntry saCastBannerEnabled = boolValue(
+         "stellaris_sa_cast_banner_enabled", true, "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip"
+      );
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");

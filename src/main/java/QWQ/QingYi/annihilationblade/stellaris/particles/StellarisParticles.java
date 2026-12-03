@@ -101,6 +101,16 @@ public final class StellarisParticles {
    private int count;
    private int qualityLimit = 8192;
    private int seedCounter;
+   /** Step 7.5：单 tick 粒子时间流速缩放（默认 1.0；A5c 5t 绝对死寂呼吸拍请求 0.05 令漫天星尘在奇点爆前凝滞）。 */
+   private float pendingMotionScale = 1.0F;
+
+   /** 请求本客户端 tick 的粒子时间缩放（取最小值并自动于 tick 完毕后复位为 1.0）。 */
+   public void requestMotionScale(float scale) {
+      float clamped = Math.max(0.02F, Math.min(1.0F, scale));
+      if (clamped < this.pendingMotionScale) {
+         this.pendingMotionScale = clamped;
+      }
+   }
 
    public void setQualityLimit(int maxParticles) {
       this.qualityLimit = Math.max(64, Math.min(HARD_CAPACITY, maxParticles));
@@ -193,65 +203,72 @@ public final class StellarisParticles {
    }
 
    public void tick() {
+      float dtScale = this.pendingMotionScale;
+      this.pendingMotionScale = 1.0F;
+      boolean freezeAge = dtScale < 0.25F;
       int i = 0;
       while (i < this.count) {
-         int nextAge = ++this.age[i];
-         if (nextAge >= this.maxAge[i]) {
-            this.removeAt(i);
-            continue;
+         if (!freezeAge) {
+            int nextAge = ++this.age[i];
+            if (nextAge >= this.maxAge[i]) {
+               this.removeAt(i);
+               continue;
+            }
          }
          this.prevX[i] = this.px[i];
          this.prevY[i] = this.py[i];
          this.prevZ[i] = this.pz[i];
 
-         byte op = this.operator[i];
-         float k = this.fieldStrength[i];
-         if (op == Operator.GRAVITY_PULL.id) {
-            float dx = (float)(this.cx[i] - this.px[i]);
-            float dy = (float)(this.cy[i] - this.py[i]);
-            float dz = (float)(this.cz[i] - this.pz[i]);
-            float d2 = dx * dx + dy * dy + dz * dz + 0.35F;
-            float invD = 1.0F / (float)Math.sqrt(d2);
-            float accel = k / d2;
-            this.vx[i] = this.vx[i] * 0.94F + dx * invD * accel;
-            this.vy[i] = this.vy[i] * 0.94F + dy * invD * accel;
-            this.vz[i] = this.vz[i] * 0.94F + dz * invD * accel;
-         } else if (op == Operator.KEPLER_VORTEX.id) {
-            float rx = (float)(this.px[i] - this.cx[i]);
-            float ry = (float)(this.py[i] - this.cy[i]);
-            float rz = (float)(this.pz[i] - this.cz[i]);
-            float axv = this.ax[i];
-            float ayv = this.ay[i];
-            float azv = this.az[i];
-            float h = rx * axv + ry * ayv + rz * azv;
-            float pxv = rx - axv * h;
-            float pyv = ry - ayv * h;
-            float pzv = rz - azv * h;
-            float rad = (float)Math.sqrt(pxv * pxv + pyv * pyv + pzv * pzv) + 0.25F;
-            float invR = 1.0F / rad;
-            float rux = pxv * invR;
-            float ruy = pyv * invR;
-            float ruz = pzv * invR;
-            float tx = ayv * ruz - azv * ruy;
-            float ty = azv * rux - axv * ruz;
-            float tz = axv * ruy - ayv * rux;
-            float speed = k / (float)Math.sqrt(rad);
-            float inward = Math.min(speed * 0.45F, (speed * speed) / (rad * 1.45F) + 0.012F * k);
-            float tvx = tx * speed - rux * inward - axv * h * 0.08F;
-            float tvy = ty * speed - ruy * inward - ayv * h * 0.08F;
-            float tvz = tz * speed - ruz * inward - azv * h * 0.08F;
-            this.vx[i] = this.vx[i] * 0.72F + tvx * 0.28F;
-            this.vy[i] = this.vy[i] * 0.72F + tvy * 0.28F;
-            this.vz[i] = this.vz[i] * 0.72F + tvz * 0.28F;
-         } else {
-            this.vx[i] *= 0.965F;
-            this.vy[i] = this.vy[i] * 0.965F + 0.004F * k;
-            this.vz[i] *= 0.965F;
+         if (dtScale > 0.25F) {
+            byte op = this.operator[i];
+            float k = this.fieldStrength[i];
+            if (op == Operator.GRAVITY_PULL.id) {
+               float dx = (float)(this.cx[i] - this.px[i]);
+               float dy = (float)(this.cy[i] - this.py[i]);
+               float dz = (float)(this.cz[i] - this.pz[i]);
+               float d2 = dx * dx + dy * dy + dz * dz + 0.35F;
+               float invD = 1.0F / (float)Math.sqrt(d2);
+               float accel = k / d2;
+               this.vx[i] = this.vx[i] * 0.94F + dx * invD * accel;
+               this.vy[i] = this.vy[i] * 0.94F + dy * invD * accel;
+               this.vz[i] = this.vz[i] * 0.94F + dz * invD * accel;
+            } else if (op == Operator.KEPLER_VORTEX.id) {
+               float rx = (float)(this.px[i] - this.cx[i]);
+               float ry = (float)(this.py[i] - this.cy[i]);
+               float rz = (float)(this.pz[i] - this.cz[i]);
+               float axv = this.ax[i];
+               float ayv = this.ay[i];
+               float azv = this.az[i];
+               float h = rx * axv + ry * ayv + rz * azv;
+               float pxv = rx - axv * h;
+               float pyv = ry - ayv * h;
+               float pzv = rz - azv * h;
+               float rad = (float)Math.sqrt(pxv * pxv + pyv * pyv + pzv * pzv) + 0.25F;
+               float invR = 1.0F / rad;
+               float rux = pxv * invR;
+               float ruy = pyv * invR;
+               float ruz = pzv * invR;
+               float tx = ayv * ruz - azv * ruy;
+               float ty = azv * rux - axv * ruz;
+               float tz = axv * ruy - ayv * rux;
+               float speed = k / (float)Math.sqrt(rad);
+               float inward = Math.min(speed * 0.45F, (speed * speed) / (rad * 1.45F) + 0.012F * k);
+               float tvx = tx * speed - rux * inward - axv * h * 0.08F;
+               float tvy = ty * speed - ruy * inward - ayv * h * 0.08F;
+               float tvz = tz * speed - ruz * inward - azv * h * 0.08F;
+               this.vx[i] = this.vx[i] * 0.72F + tvx * 0.28F;
+               this.vy[i] = this.vy[i] * 0.72F + tvy * 0.28F;
+               this.vz[i] = this.vz[i] * 0.72F + tvz * 0.28F;
+            } else {
+               this.vx[i] *= 0.965F;
+               this.vy[i] = this.vy[i] * 0.965F + 0.004F * k;
+               this.vz[i] *= 0.965F;
+            }
          }
 
-         this.px[i] += this.vx[i];
-         this.py[i] += this.vy[i];
-         this.pz[i] += this.vz[i];
+         this.px[i] += this.vx[i] * dtScale;
+         this.py[i] += this.vy[i] * dtScale;
+         this.pz[i] += this.vz[i] * dtScale;
          i++;
       }
    }
@@ -339,7 +356,7 @@ public final class StellarisParticles {
          float z = (float)(this.prevZ[i] + (this.pz[i] - this.prevZ[i]) * pt - camZ);
 
          float distSq = x * x + y * y + z * z;
-         if (distSq > 220.0F * 220.0F || distSq < 0.04F) {
+         if (distSq > 380.0F * 380.0F || distSq < 0.04F) {
             continue;
          }
 

@@ -151,9 +151,9 @@ void evalDiskPoint(
     baseKelvin += hotKnots * 4200.0 * ntTemp + hawkingPulse * 6500.0;
     vec3 bbCol = stSampleBlackbodyLut(Sampler2, baseKelvin * gTotal);
 
-    // 极高温迎面区自然叠加一抹切伦科夫冰青特征，并在 SA 相变期（CaptureMeta.y）融入超新星炽紫余韵
-    float approachCyan = smoothstep(1.38, 2.25, gDoppler) * ntTemp * 0.34;
-    vec3 phaseAccent = mix(vec3(0.24, 0.92, 1.00), vec3(0.76, 0.42, 1.00), stSaturate(CaptureMeta.y) * 0.48);
+    // 极高温迎面区自然叠加切伦科夫冰青特征，高能相变期（CaptureMeta.y）提亮为星白青蓝（杜绝粉紫漂染）
+    float approachCyan = smoothstep(1.38, 2.25, gDoppler) * ntTemp * 0.36;
+    vec3 phaseAccent = mix(vec3(0.18, 0.90, 1.00), vec3(0.56, 0.95, 1.00), stSaturate(CaptureMeta.y) * 0.45);
     bbCol = mix(bbCol, phaseAccent, approachCyan);
 
     // 5. 三轨光能解耦（介质密度随 fadeEnv 同步衰减，使光深 tau 与辐射度同比归零，杜绝退场暗灰遮罩与 fadeEnv² 骤暗）：
@@ -365,12 +365,12 @@ void evalBipolarJet(
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.55, 1.0e-4));
                 float longEnv = smoothstep(0.0, 0.16, hNorm) * stSafePow(1.0 - hNorm, 1.65);
 
-                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热，SA 相变期同步融入星穹炽紫绯红
+                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热，背离侧沉入纯正极夜深靛蓝
                 vec3 jetDir = axis * poleSign;
                 float gJet = stDopplerFactor(jetDir * 0.48, -rayDir);
                 float jPhase = stSaturate(CaptureMeta.y);
-                vec3 jetFar = mix(vec3(0.32, 0.16, 1.00), vec3(0.74, 0.16, 0.72), jPhase * 0.58);
-                vec3 jetNear = mix(vec3(0.14, 0.92, 1.00), vec3(0.46, 0.88, 1.00), jPhase * 0.35);
+                vec3 jetFar = mix(vec3(0.10, 0.24, 0.94), vec3(0.22, 0.36, 0.98), jPhase * 0.48);
+                vec3 jetNear = mix(vec3(0.12, 0.92, 1.00), vec3(0.46, 0.95, 1.00), jPhase * 0.38);
                 vec3 jetCol = mix(jetFar, jetNear, stSaturate((gJet - 0.65) * 0.95));
                 jetCol = mix(jetCol, vec3(0.96, 0.99, 1.00), coreProf * 0.42);
 
@@ -1045,11 +1045,11 @@ void main() {
                 astro += stMilkyWayTex(finalExit, StTime, Noise3D, dustTrans) * (1.15 + 0.35 * nightOv);
                 astro += stSpiralGalaxy(finalExit, normalize(vec3(0.55, 0.35, -0.75)), vec3(0.0, 1.0, 0.0), 0.18, 5.2, vec3(0.95, 0.88, 0.78), vec3(0.18, 0.72, 1.00));
                 if (nightOv > 0.01) {
-                    vec3 galArmA = mix(vec3(0.28, 0.78, 1.00), vec3(0.88, 0.34, 0.96), bhPhase * 0.52);
-                    vec3 galArmB = mix(vec3(0.58, 0.32, 1.00), vec3(1.00, 0.36, 0.62), bhPhase * 0.55);
-                    astro += stSpiralGalaxy(finalExit, normalize(vec3(-0.68, 0.44, 0.58)), vec3(0.18, 0.95, -0.22), 0.14, 4.6, vec3(1.00, 0.90, 0.76), galArmA) * nightOv;
-                    astro += stSpiralGalaxy(finalExit, normalize(vec3(0.24, 0.62, 0.75)), vec3(-0.28, 0.92, 0.25), 0.11, 5.8, vec3(0.92, 0.96, 1.00), galArmB) * (0.85 * nightOv);
-                    // SA 夺夜期与全天星海穹顶统一基色，杜绝屏幕内外边缘亮度断层
+                    vec3 galArmA = mix(vec3(0.14, 0.74, 1.00), vec3(0.32, 0.90, 1.00), bhPhase * 0.45);
+                    vec3 galArmB = mix(vec3(0.16, 0.32, 0.96), vec3(0.28, 0.40, 0.98), bhPhase * 0.48);
+                    astro += stSpiralGalaxy(finalExit, normalize(vec3(-0.68, 0.44, 0.58)), vec3(0.18, 0.95, -0.22), 0.14, 4.6, vec3(0.96, 0.92, 0.82), galArmA) * nightOv;
+                    astro += stSpiralGalaxy(finalExit, normalize(vec3(0.24, 0.62, 0.75)), vec3(-0.28, 0.92, 0.25), 0.11, 5.8, vec3(0.92, 0.97, 1.00), galArmB) * (0.85 * nightOv);
+                    // SA 夺夜期与全天星海穹顶统一深蓝冷青基色，杜绝屏幕内外边缘亮度断层
                     astro += mix(stPhaseNebulaCyan(bhPhase), stPhaseNebulaViolet(bhPhase), 0.52) * (0.045 * nightOv * (0.35 + 0.65 * dustTrans));
                 }
                 astro += stStarfieldLut(finalExit, StTime, lensedPixA, Sampler2) * (0.35 + 0.65 * dustTrans);

@@ -12,29 +12,50 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 呼吸拍无回弹绝对静音控制器（Step 1.6 升级：2~3 tick 平滑抽空斜坡 + 星穹专属白名单放行）。
+ * 分通道选择性静音与耳鸣余韵回升控制器（Step 7.5 终极声场版）。
  * <p>
+ * 相比旧版直接压制 {@link SoundSource#MASTER}，本版仅衰减 7 路外界环境/战斗杂音通道
+ * （{@code MUSIC / RECORDS / WEATHER / BLOCKS / HOSTILE / NEUTRAL / AMBIENT}），
+ * 始终保持 {@link SoundSource#MASTER} 与 {@link SoundSource#PLAYERS} 满额畅通：
  * <ul>
- *   <li>进入静默窗口时用 3 tick 指数斜坡快速抽空（杜绝 0ms 硬切导致的耳机直流咔哒声，同时营造真空失压听觉张力）；</li>
- *   <li>窗口内拦截原版环境音与生物杂音，但放行 {@code ui.*} 与 {@code annihilationblade:*}（确保星穹自身奇点心跳与终幕爆裂音绝不被误杀）；</li>
- *   <li>退出窗口、按 ESC 暂停、切世界、登出或关闭配置时按玩家最新主音量平滑还原，绝不写入 {@code options.txt}。</li>
+ *   <li><b>A5c 呼吸拍真空静音（{@link #requestSilence}）</b>：2 tick 指数抽空 7 路外界通道并拦截非本模组/UI 新音效，
+ *       确保 A5b 真空倒吸截断与 A6 光速断裂/音速重力低频轰鸣永远 100% 饱满清晰；</li>
+ *   <li><b>A6/L1 爆后耳鸣回升斜坡（{@link #requestTinnitusRecovery}）</b>：轰鸣炸响瞬间解除新音效拦截，
+ *       令外界环境音自 {@code 12%} 用 3.0 秒（60 tick）平滑三次曲线缓缓爬回 {@code 100%}，营造震撼的耳鸣余韵；</li>
+ *   <li><b>零残留安全保证</b>：ESC 暂停、切维度、登出、关闭配置或 {@link #restoreNow} 瞬间按玩家真实配置还原 7 路通道，绝不修改 {@code options.txt}。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class AudioSilencer {
-   private static final int DUCK_RAMP_TICKS = 3;
-   private static final int RESTORE_RAMP_TICKS = 2;
+   private static final int DUCK_RAMP_TICKS = 2;
+   private static final int DEFAULT_RESTORE_TICKS = 3;
+   private static final float TINNITUS_FLOOR_GAIN = 0.12F;
+
+   /** 仅压制外界环境、音乐与生物杂音通道，永不压制 MASTER 与 PLAYERS（技能音轨与程序化 PCM 音轨保持 100% 穿透力）。 */
+   private static final SoundSource[] DUCKED_CHANNELS = new SoundSource[]{
+      SoundSource.MUSIC,
+      SoundSource.RECORDS,
+      SoundSource.WEATHER,
+      SoundSource.BLOCKS,
+      SoundSource.HOSTILE,
+      SoundSource.NEUTRAL,
+      SoundSource.AMBIENT
+   };
 
    private static int remainingTicks;
    private static int duckElapsedTicks;
    private static int restoreRemainingTicks;
-   private static boolean mutedByStellaris;
+   private static int tinnitusHoldTicks;
+   private static int tinnitusRampTotalTicks;
+   private static int tinnitusRampRemainingTicks;
+   private static float currentWorldGain = 1.0F;
+   private static boolean channelsModifiedByStellaris;
 
    private AudioSilencer() {
    }
 
-   /** 请求持续 {@code ticks} 个客户端 tick 的呼吸拍真空静音（支持续期）。 */
+   /** 请求持续 {@code ticks} 个客户端 tick 的 A5c 呼吸拍真空静音（支持续期）。 */
    public static void requestSilence(int ticks) {
       if (ticks <= 0 || !StellarisConfigSnapshot.current().audioSilencingEnabled()) {
          return;
@@ -43,30 +64,66 @@ public final class AudioSilencer {
          remainingTicks = ticks;
       }
       restoreRemainingTicks = 0;
-      if (!mutedByStellaris) {
+      tinnitusHoldTicks = 0;
+      tinnitusRampRemainingTicks = 0;
+      tinnitusRampTotalTicks = 0;
+      if (!channelsModifiedByStellaris) {
          Minecraft mc = Minecraft.getInstance();
          if (mc.level != null && !mc.isPaused()) {
-            mutedByStellaris = true;
+            channelsModifiedByStellaris = true;
             duckElapsedTicks = 0;
-            applyMasterGainRatio(0.35F);
+            applyWorldChannelsGain(0.32F);
          }
       }
    }
 
+   /**
+    * A6 终幕音速轰鸣触发：立即结束外界静音拦截，进入爆后耳鸣回升阶段。
+    * 外界 7 路环境音先在 {@code 12%} 维持 {@code holdTicks}，随后经 {@code rampTicks} 平滑回升至 {@code 100%}。
+    */
+   public static void requestTinnitusRecovery(int holdTicks, int rampTicks) {
+      if (!StellarisConfigSnapshot.current().audioSilencingEnabled()) {
+         restoreNow();
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null || mc.isPaused()) {
+         restoreNow();
+         return;
+      }
+      remainingTicks = 0;
+      duckElapsedTicks = 0;
+      restoreRemainingTicks = 0;
+      tinnitusHoldTicks = Math.max(0, holdTicks);
+      tinnitusRampTotalTicks = Math.max(10, rampTicks);
+      tinnitusRampRemainingTicks = tinnitusRampTotalTicks;
+      channelsModifiedByStellaris = true;
+      applyWorldChannelsGain(TINNITUS_FLOOR_GAIN);
+   }
+
+   /** 当前是否处于 A5c 绝对真空静音拦截期（耳鸣回升期不再阻断外界新音效，仅压低其响度）。 */
    public static boolean isSilenced() {
-      return mutedByStellaris && remainingTicks > 0;
+      return channelsModifiedByStellaris && remainingTicks > 0;
    }
 
    public static int remainingTicks() {
       return remainingTicks;
    }
 
-   /** 每客户端 tick 推进一次抽空/恢复斜坡；到期、暂停或切世界立即安全还原。 */
+   public static int tinnitusRemainingTicks() {
+      return Math.max(0, tinnitusHoldTicks + tinnitusRampRemainingTicks);
+   }
+
+   public static float currentWorldGainRatio() {
+      return currentWorldGain;
+   }
+
+   /** 每客户端 tick 推进一次抽空 / 耳鸣回升 / 还原斜坡；暂停、切世界或关闭配置立即安全还原。 */
    public static void tick() {
       Minecraft mc = Minecraft.getInstance();
       boolean configOn = StellarisConfigSnapshot.current().audioSilencingEnabled();
       if (mc.level == null || mc.isPaused() || !configOn) {
-         if (mutedByStellaris || remainingTicks > 0 || restoreRemainingTicks > 0) {
+         if (channelsModifiedByStellaris || remainingTicks > 0 || restoreRemainingTicks > 0 || tinnitusRampRemainingTicks > 0) {
             restoreNow();
          }
          return;
@@ -77,10 +134,29 @@ public final class AudioSilencer {
          float ratio = duckElapsedTicks >= DUCK_RAMP_TICKS
             ? 0.0F
             : Math.max(0.0F, 1.0F - (float)duckElapsedTicks / (float)DUCK_RAMP_TICKS);
-         applyMasterGainRatio(ratio * ratio);
+         applyWorldChannelsGain(ratio * ratio);
          remainingTicks--;
          if (remainingTicks <= 0) {
-            restoreRemainingTicks = RESTORE_RAMP_TICKS;
+            restoreRemainingTicks = DEFAULT_RESTORE_TICKS;
+         }
+         return;
+      }
+
+      if (tinnitusHoldTicks > 0) {
+         tinnitusHoldTicks--;
+         applyWorldChannelsGain(TINNITUS_FLOOR_GAIN);
+         return;
+      }
+
+      if (tinnitusRampRemainingTicks > 0) {
+         tinnitusRampRemainingTicks--;
+         if (tinnitusRampRemainingTicks <= 0) {
+            restoreNow();
+         } else {
+            float progress = 1.0F - (float)tinnitusRampRemainingTicks / (float)Math.max(1, tinnitusRampTotalTicks);
+            // 前慢后快平滑耳鸣恢复曲线（t^1.65）
+            float eased = (float)Math.pow(progress, 1.65);
+            applyWorldChannelsGain(TINNITUS_FLOOR_GAIN + (1.0F - TINNITUS_FLOOR_GAIN) * eased);
          }
          return;
       }
@@ -90,34 +166,45 @@ public final class AudioSilencer {
          if (restoreRemainingTicks <= 0) {
             restoreNow();
          } else {
-            float progress = 1.0F - (float)restoreRemainingTicks / (float)RESTORE_RAMP_TICKS;
-            applyMasterGainRatio(0.45F + 0.55F * progress);
+            float progress = 1.0F - (float)restoreRemainingTicks / (float)DEFAULT_RESTORE_TICKS;
+            applyWorldChannelsGain(0.45F + 0.55F * progress);
          }
-      } else if (mutedByStellaris) {
+      } else if (channelsModifiedByStellaris) {
          restoreNow();
       }
    }
 
-   private static void applyMasterGainRatio(float ratio) {
+   private static void applyWorldChannelsGain(float ratio) {
+      float clamped = Math.max(0.0F, Math.min(1.0F, ratio));
+      currentWorldGain = clamped;
       Minecraft mc = Minecraft.getInstance();
+      if (mc.options == null || mc.getSoundManager() == null) {
+         return;
+      }
       try {
-         float userMaster = mc.options != null ? mc.options.getSoundSourceVolume(SoundSource.MASTER) : 1.0F;
-         mc.getSoundManager().updateSourceVolume(SoundSource.MASTER, Math.max(0.0F, Math.min(1.0F, userMaster * ratio)));
+         for (SoundSource src : DUCKED_CHANNELS) {
+            float userVol = mc.options.getSoundSourceVolume(src);
+            mc.getSoundManager().updateSourceVolume(src, Math.max(0.0F, Math.min(1.0F, userVol * clamped)));
+         }
       } catch (Throwable throwable) {
-         Annihilationblade.LOGGER.warn("[Stellaris Engine] SoundManager master gain ramp failed: {}", throwable.toString());
+         Annihilationblade.LOGGER.warn("[Stellaris Engine] SoundManager per-channel gain ramp failed: {}", throwable.toString());
       }
    }
 
-   /** 立即还原玩家配置的真实主音量（登出、切维度、按 ESC、调试重置均调用）。 */
+   /** 立即还原全部 7 路外界通道至玩家真实音量（登出、切维度、按 ESC、打断取消、调试重置均调用）。 */
    public static void restoreNow() {
       remainingTicks = 0;
       duckElapsedTicks = 0;
       restoreRemainingTicks = 0;
-      if (!mutedByStellaris) {
+      tinnitusHoldTicks = 0;
+      tinnitusRampTotalTicks = 0;
+      tinnitusRampRemainingTicks = 0;
+      currentWorldGain = 1.0F;
+      if (!channelsModifiedByStellaris) {
          return;
       }
-      mutedByStellaris = false;
-      applyMasterGainRatio(1.0F);
+      channelsModifiedByStellaris = false;
+      applyWorldChannelsGain(1.0F);
    }
 
    @SubscribeEvent
@@ -127,10 +214,13 @@ public final class AudioSilencer {
       }
       ResourceLocation loc = event.getSound().getLocation();
       if (loc != null) {
-         // 放行 UI 点击音与本模组专属星穹奇点/爆裂音效，仅压制外界环境与杂音
+         // 放行 UI 点击音、本模组星穹专属音效与 PLAYERS 通道技能音，仅压制外界环境与杂音
          if (loc.getPath().startsWith("ui.") || Annihilationblade.MODID.equals(loc.getNamespace())) {
             return;
          }
+      }
+      if (event.getSound().getSource() == SoundSource.PLAYERS) {
+         return;
       }
       event.setSound(null);
    }

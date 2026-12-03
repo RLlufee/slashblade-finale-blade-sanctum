@@ -4,5 +4,37 @@
     "sounds": [
       "annihilationblade:loli_success"
     ]
+  },
+  "stellaris_vacuum_inhale": {
+    "sounds": [
+      {
+        "name": "minecraft:block/end_portal/endportal",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_gravitic_boom": {
+    "sounds": [
+      {
+        "name": "minecraft:block/end_portal/endportal",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_aftermath_drone": {
+    "sounds": [
+      {
+        "name": "minecraft:block/end_portal/endportal",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_horizon_seal": {
+    "sounds": [
+      {
+        "name": "minecraft:block/end_portal/endportal",
+        "stream": true
+      }
+    ]
   }
 }

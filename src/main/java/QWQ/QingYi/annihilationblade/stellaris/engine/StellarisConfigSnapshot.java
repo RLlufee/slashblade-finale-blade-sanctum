@@ -45,7 +45,10 @@ public record StellarisConfigSnapshot(
    boolean starSeaVeilEnabled,
    int starSeaVeilMaxPanels,
    boolean replaceVanillaSummonedSword,
-   boolean celestialNebulaDomeEnabled
+   boolean celestialNebulaDomeEnabled,
+   float saAftermathSeconds,
+   float saCloudScarSeconds,
+   boolean saCastBannerEnabled
 ) {
    private static volatile StellarisConfigSnapshot latest = captureNow();
    @Nullable private static volatile Boolean debugHandBloomOverride;
@@ -127,7 +130,10 @@ public record StellarisConfigSnapshot(
          Boolean.TRUE.equals(s.starSeaVeilEnabled.getValue()),
          clampInt(s.starSeaVeilMaxPanels.getValue(), 0, 24, 0),
          Boolean.TRUE.equals(s.replaceVanillaSummonedSword.getValue()),
-         Boolean.TRUE.equals(s.celestialNebulaDomeEnabled.getValue())
+         Boolean.TRUE.equals(s.celestialNebulaDomeEnabled.getValue()),
+         clampFloat(s.saAftermathSeconds.getValue(), 0.0F, 90.0F, 30.0F),
+         clampFloat(s.saCloudScarSeconds.getValue(), 0.0F, 180.0F, 75.0F),
+         Boolean.TRUE.equals(s.saCastBannerEnabled.getValue())
       );
    }
 

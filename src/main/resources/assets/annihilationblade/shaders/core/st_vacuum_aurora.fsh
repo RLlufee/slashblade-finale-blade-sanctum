@@ -139,15 +139,15 @@ vec3 evalCylindricalAuroraCurtain(
         float nearClear = smoothstep(3.0, 14.0, t);
         float farAtten = 1.0 - smoothstep(140.0, 260.0, t);
 
-        // 物理多光谱极光色阶：O[I] 557.7nm 电离冰青绿 → N2+ 427.8nm 宇宙电紫 → O[I] 630.0nm 炽红品红
-        vec3 colLow = mix(vec3(0.02, 0.96, 0.86), vec3(0.10, 0.90, 1.00), 0.42 + 0.35 * nFine.b);
-        vec3 colMid = mix(vec3(0.24, 0.20, 1.00), vec3(0.70, 0.18, 0.96), phase * 0.68);
-        vec3 colTop = mix(vec3(0.88, 0.16, 0.54), vec3(1.00, 0.30, 0.42), phase * 0.72);
+        // Step 7.5 纯正极夜深空极光色阶：切伦科夫冰青 → 皇家深蓝 → 极光深靛冷雾（彻底剔除洋红与绯红）
+        vec3 colLow = mix(vec3(0.03, 0.92, 0.96), vec3(0.12, 0.88, 1.00), 0.45 + 0.35 * nFine.b);
+        vec3 colMid = mix(vec3(0.10, 0.36, 1.00), vec3(0.22, 0.48, 1.00), phase * 0.55);
+        vec3 colTop = mix(vec3(0.18, 0.28, 0.90), vec3(0.28, 0.38, 0.94), phase * 0.50);
         vec3 specCol = mix(colLow, colMid, smoothstep(0.08, 0.52, hRaw));
         specCol = mix(specCol, colTop, smoothstep(0.48, 0.92, hRaw));
-        // 底部最强电离脊线点缀冷白微光
+        // 底部最强电离脊线点缀炽冰白微光
         float bottomRidge = exp(-pow((hRaw - 0.12) / 0.08, 2.0));
-        specCol += vec3(0.38, 0.95, 1.00) * (bottomRidge * 0.36);
+        specCol += vec3(0.52, 0.96, 1.00) * (bottomRidge * 0.32);
 
         float strength = curtainRibbon * gaps * vertEnv * (0.36 + fibers * 0.92 + microSpark)
             * depthSoft * reliefSoft * nearClear * farAtten * keepMask;
@@ -192,26 +192,26 @@ void main() {
     float baseY = AuroraInfall.z;
     float heightSpan = max(AuroraInfall.w, 24.0);
 
-    // 1. 双环 360° 解析圆柱极光幕（内环环抱结界外沿，外环铺开深远空间层次，全档 0 步进）
+    // 1. 双环 360° 极薄远景圆柱极光幕（推远至结界外沿 0.98R / 1.52R，清透不遮主镜头）
     vec3 cylInner = evalCylindricalAuroraCurtain(
         rd, AuroraCenterRad.xyz,
-        max(22.0, zoneR * 0.94) * (1.0 - infall * 0.45),
+        max(24.0, zoneR * 0.98) * (1.0 - infall * 0.45),
         baseY, heightSpan, sceneT, isSky, reliefDist, reliefTrans,
         phase, seed, infall, 0.0
     );
     vec3 cylOuter = evalCylindricalAuroraCurtain(
         rd, AuroraCenterRad.xyz,
-        max(40.0, zoneR * 1.48) * (1.0 - infall * 0.35),
+        max(44.0, zoneR * 1.52) * (1.0 - infall * 0.35),
         baseY + 8.0, heightSpan * 1.24, sceneT, isSky, reliefDist, reliefTrans,
         phase, fract(seed + 0.43), infall * 0.85, 3.7
     );
-    vec3 auroraTotal = cylInner * 0.92 + cylOuter * 0.62;
+    vec3 auroraTotal = cylInner * 0.66 + cylOuter * 0.42;
 
-    // 2. CINEMATIC / ULTIMATE 高空穹顶层叠极光冠（仅天空像素且自动避开天顶云洞与黑洞核心）
-    if (isSky && canopyLayers >= 12 && rd.y > 0.04 && rd.y < 0.78) {
+    // 2. CINEMATIC / ULTIMATE 高空穹顶薄纱极光冠（仅天空像素且自动避开天顶云洞与黑洞核心）
+    if (isSky && canopyLayers >= 12 && rd.y > 0.04 && rd.y < 0.76) {
         float bn = stBlueNoise(Sampler3, gl_FragCoord.xy, FrameMeta.x).r;
-        // 巧妙框出天顶留白（rd.y > 0.52 起柔和退让，绝不遮挡黑洞光子环与吸积盘！）
-        float zenithClear = 1.0 - smoothstep(0.46, 0.74, rd.y);
+        // 框出大面积天顶留白（rd.y > 0.44 起柔和退让，绝不遮挡黑洞光子环、星系盘与吸积盘！）
+        float zenithClear = 1.0 - smoothstep(0.42, 0.70, rd.y);
         float horizonRise = smoothstep(0.04, 0.22, rd.y);
         float canopyKeep = 1.0;
         if (RedrawMeta.x > 0.001) {
@@ -223,21 +223,19 @@ void main() {
             canopyKeep = smoothstep(redrawAng - featherAng, redrawAng + featherAng, zenAng);
         }
         if (zenithClear * horizonRise * canopyKeep > 0.004) {
-            // 对射线方向施加轻微 3D Curl 域扭曲，让高空极光带更具天体流体呼吸感
             vec4 curlN = texture(Noise3D, fract(rd * 1.45 + vec3(StTime * 0.015, -StTime * 0.01, seed)));
             vec3 warpedDir = normalize(rd + (curlN.rgb - 0.5) * (0.09 + 0.14 * infall));
             vec3 canopy = stAuroraCurtainsJittered(warpedDir, StTime * 0.85 + seed * 10.0, canopyLayers, bn);
-            // 随 BladePhase 协同高空红紫极光冠
-            vec3 phaseTint = mix(vec3(0.88, 1.05, 1.12), vec3(1.18, 0.86, 1.24), phase);
-            auroraTotal += canopy * phaseTint * (zenithClear * horizonRise * canopyKeep * 0.54);
+            vec3 phaseTint = mix(vec3(0.84, 1.02, 1.14), vec3(0.92, 1.08, 1.18), phase);
+            auroraTotal += canopy * phaseTint * (zenithClear * horizonRise * canopyKeep * 0.36);
         }
     }
 
     // 柔和能量塑形：色彩饱和通透、零糊白抢黑洞主镜头
     auroraTotal *= alpha;
-    vec3 finalCol = origCol + auroraTotal * 0.78;
+    vec3 finalCol = origCol + auroraTotal * 0.58;
     // 仅提取较亮极光光脊汇入 SceneEmit，令 6 级 Bloom 泛出丝绸般光晕
-    vec3 auroraEmit = max(auroraTotal - vec3(0.20), vec3(0.0)) * 0.76;
+    vec3 auroraEmit = max(auroraTotal - vec3(0.24), vec3(0.0)) * 0.62;
     vec3 finalEmit = prevEmit + auroraEmit;
 
     outColor = vec4(max(stSanitize(finalCol), vec3(0.0)), 1.0);

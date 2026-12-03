@@ -229,7 +229,7 @@ public final class CelestialNebulaDomePass {
       final float fullSurge = hasFull ? clamp01(fullDome.energySurge()) : 0.0F;
       final float fullSeed = hasFull ? fullDome.seed01() : 0.37F;
       final float fullNight = hasFull ? clamp01(fullDome.nightBlend()) : 0.0F;
-      final float redrawRad = hasFull ? Math.max(0.0F, fullDome.redrawRadius()) : 0.0F;
+      final float redrawRad = hasFull ? Math.max(-1.0F, fullDome.redrawRadius()) : 0.0F;
       final float redrawFeather = hasFull ? Math.max(2.0F, fullDome.redrawFeather()) : 12.0F;
       final float starReveal = hasFull ? clamp01(fullDome.starRevealProgress()) : 0.0F;
       // FullDomeRedraw.w 三态编码：1.0 = 解析旋涡云洞回退；0.0 = 正常主世界；-1.0 = 末地/下界纯深空（禁云层 + 压低白昼地平线暮光）

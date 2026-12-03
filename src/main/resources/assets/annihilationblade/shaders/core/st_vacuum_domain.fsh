@@ -114,26 +114,6 @@ void evalVacuumMoltenCracks(
     outHeatBias = (1.0 - rProg) * 0.28 + (nSample.b - 0.5) * 0.16;
 }
 
-// 评估单座星座锚点处面向玩家正立的七段光年读数「XX.XX ly」
-float evalAnchorLyReadout(vec2 relXZ, vec2 toCamXZ, float ringR, float lyValue, float fp) {
-    vec2 fwd = (dot(toCamXZ, toCamXZ) > 1.0e-4) ? normalize(toCamXZ) : vec2(0.0, 1.0);
-    vec2 right = vec2(fwd.y, -fwd.x);
-    vec2 labelCenter = fwd * (ringR * 0.96);
-    vec2 d = relXZ - labelCenter;
-    vec2 local = vec2(dot(d, right), -dot(d, fwd));
-
-    float scale = max(0.32, ringR * 0.105);
-    vec2 p = local / scale;
-    if (abs(p.x) > 3.6 || abs(p.y) > 1.15) {
-        return 0.0;
-    }
-    float fpScaled = fp / scale;
-    float num = stReadoutXX_XX_Fp(p + vec2(0.68, 0.0), lyValue, fpScaled);
-    float unit = stUnitLyFp(p - vec2(2.38, 0.0), fpScaled);
-    float box = stCornerBracketsFp(p, vec2(3.15, 0.92), 0.42, 0.042, fpScaled) * 0.72;
-    return max(max(num, unit), box);
-}
-
 void main() {
     vec2 uv = texCoord;
     // 一致控制流顶部先求射线与原始像素（零导数 UB）
@@ -251,9 +231,9 @@ void main() {
     float hDist = length(relToCenter.xz);
     float dist3D = length(surfRel - bubbleCenterRel);
 
-    // 远超结界外沿早退（留 8m 柔和衰减过渡带）
-    float maxReach = max(zoneR, max(etchR, bubbleR)) + 10.0;
-    if (hDist > maxReach || abs(relToCenter.y) > 48.0) {
+    // 远超结界外沿早退（Step 7.5 放宽垂直剪裁至 ±96m，防止高山/高树/建筑出现水平腰斩线）
+    float maxReach = max(zoneR, max(etchR, bubbleR)) + 12.0;
+    if (hDist > maxReach || abs(relToCenter.y) > 96.0) {
         outColor = vec4(max(stSanitize(sceneCol), vec3(0.0)), 1.0);
         outEmit = vec4(max(stSanitize(prevEmit + extraEmit), vec3(0.0)), 1.0);
         return;
@@ -261,11 +241,10 @@ void main() {
 
     vec3 rawN = stReconstructNormal3x3(Sampler1, uv, OutSize, InvProj, InvView);
     vec3 snapN = stSnapVoxelAxis(rawN);
-    vec2 triUv = stTriplanarVoxelUv(relToCenter, snapN);
     float absNdotV = abs(dot(snapN, -rd));
     float fpBase = stAnalyticFootprint(sceneT, OutSize.y, 1.0, absNdotV);
-    float vertAtten = 1.0 - smoothstep(26.0, 46.0, abs(relToCenter.y));
-    float domainEnv = (1.0 - smoothstep(zoneR * 0.86, zoneR * 1.04, hDist)) * vertAtten;
+    float vertAtten = 1.0 - smoothstep(60.0, 92.0, abs(relToCenter.y));
+    float domainEnv = (1.0 - smoothstep(zoneR * 0.88, zoneR * 1.04, hDist)) * vertAtten;
 
     // A7 现实重绘波（Step 7.3 RedrawMeta.x > 0）：6 波长棱镜色散玻璃折射前缘，自爆心向外把蓝图/刻蚀/焦痕一寸寸擦回原色世界
     float redrawKeep = 1.0;
@@ -301,148 +280,115 @@ void main() {
     vec3 worldOut = sceneCol;
     vec3 domainEmit = vec3(0.0);
 
-    // 3. A2 均衡极繁美学「量子蓝图态」大地：保留体素立体明暗，拒绝花哨杂乱，留白衬托上方星海与黑洞
+    // 3. Step 7.5 清爽宏大「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
+    //    仅在朝上表面投影大尺度稀疏极坐标天文线（16m 同心圆、8 方位辐线、32m 星座斜线）与缓慢青白扫描波，全力衬托上方星海与黑洞！
+    float upSurface = smoothstep(0.45, 0.85, snapN.y);
     if (bpStrength > 0.003 && bubbleR > 0.5) {
-        float insideBubble = (1.0 - smoothstep(bubbleR - 1.6, bubbleR + 0.6, dist3D)) * vertAtten * redrawKeep;
+        float insideBubble = (1.0 - smoothstep(bubbleR - 2.2, bubbleR + 0.8, dist3D)) * vertAtten * redrawKeep;
         float bpMask = insideBubble * bpStrength;
         if (bpMask > 0.003) {
             float luma = stLuma(sceneCol);
-            // 极夜量子钴蓝基调：保留方块立体受光层次（亮面深钴青、暗面极夜靛黑），一眼识别伪真空重算态
-            vec3 bpDark = mix(vec3(0.008, 0.020, 0.058), vec3(0.032, 0.012, 0.062), phase * 0.52);
-            vec3 bpMid  = mix(vec3(0.028, 0.095, 0.215), vec3(0.115, 0.038, 0.195), phase * 0.55);
-            vec3 bpTone = mix(bpDark, bpMid, smoothstep(0.02, 0.72, luma)) + sceneCol * 0.14;
-            worldOut = mix(worldOut, bpTone, bpMask * 0.84);
+            // 纯正极夜深钴蓝基调（彻底告别发闷灰紫泥地），保留 ~22% 原地形光影层次
+            vec3 bpDark = vec3(0.004, 0.014, 0.044);
+            vec3 bpMid  = vec3(0.016, 0.064, 0.168);
+            vec3 bpTone = mix(bpDark, bpMid, smoothstep(0.02, 0.72, luma)) + sceneCol * 0.22;
+            worldOut = mix(worldOut, bpTone, bpMask * 0.80);
 
-            // 世界空间锁定毫米级体素棱边微线（仅近中景清晰，远景按距离平滑消退杜绝摩尔纹）
-            float voxelDistFade = (1.0 - smoothstep(14.0, 48.0, sceneT)) * bpMask;
-            if (voxelDistFade > 0.005) {
-                vec3 absMod = surfRel + VacCamFrac.xyz;
-                vec2 vUv = stTriplanarVoxelUv(absMod, snapN);
-                vec2 vDist = min(fract(vUv), 1.0 - fract(vUv));
-                float vEdge = min(vDist.x, vDist.y);
-                float vStroke = stAaStrokeFp(vEdge, 0.014, fpBase) * voxelDistFade;
-                // 随 3D 缓慢量子呼吸脉动，保持第 1 阶克制亮度绝不喧宾夺主
-                float vPulse = 0.55 + 0.45 * sin(hDist * 0.28 - StTime * 1.45);
-                vec3 vLineCol = mix(cCyan, cViolet, 0.32) * (vStroke * vPulse * 0.42);
-                worldOut += vLineCol;
-                domainEmit += vLineCol * 0.45;
+            // 仅在朝上地景表面绘制大尺度稀疏星图坐标线（远距平滑淡出零摩尔纹）
+            float chartFade = (1.0 - smoothstep(42.0, 128.0, sceneT)) * upSurface * bpMask * domainEnv;
+            if (chartFade > 0.004) {
+                // a) 16m 大尺度稀疏同心坐标圆
+                float ringMod = abs(fract(hDist / 16.0 + 0.5) - 0.5) * 16.0;
+                float concentric = stAaStrokeFp(ringMod, 0.055, fpBase) * smoothstep(4.0, 10.0, hDist);
+
+                // b) 8 方位极坐标放射星图子午线（按圆弧真实米距抗锯齿，永不发粗）
+                float az = stSafeAtan(relToCenter.z, relToCenter.x);
+                float spokeFrac = abs(fract(az * (8.0 / ST_TAU) + 0.5) - 0.5);
+                float spokeDist = spokeFrac * (ST_TAU * max(hDist, 1.0) / 8.0);
+                float spokes = stAaStrokeFp(spokeDist, 0.048, fpBase) * smoothstep(5.0, 12.0, hDist) * 0.72;
+
+                // c) 32m 稀疏斜交天文经纬星图线 + 交点微星芒
+                vec2 rotChart = stRot2(0.5236) * relToCenter.xz;
+                vec2 cellD = abs(fract(rotChart / 32.0 + 0.5) - 0.5) * 32.0;
+                float oblLine = max(stAaStrokeFp(cellD.x, 0.042, fpBase), stAaStrokeFp(cellD.y, 0.042, fpBase)) * 0.48;
+                float nodeStar = exp(-dot(cellD, cellD) * 4.5) * 0.85;
+
+                // d) 缓慢向外扫掠的切伦科夫冰青天文测绘波
+                float scanPhase = fract(hDist * 0.032 - StTime * 0.16);
+                float scanWave = exp(-pow((scanPhase - 0.5) * 20.0, 2.0));
+
+                float chartLines = max(max(concentric, spokes), oblLine);
+                vec3 chartCol = mix(cCyan, vec3(0.42, 0.78, 1.00), 0.35) * (chartLines * (0.34 + 0.46 * scanWave) + scanWave * 0.14)
+                    + mix(cWhite, cGold, 0.25) * (nodeStar * 0.65);
+                chartCol *= chartFade;
+                worldOut += chartCol * 0.60;
+                domainEmit += chartCol * 0.75;
             }
-
-            // 缓慢向外扫掠的 3D 等高线量子扫描波（立面/斜坡/建筑同样呈现科幻地形重构感）
-            float scanPhase = fract(hDist * 0.055 - StTime * 0.24);
-            float scanLine = exp(-pow((scanPhase - 0.5) * 26.0, 2.0));
-            float elevContour = stAaStrokeFp(abs(fract((surfRel.y + VacCamFrac.y) * 0.5) - 0.5), 0.022, fpBase * 0.5);
-            float contourPulse = scanLine * (0.35 + 0.65 * elevContour) * bpMask * domainEnv;
-            vec3 contourCol = mix(cCyan, cGold, 0.22) * (contourPulse * 0.58);
-            worldOut += contourCol * 0.55;
-            domainEmit += contourCol * 0.78;
         }
 
-        // 真空泡正切过地面的 3D 炽白 6 波长虹彩相变切割带
-        float dCut = abs(dist3D - bubbleR);
-        float cutBand = exp(-dCut * 1.45) * bpStrength * vertAtten * redrawKeep;
-        if (cutBand > 0.004) {
-            vec3 cutIrid = stThinFilmIridescence6Band(stSaturate(1.0 - dCut * 0.45), 420.0 + sin(StTime * 3.0) * 60.0, 1.46);
-            vec3 cutCol = mix(cutIrid, cWhite, 0.52) * (cutBand * 2.65);
-            worldOut += cutCol * 0.55;
-            domainEmit += cutCol * 1.15;
+        // 真空泡正切过地面的清透冰白相变切割锋线（仅在 A2 期间 refractStr > 0.02 显现，A3 起彻底让位）
+        if (refractStr > 0.02) {
+            float dCut = abs(dist3D - bubbleR);
+            float cutBand = exp(-dCut * 1.45) * bpStrength * refractStr * vertAtten * redrawKeep;
+            if (cutBand > 0.004) {
+                vec3 cutCol = mix(cCyan, cWhite, 0.66) * (cutBand * 2.55);
+                worldOut += cutCol * 0.52;
+                domainEmit += cutCol * 1.10;
+            }
         }
     }
 
-    // 4. A1 地表精密星穹刻蚀（六边形度规晶格 + 45° 星轨电路与过孔 + 7 条主干母线 + 7 座锚点光年读数）
+    // 4. A1 地表克制天文大环与 7 颗针尖星标（彻底移除六边形、PCB 走线、母线、锚点框与数字）
     if (etchAlpha > 0.003 && etchR > 0.5 && domainEnv > 0.002) {
         float insideEtch = (1.0 - smoothstep(etchR - 2.2, etchR + 0.5, hDist)) * domainEnv * redrawKeep;
         float eMask = insideEtch * etchAlpha;
 
-        // 4a. 炽白天文星金刻蚀波前锋线（随连续速度积分时钟向外刻画出大阵）
+        // 4a. 炽白微金刻蚀波前锋线（A1 铺开深空星图结界）
         float dEtchFront = abs(hDist - etchR);
         float etchFront = exp(-dEtchFront * 1.65) * etchAlpha * domainEnv * redrawKeep;
         if (etchFront > 0.004) {
-            vec3 frontCol = mix(cGold, cWhite, 0.55) * (etchFront * 2.45);
+            vec3 frontCol = mix(cCyan, mix(cWhite, cGold, 0.28), 0.62) * (etchFront * 2.25);
             worldOut += frontCol * 0.45;
-            domainEmit += frontCol * 1.10;
+            domainEmit += frontCol * 1.05;
         }
 
         if (eMask > 0.003) {
-            // 仅在大阵尚未进入完全蓝图态前提供克制极夜星盘托底，确保正午草地上刻蚀纹理锐利可读
-            float groundPad = eMask * (1.0 - bpStrength * 0.65) * 0.34;
-            worldOut = mix(worldOut, worldOut * vec3(0.18, 0.28, 0.48), groundPad);
+            // 尚未进入星图态前先轻柔压暗地表为极夜蓝底
+            float groundPad = eMask * (1.0 - bpStrength * 0.65) * 0.30;
+            worldOut = mix(worldOut, worldOut * vec3(0.16, 0.28, 0.52), groundPad);
 
-            // 4b. 大尺度六边形度规晶格（高对比但线条纤细，远距自动抗锯齿）
-            vec4 hex = stHexGrid(triUv * 0.24);
-            float hexStroke = stAaStrokeFp(hex.z, 0.018, fpBase * 0.24);
-            float hexBreath = 0.55 + 0.45 * sin(hex.w * ST_TAU + etchClock * 1.6 - hDist * 0.14);
-            float hexFade = 1.0 - smoothstep(22.0, 62.0, sceneT);
-            vec3 hexCol = mix(cCyan, cViolet, 0.35 + 0.30 * hex.w) * (hexStroke * hexBreath * hexFade * eMask * 0.52);
+            // 仅保留 2 道极简宏大结界圆环：中环 0.50R + 清晰外边界环 0.98R
+            float midRing = stDashedRingFp(relToCenter.xz, zoneR * 0.50, 0.12, 48.0, -etchClock * 0.06, fpBase) * 0.55;
+            float outerRing = stDashedRingFp(relToCenter.xz, zoneR * 0.98, 0.22, 96.0, etchClock * 0.04, fpBase) * 1.15;
+            vec3 ringCol = mix(cCyan, cWhite, 0.35) * ((midRing + outerRing) * eMask * (0.45 + 0.55 * upSurface));
+            // 外边界微缀克制星金细线
+            float fineGold = stAaStrokeFp(abs(hDist - zoneR * 0.992), 0.055, fpBase) * eMask * upSurface;
+            ringCol += cGold * (fineGold * 0.45);
 
-            // 4c. 45° 倒角连通星轨电路迹线与发光过孔
-            float circuit = stCircuitTracesFp(triUv * 0.34, etchClock * 0.45, fpBase * 0.34);
-            float circFade = 1.0 - smoothstep(24.0, 64.0, sceneT);
-            vec3 circCol = mix(cCyan, cGold, 0.30) * (circuit * circFade * eMask * 0.72);
-
-            // 4d. 同心精密大阵主环（内环 0.22R / 中环 0.54R / 结界外环 0.96R）
-            float rings = 0.0;
-            rings = max(rings, stDashedRingFp(relToCenter.xz, zoneR * 0.22, 0.14, 24.0,  etchClock * 0.12, fpBase));
-            rings = max(rings, stDashedRingFp(relToCenter.xz, zoneR * 0.56, 0.16, 48.0, -etchClock * 0.08, fpBase) * 0.85);
-            rings = max(rings, stDashedRingFp(relToCenter.xz, zoneR * 0.96, 0.22, 72.0,  etchClock * 0.05, fpBase) * 1.15);
-            vec3 ringCol = mix(cGold, cCyan, 0.42) * (rings * eMask * 1.15);
-
-            // 4e. 7 条中心→星座锚点高能星轨主干母线 + 7 座锚点靶环/括弧/正立七段光年读数「XX.XX ly」
-            vec3 anchorCol = vec3(0.0);
-            vec3 anchorEmit = vec3(0.0);
-            float upSurface = smoothstep(0.45, 0.85, snapN.y);
-
+            // 7 颗极简针尖星位信标（仅在七星位置点亮纯净小星芒，零杂乱 HUD 框与数字）
+            vec3 starDots = vec3(0.0);
             for (int i = 0; i < ST_VAC_STARS; i++) {
                 vec4 ap = StarAnchorPos[i];
                 float ignite = ap.w;
                 if (ignite <= 0.004) {
                     continue;
                 }
-                vec2 aXZ = ap.xz - VacCenterRad.xz;
-                // 中心到锚点的星轨母线
-                float dBus = stSegDist(relToCenter.xz, vec2(0.0), aXZ);
-                float busLine = stAaStrokeFp(dBus, 0.11, fpBase);
-                if (busLine > 0.004) {
-                    float segT = clamp(dot(relToCenter.xz, aXZ) / max(dot(aXZ, aXZ), 1.0), 0.0, 1.0);
-                    float pulse = 0.45 + 0.55 * sin(segT * 18.0 - etchClock * 3.8 + float(i));
-                    vec3 busC = mix(cCyan, cGold, 0.48) * (busLine * pulse * ignite * eMask * 0.92);
-                    anchorCol += busC * 0.65;
-                    anchorEmit += busC * 0.95;
-                }
-
-                // 单座星座锚点局部测绘标尺与七段光年读数（仅在靠近锚点时求值，极致省算力）
                 vec2 localXZ = surfRel.xz - ap.xz;
                 float aDist = length(localXZ);
-                float aRingR = max(2.2, StarAnchorData[i].y);
-                if (aDist < aRingR * 2.15) {
-                    float aSpin = etchClock * ((i % 2 == 0) ? 0.42 : -0.36) + float(i) * 0.9;
-                    float outerR = stDashedRingFp(localXZ, aRingR, 0.11, 18.0, aSpin, fpBase);
-                    float innerR = stDashedRingFp(localXZ, aRingR * 0.62, 0.08, 12.0, -aSpin * 1.4, fpBase);
-                    float brk = stCornerBracketsFp(localXZ, vec2(aRingR * 1.18), aRingR * 0.34, 0.09, fpBase) * 0.85;
-                    float beacon = exp(-(aDist * aDist) / max(aRingR * aRingR * 0.08, 0.25)) * 1.35;
-
-                    float readout = 0.0;
-                    if (upSurface > 0.2 && sceneT < 68.0) {
-                        // -ap.xz 精确指向相机水平方向，确保玩家从任意角度俯视光年读数永远正立可读！
-                        readout = evalAnchorLyReadout(localXZ, -ap.xz, aRingR, StarAnchorData[i].x, fpBase) * upSurface;
-                    }
-
-                    vec3 stationBase = mix(cCyan, cGold, 0.42 + 0.25 * StarAnchorData[i].z);
-                    vec3 stationGlow = stationBase * ((outerR + innerR * 0.85 + brk) * 1.10)
-                        + mix(cGold, cWhite, 0.60) * ((beacon + readout * 1.35) * 1.15);
-                    stationGlow *= (ignite * eMask);
-                    anchorCol += stationGlow * 0.62;
-                    anchorEmit += stationGlow * 1.10;
+                if (aDist < 4.5) {
+                    float wp = StarAnchorData[i].z;
+                    float coreDot = exp(-dot(localXZ, localXZ) * 2.2) * (0.75 + 0.85 * wp);
+                    float fineRing = stAaStrokeFp(abs(aDist - (1.45 + 0.35 * wp)), 0.045, fpBase) * 0.65;
+                    starDots += mix(cCyan, cWhite, 0.55 + 0.35 * wp) * ((coreDot + fineRing) * ignite * eMask * upSurface);
                 }
             }
 
-            vec3 totalEtch = hexCol + circCol + ringCol;
-            worldOut += totalEtch * 0.55 + anchorCol;
-            domainEmit += totalEtch * 0.92 + anchorEmit;
+            worldOut += ringCol * 0.52 + starDots * 0.58;
+            domainEmit += ringCol * 0.88 + starDots * 1.05;
         }
     }
 
-    // 4b. Step 7.3 A6 掠射防闪烁非 Voronoi 黑体熔融焦痕（焦黑熔渣压暗 + Planck-CIE 黑体冷却裂脉 + A7 随波擦净）
+    // 4b. Step 7.5 A6 + 余韵双时钟冷黑曜冷却焦痕（独立于星图消退，持续冷却至 21~27s 并带深度保护微弱热浪扰动）
     float scorchReveal = stSaturate(AftermathMeta.x);
     float scorchCool = stSaturate(AftermathMeta.y);
     float craterMouthR = max(AftermathMeta.z, 3.0);
@@ -458,36 +404,57 @@ void main() {
             float veinHalo;
             float heatBias;
             evalVacuumMoltenCracks(
-                relToCenter.xz, hDist, craterMouthR, zoneR * 0.78,
+                relToCenter.xz, hDist, craterMouthR, zoneR * 0.68,
                 scorchReveal, VacTimeline.w, fpCrack,
                 charMask, veinCore, veinHalo, heatBias
             );
-            if (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003) {
-                float charDark = stSaturate(charMask * (0.76 - 0.34 * scorchCool) * effScorch);
-                worldOut = mix(worldOut, max(worldOut * 0.20, vec3(0.005, 0.007, 0.015)), charDark);
+            // 噪声有机消散：余韵尾段焦黑边缘自然斑驳融回原地景，彻底避免硬边突变
+            vec3 nDiss = texture(Noise3D, fract(vec3(relToCenter.x * 0.05, VacTimeline.w * 0.61, relToCenter.z * 0.05))).rgb;
+            float dissolveMask = smoothstep(1.0 - scorchAlpha, 1.0 - scorchAlpha + 0.32, nDiss.r * 0.65 + 0.35);
+            float organicScorch = effScorch * (0.35 + 0.65 * dissolveMask);
 
-                float localHeat = stSaturate((1.0 - scorchCool * 0.88) + heatBias);
-                vec3 bbCol = stSampleBlackbodyLut(Sampler2, mix(1150.0, 9600.0, localHeat));
-                vec3 starMelt = mix(mix(cViolet, cCyan, 0.45), cWhite, smoothstep(0.55, 0.96, localHeat));
-                vec3 moltenCol = mix(bbCol, starMelt, 0.42 * smoothstep(0.32, 0.92, localHeat));
-                float heatEnergy = (5.2 - 3.9 * scorchCool) * smoothstep(0.05, 0.28, localHeat);
-                vec3 crackEmit = moltenCol * ((veinCore * 1.60 + veinHalo * 0.36) * heatEnergy * effScorch);
-                worldOut += stSoftKneeClamp(crackEmit, 0.58) * 0.52;
+            // 深度保护微弱地表热浪/时空微震扰动（仅在炽热未冷透的焦黑地面 <= 1.1px 轻拂，不穿前景）
+            float shimmerEnv = (1.0 - smoothstep(0.15, 0.72, scorchCool)) * charMask * organicScorch;
+            if (shimmerEnv > 0.04) {
+                float shim = sin(StTime * 5.2 + hDist * 1.35 + nDiss.g * ST_TAU) * (0.00085 * shimmerEnv);
+                vec2 shimUv = stSafeRefractUvRelief(uv, vec2(shim * 0.45, shim), sceneT, Sampler1, ReliefMetaTex, ReliefParams.xy, ReliefParams.z > 0.5, InvProj);
+                vec3 shimSample = max(stSanitize(texture(Sampler0, shimUv).rgb), vec3(0.0));
+                worldOut = mix(worldOut, shimSample, shimmerEnv * 0.28);
+            }
+
+            if (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003) {
+                // 冷黑曜焦炭层（极夜冷蓝灰，而非暗红岩浆）
+                float charDark = stSaturate(charMask * (0.78 - 0.22 * scorchCool) * organicScorch);
+                worldOut = mix(worldOut, max(worldOut * 0.16, vec3(0.004, 0.008, 0.020)), charDark);
+
+                // Step 7.5 纯冷深空冷却曲线：炽星白 #F2FAFF → 切伦科夫冰青 #1DF5FF → 皇家蓝 #1E6BFF → 极夜深靛 #19245A + <5% 克制星金
+                float localHeat = stSaturate((1.0 - scorchCool * 0.90) + heatBias);
+                vec3 cCoolIndigo = vec3(0.05, 0.10, 0.30);
+                vec3 cCoolBlue   = vec3(0.10, 0.40, 0.98);
+                vec3 cCoolCyan   = vec3(0.10, 0.93, 1.00);
+                vec3 coldCol = mix(cCoolIndigo, cCoolBlue, smoothstep(0.06, 0.42, localHeat));
+                coldCol = mix(coldCol, cCoolCyan, smoothstep(0.42, 0.78, localHeat));
+                coldCol = mix(coldCol, cWhite, smoothstep(0.78, 0.98, localHeat));
+                coldCol = mix(coldCol, cGold, smoothstep(0.86, 1.0, localHeat) * 0.08);
+
+                float heatEnergy = (4.8 - 4.1 * scorchCool) * smoothstep(0.04, 0.24, localHeat);
+                vec3 crackEmit = coldCol * ((veinCore * 1.55 + veinHalo * 0.34) * heatEnergy * organicScorch);
+                worldOut += stSoftKneeClamp(crackEmit, 0.56) * 0.50;
                 domainEmit += stSoftKneeClamp(crackEmit, 0.16);
             }
         }
     }
 
-    // 5. 动态天顶奇点/黑洞世界表面重打光 + 双频焦散（让天穹奇观真正照亮地面、崖壁、树木与建筑）
+    // 5. 动态天顶奇点/黑洞世界表面重打光 + 双频焦散（纯正切伦科夫冰青×炽星白冷照，彻底无粉紫漂染）
     if (VacLight.w > 0.004 && domainEnv > 0.002) {
-        vec3 lightTint = mix(cCyan, cViolet, 0.28 + 0.32 * phase);
+        vec3 lightTint = mix(cCyan, cWhite, 0.24 + 0.16 * phase);
         vec3 relight = stWorldRelight(
             surfRel, snapN, VacLight.xyz, lightTint,
-            zoneR * 0.95, VacLight.w * domainEnv * redrawKeep * totalAlpha,
-            0.65, StTime
+            zoneR * 0.98, VacLight.w * domainEnv * redrawKeep * totalAlpha,
+            0.62, StTime
         );
-        worldOut += relight * 0.72;
-        domainEmit += relight * 0.28;
+        worldOut += relight * 0.68;
+        domainEmit += relight * 0.24;
     }
 
     // 6. A7 现实重绘波前缘发光叠加

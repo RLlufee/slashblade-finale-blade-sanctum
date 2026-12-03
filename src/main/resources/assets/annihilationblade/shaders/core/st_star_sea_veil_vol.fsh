@@ -209,12 +209,12 @@ void main() {
     float cosLight = dot(rayDir, lightDirW);
     float hgPhase = clamp((stHgPhase(cosLight, 0.56) * 0.72 + stHgPhase(cosLight, -0.20) * 0.28) * 5.8, 0.55, 2.20);
 
-    // ── 6. 绝美 JWST 四阶高饱和星渊色板（深皇家蓝 × 鲜艳伽马电紫 × 玫瑰品红 × 切伦科夫冰青 × 点缀星金） ──
-    vec3 cRoyalBlue  = mix(vec3(0.025, 0.15, 1.00), vec3(0.45, 0.035, 0.88), phase);
-    vec3 cElecViolet = mix(vec3(0.52,  0.06, 1.00), vec3(0.92, 0.050, 0.32), phase);
-    vec3 cNebMagenta = mix(vec3(0.96,  0.07, 0.58), vec3(1.00, 0.20,  0.14), phase);
-    vec3 cIceCyan    = mix(vec3(0.020, 0.82, 1.00), vec3(0.88, 0.12,  1.00), phase);
-    vec3 cAstroGold  = mix(vec3(1.00,  0.54, 0.08), vec3(1.00, 0.36,  0.05), phase);
+    // ── 6. Step 7.5 统一纯正深空星穹色板（深皇家蓝 × 极光深靛 × 切伦科夫冰青 × 银蓝星雾 × 克制星金） ──
+    vec3 cRoyalBlue  = mix(vec3(0.020, 0.16, 1.00), vec3(0.08, 0.28, 1.00), phase);
+    vec3 cElecViolet = mix(vec3(0.14,  0.22, 0.98), vec3(0.28, 0.34, 1.00), phase);
+    vec3 cNebMagenta = mix(vec3(0.16,  0.54, 0.98), vec3(0.42, 0.78, 1.00), phase);
+    vec3 cIceCyan    = mix(vec3(0.025, 0.84, 1.00), vec3(0.24, 0.94, 1.00), phase);
+    vec3 cAstroGold  = mix(vec3(0.96,  0.78, 0.40), vec3(1.00, 0.88, 0.58), phase);
     vec3 cWhite      = stPhaseStarWhite(phase);
 
     // ── 7. 6~12 步「曲面星绸流线 × 世界锁定 3D Curl 体积雕塑」步进 ──

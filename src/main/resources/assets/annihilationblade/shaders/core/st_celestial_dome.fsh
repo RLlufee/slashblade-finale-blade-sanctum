@@ -265,57 +265,62 @@ void evalVolumetricStarSeaDome(
         float powder = 1.0 - exp(-density * 2.85);
         float silverRim = selfLit * powder * (0.45 + 0.55 * (1.0 - frac));
 
-        // 第 1 阶宝石色域调色（深海钴青 ↔ 极光紫罗兰 ↔ 星河樱粉，严控饱和度防洗白）
+        // 第 1 阶深空星穹色域调色（纯正皇家蓝 × 切伦科夫冰青 × 极光深靛 × 克制星金脊锋，彻底告别粉紫偏色）
         float hueMix = stSaturate(n1.b * 0.68 + (1.0 - frac) * 0.32);
         vec3 nebTint = mix(cCyan, cViolet, smoothstep(0.20, 0.78, hueMix));
-        nebTint = mix(nebTint, cRose, smoothstep(0.56, 0.90, n2.a) * (0.44 + 0.22 * phase));
-        nebTint = mix(nebTint, cGold, smoothstep(0.75, 0.96, filament) * (0.30 + 0.24 * surge));
+        nebTint = mix(nebTint, cRose, smoothstep(0.56, 0.90, n2.a) * (0.34 + 0.18 * phase));
+        nebTint = mix(nebTint, cGold, smoothstep(0.80, 0.97, filament) * (0.14 + 0.12 * surge));
 
         vec3 stepEmit = nebTint * (density * (0.30 + 0.65 * silverRim) + filament * (0.55 + 0.50 * surge));
-        vec3 hotSpike = mix(cCyan, cWhite, 0.52) * (filament * filament * (0.26 + 0.72 * surge));
+        vec3 hotSpike = mix(cCyan, cWhite, 0.55) * (filament * filament * (0.26 + 0.72 * surge));
 
-        float sigmaA = (density * 0.56 + darkDust * 1.72) * (dt * 0.021);
+        float sigmaA = (density * 0.56 + darkDust * 1.88) * (dt * 0.021);
         float stepAlpha = 1.0 - exp(-sigmaA);
 
-        accumNebula += transmittance * stepEmit * (0.22 + 0.78 * stepAlpha) * (1.0 - darkDust * 0.56);
+        accumNebula += transmittance * stepEmit * (0.22 + 0.78 * stepAlpha) * (1.0 - darkDust * 0.62);
         accumCoreEmit += transmittance * hotSpike * (0.30 + 0.70 * stepAlpha);
         transmittance *= (1.0 - stepAlpha);
     }
 
-    // 穿透体积星云后的深邃宇宙背景：单 Pass 暗尘埃吸光银河 + 普朗克黑体远景密星场 + 4/8 芒呼吸导航主星
+    // 穿透体积星云后的深邃宇宙背景：高对比暗尘埃裂谷银河 + 普朗克黑体远景密星场 + 4/8 芒呼吸导航主星
     float galDustT = 1.0;
     vec3 milkyWay = stMilkyWayTex(rd, StTime, Noise3D, galDustT);
-    milkyWay = mix(milkyWay, milkyWay * vec3(1.38, 0.72, 1.08), phase * 0.65);
+    milkyWay = mix(milkyWay, milkyWay * vec3(0.86, 1.04, 1.18), phase * 0.45);
+    // 低仰角地平线平滑收敛体积云层防止拉伸，保留纯粹极夜星渊
+    float volHorizonFade = smoothstep(-0.04, 0.14, rd.y);
+    accumNebula *= volHorizonFade;
+    accumCoreEmit *= volHorizonFade;
+    milkyWay *= smoothstep(-0.18, 0.08, rd.y);
 
     vec3 farStars = stStarfieldLut(rd, StTime, angFoot, Sampler2) * (0.28 + 0.72 * galDustT);
-    vec3 heroStars = stWeaponHeroStars3D(rd, vec3(0.0), StTime, angFoot * 1.12, phase, Sampler2, 1.0) * (isFullDome ? 0.68 : 0.58);
+    vec3 heroStars = stWeaponHeroStars3D(rd, vec3(0.0), StTime, angFoot * 1.12, phase, Sampler2, 1.0) * (isFullDome ? 0.72 : 0.58);
 
-    // 3 座不同方位与色温的远景对数螺旋星系（抬头即可见宏伟宇宙深空层次）
+    // 3 座不同方位与色温的远景对数螺旋星系（蓝白银青深空构图，抬头即可见宏伟宇宙深空层次）
     vec3 galaxies = stSpiralGalaxy(
         rd,
         normalize(vec3(0.28, 0.88, -0.36)),
         vec3(0.0, 0.0, 1.0),
         0.145, 3.8,
-        mix(vec3(0.98, 0.84, 0.64), cWhite, 0.35),
+        mix(vec3(0.98, 0.90, 0.74), cWhite, 0.42),
         mix(cCyan, cViolet, 0.42)
-    ) * 0.44;
+    ) * 0.46;
     if (isFullDome) {
         galaxies += stSpiralGalaxy(
             rd,
             normalize(vec3(-0.62, 0.56, 0.54)),
             vec3(0.3, 1.0, 0.2),
             0.12, 4.4,
-            mix(cCyan, cWhite, 0.48),
+            mix(cCyan, cWhite, 0.52),
             mix(cViolet, cRose, 0.46)
-        ) * 0.40;
+        ) * 0.42;
         galaxies += stSpiralGalaxy(
             rd,
             normalize(vec3(0.54, 0.42, 0.72)),
             vec3(-0.5, 0.8, 0.2),
             0.095, 3.2,
-            mix(cGold, cWhite, 0.42),
-            mix(cCyan, cGold, 0.35)
-        ) * 0.34;
+            mix(cGold, cWhite, 0.58),
+            mix(cCyan, cViolet, 0.35)
+        ) * 0.36;
     }
 
     vec3 meteors = isFullDome ? evalSkyMeteors(rd, seed, phase, angFoot) : vec3(0.0);
@@ -435,8 +440,9 @@ void main() {
     }
 
     // 严格仅对真实天空像素（depth >= 0.9999）生效，前景山脉/树木/建筑/实体 100% 零穿透！
+    // Step 7.5 修复高空俯视地平线黄昏渗色：全天夺夜模式下（fullStr > 0.002）不再在 rd.y <= -0.04 早退，完整接管地平线以下远景天空像素
     float depth = texture(Sampler1, uv).r;
-    if (depth < 0.9999 || rd.y <= -0.04) {
+    if (depth < 0.9999 || (fullStr <= 0.002 && rd.y <= -0.04)) {
         outColor = vec4(origCol, 1.0);
         outEmit = vec4(prevEmit, 1.0);
         return;
@@ -500,7 +506,8 @@ void main() {
 
     if (fullStr > 0.002) {
         float openProg = stSaturate(FullDomeState.x);
-        float horizonBlend = smoothstep(-0.025, 0.09, rd.y);
+        // Step 7.5：平滑延伸至地平线下方（rd.y = -0.38..0.02），高空飞行俯瞰远景彻底零原版橙黄日落渗边
+        float horizonBlend = smoothstep(-0.38, -0.04, rd.y);
         // 以落点天顶正上方为奇点计算球面俯仰展开角，带 3 频有机撕裂扰动
         vec3 zenithRef = normalize(vec3(FullDomeCenter.x * 0.0035, 1.0, FullDomeCenter.z * 0.0035));
         float zenAngle = acos(clamp(dot(rd, zenithRef), -1.0, 1.0));
@@ -510,11 +517,11 @@ void main() {
             + 0.028 * (stNoise2(vec2(cos(az), sin(az)) * 3.8 + StTime * 0.14) - 0.5);
 
         float openEase = 1.0 - pow(1.0 - openProg, 2.25);
-        float frontAngle = mix(0.02, 1.78, openEase) + orgJitter * (1.0 - openEase * 0.65);
+        float frontAngle = mix(0.02, 2.02, openEase) + orgJitter * (1.0 - openEase * 0.65);
         float waveMask = 1.0 - smoothstep(frontAngle - 0.12, frontAngle + 0.04, zenAngle);
         fullMask = fullStr * horizonBlend * waveMask;
 
-        // 夺夜相变波前正在横扫苍穹时：在波前锋线燃起电离虹彩撕裂锋 + 分叉空间电灼裂纹
+        // 夺夜相变波前正在横扫苍穹时：在波前锋线燃起电离冰青星白撕裂锋 + 分叉空间电灼裂纹
         float waveActive = smoothstep(0.005, 0.06, openProg) * (1.0 - smoothstep(0.86, 0.995, openProg));
         if (waveActive > 0.004) {
             float dFront = abs(zenAngle - frontAngle);
@@ -527,31 +534,38 @@ void main() {
             vec3 cCyan = stPhaseNebulaCyan(phase);
             vec3 cGold = stPhaseAstroGold(phase);
             vec3 cWhite = stPhaseStarWhite(phase);
-            vec3 irid = stThinFilmIridescence6Band(stSaturate(1.0 - dFront * 8.0), 440.0 + sin(az * 4.0 + StTime * 2.0) * 80.0, 1.46);
             float crack = stOrganicSkyCrack(rd.xz * 78.0, 58.0, StTime * 1.1 + FullDomeState.z * 11.0);
-            float crackBand = exp(-dFront * 12.0) * crack;
+            float crackBand = exp(-dFront * 12.0) * crack * smoothstep(-0.02, 0.15, rd.y);
 
-            vec3 lip = mix(cCyan, irid, 0.42) * (lipHalo * 0.85 + lipCore * 1.45)
-                + mix(cGold, cWhite, 0.55) * (lipCore * lipCore * 1.35 + crackBand * 1.25);
+            vec3 lip = mix(cCyan, cWhite, 0.38) * (lipHalo * 0.85 + lipCore * 1.45)
+                + mix(cWhite, cGold, 0.22) * (lipCore * lipCore * 1.35 + crackBand * 1.25);
             waveLipCol = lip * (waveActive * fullStr * horizonBlend);
             waveLipEmit = stSoftKneeClamp(waveLipCol * 1.15, 0.25);
         }
 
-        // Step 7.3 A7 现实重绘波（与云洞/极光统一球面基准角，带 6 波长棱镜色散温柔前缘把星海擦回蓝天）
+        // Step 7.5 双模退场：FullDomeRedraw.x > 0 走径向清冷重绘波；< 0 走 L2 拂晓式地平线→天顶温柔退回原天色
         if (FullDomeRedraw.x > 0.001) {
             float skyRefR = max(FullDomeCenter.w * 0.62, 36.0);
             float redrawNorm = clamp(FullDomeRedraw.x / skyRefR, 0.0, 1.35);
-            float redrawAng = redrawNorm * 1.65;
+            float redrawAng = redrawNorm * 1.85;
             float featherAng = clamp(FullDomeRedraw.y / skyRefR, 0.05, 0.28);
             float keepDome = smoothstep(redrawAng - featherAng, redrawAng + featherAng, zenAngle);
             float rimDist = abs(zenAngle - redrawAng);
             float rim = exp(-rimDist / max(featherAng * 0.28, 0.016)) * (1.0 - smoothstep(1.12, 1.35, redrawNorm));
-            float prismRipple = sin(az * 7.0 + StTime * 1.8) * 38.0;
-            vec3 prism = stThinFilmIridescence6Band(stSaturate(1.0 - rimDist * 5.2), 475.0 + prismRipple, 1.43);
-            vec3 softRim = mix(stPhaseStarWhite(phase), prism, 0.70) * (rim * fullStr * horizonBlend * 1.55);
+            vec3 softRim = mix(stPhaseNebulaCyan(phase), stPhaseStarWhite(phase), 0.58) * (rim * fullStr * horizonBlend * 1.35);
             redrawRimCol = softRim;
-            redrawRimEmit = stSoftKneeClamp(softRim * 0.95, 0.22);
+            redrawRimEmit = stSoftKneeClamp(softRim * 0.85, 0.20);
             fullMask *= keepDome;
+        } else if (FullDomeRedraw.x < -0.001) {
+            float dawnReturn = clamp(-FullDomeRedraw.x, 0.0, 1.0);
+            float dawnCutY = mix(-0.36, 1.08, dawnReturn);
+            float dawnKeep = smoothstep(dawnCutY - 0.24, dawnCutY + 0.16, rd.y);
+            float dawnEndFade = 1.0 - smoothstep(0.84, 1.0, dawnReturn);
+            fullMask *= dawnKeep * dawnEndFade;
+            float dawnVeil = exp(-abs(rd.y - dawnCutY) * 10.5) * smoothstep(0.02, 0.18, dawnReturn) * dawnEndFade;
+            vec3 softDawn = mix(vec3(0.14, 0.54, 0.96), vec3(0.76, 0.94, 1.00), 0.45) * (dawnVeil * fullStr * 0.34);
+            redrawRimCol = softDawn;
+            redrawRimEmit = stSoftKneeClamp(softDawn * 0.52, 0.12);
         }
     }
 
@@ -586,12 +600,14 @@ void main() {
             domeEmit
         );
         if (fullMask > 0.002) {
-            // 全天 360° 模式下叠加地平线星穹暮光大气 + 7 颗高空星座导航主星与连线
-            // Step 7.4：末地/下界深空模式（FullDomeRedraw.w < -0.5）大幅收敛主世界亮地平线暮光，凸显冷冽宇宙星渊与七星连线
+            // 全天 360° 模式下叠加地平线星穹暮光大气 + 低空极夜暗蓝底（防俯瞰橙黄渗色）+ 7 颗高空星座导航主星与连线
             bool deepVoidEnv = (FullDomeRedraw.w < -0.5);
-            float twilightScale = deepVoidEnv ? 0.22 : (0.68 + 0.24 * FullDomeState.w);
-            vec3 twilight = stCosmicAtmosphereTwilight(rd, vec3(0.0, 1.0, 0.0)) * twilightScale;
-            domeCol += twilight * fullMask;
+            float twilightScale = deepVoidEnv ? 0.22 : (0.64 + 0.22 * FullDomeState.w);
+            vec3 twilight = stCosmicAtmosphereTwilight(vec3(rd.x, max(rd.y, 0.0), rd.z), vec3(0.0, 1.0, 0.0)) * twilightScale;
+            float subHorizMix = 1.0 - smoothstep(-0.08, 0.07, rd.y);
+            vec3 subHorizAbyss = vec3(0.0020, 0.0052, 0.0195) + vec3(0.014, 0.052, 0.115) * exp(-abs(rd.y - 0.005) * 18.0);
+            domeCol = mix(domeCol + twilight * fullMask, subHorizAbyss, subHorizMix * 0.90);
+            domeEmit *= (1.0 - subHorizMix * 0.85);
             if (deepVoidEnv) {
                 domeCol *= 1.12;
             }

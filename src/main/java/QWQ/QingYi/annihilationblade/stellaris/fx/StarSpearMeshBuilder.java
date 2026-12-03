@@ -131,7 +131,8 @@ final class StarSpearMeshBuilder {
          ? (1.0F + 0.34F * (float)Math.sin(Mth.clamp(dt / 2.6F, 0.0F, 1.0F) * Math.PI))
          : 1.0F;
       float pinchScale = Mth.lerp(smoothstep(0.0F, 0.90F, pinch), 1.0F, 0.055F);
-      float baseR = 0.44F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
+      // Step 7.5：升级 3D 星矢基础半径 0.44m → 1.02m，在 64m 宏大战场与 200m+ 远观视角下均具备庄严天罚长枪尺度
+      float baseR = 1.02F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
       s.shaftRadius = baseR * impactOvershoot * pinchScale;
 
       float shaftIn = smoothstep(-2.5F, -1.85F, dt);
@@ -290,14 +291,14 @@ final class StarSpearMeshBuilder {
             }
          }
 
-         // 切地冲击波暗影托底环
+         // 切地冲击波暗影托底环（对齐 16m 服务端打击半径）
          if (s.shockAge01 >= 0.0F && s.shockAge01 < 0.92F) {
             float shockEnv = (1.0F - smoothstep(0.55F, 0.95F, s.shockAge01)) * s.globalAlpha;
             if (shockEnv > 0.02F) {
-               float rOuter = 1.6F + easeOutCubic(s.shockAge01) * (8.5F * s.visualScale);
+               float rOuter = 2.4F + easeOutCubic(s.shockAge01) * (13.4F * s.visualScale);
                verts += this.emitGroundRing(
                   b, this.tmpImpact.x, this.tmpImpact.y + 0.14F, this.tmpImpact.z,
-                  Math.max(0.4F, rOuter - 1.35F), rOuter,
+                  Math.max(0.55F, rOuter - 1.85F), rOuter,
                   1.0F, 1.0F, s.seed01, shockEnv, ROLE_SHOCK_RING, s.shockAge01, 0
                );
             }
@@ -394,9 +395,9 @@ final class StarSpearMeshBuilder {
                if (rFade <= 0.015F) {
                   continue;
                }
-               float maxR = (7.8F + rIdx * 3.4F) * s.visualScale;
-               float curR = 1.1F + easeOutCubic(localT) * maxR;
-               float bandW = (1.15F + 0.55F * localT) * (1.0F - rIdx * 0.16F);
+               float maxR = (11.2F + rIdx * 3.8F) * s.visualScale;
+               float curR = 1.6F + easeOutCubic(localT) * maxR;
+               float bandW = (1.45F + 0.65F * localT) * (1.0F - rIdx * 0.16F);
                float yLift = 0.16F + rIdx * 0.14F + localT * 0.35F;
                verts += this.emitGroundRing(
                   b, this.tmpImpact.x, this.tmpImpact.y + yLift, this.tmpImpact.z,

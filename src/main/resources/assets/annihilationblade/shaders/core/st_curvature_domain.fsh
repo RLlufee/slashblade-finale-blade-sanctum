@@ -138,7 +138,7 @@ void main() {
     vec3 cGold    = stPhaseAstroGold(phase);
     vec3 cWhite   = stPhaseStarWhite(phase);
     vec3 cBlueShift = mix(vec3(0.10, 0.90, 1.00), cCyan, 0.35);
-    vec3 cRedShift  = mix(vec3(1.00, 0.22, 0.38), vec3(0.84, 0.20, 0.96), 0.28 + 0.18 * phase);
+    vec3 cRedShift  = mix(cGold, cViolet, 0.42 + 0.14 * phase);
 
     // ──────────────────────── 阶段 A：阿库别瑞双极折射泡壁解析求交（Alcubierre Warp Shell） ────────────────────────
     vec2 totalRefrOffset = vec2(0.0);

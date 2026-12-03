@@ -30,7 +30,10 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
+import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -63,13 +66,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
    private static final SuggestionProvider<CommandSourceStack> VACUUM_SUBMODE_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"full", "slow", "a1a2", "a3a4", "a5a7", "live", "stress", "cancel"},
+         new String[]{"full", "slow", "a1a2", "a3a4", "a5a7", "live", "aftermath", "distant", "stress", "cancel"},
          builder
       );
 
@@ -188,7 +191,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.4 (Step 7.4) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.5 (Step 7.5) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s",
@@ -242,7 +245,7 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 7.4 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Dust=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
+         "§7Step 7.5 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
@@ -250,7 +253,6 @@ public final class StellarisDebugCommand {
          StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
          (StellarisShaders.starSpearReady() && StellarisShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
          StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
-         StellarisShaders.gammaDustReady() ? "§aOK" : "§cNO",
          StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
          StellarisCloudHolePass.lastActive() ? "§aRUN" : "§7IDLE",
          StellarisCloudHolePass.lastTraceW(),
@@ -265,7 +267,7 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| Env=§e%s§7(cl=%.0fm) | Role=§f%s §7| Cine=%s §7| BH=%s §7| Aur=%s §7| Spr=§b%d §7| Ltn=§b%d §7| SL=§b%d §7| Veil=§5%.2f §7| Sil=%s §7| Shat=§b%d §7| Crat=%s §7| Dust=%s §7| FullDome=%s§7(%dst)",
+         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| Env=§e%s§7(cl=%.0fm) | Role=§f%s §7| Cine=%s §7| BH=%s §7| Aur=%s §7| Spr=§b%d §7| Ltn=§b%d §7| Veil=§5%.2f §7| Sil=%s §7| Boom=§b%dt §7| Shat=§b%d §7| Crat=%s §7| FullDome=%s§7(%dst)",
          VacuumCollapseFx.activeCount(),
          VacuumCollapseFx.lastActiveActLabel(),
          VacuumCollapseFx.lastEnvTag(),
@@ -276,14 +278,27 @@ public final class StellarisDebugCommand {
          VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
          VacuumCollapseFx.lastActiveSpearCount(),
          VacuumCollapseFx.lastActiveLightningCount(),
-         VacuumCollapseFx.lastStarlinkEdgeCount(),
          VacuumCollapseFx.lastDarkVeil(),
          VacuumCollapseFx.lastSilenced() ? "§dMUTE" : "§7--",
+         VacuumCollapseFx.lastBoomDelayTicks(),
          VacuumCollapseFx.lastShatterCount(),
          VacuumCollapseFx.lastCraterActive() ? "§6ON" : "§7--",
-         VacuumCollapseFx.lastDustActive() ? "§eON" : "§7--",
          CelestialNebulaDomePass.lastFullDomeActive() ? "§aON" : "§7OFF",
          CelestialNebulaDomePass.lastEffectiveSteps()
+      ));
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7SA Aftermath & Audio: Aft=§b%d§7(§b%s§7 rem=%.1fs) | CloudScar=%s §7| PcmAudio=§a%s §7| WorldGain=§b%.0f%% §7(Tin=%dt) | Cfg(Aft=%.0fs Scar=%.0fs Banner=%s)",
+         VacuumAftermathFx.activeCount(),
+         VacuumAftermathFx.lastStageTag(),
+         VacuumAftermathFx.lastRemainingSeconds(),
+         VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
+         StellarisProceduralAudio.statusTag(),
+         AudioSilencer.currentWorldGainRatio() * 100.0F,
+         AudioSilencer.tinnitusRemainingTicks(),
+         snap.saAftermathSeconds(),
+         snap.saCloudScarSeconds(),
+         snap.saCastBannerEnabled() ? "§aON" : "§7OFF"
       ));
       sendMsg(String.format(
          Locale.ROOT,
@@ -359,6 +374,8 @@ public final class StellarisDebugCommand {
          || "vacuum_collapse_a3a4".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_a5a7".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_live".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_aftermath".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_distant".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_stress".equalsIgnoreCase(modeArg)) {
          if (mc.level == null) {
             return 0;
@@ -372,6 +389,10 @@ public final class StellarisDebugCommand {
             resolvedSub = "a5a7";
          } else if ("vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
             resolvedSub = "live";
+         } else if ("vacuum_collapse_aftermath".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "aftermath";
+         } else if ("vacuum_collapse_distant".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "distant";
          } else if ("vacuum_collapse_stress".equalsIgnoreCase(modeArg)) {
             resolvedSub = "stress";
          }
@@ -379,36 +400,59 @@ public final class StellarisDebugCommand {
          if ("cancel".equals(resolvedSub)) {
             int cancelled = VacuumCollapseFx.cancelAllActive();
             if (cancelled > 0) {
-               sendMsg("§b[Stellaris] §a已触发 §f" + cancelled + " §a座活跃 SA 进入 16t 冻结平滑打断退场（静音瞬间还原、零后续闪爆、零残留光幕）！");
+               sendMsg("§b[Stellaris] §a已触发 §f" + cancelled + " §a座活跃 SA 进入 16t 冻结平滑打断退场（7 路外界音效瞬时还原、绝不生成长余韵、零残留闪爆）！");
             } else {
-               sendMsg("§b[Stellaris] §7当前无运行中的 SA 实例可供打断验收。");
+               sendMsg("§b[Stellaris] §7当前无运行中的 SA 实例可供打断验收（如需立即清空余韵请用 /stellaris debug clear）。");
             }
             return 1;
          }
 
          double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
-         float rad = (float)Math.max(20.0, Math.min(44.0, cfgRad));
+         float rad = (float)Math.max(16.0, Math.min(96.0, cfgRad));
+         if ("distant".equals(resolvedSub)) {
+            Vec3 look = player.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+            if (horiz.lengthSqr() < 1.0E-4) {
+               horiz = new Vec3(0.0, 0.0, 1.0);
+            } else {
+               horiz = horiz.normalize();
+            }
+            Vec3 farPos = player.position().add(horiz.scale(180.0));
+            VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, farPos, rad, player.getId(), VacuumCollapseFx.ShowcaseMode.LIVE, 0, true);
+            StellarisManager.add(fx);
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已于前方 180m 处生成 Step 7.5「远景旁观光声双拍奇观场」（半径 %.0fm · 184t 原速 + 30s/75s 余韵 · Env=%s）！",
+               rad, fx.environmentKind().tag
+            ));
+            sendMsg("§7远景验收要点：直视前方地平线观察 10~14m 巨型黑洞与 140m 冲天双极喷流、100m 旋涡星系盘；留意 134t 先闪现刺眼蓝白光裂，随后延迟约 1.35s（27t @ 160m/s）音速拍次低频重力轰鸣与耳鸣余韵袭来，结束后天际残留轻盈上升电离气丝与 75s 漂移云洞伤疤！");
+            return 1;
+         }
+
          if ("stress".equals(resolvedSub)) {
             Vec3 base = player.position();
             VacuumCollapseFx fx0 = VacuumCollapseFx.createShowcase(mc.level, base, rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 0);
-            VacuumCollapseFx fx1 = VacuumCollapseFx.createShowcase(mc.level, base.add(26.0, 0.0, 12.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 72);
-            VacuumCollapseFx fx2 = VacuumCollapseFx.createShowcase(mc.level, base.add(-26.0, 0.0, -12.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 204);
+            VacuumCollapseFx fx1 = VacuumCollapseFx.createShowcase(mc.level, base.add(38.0, 0.0, 18.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 72);
+            VacuumCollapseFx fx2 = VacuumCollapseFx.createShowcase(mc.level, base.add(-38.0, 0.0, -18.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 204);
             StellarisManager.add(fx0);
             StellarisManager.add(fx1);
             StellarisManager.add(fx2);
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4「3 座并发 SA 错峰压测场」（Env=%s cl=%.0fm · 同步演播 A1/A3/A5）！",
+               "§b[Stellaris] §a已生成 Step 7.5「3 座并发 SA 错峰压测场」（半径 %.0fm · Env=%s cl=%.0fm · 同步演播 A1/A3/A5）！",
+               rad,
                fx0.environmentKind().tag,
                fx0.ceilingClearance()
             ));
-            sendMsg("§7并发验收：检查 HUD 中 SkyB 负载≈3.0 自动降载、最近黑洞与 WorldCapture 1:1 锁定无错位、3 座 SA 礼让共享 8 槽浮雕各保天顶主星盘；可随时执行 /stellaris debug test vacuum_collapse cancel 检验全体 16t 平滑冻结退场！");
+            sendMsg("§7并发验收：检查 HUD 中 SkyB 负载≈3.0 自动降载、最近黑洞与 WorldCapture 1:1 锁定无错位、独立余韵并发封顶 2 座且最旧座优雅淡出；可随时执行 /stellaris debug test vacuum_collapse cancel 检验全体 16t 平滑冻结退场！");
             return 1;
          }
 
          VacuumCollapseFx.ShowcaseMode mode;
          if ("live".equals(resolvedSub)) {
             mode = VacuumCollapseFx.ShowcaseMode.LIVE;
+         } else if ("aftermath".equals(resolvedSub)) {
+            mode = VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH;
          } else if ("a1a2".equals(resolvedSub)) {
             mode = VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
          } else if ("a3a4".equals(resolvedSub)) {
@@ -421,42 +465,49 @@ public final class StellarisDebugCommand {
          VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), mode);
          StellarisManager.add(fx);
          String envHint = String.format(Locale.ROOT, "Env=%s cl=%.0fm", fx.environmentKind().tag, fx.ceilingClearance());
-         if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
+         if (mode == VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4 SA「A1 夺夜刻蚀 × A2 薄膜真空泡/云洞开天」慢赏场（半径 %.0fm · 180t / 9s · %s）！",
+               "§b[Stellaris] §a已生成 Step 7.5「直跳 134t 终幕 → 30s 四级长余韵 & 75s 云洞伤疤」专项验收场（半径 %.0fm · %s）！",
                rad, envHint
             ));
-            sendMsg("§7验收提示：细赏浑天仪离体螺旋升空、360° 径向夺夜星海穹顶、6 波长薄膜虹彩真空泡、均衡美学量子蓝图大地与 2×2 棋盘 Beer-Powder 银边云洞，随后由 A7 棱镜波无缝擦回！");
+            sendMsg("§7余韵验收：约 4.3s 演播完 A5c 死寂→A6 光音双拍终幕→168t 无缝交接 VacuumAftermathFx：细赏 L1 底部余韵注脚与深空循环音、L2 拂晓式天空退回/轻盈上升电离气丝/双向星尘/冷黑曜焦痕冷却、L3 30s 三阶段视差深渊陨坑闭合与 8 芒星光晶钟、L4 75s 9步低耗漂移云洞伤疤！");
+         } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已生成 Step 7.5 SA「A1 夺夜星图 × A2 清透真空泡/云洞开天」慢赏场（半径 %.0fm · 180t / 9s · %s）！",
+               rad, envHint
+            ));
+            sendMsg("§7验收提示：细赏顶部极简天文幕标、无粉紫纯深空星海穹顶（高空低头零日落漏色）、清爽深空星图大地（无体素描边/无 PCB 杂线）与 12~36t 迅速膨胀清透冰白薄膜真空泡！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4 SA「A5 黑洞坠地死寂 × A6 超新星大爆裂与3D活体晶化 × A7 六色棱镜重绘」慢赏场（半径 %.0fm · 260t / 13s · %s）！",
+               "§b[Stellaris] §a已生成 Step 7.5 SA「A5 真空倒吸死寂凝滞 × A6 光音双拍七大星穹奇观 × 168t 独立长余韵交接」慢赏场（半径 %.0fm · 260t / 13s + 30s/75s 余韵 · %s）！",
                rad, envHint
             ));
-            sendMsg("§7A5~A7 验收：黑洞脱轨坠地→1.72x 过载内爆→5t 绝对死寂（保高光绒黑暗帷幕/针尖奇点/静音零震）→134t 冲击帧/Hold-Frame/5 波源 Verlet/3D 视差深渊陨坑/Far-Face 尘墙/统一 3D Voronoi 晶化/防闪灼痕→A7 棱镜波无跳变恢复！");
+            sendMsg("§7A5~L4 验收：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + PCM 倒吸于 129t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→134t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波/2.0s 视网膜残像）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→168t 无缝交接 30s/75s 独立长余韵！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4 SA「A3 黑洞×双层极光 + A4 七星星幕齐射」慢赏场（半径 %.0fm · 240t / 12s · %s）！",
+               "§b[Stellaris] §a已生成 Step 7.5 SA「A3 巨型黑洞外刻度环 + A4 64m 满域星矢天雷与七星连线」慢赏场（半径 %.0fm · 240t / 12s · %s）！",
                rad, envHint
             ));
-            sendMsg("§7A3+A4 验收：天顶黑洞 360° 弯曲星海/云墙/山川零蓝边、正水平外扩留空主法阵、360° 双层极光、14 波三层分桶星矢（伴雷鸣晶脆空间混音）、模式 D 星海光幕、octLod 天雷与柔化星座星链！");
+            sendMsg("§7A3+A4 验收：10~14m 巨型史瓦西黑洞外挂超细中空天文刻度环（已移除发白主法阵盘与模式 D 雾幕）、外推纯冷色双层极光、14 波 1m 级巨型 3D 星矢 + 64m 满域斐波那契蓝噪天雷流星雨 + 90~100t 七星星座激光收敛！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.SLOW_FULL) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4 SA「真空衰变·坍缩」A1→A7 全七幕慢赏史诗大片（半径 %.0fm · 380t / 19s · %s）！",
+               "§b[Stellaris] §a已生成 Step 7.5 SA「真空衰变·坍缩」A1→A7→L4 全史诗慢赏场（半径 %.0fm · 19s 主剧 + 30s/75s 独立余韵 · %s）！",
                rad, envHint
             ));
-            sendMsg("§70~8.5s（A1→A4）：浑天仪升空夺夜、真空泡/云洞、天顶黑洞实景耦合、双层极光、14 波分层星矢与星海光幕/天雷/星链。");
-            sendMsg("§78.5~19.0s（A5→A7）：黑洞坠地→过载内爆→5t 死寂→134t 超新星全链路终幕与 3D 活体晶化→A7 棱镜重绘无缝回归！（可用 vacuum_collapse cancel 随时验收打断）");
+            sendMsg("§70~8.5s（A1→A4）：极简天文幕标、无粉紫星海夺夜、清爽星图大地、清透真空泡、10~14m 巨型黑洞外刻度环、14 波巨型星矢、满域天雷与七星连线。");
+            sendMsg("§78.5~19.0s（A5→168t 交接）：倒吸硬切→5t 粒子凝滞死寂→134t 光速/音速双拍七大奇观→168t 零跳变交接 30s 主余韵与 75s 漂移云洞伤疤！（可用 vacuum_collapse cancel 验打断不生成余韵）");
          } else {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.4 SA「真空衰变·坍缩」184t 原速全七幕实战节奏场（半径 %.0fm · 9.2s · %s）！",
+               "§b[Stellaris] §a已生成 Step 7.5 SA「真空衰变·坍缩」184t 原速实战 + 30s/75s 余韵全景场（半径 %.0fm · 9.2s 实战 + 余韵 · %s）！",
                rad, envHint
             ));
-            sendMsg("§7验收提示：全七幕 184t 原速声画同步验收（支持露天/洞穴/下界/末地自动适配）；可用 /stellaris debug test vacuum_collapse [full|a1a2|a3a4|a5a7|live|stress|cancel] 切换专项模式。");
+            sendMsg("§7验收提示：全七幕 184t 原速声画同步 + 168t 自动无缝交接独立长余韵；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
          }
          return 1;
       }

@@ -396,5 +396,14 @@
   "message.annihilationblade.vacuum_decay_cooldown": "§b真空衰变·坍缩§8：§7冷却剩余 §f%s§7 秒",
   "config.annihilationblade.blade_fullbright_vision": "持刀永昼视界",
   "config.annihilationblade.blade_fullbright_vision.tooltip": "携带湮灭之刃或无尽星空时启用极光永昼视界；在无尽星空夺夜/世界压暗演出与光影包下会自动平滑退让，保护深空暗部对比度。",
-  "message.annihilationblade.stellaris.impact_full_requires_ack": "§b[星穹引擎] §e完整档冲击帧包含高频极性反转闪烁，存在光敏风险；已在本次自动回落至安全档。若确认无碍，请在客户端配置中勾选「已确认完整冲击帧光敏提示」。"
+  "message.annihilationblade.stellaris.impact_full_requires_ack": "§b[星穹引擎] §e完整档冲击帧包含高频极性反转闪烁，存在光敏风险；已在本次自动回落至安全档。若确认无碍，请在客户端配置中勾选「已确认完整冲击帧光敏提示」。",
+  "config.annihilationblade.stellaris_sa_aftermath_seconds": "SA 终幕余韵时长（秒）",
+  "config.annihilationblade.stellaris_sa_aftermath_seconds.tooltip": "SA「真空衰变·坍缩」终幕爆裂后，地面冷却焦痕、3D 视差星渊陨坑、风切电离烟柱与双向落灰星尘的独立余韵持续秒数（默认 30 秒，0 表示关闭独立余韵）。",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds": "SA 高空云洞伤疤时长（秒）",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "主世界露天释放 SA 后，高空被撕开的慢速漂移云洞伤疤完全愈合所需的秒数（默认 75 秒，0 表示随主演出结束即刻消散）。",
+  "config.annihilationblade.stellaris_sa_cast_banner_enabled": "SA 天文幕标与余韵注脚",
+  "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip": "开启后，在 SA「真空衰变·坍缩」起手与余韵阶段于屏幕边缘显示极简天文遥测幕标与余辉冷却注脚（192 格内可见，服从原版屏幕特效缩放）。",
+  "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",
+  "banner.annihilationblade.vacuum_collapse.title": "「 真 空 衰 变  ·  坍 缩 」",
+  "banner.annihilationblade.vacuum_collapse.aftermath": "视界坍缩已终结  ·  宇宙余辉冷却中"
 }

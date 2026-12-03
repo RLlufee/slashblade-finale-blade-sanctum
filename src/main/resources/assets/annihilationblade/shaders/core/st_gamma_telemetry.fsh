@@ -81,17 +81,16 @@ float evalTelemetryReadout(vec2 p, vec2 fwdXZ, float radius, float countdownSec,
     return mask;
 }
 
-// 真实物理黑体×星穹电离冷却色带（26,000K 炽白冰青 → 8,500K 电紫 → 2,600K 炽橙绯红 → 1,150K 暗烬红）
+// Step 7.5 宇宙星渊纯冷电离冷却色带（炽星白 → 切伦科夫冰青 → 皇家蓝 → 极夜深靛，杜绝粉红漂染）
 vec3 evalMoltenBlackbody(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3 cWhite) {
     float h = stSaturate(heat);
-    float kelvin = mix(1100.0, 24000.0, stSafePow(h, 2.1));
-    vec3 bb = stSampleBlackbodyLut(Sampler2, kelvin);
-    vec3 ember = bb * vec3(1.22, 0.72, 0.54);
-    vec3 violetCrust = mix(bb * vec3(1.06, 0.52, 1.32), cViolet * 1.48, 0.60);
-    vec3 plasma = mix(cCyan, cWhite, smoothstep(0.72, 0.98, h));
-    vec3 col = mix(ember, violetCrust, smoothstep(0.28, 0.56, h));
-    col = mix(col, plasma, smoothstep(0.56, 0.85, h));
-    return mix(col, mix(col, vec3(1.00, 0.24, 0.34), 0.36), phase * 0.45);
+    vec3 deepIndigo = vec3(0.06, 0.12, 0.34);
+    vec3 royalBlue  = mix(vec3(0.10, 0.38, 0.98), cViolet, 0.35);
+    vec3 plasma     = mix(cCyan, cWhite, smoothstep(0.72, 0.98, h));
+    vec3 col = mix(deepIndigo, royalBlue, smoothstep(0.10, 0.48, h));
+    col = mix(col, plasma, smoothstep(0.48, 0.86, h));
+    float hotGold = smoothstep(0.86, 1.0, h) * 0.08 * (0.65 + 0.35 * phase);
+    return mix(col, vec3(0.98, 0.82, 0.44), hotGold);
 }
 
 // Step 5.4：非 Voronoi 有机分叉熔融裂纹（12 主漫步裂 + 单侧支裂 + 3 道噪声残缺冲击环 + 玻璃细裂 craze，带掠射容差防闪烁）

@@ -182,6 +182,7 @@ public final class StellarisManager {
       QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
       SkyRenderBudget.reset();
       StellarisPipeline.INSTANCE.resetTemporalHistory();
@@ -190,6 +191,8 @@ public final class StellarisManager {
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
+      QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.stopAllLoops();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.clear();
       shake = 0.0F;
       fovKick = 0.0F;
    }
@@ -220,6 +223,7 @@ public final class StellarisManager {
          clear();
       }
       AudioSilencer.tick();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.tick(paused);
       if (level == null || paused) {
          return;
       }

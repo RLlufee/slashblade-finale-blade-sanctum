@@ -69,6 +69,8 @@ public final class StellarisOpticsState {
    public float flashR = 0.94F;
    public float flashG = 0.99F;
    public float flashB = 1.00F;
+   /** Step 7.6：爆心锚定放射耀斑抹除闪光强度（0..1，经 ExtraLayerWeights.w 直送 st_composite，严格受 screenFlash 调控）。 */
+   public float erasureFlare;
    public float fovKick;
 
    // 7. 低分辨率背景/折射重绘区域的乘法高频细节回传强度
@@ -125,6 +127,7 @@ public final class StellarisOpticsState {
       this.flashR = 0.94F;
       this.flashG = 0.99F;
       this.flashB = 1.00F;
+      this.erasureFlare = 0.0F;
       this.fovKick = 0.0F;
       this.detailPreservation = 0.50F;
    }
@@ -137,6 +140,7 @@ public final class StellarisOpticsState {
          || this.zoomBlur > 1.0E-3F
          || this.vignette > 1.0E-3F
          || this.flash > 1.0E-3F
+         || this.erasureFlare > 1.0E-3F
          || this.impactStrength > 1.0E-3F
          || this.captureHoldFrame;
    }
@@ -320,6 +324,36 @@ public final class StellarisOpticsState {
          this.flashR = ((rgb >> 16) & 0xFF) / 255.0F;
          this.flashG = ((rgb >> 8) & 0xFF) / 255.0F;
          this.flashB = (rgb & 0xFF) / 255.0F;
+      }
+   }
+
+   /**
+    * 触发爆心世界坐标锚定的放射耀斑抹除闪光（借鉴 DE explosion_flash 单次冲顶与宏大退潮）：
+    * 正视爆心时以精确屏幕投影点放射多刺冷白耀斑并席卷全屏；背对爆心时平滑过渡为环境反照余光，零跳变。
+    */
+   public void addErasureFlare(FxFrame frame, Vec3 worldPos, float strength) {
+      if (frame == null || worldPos == null || strength <= 1.0E-3F) {
+         return;
+      }
+      Vector3f rel = frame.rel(worldPos);
+      float dist = rel.length();
+      float facingFactor = 1.0F;
+      if (dist >= 1.0E-4F) {
+         Vector4f viewPos = frame.view.transform(new Vector4f(rel.x, rel.y, rel.z, 1.0F));
+         float viewCos = -viewPos.z / dist;
+         float t = Math.max(0.0F, Math.min(1.0F, (viewCos + 0.10F) / 0.52F));
+         facingFactor = 0.42F + 0.58F * (t * t * (3.0F - 2.0F * t));
+         if (viewCos > 0.02F) {
+            float[] uv = frame.screenUv(worldPos);
+            if (uv != null && strength > this.erasureFlare) {
+               this.centerU = Math.max(-0.20F, Math.min(1.20F, uv[0]));
+               this.centerV = Math.max(-0.20F, Math.min(1.20F, uv[1]));
+            }
+         }
+      }
+      float effective = Math.min(1.0F, strength * facingFactor);
+      if (effective > this.erasureFlare) {
+         this.erasureFlare = effective;
       }
    }
 

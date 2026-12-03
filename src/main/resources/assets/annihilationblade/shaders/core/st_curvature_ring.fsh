@@ -62,7 +62,7 @@ void main() {
     vec3 cViolet = stPhaseNebulaViolet(phase);
     vec3 cGold   = stPhaseAstroGold(phase);
     vec3 cWhite  = stPhaseStarWhite(phase);
-    vec3 cRed    = mix(vec3(1.00, 0.22, 0.38), vec3(0.84, 0.20, 0.96), 0.26);
+    vec3 cRed    = mix(cGold, cViolet, 0.40);
 
     // 阿库别瑞双极相位色彩：前缘蓝移 / 后缘绯红移
     float dipole = vColor.r * 2.0 - 1.0;

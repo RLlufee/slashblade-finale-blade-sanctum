@@ -60,8 +60,9 @@ void main() {
     vec3 cCyan   = stPhaseNebulaCyan(phase);
     vec3 cViolet = stPhaseNebulaViolet(phase);
     vec3 cWhite  = stPhaseStarWhite(phase);
+    vec3 cGold   = stPhaseAstroGold(phase);
     vec3 cBlue   = mix(vec3(0.08, 0.90, 1.00), cCyan, 0.40);
-    vec3 cRed    = mix(vec3(1.00, 0.24, 0.44), cViolet, 0.38);
+    vec3 cRed    = mix(cGold, cViolet, 0.44);
 
     vec3 sliceCol = mix(cRed, cBlue, isBlueSlice);
 

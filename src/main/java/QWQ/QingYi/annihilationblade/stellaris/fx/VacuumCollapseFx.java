@@ -3,17 +3,19 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.ClientBladeVision;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.SkyRenderBudget;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisCloudSuppression;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisReliefArray;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
@@ -21,10 +23,17 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
+import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisStarlink;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -33,6 +42,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -48,18 +58,24 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 
 /**
- * SA「真空衰变·坍缩（Vacuum Decay Collapse）」星穹引擎客户端主演艺编排器（Step 7.1~7.4 全七幕终极收官 · 引擎 v4.4）。
+ * SA「真空衰变·坍缩（Vacuum Decay Collapse）」星穹引擎客户端主演艺编排器（Step 7.5 全面重构 · 引擎 v4.5）。
  * <p>
- * 完整协同星穹引擎 v4.4 多阶段帧图：
+ * 完整协同星穹引擎 v4.5 全部渲染与音频管线，实现无粉紫漂染、320m+ 远景震慑、光速/音速双拍终幕与 30s/75s 悠长余韵交接：
  * <ul>
- *   <li><b>Stage 2e SKY（先于黑洞）</b>：360° 全天立体体积星海穹顶 + 1/2 分辨率 2×2 棋盘 Beer-Powder 银边体积云洞（末地/下界/洞穴智能退让）；</li>
- *   <li><b>Stage 3 HEAVY_MRT（主 1 黑洞与 WorldCapture 1:1 绑定）</b>：A3/A5 电影级史瓦西测地线黑洞（5 点十字净空防穿顶、脱轨坠地、1.72× 过载与 5t 极速内爆）；</li>
- *   <li><b>Stage 2d RELIEF</b>：Slot 0 绝对水平正圆外扩苍穹主法阵（中心留空）+ Slots 1..7 星座环（多 SA 并发自动礼让保留各自主法阵）；</li>
- *   <li><b>Stage 2a/2b/2c+ CUSTOM / WARP / VEIL</b>：A2 薄膜真空泡 + A4 14 波 ZSWJ 分层星矢 / 模式 D 星海光幕 / {@code octLod} 天雷 + A6 3D 视差深渊陨坑 / Far-Face 尘墙 / 切地压波 / 最多 24 目标统一 3D Voronoi 活体晶化；</li>
- *   <li><b>Stage 4/4c SCENE + RIPPLE</b>：{@code st_vacuum_domain}（蓝图/奇点/防闪烁焦痕/6 波长棱镜重绘）→ {@code st_vacuum_aurora}（双层极光与 A5 碎裂倒灌）→ 5 波源 GPU 2D Verlet 引力波干涉；</li>
- *   <li><b>Stage 8 COMPOSITE & 联机礼仪 / Step 8 过场契约</b>：选择性保高光暗帷幕、D3 冲击帧/Hold-Frame 施法者专属隔离、距离衰减旁观礼仪、{@code captureCancel} 冻结 16t 溶解及 {@link CinematicAnchor} 2.4s 过场零返工接管。</li>
+ *   <li><b>全域纯正深空蓝青金白色板</b>：极夜蓝黑 / 皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极光深靛（R&lt;=0.34）/ &lt;5% 克制天文星金，彻底剔除洋红粉紫；</li>
+ *   <li><b>A1~A2 夺夜星图与清透真空泡</b>：释放 64m+ 真实尺度，A1 触发极简天文幕标并铺开清爽深空星图大地，A2 清透冰白薄膜真空泡收紧于 12~36t 零遮挡；</li>
+ *   <li><b>A3~A4 巨型黑洞、星矢齐射与七星连线</b>：10~14m 级天顶史瓦西黑洞外环极细中空天文刻度环（已移除发白主法阵盘与模式 D 雾幕），
+ *       14 波 1m 级巨型 3D 星矢 + 64m 满域斐波那契天雷流星雨 + 90~100t 七星星座激光收敛引爆坠落；</li>
+ *   <li><b>A5 坠地→过载→真空倒吸→5t 绝对死寂凝滞</b>：蓝青再入激波锥与轨道拖尾 → 1.72× 过载 + 42 枚 3D 黑曜冰晶碎刃倒灌 +
+ *       124~129t 内存 PCM 真空倒吸并于 129.0t 精准硬切 → 129~134t 分通道静音 + 粒子时间流速 0.05× 空中凝滞 + 针尖奇点；</li>
+ *   <li><b>A6 光速/音速双拍终幕（地震弹节拍）</b>：134t 光速拍瞬发韦布 8 芒星核、100m 对数旋涡星系盘、140m 双极伽马喷流、85m 三轴正交超细浑天环、
+ *       54 枚弹射黑曜冰晶、24 活体 3D Voronoi 晶化、&lt;=8m 低贴地冰雾压波与深蓝 3D 视差陨坑 + 2.0s 视网膜残像；
+ *       随后按物理距离延迟（施法者 5t，旁观者 160m/s 最多 45t）触发音速拍次低频重力轰鸣 + 3.0s 耳鸣回升 + 5 波源 Verlet 引力波 + trauma² 主震；</li>
+ *   <li><b>A7 168t 无缝双周期交接</b>：经历 134t 终幕且未中途打断时，于 168t 将天穹/云洞/焦痕/陨坑零跳变交接至独立 {@link VacuumAftermathFx} 演播 30s 主余韵与 75s 漂移云洞伤疤。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -69,7 +85,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
       SLOW_FULL(380),
       FAST_A1A2(180),
       FAST_A3A4(240),
-      FAST_A5A7(260);
+      FAST_A5A7(260),
+      FAST_AFTERMATH(86);
 
       final int durationTicks;
 
@@ -78,7 +95,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
-   /** Step 7.4：5 点十字探测与维度识别出的 SA 战场环境分类。 */
+   /** Step 7.4/7.5：5 点十字探测与维度识别出的 SA 战场环境分类。 */
    public enum EnvironmentKind {
       OVERWORLD_OPEN("OPEN"),
       CAVE_ENCLOSED("CAVE"),
@@ -109,7 +126,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    ) {
    }
 
-   /** Step 7.3：130t 绝对死寂拍静默预抓拍的活体/晶化代理体记录（零竞态直驱 134t 统一 3D Voronoi 晶化）。 */
+   /** 130t 绝对死寂拍静默预抓拍的活体/晶化代理体记录（零竞态直驱 134t 统一 3D Voronoi 晶化）。 */
    private static final class CapturedVictim {
       final int entityId;
       final StellarisEntityMeshCapture.CapturedMesh mesh;
@@ -124,20 +141,36 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
+   /** A4 64m 满域斐波那契蓝噪天雷/流星补充节点（构造期一次性贴地，零每帧射线开销）。 */
+   private static final class AmbientStrike {
+      final Vec3 skyPos;
+      final Vec3 groundPos;
+      final float fireStoryTick;
+      final float seed01;
+      boolean sparked;
+
+      AmbientStrike(Vec3 skyPos, Vec3 groundPos, float fireStoryTick, float seed01) {
+         this.skyPos = skyPos;
+         this.groundPos = groundPos;
+         this.fireStoryTick = fireStoryTick;
+         this.seed01 = seed01;
+      }
+   }
+
    private static final int STAR_COUNT = SevenStarPattern.STAR_COUNT;
    private static final int VOLLEY_WAVES = SevenStarPattern.VOLLEY_WAVES;
    private static final int MAX_DOMAIN_PASSES_PER_FRAME = 2;
-   private static final int MAX_MANAGED_VEILS = 4;
-   private static final int MAX_ACTIVE_LIGHTNING = 5;
-   private static final int STARLINK_CAPACITY = 64;
+   private static final int MAX_ACTIVE_LIGHTNING = 6;
+   private static final int MAX_AMBIENT_STRIKES = 84;
+   private static final int INWARD_SHARD_COUNT = 42;
+   private static final int EJECT_SHARD_COUNT = 54;
 
+   // Step 7.5 纯正深空星穹统一色板（彻底剔除 COL_MAGENTA / COL_CRIMSON）
+   private static final int COL_SAPPHIRE = 0x1E6BFF;
    private static final int COL_CYAN = 0x1DF5FF;
-   private static final int COL_BLUE = 0x459BFF;
-   private static final int COL_GOLD = 0xFFD27D;
-   private static final int COL_VIOLET = 0x8F63FF;
-   private static final int COL_MAGENTA = 0xFF47B8;
-   private static final int COL_CRIMSON = 0xFF3E6C;
-   private static final int COL_WHITE = 0xF2FCFF;
+   private static final int COL_INDIGO = 0x263EBA;
+   private static final int COL_GOLD = 0xF4C86A;
+   private static final int COL_WHITE = 0xF2FAFF;
 
    private static int activeInstances;
    private static String lastActLabel = "IDLE";
@@ -149,58 +182,48 @@ public final class VacuumCollapseFx extends StellarisEffect {
    private static boolean lastAuroraActive;
    private static int lastActiveSpears;
    private static int lastActiveLightning;
-   private static int lastStarlinkEdges;
    private static float lastDarkVeil;
    private static boolean lastSilenced;
    private static int lastShatterCount;
    private static boolean lastCraterActive;
-   private static boolean lastDustActive;
    private static String lastEnvTag = "OPEN";
    private static float lastClearanceMeters = 92.0F;
    private static String lastObserverRole = "--";
    private static boolean lastCinematicSuppressed;
+   private static int lastBoomDelayTicks;
 
    private final Vec3 groundCenter;
    private final Vec3 zenithSingularity;
    private final Vec3[] starGroundPos = new Vec3[STAR_COUNT];
    private final Vec3[] starSkyDirs = new Vec3[STAR_COUNT];
-   private final float[] starTargetLy = new float[STAR_COUNT];
    private final float[] starIgniteScratch = new float[STAR_COUNT];
    private final float[] anchorPosScratch = new float[STAR_COUNT * 4];
    private final float[] anchorDataScratch = new float[STAR_COUNT * 4];
 
-   // Step 7.2 A4 14 波共享种子确定性轨道与动画快照（构造期一次性贴地，零每帧射线开销）
+   // A4 14 波共享种子确定性星矢轨道 + 满域蓝噪天雷/流星雨池
    private final Vec3[] waveImpactGround = new Vec3[VOLLEY_WAVES];
    private final Vec3[] waveLaunchSky = new Vec3[VOLLEY_WAVES];
    private final float[] waveSeeds = new float[VOLLEY_WAVES];
-   private final boolean[] waveLaunched = new boolean[VOLLEY_WAVES];
    private final boolean[] waveImpacted = new boolean[VOLLEY_WAVES];
    private final List<StarSpearMeshBuilder.SpearSnapshot> spearSnapshots = new ArrayList<>(VOLLEY_WAVES);
    private final StarSpearMeshBuilder spearBuilder = new StarSpearMeshBuilder();
    private int spearsBuiltFrameSeq = -1;
-   private final List<StellarisLightningRenderer.BoltDesc> boltScratch = new ArrayList<>(MAX_ACTIVE_LIGHTNING);
-   private final List<Integer> managedVeilIds = new ArrayList<>(MAX_MANAGED_VEILS + 2);
-   private boolean veilsReleased;
+   private final List<StellarisLightningRenderer.BoltDesc> boltScratch = new ArrayList<>(MAX_ACTIVE_LIGHTNING + 2);
+   private final AmbientStrike[] ambientStrikes;
 
-   // Step 7.2 A3 黑洞 BobOffset 与平滑相机速度（供抵近相对论光行差与三波长多普勒谱移）
+   // A3 黑洞 BobOffset 与平滑相机速度
    private final Vector3f bobScratch = new Vector3f();
    private final Vector3f smoothCamVel = new Vector3f();
    @Nullable private Vec3 prevCamPos;
    private long prevVelFrameNs;
 
-   // Step 7.2 A4 零 GC 64 节点开普勒倒灌星链池
-   private final double[] slX = new double[STARLINK_CAPACITY];
-   private final double[] slY = new double[STARLINK_CAPACITY];
-   private final double[] slZ = new double[STARLINK_CAPACITY];
-   private final float[] slAngle = new float[STARLINK_CAPACITY];
-   private final float[] slRadius = new float[STARLINK_CAPACITY];
-   private final float[] slStartY = new float[STARLINK_CAPACITY];
-   private final float[] slAge = new float[STARLINK_CAPACITY];
-   private final float[] slMaxAge = new float[STARLINK_CAPACITY];
-   private final float[] slSeed = new float[STARLINK_CAPACITY];
-   private final float[] slAlpha = new float[STARLINK_CAPACITY];
-   private int slCount;
-   private final StellarisStarlink.Scratch starlinkScratch = new StellarisStarlink.Scratch();
+   // 零 GC 复用几何向量工作区
+   private final Vector3f tmpA = new Vector3f();
+   private final Vector3f tmpB = new Vector3f();
+   private final Vector3f tmpC = new Vector3f();
+   private final Vector3f tmpD = new Vector3f();
+   private final Vector3f tmpE = new Vector3f();
+   private final Vector3f tmpF = new Vector3f();
 
    private final float zoneRadius;
    private final float visualScale;
@@ -210,51 +233,67 @@ public final class VacuumCollapseFx extends StellarisEffect {
    private final int reckoningTick;
    private final ShowcaseMode showcaseMode;
    private final boolean debugShowcase;
+   private final boolean forceSpectator;
    private final EnvironmentKind environmentKind;
    private final boolean enclosedSpace;
    private final float ceilingClearance;
    private final float safeZenithHeight;
 
-   // 连续速度积分时钟（绝不发生变速跳帧或倒转）
-   private float armillaryOuterSpinRad;
-   private float armillaryInnerSpinRad;
-   private float starRingSpinRad;
+   // 连续速度积分时钟
+   private float orbitalSpinRad;
    private float etchClock;
    private float lastRenderAge = -1.0F;
    private Vec3 cachedCasterOrigin;
    private Vec3 cachedCasterBackDir = new Vec3(0.0, 0.0, 1.0);
 
-   // 音效单次触发标记（仅调试慢赏沙盒补发，实战音效由服务端统一控制）
+   // 音效与幕标单次触发标记
+   private boolean openingBannerTriggered;
    private boolean playedA1Cue;
    private boolean playedA2NucleationCue;
    private boolean playedA2BurstCue;
    private boolean playedA3BlackHoleCue;
    private boolean playedA5PlungeCue;
    private boolean playedA5ImpactCue;
-   private boolean playedA5ImplodeCue;
-   private boolean playedA6ClimaxCue;
+   private boolean playedA6LightCrackCue;
    private boolean playedA7RedrawCue;
 
-   // Step 7.3：A5 坍缩/死寂/预抓拍 + A6 超新星大爆裂/统一 3D Voronoi 活体晶化 + A7 重绘波状态
+   // A5b 真空倒吸内存 PCM 句柄（129.0t 精确硬切制造绝对死寂）
+   @Nullable private StellarisProceduralAudio.Handle inhaleAudioHandle;
+   private boolean inhaleAudioStarted;
+
+   // A5/A6 状态与地震弹光声双拍延迟状态
    private int[] precapturedVictimIds = new int[0];
    private int[] precapturedVictimMeta = new int[0];
    private final List<CapturedVictim> capturedVictims = new ArrayList<>(SevenStarPattern.MAX_SHATTER_VICTIMS);
    private final StellarisEntityShatterRenderer shatterRenderer = new StellarisEntityShatterRenderer();
    private int shatterBuiltFrameSeq = -1;
    private boolean shatterActiveThisFrame;
+   private final List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> shockwaveScratch = new ArrayList<>(16);
+
+   // Step 7.6：A6 毁灭级冲天巨柱切向热浪空气畸变动态 VBO（按帧复用，onRemoved 严格释放）
+   @Nullable private VertexBuffer climaxWarpVbo;
+   private int climaxWarpBuiltSeq = -1;
+   private int climaxWarpVertexCount;
+   private float climaxWarpOuterRadius;
+
    private float climaxRealAgeStart = -1.0F;
-   private final List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> shockwaveScratch = new ArrayList<>(3);
-   private boolean veilsCollapsed;
+   private int soundBoomDelayTicks = -1;
+   private boolean soundBoomFired;
+   private float soundBoomRealAge = -1.0F;
    private boolean silenceTriggered;
    private boolean silenceRestored;
    private boolean silenceOwnedByThis;
    private boolean victimsCaptured;
    private boolean plungeRippleInjected;
+   private boolean plungeSparksBurst;
    private boolean climaxRippleInjected;
    private boolean holdFrameTriggered;
    private boolean climaxSparksBurst;
 
-   // Step 7.4：captureCancel 冻结剧本拍点 + Step 8 2.4s 导演过场接管抑制系数（0 = 正常实景，1 = 过场全屏覆盖）
+   // A7 168t 双生命周期交接标记（一旦交接成功，天穹/云洞/焦痕/陨坑全权交由 VacuumAftermathFx 接管零重绘零跳变）
+   private boolean aftermathHandedOff;
+
+   // captureCancel 冻结剧本拍点 + Step 8 2.4s 过场接管抑制系数
    private float cancelFrozenStoryTick = -1.0F;
    private boolean cinematicHandoffActive;
    private float cinematicSuppression;
@@ -269,22 +308,27 @@ public final class VacuumCollapseFx extends StellarisEffect {
       int durationTicks,
       int reckoningTick,
       ShowcaseMode showcaseMode,
-      boolean debugShowcase
+      boolean debugShowcase,
+      boolean forceSpectator
    ) {
       super(Math.max(40, durationTicks));
-      this.zoneRadius = Mth.clamp(zoneRadius, 10.0F, 96.0F);
-      this.visualScale = Mth.clamp(visualScale, 0.5F, 2.2F);
+      StellarisProceduralAudio.ensurePrebakedAsync();
+
+      this.zoneRadius = Mth.clamp(zoneRadius, 16.0F, 96.0F);
+      this.visualScale = Mth.clamp(visualScale, 0.65F, 2.2F);
       this.seed = seed;
       this.seed01 = hash01(seed, 19);
       this.casterId = casterId;
       this.reckoningTick = Mth.clamp(reckoningTick, 80, Math.max(80, durationTicks));
       this.showcaseMode = showcaseMode;
       this.debugShowcase = debugShowcase;
+      this.forceSpectator = forceSpectator;
 
       ClientLevel probeLevel = level != null ? level : Minecraft.getInstance().level;
       this.groundCenter = probeGroundY(probeLevel, origin, 8.0, 16.0);
+      VacuumAftermathFx.softenOverlapping(this.groundCenter, Math.max(36.0, this.zoneRadius * 1.05));
 
-      // Step 7.4：5 点十字中位数净空探测 + 维度特征识别（防单棵树叶误判室内，也防单格天窗漏判洞顶，严守下界基岩顶与末地深空特性）
+      // 5 点十字中位数净空探测 + 维度识别
       double robustClearance = probeCeilingClearanceRobust(probeLevel, this.groundCenter, this.zoneRadius);
       boolean isEndDim = probeLevel != null && probeLevel.dimension() == Level.END;
       boolean isNetherRoof = probeLevel != null && probeLevel.dimensionType().hasCeiling() && this.groundCenter.y < 124.0;
@@ -305,9 +349,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       this.ceilingClearance = (float)Math.max(5.5, robustClearance);
 
+      // Step 7.5：按真实结界半径等比拉升天顶高度（64m → ~41m，上限 48m），洞穴自动压低严防穿顶
+      double openZenith = Mth.clamp(this.zoneRadius * 0.64, 26.0, 48.0);
       double safeTop = this.enclosedSpace
-         ? Mth.clamp(this.ceilingClearance - Math.max(2.0, this.ceilingClearance * 0.22), 3.6, 42.0)
-         : Math.min(46.0 * Math.min(1.15, 0.88 + 0.14 * this.visualScale), Math.max(12.0, this.ceilingClearance - 6.0));
+         ? Mth.clamp(this.ceilingClearance - Math.max(2.2, this.ceilingClearance * 0.22), 4.0, 42.0)
+         : Math.min(openZenith, Math.max(14.0, this.ceilingClearance - 6.0));
       this.safeZenithHeight = (float)safeTop;
       this.zenithSingularity = new Vec3(this.groundCenter.x, this.groundCenter.y + safeTop, this.groundCenter.z);
       this.cachedCasterOrigin = this.groundCenter.add(0.0, 1.55, 0.0);
@@ -318,19 +364,19 @@ public final class VacuumCollapseFx extends StellarisEffect {
          Vec3 approx = new Vec3(this.groundCenter.x + offset.x, this.groundCenter.y, this.groundCenter.z + offset.z);
          this.starGroundPos[i] = probeGroundY(probeLevel, approx, 10.0, 14.0);
          this.starSkyDirs[i] = SevenStarPattern.starSkyDirection(seed, i, this.zoneRadius, skyDirHeight);
-         this.starTargetLy[i] = SevenStarPattern.starDistanceLightYears(seed, i);
       }
 
-      // 预计算 14 波共享种子星矢的精确落点（与服务端 SevenStarPattern.waveImpactPos 100% 同源）与防穿顶发射锚点
+      // 预计算 14 波共享种子巨型星矢落点与发射点（横跨整片 64m 战场）
       double launchMinY = this.enclosedSpace
-         ? (this.groundCenter.y + Math.max(3.2, safeTop * 0.72))
-         : (this.groundCenter.y + 9.0);
+         ? (this.groundCenter.y + Math.max(3.5, safeTop * 0.74))
+         : (this.groundCenter.y + 12.0);
       double launchMaxY = this.enclosedSpace
-         ? (this.groundCenter.y + Math.max(3.6, this.ceilingClearance - 1.1))
-         : Math.min(probeLevel != null ? (probeLevel.getMaxBuildHeight() - 3.0) : (this.zenithSingularity.y + 18.0), this.zenithSingularity.y + 14.0);
+         ? (this.groundCenter.y + Math.max(4.0, this.ceilingClearance - 1.1))
+         : Math.min(probeLevel != null ? (probeLevel.getMaxBuildHeight() - 3.0) : (this.zenithSingularity.y + 22.0), this.zenithSingularity.y + 18.0);
       double caveHorizShrink = this.enclosedSpace
          ? Mth.clamp(this.ceilingClearance / Math.max(18.0, this.zoneRadius * 0.85), 0.35, 1.0)
          : 1.0;
+
       for (int w = 0; w < VOLLEY_WAVES; w++) {
          int starIdx = w % STAR_COUNT;
          int round = w / STAR_COUNT;
@@ -338,8 +384,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
          this.waveImpactGround[w] = probeGroundY(probeLevel, rawImpact, 10.0, 14.0);
 
          Vec3 starOff = SevenStarPattern.starAnchorOffset(seed, starIdx, this.zoneRadius);
-         double skyScale = ((round == 0) ? 1.06 : 0.78) * caveHorizShrink;
-         double rawLaunchY = this.zenithSingularity.y + (this.enclosedSpace ? ((round == 0 ? 0.6 : -0.4) + (starIdx % 2) * 0.5) : ((round == 0 ? 4.5 : -2.0) + (starIdx % 2) * 3.8));
+         double skyScale = ((round == 0) ? 1.08 : 0.78) * caveHorizShrink;
+         double rawLaunchY = this.zenithSingularity.y + (this.enclosedSpace
+            ? ((round == 0 ? 0.6 : -0.4) + (starIdx % 2) * 0.5)
+            : ((round == 0 ? 6.0 : -1.5) + (starIdx % 2) * 4.2));
          double launchY = Mth.clamp(rawLaunchY, Math.min(launchMinY, launchMaxY), Math.max(launchMinY, launchMaxY));
          this.waveLaunchSky[w] = new Vec3(
             this.groundCenter.x + starOff.x * skyScale,
@@ -352,8 +400,27 @@ public final class VacuumCollapseFx extends StellarisEffect {
          snap.launchWorld = this.waveLaunchSky[w];
          snap.impactWorld = this.waveImpactGround[w];
          snap.seed01 = this.waveSeeds[w];
-         snap.visualScale = this.enclosedSpace ? Math.min(this.visualScale, Math.max(0.62F, this.ceilingClearance * 0.048F)) : this.visualScale;
+         snap.visualScale = this.enclosedSpace ? Math.min(this.visualScale, Math.max(0.68F, this.ceilingClearance * 0.052F)) : this.visualScale;
          this.spearSnapshots.add(snap);
+      }
+
+      // 预烘焙 A4 满域斐波那契蓝噪天雷与流星补充阵列（44~92t 均匀铺满整片 64m 结界）
+      this.ambientStrikes = new AmbientStrike[MAX_AMBIENT_STRIKES];
+      final double goldenAngle = 2.399963229728653;
+      double ambSkyY = this.enclosedSpace
+         ? (this.groundCenter.y + Math.max(4.5, this.ceilingClearance - 1.2))
+         : (this.zenithSingularity.y + 14.0);
+      for (int i = 0; i < MAX_AMBIENT_STRIKES; i++) {
+         float frac = (i + 0.5F) / (float)MAX_AMBIENT_STRIKES;
+         double rad = this.zoneRadius * Mth.lerp((float)Math.sqrt(frac), 0.16F, 0.94F) * caveHorizShrink;
+         double ang = i * goldenAngle + this.seed01 * Math.PI * 2.0;
+         Vec3 approxG = new Vec3(this.groundCenter.x + Math.cos(ang) * rad, this.groundCenter.y, this.groundCenter.z + Math.sin(ang) * rad);
+         Vec3 gPos = probeGroundY(probeLevel, approxG, 8.0, 12.0);
+         double slantX = (hash01(seed + 4100L, i * 7) - 0.5) * 14.0 * caveHorizShrink;
+         double slantZ = (hash01(seed + 4300L, i * 11) - 0.5) * 14.0 * caveHorizShrink;
+         Vec3 sPos = new Vec3(gPos.x + slantX, ambSkyY + (i % 5) * 2.4, gPos.z + slantZ);
+         float fireTick = SevenStarPattern.TICK_VOLLEY_START + hash01(seed + 4700L, i * 13) * 48.0F;
+         this.ambientStrikes[i] = new AmbientStrike(sPos, gPos, fireTick, hash01(seed + 4900L, i * 17));
       }
 
       this.refreshCasterAnchor(probeLevel, 0.0F);
@@ -364,7 +431,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
    /** 服务端 {@code FxTypes.STELLARIS_VACUUM_COLLAPSE (27)} 持续事件包工厂。 */
    public static VacuumCollapseFx fromPacket(ClientLevel level, FxEventPacket packet) {
-      float rad = packet.radius() > 1.0F ? packet.radius() : 28.0F;
+      float rad = packet.radius() > 1.0F ? packet.radius() : 64.0F;
       float vScale = SevenStarPattern.unpackVisualScale(packet.intParam());
       int reckon = SevenStarPattern.unpackReckoningTick(packet.intParam(), SevenStarPattern.DEFAULT_DURATION);
       return new VacuumCollapseFx(
@@ -377,11 +444,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
          SevenStarPattern.DEFAULT_DURATION,
          reckon,
          ShowcaseMode.LIVE,
+         false,
          false
       );
    }
 
-   /** 纯客户端调试与慢赏验收场工厂（支持 {@code SLOW_FULL / FAST_A1A2 / FAST_A3A4 / FAST_A5A7 / LIVE} 全模式）。 */
+   /** 纯客户端调试与慢赏验收场工厂（支持全模式，解除旧 48m 半径封顶）。 */
    public static VacuumCollapseFx createShowcase(
       @Nullable ClientLevel level,
       Vec3 center,
@@ -389,10 +457,9 @@ public final class VacuumCollapseFx extends StellarisEffect {
       int casterId,
       ShowcaseMode mode
    ) {
-      return createShowcase(level, center, zoneRadius, casterId, mode, 0);
+      return createShowcase(level, center, zoneRadius, casterId, mode, 0, false);
    }
 
-   /** 纯客户端调试与并发压测工厂（支持指定起始 {@code initialAgeTicks} 错峰排布多座 SA）。 */
    public static VacuumCollapseFx createShowcase(
       @Nullable ClientLevel level,
       Vec3 center,
@@ -401,19 +468,33 @@ public final class VacuumCollapseFx extends StellarisEffect {
       ShowcaseMode mode,
       int initialAgeTicks
    ) {
+      return createShowcase(level, center, zoneRadius, casterId, mode, initialAgeTicks, false);
+   }
+
+   /** 完整调试/并发/远景旁观压测工厂（{@code forceSpectator = true} 强制以旁观视角演播真实 160m/s 光声双拍延迟）。 */
+   public static VacuumCollapseFx createShowcase(
+      @Nullable ClientLevel level,
+      Vec3 center,
+      float zoneRadius,
+      int casterId,
+      ShowcaseMode mode,
+      int initialAgeTicks,
+      boolean forceSpectator
+   ) {
       ShowcaseMode useMode = mode != null ? mode : ShowcaseMode.SLOW_FULL;
       long seed = System.nanoTime() ^ 0x57E11A215A72L ^ ((long)initialAgeTicks * 0x9E3779B97F4A7C15L);
       VacuumCollapseFx fx = new VacuumCollapseFx(
          level,
          center,
-         Mth.clamp(zoneRadius, 20.0F, 48.0F),
+         Mth.clamp(zoneRadius, 16.0F, 96.0F),
          1.05F,
          seed,
-         casterId,
+         forceSpectator ? -1 : casterId,
          useMode.durationTicks,
          SevenStarPattern.TICK_FINAL_RECKONING,
          useMode,
-         true
+         true,
+         forceSpectator
       );
       if (initialAgeTicks > 0) {
          fx.age = Math.min(useMode.durationTicks - 20, initialAgeTicks);
@@ -421,7 +502,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return fx;
    }
 
-   /** 兼容 Step 7.1 布尔签名。 */
    public static VacuumCollapseFx createShowcase(
       @Nullable ClientLevel level,
       Vec3 center,
@@ -429,7 +509,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       int casterId,
       boolean slowMotion
    ) {
-      return createShowcase(level, center, zoneRadius, casterId, slowMotion ? ShowcaseMode.SLOW_FULL : ShowcaseMode.LIVE, 0);
+      return createShowcase(level, center, zoneRadius, casterId, slowMotion ? ShowcaseMode.SLOW_FULL : ShowcaseMode.LIVE, 0, false);
    }
 
    /** 触发当前全部活跃 SA 进入 16t 冻结平滑打断淡出（供调试 {@code vacuum_collapse cancel} 压测）。 */
@@ -461,7 +541,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return null;
    }
 
-   /** 每渲染帧首个调用时清零帧级聚合遥测，杜绝多 SA 并发时后绘制实例覆盖前绘制实例的遥测位。 */
    private static void beginTelemetryFrameIfNeeded() {
       int seq = StellarisManager.renderFrameSeq();
       if (seq == telemetryFrameSeq) {
@@ -473,11 +552,9 @@ public final class VacuumCollapseFx extends StellarisEffect {
       lastAuroraActive = false;
       lastActiveSpears = 0;
       lastActiveLightning = 0;
-      lastStarlinkEdges = 0;
       lastDarkVeil = 0.0F;
       lastShatterCount = 0;
       lastCraterActive = false;
-      lastDustActive = false;
       lastCinematicSuppressed = false;
    }
 
@@ -492,6 +569,9 @@ public final class VacuumCollapseFx extends StellarisEffect {
          lastEnvTag = this.environmentKind.tag;
          lastClearanceMeters = this.ceilingClearance;
          lastObserverRole = this.isLocalCaster() ? "CASTER" : "SPEC";
+         if (this.soundBoomDelayTicks >= 0) {
+            lastBoomDelayTicks = this.soundBoomDelayTicks;
+         }
       }
       if (this.cinematicSuppression > 0.01F) {
          lastCinematicSuppressed = true;
@@ -523,7 +603,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    public static int lastStarlinkEdgeCount() {
-      return activeInstances > 0 ? lastStarlinkEdges : 0;
+      return 0;
    }
 
    public static float lastDarkVeil() {
@@ -543,7 +623,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    public static boolean lastDustActive() {
-      return activeInstances > 0 && lastDustActive;
+      return false;
    }
 
    public static String lastEnvTag() {
@@ -562,6 +642,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return activeInstances > 0 && lastCinematicSuppressed;
    }
 
+   public static int lastBoomDelayTicks() {
+      return lastBoomDelayTicks;
+   }
+
    public static void resetDiagnostics() {
       activeInstances = 0;
       lastActLabel = "IDLE";
@@ -573,19 +657,17 @@ public final class VacuumCollapseFx extends StellarisEffect {
       lastAuroraActive = false;
       lastActiveSpears = 0;
       lastActiveLightning = 0;
-      lastStarlinkEdges = 0;
       lastDarkVeil = 0.0F;
       lastSilenced = false;
       lastShatterCount = 0;
       lastCraterActive = false;
-      lastDustActive = false;
       lastEnvTag = "--";
       lastClearanceMeters = 0.0F;
       lastObserverRole = "--";
       lastCinematicSuppressed = false;
+      lastBoomDelayTicks = 0;
    }
 
-   /** Step 8 兼容入口：布尔快速开启/关闭过场全屏接管抑制。 */
    public void setCinematicHandoffActive(boolean active) {
       this.setCinematicSuppression(active ? 1.0F : 0.0F);
    }
@@ -594,10 +676,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return this.cinematicHandoffActive;
    }
 
-   /**
-    * Step 8「2.4s 星海跃迁」过场接管抑制系数（{@code 0.0} = 正常实景，{@code 1.0} = 过场全屏覆盖）：
-    * 当 {@code >= 0.99} 时跳过昂贵世界空间 Pass 释放 100% GPU 给全屏过场，但于 {@code st >= 58t} 仍提前预热 6 面世界捕获确保 68t 回场零黑屏。
-    */
    public void setCinematicSuppression(float suppress01) {
       this.cinematicSuppression = Mth.clamp(suppress01, 0.0F, 1.0F);
       this.cinematicHandoffActive = this.cinematicSuppression > 0.01F;
@@ -611,7 +689,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return this.cinematicSuppression >= 0.99F;
    }
 
-   /** Step 8 判断本 SA 是否应向本地施法者自动提供 2.4s 导演过场（多人旁观者严格返回 false）。 */
    public boolean shouldAutoOfferCutscene() {
       return this.isLocalCaster()
          && !this.isCancelling()
@@ -619,10 +696,9 @@ public final class VacuumCollapseFx extends StellarisEffect {
          && StellarisConfigSnapshot.current().saCinematicMode() != ModConfig.SaCinematicMode.OFF;
    }
 
-   /** Step 8 导出当前精确黑洞 3D 坐标/半径/进动轴/七星种子，供 S3 喷流俯冲毫米级落回实景 A3 零跳变。 */
    public CinematicAnchor snapshotCinematicAnchor(float partialTick) {
       float st = this.storyTick(partialTick);
-      float bhR = Math.max(2.2F, this.currentBlackHoleRadius(Math.max(st, 36.0F)));
+      float bhR = Math.max(3.2F, this.currentBlackHoleRadius(Math.max(st, 36.0F)));
       return new CinematicAnchor(
          this.groundCenter,
          this.zenithSingularity,
@@ -657,10 +733,15 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
    @Override
    public void onRemoved() {
-      this.releaseManagedVeils(0.28F);
+      this.stopInhaleAudio();
       this.restoreSilenceIfOwned();
       this.spearBuilder.destroy();
       this.shatterRenderer.close();
+      if (this.climaxWarpVbo != null && RenderSystem.isOnRenderThread()) {
+         this.climaxWarpVbo.close();
+         this.climaxWarpVbo = null;
+      }
+      this.climaxWarpVertexCount = 0;
       this.capturedVictims.clear();
       activeInstances = Math.max(0, activeInstances - 1);
       if (activeInstances == 0) {
@@ -675,14 +756,14 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
-   /** Step 7.4：进入取消淡出瞬间锁死当前 storyTick，立即还原静音并淡出光幕，16t 内原地丝滑溶解绝不误触后续幕。 */
+   /** 进入取消淡出瞬间锁死当前 storyTick，立即硬停倒吸并还原静音，且绝不生成独立余韵。 */
    public void triggerSmoothCancel(int fadeTicks) {
       if (this.cancelFrozenStoryTick < 0.0F) {
          this.cancelFrozenStoryTick = this.storyTick(0.0F);
       }
       this.cinematicSuppression = 0.0F;
       this.cinematicHandoffActive = false;
-      this.releaseManagedVeils(0.45F);
+      this.stopInhaleAudio();
       this.restoreSilenceIfOwned();
       this.beginCancelFade(fadeTicks);
    }
@@ -703,8 +784,14 @@ public final class VacuumCollapseFx extends StellarisEffect {
          int count = Math.min(SevenStarPattern.MAX_SHATTER_VICTIMS, ids.length);
          this.precapturedVictimIds = Arrays.copyOf(ids, count);
          this.precapturedVictimMeta = (meta != null && meta.length >= count) ? Arrays.copyOf(meta, count) : new int[count];
-         // 130t 收到服务端快照立即在主线程静默执行 3D 活体预抓拍，彻底消灭 134t 实体 discard 竞态
          this.captureVictimsFromServerSnapshot(level);
+      }
+   }
+
+   private void stopInhaleAudio() {
+      if (this.inhaleAudioHandle != null) {
+         this.inhaleAudioHandle.stopNow();
+         this.inhaleAudioHandle = null;
       }
    }
 
@@ -717,20 +804,39 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
-   /** A5 124t 极速内爆瞬间：向全部活跃模式 D 星海光幕发射高频剪切坍缩波崩碎成漫天星钻。 */
-   private void triggerCollapseOnManagedVeils() {
-      if (this.veilsCollapsed || this.managedVeilIds.isEmpty()) {
-         return;
-      }
-      this.veilsCollapsed = true;
-      this.veilsReleased = true;
-      for (int i = 0; i < this.managedVeilIds.size(); i++) {
-         StarSeaVeilManager.INSTANCE.triggerCollapseWave(this.managedVeilIds.get(i), 0.28F);
-      }
-      this.managedVeilIds.clear();
+   private boolean aftermathConfigured() {
+      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      boolean hasAft = snap.saAftermathSeconds() > 0.1F;
+      boolean hasScar = this.environmentKind == EnvironmentKind.OVERWORLD_OPEN && snap.saCloudScarSeconds() > 0.1F;
+      return hasAft || hasScar;
    }
 
-   /** 实战模式 130t 静默抓拍服务端广播的最多 24 名待清算活体目标 3D 网格（含 Boss 标识与兜底晶化代理）。 */
+   /** 168t 仅当经历 134t 终幕且未被提前打断时，无缝将天穹/云洞/焦痕/3D 视差陨坑交接给独立 {@link VacuumAftermathFx}。 */
+   private void handoffToAftermathIfEligible() {
+      if (this.aftermathHandedOff || this.isCancelling() || !this.climaxSparksBurst) {
+         return;
+      }
+      if (this.showcaseMode == ShowcaseMode.FAST_A1A2 || this.showcaseMode == ShowcaseMode.FAST_A3A4) {
+         return;
+      }
+      if (!this.aftermathConfigured()) {
+         return;
+      }
+      this.aftermathHandedOff = true;
+      VacuumAftermathFx.spawnFromCollapse(
+         this.groundCenter,
+         this.zoneRadius,
+         this.visualScale,
+         this.craterMouthRadius(),
+         this.seed,
+         this.environmentKind,
+         this.ceilingClearance,
+         this.starSkyDirs,
+         0.30F,
+         0.68F
+      );
+   }
+
    private void captureVictimsFromServerSnapshot(@Nullable ClientLevel level) {
       if (this.victimsCaptured || this.precapturedVictimIds.length == 0) {
          return;
@@ -753,15 +859,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
          }
          if (feetPos == null) {
             double ang = hash01(this.seed + eid * 31L, i * 17) * Math.PI * 2.0;
-            double rad = 3.5 + hash01(this.seed + eid * 13L, i * 29) * Math.min(14.0, this.zoneRadius * 0.42);
+            double rad = 3.5 + hash01(this.seed + eid * 13L, i * 29) * Math.min(18.0, this.zoneRadius * 0.36);
             feetPos = this.groundCenter.add(Math.cos(ang) * rad, 0.2, Math.sin(ang) * rad);
          }
          long vSeed = this.seed ^ ((long)eid * 0x9E3779B97F4A7C15L) ^ (i * 0xBF58476D1CE4E5B9L);
          StellarisEntityMeshCapture.CapturedMesh mesh = StellarisEntityMeshCapture.captureOrProxy(
-            living,
-            Math.max(0.55F, fallbackH * 0.42F),
-            Math.max(0.85F, fallbackH),
-            vSeed
+            living, Math.max(0.55F, fallbackH * 0.42F), Math.max(0.85F, fallbackH), vSeed
          );
          if (mesh != null && mesh.triCount > 0) {
             this.capturedVictims.add(new CapturedVictim(eid, mesh, feetPos, isBoss));
@@ -770,7 +873,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       lastShatterCount = this.capturedVictims.size();
    }
 
-   /** 纯客户端调试慢赏场 130t 静默抓拍：优先抓拍周边真实活体；若空地无怪则自动生成 6 座多体型高精晶化代理体供直观验收。 */
    private void captureShowcaseVictims(@Nullable ClientLevel level) {
       if (this.victimsCaptured) {
          return;
@@ -779,11 +881,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
       this.capturedVictims.clear();
 
       if (level != null) {
-         double scanR = Math.min(28.0, this.zoneRadius * 0.72);
+         double scanR = Math.min(34.0, this.zoneRadius * 0.65);
          AABB box = AABB.ofSize(this.groundCenter, scanR * 2.0, 28.0, scanR * 2.0);
          List<LivingEntity> nearby = level.getEntitiesOfClass(
-            LivingEntity.class,
-            box,
+            LivingEntity.class, box,
             e -> e.isAlive() && !e.isRemoved() && e.getId() != this.casterId && !(e instanceof net.minecraft.world.entity.player.Player)
          );
          nearby.sort(Comparator.comparingDouble(e -> e.position().distanceToSqr(this.groundCenter)));
@@ -801,12 +902,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
 
       if (this.capturedVictims.isEmpty()) {
-         // 空地无生物时，围绕爆心 6 方位生成不同体型的多面体高精晶化代理体，确保空地也能完整检验 A6 3D Voronoi 晶化瓦解
          float[] heights = new float[]{1.85F, 2.55F, 1.35F, 2.15F, 1.65F, 2.80F};
          float[] widths = new float[]{0.68F, 1.05F, 0.72F, 0.84F, 0.62F, 1.20F};
          for (int i = 0; i < 6; i++) {
             double ang = (Math.PI * 2.0 * i / 6.0) + this.seed01 * 1.4;
-            double dist = 5.6 + (i % 2) * 3.8;
+            double dist = 7.2 + (i % 2) * 4.5;
             Vec3 approx = new Vec3(this.groundCenter.x + Math.cos(ang) * dist, this.groundCenter.y, this.groundCenter.z + Math.sin(ang) * dist);
             Vec3 grounded = probeGroundY(level, approx, 8.0, 12.0).add(0.0, 0.35, 0.0);
             long vSeed = this.seed + 9100L + i * 313L;
@@ -821,17 +921,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       lastShatterCount = this.capturedVictims.size();
    }
 
-   private void releaseManagedVeils(float fadeSec) {
-      if (this.veilsReleased || this.managedVeilIds.isEmpty()) {
-         return;
-      }
-      this.veilsReleased = true;
-      for (int i = 0; i < this.managedVeilIds.size(); i++) {
-         StarSeaVeilManager.INSTANCE.fadeOutCustomVeil(this.managedVeilIds.get(i), fadeSec);
-      }
-      this.managedVeilIds.clear();
-   }
-
    @Override
    public Vec3 focus() {
       return this.groundCenter;
@@ -839,7 +928,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
    @Override
    public double cullDistance() {
-      return 256.0;
+      return Math.max(340.0, this.zoneRadius * 5.2);
    }
 
    @Override
@@ -850,8 +939,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
    @Override
    protected float currentVisibilityAlpha(float partialTick) {
       float rawAge = this.age(partialTick);
-      float inEnv = smoothstep(0.0F, 3.5F, rawAge);
-      float outEnv = 1.0F - smoothstep(this.lifetime - 18.0F, (float)this.lifetime, rawAge);
+      float inEnv = smoothstep(0.0F, 3.2F, rawAge);
+      float outEnv = 1.0F - smoothstep(this.lifetime - 14.0F, (float)this.lifetime, rawAge);
       return Mth.clamp(inEnv * outEnv, 0.0F, 1.0F);
    }
 
@@ -859,23 +948,26 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return this.currentVisibilityAlpha(partialTick) * this.cancelAlpha(partialTick);
    }
 
-   /**
-    * 将实际播放 tick 映射为统一 184t 剧本时钟 {@code storyTick}：
-    * <ul>
-    *   <li>{@code LIVE (184t)}：严格 1:1 对齐服务端 {@link SevenStarPattern} 全部七幕拍点；</li>
-    *   <li>{@code SLOW_FULL (380t)}：0~64t 播 A1~A3 诞生（0→40t），64~200t 慢赏 A3+A4 14 波齐射（40→96t），200~336t 精赏 A5 坠地/1.72× 过载/5t 死寂 + A6 超新星大爆裂/3D 晶化（96→160t），336~380t 慢赏 A7 棱镜现实重绘（160→184t）；</li>
-    *   <li>{@code FAST_A3A4 (240t)}：0~16t 迅速就位并诞生黑洞（27→42t），16~208t 慢赏全部 14 波 A4 齐射与星链（42→112t），208~240t 重绘收尾；</li>
-    *   <li>{@code FAST_A5A7 (260t)}：0~14t 快速建立天穹黑洞/极光/星盘（90→96t），14~216t 电影慢赏 A5 坠地→过载→内爆→5t 死寂→A6 超新星爆裂/晶化（96→160t），216~260t 慢赏 A7 棱镜重绘（160→184t）。</li>
-    * </ul>
-    */
    private float storyTick(float partialTick) {
-      // Step 7.4：captureCancel 进入平滑退场瞬间锁死当前剧本拍点，16t 内原地溶解绝不跨幕误触终幕冲击/深坑
       if (this.isCancelling() && this.cancelFrozenStoryTick >= 0.0F) {
          return this.cancelFrozenStoryTick;
       }
       float t = Math.max(0.0F, this.age(partialTick));
       if (this.showcaseMode == ShowcaseMode.LIVE) {
          return t;
+      }
+      if (this.showcaseMode == ShowcaseMode.FAST_AFTERMATH) {
+         // 0~14t: A5b 倒吸内爆 (122→129t) | 14~24t: 5t 绝对死寂凝滞 (129→134t) | 24~72t: A6 光声双拍终幕 (134→168t) | 72~86t: 交接余韵 (168→184t)
+         if (t <= 14.0F) {
+            return 122.0F + (t / 14.0F) * 7.0F;
+         }
+         if (t <= 24.0F) {
+            return 129.0F + ((t - 14.0F) / 10.0F) * 5.0F;
+         }
+         if (t <= 72.0F) {
+            return 134.0F + ((t - 24.0F) / 48.0F) * 34.0F;
+         }
+         return 168.0F + Mth.clamp((t - 72.0F) / 14.0F, 0.0F, 1.0F) * 16.0F;
       }
       if (this.showcaseMode == ShowcaseMode.FAST_A1A2) {
          if (t <= 136.0F) {
@@ -904,7 +996,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
          float tail = Mth.clamp((t - 208.0F) / 32.0F, 0.0F, 1.0F);
          return 160.0F + tail * 24.0F;
       }
-      // SLOW_FULL (380t)：完整七幕一镜到底慢赏
+      // SLOW_FULL (380t)
       if (t <= 64.0F) {
          return (t / 64.0F) * 40.0F;
       }
@@ -919,50 +1011,31 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    private static String actLabelFor(float st) {
-      if (st < 14.0F) {
-         return "A1:夺夜刻蚀";
-      }
-      if (st < 28.0F) {
-         return "A2:真空相变泡";
-      }
-      if (st < 44.0F) {
-         return "A3:黑洞×极光";
-      }
-      if (st < 96.0F) {
-         return "A4:七星星幕齐射";
-      }
-      if (st < 116.0F) {
-         return "A5:黑洞脱轨坠地";
-      }
-      if (st < 124.0F) {
-         return "A5:接地过载1.72x";
-      }
-      if (st < 129.0F) {
-         return "A5:重力极速内爆";
-      }
-      if (st < 134.0F) {
-         return "A5:5t绝对死寂";
-      }
-      if (st < 160.0F) {
-         return "A6:超新星热寂终幕";
-      }
-      return "A7:棱镜现实重绘";
+      if (st < 12.0F) return "A1:夺夜星图";
+      if (st < 28.0F) return "A2:清透真空泡";
+      if (st < 44.0F) return "A3:巨型黑洞诞生";
+      if (st < 90.0F) return "A4:满域星矢天雷";
+      if (st < 96.0F) return "A4:七星连线收敛";
+      if (st < 116.0F) return "A5a:黑洞再入坠地";
+      if (st < 124.0F) return "A5b:1.72x过载倒灌";
+      if (st < 129.0F) return "A5b:真空倒吸内爆";
+      if (st < 134.0F) return "A5c:5t死寂凝滞";
+      if (st < 168.0F) return "A6:光声双拍终幕";
+      return "A7:余韵无缝交接";
    }
 
-   /** A3/A5 测地线黑洞动态 3D 世界坐标：96t 前悬于天顶奇点，96~116t 沿引力俯冲曲线加速坠向地面爆心 (+2.7m，低矮洞穴自适应压低)，116~129t 锁地蓄压。 */
    private Vec3 currentBlackHoleCenter(float st) {
-      double bob = Math.sin(this.etchClock * 1.35 + this.seed01 * 6.283) * (this.enclosedSpace ? 0.16 : 0.35);
+      double bob = Math.sin(this.etchClock * 1.25 + this.seed01 * 6.283) * (this.enclosedSpace ? 0.16 : 0.42);
       Vec3 zenith = new Vec3(this.zenithSingularity.x, this.zenithSingularity.y + bob, this.zenithSingularity.z);
       if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || st <= SevenStarPattern.TICK_PLUNGE_START) {
          return zenith;
       }
-      double groundCoreH = this.enclosedSpace ? Math.min(2.7, Math.max(1.5, this.ceilingClearance * 0.36)) : 2.7;
+      double groundCoreH = this.enclosedSpace ? Math.min(2.8, Math.max(1.6, this.ceilingClearance * 0.36)) : 3.2;
       Vec3 groundCore = this.groundCenter.add(0.0, groundCoreH, 0.0);
       if (st < SevenStarPattern.TICK_PLUNGE_IMPACT) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_START) / (SevenStarPattern.TICK_PLUNGE_IMPACT - SevenStarPattern.TICK_PLUNGE_START), 0.0F, 1.0F);
-         // 先慢蓄势后急坠砸地（t^2.35）叠加轻微压境回旋收敛
          float plungeEase = (float)Math.pow(p, 2.35);
-         double swirlAmp = Math.sin(p * Math.PI) * 1.35 * (1.0 - plungeEase);
+         double swirlAmp = Math.sin(p * Math.PI) * 1.45 * (1.0 - plungeEase);
          double swirlAng = p * Math.PI * 1.5 + this.seed01 * Math.PI * 2.0;
          return new Vec3(
             Mth.lerp(plungeEase, zenith.x, groundCore.x) + Math.cos(swirlAng) * swirlAmp,
@@ -970,9 +1043,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
             Mth.lerp(plungeEase, zenith.z, groundCore.z) + Math.sin(swirlAng) * swirlAmp
          );
       }
-      // 116~129t 接地过载与内爆微颤（129t 后彻底静止成针尖奇点）
       float tremble = (st < SevenStarPattern.TICK_SILENCE_START)
-         ? (0.14F * (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st)))
+         ? (0.16F * (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st)))
          : 0.0F;
       return groundCore.add(
          Math.sin(this.etchClock * 38.0) * tremble,
@@ -981,14 +1053,14 @@ public final class VacuumCollapseFx extends StellarisEffect {
       );
    }
 
-   /** A3/A5 史瓦西黑洞物理基准半径 R：26~37t 诞生 → 96~116t 压境 → 116~124t 接地过载暴涨 1.72× → 124~129t 极速内爆成针尖（洞穴防穿顶自适应缩放）。 */
+   /** Step 7.5：巨型天穹史瓦西黑洞半径 R（64m 结界 → baseR ≈ 11.2m，洞穴自动防穿顶收缩）。 */
    private float currentBlackHoleRadius(float st) {
       if (this.showcaseMode == ShowcaseMode.FAST_A1A2 || st < 26.2F) {
          return 0.0F;
       }
-      float baseR = Mth.clamp(5.4F * this.visualScale, 3.8F, 7.6F);
+      float baseR = Mth.clamp(this.zoneRadius * 0.175F * this.visualScale, 6.5F, 14.5F);
       if (this.enclosedSpace) {
-         baseR = Math.min(baseR, Mth.clamp(this.safeZenithHeight * 0.24F, 1.05F, 5.2F));
+         baseR = Math.min(baseR, Mth.clamp(this.safeZenithHeight * 0.25F, 1.25F, 6.2F));
       }
       float birthT = smoothstep(26.2F, 37.0F, st);
       float birthEase = 1.0F - (float)Math.pow(1.0F - birthT, 2.6);
@@ -1001,15 +1073,13 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (st >= SevenStarPattern.TICK_SILENCE_START + 0.35F) {
          return 0.0F;
       }
-      float maxMult = !this.enclosedSpace ? 1.72F : (this.ceilingClearance < 16.0F ? 1.22F : 1.38F);
+      float maxMult = !this.enclosedSpace ? 1.72F : (this.ceilingClearance < 16.0F ? 1.20F : 1.38F);
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_IMPLOSION_START) {
-         // 116~124t 接地过载暴涨 1.72×（洞穴环境受净空安全保护）
          float ovT = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_IMPLOSION_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
          float ovEase = 1.0F - (float)Math.pow(1.0F - ovT, 2.2);
          return radius * Mth.lerp(ovEase, 1.0F, maxMult);
       }
       if (st >= SevenStarPattern.TICK_IMPLOSION_START) {
-         // 124~129t 5t 极速重力内爆：从 1.72× 急剧捏缩为针尖奇点（0.045×）
          float impT = Mth.clamp((st - SevenStarPattern.TICK_IMPLOSION_START) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_IMPLOSION_START), 0.0F, 1.0F);
          float impEase = impT * impT * impT;
          return radius * Mth.lerp(impEase, maxMult, 0.045F);
@@ -1033,9 +1103,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return fadeIn * impFade * gAlpha;
    }
 
-   /** A5 125~134.8t 爆心绝对炽白针尖奇点强度（峰值锁于 129~134t 5t 绝对死寂呼吸拍）。 */
    private float pinpointSingularityStrength(float st) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || st < 125.0F || st > 135.2F) {
+      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || st < 125.0F || st > 135.2F) {
          return 0.0F;
       }
       float rise = smoothstep(125.0F, SevenStarPattern.TICK_SILENCE_START, st);
@@ -1043,9 +1112,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return rise * drop;
    }
 
-   /** A5 100~134t 选择性保高光黑丝绒暗帷幕强度（129~134t 死寂拍峰值 0.92，134~141t 随超新星爆裂顺滑解封）。 */
    private float selectiveDarkVeilStrength(float st, float gAlpha) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || st < SevenStarPattern.TICK_CRITICAL_PINCH || st > 142.0F) {
+      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || st < SevenStarPattern.TICK_CRITICAL_PINCH || st > 142.0F) {
          return 0.0F;
       }
       float pre = smoothstep(SevenStarPattern.TICK_CRITICAL_PINCH, SevenStarPattern.TICK_IMPLOSION_START, st) * 0.28F;
@@ -1054,16 +1122,17 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return Mth.clamp((pre + imp) * release * gAlpha, 0.0F, 0.94F);
    }
 
-   /** A5 100~129t 极光帷幕剥离倒灌进度（0→1）。 */
    private float auroraInfallProgress(float st) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || st < SevenStarPattern.TICK_CRITICAL_PINCH) {
+      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || st < SevenStarPattern.TICK_CRITICAL_PINCH) {
          return 0.0F;
       }
       return smoothstep(SevenStarPattern.TICK_CRITICAL_PINCH, SevenStarPattern.TICK_SILENCE_START, st);
    }
 
-   /** 判断本地玩家是否为本 SA 施法者本人（调试沙盒恒视为施法者本尊以验收全通道）。 */
    private boolean isLocalCaster() {
+      if (this.forceSpectator) {
+         return false;
+      }
       if (this.debugShowcase) {
          return true;
       }
@@ -1071,33 +1140,24 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return mc.player != null && mc.player.getId() == this.casterId;
    }
 
-   /**
-    * Step 7.4 多人联机旁观者距离衰减系数：
-    * <ul>
-    *   <li>施法者本尊（含调试沙盒）：恒为 {@code 1.0}；</li>
-    *   <li>结界圈内旁观者（{@code <= 1.05×zoneR}）：平滑 {@code 1.0 → 0.55}；</li>
-    *   <li>结界圈外至 {@code 2.4×zoneR}：三次平滑滚落至 {@code 0.0}（3D 奇观本体仍 100% 满血可见）。</li>
-    * </ul>
-    */
    private float spectatorProximity(Vec3 cameraPos) {
       if (this.isLocalCaster()) {
          return 1.0F;
       }
       double dist = cameraPos.distanceTo(this.groundCenter);
-      double coreR = Math.max(26.0, this.zoneRadius * 1.05);
-      double outerR = Math.max(84.0, this.zoneRadius * 2.4);
+      double coreR = Math.max(32.0, this.zoneRadius * 1.10);
+      double outerR = Math.max(120.0, this.zoneRadius * 3.0);
       if (dist <= coreR) {
-         return (float)Mth.lerp(dist / coreR, 1.0, 0.55);
+         return (float)Mth.lerp(dist / coreR, 1.0, 0.58);
       }
       if (dist >= outerR) {
          return 0.0F;
       }
       float t = (float)((dist - coreR) / (outerR - coreR));
       float remain = 1.0F - t;
-      return 0.55F * remain * remain * remain;
+      return 0.58F * remain * remain * remain;
    }
 
-   /** 判断当前本地玩家是否位于本 SA 核心静音听觉区（施法者或结界圈内 <= 1.15×zoneR 触发静音，礼仪隔离远距旁观者）。 */
    private boolean isLocalListenerInSilenceZone() {
       if (this.isLocalCaster()) {
          return true;
@@ -1106,16 +1166,16 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (mc.player == null) {
          return false;
       }
-      double maxDist = Math.max(30.0, this.zoneRadius * 1.15);
+      double maxDist = Math.max(42.0, this.zoneRadius * 1.35);
       return mc.player.position().distanceToSqr(this.groundCenter) <= maxDist * maxDist;
    }
 
    private Vector3f computeBlackHoleAxis(float st) {
       float precess = this.etchClock * 0.22F + this.seed01 * Mth.TWO_PI;
       return new Vector3f(
-         0.28F * Mth.cos(precess),
-         0.92F,
-         0.26F * Mth.sin(precess)
+         0.26F * Mth.cos(precess),
+         0.93F,
+         0.24F * Mth.sin(precess)
       ).normalize();
    }
 
@@ -1132,13 +1192,9 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       float dtSec = dtTicks * 0.05F;
       float st = this.storyTick(partialTick);
-      float ascentBoost = 1.0F + 2.4F * (1.0F - smoothstep(0.0F, 22.0F, st));
       float nucPulse = nucleationPulse(st);
-      float bhSpinBoost = smoothstep(26.0F, 40.0F, st) * 0.55F;
-      this.armillaryOuterSpinRad += dtSec * (0.48F * ascentBoost + 0.85F * nucPulse + bhSpinBoost);
-      this.armillaryInnerSpinRad -= dtSec * (0.86F * ascentBoost + 1.35F * nucPulse + bhSpinBoost * 1.4F);
-      this.starRingSpinRad += dtSec * (0.62F + 0.40F * nucPulse);
-      this.etchClock += dtSec * (1.0F + 0.45F * nucPulse);
+      this.orbitalSpinRad += dtSec * (0.52F + 0.65F * nucPulse);
+      this.etchClock += dtSec * (1.0F + 0.42F * nucPulse);
    }
 
    private void updateCameraVelocity(Vec3 camPos) {
@@ -1193,42 +1249,51 @@ public final class VacuumCollapseFx extends StellarisEffect {
       double spiralAng = ease * Math.PI * 1.75 + this.seed01 * Math.PI * 2.0;
       x += Math.cos(spiralAng) * spiralAmp;
       z += Math.sin(spiralAng) * spiralAmp;
-      double hover = Math.sin((st * 0.09) + this.seed01 * 6.283) * 0.42 * smoothstep(14.0F, 24.0F, st);
-      return new Vec3(x, y + hover, z);
+      return new Vec3(x, y, z);
    }
 
    private static float nucleationPulse(float st) {
-      if (st < 11.0F || st > 19.5F) {
+      if (st < 11.0F || st > 19.0F) {
          return 0.0F;
       }
-      float rise = smoothstep(11.5F, 14.3F, st);
-      float fall = 1.0F - smoothstep(14.5F, 18.8F, st);
+      float rise = smoothstep(11.4F, 14.0F, st);
+      float fall = 1.0F - smoothstep(14.3F, 18.2F, st);
       return rise * fall;
    }
 
+   /** 决策 2：保留 A2 白色清透真空泡，但收紧至 12~36t（44t 星矢降临前完全收净），半径覆盖 zoneRadius * 1.15。 */
    private float bubbleRadius(float st) {
       if (st < 12.0F) {
          return 0.0F;
       }
       if (st < 14.0F) {
-         return Mth.lerp(smoothstep(12.0F, 14.0F, st), 0.35F, 0.92F);
+         return Mth.lerp(smoothstep(12.0F, 14.0F, st), 0.45F, 1.20F);
       }
-      float p = Mth.clamp((st - 14.0F) / 26.0F, 0.0F, 1.0F);
-      float curve = 1.0F - (float)Math.pow(1.0F - p, 2.25);
-      return Mth.lerp(curve, 0.92F, this.zoneRadius * 1.06F);
+      float p = Mth.clamp((st - 14.0F) / 22.0F, 0.0F, 1.0F);
+      float curve = 1.0F - (float)Math.pow(1.0F - p, 2.20);
+      return Mth.lerp(curve, 1.20F, this.zoneRadius * 1.15F);
    }
 
    private float bubbleAlpha(float st, float gAlpha) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A5A7 || st < 11.8F || st > 49.0F) {
+      if (this.showcaseMode == ShowcaseMode.FAST_A3A4
+         || this.showcaseMode == ShowcaseMode.FAST_A5A7
+         || this.showcaseMode == ShowcaseMode.FAST_AFTERMATH
+         || st < 11.8F || st > 37.5F) {
          return 0.0F;
       }
-      float fadeIn = smoothstep(11.8F, 14.2F, st);
-      float fadeOut = 1.0F - smoothstep(35.0F, 48.0F, st);
+      float fadeIn = smoothstep(11.8F, 14.0F, st);
+      float fadeOut = 1.0F - smoothstep(28.5F, 36.5F, st);
       return fadeIn * fadeOut * gAlpha;
    }
 
+   private boolean usesFallbackRedraw() {
+      return this.showcaseMode == ShowcaseMode.FAST_A1A2
+         || this.showcaseMode == ShowcaseMode.FAST_A3A4
+         || !this.aftermathConfigured();
+   }
+
    private float redrawRadius(float st) {
-      if (st < SevenStarPattern.TICK_REDRAW_START) {
+      if (!this.usesFallbackRedraw() || st < SevenStarPattern.TICK_REDRAW_START) {
          return 0.0F;
       }
       float p = Mth.clamp((st - SevenStarPattern.TICK_REDRAW_START) / 24.0F, 0.0F, 1.0F);
@@ -1237,7 +1302,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    private float redrawAlpha(float st) {
-      if (st < SevenStarPattern.TICK_REDRAW_START) {
+      if (!this.usesFallbackRedraw() || st < SevenStarPattern.TICK_REDRAW_START) {
          return 0.0F;
       }
       float p = Mth.clamp((st - SevenStarPattern.TICK_REDRAW_START) / 24.0F, 0.0F, 1.0F);
@@ -1245,8 +1310,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    private float starIgnite(float st, int idx) {
-      float start = 3.8F + idx * 1.95F;
-      return smoothstep(start, start + 4.4F, st);
+      float start = 3.8F + idx * 1.85F;
+      return smoothstep(start, start + 4.2F, st);
    }
 
    private float starWavePulse(float st, int idx) {
@@ -1268,7 +1333,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return best;
    }
 
-   /** 刷新本帧全部 14 发星矢动画状态并按需构建 3 桶 VBO（同帧只评估与计数一次，三通道复用零重复开销）。 */
    private void syncSpearsAndBuild(FxFrame frame) {
       int seq = StellarisManager.renderFrameSeq();
       if (this.spearsBuiltFrameSeq == seq) {
@@ -1292,122 +1356,13 @@ public final class VacuumCollapseFx extends StellarisEffect {
       this.spearBuilder.ensureBuiltForFrame(seq, frame, this.spearSnapshots);
    }
 
-   /** 为第 {@code w} 波与其前一发星矢间编织模式 D 立体星海光幕尾迹（半厚克制不挡黑洞）。 */
-   private void weaveModeDVeilForWave(int w) {
-      if (w <= 0 || this.veilsReleased || this.isCancelling()) {
-         return;
-      }
-      // 取星矢轨迹中上段 12%..86% 编织优雅空中银河光幕垂帘，既具宏伟空间感又不遮蔽地面与天顶黑洞核
-      List<Vec3> railA = buildSpearVeilRail(this.waveLaunchSky[w - 1], this.waveImpactGround[w - 1]);
-      List<Vec3> railB = buildSpearVeilRail(this.waveLaunchSky[w], this.waveImpactGround[w]);
-      float durationSec = (this.showcaseMode == ShowcaseMode.LIVE) ? 1.55F : 2.65F;
-      int id = StarSeaVeilManager.INSTANCE.registerCustomVeil(
-         StarSeaVeilManager.VeilMode.SEVEN_STAR_TRAIL,
-         railA,
-         railB,
-         0.26F,
-         durationSec,
-         0.72F,
-         1.45F,
-         true
-      );
-      if (id > 0) {
-         this.managedVeilIds.add(id);
-         int dynamicCap = SkyRenderBudget.current().concurrentLoad() > 1.8F ? 2 : MAX_MANAGED_VEILS;
-         while (this.managedVeilIds.size() > dynamicCap) {
-            int oldest = this.managedVeilIds.remove(0);
-            StarSeaVeilManager.INSTANCE.fadeOutCustomVeil(oldest, 0.35F);
-         }
-      }
-   }
-
-   private static List<Vec3> buildSpearVeilRail(Vec3 skyLaunch, Vec3 groundImpact) {
-      List<Vec3> pts = new ArrayList<>(5);
-      for (int i = 0; i < 5; i++) {
-         float t = Mth.lerp(i / 4.0F, 0.14F, 0.86F);
-         pts.add(skyLaunch.lerp(groundImpact, t));
-      }
-      return pts;
-   }
-
-   /** 星矢命中瞬间向 64 节点开普勒倒灌星链池注入 5 枚向黑洞螺旋升腾的星核节点。 */
-   private void injectStarlinkSiphonNodes(int waveIdx, Vec3 impactPos) {
-      Vec3 offset = impactPos.subtract(this.groundCenter);
-      float baseAngle = (float)Math.atan2(offset.z, offset.x);
-      float baseRad = (float)Math.max(3.5, Math.hypot(offset.x, offset.z));
-      float maxLife = (this.showcaseMode == ShowcaseMode.LIVE) ? 46.0F : 76.0F;
-
-      for (int k = 0; k < 5; k++) {
-         int slot;
-         if (this.slCount < STARLINK_CAPACITY) {
-            slot = this.slCount++;
-         } else {
-            // 回收年龄最大的旧节点
-            slot = 0;
-            float oldestFrac = -1.0F;
-            for (int i = 0; i < STARLINK_CAPACITY; i++) {
-               float f = this.slAge[i] / Math.max(1.0F, this.slMaxAge[i]);
-               if (f > oldestFrac) {
-                  oldestFrac = f;
-                  slot = i;
-               }
-            }
-         }
-         float h1 = hash01(this.seed + waveIdx * 71L, k * 11 + 3);
-         float h2 = hash01(this.seed + waveIdx * 97L, k * 17 + 9);
-         this.slAngle[slot] = baseAngle + (h1 - 0.5F) * 0.55F;
-         this.slRadius[slot] = baseRad * (0.78F + 0.32F * h2);
-         this.slStartY[slot] = (float)(impactPos.y + 0.8 + h1 * 3.5);
-         this.slAge[slot] = 0.0F;
-         this.slMaxAge[slot] = maxLife * (0.78F + 0.36F * h2);
-         this.slSeed[slot] = hash01(this.seed + waveIdx * 131L, k * 29);
-         this.slAlpha[slot] = 0.0F;
-         this.slX[slot] = impactPos.x;
-         this.slY[slot] = this.slStartY[slot];
-         this.slZ[slot] = impactPos.z;
-      }
-   }
-
-   /** 每客户端 tick 推进 64 节点开普勒漏斗向天顶黑洞视界螺旋倒灌。 */
-   private void tickStarlinkNodes(float st) {
-      if (this.slCount <= 0) {
-         return;
-      }
-      Vec3 bhCenter = this.currentBlackHoleCenter(st);
-      // 半径随高度收拢至黑洞吸积外环下方（绝不乱穿黑洞正中央与天顶主法阵脸面）
-      float bhR = Math.max(3.8F, this.currentBlackHoleRadius(Math.max(st, 36.0F)));
-      float targetR = Math.max(9.0F, bhR * 1.95F);
-      double targetY = Math.max(this.groundCenter.y + 8.0, bhCenter.y - bhR * 1.45);
-      int i = 0;
-      while (i < this.slCount) {
-         this.slAge[i] += 1.0F;
-         if (this.slAge[i] >= this.slMaxAge[i]) {
-            int last = --this.slCount;
-            if (i < last) {
-               this.slX[i] = this.slX[last];
-               this.slY[i] = this.slY[last];
-               this.slZ[i] = this.slZ[last];
-               this.slAngle[i] = this.slAngle[last];
-               this.slRadius[i] = this.slRadius[last];
-               this.slStartY[i] = this.slStartY[last];
-               this.slAge[i] = this.slAge[last];
-               this.slMaxAge[i] = this.slMaxAge[last];
-               this.slSeed[i] = this.slSeed[last];
-               this.slAlpha[i] = this.slAlpha[last];
-            }
-            continue;
-         }
-         float u = Mth.clamp(this.slAge[i] / Math.max(1.0F, this.slMaxAge[i]), 0.0F, 1.0F);
-         // 半径向吸积外环优雅收拢，角速度随高度温和提速
-         float curR = Mth.lerp(u * u, Math.max(this.slRadius[i], targetR), targetR);
-         this.slAngle[i] += (0.040F + 0.11F * u) * (0.85F + 0.3F * this.slSeed[i]);
-         double curY = Mth.lerp(smoothstep(0.0F, 1.0F, u), this.slStartY[i], targetY);
-         this.slX[i] = bhCenter.x + Math.cos(this.slAngle[i]) * curR;
-         this.slY[i] = curY + Math.sin(this.slAngle[i] * 2.0F) * (1.1F * (1.0F - u));
-         this.slZ[i] = bhCenter.z + Math.sin(this.slAngle[i]) * curR;
-         this.slAlpha[i] = smoothstep(0.0F, 0.14F, u) * (1.0F - smoothstep(0.72F, 1.0F, u));
-         i++;
-      }
+   private int effectiveAmbientStrikeBudget(StellarisQuality.Spec spec) {
+      return switch (spec.preset()) {
+         case ULTIMATE -> MAX_AMBIENT_STRIKES;
+         case CINEMATIC -> 64;
+         case BALANCED -> 42;
+         default -> 24;
+      };
    }
 
    @Override
@@ -1421,13 +1376,22 @@ public final class VacuumCollapseFx extends StellarisEffect {
          lastObserverRole = this.isLocalCaster() ? "CASTER" : "SPEC";
       }
 
-      // 1. Step 7.4 全环境云层与永昼退让礼仪：
-      //    - 主世界露天且处于 A1~A7 重绘波完成前（st < 166t）且在观景区内：隐藏原版平直方云并同步退让 gamma=15 永昼；
-      //    - 洞穴/下界/末地无主世界云层：仅对施法者与圈内旁观者退让永昼，避免 gamma=15 洗平深空对比度；A7 166t 后平滑放回原版白云。
-      if (!this.isCancelling() && gAlpha > 0.05F && st < SevenStarPattern.TICK_REDRAW_START + 6.0F) {
+      // 0. A1 触发极简天文幕标（192 格内所有玩家可见；A3A4 / A5A7 / AFTERMATH 专项跳过开场幕标）
+      if (!this.openingBannerTriggered && !this.isCancelling() && st >= 0.2F) {
+         this.openingBannerTriggered = true;
+         boolean showOpen = this.showcaseMode == ShowcaseMode.LIVE
+            || this.showcaseMode == ShowcaseMode.SLOW_FULL
+            || this.showcaseMode == ShowcaseMode.FAST_A1A2;
+         if (showOpen) {
+            StellarisCastBanner.triggerOpening(this.groundCenter);
+         }
+      }
+
+      // 1. 全环境云层与永昼退让礼仪（交接至 VacuumAftermathFx 后即放权给余韵接管）
+      if (!this.isCancelling() && !this.aftermathHandedOff && gAlpha > 0.05F) {
          Minecraft mc = Minecraft.getInstance();
          boolean inViewZone = this.isLocalCaster()
-            || (mc.player != null && mc.player.position().distanceToSqr(this.groundCenter) <= Math.pow(Math.max(84.0, this.zoneRadius * 2.4), 2.0));
+            || (mc.player != null && mc.player.position().distanceToSqr(this.groundCenter) <= Math.pow(Math.max(120.0, this.zoneRadius * 3.0), 2.0));
          if (inViewZone) {
             if (this.environmentKind == EnvironmentKind.OVERWORLD_OPEN) {
                StellarisCloudSuppression.requestSuppress(4);
@@ -1437,11 +1401,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
          }
       }
 
-      // 2. 联动无尽星空动态相变（A3~A4 全程推高至 0.96~1.0）与常驻浑天仪翼展超频
+      // 2. 联动无尽星空动态相变与常驻浑天仪翼展超频
       float nuc = nucleationPulse(st);
       float bhSurge = smoothstep(26.0F, 36.0F, st);
       if (!this.isCancelling() && gAlpha > 0.10F && st < SevenStarPattern.TICK_REDRAW_START) {
-         StellarisPhaseState.triggerExternalSurge(Math.max(0.80F + 0.20F * nuc, 0.96F * bhSurge), 0.35F);
+         StellarisPhaseState.triggerExternalSurge(Math.max(0.75F + 0.25F * nuc, 0.94F * bhSurge), 0.35F);
          if (this.casterId >= 0) {
             StellarisPresenceController.INSTANCE.applySkillOverride(
                this.casterId,
@@ -1453,69 +1417,67 @@ public final class VacuumCollapseFx extends StellarisEffect {
          }
       }
 
-      // 3. A1 期间持续刷新施法者位置
       if (st < 19.0F && !this.isCancelling()) {
          this.refreshCasterAnchor(level, 0.0F);
       }
 
-      // 4. A4 14 波事件触发：模式 D 星海光幕编织 + 贯地星链节点注入 + 调试空间音效（FAST_A1A2 / FAST_A5A7 专项场跳过）
+      // 3. A4 14 波巨型星矢 + 64m 满域斐波那契天雷/流星火花触发（已移除模式 D 星海光幕与 Starlink 杂网）
       if (!this.isCancelling() && gAlpha > 0.05F
          && this.showcaseMode != ShowcaseMode.FAST_A5A7
-         && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+         && this.showcaseMode != ShowcaseMode.FAST_A1A2
+         && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          for (int w = 0; w < VOLLEY_WAVES; w++) {
             float impactTick = SevenStarPattern.TICK_VOLLEY_START + w * SevenStarPattern.TICK_VOLLEY_STEP;
-            if (!this.waveLaunched[w] && st >= impactTick - 2.2F) {
-               this.waveLaunched[w] = true;
-               this.weaveModeDVeilForWave(w);
-            }
             if (!this.waveImpacted[w] && st >= impactTick) {
                this.waveImpacted[w] = true;
                Vec3 imp = this.waveImpactGround[w];
-               this.injectStarlinkSiphonNodes(w, imp);
                this.burstSpearImpactSparks(imp, StellarisManager.particles(), gAlpha);
                if (this.debugShowcase) {
-                  level.playLocalSound(
-                     imp.x, imp.y + 1.5, imp.z,
-                     SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS,
-                     0.64F, 0.84F + (w % 7) * 0.065F, false
-                  );
-                  level.playLocalSound(
-                     imp.x, imp.y + 1.5, imp.z,
-                     SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS,
-                     0.46F, 1.32F + (w / 7) * 0.18F, false
-                  );
+                  level.playLocalSound(imp.x, imp.y + 1.5, imp.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.62F, 0.84F + (w % 7) * 0.06F, false);
+                  level.playLocalSound(imp.x, imp.y + 1.5, imp.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.45F, 1.32F + (w / 7) * 0.16F, false);
                }
+            }
+         }
+         int ambBudget = this.effectiveAmbientStrikeBudget(StellarisPipeline.INSTANCE.quality().effectiveSpec());
+         for (int i = 0; i < ambBudget; i++) {
+            AmbientStrike s = this.ambientStrikes[i];
+            if (!s.sparked && st >= s.fireStoryTick) {
+               s.sparked = true;
+               this.burstAmbientStrikeSparks(s.groundPos, StellarisManager.particles(), gAlpha);
             }
          }
       }
 
-      // 5. 推进开普勒星链倒灌节点；A5 124t 内爆触发星海光幕高频剪切坍缩波，A7 兜底淡出
-      this.tickStarlinkNodes(st);
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2
-         && !this.isCancelling() && st >= SevenStarPattern.TICK_IMPLOSION_START) {
-         this.triggerCollapseOnManagedVeils();
-      }
-      if (st >= SevenStarPattern.TICK_REDRAW_START - 2.0F) {
-         this.releaseManagedVeils(0.55F);
-      }
+      // 4. A5a 116t 坠地瞬间压爆火花 + A5b 真空倒吸 PCM (124t) + 129.0t 准时硬切 + A5c 5t 绝对死寂（分通道静音 + 粒子时间凝滞 0.05×）
+      boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
+      if (allowClimax && !this.isCancelling()) {
+         if (!this.plungeSparksBurst && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH
+            && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
+            this.plungeSparksBurst = true;
+            this.burstPlungeImpactSparks(StellarisManager.particles(), gAlpha);
+         }
 
-      // 5b. Step 7.3/7.4 A5 5t 绝对死寂呼吸拍（127.6~133.2t 按拍持续续期，133.2t 提前恢复防误吞 134t 终幕音爆）
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && !this.isCancelling()) {
-         if (st >= SevenStarPattern.TICK_SILENCE_START - 1.4F && st < SevenStarPattern.TICK_FINAL_RECKONING - 0.8F) {
+         if (!this.inhaleAudioStarted && st >= SevenStarPattern.TICK_IMPLOSION_START && st < SevenStarPattern.TICK_SILENCE_START) {
+            this.inhaleAudioStarted = true;
+            this.inhaleAudioHandle = StellarisProceduralAudio.playVacuumInhale(this.groundCenter.add(0.0, 3.0, 0.0), 1.0F);
+         }
+
+         if (st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
+            // 129.0t 刀切般截断真空倒吸，瞬间陷入真空死寂
+            this.stopInhaleAudio();
+            // 令全场空中星尘粒子流速降至 0.05×，视觉凝固悬浮于黑洞针尖奇点周围！
+            StellarisManager.particles().requestMotionScale(0.05F);
             if (!this.silenceTriggered) {
                this.silenceTriggered = true;
                this.silenceOwnedByThis = this.isLocalListenerInSilenceZone();
             }
             if (this.silenceOwnedByThis && !this.silenceRestored) {
-               AudioSilencer.requestSilence(2);
+               AudioSilencer.requestSilence(3);
             }
-         }
-         if (this.silenceOwnedByThis && !this.silenceRestored && st >= SevenStarPattern.TICK_FINAL_RECKONING - 0.8F) {
-            this.restoreSilenceIfOwned();
          }
          lastSilenced = AudioSilencer.isSilenced();
 
-         // 5c. 130t 静默 3D 活体预抓拍（实战由 onSustainedUpdate 触发并在此兜底；调试场自动抓拍附近活体或生成 6 座多体型代理体）
+         // 130t 静默 3D 活体预抓拍
          if (!this.victimsCaptured && st >= SevenStarPattern.TICK_SHATTER_PRECAPTURE) {
             if (this.debugShowcase) {
                this.captureShowcaseVictims(level);
@@ -1524,144 +1486,167 @@ public final class VacuumCollapseFx extends StellarisEffect {
             }
          }
 
-         // 5d. 134.0t 超新星终幕瞬间单次喷发爆心万级星流与晶化目标零重力冰晶
+         // 5. A6 Beat 1 — 光速断裂拍（134.0t 瞬间）：光爆星流 + 决定本客户端物理音速延迟拍数
          if (!this.climaxSparksBurst && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
             this.climaxSparksBurst = true;
+            this.stopInhaleAudio();
+            if (this.climaxRealAgeStart < 0.0F) {
+               this.climaxRealAgeStart = (float)this.age;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            double dist = (mc.player != null) ? mc.player.position().distanceTo(this.groundCenter) : 0.0;
+            this.soundBoomDelayTicks = this.isLocalCaster()
+               ? 5
+               : Mth.clamp(5 + (int)Math.round(dist / 8.0), 5, 45);
+            lastBoomDelayTicks = this.soundBoomDelayTicks;
+
             this.burstClimaxSupernovaParticles(StellarisManager.particles(), gAlpha);
+            if (this.debugShowcase && !this.playedA6LightCrackCue) {
+               this.playedA6LightCrackCue = true;
+               level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z,
+                  SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.25F, 0.78F, false);
+            }
+         }
+
+         // 6. A6 Beat 2 — 音速延迟重力轰鸣拍（地震弹节拍：134t + delayTicks）
+         if (this.climaxSparksBurst && !this.soundBoomFired && this.soundBoomDelayTicks >= 0) {
+            float realSinceClimax = this.age - this.climaxRealAgeStart;
+            if (realSinceClimax >= this.soundBoomDelayTicks) {
+               this.soundBoomFired = true;
+               this.soundBoomRealAge = (float)this.age;
+               StellarisProceduralAudio.playGraviticBoom(this.groundCenter.add(0.0, 3.0, 0.0), 1.15F);
+               if (this.silenceOwnedByThis && !this.silenceRestored) {
+                  this.silenceRestored = true;
+                  this.silenceOwnedByThis = false;
+                  // 音速轰鸣炸响瞬间：外界 7 路通道以 12% 维持 2t 后经 3.0s (60t) 耳鸣斜坡缓缓复苏
+                  AudioSilencer.requestTinnitusRecovery(2, 60);
+               }
+            }
+         }
+
+         // 7. A7 168t 无缝交接独立余韵（30s 主余韵 + 75s 漂移云洞伤疤）
+         if (!this.aftermathHandedOff && st >= 168.0F) {
+            this.handoffToAftermathIfEligible();
          }
       }
 
-      // 6. 调试沙盒空间声景提示（与服务端 VacuumDecayCollapseLogic 7 幕声谱 100% 同源对齐）
+      // 8. 调试沙盒基础声景补发（A1~A5a 与关闭余韵时的 A7）
       if (this.debugShowcase && !this.isCancelling()) {
-         boolean playIntroCues = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A5A7;
-         if (!this.playedA1Cue && st >= 0.5F && playIntroCues) {
+         boolean playIntro = this.showcaseMode != ShowcaseMode.FAST_A3A4
+            && this.showcaseMode != ShowcaseMode.FAST_A5A7
+            && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH;
+         if (!this.playedA1Cue && st >= 0.5F && playIntro) {
             this.playedA1Cue = true;
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 4.0, this.groundCenter.z,
-               SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.85F, 0.58F, false
-            );
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 2.0, this.groundCenter.z,
-               SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 0.80F, 0.38F, false
-            );
+            level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 4.0, this.groundCenter.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.85F, 0.58F, false);
+            level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 2.0, this.groundCenter.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 0.80F, 0.38F, false);
          }
-         if (!this.playedA2NucleationCue && st >= 12.0F && playIntroCues) {
+         if (!this.playedA2NucleationCue && st >= 12.0F && playIntro) {
             this.playedA2NucleationCue = true;
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z,
-               SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.92F, 1.48F, false
-            );
+            level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.92F, 1.48F, false);
          }
-         if (!this.playedA2BurstCue && st >= 14.2F && playIntroCues) {
+         if (!this.playedA2BurstCue && st >= 14.2F && playIntro) {
             this.playedA2BurstCue = true;
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z,
-               SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.58F, 0.56F, false
-            );
+            level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.55F, 0.56F, false);
          }
-         if (!this.playedA3BlackHoleCue && st >= 27.8F && this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+         if (!this.playedA3BlackHoleCue && st >= 27.8F && this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
             this.playedA3BlackHoleCue = true;
-            level.playLocalSound(
-               this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z,
-               SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 0.78F, 0.50F, false
-            );
-            level.playLocalSound(
-               this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z,
-               SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 0.65F, false
-            );
+            level.playLocalSound(this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 0.78F, 0.50F, false);
+            level.playLocalSound(this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 0.65F, false);
          }
-         if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+         if (allowClimax && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
             if (!this.playedA5PlungeCue && st >= SevenStarPattern.TICK_CRITICAL_PINCH) {
                this.playedA5PlungeCue = true;
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 6.0, this.groundCenter.z,
-                  SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.85F, 0.52F, false
-               );
+               level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 6.0, this.groundCenter.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.85F, 0.52F, false);
             }
             if (!this.playedA5ImpactCue && st >= SevenStarPattern.TICK_PLUNGE_IMPACT) {
                this.playedA5ImpactCue = true;
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.0, this.groundCenter.z,
-                  SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.02F, 0.44F, false
-               );
-            }
-            if (!this.playedA5ImplodeCue && st >= SevenStarPattern.TICK_IMPLOSION_START) {
-               this.playedA5ImplodeCue = true;
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.4, this.groundCenter.z,
-                  SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 0.88F, 0.45F, false
-               );
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.4, this.groundCenter.z,
-                  SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.72F, 0.52F, false
-               );
-            }
-            if (!this.playedA6ClimaxCue && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
-               this.playedA6ClimaxCue = true;
-               this.restoreSilenceIfOwned();
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z,
-                  SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.18F, 0.42F, false
-               );
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.5, this.groundCenter.z,
-                  SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.12F, 0.38F, false
-               );
-               level.playLocalSound(
-                  this.groundCenter.x, this.groundCenter.y + 2.0, this.groundCenter.z,
-                  SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.90F, 0.62F, false
-               );
+               level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 2.0, this.groundCenter.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.02F, 0.44F, false);
             }
          }
-         if (!this.playedA7RedrawCue && st >= SevenStarPattern.TICK_REDRAW_START) {
+         if (!this.playedA7RedrawCue && this.usesFallbackRedraw() && st >= SevenStarPattern.TICK_REDRAW_START) {
             this.playedA7RedrawCue = true;
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 3.0, this.groundCenter.z,
-               SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.88F, 1.15F, false
-            );
-            level.playLocalSound(
-               this.groundCenter.x, this.groundCenter.y + 3.0, this.groundCenter.z,
-               SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.58F, 1.28F, false
-            );
+            level.playLocalSound(this.groundCenter.x, this.groundCenter.y + 3.0, this.groundCenter.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.88F, 1.15F, false);
          }
       }
    }
 
-   /** A6 134t 超新星大爆裂瞬间：自爆心与全部预抓拍目标爆出高速流速星流与零重力升华冰晶星骸。 */
+   /** A5a 116t 黑洞轰然坠地瞬间：贴地高速溅射压爆星流。 */
+   private void burstPlungeImpactSparks(StellarisParticles particles, float gAlpha) {
+      float rateScale = SkyRenderBudget.current().particleRateScale();
+      Vec3 core = this.groundCenter.add(0.0, 1.4, 0.0);
+      int count = Math.max(24, Math.round(78 * rateScale));
+      for (int i = 0; i < count; i++) {
+         double theta = (Math.PI * 2.0 * i / count) + hash01(this.seed + 6100L, i * 13) * 0.25;
+         double elev = 0.05 + hash01(this.seed + 6300L, i * 19) * 0.38;
+         double dx = Math.cos(elev) * Math.cos(theta);
+         double dy = Math.sin(elev);
+         double dz = Math.cos(elev) * Math.sin(theta);
+         float speed = 0.55F + hash01(this.seed + 6700L, i * 29) * 1.35F;
+         int rgb = (i % 4 == 0) ? COL_WHITE : ((i % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
+         particles.spawn(
+            core.x + dx * 2.4, core.y + dy * 0.8, core.z + dz * 2.4,
+            (float)(dx * speed), (float)(dy * speed * 0.72 + 0.08), (float)(dz * speed),
+            core.x, core.y + 8.0, core.z,
+            0.0F, 1.0F, 0.0F, 0.35F,
+            0.092F, 3.2F, rgb, 3.8F * gAlpha, 22 + (i % 12),
+            StellarisParticles.Operator.ZERO_G_DRIFT,
+            (i % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK
+         );
+      }
+   }
+
    private void burstClimaxSupernovaParticles(StellarisParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
-      float phase = StellarisPhaseState.bladePhase();
-      int cCyan = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.48F);
-      int cGold = blendRgb(COL_GOLD, COL_WHITE, 0.35F);
-      Vec3 core = this.groundCenter.add(0.0, 2.5, 0.0);
+      Vec3 core = this.groundCenter.add(0.0, 3.0, 0.0);
 
-      // 1. 爆心半球高速超新星星流爆发（最多 ~220 枚高速流线 + 星核）
-      int radialCount = Math.max(48, Math.round(210 * rateScale));
+      // 1. 爆心半球高速纯正蓝青星白星流爆发（零粉红紫）
+      int radialCount = Math.max(64, Math.round(240 * rateScale));
       for (int i = 0; i < radialCount; i++) {
          double theta = hash01(this.seed + 7100L, i * 11) * Math.PI * 2.0;
          double elev = Math.pow(hash01(this.seed + 7300L, i * 17 + 3), 1.35) * (Math.PI * 0.48);
          double dx = Math.cos(elev) * Math.cos(theta);
          double dy = Math.sin(elev);
          double dz = Math.cos(elev) * Math.sin(theta);
-         float speed = 0.55F + hash01(this.seed + 7700L, i * 23) * 1.65F;
+         float speed = 0.78F + hash01(this.seed + 7700L, i * 23) * 2.25F;
          boolean streak = (i % 4) != 0;
-         int rgb = (i % 5 == 0) ? COL_WHITE : ((i % 3 == 0) ? cGold : ((i % 2 == 0) ? cCyan : COL_VIOLET));
+         int rgb = (i % 6 == 0) ? COL_WHITE : ((i % 15 == 0) ? COL_GOLD : ((i % 2 == 0) ? COL_CYAN : COL_SAPPHIRE));
          particles.spawn(
-            core.x + dx * 1.2, core.y + dy * 1.0, core.z + dz * 1.2,
-            (float)(dx * speed), (float)(dy * speed * 0.85 + 0.12), (float)(dz * speed),
-            core.x, core.y + 16.0, core.z,
-            0.0F, 1.0F, 0.0F, 0.35F,
-            streak ? 0.095F : 0.125F,
-            streak ? 3.2F : 0.35F,
+            core.x + dx * 1.8, core.y + dy * 1.2, core.z + dz * 1.8,
+            (float)(dx * speed), (float)(dy * speed * 0.85 + 0.14), (float)(dz * speed),
+            core.x, core.y + 20.0, core.z,
+            0.0F, 1.0F, 0.0F, 0.32F,
+            streak ? 0.115F : 0.145F,
+            streak ? 3.8F : 0.35F,
             rgb,
-            (streak ? 4.4F : 3.6F) * gAlpha,
-            34 + (i % 24),
+            (streak ? 4.8F : 3.8F) * gAlpha,
+            40 + (i % 26),
             StellarisParticles.Operator.ZERO_G_DRIFT,
             streak ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
          );
       }
 
-      // 2. 每名预抓拍晶化目标周围爆出零重力上升冰蓝/星白晶骸
+      // 1b. Step 7.6：沿冲天巨柱狂暴垂直轰射的 96 枚炽白×切伦科夫冰青电离速度流线洪流
+      int pillarCount = Math.max(32, Math.round(96 * rateScale));
+      float baseJetR = Math.max(4.5F, this.zoneRadius * 0.13F);
+      for (int i = 0; i < pillarCount; i++) {
+         double ang = hash01(this.seed + 7900L, i * 17) * Math.PI * 2.0;
+         double rad = (0.35 + hash01(this.seed + 7950L, i * 23) * 1.15) * baseJetR;
+         double startY = this.groundCenter.y + 0.8 + hash01(this.seed + 7980L, i * 31) * 14.0;
+         float upSpd = 1.65F + hash01(this.seed + 8010L, i * 37) * 2.85F;
+         float spread = 0.10F + hash01(this.seed + 8040L, i * 41) * 0.28F;
+         int rgb = (i % 3 == 0) ? COL_WHITE : ((i % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
+         particles.spawn(
+            this.groundCenter.x + Math.cos(ang) * rad, startY, this.groundCenter.z + Math.sin(ang) * rad,
+            (float)(Math.cos(ang) * spread), upSpd, (float)(Math.sin(ang) * spread),
+            this.groundCenter.x, this.groundCenter.y + 120.0, this.groundCenter.z,
+            0.0F, 1.0F, 0.0F, 0.45F,
+            0.125F, 4.4F, rgb, 5.2F * gAlpha, 24 + (i % 18),
+            StellarisParticles.Operator.ZERO_G_DRIFT,
+            StellarisParticles.Shape.VELOCITY_STREAK
+         );
+      }
+
+      // 2. 每名预抓拍晶化目标周围爆出零重力上升冰青/星白晶骸
       int perVictim = Math.max(6, Math.round(18 * rateScale));
       for (int v = 0; v < this.capturedVictims.size(); v++) {
          CapturedVictim cv = this.capturedVictims.get(v);
@@ -1676,12 +1661,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
                vc.z + Math.sin(ang) * rad,
                (float)(Math.cos(ang) * spd), 0.12F + hash01(this.seed + v * 61L, k * 3) * 0.22F, (float)(Math.sin(ang) * spd),
                vc.x, vc.y + 12.0, vc.z,
-               0.0F, 1.0F, 0.0F, 0.28F,
-               0.072F + (k % 3) * 0.022F,
-               0.25F,
-               (k % 3 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_BLUE),
-               3.4F * gAlpha,
-               40 + (k % 22),
+               0.0F, 1.0F, 0.0F, 0.26F,
+               0.072F + (k % 3) * 0.022F, 0.25F,
+               (k % 3 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE),
+               3.4F * gAlpha, 42 + (k % 22),
                StellarisParticles.Operator.ZERO_G_DRIFT,
                (k % 2 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
             );
@@ -1691,31 +1674,45 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
    private void burstSpearImpactSparks(Vec3 impactPos, StellarisParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
-      int count = Math.max(8, Math.round(28 * rateScale));
-      float phase = StellarisPhaseState.bladePhase();
-      int cA = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.60F);
-      int cB = blendRgb(COL_GOLD, COL_WHITE, 0.45F);
+      int count = Math.max(10, Math.round(32 * rateScale));
       Vec3 bhCenter = this.zenithSingularity;
 
       for (int i = 0; i < count; i++) {
          double ang = (Math.PI * 2.0 * i / count) + hash01(this.seed + this.age * 17L, i) * 0.35;
-         float speed = 0.22F + hash01(this.seed + this.age * 31L, i + 7) * 0.46F;
-         float vy = 0.16F + hash01(this.seed + this.age * 53L, i + 13) * 0.42F;
+         float speed = 0.28F + hash01(this.seed + this.age * 31L, i + 7) * 0.56F;
+         float vy = 0.20F + hash01(this.seed + this.age * 53L, i + 13) * 0.46F;
          boolean streak = (i % 3) != 0;
+         int rgb = (i % 5 == 0) ? COL_WHITE : ((i % 12 == 0) ? COL_GOLD : ((i % 2 == 0) ? COL_CYAN : COL_SAPPHIRE));
          particles.spawn(
-            impactPos.x + Math.cos(ang) * 0.65,
-            impactPos.y + 0.45,
-            impactPos.z + Math.sin(ang) * 0.65,
+            impactPos.x + Math.cos(ang) * 1.1, impactPos.y + 0.5, impactPos.z + Math.sin(ang) * 1.1,
             (float)(Math.cos(ang) * speed), vy, (float)(Math.sin(ang) * speed),
             bhCenter.x, bhCenter.y, bhCenter.z,
-            0.0F, 1.0F, 0.0F, 0.55F,
-            streak ? 0.068F : 0.092F,
-            streak ? 2.4F : 0.2F,
-            (i % 4 == 0) ? COL_WHITE : ((i % 2 == 0) ? cA : cB),
-            (streak ? 3.8F : 2.9F) * gAlpha,
-            24 + (i % 16),
+            0.0F, 1.0F, 0.0F, 0.52F,
+            streak ? 0.075F : 0.100F, streak ? 2.6F : 0.25F,
+            rgb, (streak ? 3.8F : 2.9F) * gAlpha, 26 + (i % 16),
             (i % 2 == 0) ? StellarisParticles.Operator.KEPLER_VORTEX : StellarisParticles.Operator.ZERO_G_DRIFT,
             streak ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
+         );
+      }
+   }
+
+   private void burstAmbientStrikeSparks(Vec3 impactPos, StellarisParticles particles, float gAlpha) {
+      float rateScale = SkyRenderBudget.current().particleRateScale();
+      int count = Math.max(3, Math.round(8 * rateScale));
+      for (int i = 0; i < count; i++) {
+         double ang = (Math.PI * 2.0 * i / count) + hash01(this.seed + this.age * 19L, i * 5) * 0.4;
+         float spd = 0.16F + hash01(this.seed + this.age * 23L, i * 7) * 0.32F;
+         float vy = 0.18F + hash01(this.seed + this.age * 29L, i * 11) * 0.30F;
+         particles.spawn(
+            impactPos.x, impactPos.y + 0.35, impactPos.z,
+            (float)(Math.cos(ang) * spd), vy, (float)(Math.sin(ang) * spd),
+            this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z,
+            0.0F, 1.0F, 0.0F, 0.28F,
+            0.068F, 2.2F,
+            (i % 3 == 0) ? COL_WHITE : COL_CYAN,
+            3.1F * gAlpha, 18 + (i % 10),
+            StellarisParticles.Operator.ZERO_G_DRIFT,
+            StellarisParticles.Shape.VELOCITY_STREAK
          );
       }
    }
@@ -1727,21 +1724,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (gAlpha <= 0.05F) {
          return;
       }
-      float r = st < 14.0F
-         ? Mth.lerp(smoothstep(0.0F, 14.0F, st), 2.0F, this.zoneRadius)
-         : this.bubbleRadius(st);
-      if (r > 1.0F && st < 46.0F) {
+      float r = st < 14.0F ? Mth.lerp(smoothstep(0.0F, 14.0F, st), 2.0F, this.zoneRadius) : this.bubbleRadius(st);
+      if (r > 1.0F && st < 38.0F) {
          for (int k = 0; k < 14; k++) {
             double ang = (this.age * 0.17) + k * (Math.PI * 2.0 / 14.0);
-            double px = this.groundCenter.x + Math.cos(ang) * r;
-            double pz = this.groundCenter.z + Math.sin(ang) * r;
-            level.addParticle(ParticleTypes.END_ROD, px, this.groundCenter.y + 0.6, pz, 0.0, 0.08, 0.0);
-         }
-      }
-      for (int i = 0; i < STAR_COUNT; i++) {
-         if (this.starIgnite(st, i) > 0.3F && ((this.age + i) % 3 == 0)) {
-            Vec3 p = this.starGroundPos[i];
-            level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 1.2, p.z, 0.0, 0.14, 0.0);
+            level.addParticle(ParticleTypes.END_ROD, this.groundCenter.x + Math.cos(ang) * r, this.groundCenter.y + 0.6, this.groundCenter.z + Math.sin(ang) * r, 0.0, 0.08, 0.0);
          }
       }
       if (st >= 42.0F && st <= 104.0F && (this.age % 2 == 0)) {
@@ -1763,19 +1750,17 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (this.showcaseMode == ShowcaseMode.FAST_A1A2) {
          return null;
       }
-      // Step 8 过场全屏覆盖期：20~58t 彻底跳过捕获取得零开销，58t 起提前预热 6 面立方图集确保 68t 喷流俯冲落回实景 A3 第一帧无黑屏！
       if (this.isCinematicFullySuppressed() && st < 58.0F) {
          return null;
       }
-      // 提前 3t 预热三轨世界捕获；A5 坠地全程实时追随黑洞中心，129t 内爆收束后停止捕获零开销
       boolean expired = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
          ? (st >= SevenStarPattern.DEFAULT_DURATION - 4.0F)
          : (st >= SevenStarPattern.TICK_SILENCE_START + 0.5F);
       if (gAlpha <= 0.01F || st < 23.0F || expired) {
          return null;
       }
-      float bhR = Math.max(2.0F, this.currentBlackHoleRadius(Math.min(Math.max(st, 36.0F), 123.0F)));
-      float capR = Math.min((float)quality.captureRadius(), Math.max(58.0F, bhR * 22.0F));
+      float bhR = Math.max(3.0F, this.currentBlackHoleRadius(Math.min(Math.max(st, 36.0F), 123.0F)));
+      float capR = Math.min((float)quality.captureRadius(), Math.max(72.0F, bhR * 18.0F));
       return new StellarisWorldCapture.Request(this.currentBlackHoleCenter(st), capR, quality.captureEntities());
    }
 
@@ -1784,7 +1769,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
       beginTelemetryFrameIfNeeded();
       float st = this.storyTick(frame.partialTick);
       this.recordPrimaryFocusTelemetry(frame.camera, st);
-      if (this.isCinematicFullySuppressed()) {
+      // 一旦 168t 交接给 VacuumAftermathFx，立即放权天空与云洞由余韵无缝续播（杜绝双次提交）
+      if (this.isCinematicFullySuppressed() || this.aftermathHandedOff) {
          return;
       }
       float gAlpha = this.globalAlpha(frame.partialTick);
@@ -1800,7 +1786,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       float nuc = nucleationPulse(st);
       float bhBirthPulse = (st >= 26.0F && st <= 38.0F) ? (float)Math.exp(-Math.pow((st - 29.0F) / 3.4F, 2.0)) : 0.0F;
       float surge = Mth.clamp(
-         0.35F * (1.0F - smoothstep(6.0F, 22.0F, st)) + 0.95F * nuc + 0.65F * bhBirthPulse + 0.24F * smoothstep(42.0F, 56.0F, st),
+         0.32F * (1.0F - smoothstep(6.0F, 22.0F, st)) + 0.90F * nuc + 0.62F * bhBirthPulse + 0.22F * smoothstep(42.0F, 56.0F, st),
          0.0F, 1.0F
       );
 
@@ -1810,16 +1796,15 @@ public final class VacuumCollapseFx extends StellarisEffect {
          this.starIgniteScratch[i] = Mth.clamp(ig + 0.40F * wp, 0.0F, 1.0F);
       }
 
-      // Step 7.4 全环境云层门控：仅主世界露天启用体积云洞（或解析云洞回退）；末地与下界走 deepSpaceVoid 纯深空模式不叠主世界云
       boolean allowOverworldClouds = (this.environmentKind == EnvironmentKind.OVERWORLD_OPEN);
       boolean deepSpaceVoid = (this.environmentKind == EnvironmentKind.END_VOID || this.environmentKind == EnvironmentKind.NETHER_CAVERN);
       boolean cloudPassAllowed = allowOverworldClouds && StellarisPipeline.INSTANCE.cloudHoleAllowed(quality);
       boolean analyticalCloudFallback = allowOverworldClouds && !cloudPassAllowed;
 
-      // 1. 360° 全天立体体积星海穹顶
+      // 1. 360° 全天立体体积星海穹顶（纯净深空蓝青金白，已修复高空地平线橙黄渗色）
       CelestialNebulaDomePass.FullDomeDesc dome = new CelestialNebulaDomePass.FullDomeDesc(
          this.currentBlackHoleCenter(st),
-         Math.max(125.0F, this.zoneRadius * 3.4F),
+         Math.max(140.0F, this.zoneRadius * 3.2F),
          gAlpha * smoothstep(0.0F, 2.5F, st),
          openProg,
          surge,
@@ -1835,16 +1820,14 @@ public final class VacuumCollapseFx extends StellarisEffect {
       );
       out.submitFullDome(dome, frame.camera, this.isCancelling());
 
-      // 2. 球壳双尺度 3 八度 Beer-Powder 体积云洞
-      if (cloudPassAllowed && st >= 13.0F) {
-         float holeOpen = smoothstep(13.8F, 38.0F, st);
-         float targetHoleR = Math.max(58.0F, this.zoneRadius * 1.18F);
-         float wallOuterR = targetHoleR + Math.max(56.0F, this.zoneRadius * 1.20F);
-         float cloudBaseRelY = Math.max(48.0F, (float)(this.zenithSingularity.y - this.groundCenter.y) + 14.0F);
-         float cloudAlpha = gAlpha * smoothstep(13.0F, 19.5F, st);
-         int lightRgb = blendRgb(COL_CYAN, COL_MAGENTA, StellarisPhaseState.bladePhase() * 0.72F);
-         lightRgb = blendRgb(lightRgb, COL_GOLD, bhBirthPulse * 0.45F);
-         lightRgb = blendRgb(lightRgb, COL_WHITE, nuc * 0.55F);
+      // 2. 球壳双尺度 3 八度 Beer-Powder 银边体积云洞（开口半径对齐 64m+ 真实结界尺度）
+      if (cloudPassAllowed && st >= 12.5F) {
+         float holeOpen = smoothstep(13.2F, 36.0F, st);
+         float targetHoleR = Math.max(54.0F, this.zoneRadius * 1.15F);
+         float wallOuterR = targetHoleR + Math.max(60.0F, this.zoneRadius * 1.25F);
+         float cloudBaseRelY = Math.max(54.0F, (float)(this.zenithSingularity.y - this.groundCenter.y) + 14.0F);
+         float cloudAlpha = gAlpha * smoothstep(12.5F, 18.5F, st);
+         int lightRgb = blendRgb(COL_CYAN, COL_WHITE, Math.max(nuc, bhBirthPulse) * 0.55F);
 
          StellarisCloudHolePass.CloudHoleDesc hole = new StellarisCloudHolePass.CloudHoleDesc(
             this.groundCenter,
@@ -1853,7 +1836,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
             cloudBaseRelY,
             26.0F,
             holeOpen,
-            0.90F + 0.35F * Math.max(nuc, bhBirthPulse),
+            0.88F + 0.32F * Math.max(nuc, bhBirthPulse),
             cloudAlpha,
             this.currentBlackHoleCenter(st),
             lightRgb,
@@ -1863,138 +1846,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
             redrawFeather
          );
          out.submitCloudHole(hole, frame.camera, this.isCancelling());
-      }
-   }
-
-   @Override
-   public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
-      if (this.isCinematicFullySuppressed() || out.size() >= StellarisReliefArray.MAX_ARRAYS) {
-         return;
-      }
-      this.advanceContinuousClocks(frame.partialTick);
-      float st = this.storyTick(frame.partialTick);
-      float gAlpha = this.globalAlpha(frame.partialTick);
-      if (gAlpha <= 0.005F) {
-         return;
-      }
-      if (st < 19.0F && !this.isCancelling()) {
-         this.refreshCasterAnchor(Minecraft.getInstance().level, frame.partialTick);
-      }
-
-      float phase = StellarisPhaseState.bladePhase();
-      float nuc = nucleationPulse(st);
-      float redrawFade = 1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.TICK_REDRAW_START + 16.0F, st);
-      // A5 124~129t 重力极速内爆：天顶星盘与 7 座贴地星座环同步向爆心捏缩淡出，为 5t 绝对死寂与超新星留白
-      float implosionShrink = (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 0.0F
-         : smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st);
-      float implosionRemain = 1.0F - implosionShrink;
-      if (implosionRemain <= 0.005F) {
-         return;
-      }
-
-      // Slot 0：A1 升空天顶浑天仪 → A3 黑洞诞生时保持绝对水平正圆并外扩至吸积盘外围、中心平滑掏空 → A5 随黑洞下坠收束内爆
-      float ascentT = quinticEase(smoothstep(0.0F, 16.5F, st));
-      float bhEmbraceT = (this.showcaseMode == ShowcaseMode.FAST_A1A2) ? 0.0F : smoothstep(25.0F, 37.0F, st);
-      float targetGrandR = Mth.clamp(17.5F * this.visualScale, 13.0F, 22.0F);
-      float bhR = Math.max(1.2F, this.currentBlackHoleRadius(Math.min(Math.max(st, 37.0F), 115.0F)));
-      float bhRingR = Math.max(22.5F, bhR * 4.65F);
-      if (this.enclosedSpace) {
-         targetGrandR = Math.min(targetGrandR, Mth.clamp(this.ceilingClearance * 0.36F, 2.8F, 14.0F));
-         bhRingR = Math.min(bhRingR, Mth.clamp(this.ceilingClearance * 0.52F, 3.4F, 22.5F));
-      }
-      float plungeCompress = (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 0.0F
-         : smoothstep(SevenStarPattern.TICK_PLUNGE_START, SevenStarPattern.TICK_PLUNGE_IMPACT, st);
-      float armillaryR = Mth.lerp(bhEmbraceT, Mth.lerp(ascentT, 1.85F, targetGrandR), bhRingR)
-         * Mth.lerp(plungeCompress, 1.0F, 0.72F)
-         * Mth.lerp(implosionShrink * implosionShrink, 1.0F, 0.08F);
-      // A3 时略置于黑洞中心上方 +0.45*bhR；洞穴/下界严格钳制高度在顶岩下方，绝不穿透洞顶！
-      Vec3 rawArmPos = this.armillaryWorldPos(st).add(0.0, bhR * 0.45 * bhEmbraceT * (1.0F - plungeCompress * 0.8F), 0.0);
-      Vec3 armillaryPos = this.enclosedSpace
-         ? new Vec3(rawArmPos.x, Math.min(rawArmPos.y, this.groundCenter.y + Math.max(3.2, this.ceilingClearance - 1.2)), rawArmPos.z)
-         : rawArmPos;
-
-      // 仅在升空离体首 12t 带轻微优雅抬头角，就位天顶后全程严格水平 (0, 1, 0)，抬头仰望永远是端正威严的正圆！
-      float ascentTilt = (1.0F - ascentT) * 0.18F;
-      float tiltYaw = this.armillaryOuterSpinRad * 0.22F;
-      Vector3f armillaryNormal = (ascentTilt > 0.002F)
-         ? new Vector3f(Mth.cos(tiltYaw) * ascentTilt, 1.0F, Mth.sin(tiltYaw) * ascentTilt).normalize()
-         : new Vector3f(0.0F, 1.0F, 0.0F);
-
-      // 高对比天文星金 × 深邃切伦科夫青（相变仅低占比缀深电紫，彻底告别发灰浅粉白）
-      int armillaryRgb = blendRgb(COL_GOLD, COL_CYAN, 0.34F + 0.14F * bhEmbraceT);
-      armillaryRgb = blendRgb(armillaryRgb, COL_VIOLET, phase * 0.22F);
-      armillaryRgb = blendRgb(armillaryRgb, COL_WHITE, nuc * 0.28F + implosionShrink * 0.45F);
-
-      float grandReveal = smoothstep(0.0F, 9.0F, st) * redrawFade;
-      float grandOpacity = gAlpha * smoothstep(0.0F, 3.0F, st) * redrawFade * implosionRemain;
-      float innerClear = (this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 0.0F
-         : (smoothstep(25.5F, 35.5F, st) * 0.68F * (1.0F - implosionShrink * 0.5F));
-      float tubeScale = Mth.lerp(bhEmbraceT, Mth.lerp(ascentT, 0.78F, 1.05F), 0.88F);
-      if (grandOpacity > 0.008F && armillaryR > 0.55F) {
-         out.add(new StellarisReliefArray(
-            armillaryPos,
-            armillaryNormal,
-            armillaryR,
-            this.armillaryOuterSpinRad,
-            this.armillaryInnerSpinRad,
-            tubeScale,
-            grandReveal,
-            (1.22F + 0.55F * nuc + 0.22F * bhEmbraceT + 0.65F * implosionShrink) * gAlpha,
-            armillaryRgb,
-            StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
-            grandOpacity,
-            innerClear
-         ));
-      }
-
-      // Slots 1..7：7 座贴地星座锚点 3D 物理圆管浮雕环；Step 7.4 多 SA 并发时每座礼让为最多 3 座精选环，确保每座 SA 均保住标志性天顶主法阵！
-      int maxStarRings = activeInstances >= 2 ? 3 : STAR_COUNT;
-      int addedRings = 0;
-      Vec3 crushCore = this.groundCenter.add(0.0, 2.5, 0.0);
-      for (int i = 0; i < STAR_COUNT && addedRings < maxStarRings && out.size() < StellarisReliefArray.MAX_ARRAYS; i++) {
-         if (activeInstances >= 2 && (i % 2 != 0)) {
-            continue;
-         }
-         float ig = this.starIgnite(st, i);
-         if (ig <= 0.01F) {
-            continue;
-         }
-         float wp = this.starWavePulse(st, i);
-         float ringOpacity = ig * gAlpha * redrawFade * implosionRemain;
-         if (ringOpacity <= 0.01F) {
-            continue;
-         }
-         Vec3 base = this.starGroundPos[i];
-         double floatH = 1.35 + 0.35 * (i % 2) + Math.sin(this.etchClock * 2.2 + i * 1.1) * 0.18;
-         Vec3 ringPos = new Vec3(base.x, base.y + floatH, base.z).lerp(crushCore, implosionShrink * implosionShrink * 0.78);
-         float ringR = Mth.lerp(ig, 1.2F, (2.75F + 0.48F * (i % 3)) * Math.min(1.25F, this.visualScale))
-            * (1.0F + 0.22F * wp) * Mth.lerp(implosionShrink, 1.0F, 0.18F);
-         if (ringR < 0.52F) {
-            continue;
-         }
-         float tilt = 0.06F + 0.05F * (i % 2);
-         float ang = this.starRingSpinRad * 0.4F + i * 0.9F;
-         Vector3f n = new Vector3f(Mth.cos(ang) * tilt, 1.0F, Mth.sin(ang) * tilt).normalize();
-         int starRgb = blendRgb((i % 2 == 0) ? COL_CYAN : COL_GOLD, COL_CRIMSON, phase * 0.55F);
-         starRgb = blendRgb(starRgb, COL_WHITE, wp * 0.72F + nuc * 0.25F + implosionShrink * 0.5F);
-         float dir = (i % 2 == 0) ? 1.0F : -1.0F;
-         out.add(new StellarisReliefArray(
-            ringPos,
-            n,
-            ringR,
-            this.starRingSpinRad * dir + i * 0.65F,
-            -this.starRingSpinRad * 1.45F * dir - i * 0.42F,
-            0.92F + 0.35F * wp,
-            ig * redrawFade,
-            (1.35F + 1.45F * wp + 0.45F * nuc) * gAlpha,
-            starRgb,
-            StellarisReliefArray.VARIANT_SEVEN_STAR_RING,
-            ringOpacity
-         ));
-         addedRings++;
       }
    }
 
@@ -2009,61 +1860,745 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (gAlpha <= 0.02F || st < SevenStarPattern.TICK_PLUNGE_IMPACT) {
          return;
       }
-      Vec3 core = this.groundCenter.add(0.0, 2.4, 0.0);
+      Vec3 core = this.groundCenter.add(0.0, 3.0, 0.0);
 
-      // 1. A5 116t 黑洞轰然坠地：单次注入 Verlet 前置引力波脉冲 + BALANCED 解析波环
+      // 1. A5 116t 黑洞轰然坠地前置引力波脉冲
       if (!this.plungeRippleInjected && st >= SevenStarPattern.TICK_PLUNGE_IMPACT) {
          this.plungeRippleInjected = true;
          out.addImpulse(core, 0.068F, 1.38F, 0.25F);
       }
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 12.0F) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 12.0F, 0.0F, 1.0F);
-         float r = Mth.lerp(1.0F - (1.0F - p) * (1.0F - p), 2.0F, this.zoneRadius * 0.72F);
+         float r = Mth.lerp(1.0F - (1.0F - p) * (1.0F - p), 2.5F, this.zoneRadius * 0.72F);
          out.addAnalyticRing(core, r, (1.0F - p) * 0.72F * gAlpha, p);
       }
 
-      // 2. A6 134t 超新星大爆裂：爆心主强脉冲 + 4 方位外圈次生波源共振干涉 + BALANCED 双解析环兜底
-      if (!this.climaxRippleInjected && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
+      // 2. A6 Beat 2 — 音速重力轰鸣到达瞬间注入 5 波源 GPU 2D Verlet 物理引力波干涉（与次低频轰鸣毫米级对齐！）
+      if (this.soundBoomFired && !this.climaxRippleInjected) {
          this.climaxRippleInjected = true;
-         out.addImpulse(core, 0.088F, 2.10F, 0.85F);
-         double ringR = Math.min(11.0, this.zoneRadius * 0.28);
+         out.addImpulse(core, 0.092F, 2.25F, 0.88F);
+         double ringR = Math.min(16.0, this.zoneRadius * 0.28);
          for (int k = 0; k < 4; k++) {
             double ang = k * (Math.PI * 0.5) + this.seed01 * Math.PI * 2.0;
-            out.addImpulse(core.add(Math.cos(ang) * ringR, 0.5, Math.sin(ang) * ringR), 0.056F, 1.15F, 0.35F + k * 0.18F);
+            out.addImpulse(core.add(Math.cos(ang) * ringR, 0.6, Math.sin(ang) * ringR), 0.058F, 1.20F, 0.35F + k * 0.18F);
          }
       }
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_FINAL_RECKONING + 26.0F) {
-         float fade = 1.0F - Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 26.0F, 0.0F, 1.0F);
-         out.chromaScale = Math.max(out.chromaScale, 1.0F + 0.35F * fade);
-         out.glowScale = Math.max(out.glowScale, 1.0F + 0.25F * fade);
-         float p1 = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 22.0F, 0.0F, 1.0F);
-         if (p1 < 1.0F) {
-            float r1 = Mth.lerp(1.0F - (float)Math.pow(1.0F - p1, 2.2), 2.5F, this.zoneRadius * 1.18F);
-            out.addAnalyticRing(core, r1, (1.0F - p1) * 1.15F * gAlpha, p1);
-         }
-         float p2 = Mth.clamp((st - (SevenStarPattern.TICK_FINAL_RECKONING + 3.5F)) / 22.0F, 0.0F, 1.0F);
-         if (p2 > 0.0F && p2 < 1.0F) {
-            float r2 = Mth.lerp(1.0F - (float)Math.pow(1.0F - p2, 2.0), 1.8F, this.zoneRadius * 0.90F);
-            out.addAnalyticRing(core, r2, (1.0F - p2) * 0.82F * gAlpha, p2);
+      if (this.soundBoomFired && this.soundBoomRealAge >= 0.0F) {
+         float boomAge = this.age(frame.partialTick) - this.soundBoomRealAge;
+         if (boomAge >= 0.0F && boomAge <= 26.0F) {
+            float fade = 1.0F - Mth.clamp(boomAge / 26.0F, 0.0F, 1.0F);
+            out.chromaScale = Math.max(out.chromaScale, 1.0F + 0.38F * fade);
+            out.glowScale = Math.max(out.glowScale, 1.0F + 0.26F * fade);
+            float p1 = Mth.clamp(boomAge / 22.0F, 0.0F, 1.0F);
+            if (p1 < 1.0F) {
+               float r1 = Mth.lerp(1.0F - (float)Math.pow(1.0F - p1, 2.2), 3.0F, this.zoneRadius * 1.18F);
+               out.addAnalyticRing(core, r1, (1.0F - p1) * 1.15F * gAlpha, p1);
+            }
+            float p2 = Mth.clamp((boomAge - 3.5F) / 22.0F, 0.0F, 1.0F);
+            if (p2 > 0.0F && p2 < 1.0F) {
+               float r2 = Mth.lerp(1.0F - (float)Math.pow(1.0F - p2, 2.0), 2.2F, this.zoneRadius * 0.90F);
+               out.addAnalyticRing(core, r2, (1.0F - p2) * 0.82F * gAlpha, p2);
+            }
          }
       }
+   }
+
+   @Override
+   public boolean hasBody() {
+      return true;
+   }
+
+   // ─────────── Step 7.6 毁灭级冲天伽马巨柱与抹除核爆同源几何函数（Body/HDR/Warp/丝带/闪电严格对齐） ───────────
+
+   private float climaxJetMaxHeight() {
+      return this.enclosedSpace
+         ? Math.min(58.0F, Math.max(12.0F, this.ceilingClearance - 0.8F))
+         : Mth.clamp(this.zoneRadius * 2.85F, 136.0F, 196.0F);
+   }
+
+   /** 2.6 tick 瞬刺苍穹的爆发式升空曲线，彻底消除旧版缓慢爬升的绵软感。 */
+   private float climaxJetCurrentHeight(float cAge) {
+      float reach = 1.0F - (float)Math.pow(1.0F - smoothstep(0.0F, 2.6F, cAge), 3.0);
+      return this.climaxJetMaxHeight() * reach;
+   }
+
+   /** 0~3.2t 瞬间炮口过载膨胀至 ~19m 直径擎天巨柱 → 稳态雄伟喷发 → 18~33.6t 极限捏缩成发丝白射线干脆截断。 */
+   private float climaxJetOuterRadius(float cAge) {
+      float peakR = Math.max(5.6F, this.zoneRadius * 0.145F) * Math.min(1.35F, this.visualScale);
+      if (this.enclosedSpace) {
+         peakR = Math.min(peakR, Math.max(2.6F, this.ceilingClearance * 0.24F));
+      }
+      float burstExpand = smoothstep(0.0F, 1.4F, cAge);
+      float settle = Mth.lerp(smoothstep(2.2F, 7.5F, cAge), 1.0F, 0.78F);
+      float pinchT = smoothstep(17.5F, 33.4F, cAge);
+      float pinchScale = Mth.lerp(pinchT * pinchT, 1.0F, 0.11F);
+      return peakR * (0.28F + 0.72F * burstExpand) * settle * pinchScale;
+   }
+
+   private float climaxJetCollapseProgress(float cAge) {
+      return smoothstep(18.0F, 33.6F, cAge);
+   }
+
+   private float climaxJetEnvelope(float cAge, float gAlpha) {
+      if (cAge < 0.0F || cAge > 33.8F) {
+         return 0.0F;
+      }
+      return smoothstep(0.0F, 0.75F, cAge) * (1.0F - smoothstep(30.5F, 33.8F, cAge)) * gAlpha;
+   }
+
+   /** 洞穴/下界环境下自动压扁核爆波穹纵横比，防止高穹顶穿破岩顶露馅。 */
+   private float clampedDomeVScale(float radius, float desiredVScale) {
+      if (!this.enclosedSpace || radius <= 0.1F) {
+         return desiredVScale;
+      }
+      float maxH = Math.max(2.6F, this.ceilingClearance * 0.84F);
+      return Math.min(desiredVScale, maxH / radius);
+   }
+
+   /**
+    * 线性预乘暗部本体层（Body Pass）：
+    * 为 A5b 42 枚倒灌黑曜冰晶、A6 毁灭级实心冲天巨柱极夜暗核（96% 不透光）与 54 枚弹射黑曜冰晶立住高对比轮廓，确保正午白昼下依然锋利不发灰。
+    */
+   @Override
+   public void renderBody(FxGeometry geo, FxFrame frame) {
+      if (this.isCinematicFullySuppressed()) {
+         return;
+      }
+      float st = this.storyTick(frame.partialTick);
+      float gAlpha = this.globalAlpha(frame.partialTick);
+      boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
+      if (!allowClimax || gAlpha <= 0.005F) {
+         return;
+      }
+
+      // 1. A5b (116~129t) 42 枚 3D 黑曜冰晶碎刃螺旋吸入奇点（深空暗黑曜本体）
+      if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
+         float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
+         float alpha = smoothstep(0.0F, 0.14F, p) * (1.0F - smoothstep(0.88F, 1.0F, p)) * gAlpha;
+         if (alpha > 0.01F) {
+            this.drawInwardCrystalShards(geo, frame, st, p, alpha, true);
+         }
+      }
+
+      // 2. A6 (134~168t) 毁灭级实心冲天巨柱极夜暗核 + 爆心喷发基座暗壳 + 54 枚弹射烧蚀 3D 黑曜冰晶暗体
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 168.0F) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+         if (jetEnv > 0.01F) {
+            float curH = this.climaxJetCurrentHeight(cAge);
+            float outerR = this.climaxJetOuterRadius(cAge);
+            float collapseP = this.climaxJetCollapseProgress(cAge);
+            float wavePos = Mth.clamp(cAge / 7.5F, 0.0F, 1.0F);
+            this.tmpA.set((float)(this.groundCenter.x - frame.camera.x), (float)(this.groundCenter.y - 0.6 - frame.camera.y), (float)(this.groundCenter.z - frame.camera.z));
+            this.tmpB.set(this.tmpA.x, this.tmpA.y + curH + 0.6F, this.tmpA.z);
+            // 启用 stStylePlasmaBeam 的 Annihilation Pillar 模式（FxParams.x = -2.0F），94~96% 实心极夜暗核托底
+            geo.begin(FxGeometry.Style.PLASMA_BEAM, 1.0F, 0.6F, -2.0F, -6.2F, collapseP, wavePos);
+            geo.cylinder(this.tmpA, this.tmpB, outerR * 0.92F, outerR * 1.18F, 20, frame.time * 0.85F, 0.04F, 0.16F, 0.42F, jetEnv * 0.96F);
+            geo.end();
+
+            // 爆心底座倒喇叭形等离子喷发暗核（压住地面背景，让柱基沸腾火裙立体厚重）
+            float baseH = Math.min(curH * 0.55F, this.enclosedSpace ? Math.max(4.5F, this.ceilingClearance * 0.38F) : 22.0F);
+            this.tmpB.set(this.tmpA.x, this.tmpA.y + baseH, this.tmpA.z);
+            geo.begin(FxGeometry.Style.SHOCK_CONE, 0.95F, 0.8F, Mth.clamp(cAge / 14.0F, 0.0F, 1.0F), 4.2F, 0.72F, 0.95F);
+            geo.cylinder(this.tmpA, this.tmpB, outerR * 2.45F, outerR * 1.02F, 24, -frame.time * 0.9F, 0.03F, 0.10F, 0.28F, jetEnv * 0.82F);
+            geo.end();
+         }
+
+         float shardProg = Mth.clamp(cAge / 30.0F, 0.0F, 1.0F);
+         float shardAlpha = smoothstep(0.0F, 0.06F, shardProg) * (1.0F - smoothstep(0.75F, 1.0F, shardProg)) * gAlpha;
+         if (shardAlpha > 0.01F) {
+            this.drawEjectedCrystalShards(geo, frame, shardProg, shardAlpha, true);
+         }
+      }
+   }
+
+   /**
+    * 全分辨率线性 HDR 3D 几何奇观层（Step 7.5 核心视觉盛宴）：
+    * <ul>
+    *   <li>A3~A5a：黑洞吸积盘外围 2 道极细中空天文轨道刻度环（彻底取代笨重发白浮雕盘）；</li>
+    *   <li>A4：满域天雷落点锐利冰青激波环；</li>
+    *   <li>A5a：黑洞再入大气蓝青燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 116t 接地马赫激波裙（SHOCK_CONE）；</li>
+    *   <li>A5b：42 枚 3D 黑曜冰晶碎刃螺旋倒灌（CRYSTAL_SHARD）；</li>
+    *   <li>A6（134~168t）七大极锐宇宙奇观：韦布 8 芒星核（GLOW）、100m 对数旋涡星系盘（DISK）、140m 双极伽马喷流（PLASMA_BEAM）、
+    *       85m 三轴正交超细浑天星环（RIBBON torus）、54 枚弹射烧蚀冰晶（CRYSTAL_SHARD）、&lt;=8m 贴地冰雾低矮激波环（SHOCK_CONE + RING）。</li>
+    * </ul>
+    */
+   @Override
+   public void renderGeometry(FxGeometry geo, FxFrame frame) {
+      if (this.isCinematicFullySuppressed()) {
+         return;
+      }
+      this.advanceContinuousClocks(frame.partialTick);
+      float st = this.storyTick(frame.partialTick);
+      float gAlpha = this.globalAlpha(frame.partialTick);
+      if (gAlpha <= 0.005F) {
+         return;
+      }
+      boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
+
+      // ─── 1. A3~A5a：巨型黑洞吸积盘外围 2 道极细中空天文轨道刻度环（零发白盘面，纯正冰青 + <5% 克制星金刻度） ───
+      float bhR = this.currentBlackHoleRadius(st);
+      float bhFade = this.blackHoleFadeEnv(st, gAlpha);
+      if (bhR > 0.8F && bhFade > 0.01F && st < SevenStarPattern.TICK_IMPLOSION_START + 2.0F) {
+         float ringFade = bhFade * (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START - 2.0F, SevenStarPattern.TICK_IMPLOSION_START + 2.0F, st));
+         if (ringFade > 0.01F) {
+            Vec3 bhC = this.currentBlackHoleCenter(st);
+            Vector3f bhRel = frame.rel(bhC);
+            Vector3f bhAxis = this.computeBlackHoleAxis(st);
+            float outerR1 = bhR * 3.45F;
+            float outerR2 = bhR * 4.05F;
+            geo.occluder(bhRel, bhR * 0.72F);
+            // 内刻度环：极细切伦科夫冰青 72 刻度天文游标环
+            geo.begin(FxGeometry.Style.RIBBON, 1.95F * ringFade, 0.5F, 5.5F, 72.0F, 0.06F, 0.42F);
+            geo.torus(bhRel, bhAxis, outerR1, Math.max(0.08F, bhR * 0.014F), 64, 5, this.orbitalSpinRad * 0.35F, 0.14F, 0.88F, 1.00F, ringFade * 0.88F);
+            geo.end();
+            // 外刻度环：微微斜交 14° 的极细星金×冰白赤经辅助环
+            Vector3f tiltedAxis = this.tmpA.set(bhAxis.x * 0.65F + 0.22F, bhAxis.y, bhAxis.z * 0.65F - 0.18F).normalize();
+            geo.begin(FxGeometry.Style.RIBBON, 1.55F * ringFade, 0.5F, 6.2F, 36.0F, -0.04F, 0.28F);
+            geo.torus(bhRel, tiltedAxis, outerR2, Math.max(0.06F, bhR * 0.010F), 64, 5, -this.orbitalSpinRad * 0.24F, 0.95F, 0.80F, 0.44F, ringFade * 0.56F);
+            geo.end();
+            geo.clearOccluder();
+         }
+      }
+
+      // ─── 2. A4：满域斐波那契天雷落点锐利冰青激波环 ───
+      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH
+         && st >= SevenStarPattern.TICK_VOLLEY_START && st <= 104.0F) {
+         int ambBudget = this.effectiveAmbientStrikeBudget(StellarisPipeline.INSTANCE.quality().effectiveSpec());
+         boolean opened = false;
+         for (int i = 0; i < ambBudget; i++) {
+            AmbientStrike s = this.ambientStrikes[i];
+            float dt = st - s.fireStoryTick;
+            if (dt < 0.0F || dt > 7.5F) {
+               continue;
+            }
+            float p = Mth.clamp(dt / 7.5F, 0.0F, 1.0F);
+            float a = smoothstep(0.0F, 0.12F, p) * (1.0F - smoothstep(0.45F, 1.0F, p)) * gAlpha;
+            if (a <= 0.02F) {
+               continue;
+            }
+            if (!opened) {
+               opened = true;
+               geo.begin(FxGeometry.Style.RING, 2.4F, 0.25F, 0.86F, 0.045F, 0.0F, 0.0F);
+            }
+            float rad = Mth.lerp(1.0F - (1.0F - p) * (1.0F - p), 1.4F, 7.6F);
+            Vector3f pRel = frame.rel(s.groundPos.add(0.0, 0.18, 0.0));
+            geo.quad(pRel, this.tmpA.set(rad, 0.0F, 0.0F), this.tmpB.set(0.0F, 0.0F, rad), 0.16F, 0.90F, 1.00F, a * 0.78F);
+         }
+         if (opened) {
+            geo.end();
+         }
+      }
+
+      if (!allowClimax) {
+         return;
+      }
+
+      // ─── 3. A5a (96~116t)：黑洞再入燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 收紧锁地环 ───
+      if (st >= SevenStarPattern.TICK_PLUNGE_START && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 6.0F) {
+         float pPlunge = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_START) / (SevenStarPattern.TICK_PLUNGE_IMPACT - SevenStarPattern.TICK_PLUNGE_START), 0.0F, 1.0F);
+         Vec3 bhC = this.currentBlackHoleCenter(st);
+         Vector3f bhRel = frame.rel(bhC);
+         if (st < SevenStarPattern.TICK_PLUNGE_IMPACT + 0.5F) {
+            float reentryA = smoothstep(0.04F, 0.22F, pPlunge) * gAlpha;
+            float coneR = Math.max(4.5F, bhR * 1.48F);
+            this.tmpA.set(bhRel.x, bhRel.y - bhR * 0.85F, bhRel.z);
+            this.tmpB.set(bhRel.x, bhRel.y + bhR * 2.15F, bhRel.z);
+            geo.begin(FxGeometry.Style.REENTRY, 2.25F * reentryA, 0.8F, 1.35F, 2.0F, 2.6F, pPlunge);
+            geo.cylinder(this.tmpA, this.tmpB, coneR * 0.45F, coneR * 1.65F, 20, frame.time * 1.4F, 0.14F, 0.72F, 1.00F, reentryA * 0.88F);
+            geo.end();
+
+            // 垂直天顶→黑洞离子尾迹光柱
+            Vector3f zenRel = frame.rel(this.zenithSingularity);
+            if (zenRel.y > bhRel.y + 2.0F) {
+               geo.begin(FxGeometry.Style.PLASMA_BEAM, 1.85F * reentryA, 1.2F, 2.0F, -4.0F, 0.0F, pPlunge);
+               geo.cylinder(bhRel, zenRel, Math.max(1.2F, bhR * 0.34F), Math.max(2.6F, bhR * 0.68F), 14, frame.time * 1.1F, 0.14F, 0.86F, 1.00F, reentryA * 0.68F);
+               geo.end();
+            }
+
+            // 地面向心收紧锁地警示双环（外环切伦科夫冰青刻度 + 内环炽白压迫缩圈）
+            float lockR = Mth.lerp(pPlunge * pPlunge, this.zoneRadius * 0.62F, 4.2F);
+            Vector3f gRel = frame.rel(this.groundCenter.add(0.0, 0.22, 0.0));
+            geo.begin(FxGeometry.Style.RING, 2.6F * reentryA, 0.3F, 0.90F, 0.022F, 36.0F, 0.55F);
+            geo.quad(gRel, this.tmpA.set(lockR, 0.0F, 0.0F), this.tmpB.set(0.0F, 0.0F, lockR), 0.16F, 0.92F, 1.00F, reentryA * 0.88F);
+            geo.end();
+
+            float innerLockR = Mth.lerp(pPlunge, this.zoneRadius * 0.32F, 2.2F);
+            geo.begin(FxGeometry.Style.RING, 3.2F * reentryA, 0.3F, 0.92F, 0.028F, 0.0F, 0.0F);
+            geo.quad(gRel, this.tmpA.set(innerLockR, 0.0F, 0.0F), this.tmpB.set(0.0F, 0.0F, innerLockR), 0.82F, 0.97F, 1.00F, reentryA * 0.85F);
+            geo.end();
+         }
+
+         // 116t 接地瞬间：重型 3D 马赫冲击波裙（SHOCK_CONE）+ 贴地炽白冲击锋环
+         if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 8.0F) {
+            float mP = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 8.0F, 0.0F, 1.0F);
+            float mEase = 1.0F - (float)Math.pow(1.0F - mP, 2.4);
+            float mA = smoothstep(0.0F, 0.10F, mP) * (1.0F - smoothstep(0.42F, 1.0F, mP)) * gAlpha;
+            float skirtR = Mth.lerp(mEase, 4.2F, this.zoneRadius * 0.68F);
+            float skirtH = this.enclosedSpace ? Math.min(8.5F, Math.max(3.2F, this.ceilingClearance * 0.48F)) : 9.6F;
+            Vector3f gBase = frame.rel(this.groundCenter.add(0.0, 0.25, 0.0));
+            Vector3f gTop = frame.rel(this.groundCenter.add(0.0, skirtH, 0.0));
+            geo.begin(FxGeometry.Style.SHOCK_CONE, 3.4F * mA, 0.8F, mP, 4.0F, 0.68F, 0.95F);
+            geo.cylinder(gBase, gTop, skirtR, skirtR * 0.44F, 32, frame.time * 1.1F, 0.22F, 0.92F, 1.00F, mA * 0.95F);
+            geo.end();
+
+            geo.begin(FxGeometry.Style.RING, 3.8F * mA, 0.35F, 0.94F, 0.022F, 0.0F, 0.0F);
+            geo.quad(gBase, this.tmpA.set(skirtR * 1.12F, 0.0F, 0.0F), this.tmpB.set(0.0F, 0.0F, skirtR * 1.12F), 0.86F, 0.98F, 1.00F, mA * 0.92F);
+            geo.end();
+         }
+      }
+
+      // ─── 4. A5b (116~129t)：42 枚 3D 黑曜冰晶碎刃螺旋倒灌（发光青白晶脉边缘） ───
+      if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
+         float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
+         float alpha = smoothstep(0.0F, 0.14F, p) * (1.0F - smoothstep(0.88F, 1.0F, p)) * gAlpha;
+         if (alpha > 0.01F) {
+            this.drawInwardCrystalShards(geo, frame, st, p, alpha, false);
+         }
+      }
+
+      // ─── 5. A6 (134~168t)：DE 抹除式大爆炸 × 毁灭级五层冲天伽马巨柱 × 星系深渊降临 ───
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 172.0F) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         Vector3f coreRel = frame.rel(this.groundCenter.add(0.0, 3.6, 0.0));
+
+         // 奇观 (1)：超锐韦布望远镜 8 芒针尖衍射爆心星核（伴随初爆耀斑炸裂天地）
+         float coreA = smoothstep(0.0F, 0.6F, cAge) * (1.0F - smoothstep(8.0F, 24.0F, cAge)) * gAlpha;
+         if (coreA > 0.008F) {
+            float coreSize = Mth.lerp(smoothstep(0.0F, 12.0F, cAge), 28.0F, 48.0F) * this.visualScale;
+            geo.begin(FxGeometry.Style.GLOW, 4.8F * coreA, 0.6F, 3.8F, 2.2F, 1.15F, 2.40F);
+            geo.billboard(coreRel, coreSize, cAge * 0.014F, 0.82F, 0.98F, 1.00F, coreA);
+            geo.end();
+         }
+
+         // 奇观 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath L1 无缝衔接！）
+         float galUnfurl = 1.0F - (float)Math.pow(1.0F - smoothstep(1.5F, 14.0F, cAge), 2.4);
+         float galFade = smoothstep(1.8F, 5.5F, cAge) * (this.aftermathHandedOff ? (1.0F - smoothstep(34.0F, 38.0F, cAge)) : (1.0F - smoothstep(24.0F, 36.0F, cAge))) * gAlpha;
+         if (galFade > 0.008F) {
+            float galR = Math.max(46.0F, this.zoneRadius * 1.52F) * (0.24F + 0.76F * galUnfurl);
+            float discY = this.enclosedSpace ? Math.min(4.2F, this.ceilingClearance * 0.35F) : 4.2F;
+            Vector3f discRel = frame.rel(this.groundCenter.add(0.0, discY, 0.0));
+            this.tmpA.set(galR, galR * 0.09F, 0.0F);
+            this.tmpB.set(0.0F, -galR * 0.07F, galR);
+            float galAlpha = Mth.lerp(smoothstep(18.0F, 34.0F, cAge), 0.92F, 0.48F) * galFade;
+            geo.begin(FxGeometry.Style.DISK, 2.30F * galFade, 1.4F, 0.08F, 0.48F, this.seed01, -1.25F);
+            geo.quad(discRel, this.tmpA, this.tmpB, 0.14F, 0.66F, 1.00F, galAlpha);
+            geo.end();
+         }
+
+         // 奇观 (3)：Step 7.6 毁灭级五层冲天伽马巨柱（2.6t 瞬刺 195m 苍穹 · 19m 级粗度 · 底座沸腾喷发裙 · 5 道高速升空马赫环 · 贯天穿穹顶爆环）
+         float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+         if (jetEnv > 0.008F) {
+            float curH = this.climaxJetCurrentHeight(cAge);
+            float outerJetR = this.climaxJetOuterRadius(cAge);
+            float innerJetR = outerJetR * 0.56F;
+            float sheathJetR = outerJetR * 1.46F;
+            float collapseP = this.climaxJetCollapseProgress(cAge);
+            float wavePos = Mth.clamp(cAge / 7.5F, 0.0F, 1.0F);
+            float ignBoost = 1.0F + 0.65F * (1.0F - smoothstep(0.0F, 5.5F, cAge));
+            float pinchBoost = 1.0F + 0.95F * smoothstep(20.0F, 31.5F, cAge);
+
+            this.tmpA.set((float)(this.groundCenter.x - frame.camera.x), (float)(this.groundCenter.y - 0.5 - frame.camera.y), (float)(this.groundCenter.z - frame.camera.z));
+            this.tmpB.set(this.tmpA.x, this.tmpA.y + curH + 0.5F, this.tmpA.z);
+
+            // 3a. 外层高速螺旋电离等离子巨鞘（扩口至天穹，赋予巨柱翻涌的电离边界）
+            geo.begin(FxGeometry.Style.PLASMA_BEAM, 2.85F * jetEnv * ignBoost, 1.2F, -1.0F, -4.8F, collapseP, wavePos);
+            geo.cylinder(this.tmpA, this.tmpB, sheathJetR * 0.88F, sheathJetR * 1.38F, 20, frame.time * 1.35F, 0.14F, 0.82F, 1.00F, jetEnv * 0.84F);
+            geo.end();
+
+            // 3b. 主柱实心白热核（Annihilation Pillar 模式：高能切伦科夫冰青包裹 14~20 HDR 绝对星白轴芯）
+            geo.begin(FxGeometry.Style.PLASMA_BEAM, 4.65F * jetEnv * ignBoost * pinchBoost, 0.7F, -2.0F, -7.6F, collapseP, wavePos);
+            geo.cylinder(this.tmpA, this.tmpB, outerJetR * 0.95F, outerJetR * 1.12F, 20, -frame.time * 1.9F, 0.42F, 0.95F, 1.00F, jetEnv);
+            geo.end();
+
+            // 3c. 最核心极炽星白奇点脊柱（保证无论远近 320m+ 都能看到刺破苍穹的绝对白热脊线！）
+            geo.begin(FxGeometry.Style.PLASMA_BEAM, 6.20F * jetEnv * pinchBoost, 0.4F, -2.0F, -10.5F, collapseP, wavePos);
+            geo.cylinder(this.tmpA, this.tmpB, innerJetR * 0.85F, innerJetR * 0.96F, 14, frame.time * 2.8F, 0.94F, 0.99F, 1.00F, jetEnv);
+            geo.end();
+
+            // 3d. 爆心底座倒喇叭形沸腾等离子喷发裙（焊接巨柱与大地陨坑，消除“光柱直插地面”的生硬感！）
+            float baseH = Math.min(curH * 0.55F, this.enclosedSpace ? Math.max(4.5F, this.ceilingClearance * 0.40F) : 23.0F);
+            float baseFade = jetEnv * (1.0F - smoothstep(22.0F, 33.2F, cAge));
+            if (baseFade > 0.01F) {
+               this.tmpC.set(this.tmpA.x, this.tmpA.y + baseH, this.tmpA.z);
+               geo.begin(FxGeometry.Style.SHOCK_CONE, 3.95F * baseFade * ignBoost, 0.9F, Mth.clamp(cAge / 12.0F, 0.0F, 1.0F), 5.2F, 0.78F, 1.15F);
+               geo.cylinder(this.tmpA, this.tmpC, outerJetR * 2.75F, outerJetR * 1.06F, 28, frame.time * 1.4F, 0.24F, 0.92F, 1.00F, baseFade * 0.95F);
+               geo.end();
+
+               // 爆心底座二次炽白熔融喷口环
+               this.tmpD.set(this.tmpA.x, this.tmpA.y + 0.35F, this.tmpA.z);
+               float meltR = outerJetR * (2.95F + 0.45F * Mth.sin(frame.time * 14.0F));
+               geo.begin(FxGeometry.Style.RING, 4.4F * baseFade * ignBoost, 0.4F, 0.78F, 0.085F, 0.0F, 0.0F);
+               geo.quad(this.tmpD, this.tmpE.set(meltR, 0.0F, 0.0F), this.tmpF.set(0.0F, 0.0F, meltR), 0.80F, 0.97F, 1.00F, baseFade * 0.94F);
+               geo.end();
+            }
+
+            // 3e. 5 道沿柱身超音速呼啸升空的马赫爆震星环（从爆心不断炸出直冲云霄，赋予光束惊人的上冲速度与力量感！）
+            if (cAge <= 26.0F) {
+               for (int k = 0; k < 5; k++) {
+                  float launchT = k * 3.4F;
+                  float localAge = cAge - launchT;
+                  if (localAge < 0.0F || localAge > 11.5F) {
+                     continue;
+                  }
+                  float mp = Mth.clamp(localAge / 11.5F, 0.0F, 1.0F);
+                  float mEase = 1.0F - (float)Math.pow(1.0F - mp, 1.85);
+                  float mA = smoothstep(0.0F, 0.10F, mp) * (1.0F - smoothstep(0.55F, 1.0F, mp)) * jetEnv;
+                  if (mA <= 0.015F) {
+                     continue;
+                  }
+                  float ringY = Math.min(curH * 0.94F, 2.2F + mEase * Math.min(curH * 0.92F, 138.0F));
+                  float ringR = outerJetR * (1.25F + mEase * 2.15F);
+                  float tubeR = Math.max(0.28F, outerJetR * 0.14F * (1.0F - mp * 0.45F));
+                  this.tmpC.set(this.tmpA.x, this.tmpA.y + ringY, this.tmpA.z);
+                  this.tmpD.set(0.0F, 1.0F, 0.0F);
+
+                  geo.begin(FxGeometry.Style.RIBBON, 4.2F * mA, 0.4F, 3.2F, 0.0F, 0.0F, 0.68F);
+                  geo.torus(this.tmpC, this.tmpD, ringR, tubeR, 36, 5, frame.time * (k % 2 == 0 ? 1.8F : -1.8F),
+                     (k % 2 == 0) ? 0.82F : 0.18F, 0.96F, 1.00F, mA * 0.96F);
+                  geo.end();
+
+                  geo.begin(FxGeometry.Style.RING, 3.6F * mA, 0.35F, 0.88F, 0.036F, 0.0F, 0.0F);
+                  geo.quad(this.tmpC, this.tmpE.set(ringR * 1.48F, 0.0F, 0.0F), this.tmpF.set(0.0F, 0.0F, ringR * 1.48F),
+                     0.34F, 0.94F, 1.00F, mA * 0.86F);
+                  geo.end();
+               }
+            }
+
+            // 3f. 贯天穿穹顶爆环（Sky-Pierce Impact Halo：光柱直刺天穹/云洞瞬间在高空炸开直径百米的苍穹冲击环！）
+            if (cAge >= 1.4F && cAge <= 26.0F) {
+               float skyAge = cAge - 1.4F;
+               float sp = Mth.clamp(skyAge / 24.6F, 0.0F, 1.0F);
+               float sEase = 1.0F - (float)Math.pow(1.0F - sp, 2.6);
+               float sA = smoothstep(0.0F, 0.06F, sp) * (1.0F - smoothstep(0.45F, 1.0F, sp)) * gAlpha;
+               if (sA > 0.01F) {
+                  float pierceH = this.enclosedSpace
+                     ? Math.max(4.0F, this.ceilingClearance - 1.1F)
+                     : Math.min(curH * 0.92F, Math.max(66.0F, (float)(this.zenithSingularity.y - this.groundCenter.y) + 22.0F));
+                  float haloR1 = Mth.lerp(sEase, outerJetR * 1.5F, this.enclosedSpace ? Math.min(28.0F, this.zoneRadius * 0.65F) : Math.max(48.0F, this.zoneRadius * 0.98F));
+                  float haloR2 = haloR1 * 0.68F;
+                  this.tmpC.set(this.tmpA.x, this.tmpA.y + pierceH, this.tmpA.z);
+
+                  geo.begin(FxGeometry.Style.RING, 4.4F * sA, 0.8F, 0.91F, 0.030F, 0.0F, 0.0F);
+                  geo.quad(this.tmpC, this.tmpE.set(haloR1, 0.0F, 0.0F), this.tmpF.set(0.0F, 0.0F, haloR1), 0.24F, 0.92F, 1.00F, sA * 0.92F);
+                  geo.end();
+
+                  geo.begin(FxGeometry.Style.RING, 3.8F * sA, 0.8F, 0.86F, 0.042F, 48.0F, 0.45F);
+                  geo.quad(this.tmpC, this.tmpE.set(haloR2, 0.0F, 0.0F), this.tmpF.set(0.0F, 0.0F, haloR2), 0.88F, 0.98F, 1.00F, sA * 0.86F);
+                  geo.end();
+
+                  if (!this.enclosedSpace) {
+                     this.tmpD.set(this.tmpC.x, this.tmpC.y - 14.0F, this.tmpC.z);
+                     geo.begin(FxGeometry.Style.SHOCK_CONE, 2.8F * sA, 1.4F, sp, 3.2F, 0.65F, 0.80F);
+                     geo.cylinder(this.tmpC, this.tmpD, haloR1 * 0.86F, outerJetR * 1.55F, 32, -frame.time * 0.7F, 0.16F, 0.86F, 1.00F, sA * 0.76F);
+                     geo.end();
+                  }
+               }
+            }
+         }
+
+         // 奇观 (4)：80~90m 三轴正交超细浑天星环（Style.RIBBON torus，0.22m 纤细钢丝光环，恢弘却零遮挡）
+         float armEnv = smoothstep(0.0F, 2.4F, cAge) * (1.0F - smoothstep(18.0F, 34.0F, cAge)) * gAlpha;
+         if (armEnv > 0.01F && (!this.enclosedSpace || this.ceilingClearance >= 18.0F)) {
+            float armExpand = 1.0F - (float)Math.pow(1.0F - smoothstep(0.0F, 12.0F, cAge), 2.5);
+            float maxArmR = this.enclosedSpace
+               ? Math.min(28.0F, this.ceilingClearance * 0.48F)
+               : Mth.clamp(this.zoneRadius * 0.68F, 34.0F, 45.0F);
+            float r1 = maxArmR * (0.20F + 0.80F * armExpand);
+            float r2 = r1 * 0.86F;
+            float r3 = r1 * 0.72F;
+            float tubeR = Math.max(0.14F, r1 * 0.0062F);
+            Vector3f armCenter = frame.rel(this.groundCenter.add(0.0, this.enclosedSpace ? (this.ceilingClearance * 0.45) : Math.min(26.0, maxArmR * 0.56), 0.0));
+            float spin = frame.time * 0.52F;
+
+            // 环 1：切伦科夫冰青主经圈
+            geo.begin(FxGeometry.Style.RIBBON, 2.35F * armEnv, 0.5F, 5.2F, 72.0F, 0.14F, 0.45F);
+            geo.torus(armCenter, this.tmpA.set(0.32F, 0.91F, 0.25F).normalize(), r1, tubeR, 72, 5, spin, 0.14F, 0.92F, 1.00F, armEnv * 0.92F);
+            geo.end();
+            // 环 2：正交皇家深蓝副经圈
+            geo.begin(FxGeometry.Style.RIBBON, 2.15F * armEnv, 0.5F, 5.6F, 48.0F, -0.18F, 0.38F);
+            geo.torus(armCenter, this.tmpA.set(-0.88F, 0.34F, 0.33F).normalize(), r2, tubeR * 0.88F, 72, 5, -spin * 1.25F, 0.18F, 0.52F, 1.00F, armEnv * 0.86F);
+            geo.end();
+            // 环 3：克制天文星金细游标环
+            geo.begin(FxGeometry.Style.RIBBON, 1.85F * armEnv, 0.5F, 6.4F, 36.0F, 0.22F, 0.30F);
+            geo.torus(armCenter, this.tmpA.set(0.24F, -0.28F, 0.93F).normalize(), r3, tubeR * 0.72F, 64, 5, spin * 1.55F, 0.96F, 0.80F, 0.44F, armEnv * 0.62F);
+            geo.end();
+         }
+
+         // 奇观 (5)：54 枚弹射烧蚀 3D 黑曜冰晶碎刃（发光青白晶脉与尾烧蚀）
+         float shardProg = Mth.clamp(cAge / 30.0F, 0.0F, 1.0F);
+         float shardAlpha = smoothstep(0.0F, 0.06F, shardProg) * (1.0F - smoothstep(0.75F, 1.0F, shardProg)) * gAlpha;
+         if (shardAlpha > 0.01F) {
+            this.drawEjectedCrystalShards(geo, frame, shardProg, shardAlpha, false);
+         }
+
+         // 奇观 (6)：双波次高速贴地高压冲击锋环（配合 DE 多层 3D 扁球波穹横扫整片 1.48× 战场！）
+         if (cAge <= 26.0F) {
+            for (int waveIdx = 0; waveIdx < 2; waveIdx++) {
+               float wStart = waveIdx * 3.2F;
+               float wAge = cAge - wStart;
+               if (wAge < 0.0F || wAge > 22.0F) {
+                  continue;
+               }
+               float wP = Mth.clamp(wAge / 22.0F, 0.0F, 1.0F);
+               float wEase = 1.0F - (float)Math.pow(1.0F - wP, 2.5);
+               float wAlpha = smoothstep(0.0F, 0.06F, wP) * (1.0F - smoothstep(0.52F, 1.0F, wP)) * gAlpha;
+               if (wAlpha <= 0.01F) {
+                  continue;
+               }
+               float wR = Mth.lerp(wEase, 5.0F, this.zoneRadius * (waveIdx == 0 ? 1.46F : 1.18F));
+               float wallH = this.enclosedSpace
+                  ? Math.min(8.5F, Math.max(2.8F, this.ceilingClearance * 0.45F))
+                  : (4.8F + 7.2F * wEase);
+               Vector3f gBot = frame.rel(this.groundCenter.add(0.0, 0.22, 0.0));
+               Vector3f gTop = frame.rel(this.groundCenter.add(0.0, wallH, 0.0));
+               geo.begin(FxGeometry.Style.SHOCK_CONE, (waveIdx == 0 ? 3.2F : 2.5F) * wAlpha, 1.1F, wP, 3.6F, 0.65F, 0.82F);
+               geo.cylinder(gBot, gTop, wR, Math.max(2.5F, wR * 0.80F), 44, frame.time * (waveIdx == 0 ? 0.55F : -0.45F),
+                  (waveIdx == 0) ? 0.30F : 0.14F, 0.92F, 1.00F, wAlpha * 0.82F);
+               geo.end();
+
+               geo.begin(FxGeometry.Style.RING, (waveIdx == 0 ? 4.2F : 3.4F) * wAlpha, 0.35F, 0.94F, 0.020F, 0.0F, 0.0F);
+               geo.quad(gBot, this.tmpA.set(wR, 0.0F, 0.0F), this.tmpB.set(0.0F, 0.0F, wR), 0.86F, 0.98F, 1.00F, wAlpha * 0.96F);
+               geo.end();
+            }
+         }
+      }
+   }
+
+   /** A5b 42 枚 3D 黑曜冰晶碎刃螺旋向心倒灌。 */
+   private void drawInwardCrystalShards(FxGeometry geo, FxFrame frame, float st, float prog, float alpha, boolean bodyPass) {
+      Vec3 bhC = this.currentBlackHoleCenter(st);
+      float overload = smoothstep(0.45F, 1.0F, prog);
+      geo.begin(FxGeometry.Style.CRYSTAL_SHARD, bodyPass ? 0.95F : 2.65F, 0.4F, 2.2F, 2.6F, overload, 0.0F);
+      for (int i = 0; i < INWARD_SHARD_COUNT; i++) {
+         float s0 = hash01(this.seed + 8100L, i * 11);
+         float s1 = hash01(this.seed + 8300L, i * 17);
+         float s2 = hash01(this.seed + 8500L, i * 23);
+         float localP = Mth.clamp((prog * 1.28F) - s0 * 0.28F, 0.0F, 1.0F);
+         if (localP <= 0.01F || localP >= 0.99F) {
+            continue;
+         }
+         float ease = localP * localP;
+         double startR = Math.min(this.zoneRadius * 0.78, 18.0 + s1 * 34.0);
+         double r = Mth.lerp(ease, startR, 1.2);
+         double ang = s0 * Math.PI * 2.0 + localP * (4.2 + s2 * 2.6);
+         double hOff = Mth.lerp(ease, (s2 - 0.15) * (this.enclosedSpace ? Math.min(12.0, this.ceilingClearance * 0.45) : 24.0), 0.0);
+
+         double wx = bhC.x + Math.cos(ang) * r;
+         double wy = Math.max(this.groundCenter.y + 0.8, bhC.y + hOff);
+         double wz = bhC.z + Math.sin(ang) * r;
+         this.tmpA.set((float)(wx - frame.camera.x), (float)(wy - frame.camera.y), (float)(wz - frame.camera.z));
+         // 刃尖沿螺旋切线+向心方向直指奇点
+         this.tmpB.set((float)(bhC.x - wx - Math.sin(ang) * r * 0.45), (float)(bhC.y - wy), (float)(bhC.z - wz + Math.cos(ang) * r * 0.45)).normalize();
+         buildOrthoBasis(this.tmpB, this.tmpC, this.tmpD);
+         float scale = (0.75F + 0.95F * s1) * (1.0F - ease * 0.65F);
+         float cr = bodyPass ? 0.05F : ((i % 4 == 0) ? 0.88F : 0.14F);
+         float cg = bodyPass ? 0.16F : ((i % 4 == 0) ? 0.96F : 0.86F);
+         float cb = bodyPass ? 0.42F : 1.00F;
+         geo.bladeShard(this.tmpA, this.tmpB, this.tmpC, this.tmpD, 2.2F * scale, 1.1F * scale, 0.34F * scale, 0.18F * scale, cr, cg, cb, alpha);
+      }
+      geo.end();
+   }
+
+   /** A6 54 枚 3D 黑曜冰晶碎刃高速弹射并在飞行中烧蚀瓦解。 */
+   private void drawEjectedCrystalShards(FxGeometry geo, FxFrame frame, float prog, float alpha, boolean bodyPass) {
+      Vec3 core = this.groundCenter.add(0.0, 3.0, 0.0);
+      float dissolve = smoothstep(0.45F, 1.0F, prog);
+      geo.begin(FxGeometry.Style.CRYSTAL_SHARD, bodyPass ? 0.95F : 2.95F, 0.4F, 2.0F, 3.4F, 1.0F - prog * 0.65F, dissolve);
+      for (int i = 0; i < EJECT_SHARD_COUNT; i++) {
+         float s0 = hash01(this.seed + 9100L, i * 13);
+         float s1 = hash01(this.seed + 9300L, i * 19);
+         float s2 = hash01(this.seed + 9500L, i * 29);
+         double az = s0 * Math.PI * 2.0;
+         double el = 0.12 + s1 * 0.92;
+         double dirX = Math.cos(el) * Math.cos(az);
+         double dirY = Math.sin(el);
+         double dirZ = Math.cos(el) * Math.sin(az);
+         double speed = (22.0 + s2 * 44.0) * Math.min(1.35, this.zoneRadius / 48.0);
+         double t = prog * 1.45;
+         double dragDist = speed * (1.0 - Math.exp(-t * 1.65)) / 1.65;
+         double wx = core.x + dirX * dragDist;
+         double wy = Math.max(this.groundCenter.y + 0.5, core.y + dirY * dragDist - 5.2 * t * t);
+         double wz = core.z + dirZ * dragDist;
+         if (this.enclosedSpace) {
+            wy = Math.min(wy, this.groundCenter.y + this.ceilingClearance - 0.8);
+         }
+         this.tmpA.set((float)(wx - frame.camera.x), (float)(wy - frame.camera.y), (float)(wz - frame.camera.z));
+         this.tmpB.set((float)dirX, (float)(dirY - 0.35 * t), (float)dirZ).normalize();
+         buildOrthoBasis(this.tmpB, this.tmpC, this.tmpD);
+         // 弹射自旋滚转
+         float roll = prog * (6.0F + s0 * 8.0F) + i;
+         float crRoll = Mth.cos(roll);
+         float srRoll = Mth.sin(roll);
+         this.tmpE.set(this.tmpC).mul(crRoll).fma(srRoll, this.tmpD);
+         this.tmpF.set(this.tmpD).mul(crRoll).fma(-srRoll, this.tmpC);
+         float scale = (0.85F + 1.15F * s2) * (1.0F - dissolve * 0.45F);
+         float cr = bodyPass ? 0.05F : ((i % 5 == 0) ? 0.94F : ((i % 14 == 0) ? 0.96F : 0.14F));
+         float cg = bodyPass ? 0.15F : ((i % 5 == 0) ? 0.98F : ((i % 14 == 0) ? 0.82F : 0.88F));
+         float cb = bodyPass ? 0.42F : ((i % 14 == 0) ? 0.46F : 1.00F);
+         geo.bladeShard(this.tmpA, this.tmpB, this.tmpE, this.tmpF, 2.5F * scale, 1.2F * scale, 0.38F * scale, 0.20F * scale, cr, cg, cb, alpha);
+      }
+      geo.end();
    }
 
    @Override
    public boolean hasWarpGeometry() {
-      return this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2
-         && StellarisShaders.starSpearWarpReady();
+      if (this.showcaseMode == ShowcaseMode.FAST_A1A2) {
+         return false;
+      }
+      return StellarisShaders.starSpearWarpReady() || StellarisShaders.gammaBeamWarpReady();
    }
 
    @Override
    public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (this.isCinematicFullySuppressed()
-         || this.showcaseMode == ShowcaseMode.FAST_A5A7
-         || this.showcaseMode == ShowcaseMode.FAST_A1A2) {
+      if (this.isCinematicFullySuppressed() || this.showcaseMode == ShowcaseMode.FAST_A1A2) {
          return false;
       }
-      this.syncSpearsAndBuild(frame);
-      return this.spearBuilder.renderWarp(frame, ctx, 0.92F);
+      boolean drew = false;
+      if (this.showcaseMode != ShowcaseMode.FAST_A5A7
+         && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH
+         && StellarisShaders.starSpearWarpReady()) {
+         this.syncSpearsAndBuild(frame);
+         if (this.spearBuilder.renderWarp(frame, ctx, 0.92F)) {
+            drew = true;
+         }
+      }
+      // Step 7.6：A6 134~167.8t 毁灭级冲天巨柱切向热浪空气畸变与棱镜色散鞘
+      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && StellarisShaders.gammaBeamWarpReady()) {
+         if (this.renderClimaxBeamWarp(frame, ctx)) {
+            drew = true;
+         }
+      }
+      return drew;
+   }
+
+   /** 构建并绘制 A6 毁灭冲天巨柱外围热浪空气扭曲鞘（零新着色器，直接复用 st_gamma_beam_warp）。 */
+   private boolean renderClimaxBeamWarp(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      float st = this.storyTick(frame.partialTick);
+      float gAlpha = this.globalAlpha(frame.partialTick);
+      if (st < SevenStarPattern.TICK_FINAL_RECKONING || st > 168.0F || gAlpha <= 0.01F) {
+         return false;
+      }
+      float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+      float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+      if (jetEnv <= 0.01F) {
+         return false;
+      }
+      ShaderInstance shader = StellarisShaders.gammaBeamWarp;
+      if (shader == null) {
+         return false;
+      }
+
+      int seq = StellarisManager.renderFrameSeq();
+      if (this.climaxWarpBuiltSeq != seq) {
+         this.climaxWarpBuiltSeq = seq;
+         this.climaxWarpVertexCount = 0;
+         float curH = this.climaxJetCurrentHeight(cAge);
+         float outerR = this.climaxJetOuterRadius(cAge);
+         float warpR = outerR * 1.85F;
+         this.climaxWarpOuterRadius = warpR;
+         if (curH > 1.0F && warpR > 0.25F) {
+            int segs = 20;
+            float baseX = (float)(this.groundCenter.x - frame.camera.x);
+            float baseY = (float)(this.groundCenter.y - 0.5 - frame.camera.y);
+            float baseZ = (float)(this.groundCenter.z - frame.camera.z);
+            float topY = baseY + curH + 0.5F;
+            float topR = warpR * 1.32F;
+            float pinch = this.climaxJetCollapseProgress(cAge);
+
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            b.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+            for (int i = 0; i < segs; i++) {
+               float u0 = i / (float)segs;
+               float u1 = (i + 1) / (float)segs;
+               float a0 = u0 * Mth.TWO_PI;
+               float a1 = u1 * Mth.TWO_PI;
+               float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+               float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+
+               // 严格外法线逆时针 CCW 绕序（(top0-base0) × (base1-base0) 指向柱外），确保外部 GL_BACK 剔除正常显示
+               putWarpVert(b, baseX + c0 * warpR, baseY, baseZ + s0 * warpR, c0, 0.0F, s0, u0, 0.0F, jetEnv, pinch, this.seed01, 1.0F);
+               putWarpVert(b, baseX + c0 * topR, topY, baseZ + s0 * topR, c0, 0.0F, s0, u0, 1.0F, jetEnv, pinch, this.seed01, 0.85F);
+               putWarpVert(b, baseX + c1 * topR, topY, baseZ + s1 * topR, c1, 0.0F, s1, u1, 1.0F, jetEnv, pinch, this.seed01, 0.85F);
+
+               putWarpVert(b, baseX + c0 * warpR, baseY, baseZ + s0 * warpR, c0, 0.0F, s0, u0, 0.0F, jetEnv, pinch, this.seed01, 1.0F);
+               putWarpVert(b, baseX + c1 * topR, topY, baseZ + s1 * topR, c1, 0.0F, s1, u1, 1.0F, jetEnv, pinch, this.seed01, 0.85F);
+               putWarpVert(b, baseX + c1 * warpR, baseY, baseZ + s1 * warpR, c1, 0.0F, s1, u1, 0.0F, jetEnv, pinch, this.seed01, 1.0F);
+            }
+            BufferBuilder.RenderedBuffer rendered = b.endOrDiscardIfEmpty();
+            if (rendered != null) {
+               if (this.climaxWarpVbo == null) {
+                  this.climaxWarpVbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+               }
+               this.climaxWarpVbo.bind();
+               this.climaxWarpVbo.upload(rendered);
+               VertexBuffer.unbind();
+               this.climaxWarpVertexCount = segs * 6;
+            }
+         }
+      }
+
+      if (this.climaxWarpVbo == null || this.climaxWarpVertexCount <= 0) {
+         return false;
+      }
+      double horizDist = Math.hypot(frame.camera.x - this.groundCenter.x, frame.camera.z - this.groundCenter.z);
+      boolean insideWarp = horizDist <= this.climaxWarpOuterRadius + 0.5;
+
+      RenderSystem.disableDepthTest();
+      RenderSystem.depthMask(false);
+      RenderSystem.enableCull();
+      GL11.glCullFace(insideWarp ? GL11.GL_FRONT : GL11.GL_BACK);
+      RenderSystem.enableBlend();
+      RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+      FxPipeline.syncBlendCache();
+
+      RenderSystem.setShaderTexture(0, ctx.depthTex());
+      RenderSystem.setShaderTexture(1, ctx.reliefMetaTex());
+      shader.setSampler("Sampler0", ctx.depthTex());
+      shader.setSampler("Sampler1", ctx.reliefMetaTex());
+      if (shader.MODEL_VIEW_MATRIX != null) {
+         shader.MODEL_VIEW_MATRIX.set(frame.view);
+      }
+      if (shader.PROJECTION_MATRIX != null) {
+         shader.PROJECTION_MATRIX.set(frame.projection);
+      }
+      shader.safeGetUniform("InvProj").set(frame.inverseProjection);
+      shader.safeGetUniform("StTime").set(frame.time);
+      shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
+      shader.safeGetUniform("CameraFrac").set(
+         positiveMod64(frame.camera.x), positiveMod64(frame.camera.y), positiveMod64(frame.camera.z), (float)(ctx.frameCounter() & 4095)
+      );
+      shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
+      float burstHeat = 1.25F + 0.55F * (1.0F - smoothstep(0.0F, 10.0F, cAge));
+      shader.safeGetUniform("WarpParams").set(1.0F, burstHeat, 0.0F, 0.0F);
+
+      this.climaxWarpVbo.bind();
+      shader.apply();
+      try {
+         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         this.climaxWarpVbo.draw();
+      } finally {
+         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         shader.clear();
+         VertexBuffer.unbind();
+         GL11.glCullFace(GL11.GL_BACK);
+         RenderSystem.disableCull();
+      }
+      return true;
+   }
+
+   private static void putWarpVert(
+      BufferBuilder b, float x, float y, float z, float nx, float ny, float nz,
+      float u, float along, float env, float pinch, float seed, float edgeFade
+   ) {
+      int packedFade = Mth.clamp(Math.round(edgeFade * 30000.0F), 0, 30000);
+      b.vertex(x, y, z)
+         .color(env, pinch, seed, 1.0F)
+         .uv(u, along)
+         .overlayCoords(0, 10)
+         .uv2(packedFade, 240)
+         .normal(nx, ny, nz)
+         .endVertex();
    }
 
    @Override
@@ -2072,13 +2607,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
          || StellarisShaders.starSpearReady()
          || StellarisShaders.lightningReady()
          || StellarisShaders.curvatureShockwaveReady()
-         || StellarisShaders.gammaDustReady()
          || StellarisShaders.craterAbyssReady()
          || StellarisShaders.shatterReady();
    }
 
    private float craterMouthRadius() {
-      return Mth.clamp(this.zoneRadius * 0.27F, 7.2F, 13.5F);
+      return Mth.clamp(this.zoneRadius * 0.25F, 8.0F, 16.5F);
    }
 
    @Nullable
@@ -2093,22 +2627,16 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (rad <= 0.18F) {
          return null;
       }
-      float prog = Mth.clamp((st - 14.0F) / 26.0F, 0.0F, 1.0F);
+      float prog = Mth.clamp((st - 14.0F) / 22.0F, 0.0F, 1.0F);
       float nuc = nucleationPulse(st);
-      Vec3 bubbleCenter = this.groundCenter.add(0.0, 2.2, 0.0);
       return Collections.singletonList(new StellarisVacuumBubbleRenderer.BubbleDesc(
-         bubbleCenter,
-         rad,
-         bAlpha,
-         prog,
-         this.seed01,
-         nuc
+         this.groundCenter.add(0.0, 2.2, 0.0), rad, bAlpha, prog, this.seed01, nuc
       ));
    }
 
    @Nullable
    private StellarisCraterAbyssRenderer.CraterDesc buildActiveCrater(float partialTick) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || !StellarisShaders.craterAbyssReady()) {
+      if (this.aftermathHandedOff || this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || !StellarisShaders.craterAbyssReady()) {
          return null;
       }
       float st = this.storyTick(partialTick);
@@ -2117,75 +2645,37 @@ public final class VacuumCollapseFx extends StellarisEffect {
          return null;
       }
       float openIn = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 5.0F, st);
-      float closeOut = 1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.DEFAULT_DURATION - 2.0F, st);
+      // 若配置开启独立余韵，保持满口 openScale = 1.0 直至 168t 零跳变交接；若用户关闭余韵，则 160~182t 自行优雅闭合
+      float closeOut = this.usesFallbackRedraw()
+         ? (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.DEFAULT_DURATION - 2.0F, st))
+         : 1.0F;
       float openScale = openIn * closeOut;
       if (openScale <= 0.005F) {
          return null;
       }
-      float cooling = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 36.0F, 0.0F, 1.0F);
-      float suture = smoothstep(SevenStarPattern.TICK_REDRAW_START - 1.0F, SevenStarPattern.TICK_REDRAW_START + 8.0F, st)
-         * (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st));
+      float cooling = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F);
+      float suture = this.usesFallbackRedraw()
+         ? smoothstep(SevenStarPattern.TICK_REDRAW_START - 1.0F, SevenStarPattern.TICK_REDRAW_START + 8.0F, st)
+            * (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
+         : 0.0F;
       float mouthR = this.craterMouthRadius();
       lastCraterActive = true;
       return new StellarisCraterAbyssRenderer.CraterDesc(
          this.groundCenter,
-         mouthR * 1.48F,
+         mouthR * 1.50F,
          mouthR,
-         26.0F,
-         4.5F,
+         28.0F,
+         4.8F,
          10.0F,
          openScale,
          cooling,
          gAlpha,
          this.seed01,
-         suture * 1.15F,
+         suture * 1.25F,
          0.0F,
          this.groundCenter.y - 2.0,
          this.groundCenter.y - 1.0,
          true
-      );
-   }
-
-   @Nullable
-   private StellarisVolumetricDustRenderer.DustWaveDesc buildActiveDust(float partialTick) {
-      if (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || !StellarisShaders.gammaDustReady()) {
-         return null;
-      }
-      float st = this.storyTick(partialTick);
-      float gAlpha = this.globalAlpha(partialTick);
-      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING || st > 168.0F) {
-         return null;
-      }
-      float prog = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 32.0F, 0.0F, 1.0F);
-      float fadeIn = smoothstep(0.0F, 0.08F, prog);
-      float fadeOut = 1.0F - smoothstep(0.58F, 1.0F, prog);
-      float alpha = fadeIn * fadeOut * gAlpha;
-      if (alpha <= 0.005F) {
-         return null;
-      }
-      float ease = 1.0F - (float)Math.pow(1.0F - prog, 2.15);
-      float outerR = Mth.lerp(ease, 4.5F, this.zoneRadius * 1.10F);
-      float torusR = Math.max(2.6F, outerR * (0.28F + 0.14F * prog));
-      float innerR = Math.max(0.8F, outerR - torusR * 1.85F);
-      float maxH = this.enclosedSpace
-         ? Math.min(18.5F, Math.max(3.6F, this.ceilingClearance * 0.62F))
-         : Mth.lerp(ease, 6.5F, 18.5F);
-      float beamPower = (1.0F - prog * 0.72F) * 1.35F;
-      lastDustActive = true;
-      return new StellarisVolumetricDustRenderer.DustWaveDesc(
-         this.groundCenter,
-         innerR,
-         torusR,
-         outerR,
-         maxH,
-         -1.5F,
-         prog,
-         beamPower,
-         this.seed01,
-         alpha,
-         0.0F,
-         this.groundCenter.y - 2.0,
-         this.groundCenter.y - 1.0
       );
    }
 
@@ -2201,45 +2691,145 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       Vec3 core = this.groundCenter.add(0.0, 2.2, 0.0);
 
-      // 1. A5 116~126t 黑洞轰然坠地马赫切地压波
+      // ─── 1. A5a 116t 黑洞轰然坠地重击：压爆沸腾扁球 + 先导贴地切割刃 + 经典时空压波壳 ───
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= 126.5F) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 10.5F, 0.0F, 1.0F);
          float ease = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
-         float alpha = smoothstep(0.0F, 0.08F, p) * (1.0F - smoothstep(0.45F, 1.0F, p)) * gAlpha * 0.88F;
+         float alpha = smoothstep(0.0F, 0.08F, p) * (1.0F - smoothstep(0.45F, 1.0F, p)) * gAlpha * 0.85F;
          if (alpha > 0.01F) {
-            this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
-               core, Mth.lerp(ease, 1.8F, this.zoneRadius * 0.64F), alpha, p, this.seed01
-            ));
+            this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(core, Mth.lerp(ease, 2.4F, this.zoneRadius * 0.68F), alpha, p, this.seed01));
+         }
+         // 坠地沸腾核心扁球（116~123.5t）
+         if (st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 7.5F) {
+            float cp = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 7.5F, 0.0F, 1.0F);
+            float cEase = 1.0F - (float)Math.pow(1.0F - cp, 2.3);
+            float cA = smoothstep(0.0F, 0.08F, cp) * (1.0F - smoothstep(0.55F, 1.0F, cp)) * gAlpha;
+            if (cA > 0.01F) {
+               float rCore = Mth.lerp(cEase, 3.2F, this.zoneRadius * 0.42F);
+               float vScale = this.clampedDomeVScale(rCore, 0.46F);
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  core, rCore, cA * 0.92F, cp, fract(this.seed01 + 0.13F), vScale,
+                  StellarisCurvatureShockwaveRenderer.MODE_ANNIHILATION_CORE, 1.15F
+               ));
+            }
+         }
+         // 坠地超高速先导水平切割刃（116~124t）
+         if (st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 8.0F) {
+            float lp = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 8.0F, 0.0F, 1.0F);
+            float lEase = 1.0F - (float)Math.pow(1.0F - lp, 2.6);
+            float lA = smoothstep(0.0F, 0.06F, lp) * (1.0F - smoothstep(0.45F, 1.0F, lp)) * gAlpha;
+            if (lA > 0.01F) {
+               float rLead = Mth.lerp(lEase, 3.6F, this.zoneRadius * 0.86F);
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  this.groundCenter.add(0.0, 1.1, 0.0), rLead, lA * 0.90F, lp, fract(this.seed01 + 0.27F), 0.08F,
+                  StellarisCurvatureShockwaveRenderer.MODE_LEADING_BLADE, 1.25F
+               ));
+            }
          }
       }
 
-      // 2. A6 134~152t 超新星主球形 6 波长切地大压波
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 152.5F) {
-         float p = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 18.5F, 0.0F, 1.0F);
-         float ease = 1.0F - (float)Math.pow(1.0F - p, 2.6);
-         float alpha = smoothstep(0.0F, 0.06F, p) * (1.0F - smoothstep(0.52F, 1.0F, p)) * gAlpha;
-         if (alpha > 0.01F) {
-            this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
-               core, Mth.lerp(ease, 2.2F, this.zoneRadius * 1.16F), alpha, p, fract(this.seed01 + 0.31F)
-            ));
-         }
-      }
+      // ─── 2. A6 134t 抹除式宇宙大爆炸（DE CoreEffect + 3×LeadingWave + 5×BlastWave + 3×WhiteoutVeil） ───
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 167.5F) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         boolean highDetail = SkyRenderBudget.current().concurrentLoad() <= 1.65F
+            && StellarisPipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.BALANCED;
 
-      // 3. A6 137.5~158t 超新星次生虹彩球形余波
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING + 3.5F && st <= 158.5F) {
-         float p = Mth.clamp((st - (SevenStarPattern.TICK_FINAL_RECKONING + 3.5F)) / 21.0F, 0.0F, 1.0F);
-         float ease = 1.0F - (float)Math.pow(1.0F - p, 2.2);
-         float alpha = smoothstep(0.0F, 0.08F, p) * (1.0F - smoothstep(0.48F, 1.0F, p)) * gAlpha * 0.78F;
-         if (alpha > 0.01F) {
-            this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
-               core, Mth.lerp(ease, 1.6F, this.zoneRadius * 0.90F), alpha, p, fract(this.seed01 + 0.67F)
-            ));
+         // 2a. 苍白抹除压迫光雾穹壳（0~11t · 3 层同心瞬间淹没天际，4t 起丝滑退潮显露冲天巨柱）
+         if (cAge <= 11.0F) {
+            int veilLayers = highDetail ? 3 : 2;
+            for (int v = 0; v < veilLayers; v++) {
+               float vp = Mth.clamp(cAge / (8.2F + v * 1.4F), 0.0F, 1.0F);
+               if (vp >= 1.0F) {
+                  continue;
+               }
+               float vEase = 1.0F - (float)Math.pow(1.0F - vp, 2.8);
+               float vA = smoothstep(0.0F, 0.12F, vp) * (1.0F - smoothstep(0.32F, 1.0F, vp)) * gAlpha * (0.48F - v * 0.08F);
+               if (vA > 0.008F) {
+                  float rVeil = Mth.lerp(vEase, 6.0F + v * 3.0F, this.zoneRadius * (0.92F + v * 0.42F));
+                  float vScale = this.clampedDomeVScale(rVeil, 0.72F - v * 0.12F);
+                  this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                     core, rVeil, vA, vp, fract(this.seed01 + 0.07F * v), vScale,
+                     StellarisCurvatureShockwaveRenderer.MODE_WHITEOUT_VEIL, 1.25F
+                  ));
+               }
+            }
+         }
+
+         // 2b. 抹除式沸腾核心巨球（0~21t · 扁球吞噬核心，初期高遮挡黑曜/炽白吞天，后期按噪声撕裂瓦解露出巨柱）
+         if (cAge <= 21.0F) {
+            float cp = Mth.clamp(cAge / 21.0F, 0.0F, 1.0F);
+            float cEase = 1.0F - (float)Math.pow(1.0F - cp, 2.4);
+            float cA = smoothstep(0.0F, 0.05F, cp) * (1.0F - smoothstep(0.68F, 1.0F, cp)) * gAlpha;
+            if (cA > 0.01F) {
+               float rCore = Mth.lerp(cEase, 4.2F, this.zoneRadius * 0.58F);
+               float vScale = this.clampedDomeVScale(rCore, 0.64F);
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  core, rCore, cA, cp, fract(this.seed01 + 0.37F), vScale,
+                  StellarisCurvatureShockwaveRenderer.MODE_ANNIHILATION_CORE, 1.45F
+               ));
+            }
+         }
+
+         // 2c. 3 波超高速先导水平切割刃波（0.0t / 2.2t / 4.8t 错峰横扫 1.48× 战场，如空间刀片抹平地平线！）
+         int leadCount = highDetail ? 3 : 2;
+         for (int l = 0; l < leadCount; l++) {
+            float startT = (l == 0) ? 0.0F : ((l == 1) ? 2.2F : 4.8F);
+            float dur = 13.0F + l * 1.4F;
+            float lAge = cAge - startT;
+            if (lAge < 0.0F || lAge > dur) {
+               continue;
+            }
+            float lp = Mth.clamp(lAge / dur, 0.0F, 1.0F);
+            float lEase = 1.0F - (float)Math.pow(1.0F - lp, 2.7);
+            float lA = smoothstep(0.0F, 0.06F, lp) * (1.0F - smoothstep(0.45F, 1.0F, lp)) * gAlpha * (1.0F - l * 0.10F);
+            if (lA > 0.01F) {
+               float rLead = Mth.lerp(lEase, 4.5F, this.zoneRadius * (1.50F - l * 0.12F));
+               float vScale = 0.055F + l * 0.022F;
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  this.groundCenter.add(0.0, 1.3 + l * 0.45, 0.0), rLead, lA, lp, fract(this.seed01 + 0.49F + l * 0.17F), vScale,
+                  StellarisCurvatureShockwaveRenderer.MODE_LEADING_BLADE, 1.45F - l * 0.12F
+               ));
+            }
+         }
+
+         // 2d. 5 层错峰拉伸立体毁灭沸腾波穹（1.4t 起每 1.5t 炸开一层，递进垂直纵横比 0.16..0.76 层层推涌！）
+         int domeCount = highDetail ? 5 : 3;
+         for (int d = 0; d < domeCount; d++) {
+            float startT = 1.4F + d * 1.55F;
+            float dur = 20.5F + d * 0.9F;
+            float dAge = cAge - startT;
+            if (dAge < 0.0F || dAge > dur) {
+               continue;
+            }
+            float dp = Mth.clamp(dAge / dur, 0.0F, 1.0F);
+            float dEase = 1.0F - (float)Math.pow(1.0F - dp, 2.25);
+            float dA = smoothstep(0.0F, 0.10F, dp) * (1.0F - smoothstep(0.54F, 1.0F, dp)) * gAlpha * (0.94F - d * 0.07F);
+            if (dA > 0.01F) {
+               float rDome = Mth.lerp(dEase, 5.5F + d * 1.2F, this.zoneRadius * (1.36F - d * 0.07F));
+               float desiredV = 0.16F + d * (highDetail ? 0.15F : 0.24F);
+               float vScale = this.clampedDomeVScale(rDome, desiredV);
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  core, rDome, dA, dp, fract(this.seed01 + 0.61F + d * 0.19F), vScale,
+                  StellarisCurvatureShockwaveRenderer.MODE_BLAST_DOME, 1.25F
+               ));
+            }
+         }
+
+         // 2e. 经典 6 谱薄膜曲率冲击薄壳压阵（外圈度规虹彩余韵，与波穹形成精致层次反差）
+         if (cAge <= 22.0F) {
+            float p = Mth.clamp(cAge / 22.0F, 0.0F, 1.0F);
+            float ease = 1.0F - (float)Math.pow(1.0F - p, 2.5);
+            float alpha = smoothstep(0.0F, 0.06F, p) * (1.0F - smoothstep(0.50F, 1.0F, p)) * gAlpha * 0.88F;
+            if (alpha > 0.01F) {
+               this.shockwaveScratch.add(new StellarisCurvatureShockwaveRenderer.ShockwaveDesc(
+                  core, Mth.lerp(ease, 4.0F, this.zoneRadius * 1.26F), alpha, p, fract(this.seed01 + 0.31F)
+               ));
+            }
          }
       }
       return this.shockwaveScratch;
    }
 
-   /** A6 134~164t 单帧合批构筑全部预抓拍活体的 3D Voronoi 晶化瓦解 VBO（同帧复用于 body 写 D24 与 hdr 读 D24）。 */
    private void ensureShatterBuiltForFrame(FxFrame frame) {
       int seq = StellarisManager.renderFrameSeq();
       if (this.shatterBuiltFrameSeq == seq) {
@@ -2252,14 +2842,13 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       float st = this.storyTick(frame.partialTick);
       float gAlpha = this.globalAlpha(frame.partialTick);
-      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING - 0.5F || st > 164.0F) {
+      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING - 0.5F || st > 165.0F) {
          return;
       }
       float prog = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 28.0F, 0.0F, 1.0F);
       this.shatterRenderer.beginFrame();
       for (int i = 0; i < this.capturedVictims.size(); i++) {
          CapturedVictim cv = this.capturedVictims.get(i);
-         // Boss 完整保留原生死亡序列，晶化渲染改为 0.62 半透星晶蜕壳叠加，不遮死 Boss 本体
          float victimAlpha = (cv.boss ? 0.62F : 1.0F) * gAlpha;
          this.shatterRenderer.addFrostCrack(frame, cv.mesh, cv.feetWorld, prog, 1.25F, victimAlpha);
       }
@@ -2276,34 +2865,29 @@ public final class VacuumCollapseFx extends StellarisEffect {
          return false;
       }
       boolean drew = false;
-      // 1. 无破坏延迟 3D 视差星渊炮坑暗底（禁深写）
+      // 1. 3D 视差星渊陨坑暗底（交接后由 VacuumAftermathFx 接管）
       StellarisCraterAbyssRenderer.CraterDesc crater = this.buildActiveCrater(frame.partialTick);
       if (crater != null && StellarisCraterAbyssRenderer.renderCrater(frame, ctx, crater, true)) {
          drew = true;
       }
-      // 2. Far-Face-Only 翻卷电离尘浪深靛气浪暗影（禁深写）
-      StellarisVolumetricDustRenderer.DustWaveDesc dust = this.buildActiveDust(frame.partialTick);
-      if (dust != null && StellarisVolumetricDustRenderer.renderDust(frame, ctx, dust, true)) {
-         drew = true;
-      }
-      // 3. A2 6 波长薄膜虹彩真空泡（写 D24）
+      // 2. A2 清透冰白薄膜真空泡 (12~36t)
       List<StellarisVacuumBubbleRenderer.BubbleDesc> list = this.buildActiveBubble(frame.partialTick);
       if (list != null && StellarisVacuumBubbleRenderer.renderBubbles(frame, ctx, list, true) > 0) {
          drew = true;
       }
-      // 4. A4 ZSWJ 三层分桶暗核晶矛（写 D24）
-      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+      // 3. A4 14 波巨型 3D 星矢暗核（写 D24）
+      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          this.syncSpearsAndBuild(frame);
          if (this.spearBuilder.renderBody(frame, ctx)) {
             drew = true;
          }
       }
-      // 5. A5/A6 3D 球形切地冲击压波壳
+      // 4. A5/A6 3D 球形切地冲击压波壳
       List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> waves = this.buildActiveShockwaves(frame.partialTick);
       if (!waves.isEmpty() && StellarisCurvatureShockwaveRenderer.renderShockwaves(frame, ctx, waves, true) > 0) {
          drew = true;
       }
-      // 6. A6 最多 24 名预抓拍目标统一 3D Voronoi 活体晶化暗壳（写 D24）
+      // 5. A6 最多 24 目标统一 3D Voronoi 活体晶化暗壳
       this.ensureShatterBuiltForFrame(frame);
       if (this.shatterActiveThisFrame && this.shatterRenderer.drawBody(frame, ctx, 1.15F)) {
          drew = true;
@@ -2317,82 +2901,131 @@ public final class VacuumCollapseFx extends StellarisEffect {
          return false;
       }
       boolean drew = false;
-      // 1. 无破坏 3D 视差星渊深渊与黑体熔脉
       StellarisCraterAbyssRenderer.CraterDesc crater = this.buildActiveCrater(frame.partialTick);
       if (crater != null && StellarisCraterAbyssRenderer.renderCrater(frame, ctx, crater, false)) {
          drew = true;
       }
-      // 2. Far-Face-Only Beer-Powder 银边翻卷虹彩尘墙
-      StellarisVolumetricDustRenderer.DustWaveDesc dust = this.buildActiveDust(frame.partialTick);
-      if (dust != null && StellarisVolumetricDustRenderer.renderDust(frame, ctx, dust, false)) {
-         drew = true;
-      }
-      // 3. A2 6 波长薄膜虹彩真空泡
       List<StellarisVacuumBubbleRenderer.BubbleDesc> list = this.buildActiveBubble(frame.partialTick);
       if (list != null && StellarisVacuumBubbleRenderer.renderBubbles(frame, ctx, list, false) > 0) {
          drew = true;
       }
-      // 4. A4 星矢白热芯 + octLod 3D 体积天雷
-      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+      this.boltScratch.clear();
+      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          this.syncSpearsAndBuild(frame);
          if (this.spearBuilder.renderHdr(frame, ctx)) {
             drew = true;
          }
 
-         this.boltScratch.clear();
          if (StellarisShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
             float st = this.storyTick(frame.partialTick);
             float gAlpha = this.globalAlpha(frame.partialTick);
-            int baseBoltCap = SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : MAX_ACTIVE_LIGHTNING;
-            int maxBolts = Math.max(2, Math.round(baseBoltCap * SkyRenderBudget.current().particleRateScale()));
-            float phase = StellarisPhaseState.bladePhase();
-            int boltColor = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.55F);
+            int maxBolts = Math.max(2, Math.round((SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : MAX_ACTIVE_LIGHTNING) * SkyRenderBudget.current().particleRateScale()));
 
+            // 优先伴随活跃巨型星矢发射纯正冰青/星白 3D 体积天雷
             for (int w = VOLLEY_WAVES - 1; w >= 0 && this.boltScratch.size() < maxBolts; w--) {
                StarSpearMeshBuilder.SpearSnapshot snap = this.spearSnapshots.get(w);
-               if (!snap.active || snap.relTick < -1.8F || snap.relTick > 6.2F) {
+               if (!snap.active || snap.relTick < -1.8F || snap.relTick > 5.8F) {
                   continue;
                }
-               float bIn = smoothstep(-1.8F, -0.3F, snap.relTick);
-               float bOut = 1.0F - smoothstep(2.2F, 6.2F, snap.relTick);
-               float bAlpha = bIn * bOut * gAlpha;
+               float bAlpha = smoothstep(-1.8F, -0.3F, snap.relTick) * (1.0F - smoothstep(2.0F, 5.8F, snap.relTick)) * gAlpha;
                if (bAlpha <= 0.03F) {
                   continue;
                }
                float leader = Mth.clamp((snap.relTick + 1.8F) / 1.8F, 0.15F, 1.0F);
                float reStrikeSeed = fract(this.waveSeeds[w] + (int)(Math.max(0.0F, st) * 0.5F) * 0.271F);
-               Vec3 top = this.waveLaunchSky[w];
-               Vec3 bot = this.waveImpactGround[w];
                this.boltScratch.add(new StellarisLightningRenderer.BoltDesc(
-                  top,
-                  bot,
-                  0.14F * this.visualScale,
-                  2.35F,
-                  4.2F,
-                  3,
-                  reStrikeSeed,
-                  leader,
-                  (w % 2 == 0) ? boltColor : COL_WHITE,
-                  2.85F,
-                  bAlpha * 0.92F,
-                  null,
-                  0.0F,
-                  0.0F,
-                  0.0F
+                  this.waveLaunchSky[w], this.waveImpactGround[w],
+                  0.16F * this.visualScale, 2.45F, 4.4F, 3, reStrikeSeed, leader,
+                  (w % 2 == 0) ? COL_CYAN : COL_WHITE, 2.95F, bAlpha * 0.92F,
+                  null, 0.0F, 0.0F, 0.0F
                ));
             }
-            lastActiveLightning += this.boltScratch.size();
-            if (!this.boltScratch.isEmpty() && StellarisLightningRenderer.renderBolts(frame, ctx, this.boltScratch)) {
-               drew = true;
+            // 补充满域斐波那契天雷覆盖 64m 战场每个角落
+            int ambBudget = this.effectiveAmbientStrikeBudget(ctx.quality());
+            for (int i = 0; i < ambBudget && this.boltScratch.size() < maxBolts; i++) {
+               AmbientStrike s = this.ambientStrikes[i];
+               float dt = st - s.fireStoryTick;
+               if (dt < -1.0F || dt > 3.6F) {
+                  continue;
+               }
+               float bAlpha = smoothstep(-1.0F, 0.0F, dt) * (1.0F - smoothstep(1.2F, 3.6F, dt)) * gAlpha;
+               if (bAlpha <= 0.04F) {
+                  continue;
+               }
+               this.boltScratch.add(new StellarisLightningRenderer.BoltDesc(
+                  s.skyPos, s.groundPos,
+                  0.12F * this.visualScale, 2.2F, 4.0F, 2, s.seed01, Mth.clamp((dt + 1.0F) / 1.0F, 0.2F, 1.0F),
+                  (i % 3 == 0) ? COL_WHITE : COL_SAPPHIRE, 2.65F, bAlpha * 0.85F,
+                  null, 0.0F, 0.0F, 0.0F
+               ));
             }
          }
       }
-      // 5. A5/A6 3D 球形 6 波长切地冲击压波 HDR
+
+      // Step 7.6：A5a 临触地地磁击穿高压电弧（110~118t） + A6 毁灭冲天巨柱柱周高压爬升闪电（134~162t）
+      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2
+         && StellarisShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
+         float st = this.storyTick(frame.partialTick);
+         float gAlpha = this.globalAlpha(frame.partialTick);
+         int climaxMaxBolts = Math.max(2, Math.round((SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : MAX_ACTIVE_LIGHTNING) * SkyRenderBudget.current().particleRateScale()));
+
+         if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT - 6.0F && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 3.0F && gAlpha > 0.03F) {
+            float arcA = smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT - 6.0F, SevenStarPattern.TICK_PLUNGE_IMPACT - 2.0F, st)
+               * (1.0F - smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT + 0.8F, SevenStarPattern.TICK_PLUNGE_IMPACT + 3.0F, st)) * gAlpha;
+            Vec3 bhC = this.currentBlackHoleCenter(st);
+            int arcCount = Math.min(4, climaxMaxBolts - this.boltScratch.size());
+            int stepBucket = (int)Math.floor(st * 1.4F);
+            for (int k = 0; k < arcCount; k++) {
+               double ang = (Math.PI * 2.0 * k / Math.max(1, arcCount)) + stepBucket * 0.91 + this.seed01 * 6.28;
+               double rad = 3.5 + hash01(this.seed + stepBucket * 29L, k * 17) * 9.5;
+               Vec3 gPt = this.groundCenter.add(Math.cos(ang) * rad, 0.25, Math.sin(ang) * rad);
+               float boltSeed = fract(this.seed01 + k * 0.237F + stepBucket * 0.193F);
+               this.boltScratch.add(new StellarisLightningRenderer.BoltDesc(
+                  bhC, gPt, 0.19F * this.visualScale, 2.8F, 4.8F, 3, boltSeed, 1.0F,
+                  (k % 2 == 0) ? COL_WHITE : COL_CYAN, 3.6F, arcA * 0.95F,
+                  null, 0.0F, 0.0F, 0.0F
+               ));
+            }
+         }
+
+         if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 162.0F && gAlpha > 0.03F) {
+            float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+            float jetEnv = this.climaxJetEnvelope(cAge, gAlpha) * (1.0F - smoothstep(20.0F, 28.0F, cAge));
+            if (jetEnv > 0.03F) {
+               float curH = this.climaxJetCurrentHeight(cAge);
+               float outerR = this.climaxJetOuterRadius(cAge);
+               int pillarBolts = Math.min(5, climaxMaxBolts - this.boltScratch.size());
+               int stepBucket = (int)Math.floor(cAge * 1.65F);
+               for (int k = 0; k < pillarBolts; k++) {
+                  double a0 = (Math.PI * 2.0 * k / Math.max(1, pillarBolts)) + stepBucket * 0.77 + this.seed01 * 6.28;
+                  double a1 = a0 + 0.85 + hash01(this.seed + stepBucket * 37L, k * 13) * 0.85;
+                  double rBase = outerR * (1.55 + hash01(this.seed + stepBucket * 19L, k * 23) * 1.45);
+                  double rTop = outerR * (1.15 + hash01(this.seed + stepBucket * 43L, k * 29) * 0.85);
+                  double y0 = 0.4 + hash01(this.seed + stepBucket * 11L, k * 7) * Math.min(18.0, curH * 0.25);
+                  double y1 = Math.min(curH * 0.92, y0 + Math.max(14.0, curH * (0.38 + hash01(this.seed + stepBucket * 53L, k * 31) * 0.42)));
+                  Vec3 start = this.groundCenter.add(Math.cos(a0) * rBase, y0, Math.sin(a0) * rBase);
+                  Vec3 end = this.groundCenter.add(Math.cos(a1) * rTop, y1, Math.sin(a1) * rTop);
+                  float boltSeed = fract(this.seed01 + k * 0.191F + stepBucket * 0.271F);
+                  this.boltScratch.add(new StellarisLightningRenderer.BoltDesc(
+                     start, end, 0.22F * this.visualScale, 3.2F, 5.4F, 3, boltSeed, 1.0F,
+                     (k % 3 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE), 4.1F, jetEnv * 0.96F,
+                     null, 0.0F, 0.0F, 0.0F
+                  ));
+               }
+            }
+         }
+      }
+
+      if (!this.boltScratch.isEmpty()) {
+         lastActiveLightning += this.boltScratch.size();
+         if (StellarisLightningRenderer.renderBolts(frame, ctx, this.boltScratch)) {
+            drew = true;
+         }
+      }
       List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> waves = this.buildActiveShockwaves(frame.partialTick);
       if (!waves.isEmpty() && StellarisCurvatureShockwaveRenderer.renderShockwaves(frame, ctx, waves, false) > 0) {
          drew = true;
       }
-      // 6. A6 统一 3D Voronoi 活体晶化 HDR 晶脉（读共享 D24 零自透穿）
       this.ensureShatterBuiltForFrame(frame);
       if (this.shatterActiveThisFrame && this.shatterRenderer.drawHdr(frame, ctx, 1.35F)) {
          drew = true;
@@ -2414,7 +3047,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
          return;
       }
 
-      // ─────────── 1. Stage 3 HEAVY_MRT：A3 电影级史瓦西测地线黑洞完整体（26.2t 起撕裂诞生） ───────────
+      // ─────────── 1. Stage 3 HEAVY_MRT：巨型天穹史瓦西测地线黑洞（10~14m 级，26.2t~129t） ───────────
       float bhFade = this.blackHoleFadeEnv(st, gAlpha);
       float bhR = this.currentBlackHoleRadius(st);
       if (StellarisShaders.blackHoleReady() && bhFade > 0.003F && bhR > 0.08F) {
@@ -2431,27 +3064,18 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
             Vector3f bhRel = frame.rel(bhCenter);
             Vector3f bhAxis = this.computeBlackHoleAxis(st);
-            float birthFlash = (st >= 26.2F && st <= 38.0F)
-               ? (float)Math.exp(-Math.pow((st - 29.8F) / 3.2F, 2.0)) * 0.45F
-               : 0.0F;
-            float overloadBoost = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
-               ? 0.0F
+            float birthFlash = (st >= 26.2F && st <= 38.0F) ? (float)Math.exp(-Math.pow((st - 29.8F) / 3.2F, 2.0)) * 0.45F : 0.0F;
+            float overloadBoost = (this.showcaseMode == ShowcaseMode.FAST_A3A4) ? 0.0F
                : smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_IMPLOSION_START, st) * 0.72F
                   + smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st) * 0.65F;
-            float hawking;
-            if (this.showcaseMode == ShowcaseMode.FAST_A3A4) {
-               hawking = (st >= SevenStarPattern.TICK_REDRAW_START)
-                  ? (float)Math.exp(-Math.pow((st - (SevenStarPattern.TICK_REDRAW_START + 10.0F)) / 5.5F, 2.0)) * 0.65F
-                  : 0.0F;
-            } else {
-               hawking = smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_IMPLOSION_START, st) * 0.55F
-                  + smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st) * 0.45F;
-            }
-            float nominalEnergy = 1.44F + birthFlash + overloadBoost;
-            float jetCollapse = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
-               ? 1.0F
+            float hawking = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
+               ? ((st >= SevenStarPattern.TICK_REDRAW_START) ? (float)Math.exp(-Math.pow((st - (SevenStarPattern.TICK_REDRAW_START + 10.0F)) / 5.5F, 2.0)) * 0.65F : 0.0F)
+               : (smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_IMPLOSION_START, st) * 0.55F
+                  + smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st) * 0.45F);
+            float nominalEnergy = 1.48F + birthFlash + overloadBoost;
+            float jetCollapse = (this.showcaseMode == ShowcaseMode.FAST_A3A4) ? 1.0F
                : (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st));
-            float jetStr = 1.08F * smoothstep(28.0F, 36.0F, st) * (1.0F + 0.35F * smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_IMPLOSION_START, st)) * jetCollapse;
+            float jetStr = 1.15F * smoothstep(28.0F, 36.0F, st) * (1.0F + 0.35F * smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_IMPLOSION_START, st)) * jetCollapse;
 
             final float bx = bhRel.x, by = bhRel.y, bz = bhRel.z, br = bhR;
             final float ax = bhAxis.x, ay = bhAxis.y, az = bhAxis.z;
@@ -2461,7 +3085,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
                () -> StellarisShaders.blackHole,
                shader -> {
                   shader.safeGetUniform("BhSphere").set(bx, by, bz, br);
-                  shader.safeGetUniform("BhAxis").set(ax, ay, az, 1.05F);
+                  shader.safeGetUniform("BhAxis").set(ax, ay, az, 1.08F);
                   shader.safeGetUniform("BhParams").set(nominalEnergy, bhFade, jetStr, hawking);
                   shader.safeGetUniform("BobOffset").set(bobX, bobY, bobZ, 1.0F);
                   shader.safeGetUniform("CamVel").set(velX, velY, velZ, beta);
@@ -2473,7 +3097,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
          }
       }
 
-      // ─────────── 2. Stage 4 SCENE：地表星穹刻蚀 × 均衡美学量子蓝图大地 × 球面压缩空气折射 ───────────
+      // 168t 交接后地表与焦痕全权由 VacuumAftermathFx 接管（避免双重叠加）
+      if (this.aftermathHandedOff) {
+         return;
+      }
+
+      // ─────────── 2. Stage 4 SCENE：清爽深空星图大地 × A2 球面折射 × A5c 针尖奇点 × A6 冷黑曜焦痕 ───────────
       int seq = StellarisManager.renderFrameSeq();
       if (seq != lastDomainFrameSeq) {
          lastDomainFrameSeq = seq;
@@ -2492,50 +3121,47 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
       if (StellarisShaders.vacuumDomainReady()) {
          float etchProg = smoothstep(0.0F, 22.0F, st);
-         float etchRadius = Mth.lerp(1.0F - (float)Math.pow(1.0F - etchProg, 1.85), 1.5F, this.zoneRadius * 1.08F);
-         float bRad = (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A5A7)
-            ? (this.zoneRadius * 1.06F)
+         float etchRadius = Mth.lerp(1.0F - (float)Math.pow(1.0F - etchProg, 1.85), 2.0F, this.zoneRadius * 1.06F);
+         float bRad = (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A5A7 || this.showcaseMode == ShowcaseMode.FAST_AFTERMATH)
+            ? (this.zoneRadius * 1.15F)
             : this.bubbleRadius(st);
-         // A5 129t 死寂后地表刻蚀让位给超新星熔融焦痕与重绘波；A5 100~129t 剥离期强化电路脉冲后随内爆收束
-         float etchImplode = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
-            ? 1.0F
+         float etchImplode = (this.showcaseMode == ShowcaseMode.FAST_A3A4) ? 1.0F
             : (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START + 1.0F, st));
          float etchAlpha = smoothstep(0.5F, 5.5F, st)
             * (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START + 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
             * etchImplode;
-         float blueprintStr = smoothstep(14.0F, 34.0F, st) * 0.92F;
+         // 星图大地在 A2~A6 保持清爽低噪，于 134~168t 缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
+         float bpPostFade = (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING)
+            ? Mth.lerp(smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, 168.0F, st), 0.90F, 0.68F)
+            : 0.90F;
+         float blueprintStr = smoothstep(13.0F, 32.0F, st) * bpPostFade;
          float refractStr = this.bubbleAlpha(st, 1.0F) * (0.86F + 0.14F * nuc);
 
-         // A5 125~135t 针尖奇点精准锚定爆心 (+2.5m)；A6 爆裂期间爆心强光源照亮整片大地与焦痕
          float singStr = this.pinpointSingularityStrength(st);
          Vec3 lightWorld;
          if (st < 16.0F) {
             lightWorld = this.armillaryWorldPos(st);
          } else if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_IMPLOSION_START) {
-            lightWorld = this.groundCenter.add(0.0, 2.5, 0.0);
+            lightWorld = this.groundCenter.add(0.0, 3.0, 0.0);
          } else {
             lightWorld = this.currentBlackHoleCenter(st);
          }
          Vector3f centerRel = frame.rel(this.groundCenter);
          Vector3f lightRel = frame.rel(lightWorld);
          float climaxLight = (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING)
-            ? (float)Math.exp(-(st - SevenStarPattern.TICK_FINAL_RECKONING) * 0.14F) * 1.55F
-            : 0.0F;
-         float silenceLightCut = (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING)
-            ? 0.25F
-            : 1.0F;
-         float lightIntensity = (0.76F + 0.65F * nuc + 0.32F * smoothstep(26.0F, 40.0F, st) + climaxLight) * silenceLightCut * gAlpha;
+            ? (float)Math.exp(-(st - SevenStarPattern.TICK_FINAL_RECKONING) * 0.14F) * 1.45F : 0.0F;
+         float silenceLightCut = (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) ? 0.22F : 1.0F;
+         float lightIntensity = (0.72F + 0.60F * nuc + 0.30F * smoothstep(26.0F, 40.0F, st) + climaxLight) * silenceLightCut * gAlpha;
 
-         // A6 134~184t 掠射防闪烁非 Voronoi 黑体熔融焦痕参数（AftermathMeta）
          float scorchReveal = 0.0F;
          float scorchCool = 0.0F;
          float scorchAlpha = 0.0F;
          float craterMouthR = this.craterMouthRadius();
-         if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
+         if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
             scorchReveal = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 7.5F, st);
-            scorchCool = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 42.0F, 0.0F, 1.0F);
+            scorchCool = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F);
             scorchAlpha = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 2.0F, st)
-               * (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st));
+               * (this.usesFallbackRedraw() ? (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st)) : 1.0F);
          }
 
          float camModX = positiveMod64(frame.camera.x);
@@ -2551,12 +3177,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
             this.anchorPosScratch[o + 1] = aRel.y;
             this.anchorPosScratch[o + 2] = aRel.z;
             this.anchorPosScratch[o + 3] = ig;
-
-            float lock = smoothstep(0.15F, 0.92F, ig);
-            float lyRolling = this.starTargetLy[i] + (1.0F - lock) * (27.4F * (0.5F + 0.5F * Mth.sin(this.etchClock * 11.0F + i * 2.1F)));
-            float ringR = Mth.lerp(ig, 1.8F, 3.35F + 0.45F * (i % 2));
-            this.anchorDataScratch[o] = Mth.clamp(lyRolling, 0.01F, 99.99F);
-            this.anchorDataScratch[o + 1] = ringR;
+            this.anchorDataScratch[o] = 0.0F;
+            this.anchorDataScratch[o + 1] = 2.0F;
             this.anchorDataScratch[o + 2] = wp;
             this.anchorDataScratch[o + 3] = 0.0F;
          }
@@ -2597,22 +3219,19 @@ public final class VacuumCollapseFx extends StellarisEffect {
          ));
       }
 
-      // ─────────── 3. Stage 4 SCENE：A3 360° 双层域扭曲极光帷幕 → A5 100~129t 剥离碎裂成星河漩涡倒灌入奇点 ───────────
+      // ─────────── 3. Stage 4 SCENE：低密度纯净深空蓝青边界极光 ───────────
       float auroraInfall = this.auroraInfallProgress(st);
-      float auroraEndFade = (this.showcaseMode == ShowcaseMode.FAST_A3A4)
-         ? 1.0F
+      float auroraEndFade = (this.showcaseMode == ShowcaseMode.FAST_A3A4) ? 1.0F
          : (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START + 1.5F, SevenStarPattern.TICK_SILENCE_START + 0.5F, st));
-      float auroraAlpha = (this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 0.0F
+      float auroraAlpha = (this.showcaseMode == ShowcaseMode.FAST_A1A2) ? 0.0F
          : (smoothstep(24.0F, 37.5F, st) * auroraEndFade * gAlpha);
       if (StellarisShaders.vacuumAuroraReady() && auroraAlpha > 0.004F && quality.auroraLayers() > 0) {
          Vector3f aCenterRel = frame.rel(this.groundCenter);
          float auroraBudget = SkyRenderBudget.current().auroraLayerScale();
          int canopyLayers = (quality.preset() == ModConfig.StellarisQualityPreset.BALANCED || this.enclosedSpace)
-            ? 0
-            : Math.max(12, Math.min(20, Math.round(quality.auroraLayers() * 0.72F * auroraBudget)));
+            ? 0 : Math.max(12, Math.min(20, Math.round(quality.auroraLayers() * 0.72F * auroraBudget)));
          float bhRelY = (float)(this.currentBlackHoleCenter(st).y - this.groundCenter.y);
-         float curtainBaseY = this.enclosedSpace ? 1.8F : 5.0F;
+         float curtainBaseY = this.enclosedSpace ? 1.8F : 6.0F;
          float curtainH = this.enclosedSpace ? Math.max(4.0F, Math.min(34.0F, this.ceilingClearance * 0.78F)) : 56.0F;
 
          final float fAurAlpha = auroraAlpha;
@@ -2646,255 +3265,164 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (gAlpha <= 0.05F) {
          return;
       }
-      // 129~134t 5t 绝对死寂呼吸拍：暂停一切杂乱新粒子发射，将凝滞压迫感拉到极致！
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4
-         && st >= SevenStarPattern.TICK_SILENCE_START
-         && st < SevenStarPattern.TICK_FINAL_RECKONING) {
+      // 129~134t 5t 绝对死寂凝滞期：禁止新粒子生成（已有空中粒子以 0.05× 时间凝滞悬浮！）
+      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
          return;
       }
       float rateScale = SkyRenderBudget.current().particleRateScale();
-      float phase = StellarisPhaseState.bladePhase();
-      int cPrimary = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.65F);
-      int cAccent = blendRgb(COL_GOLD, COL_CRIMSON, phase * 0.55F);
 
-      // 1. A1 浑天仪升空螺旋星尘流（0~22t）
+      // 1. A1 浑天仪升空螺旋星尘流 (0~22t)
       if (st < 24.0F) {
          Vec3 armPos = this.armillaryWorldPos(st);
          int n = Math.max(2, Math.round(7 * rateScale));
          for (int k = 0; k < n; k++) {
             float ang = (this.age * 0.62F) + k * (Mth.TWO_PI / n) + this.seed01 * 6.28F;
-            float r = Mth.lerp(smoothstep(0.0F, 16.5F, st), 1.6F, 8.5F);
-            double px = armPos.x + Math.cos(ang) * r;
-            double py = armPos.y + (Math.sin(ang * 2.0F) * 0.55);
-            double pz = armPos.z + Math.sin(ang) * r;
-            StellarisParticles.Shape shape = (k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE;
+            float r = Mth.lerp(smoothstep(0.0F, 16.5F, st), 1.8F, 9.5F);
             particles.spawn(
-               px, py, pz,
+               armPos.x + Math.cos(ang) * r, armPos.y + Math.sin(ang * 2.0F) * 0.6, armPos.z + Math.sin(ang) * r,
                (float)(-Math.sin(ang) * 0.14), 0.18F, (float)(Math.cos(ang) * 0.14),
                armPos.x, armPos.y + 4.0, armPos.z,
                0.0F, 1.0F, 0.0F, 1.25F,
-               0.075F + 0.045F * (k % 2), 0.45F,
-               (k % 2 == 0) ? cPrimary : cAccent,
+               0.078F + 0.042F * (k % 2), 0.45F,
+               (k % 5 == 0) ? COL_GOLD : ((k % 2 == 0) ? COL_CYAN : COL_WHITE),
                2.4F * gAlpha, 22,
                StellarisParticles.Operator.KEPLER_VORTEX,
-               shape
+               (k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
             );
          }
       }
 
-      // 2. A2 成核奇点向心虹吸流线（11~17t）
+      // 2. A2 成核奇点向心虹吸流线 (11~17t)
       float nuc = nucleationPulse(st);
-      if (nuc > 0.08F && this.showcaseMode != ShowcaseMode.FAST_A3A4) {
+      if (nuc > 0.08F && this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          Vec3 core = this.groundCenter.add(0.0, 2.2, 0.0);
          int n = Math.max(3, Math.round(14 * nuc * rateScale));
          for (int k = 0; k < n; k++) {
             double theta = hash01(this.seed + this.age * 31L, k * 7) * Math.PI * 2.0;
             double phi = (hash01(this.seed + this.age * 17L, k * 13 + 3) - 0.5) * Math.PI * 0.85;
-            double rad = 5.0 + hash01(this.seed + this.age * 11L, k * 19 + 5) * 14.0;
+            double rad = 5.5 + hash01(this.seed + this.age * 11L, k * 19 + 5) * 16.0;
             double dx = Math.cos(phi) * Math.cos(theta);
             double dy = Math.sin(phi);
             double dz = Math.cos(phi) * Math.sin(theta);
             particles.spawn(
                core.x + dx * rad, core.y + dy * rad, core.z + dz * rad,
                (float)(-dx * 0.55), (float)(-dy * 0.55), (float)(-dz * 0.55),
-               core.x, core.y, core.z,
-               0.0F, 1.0F, 0.0F, 6.5F,
-               0.065F, 2.8F,
-               (k % 3 == 0) ? COL_WHITE : cPrimary,
+               core.x, core.y, core.z, 0.0F, 1.0F, 0.0F, 6.5F,
+               0.068F, 2.8F, (k % 2 == 0) ? COL_WHITE : COL_CYAN,
                3.6F * nuc * gAlpha, 12,
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               StellarisParticles.Operator.GRAVITY_PULL, StellarisParticles.Shape.VELOCITY_STREAK
             );
          }
       }
 
-      // 3. A2 真空相变泡切地锋线虹彩余烬（14~42t）
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= 14.0F && st <= 43.0F) {
-         float bR = this.bubbleRadius(st);
-         float bA = this.bubbleAlpha(st, gAlpha);
-         if (bA > 0.08F && bR > 1.2F) {
-            int n = Math.max(4, Math.round(16 * rateScale));
-            for (int k = 0; k < n; k++) {
-               double ang = (this.age * 0.23) + k * (Math.PI * 2.0 / n) + hash01(this.seed, this.age * 13 + k) * 0.35;
-               double px = this.groundCenter.x + Math.cos(ang) * bR;
-               double pz = this.groundCenter.z + Math.sin(ang) * bR;
-               double py = this.groundCenter.y + 0.25 + hash01(this.seed, this.age * 29 + k) * 1.4;
-               int rgb = (k % 3 == 0) ? COL_WHITE : ((k % 3 == 1) ? cPrimary : COL_VIOLET);
-               particles.spawn(
-                  px, py, pz,
-                  (float)(Math.cos(ang) * 0.16), 0.14F + 0.10F * (k % 2), (float)(Math.sin(ang) * 0.16),
-                  this.groundCenter.x, this.groundCenter.y + 8.0, this.groundCenter.z,
-                  0.0F, 1.0F, 0.0F, 0.85F,
-                  0.070F + 0.045F * (k % 2), 0.85F,
-                  rgb,
-                  2.8F * bA, 20,
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  (k % 2 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.GROUND_EMBER
-               );
-            }
-         }
-      }
-
-      // 4. A3 史瓦西黑洞吸积盘开普勒高速绕行星尘（28~158t，经 HeavyAux 自动真前后绕行视界！）
+      // 3. A3~A5 巨型史瓦西黑洞吸积盘开普勒绕行星尘 (28~129t)
       float bhR = this.currentBlackHoleRadius(st);
-      if (st >= 28.0F && st < SevenStarPattern.TICK_REDRAW_START && bhR > 0.8F) {
+      if (st >= 28.0F && st < SevenStarPattern.TICK_SILENCE_START && bhR > 0.8F) {
          Vec3 bhCenter = this.currentBlackHoleCenter(st);
          Vector3f axis = this.computeBlackHoleAxis(st);
-         Vector3f u = new Vector3f();
-         Vector3f v = new Vector3f();
-         buildOrthoBasis(axis, u, v);
+         buildOrthoBasis(axis, this.tmpA, this.tmpB);
 
-         int orbitCount = Math.max(6, Math.round(22 * rateScale));
+         int orbitCount = Math.max(8, Math.round(26 * rateScale));
          for (int k = 0; k < orbitCount; k++) {
             double ang = hash01(this.seed + this.age * 41L, k * 13) * Math.PI * 2.0;
-            double radial = bhR * (1.75 + hash01(this.seed + this.age * 23L, k * 19 + 3) * 2.75);
-            double height = (hash01(this.seed + this.age * 17L, k * 7 + 5) - 0.5) * bhR * 0.55;
+            double radial = bhR * (1.75 + hash01(this.seed + this.age * 23L, k * 19 + 3) * 2.85);
+            double height = (hash01(this.seed + this.age * 17L, k * 7 + 5) - 0.5) * bhR * 0.52;
             double cosA = Math.cos(ang);
             double sinA = Math.sin(ang);
 
-            double px = bhCenter.x + (u.x * cosA + v.x * sinA) * radial + axis.x * height;
-            double py = bhCenter.y + (u.y * cosA + v.y * sinA) * radial + axis.y * height;
-            double pz = bhCenter.z + (u.z * cosA + v.z * sinA) * radial + axis.z * height;
+            double px = bhCenter.x + (this.tmpA.x * cosA + this.tmpB.x * sinA) * radial + axis.x * height;
+            double py = bhCenter.y + (this.tmpA.y * cosA + this.tmpB.y * sinA) * radial + axis.y * height;
+            double pz = bhCenter.z + (this.tmpA.z * cosA + this.tmpB.z * sinA) * radial + axis.z * height;
 
-            float tangSpeed = (float)(0.42 / Math.sqrt(Math.max(radial / bhR, 0.8)));
-            float vx = (float)((-u.x * sinA + v.x * cosA) * tangSpeed);
-            float vy = (float)((-u.y * sinA + v.y * cosA) * tangSpeed);
-            float vz = (float)((-u.z * sinA + v.z * cosA) * tangSpeed);
+            float tangSpeed = (float)(0.45 / Math.sqrt(Math.max(radial / bhR, 0.8)));
+            float vx = (float)((-this.tmpA.x * sinA + this.tmpB.x * cosA) * tangSpeed);
+            float vy = (float)((-this.tmpA.y * sinA + this.tmpB.y * cosA) * tangSpeed);
+            float vz = (float)((-this.tmpA.z * sinA + this.tmpB.z * cosA) * tangSpeed);
 
-            int rgb = (k % 4 == 0) ? COL_WHITE : ((k % 3 == 0) ? cAccent : cPrimary);
-            StellarisParticles.Shape shape = (k % 2 == 0)
-               ? StellarisParticles.Shape.VELOCITY_STREAK
+            int rgb = (k % 5 == 0) ? COL_WHITE : ((k % 12 == 0) ? COL_GOLD : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE));
+            StellarisParticles.Shape shape = (k % 2 == 0) ? StellarisParticles.Shape.VELOCITY_STREAK
                : ((k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE);
             particles.spawn(
-               px, py, pz,
-               vx, vy, vz,
-               bhCenter.x, bhCenter.y, bhCenter.z,
-               axis.x, axis.y, axis.z,
-               0.52F,
-               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 0.062F : 0.085F,
-               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 2.4F : 0.25F,
-               rgb,
-               (2.8F + (k % 3) * 1.1F) * gAlpha,
-               44 + (k % 24),
-               StellarisParticles.Operator.KEPLER_VORTEX,
-               shape
+               px, py, pz, vx, vy, vz,
+               bhCenter.x, bhCenter.y, bhCenter.z, axis.x, axis.y, axis.z, 0.52F,
+               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 0.068F : 0.092F,
+               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 2.6F : 0.25F,
+               rgb, (2.8F + (k % 3) * 1.1F) * gAlpha, 46 + (k % 24),
+               StellarisParticles.Operator.KEPLER_VORTEX, shape
             );
          }
       }
 
-      // 5. 七星星座锚点失重升空星光微尘（4~129t）
-      if (st >= 4.0F && st < (this.showcaseMode == ShowcaseMode.FAST_A3A4 ? SevenStarPattern.TICK_REDRAW_START + 4.0F : SevenStarPattern.TICK_SILENCE_START)) {
-         int stepMod = rateScale < 0.65F ? 2 : 1;
-         if ((this.age % stepMod) == 0) {
-            for (int i = 0; i < STAR_COUNT; i++) {
-               float ig = this.starIgnite(st, i);
-               if (ig < 0.25F || ((this.age + i) % 2 != 0)) {
-                  continue;
-               }
-               Vec3 anchor = this.starGroundPos[i];
-               double ang = this.age * 0.41 + i * 1.37;
-               double rad = 0.8 + (i % 3) * 0.75;
-               float wp = this.starWavePulse(st, i);
-               particles.spawn(
-                  anchor.x + Math.cos(ang) * rad,
-                  anchor.y + 0.6 + hash01(this.seed + this.age, i) * 1.8,
-                  anchor.z + Math.sin(ang) * rad,
-                  0.0F, 0.14F + 0.20F * wp, 0.0F,
-                  this.zenithSingularity.x, this.zenithSingularity.y, this.zenithSingularity.z,
-                  0.0F, 1.0F, 0.0F, 0.65F,
-                  0.068F + 0.045F * wp, 0.35F,
-                  (wp > 0.25F) ? COL_WHITE : ((i % 2 == 0) ? cPrimary : cAccent),
-                  (1.65F + 2.0F * wp) * ig * gAlpha, 30,
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  ((this.age + i) % 3 == 0) ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.STAR_CORE
-               );
-            }
-         }
-      }
-
-      // 6. A5 100~129t 极光/电路剥离星河狂暴倒灌流线（直奔坠地黑洞爆心）
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_CRITICAL_PINCH && st < SevenStarPattern.TICK_SILENCE_START) {
+      // 4. A5 100~129t 全场蓝青星河狂暴倒灌流线（129t 进入死寂瞬间将在空中凝固！）
+      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2
+         && st >= SevenStarPattern.TICK_CRITICAL_PINCH && st < SevenStarPattern.TICK_SILENCE_START) {
          Vec3 bhTarget = this.currentBlackHoleCenter(st);
          float inf = this.auroraInfallProgress(st);
-         int pullCount = Math.max(8, Math.round((16 + 22 * inf) * rateScale));
+         int pullCount = Math.max(10, Math.round((20 + 26 * inf) * rateScale));
          for (int k = 0; k < pullCount; k++) {
             double ang = hash01(this.seed + this.age * 67L, k * 13) * Math.PI * 2.0;
-            double dist = Mth.lerp(inf, this.zoneRadius * 0.85, 11.0) * (0.55 + 0.55 * hash01(this.seed + this.age * 43L, k * 7));
-            double py = this.groundCenter.y + 1.0 + hash01(this.seed + this.age * 29L, k * 19) * (this.enclosedSpace ? Math.min(18.0, this.ceilingClearance * 0.6) : 28.0);
+            double dist = Mth.lerp(inf, this.zoneRadius * 0.88, 12.0) * (0.52 + 0.56 * hash01(this.seed + this.age * 43L, k * 7));
+            double py = this.groundCenter.y + 1.0 + hash01(this.seed + this.age * 29L, k * 19) * (this.enclosedSpace ? Math.min(18.0, this.ceilingClearance * 0.6) : 34.0);
             double px = this.groundCenter.x + Math.cos(ang) * dist;
             double pz = this.groundCenter.z + Math.sin(ang) * dist;
             Vec3 dir = bhTarget.subtract(px, py, pz);
             double dLen = Math.max(1.0, dir.length());
-            float spd = 0.55F + 0.95F * inf;
-            int col = (k % 4 == 0) ? COL_WHITE : ((k % 2 == 0) ? cPrimary : COL_VIOLET);
+            float spd = 0.58F + 0.98F * inf;
+            int col = (k % 4 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
             particles.spawn(
                px, py, pz,
                (float)(dir.x / dLen * spd), (float)(dir.y / dLen * spd), (float)(dir.z / dLen * spd),
-               bhTarget.x, bhTarget.y, bhTarget.z,
-               0.0F, 1.0F, 0.0F, 4.8F + 4.0F * inf,
-               0.068F, 2.8F,
-               col,
-               (2.6F + 1.6F * inf) * gAlpha,
-               14 + (k % 8),
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               bhTarget.x, bhTarget.y, bhTarget.z, 0.0F, 1.0F, 0.0F, 4.8F + 4.2F * inf,
+               0.072F, 3.0F, col, (2.6F + 1.6F * inf) * gAlpha, 18 + (k % 10),
+               StellarisParticles.Operator.GRAVITY_PULL, StellarisParticles.Shape.VELOCITY_STREAK
             );
          }
       }
 
-      // 7. A6 135~164t 漫天慢动作零重力升腾星尘与星渊裂坑升华余烬
-      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING + 1.0F && st <= 164.0F) {
-         float afterFade = 1.0F - smoothstep(154.0F, 164.0F, st);
-         int floatCount = Math.max(6, Math.round(18 * afterFade * rateScale));
+      // 5. A6 134~168t 冲天巨柱高速垂直喷涌火花洪流 + 漫天慢动作升腾冰青星尘（168t 起自然过渡给 VacuumAftermathFx）
+      if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && !this.aftermathHandedOff && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 168.0F) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+         if (jetEnv > 0.06F && cAge <= 28.0F) {
+            float outerR = this.climaxJetOuterRadius(cAge);
+            int jetSparks = Math.max(6, Math.round(18 * jetEnv * rateScale));
+            for (int k = 0; k < jetSparks; k++) {
+               double ang = hash01(this.seed + this.age * 71L, k * 19) * Math.PI * 2.0;
+               double rad = outerR * (0.65 + hash01(this.seed + this.age * 53L, k * 23) * 1.10);
+               double py = this.groundCenter.y + 0.6 + hash01(this.seed + this.age * 41L, k * 13) * 12.0;
+               float vy = 1.45F + hash01(this.seed + this.age * 29L, k * 7) * 2.40F;
+               int rgb = (k % 3 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
+               particles.spawn(
+                  this.groundCenter.x + Math.cos(ang) * rad, py, this.groundCenter.z + Math.sin(ang) * rad,
+                  (float)(Math.cos(ang) * 0.14), vy, (float)(Math.sin(ang) * 0.14),
+                  this.groundCenter.x, this.groundCenter.y + 120.0, this.groundCenter.z,
+                  0.0F, 1.0F, 0.0F, 0.36F,
+                  0.105F, 4.0F, rgb, 4.4F * jetEnv, 18 + (k % 14),
+                  StellarisParticles.Operator.ZERO_G_DRIFT,
+                  StellarisParticles.Shape.VELOCITY_STREAK
+               );
+            }
+         }
+
+         float afterFade = 1.0F - smoothstep(156.0F, 168.0F, st);
+         int floatCount = Math.max(5, Math.round(16 * afterFade * rateScale));
          for (int k = 0; k < floatCount; k++) {
             double ang = hash01(this.seed + this.age * 83L, k * 11) * Math.PI * 2.0;
             double rad = hash01(this.seed + this.age * 59L, k * 17) * this.zoneRadius * 0.78;
-            double px = this.groundCenter.x + Math.cos(ang) * rad;
-            double pz = this.groundCenter.z + Math.sin(ang) * rad;
-            double py = this.groundCenter.y + 0.4 + hash01(this.seed + this.age * 37L, k * 23) * 7.5;
-            int rgb = (k % 4 == 0) ? COL_WHITE : ((k % 3 == 0) ? COL_GOLD : ((k % 2 == 0) ? COL_CYAN : COL_VIOLET));
+            double py = this.groundCenter.y + 0.5 + hash01(this.seed + this.age * 37L, k * 23) * 9.0;
+            int rgb = (k % 5 == 0) ? COL_WHITE : ((k % 14 == 0) ? COL_GOLD : ((k % 2 == 0) ? COL_CYAN : COL_INDIGO));
             particles.spawn(
-               px, py, pz,
+               this.groundCenter.x + Math.cos(ang) * rad, py, this.groundCenter.z + Math.sin(ang) * rad,
                (float)((hash01(this.seed + this.age, k + 1) - 0.5) * 0.06),
                0.06F + hash01(this.seed + this.age * 13L, k + 5) * 0.14F,
                (float)((hash01(this.seed + this.age, k + 9) - 0.5) * 0.06),
                this.groundCenter.x, this.groundCenter.y + 24.0, this.groundCenter.z,
                0.0F, 1.0F, 0.0F, 0.20F,
-               0.072F + (k % 3) * 0.025F, 0.25F,
-               rgb,
-               (2.2F * afterFade) * gAlpha,
-               36 + (k % 24),
+               0.075F + (k % 3) * 0.025F, 0.25F,
+               rgb, (2.2F * afterFade) * gAlpha, 40 + (k % 24),
                StellarisParticles.Operator.ZERO_G_DRIFT,
-               (k % 3 == 0) ? StellarisParticles.Shape.HEX_BOKEH : ((k % 2 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL)
+               (k % 3 == 0) ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.STAR_CORE
             );
-         }
-      }
-
-      // 8. A7 160~182t 现实重绘波前缘温柔升腾的 6 色棱镜微星辉
-      if (st >= SevenStarPattern.TICK_REDRAW_START && st <= SevenStarPattern.DEFAULT_DURATION - 2.0F) {
-         float rWave = this.redrawRadius(st);
-         float rA = this.redrawAlpha(st);
-         if (rWave > 1.5F && rWave < this.zoneRadius * 1.45F && rA > 0.06F) {
-            int n = Math.max(4, Math.round(14 * rA * rateScale));
-            for (int k = 0; k < n; k++) {
-               double ang = (this.age * 0.27) + (Math.PI * 2.0 * k / n) + hash01(this.seed + this.age * 19L, k) * 0.3;
-               double px = this.groundCenter.x + Math.cos(ang) * rWave;
-               double pz = this.groundCenter.z + Math.sin(ang) * rWave;
-               double py = this.groundCenter.y + 0.5 + hash01(this.seed + this.age * 31L, k) * 3.2;
-               int rgb = (k % 3 == 0) ? COL_WHITE : ((k % 3 == 1) ? COL_CYAN : COL_GOLD);
-               particles.spawn(
-                  px, py, pz,
-                  0.0F, 0.11F + 0.08F * (k % 2), 0.0F,
-                  this.groundCenter.x, this.groundCenter.y + 18.0, this.groundCenter.z,
-                  0.0F, 1.0F, 0.0F, 0.18F,
-                  0.065F, 0.25F,
-                  rgb,
-                  2.1F * rA * gAlpha,
-                  24 + (k % 12),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  StellarisParticles.Shape.STAR_CORE
-               );
-            }
          }
       }
    }
@@ -2906,151 +3434,143 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       float st = this.storyTick(frame.partialTick);
       float gAlpha = this.globalAlpha(frame.partialTick);
-      if (gAlpha <= 0.01F || (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && st >= SevenStarPattern.TICK_SILENCE_START)) {
+      if (gAlpha <= 0.01F) {
          return;
       }
       float rateScale = SkyRenderBudget.current().particleRateScale();
-      float phase = StellarisPhaseState.bladePhase();
-      float implosionFade = (this.showcaseMode == ShowcaseMode.FAST_A3A4 || this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 1.0F
-         : (1.0F - smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st));
-      float redrawFade = (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.TICK_REDRAW_START + 18.0F, st)) * implosionFade;
-      if (redrawFade <= 0.01F) {
-         return;
-      }
-      int cCyan = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.65F);
-      int cGold = blendRgb(COL_GOLD, COL_CRIMSON, phase * 0.50F);
+      boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
 
-      // 1. A1 施法者背后 → 升空浑天仪 3 股双螺旋牵引丝带（0~22t）
-      if (st < 23.0F) {
+      // 1. A1 施法者背后 → 天顶奇点 3 股纯青/星金双螺旋牵引丝带 (0~22t)
+      if (st < 23.0F && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          float ascAlpha = smoothstep(0.0F, 3.0F, st) * (1.0F - smoothstep(15.0F, 22.5F, st)) * gAlpha;
          if (ascAlpha > 0.02F) {
             Vec3 armPos = this.armillaryWorldPos(st);
             int strands = rateScale < 0.65F ? 2 : 3;
             for (int s = 0; s < strands; s++) {
                double ang = this.etchClock * 2.4 + s * (Math.PI * 2.0 / strands);
-               Vec3 ctrl = new Vec3(Math.cos(ang) * 4.2, 3.2, Math.sin(ang) * 4.2);
-               ribbons.addCurvedRibbon(
-                  frame,
-                  this.cachedCasterOrigin,
-                  armPos,
-                  ctrl,
-                  10,
-                  0.14F,
-                  (s == 0) ? cGold : cCyan,
-                  2.45F,
-                  ascAlpha * 0.82F,
-                  StellarisRibbons.Style.CELESTIAL_SIPHON,
-                  (this.seed01 + s * 0.31F) % 1.0F
-               );
+               Vec3 ctrl = new Vec3(Math.cos(ang) * 4.5, 3.5, Math.sin(ang) * 4.5);
+               ribbons.addCurvedRibbon(frame, this.cachedCasterOrigin, armPos, ctrl, 10, 0.14F,
+                  (s == 0) ? COL_GOLD : COL_CYAN, 2.45F, ascAlpha * 0.82F,
+                  StellarisRibbons.Style.CELESTIAL_SIPHON, (this.seed01 + s * 0.31F) % 1.0F);
             }
          }
       }
 
-      // 2. A3 黑洞吸积盘 6 股螺旋虹吸能量丝带（28~164t，经 HeavyAux 真前后绕行视界！）
+      // 2. A3~A5a 黑洞吸积盘 6 股纯正蓝青/白螺旋虹吸能量丝带 (28~116t)
       float bhR = this.currentBlackHoleRadius(st);
-      if (st >= 28.0F && bhR > 0.8F && redrawFade > 0.02F) {
+      if (st >= 28.0F && st < SevenStarPattern.TICK_PLUNGE_IMPACT && bhR > 0.8F) {
          Vec3 bhCenter = this.currentBlackHoleCenter(st);
          Vector3f axis = this.computeBlackHoleAxis(st);
-         Vector3f u = new Vector3f();
-         Vector3f v = new Vector3f();
-         buildOrthoBasis(axis, u, v);
-
+         buildOrthoBasis(axis, this.tmpA, this.tmpB);
          int strands = rateScale < 0.65F ? 4 : 6;
-         float env = smoothstep(28.0F, 36.0F, st) * gAlpha * redrawFade;
+         float env = smoothstep(28.0F, 36.0F, st) * gAlpha;
          for (int i = 0; i < strands; i++) {
             double a0 = (Math.PI * 2.0 * i / strands) + this.etchClock * 0.42;
             double a1 = a0 + 1.95;
             double rOut = bhR * 3.45;
             double rIn = bhR * 1.18;
-
             Vec3 start = bhCenter.add(
-               (u.x * Math.cos(a0) + v.x * Math.sin(a0)) * rOut + axis.x * Math.sin(a0 * 1.5) * bhR * 0.62,
-               (u.y * Math.cos(a0) + v.y * Math.sin(a0)) * rOut + axis.y * Math.sin(a0 * 1.5) * bhR * 0.62,
-               (u.z * Math.cos(a0) + v.z * Math.sin(a0)) * rOut + axis.z * Math.sin(a0 * 1.5) * bhR * 0.62
+               (this.tmpA.x * Math.cos(a0) + this.tmpB.x * Math.sin(a0)) * rOut + axis.x * Math.sin(a0 * 1.5) * bhR * 0.6,
+               (this.tmpA.y * Math.cos(a0) + this.tmpB.y * Math.sin(a0)) * rOut + axis.y * Math.sin(a0 * 1.5) * bhR * 0.6,
+               (this.tmpA.z * Math.cos(a0) + this.tmpB.z * Math.sin(a0)) * rOut + axis.z * Math.sin(a0 * 1.5) * bhR * 0.6
             );
             Vec3 end = bhCenter.add(
-               (u.x * Math.cos(a1) + v.x * Math.sin(a1)) * rIn + axis.x * Math.cos(a1 * 1.2) * bhR * 0.25,
-               (u.y * Math.cos(a1) + v.y * Math.sin(a1)) * rIn + axis.y * Math.cos(a1 * 1.2) * bhR * 0.25,
-               (u.z * Math.cos(a1) + v.z * Math.sin(a1)) * rIn + axis.z * Math.cos(a1 * 1.2) * bhR * 0.25
+               (this.tmpA.x * Math.cos(a1) + this.tmpB.x * Math.sin(a1)) * rIn,
+               (this.tmpA.y * Math.cos(a1) + this.tmpB.y * Math.sin(a1)) * rIn,
+               (this.tmpA.z * Math.cos(a1) + this.tmpB.z * Math.sin(a1)) * rIn
             );
             Vec3 ctrl = new Vec3(
-               (u.x * Math.sin(a0 + 0.8) - v.x * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.x * 0.7,
-               (u.y * Math.sin(a0 + 0.8) - v.y * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.y * 0.7,
-               (u.z * Math.sin(a0 + 0.8) - v.z * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.z * 0.7
+               (this.tmpA.x * Math.sin(a0 + 0.8) - this.tmpB.x * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.x * 0.8,
+               (this.tmpA.y * Math.sin(a0 + 0.8) - this.tmpB.y * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.y * 0.8,
+               (this.tmpA.z * Math.sin(a0 + 0.8) - this.tmpB.z * Math.cos(a0 + 0.8)) * bhR * 1.38 + axis.z * 0.8
             );
-            int rgb = (i % 3 == 0) ? cCyan : ((i % 3 == 1) ? COL_VIOLET : cGold);
-            StellarisRibbons.Style style = (i % 2 == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON : StellarisRibbons.Style.FLOWING_PULSE;
-            ribbons.addCurvedRibbon(frame, start, end, ctrl, 12, 0.11F, rgb, 2.85F, 0.78F * env, style, i * 0.163F);
+            int rgb = (i % 3 == 0) ? COL_CYAN : ((i % 3 == 1) ? COL_SAPPHIRE : COL_WHITE);
+            ribbons.addCurvedRibbon(frame, start, end, ctrl, 12, 0.12F, rgb, 2.75F, 0.78F * env,
+               (i % 2 == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON : StellarisRibbons.Style.FLOWING_PULSE, i * 0.163F);
          }
       }
 
-      // 3. 七星地面浮雕环 → 天顶奇点星轨共振丝带（4~168t）
-      if (st >= 4.0F && redrawFade > 0.02F) {
-         Vec3 topAnchor = this.armillaryWorldPos(st);
-         int segSteps = rateScale < 0.65F ? 6 : 8;
-         for (int i = 0; i < STAR_COUNT; i++) {
-            float ig = this.starIgnite(st, i);
-            if (ig <= 0.12F) {
-               continue;
+      // 3. A4 尾声 (88~100t)：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
+      if (st >= 88.0F && st <= 101.0F && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
+         float linkIn = smoothstep(88.0F, 91.5F, st);
+         float linkOut = 1.0F - smoothstep(97.0F, 101.0F, st);
+         float linkA = linkIn * linkOut * gAlpha;
+         if (linkA > 0.02F) {
+            Vec3 converge = this.currentBlackHoleCenter(st);
+            for (int i = 0; i < STAR_COUNT; i++) {
+               Vec3 pA = this.waveLaunchSky[i];
+               Vec3 pB = this.waveLaunchSky[(i + 1) % STAR_COUNT];
+               if (i < STAR_COUNT - 1) {
+                  ribbons.addCurvedRibbon(frame, pA, pB, Vec3.ZERO, 4, 0.16F, COL_CYAN, 3.2F, linkA * 0.90F,
+                     StellarisRibbons.Style.FLOWING_PULSE, i * 0.13F);
+               }
+               // 93~100t 七星齐向黑洞中心射出锐利星白聚焦激光
+               float convStr = smoothstep(92.5F, 96.5F, st) * linkOut * gAlpha;
+               if (convStr > 0.02F) {
+                  ribbons.addCurvedRibbon(frame, pA, converge, new Vec3(0.0, 2.4, 0.0), 6, 0.20F,
+                     (i % 2 == 0) ? COL_WHITE : COL_CYAN, 3.8F, convStr * 0.95F,
+                     StellarisRibbons.Style.SOLID_ENERGY, i * 0.17F);
+               }
             }
-            float wp = this.starWavePulse(st, i);
-            Vec3 base = this.starGroundPos[i].add(0.0, 1.55, 0.0);
-            Vec3 outward = base.subtract(this.groundCenter);
-            Vec3 horiz = new Vec3(outward.x, 0.0, outward.z);
-            if (horiz.lengthSqr() > 1.0E-4) {
-               horiz = horiz.normalize();
-            }
-            double sway = Math.sin(this.etchClock * 1.15 + i * 1.2) * 2.4;
-            Vec3 ctrl = new Vec3(
-               horiz.x * 5.2 - horiz.z * sway,
-               6.5,
-               horiz.z * 5.2 + horiz.x * sway
-            );
-            float alpha = (0.24F + 0.62F * wp) * ig * gAlpha * redrawFade;
-            float width = 0.090F + 0.15F * wp;
-            int rgb = (wp > 0.25F) ? COL_WHITE : ((i % 2 == 0) ? cCyan : cGold);
-            ribbons.addCurvedRibbon(
-               frame,
-               base,
-               topAnchor,
-               ctrl,
-               segSteps,
-               width,
-               rgb,
-               1.65F + 2.45F * wp,
-               alpha,
-               (wp > 0.20F) ? StellarisRibbons.Style.FLOWING_PULSE : StellarisRibbons.Style.CELESTIAL_SIPHON,
-               (this.seed01 + i * 0.137F) % 1.0F
-            );
          }
       }
 
-      // 4. A4 StellarisStarlink 近邻星座星链倒灌（纤细星青/电紫丝流环绕黑洞外缘下方升腾，杜绝刺眼纯白三角线框）
-      if (this.slCount >= 2 && redrawFade > 0.02F) {
-         int slPrimary = blendRgb(COL_CYAN, COL_BLUE, 0.42F);
-         int slSecondary = blendRgb(COL_VIOLET, COL_CYAN, 0.35F);
-         int maxNeighbors = SkyRenderBudget.current().concurrentLoad() > 1.8F ? 1 : 2;
-         lastStarlinkEdges += StellarisStarlink.emitConstellation(
-            frame,
-            ribbons,
-            this.starlinkScratch,
-            this.slCount,
-            this.slX,
-            this.slY,
-            this.slZ,
-            this.slAlpha,
-            this.slSeed,
-            1.8F,
-            9.2F,
-            maxNeighbors,
-            0.036F,
-            slPrimary,
-            slSecondary,
-            1.45F,
-            gAlpha * redrawFade * 0.58F,
-            StellarisRibbons.Style.CELESTIAL_SIPHON
-         );
+      // 4. A5b (116~129t)：24 股高对比冰青/星白螺旋重力倒灌丝带疯狂抽向黑洞爆心
+      if (allowClimax && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
+         float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
+         float env = smoothstep(0.0F, 0.14F, p) * (1.0F - smoothstep(0.88F, 1.0F, p)) * gAlpha;
+         if (env > 0.02F) {
+            Vec3 bhC = this.currentBlackHoleCenter(st);
+            int count = rateScale < 0.65F ? 14 : 24;
+            for (int i = 0; i < count; i++) {
+               double ang = (Math.PI * 2.0 * i / count) + this.etchClock * (1.4 + 1.8 * p);
+               double startR = Mth.lerp(p * p, Math.min(this.zoneRadius * 0.72, 38.0), 4.5);
+               double startY = this.groundCenter.y + 1.5 + (i % 5) * (this.enclosedSpace ? 1.8 : 4.2) * (1.0 - p * 0.6);
+               Vec3 start = new Vec3(bhC.x + Math.cos(ang) * startR, startY, bhC.z + Math.sin(ang) * startR);
+               Vec3 ctrl = new Vec3(-Math.sin(ang) * startR * 0.42, 3.5 * (1.0 - p), Math.cos(ang) * startR * 0.42);
+               int rgb = (i % 4 == 0) ? COL_WHITE : ((i % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
+               ribbons.addCurvedRibbon(frame, start, bhC, ctrl, 8, 0.11F + 0.07F * p, rgb, 3.1F + 1.4F * p, env * 0.86F,
+                  StellarisRibbons.Style.CELESTIAL_SIPHON, i * 0.041F);
+            }
+         }
+      }
+
+      // 5. A6 (134~167.8t)：6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
+      if (allowClimax && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 167.8F) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+         if (jetEnv > 0.02F) {
+            float curH = this.climaxJetCurrentHeight(cAge);
+            float outerR = this.climaxJetOuterRadius(cAge);
+            int strands = rateScale < 0.65F ? 4 : 6;
+            for (int k = 0; k < strands; k++) {
+               float dirSign = (k % 2 == 0) ? 1.0F : -1.0F;
+               double baseAng = (Math.PI * 2.0 * k / strands) + frame.time * 3.2 * dirSign;
+               int segs = 16;
+               float prevX = 0.0F, prevY = 0.0F, prevZ = 0.0F;
+               for (int s = 0; s <= segs; s++) {
+                  float f = s / (float)segs;
+                  double ang = baseAng + f * Math.PI * 4.2 * dirSign;
+                  double r = outerR * (1.28 + f * 0.65) + Math.sin(f * Math.PI) * 1.4;
+                  float rx = (float)(this.groundCenter.x + Math.cos(ang) * r - frame.camera.x);
+                  float ry = (float)(this.groundCenter.y + 0.8 + f * curH - frame.camera.y);
+                  float rz = (float)(this.groundCenter.z + Math.sin(ang) * r - frame.camera.z);
+                  if (s > 0) {
+                     float fPrev = (s - 1) / (float)segs;
+                     float a0 = jetEnv * (1.0F - fPrev * 0.55F);
+                     float a1 = jetEnv * (1.0F - f * 0.55F);
+                     float w0 = (0.58F - fPrev * 0.18F) * Math.min(1.25F, this.visualScale);
+                     float w1 = (0.58F - f * 0.18F) * Math.min(1.25F, this.visualScale);
+                     int rgb = (k % 3 == 0) ? COL_WHITE : ((k % 2 == 0) ? COL_CYAN : COL_SAPPHIRE);
+                     ribbons.addSegmentRel(prevX, prevY, prevZ, w0, a0, fPrev, rx, ry, rz, w1, a1, f,
+                        rgb, 4.4F, (k % 2 == 0) ? StellarisRibbons.Style.FLOWING_PULSE : StellarisRibbons.Style.SOLID_ENERGY, k * 0.17F);
+                  }
+                  prevX = rx;
+                  prevY = ry;
+                  prevZ = rz;
+               }
+            }
+         }
       }
    }
 
@@ -3065,20 +3585,19 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       boolean isCaster = this.isLocalCaster();
       float prox = this.spectatorProximity(frame.camera);
-      float spectatorGentle = isCaster ? 1.0F : (prox * 0.35F);
-      float spectatorEnv = isCaster ? 1.0F : Math.max(0.18F, prox);
-      float phase = StellarisPhaseState.bladePhase();
+      float spectatorGentle = isCaster ? 1.0F : (prox * 0.42F);
+      float spectatorEnv = isCaster ? 1.0F : Math.max(0.22F, prox);
       float nuc = nucleationPulse(st);
       float bhBirthPulse = (this.showcaseMode != ShowcaseMode.FAST_A1A2 && st >= 26.5F && st <= 37.0F)
-         ? (float)Math.exp(-Math.pow((st - 29.5F) / 3.0F, 2.0))
-         : 0.0F;
-      float redrawFade = 1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.TICK_REDRAW_START + 22.0F, st);
+         ? (float)Math.exp(-Math.pow((st - 29.5F) / 3.0F, 2.0)) : 0.0F;
+      float redrawFade = this.usesFallbackRedraw()
+         ? (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.TICK_REDRAW_START + 22.0F, st))
+         : (this.aftermathHandedOff ? (1.0F - smoothstep(168.0F, 180.0F, st)) : 1.0F);
       boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
-      Vec3 groundCore = this.groundCenter.add(0.0, 2.5, 0.0);
+      Vec3 groundCore = this.groundCenter.add(0.0, 3.0, 0.0);
 
-      // 计算当前最近一发贯地星矢的瞬态闪光脉冲
       float spearImpactPulse = 0.0F;
-      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH) {
          for (int w = 0; w < VOLLEY_WAVES; w++) {
             float dt = st - (SevenStarPattern.TICK_VOLLEY_START + w * SevenStarPattern.TICK_VOLLEY_STEP);
             if (dt >= -0.3F && dt <= 3.2F) {
@@ -3088,58 +3607,75 @@ public final class VacuumCollapseFx extends StellarisEffect {
          }
       }
 
-      // A5/A6 关键光学包络：坠地冲击、极速内爆、5t 死寂针尖奇点与 134t 超新星大爆裂
       float plungeImpactPulse = (allowClimax && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= 123.0F)
-         ? (float)Math.exp(-(st - SevenStarPattern.TICK_PLUNGE_IMPACT) * 0.42F)
-         : 0.0F;
+         ? (float)Math.exp(-(st - SevenStarPattern.TICK_PLUNGE_IMPACT) * 0.42F) : 0.0F;
       float singStr = allowClimax ? this.pinpointSingularityStrength(st) : 0.0F;
       float rawDarkVeil = allowClimax ? this.selectiveDarkVeilStrength(st, gAlpha) : 0.0F;
-      // Step 7.4 联机旁观者礼仪：施法者享 100% 绒黑暗帷幕；圈内旁观者上限 0.52 随距衰减，圈外远距旁观者不黑屏打断建造/战斗
-      float darkVeil = isCaster ? rawDarkVeil : Math.min(0.52F, rawDarkVeil * prox);
+      float darkVeil = isCaster ? rawDarkVeil : Math.min(0.55F, rawDarkVeil * prox);
       lastDarkVeil = Math.max(lastDarkVeil, darkVeil);
       if (darkVeil > 0.003F) {
          optics.addSelectiveDarkVeil(darkVeil);
       }
 
-      float climaxAge = allowClimax ? (st - SevenStarPattern.TICK_FINAL_RECKONING) : -1.0F;
-      float climaxPulse = (climaxAge >= 0.0F && climaxAge <= 26.0F)
-         ? (float)Math.exp(-climaxAge * 0.16F)
-         : 0.0F;
+      // A5c 5t 绝对死寂拍叠加冷冽退饱和（desaturate = 0.52），让 134t 爆彩反差直冲天灵盖
+      if (allowClimax && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
+         float silDesat = smoothstep(SevenStarPattern.TICK_SILENCE_START, SevenStarPattern.TICK_SILENCE_START + 1.2F, st) * 0.52F;
+         optics.addDesaturate(silDesat * gAlpha * (isCaster ? 1.0F : prox * 0.65F));
+      }
 
-      // 1. 基准 1.0 防过曝自动曝光与泛光倍率（Step 7.4：A7 随 redrawFade 平滑回归 0.0 / 1.0，杜绝 184t 终帧跳变）
-      float aeWeight = (0.62F + 0.34F * climaxPulse) * gAlpha * redrawFade * spectatorEnv;
+      float climaxAge = allowClimax ? (st - SevenStarPattern.TICK_FINAL_RECKONING) : -1.0F;
+      float climaxPulse = (climaxAge >= 0.0F && climaxAge <= 28.0F) ? (float)Math.exp(-climaxAge * 0.14F) : 0.0F;
+
+      // 音速轰鸣拍包络（独立于 134t 光爆拍，按物理距离精准延后驱动色散与推焦！）
+      float boomPulse = 0.0F;
+      if (this.soundBoomFired && this.soundBoomRealAge >= 0.0F) {
+         float bAge = this.age(frame.partialTick) - this.soundBoomRealAge;
+         if (bAge >= 0.0F && bAge <= 22.0F) {
+            boomPulse = (float)Math.exp(-bAge * 0.18F);
+         }
+      }
+
+      // 1. 基准 1.0 防过曝自动曝光与克制泛光倍率
+      float aeWeight = (0.58F + 0.34F * climaxPulse) * gAlpha * redrawFade * spectatorEnv;
       if (aeWeight > 0.01F) {
          optics.enableAutoExposure(aeWeight, 0.46F, 0.34F, 0.56F);
       }
-      float bloomBoost = (0.12F + 0.28F * nuc + 0.24F * bhBirthPulse + 0.14F * spearImpactPulse + 0.42F * plungeImpactPulse + 0.72F * climaxPulse) * redrawFade * spectatorEnv;
+      float bloomBoost = (0.10F + 0.24F * nuc + 0.22F * bhBirthPulse + 0.12F * spearImpactPulse + 0.38F * plungeImpactPulse + 0.62F * climaxPulse) * redrawFade * spectatorEnv;
       optics.addBloomMultiplier(1.0F + bloomBoost);
 
-      // 2. 天顶黑洞/爆心奇点自发光径向体积光（God Rays；5t 死寂收敛成极静微芒，134t 爆裂绽放冲天耶稣光）
-      int godRgb = blendRgb(COL_CYAN, COL_MAGENTA, phase * 0.62F);
-      godRgb = blendRgb(godRgb, COL_GOLD, Math.max(bhBirthPulse, climaxPulse) * 0.45F);
-      godRgb = blendRgb(godRgb, COL_WHITE, Math.max(nuc, climaxPulse) * 0.55F);
+      // 2. 纯正冰青×星白径向体积光（God Rays）：A6 启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
+      int godRgb = blendRgb(COL_CYAN, COL_WHITE, Math.max(nuc, climaxPulse) * 0.65F);
       Vec3 lightFocus = st < 16.0F ? this.armillaryWorldPos(st) : (st >= SevenStarPattern.TICK_IMPLOSION_START && allowClimax ? groundCore : this.currentBlackHoleCenter(st));
-      float godStr = (0.42F + 0.34F * nuc + 0.36F * bhBirthPulse + 0.45F * plungeImpactPulse + 1.05F * climaxPulse)
+      float godStr = (0.38F + 0.30F * nuc + 0.36F * bhBirthPulse + 0.52F * plungeImpactPulse + 1.48F * climaxPulse)
          * (1.0F - darkVeil * 0.78F) * gAlpha * redrawFade * spectatorEnv;
       if (godStr > 0.02F) {
-         optics.addGodRaySource(frame, lightFocus, godStr, 0.964F, godRgb);
+         optics.addGodRaySource(frame, lightFocus, godStr, 0.968F, godRgb);
+      }
+      if (allowClimax && climaxAge >= 0.0F && climaxAge <= 32.0F) {
+         float jetEnv = this.climaxJetEnvelope(climaxAge, gAlpha);
+         float pillarGod = jetEnv * 1.15F * spectatorEnv;
+         if (pillarGod > 0.03F) {
+            float midY = Math.min(this.climaxJetCurrentHeight(climaxAge) * 0.42F, this.enclosedSpace ? this.ceilingClearance * 0.55F : 48.0F);
+            optics.addGodRaySource(frame, this.groundCenter.add(0.0, Math.max(6.0, midY), 0.0), pillarGod, 0.965F, blendRgb(COL_CYAN, COL_WHITE, 0.58F));
+         }
       }
 
-      // 3. 水平变形星芒与克制色散（A5 5t 死寂针尖超细星芒 1.50 + A6 134t 终幕超宽变形星芒 1.85）
+      // 3. 电影水平变形星芒（纯正冰青/星白）+ 音速轰鸣拍驱动强冰青色散
       float streakPeak = Math.max(
-         Math.max(1.25F * nuc, Math.max(0.95F * bhBirthPulse, 0.58F * spearImpactPulse)),
-         Math.max(1.10F * plungeImpactPulse, Math.max(1.50F * singStr, 1.85F * climaxPulse))
+         Math.max(1.20F * nuc, Math.max(0.92F * bhBirthPulse, 0.52F * spearImpactPulse)),
+         Math.max(1.30F * plungeImpactPulse, Math.max(1.55F * singStr, 2.00F * climaxPulse))
       );
       if (streakPeak > 0.03F) {
-         int streakRgb = (singStr > 0.35F)
-            ? blendRgb(COL_CYAN, COL_WHITE, 0.72F)
-            : (climaxPulse > 0.25F ? blendRgb(COL_CYAN, COL_GOLD, 0.38F) : blendRgb(COL_BLUE, COL_MAGENTA, phase * 0.55F));
-         float streakThresh = (singStr > 0.35F || climaxPulse > 0.25F) ? 1.15F : 1.38F;
+         int streakRgb = (singStr > 0.35F || climaxPulse > 0.20F) ? blendRgb(COL_CYAN, COL_WHITE, 0.72F) : blendRgb(COL_SAPPHIRE, COL_CYAN, 0.65F);
+         float streakThresh = (singStr > 0.35F || climaxPulse > 0.20F) ? 1.05F : 1.40F;
          optics.addAnamorphicStreak(streakPeak * gAlpha * spectatorEnv, streakThresh, streakRgb);
-         optics.addAberration((0.24F * nuc + 0.18F * bhBirthPulse + 0.08F * spearImpactPulse + 0.32F * plungeImpactPulse + 0.85F * climaxPulse) * gAlpha * spectatorGentle);
+      }
+      float aberr = (0.20F * nuc + 0.15F * bhBirthPulse + 0.06F * spearImpactPulse + 0.36F * plungeImpactPulse + 0.55F * climaxPulse + 0.98F * boomPulse) * gAlpha * spectatorGentle;
+      if (aberr > 0.01F) {
+         optics.addAberration(aberr);
       }
 
-      // 4. A6 134.0t 帧级同步：VACUUM_CLIMAX 冲击帧与 Hold-Frame 严格施法者专属（取消态零触发），FOV/缩放模糊/屏闪按旁观距离柔和礼仪衰减
+      // 4. A6 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧 + 2.0s 视网膜烙印
       if (!this.isCancelling() && allowClimax && climaxAge >= 0.0F) {
          float curRealAge = this.age(frame.partialTick);
          if (this.climaxRealAgeStart < 0.0F) {
@@ -3154,46 +3690,57 @@ public final class VacuumCollapseFx extends StellarisEffect {
             }
             if (!this.holdFrameTriggered && realClimaxTicks <= 2.5F) {
                this.holdFrameTriggered = true;
-               optics.triggerHoldFrame(0.82F * gAlpha, 1.15F, 0xE4FBFF);
+               // Step 7.5/7.6：2.0s 冷白视网膜残像缓缓褪入毁灭巨柱、沸腾波穹与深蓝旋涡星系盘
+               optics.triggerHoldFrame(0.88F * gAlpha, 2.00F, 0xE8FCFF);
             }
          }
-         if (climaxAge <= 14.0F && spectatorGentle > 0.01F) {
-            float zoomAmt = (float)Math.exp(-climaxAge * 0.24F) * 0.88F * gAlpha * spectatorGentle;
-            optics.addZoomBlur(frame, groundCore, zoomAmt);
-            float fovPush = (float)Math.exp(-climaxAge * 0.22F) * 0.145F * gAlpha * spectatorGentle;
-            optics.addFovKick(fovPush);
+         // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 宏大丝滑退潮（严守单波零高频闪变！）
+         if (realClimaxTicks <= 16.5F && spectatorGentle > 0.01F) {
+            float flareEnv;
+            if (realClimaxTicks < 2.2F) {
+               float rise = smoothstep(0.0F, 2.2F, realClimaxTicks);
+               flareEnv = 0.45F + 0.55F * rise;
+            } else {
+               float retreat = Mth.clamp((realClimaxTicks - 2.2F) / 14.3F, 0.0F, 1.0F);
+               flareEnv = (float)Math.pow(1.0F - retreat, 1.75);
+            }
+            float flareStrength = flareEnv * 0.94F * gAlpha * (isCaster ? 1.0F : Math.min(0.68F, spectatorGentle * 1.45F));
+            optics.addErasureFlare(frame, groundCore, flareStrength);
+            if (realClimaxTicks <= 7.5F) {
+               float flashEnv = (1.0F - smoothstep(0.0F, 7.5F, realClimaxTicks)) * 0.78F * gAlpha * spectatorGentle;
+               optics.addFlash(0xECF9FF, flashEnv);
+            }
          }
-         if (realClimaxTicks <= 4.5F && spectatorGentle > 0.01F) {
-            float flashEnv = (1.0F - smoothstep(0.0F, 4.5F, realClimaxTicks)) * 0.62F * gAlpha * spectatorGentle;
-            optics.addFlash(0xECF9FF, flashEnv);
+         // Beat 2 音速到达时叠加径向推焦与强力 FOV 扩张冲击！
+         if (boomPulse > 0.04F && spectatorGentle > 0.01F) {
+            optics.addZoomBlur(frame, groundCore, 0.88F * boomPulse * gAlpha * spectatorGentle);
+            optics.addFovKick(0.165F * boomPulse * gAlpha * spectatorGentle);
          }
       } else if (!this.isCancelling() && allowClimax && st >= SevenStarPattern.TICK_IMPLOSION_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
-         // 124~129t 极速内爆向心 FOV 拉弓 + 轻微向心径向拉伸；129~134t 死寂拍稳定微负焦距蓄势
          if (spectatorGentle > 0.01F) {
             float pullIn = smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st);
-            optics.addFovKick(-0.115F * pullIn * gAlpha * spectatorGentle);
+            optics.addFovKick(-0.120F * pullIn * gAlpha * spectatorGentle);
             if (st < SevenStarPattern.TICK_SILENCE_START) {
                optics.addZoomBlur(frame, groundCore, 0.34F * pullIn * gAlpha * spectatorGentle);
             }
          }
       } else if (!this.isCancelling() && plungeImpactPulse > 0.05F && spectatorGentle > 0.01F) {
-         optics.addFovKick(0.068F * plungeImpactPulse * gAlpha * spectatorGentle);
-         optics.addZoomBlur(frame, groundCore, 0.28F * plungeImpactPulse * gAlpha * spectatorGentle);
-      } else if (!this.isCancelling() && this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A5A7 && st >= 11.5F && st <= 21.0F && spectatorGentle > 0.01F) {
+         optics.addFovKick(0.088F * plungeImpactPulse * gAlpha * spectatorGentle);
+         optics.addZoomBlur(frame, groundCore, 0.38F * plungeImpactPulse * gAlpha * spectatorGentle);
+         optics.addErasureFlare(frame, groundCore, 0.32F * plungeImpactPulse * gAlpha * spectatorGentle);
+      } else if (!this.isCancelling() && this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH
+         && st >= 11.5F && st <= 21.0F && spectatorGentle > 0.01F) {
          float pull = smoothstep(11.5F, 14.0F, st) * (1.0F - smoothstep(14.0F, 15.2F, st));
          float push = smoothstep(14.0F, 15.3F, st) * (1.0F - smoothstep(15.5F, 20.5F, st));
          optics.addFovKick((-0.038F * pull + 0.055F * push) * gAlpha * spectatorGentle);
-         if (push > 0.05F) {
-            optics.addZoomBlur(frame, this.groundCenter.add(0.0, 2.2, 0.0), 0.16F * push * gAlpha * spectatorGentle);
-         }
       } else if (!this.isCancelling() && bhBirthPulse > 0.05F && spectatorGentle > 0.01F) {
          optics.addFovKick(0.036F * bhBirthPulse * gAlpha * spectatorGentle);
       }
 
-      // 5. 极夜压暗与暗靛暗角（A5 死寂拍叠加冷暗丝绒暗角，A7 随重绘波退清；旁观者按距离礼仪柔化）
+      // 5. 极夜压暗与暗靛暗角（交接至 VacuumAftermathFx 后平滑交棒）
       float nightEnv = smoothstep(2.0F, 16.0F, st) * redrawFade * gAlpha * (isCaster ? 1.0F : prox);
       optics.addWorldDimming((0.18F + 0.08F * smoothstep(26.0F, 40.0F, st)) * nightEnv);
-      optics.addVignette(0x030616, Math.max(0.24F * nightEnv, 0.56F * darkVeil));
+      optics.addVignette(0x03081A, Math.max(0.22F * nightEnv, 0.56F * darkVeil));
    }
 
    @Override
@@ -3206,56 +3753,58 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (gAlpha <= 0.01F) {
          return 0.0F;
       }
-      float shakeScale = this.isLocalCaster() ? 1.0F : (this.spectatorProximity(frame.camera) * 0.55F);
-      if (shakeScale <= 0.01F) {
-         return 0.0F;
-      }
+      double camDist = frame.camera.distanceTo(this.groundCenter);
+      // 远景旁观者即便在 220m 外，于音速到达瞬间依然能感受到低沉的大地远震！
+      float boomDistScale = this.isLocalCaster()
+         ? 1.0F
+         : (float)Mth.clamp(1.0 / (1.0 + camDist / 95.0), 0.14, 0.72) * (1.0F - smoothstep(260.0F, 340.0F, (float)camDist));
+      float nearScale = this.isLocalCaster() ? 1.0F : (this.spectatorProximity(frame.camera) * 0.55F);
+
       boolean allowClimax = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2;
-      // 129~134t 5 tick 绝对死寂呼吸拍：绝对零震屏，与第 134 tick 超新星天崩地裂形成极致反差！
+      // 129~134t 5t 绝对死寂拍：绝对零震屏！
       if (allowClimax && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
          return 0.0F;
       }
 
-      boolean playIntro = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A5A7;
-      float tearShake = playIntro ? ((1.0F - smoothstep(0.0F, 7.5F, st)) * 0.24F) : 0.0F;
-      float burstShake = playIntro
-         ? (smoothstep(13.6F, 14.6F, st) * (1.0F - smoothstep(14.8F, 21.5F, st)) * 0.34F)
-         : 0.0F;
-      float bhBirthShake = (this.showcaseMode == ShowcaseMode.FAST_A5A7 || this.showcaseMode == ShowcaseMode.FAST_A1A2)
-         ? 0.0F
-         : (smoothstep(26.8F, 28.4F, st) * (1.0F - smoothstep(29.0F, 35.0F, st)) * 0.32F);
+      boolean playIntro = this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_AFTERMATH;
+      float tearShake = playIntro ? ((1.0F - smoothstep(0.0F, 7.5F, st)) * 0.22F) : 0.0F;
+      float burstShake = playIntro ? (smoothstep(13.6F, 14.6F, st) * (1.0F - smoothstep(14.8F, 21.5F, st)) * 0.30F) : 0.0F;
+      float bhBirthShake = (this.showcaseMode == ShowcaseMode.FAST_A5A7 || this.showcaseMode == ShowcaseMode.FAST_A1A2 || this.showcaseMode == ShowcaseMode.FAST_AFTERMATH)
+         ? 0.0F : (smoothstep(26.8F, 28.4F, st) * (1.0F - smoothstep(29.0F, 35.0F, st)) * 0.32F);
 
       float volleyShake = 0.0F;
-      if (this.showcaseMode != ShowcaseMode.FAST_A5A7 && this.showcaseMode != ShowcaseMode.FAST_A1A2) {
+      if (playIntro || this.showcaseMode == ShowcaseMode.FAST_A3A4) {
          for (int w = 0; w < VOLLEY_WAVES; w++) {
             float dt = st - (SevenStarPattern.TICK_VOLLEY_START + w * SevenStarPattern.TICK_VOLLEY_STEP);
-            if (dt >= 0.0F && dt <= 3.2F) {
-               volleyShake = Math.max(volleyShake, (1.0F - smoothstep(0.0F, 3.2F, dt)) * 0.22F);
+            if (dt >= 0.0F && dt <= 3.0F) {
+               volleyShake = Math.max(volleyShake, (1.0F - smoothstep(0.0F, 3.0F, dt)) * 0.22F);
             }
          }
       }
 
-      // A5 116t 黑洞轰然坠地重震 + A6 134t 超新星爆裂 trauma² 强震
       float plungeShake = 0.0F;
-      float climaxShake = 0.0F;
+      float climaxBoomShake = 0.0F;
       if (allowClimax) {
          if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
             float dtP = st - SevenStarPattern.TICK_PLUNGE_IMPACT;
-            float baseP = (float)Math.exp(-dtP * 0.28F) * 0.68F;
-            float rumble = smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START - 0.8F, st) * 0.26F;
+            float baseP = (float)Math.exp(-dtP * 0.24F) * 0.82F;
+            float rumble = smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START - 0.8F, st) * 0.28F;
             plungeShake = Math.max(baseP, rumble);
          }
-         if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 156.0F) {
-            float dtC = st - SevenStarPattern.TICK_FINAL_RECKONING;
-            float decay = 1.0F - Mth.clamp(dtC / 22.0F, 0.0F, 1.0F);
-            climaxShake = decay * decay * 0.96F;
+         // Step 7.5 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷震撼！）
+         if (this.soundBoomFired && this.soundBoomRealAge >= 0.0F) {
+            float dtB = this.age(frame.partialTick) - this.soundBoomRealAge;
+            if (dtB >= 0.0F && dtB <= 26.0F) {
+               float decay = 1.0F - Mth.clamp(dtB / 26.0F, 0.0F, 1.0F);
+               climaxBoomShake = decay * decay * 1.00F * boomDistScale;
+            }
+         } else if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_FINAL_RECKONING + 4.0F) {
+            climaxBoomShake = 0.14F * nearScale;
          }
       }
 
-      return Math.max(
-         Math.max(Math.max(tearShake, burstShake), Math.max(bhBirthShake, volleyShake)),
-         Math.max(plungeShake, climaxShake)
-      ) * gAlpha * shakeScale;
+      float preClimax = Math.max(Math.max(tearShake, burstShake), Math.max(bhBirthShake, Math.max(volleyShake, plungeShake))) * nearScale;
+      return Math.max(preClimax, climaxBoomShake) * gAlpha;
    }
 
    private static void buildOrthoBasis(Vector3f axis, Vector3f outU, Vector3f outV) {
@@ -3274,19 +3823,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
       double topY = Math.min(level.getMaxBuildHeight() - 2.0, approx.y + upRange);
       double botY = Math.max(level.getMinBuildHeight() + 1.0, approx.y - downRange);
       BlockHitResult hit = level.clip(new ClipContext(
-         new Vec3(approx.x, topY, approx.z),
-         new Vec3(approx.x, botY, approx.z),
-         ClipContext.Block.COLLIDER,
-         ClipContext.Fluid.NONE,
-         null
+         new Vec3(approx.x, topY, approx.z), new Vec3(approx.x, botY, approx.z),
+         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
       ));
-      if (hit.getType() == HitResult.Type.BLOCK) {
-         return new Vec3(approx.x, hit.getLocation().y, approx.z);
-      }
-      return approx;
+      return hit.getType() == HitResult.Type.BLOCK ? new Vec3(approx.x, hit.getLocation().y, approx.z) : approx;
    }
 
-   /** Step 7.4：5 点十字头顶净空探测（排序取第 4 高值，既防单棵树枝误判室内，又防洞顶单格天窗漏判洞穴）。 */
    private static double probeCeilingClearanceRobust(@Nullable ClientLevel level, Vec3 ground, float zoneRadius) {
       if (level == null) {
          return 92.0;
@@ -3312,16 +3854,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
          return endY;
       }
       BlockHitResult hit = level.clip(new ClipContext(
-         new Vec3(ground.x, startY, ground.z),
-         new Vec3(ground.x, endY, ground.z),
-         ClipContext.Block.COLLIDER,
-         ClipContext.Fluid.NONE,
-         null
+         new Vec3(ground.x, startY, ground.z), new Vec3(ground.x, endY, ground.z),
+         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
       ));
-      if (hit.getType() == HitResult.Type.BLOCK) {
-         return hit.getLocation().y;
-      }
-      return endY;
+      return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().y : endY;
    }
 
    private static float positiveMod64(double value) {

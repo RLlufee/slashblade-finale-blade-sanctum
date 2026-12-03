@@ -116,11 +116,11 @@ void main() {
     vec3 finalCol = mix(baseColor, dispCol, safeSample);
     vec3 finalEmit = mix(baseEmit, dispEmit, safeSample * 0.88);
 
-    // 曲率波峰精细高光焦散（冰青→极光紫→星金谱色，汇入 outEmit 触发 6 级 Bloom 与星芒）
+    // 曲率波峰精细高光焦散（切伦科夫冰青→皇家深蓝→克制星金，汇入 outEmit 触发 6 级 Bloom 与星芒）
     float phase = clamp(RippleTexel.w, 0.0, 1.0);
-    vec3 colCyan = mix(vec3(0.22, 0.92, 1.0), vec3(0.95, 0.56, 1.0), phase * 0.5);
-    vec3 colGold = vec3(1.0, 0.85, 0.48);
-    vec3 colViolet = mix(vec3(0.56, 0.38, 1.0), vec3(1.0, 0.34, 0.58), phase);
+    vec3 colCyan = mix(vec3(0.18, 0.92, 1.00), vec3(0.46, 0.96, 1.00), phase * 0.45);
+    vec3 colGold = vec3(0.98, 0.84, 0.48);
+    vec3 colViolet = mix(vec3(0.16, 0.34, 0.98), vec3(0.28, 0.36, 0.96), phase * 0.55);
     float ridge = clamp(crestEnergy * effectWeight * RippleMeta.w, 0.0, 1.6);
     float dirMix = 0.5 + 0.5 * clamp(grad.x * 4.5, -1.0, 1.0);
     vec3 ridgeCol = mix(colViolet, colCyan, dirMix) * (ridge * 0.72) + colGold * (ridge * ridge * 0.48);
