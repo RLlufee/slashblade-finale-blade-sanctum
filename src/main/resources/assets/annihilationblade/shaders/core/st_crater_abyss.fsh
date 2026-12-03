@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
 // 可复用无破坏延迟局部星渊炮坑着色器（Step 5.4 · 供 SE 3 伽马霆爆与 Step 7 SA A6 直接复用）
@@ -28,7 +29,7 @@ uniform vec4 CraterBox;      // xyz=炮坑中心相对相机坐标, w=水平外�
 uniform vec4 CraterGeom;     // x=坑口基半径 craterR(m), y=视觉深渊深 pitDepth(m), z=顶缘上探 topLift(m), w=底缘下探 botDepth(m)
 uniform vec4 CraterState;    // x=passMode(0=body, 1=hdr), y=craterSteps(8..16), z=openScale(0..1), w=coolingProg(0..1)
 uniform vec4 CraterStyle;    // x=alpha(0..1), y=seed01, z=bladePhase(0..1), w=sutureGlow(0..1)
-uniform vec4 CraterOccluder; // x=实心主柱半径(<=0禁用), y=柱底相对Y, z=柱顶相对Y, w=wallMode(1=阶梯黑曜壁, 0=纯深空窗)
+uniform vec4 CraterOccluder; // x=实心主柱半径(<=0禁用), y=柱底相对Y, z=柱顶相对Y, w=wallMode(0=纯深空窗, 1=SE3阶梯壁, 2=SA阶梯壁+无尽贪婪星喉)
 
 out vec4 fragColor;
 
@@ -99,13 +100,14 @@ float evalCraterMouthJagged(vec2 dirXZ, float seed) {
 }
 
 // 阶梯状收敛黑曜岩壁漏斗半径（depthBelow >= 0，返回该深度的允许洞腔半径）
-float evalChasmFunnelRadius(vec3 pLocal, float depthBelow, float mouthR, float craterR, float seed) {
-    float taper = 0.40 + 0.60 * exp(-depthBelow / max(craterR * 0.92, 1.1));
-    // 3D 体积岩层纹理：造出真实阶梯状断崖与碎岩凹凸
-    vec3 nCoord = pLocal * 0.21 + vec3(seed * 5.3, -depthBelow * 0.08, seed * 9.7);
+float evalChasmFunnelRadius(vec3 pLocal, float depthBelow, float mouthR, float craterR, float seed, bool widerThroat) {
+    float minThroat = widerThroat ? 0.78 : 0.40;
+    float taper = minThroat + (1.0 - minThroat) * exp(-depthBelow / max(craterR * (widerThroat ? 0.65 : 0.92), 1.1));
+    // 3D 体积岩层纹理：造出真实阶梯状断崖与碎岩凹凸（SA 模式保留平滑沉稳曜岩崖壁，避免过碎凹坑）
+    vec3 nCoord = pLocal * (widerThroat ? 0.14 : 0.21) + vec3(seed * 5.3, -depthBelow * 0.08, seed * 9.7);
     vec4 n3 = texture(Noise3D, nCoord);
-    float terrace = sin(depthBelow * 3.8 + n3.r * 2.4) * 0.045;
-    float crag = (n3.b - 0.5) * 0.18 + (n3.g - 0.5) * 0.08;
+    float terrace = sin(depthBelow * (widerThroat ? 2.6 : 3.8) + n3.r * 2.0) * (widerThroat ? 0.024 : 0.045);
+    float crag = (n3.b - 0.5) * (widerThroat ? 0.08 : 0.18) + (n3.g - 0.5) * (widerThroat ? 0.035 : 0.08);
     float depthGrow = smoothstep(0.0, 0.55, depthBelow);
     return mouthR * max(0.16, taper + (terrace + crag) * depthGrow);
 }
@@ -163,11 +165,12 @@ void main() {
         }
     }
 
-    // 重建体素轴吸附法线：严格排除洞穴天花板底面，同时无缝兼容斜坡与楼梯立面（零悬浮台阶条）
+    // 重建体素轴吸附法线：严格排除洞穴天花板底面，同时保护周边高墙与树冠不被错误吞噬
     vec3 rawN = stReconstructNormal3x3(Sampler0, screenUv, OutSize, InvProj, InvView);
     vec3 surfN = stSnapVoxelAxisCrater(rawN);
+
     float ceilMask = smoothstep(-0.35, -0.05, surfN.y);
-    float tallWallGuard = 1.0 - smoothstep(0.75, 1.95, localP.y) * (1.0 - smoothstep(0.18, 0.55, surfN.y));
+    float tallWallGuard = 1.0 - smoothstep(1.35, 2.45, localP.y) * (1.0 - smoothstep(0.18, 0.55, surfN.y));
     float vertBoxFade = (1.0 - smoothstep(topLift * 0.65, topLift, localP.y))
                       * (1.0 - smoothstep(botDepth * 0.72, botDepth, -localP.y));
     float surfMask = ceilMask * tallWallGuard * vertBoxFade * reliefVis;
@@ -182,6 +185,7 @@ void main() {
     float phase       = stSaturate(CraterStyle.z);
     float sutureGlow  = stSaturate(CraterStyle.w);
     bool useWalls     = (CraterOccluder.w >= 0.5);
+    bool useAvaritia  = (CraterOccluder.w < 0.5 || CraterOccluder.w >= 1.5);
     int stepBudget    = clamp(int(CraterState.y + 0.5), 6, 16);
 
     float rHoriz = length(localP.xz);
@@ -216,13 +220,17 @@ void main() {
     vec3 hitLocalP = localP;
 
     if (insideMask > 0.004 && useWalls) {
-        vec4 bn = stBlueNoise(Sampler3, gl_FragCoord.xy, floor(StTime * 60.0));
         // 掠射角度安全上限：避免 rd.y→0 时步距拉爆，确保任何俯仰角都能锐利命中远侧坑壁
         float downSlope = max(-rd.y, 0.08);
         float sMax = min(pitDepth / downSlope, mouthR * 2.85 + pitDepth * 0.65);
         float ds = sMax / float(stepBudget);
         float sPrev = 0.0;
-        float sCur = bn.r * ds * 0.65;
+        // SA 模式禁用逐帧蓝噪像素抖动（60Hz bn.r 会让 hitLocalP 在相邻像素间跳变 1~2m 产生白青沙粒），改用确定性起点 + 5 次二分精化
+        float startJitter = useAvaritia
+            ? 0.15
+            : stBlueNoise(Sampler3, gl_FragCoord.xy, floor(StTime * 60.0)).r * 0.45;
+        float sCur = startJitter * ds;
+        int refineSteps = useAvaritia ? 5 : 4;
 
         for (int i = 0; i < 16; i++) {
             if (i >= stepBudget || sCur >= sMax) {
@@ -230,16 +238,19 @@ void main() {
             }
             vec3 p = localP + rd * sCur;
             float depthBelow = max(0.0, localP.y - p.y);
-            float wR = evalChasmFunnelRadius(p, depthBelow, mouthR, craterR, seed);
+            float wR = evalChasmFunnelRadius(p, depthBelow, mouthR, craterR, seed, useAvaritia);
             if (length(p.xz) >= wR) {
-                // 2 次二分精化交点，彻底消灭步进台阶锯齿
+                // 4~5 次二分精化交点，彻底消灭步进台阶锯齿与沙粒噪点
                 float lo = sPrev;
                 float hi = sCur;
-                for (int r = 0; r < 2; r++) {
+                for (int r = 0; r < 5; r++) {
+                    if (r >= refineSteps) {
+                        break;
+                    }
                     float mid = 0.5 * (lo + hi);
                     vec3 pm = localP + rd * mid;
                     float dm = max(0.0, localP.y - pm.y);
-                    float wm = evalChasmFunnelRadius(pm, dm, mouthR, craterR, seed);
+                    float wm = evalChasmFunnelRadius(pm, dm, mouthR, craterR, seed, useAvaritia);
                     if (length(pm.xz) >= wm) {
                         hi = mid;
                     } else {
@@ -256,18 +267,31 @@ void main() {
         }
     }
 
-    // ── 通道 A：Body 暗核掩膜（坑内 0.995 绝对吸光阻断白昼草地透底，唇缘焦黑羽化） ──
+    // ── 预计算 SA 坑喉共享的无尽贪婪视角跟随星空（精致 2.35× 缩放 + 纯蓝青白色板） ──
+    vec3 avBgLin = vec3(0.0005, 0.0012, 0.0055);
+    vec3 avStarsLin = vec3(0.0);
+    if (useAvaritia && insideMask > 0.004 && !hitWall) {
+        vec3 abyssRay = normalize(vec3(rd.x, -abs(rd.y) - 0.18, rd.z));
+        vec3 avParallax = vec3(localP.x, 0.0, localP.z) * (0.12 / max(craterR, 1.0));
+        vec3 cosmicDir = stAvaritiaViewRay(abyssRay, InvView, 0.85, avParallax);
+        stEvalAvaritiaCosmic(cosmicDir, StTime, 2.35, phase, 1.55, avBgLin, avStarsLin);
+    }
+
+    // ── 通道 A：Body 暗核掩膜（坑内彻底阻断白昼草地透底，外沿焦黑圈在 AABB 内完整羽化归零无方框硬切） ──
     if (!isHdrPass) {
         float cavityOpacity = insideMask * 0.995;
-        float rimCharOpacity = scorchRing * (0.62 - 0.24 * coolingProg) * (1.0 - insideMask * 0.5);
+        float boxSmoothFade = 1.0 - smoothstep(1.18, 1.50, rRatio);
+        float rimCharOpacity = scorchRing * boxSmoothFade * (0.58 - 0.22 * coolingProg) * (1.0 - insideMask * 0.55);
         float finalOp = stSaturate(max(cavityOpacity, rimCharOpacity) * masterAlpha * surfMask);
         if (finalOp <= 0.004) {
             discard;
         }
-        vec3 wallCharCol = mix(vec3(0.012, 0.014, 0.026), cAbyss * 0.45, hitDepthFrac);
-        vec3 voidCol = vec3(0.0005, 0.0012, 0.0055);
+        vec3 wallCharCol = useAvaritia
+            ? mix(vec3(0.006, 0.009, 0.024), cAbyss * 0.36, hitDepthFrac)
+            : mix(vec3(0.012, 0.014, 0.026), cAbyss * 0.45, hitDepthFrac);
+        vec3 voidCol = useAvaritia ? avBgLin : vec3(0.0005, 0.0012, 0.0055);
         vec3 innerCol = hitWall ? wallCharCol : voidCol;
-        vec3 rimCol = vec3(0.008, 0.010, 0.018);
+        vec3 rimCol = vec3(0.006, 0.009, 0.018);
         vec3 bodyRgb = mix(rimCol, innerCol, smoothstep(0.05, 0.55, insideMask));
         fragColor = vec4(max(stSanitize(bodyRgb * finalOp), vec3(0.0)), finalOp);
         return;
@@ -278,25 +302,40 @@ void main() {
 
     if (insideMask > 0.004) {
         if (hitWall) {
-            // 1. 阶梯黑曜岩壁：琉璃暗岩受下方星海冷光照亮 + 水平/纵向炽热黑体熔岩脉
-            vec3 nCoord = hitLocalP * 0.34 + vec3(seed * 7.3, StTime * 0.02, seed * 11.1);
-            vec4 nW = texture(Noise3D, nCoord);
-            vec4 nFine = texture(Noise3D, hitLocalP * 0.85 - vec3(0.0, StTime * 0.035, 0.0));
+            if (useAvaritia) {
+                // SA 专属顺滑极夜黑曜崖壁：低频流畅岩层脉 + 柔和深空星海冷青底光，彻底杜绝高频像素沙粒噪点
+                vec3 nCoord = hitLocalP * 0.16 + vec3(seed * 7.3, StTime * 0.012, seed * 11.1);
+                vec4 nW = texture(Noise3D, nCoord);
+                float strataSmooth = stSafePow(0.5 + 0.5 * sin(hitDepthFrac * 18.0 + nW.r * 3.2), 3.0);
+                float veinMask = stSaturate(strataSmooth * 0.65 + (1.0 - abs(nW.g * 2.0 - 1.0)) * 0.25) * (0.45 + 0.55 * nW.b);
+                float wallHeat = stSaturate((1.0 - coolingProg * 0.80) * (0.58 + 0.42 * (1.0 - hitDepthFrac)));
+                vec3 veinCol = evalCraterCoolingColor(wallHeat, phase, cCyan, cViolet, cWhite);
+                float abyssBounce = smoothstep(0.16, 0.96, hitDepthFrac);
+                vec3 bounceCol = mix(cViolet, cCyan, 0.42 + 0.30 * nW.r) * (abyssBounce * 0.46 * (1.0 - coolingProg * 0.35));
+                float lipEdgeHeat = (1.0 - smoothstep(0.0, 0.22, hitDepthFrac)) * (0.45 - 0.28 * coolingProg);
+                hdrAccum += veinCol * (veinMask * (1.05 - 0.60 * coolingProg) + lipEdgeHeat * 0.45) + bounceCol;
+            } else {
+                // SE 3 经典阶梯黑曜岩壁：琉璃暗岩受下方星海冷光照亮 + 水平/纵向炽热黑体熔岩脉
+                vec3 nCoord = hitLocalP * 0.34 + vec3(seed * 7.3, StTime * 0.02, seed * 11.1);
+                vec4 nW = texture(Noise3D, nCoord);
+                vec4 nFine = texture(Noise3D, hitLocalP * 0.85 - vec3(0.0, StTime * 0.035, 0.0));
 
-            // 熔融沉积岩脉（越靠近裂口顶部与深处断层越炽亮）
-            float strataVein = stSafePow(1.0 - abs(nW.a * 2.0 - 1.0), 5.0);
-            float crackVein  = stSafePow(1.0 - abs(nFine.g * 2.0 - 1.0), 6.5);
-            float veinMask   = stSaturate(strataVein * 0.85 + crackVein * 0.72) * (0.38 + 0.62 * nW.b);
-            float wallHeat   = stSaturate((1.0 - coolingProg * 0.82) * (0.72 + 0.28 * (1.0 - hitDepthFrac)) + 0.14 * nFine.r);
-            vec3 veinCol     = evalCraterCoolingColor(wallHeat, phase, cCyan, cViolet, cWhite);
+                float strataVein = stSafePow(1.0 - abs(nW.a * 2.0 - 1.0), 5.0);
+                float crackVein  = stSafePow(1.0 - abs(nFine.g * 2.0 - 1.0), 6.5);
+                float veinMask   = stSaturate(strataVein * 0.85 + crackVein * 0.72) * (0.38 + 0.62 * nW.b);
+                float wallHeat   = stSaturate((1.0 - coolingProg * 0.82) * (0.72 + 0.28 * (1.0 - hitDepthFrac)) + 0.14 * nFine.r);
+                vec3 veinCol     = evalCraterCoolingColor(wallHeat, phase, cCyan, cViolet, cWhite);
 
-            // 坑壁微弱底光（来自喉底深空星海向上的冷青/电紫反照）
-            float abyssBounce = smoothstep(0.18, 0.98, hitDepthFrac);
-            vec3 bounceCol = mix(cViolet, cCyan, 0.45 + 0.35 * nW.r) * (abyssBounce * 0.58 * (1.0 - coolingProg * 0.35));
+                float abyssBounce = smoothstep(0.18, 0.98, hitDepthFrac);
+                vec3 bounceCol = mix(cViolet, cCyan, 0.45 + 0.35 * nW.r) * (abyssBounce * 0.58 * (1.0 - coolingProg * 0.35));
 
-            // 裂口切缘浅层高温高光
-            float lipEdgeHeat = (1.0 - smoothstep(0.0, 0.24, hitDepthFrac)) * (0.65 - 0.42 * coolingProg);
-            hdrAccum += veinCol * (veinMask * (2.65 - 1.55 * coolingProg) + lipEdgeHeat * 0.55) + bounceCol;
+                float lipEdgeHeat = (1.0 - smoothstep(0.0, 0.24, hitDepthFrac)) * (0.65 - 0.42 * coolingProg);
+                hdrAccum += veinCol * (veinMask * (2.65 - 1.55 * coolingProg) + lipEdgeHeat * 0.55) + bounceCol;
+            }
+        } else if (useAvaritia) {
+            // 2a. SA 专属喉底：无尽贪婪 16 层视角跟随精致星海（宽阔澄澈，与窄崖自然衔接）
+            float throatFade = 1.0 - smoothstep(0.72, 0.99, rRatio);
+            hdrAccum += avStarsLin * (0.82 + 0.38 * throatFade);
         } else {
             // 2. 穿透喉部直望无底 3D 视差星海深渊（Beyond-the-Rift）
             vec3 abyssDir = normalize(vec3(rd.x, -abs(rd.y) - 0.18, rd.z));

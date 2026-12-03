@@ -128,11 +128,11 @@ final class StarSpearMeshBuilder {
       float pinch = (dt > 5.2F) ? Mth.clamp((dt - 5.2F) / 8.0F, 0.0F, 1.0F) : 0.0F;
       s.pinchProg = pinch;
       float impactOvershoot = (dt >= 0.0F && dt < 2.6F)
-         ? (1.0F + 0.34F * (float)Math.sin(Mth.clamp(dt / 2.6F, 0.0F, 1.0F) * Math.PI))
+         ? (1.0F + 0.22F * (float)Math.sin(Mth.clamp(dt / 2.6F, 0.0F, 1.0F) * Math.PI))
          : 1.0F;
       float pinchScale = Mth.lerp(smoothstep(0.0F, 0.90F, pinch), 1.0F, 0.055F);
-      // Step 7.5：升级 3D 星矢基础半径 0.44m → 1.02m，在 64m 宏大战场与 200m+ 远观视角下均具备庄严天罚长枪尺度
-      float baseR = 1.02F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
+      // Step 7.6 精调：收细星矢半径（1.02m → 0.62m），杜绝高 HDR 下糊成白色光棒并保住暗核与螺旋带锐度
+      float baseR = 0.62F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
       s.shaftRadius = baseR * impactOvershoot * pinchScale;
 
       float shaftIn = smoothstep(-2.5F, -1.85F, dt);
@@ -227,8 +227,8 @@ final class StarSpearMeshBuilder {
          // 矛头沿轨道自 launch → impact 推进，贯地后沿反轴下探 1.5m 零悬空
          float stepDown = (s.plungeFrac >= 0.99F) ? 1.55F : 0.0F;
          this.tmpHead.set(this.tmpLaunch).lerp(this.tmpImpact, s.plungeFrac).fma(-stepDown, this.tmpAxisUp);
-         // 尾部在抽丝期顺势向下收缩
-         float tailDrop = smoothstep(0.35F, 1.0F, s.pinchProg) * 0.35F;
+         // 尾部仅微幅收缩并平滑收尖羽化，防止半空平切截断
+         float tailDrop = smoothstep(0.45F, 1.0F, s.pinchProg) * 0.14F;
          this.tmpTail.set(this.tmpLaunch).lerp(this.tmpImpact, tailDrop);
 
          Vector3f mid = new Vector3f(this.tmpHead).lerp(this.tmpTail, 0.5F);
@@ -269,13 +269,14 @@ final class StarSpearMeshBuilder {
          if (s.shaftAlpha > 0.01F && s.shaftRadius > 0.02F) {
             float stepDown = (s.plungeFrac >= 0.99F) ? 1.65F : 0.0F;
             this.tmpHead.set(this.tmpLaunch).lerp(this.tmpImpact, s.plungeFrac).fma(-stepDown, this.tmpAxisUp);
-            float tailDrop = smoothstep(0.35F, 1.0F, s.pinchProg) * 0.35F;
+            float tailDrop = smoothstep(0.45F, 1.0F, s.pinchProg) * 0.14F;
             this.tmpTail.set(this.tmpLaunch).lerp(this.tmpImpact, tailDrop);
 
             Vector3f mid = new Vector3f(this.tmpHead).lerp(this.tmpTail, 0.5F);
             float drawnR = this.computeCompensatedRadius(mid, s.shaftRadius, compScratch);
+            float topR = drawnR * Mth.lerp(s.pinchProg, 0.86F, 0.42F);
             verts += this.emitCylinder(
-               b, this.tmpHead, this.tmpTail, drawnR * 0.92F, drawnR * 1.10F, SHAFT_SEGS,
+               b, this.tmpHead, this.tmpTail, drawnR * 0.96F, topR, SHAFT_SEGS,
                Math.min(1.0F, s.energyEnv), compScratch[0], s.seed01, s.shaftAlpha,
                ROLE_SHAFT, s.pinchProg, 0
             );
@@ -350,14 +351,15 @@ final class StarSpearMeshBuilder {
          if (s.shaftAlpha > 0.01F && s.shaftRadius > 0.02F) {
             float stepDown = (s.plungeFrac >= 0.99F) ? 1.65F : 0.0F;
             this.tmpHead.set(this.tmpLaunch).lerp(this.tmpImpact, s.plungeFrac).fma(-stepDown, this.tmpAxisUp);
-            float tailDrop = smoothstep(0.35F, 1.0F, s.pinchProg) * 0.35F;
+            float tailDrop = smoothstep(0.45F, 1.0F, s.pinchProg) * 0.14F;
             this.tmpTail.set(this.tmpLaunch).lerp(this.tmpImpact, tailDrop);
 
             Vector3f mid = new Vector3f(this.tmpHead).lerp(this.tmpTail, 0.5F);
             float drawnR = this.computeCompensatedRadius(mid, s.shaftRadius, compScratch);
+            float topR = drawnR * Mth.lerp(s.pinchProg, 0.86F, 0.42F);
             // 略微外扩 +0.006m 贴合共享 D24，杜绝斜角 Z-fighting
             verts += this.emitCylinder(
-               b, this.tmpHead, this.tmpTail, drawnR * 0.92F + 0.006F, drawnR * 1.10F + 0.006F, SHAFT_SEGS,
+               b, this.tmpHead, this.tmpTail, drawnR * 0.96F + 0.006F, topR + 0.006F, SHAFT_SEGS,
                Math.min(1.0F, s.energyEnv), compScratch[0], s.seed01, s.shaftAlpha,
                ROLE_SHAFT, s.pinchProg, 0
             );
@@ -604,7 +606,7 @@ final class StarSpearMeshBuilder {
          this.tmpP01.set(top).fma(rTop, this.tmpN0);
 
          int fBot = pack01(1.0F);
-         int fTop = pack01(0.18F); // 天顶发端柔和羽化进星座浮雕环
+         int fTop = pack01(0.02F); // 天顶发端平滑羽化归零，杜绝半空平切断柱
          putV(b, this.tmpP00, energy, comp, seed, alpha, u0, 0.0F, role, pinchPack, fBot, subIdx, this.tmpN0);
          putV(b, this.tmpP10, energy, comp, seed, alpha, u1, 0.0F, role, pinchPack, fBot, subIdx, this.tmpN1);
          putV(b, this.tmpP11, energy, comp, seed, alpha, u1, 1.0F, role, pinchPack, fTop, subIdx, this.tmpN1);

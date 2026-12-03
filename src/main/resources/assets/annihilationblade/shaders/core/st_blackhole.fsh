@@ -995,34 +995,43 @@ void main() {
 
             vec3 bgLin = vec3(0.0);
             vec2 ssrUv = texCoord;
-            bool resolved = false;
+            bool hasTerrainSample = false;
+            vec3 terrainSampleCol = vec3(0.0);
+            float terrainSampleWeight = 0.0;
+
+            // 光子球附近高倍率强偏折区（phi > 1.25 或抵近 2.45*rs）平滑退让近景地形采样，避免脚下树叶/方块以像素碎块贴在黑洞上缘
+            float terrainLensKeep = 1.0 - max(
+                smoothstep(1.25, 2.35, totalPhiTurned),
+                1.0 - smoothstep(1.75 * rs, 2.45 * rs, minRadiusVisited)
+            );
 
             if (worldInsideHit) {
-                bgLin = worldInsideCol;
-                resolved = true;
+                hasTerrainSample = true;
+                terrainSampleCol = worldInsideCol;
+                terrainSampleWeight = terrainLensKeep;
                 hitKind = 0.75;
             }
 
             // Tier 1: 活屏 SSR
-            if (!resolved && traceLiveScreenSsr(escPosRel, finalExit, rayOrigin, traceCap, protectNear, bgLin, ssrUv)) {
-                resolved = true;
+            if (!hasTerrainSample && terrainLensKeep > 0.01 && traceLiveScreenSsr(escPosRel, finalExit, rayOrigin, traceCap, protectNear, terrainSampleCol, ssrUv)) {
+                hasTerrainSample = true;
+                terrainSampleWeight = terrainLensKeep;
                 hitKind = 0.50;
                 // 仅在位移温和的 SSR 像素上启用高频细节回传，强畸变区保持纯净防重影
                 float shiftLen = length(ssrUv - texCoord);
-                detailMask = (1.0 - smoothstep(0.015, 0.08, shiftLen)) * 0.85;
+                detailMask = (1.0 - smoothstep(0.015, 0.08, shiftLen)) * 0.85 * terrainSampleWeight;
             }
 
             // Tier 2: 3×2 世界捕获图集 + 实时屏幕回投升级
             float capFade = 0.0;
-            vec3 capLin = vec3(0.0);
-            if (!resolved && traceWorldCaptureAtlas(escPosRel, finalExit, rayOrigin, capLin, capFade)) {
-                bgLin = capLin;
-                resolved = (capFade >= 0.98);
+            if (!hasTerrainSample && terrainLensKeep > 0.01 && traceWorldCaptureAtlas(escPosRel, finalExit, rayOrigin, terrainSampleCol, capFade)) {
+                hasTerrainSample = true;
+                terrainSampleWeight = capFade * terrainLensKeep;
                 hitKind = 0.75;
             }
 
             // Tier 3: 逃逸天空实时借景（卷曲原版霞光/光影云海）→ 昼夜自适应天空基色 + st_astro 深空 + 展宽星弧
-            if (!resolved) {
+            if (!hasTerrainSample || terrainSampleWeight < 0.99) {
                 vec3 skyLin = vec3(0.0);
                 float liveSkyWeight = 0.0;
                 vec2 skyUv;
@@ -1064,11 +1073,13 @@ void main() {
                     }
                 }
 
-                vec3 tier3Col = mix(envSky, skyLin, liveSkyWeight * (1.0 - insideLensBlend * 0.45));
-                bgLin = (capFade > 0.01) ? mix(tier3Col, capLin, capFade) : tier3Col;
-                if (capFade <= 0.01) {
+                bgLin = mix(envSky, skyLin, liveSkyWeight * (1.0 - insideLensBlend * 0.45));
+                if (!hasTerrainSample || terrainSampleWeight <= 0.01) {
                     hitKind = 1.0;
                 }
+            }
+            if (hasTerrainSample && terrainSampleWeight > 0.01) {
+                bgLin = mix(bgLin, terrainSampleCol, terrainSampleWeight);
             }
 
             // 抵近球内叠加三波长多普勒谱移
@@ -1076,11 +1087,22 @@ void main() {
                 bgLin = mix(bgLin, stDopplerSpectralShift3Band(bgLin, observerDopplerG), insideLensBlend);
             }
 
-            float solidAlpha = max(smoothstep(0.0008, 0.018, effectiveDefl), max(insideLensBlend * 0.92, worldInsideHit ? 1.0 : 0.0)) * lensFade;
+            float solidAlpha = max(smoothstep(0.0008, 0.018, effectiveDefl), max(insideLensBlend * 0.92, (worldInsideHit && terrainLensKeep > 0.5) ? 1.0 : 0.0)) * lensFade;
             // 被致密前景吸积盘遮挡的背景按 diskTrans 真实衰减（折射世界层绝不覆盖 bestHitT，保持透明区浮雕/TBO 真实前后深度）
             worldLayerRgb = bgLin * solidAlpha * (0.18 + 0.82 * diskTrans);
             worldLayerAlpha = solidAlpha;
         }
+    }
+
+    // 亚像素视界轮廓抗锯齿（柔化降分辨率 HeavyMRT 下事件视界圆盘边缘阶梯锯齿）
+    float bcShadow = 2.59807621 * rs;
+    float aaWidth = max(1.15 * dbPixel, 0.015 * rs);
+    float horizonEdgeAA = (!captured && !hitForegroundTerrain && enteredLens && !worldInsideHit && lensFade > 0.002)
+        ? (1.0 - smoothstep(bcShadow - 0.15 * aaWidth, bcShadow + aaWidth, impactB))
+        : 0.0;
+    if (horizonEdgeAA > 0.001) {
+        worldLayerRgb *= (1.0 - horizonEdgeAA * 0.92);
+        worldLayerAlpha = mix(worldLayerAlpha, max(worldLayerAlpha, horizonFade), horizonEdgeAA);
     }
 
     // 汇总三轨辐射度（吸积盘、光子环、双极喷流均已按 fadeEnv¹ 严格线性衰减，此处不再重复乘 fadeEnv）：
@@ -1100,7 +1122,7 @@ void main() {
     }
 
     // 透射率严格解耦 outColor.a：事件视界=0、致密吸积盘按 diskCover 衰减，折射背景透明区保持 1.0 不吞没浮雕/粒子
-    float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate(1.0 - diskCover);
+    float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate((1.0 - diskCover) * (1.0 - horizonEdgeAA * horizonFade));
 
     outColor = vec4(stSanitize(worldLayerRgb), stSaturate(worldLayerAlpha));
     outAux = vec4(bestHitT, auxTransmittance, hitKind, detailMask);

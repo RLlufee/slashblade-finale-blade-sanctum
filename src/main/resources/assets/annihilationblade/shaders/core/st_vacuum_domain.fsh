@@ -12,6 +12,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 #moj_import <annihilationblade:st_hud.glsl>
+#moj_import <annihilationblade:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
 // 星穹引擎 Step 7.1：SA「真空衰变·坍缩」Stage 4 双输出地表刻蚀 × 均衡美学量子蓝图态 × 球面空气折射 Pass
@@ -73,7 +74,7 @@ void evalVacuumMoltenCracks(
     outHalo = 0.0;
     outHeatBias = 0.0;
 
-    float innerStart = max(1.2, craterMouthR * 0.76);
+    float innerStart = max(1.2, craterMouthR * 0.88);
     float activeOuter = mix(innerStart + 1.5, max(outerScorchR, innerStart + 4.0), reveal);
     if (hDist > activeOuter + 3.0) {
         return;
@@ -84,25 +85,25 @@ void evalVacuumMoltenCracks(
     float radialSpan = max(activeOuter - innerStart, 2.0);
     float rProg = stSaturate((hDist - innerStart) / radialSpan);
 
-    // 1. 14 道主分叉放射熔裂纹（经 3D Curl 与双频折线扭曲，彻底告别规则 Voronoi 网格感）
+    // 1. 14 道主分叉放射星空裂隙（经 3D Curl 与双频折线扭曲，加宽裂口以清晰透出内部无尽贪婪星空）
     float mainWave = ang * 14.0 + (nSample.r - 0.5) * 4.4 + sin(hDist * 0.42 + seed * 19.0) * 0.95;
     float mainId = floor((mainWave + ST_PI) / ST_TAU);
     float mainFrac = abs(fract((mainWave + ST_PI) / ST_TAU) - 0.5) * 2.0;
-    float mainReach = 0.58 + 0.42 * stHash11(mainId * 17.3 + seed * 71.1);
+    float mainReach = 0.60 + 0.40 * stHash11(mainId * 17.3 + seed * 71.1);
     float mainArcDist = mainFrac * (ST_PI * max(hDist, 1.2) / 14.0);
-    float mainWidth = mix(0.24, 0.045, rProg) * (1.0 - smoothstep(mainReach * 0.85, mainReach + 0.06, rProg));
-    float mainCore = stAaStrokeFp(mainArcDist, max(mainWidth * 0.42, 0.015), fpCrack)
+    float mainWidth = mix(0.62, 0.14, rProg) * (1.0 - smoothstep(mainReach * 0.85, mainReach + 0.06, rProg));
+    float mainCore = stAaStrokeFp(mainArcDist, max(mainWidth * 0.56, 0.030), fpCrack)
         * (1.0 - smoothstep(mainReach * 0.82, mainReach + 0.05, rProg));
-    float mainHalo = exp(-mainArcDist / max(mainWidth * 2.6, 0.16))
+    float mainHalo = exp(-mainArcDist / max(mainWidth * 2.1, 0.24))
         * (1.0 - smoothstep(mainReach * 0.86, mainReach + 0.08, rProg));
 
-    // 2. 28 道树状次级分岔裂纹（在中远段斜向分叉出细腻裂脉）
+    // 2. 28 道树状次级分岔裂隙（在中远段斜向分叉出细腻星空裂脉）
     float subWave = ang * 28.0 + hDist * 0.36 * ((mod(mainId, 2.0) < 0.5) ? 1.0 : -1.0) + (nSample.g - 0.5) * 5.2;
     float subFrac = abs(fract((subWave + ST_PI) / ST_TAU) - 0.5) * 2.0;
     float subArcDist = subFrac * (ST_PI * max(hDist, 1.5) / 28.0);
-    float subBand = smoothstep(0.10, 0.28, rProg) * (1.0 - smoothstep(0.62, 0.96, rProg));
-    float subCore = stAaStrokeFp(subArcDist, max(mix(0.11, 0.03, rProg), 0.014), fpCrack) * subBand * 0.78;
-    float subHalo = exp(-subArcDist / 0.24) * subBand * 0.55;
+    float subBand = smoothstep(0.08, 0.26, rProg) * (1.0 - smoothstep(0.62, 0.96, rProg));
+    float subCore = stAaStrokeFp(subArcDist, max(mix(0.28, 0.08, rProg), 0.022), fpCrack) * subBand * 0.86;
+    float subHalo = exp(-subArcDist / 0.32) * subBand * 0.55;
 
     // 3. 爆心炮坑唇缘焦黑黑曜熔渣圈（近坑浓密、向外随裂纹脉络自然过渡）
     float lipRing = (1.0 - smoothstep(craterMouthR * 0.85, craterMouthR * 1.95, hDist)) * (0.58 + 0.42 * nSample.b);
@@ -388,7 +389,7 @@ void main() {
         }
     }
 
-    // 4b. Step 7.5 A6 + 余韵双时钟冷黑曜冷却焦痕（独立于星图消退，持续冷却至 21~27s 并带深度保护微弱热浪扰动）
+    // 4b. Step 7.5/7.7 方案 C：黑洞坠地起即刻撕裂地表，放射裂纹内部透出同源无尽贪婪视角跟随星空（带樱花树冠高度保护）
     float scorchReveal = stSaturate(AftermathMeta.x);
     float scorchCool = stSaturate(AftermathMeta.y);
     float craterMouthR = max(AftermathMeta.z, 3.0);
@@ -396,8 +397,9 @@ void main() {
     if (scorchReveal > 0.003 && scorchAlpha > 0.003) {
         float crackUpMask = smoothstep(-0.32, -0.05, snapN.y);
         float crackSlopeSoft = smoothstep(0.08, 0.28, absNdotV);
+        float groundYMask = 1.0 - smoothstep(2.8, 6.2, relToCenter.y);
         float fpCrack = max(fpBase, 0.016 / max(absNdotV, 0.22));
-        float effScorch = scorchAlpha * vertAtten * crackUpMask * crackSlopeSoft;
+        float effScorch = scorchAlpha * vertAtten * crackUpMask * crackSlopeSoft * groundYMask;
         if (effScorch > 0.003) {
             float charMask;
             float veinCore;
@@ -423,11 +425,27 @@ void main() {
             }
 
             if (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003) {
-                // 冷黑曜焦炭层（极夜冷蓝灰，而非暗红岩浆）
-                float charDark = stSaturate(charMask * (0.78 - 0.22 * scorchCool) * organicScorch);
-                worldOut = mix(worldOut, max(worldOut * 0.16, vec3(0.004, 0.008, 0.020)), charDark);
+                // 坑口安全隔离带：保留坑外温柔冰青白雾，严禁 SceneEmit 白雾糊进中心星空喉底！
+                float outsidePitEmit = smoothstep(craterMouthR * 0.88, craterMouthR * 1.06, hDist);
 
-                // Step 7.5 纯冷深空冷却曲线：炽星白 #F2FAFF → 切伦科夫冰青 #1DF5FF → 皇家蓝 #1E6BFF → 极夜深靛 #19245A + <5% 克制星金
+                // 冷黑曜焦炭边缘（压暗裂隙周围地景，托出深空裂隙）
+                float charDark = stSaturate(charMask * (0.84 - 0.24 * scorchCool) * organicScorch);
+                worldOut = mix(worldOut, max(worldOut * 0.14, vec3(0.003, 0.007, 0.018)), charDark);
+
+                // 裂隙内部透出同源无尽贪婪 16 层视角跟随星空（与中心陨坑使用一致方向与视差基准）
+                float crackCosmicMask = stSaturate(veinCore * (1.0 - 0.12 * scorchCool)) * organicScorch * outsidePitEmit;
+                if (crackCosmicMask > 0.004) {
+                    vec3 fissRay = normalize(vec3(rd.x, -abs(rd.y) - 0.18, rd.z));
+                    vec3 fissParallax = vec3(relToCenter.x, 0.0, relToCenter.z) * (0.12 / max(craterMouthR, 1.0));
+                    vec3 cosmicDir = stAvaritiaViewRay(fissRay, InvView, 0.85, fissParallax);
+                    vec3 fissBgLin, fissStarsLin;
+                    stEvalAvaritiaCosmic(cosmicDir, StTime, 2.15, phase, 1.55, fissBgLin, fissStarsLin);
+                    vec3 fissCol = fissBgLin + fissStarsLin * 1.12;
+                    worldOut = mix(worldOut, fissCol, crackCosmicMask);
+                    domainEmit += fissStarsLin * (crackCosmicMask * 0.95);
+                }
+
+                // 裂隙外沿纯冷深空镶边（炽星白 → 切伦科夫冰青 → 皇家蓝 → 极夜深靛，雾晕仅环绕坑口外沿）
                 float localHeat = stSaturate((1.0 - scorchCool * 0.90) + heatBias);
                 vec3 cCoolIndigo = vec3(0.05, 0.10, 0.30);
                 vec3 cCoolBlue   = vec3(0.10, 0.40, 0.98);
@@ -437,24 +455,27 @@ void main() {
                 coldCol = mix(coldCol, cWhite, smoothstep(0.78, 0.98, localHeat));
                 coldCol = mix(coldCol, cGold, smoothstep(0.86, 1.0, localHeat) * 0.08);
 
-                float heatEnergy = (4.8 - 4.1 * scorchCool) * smoothstep(0.04, 0.24, localHeat);
-                vec3 crackEmit = coldCol * ((veinCore * 1.55 + veinHalo * 0.34) * heatEnergy * organicScorch);
-                worldOut += stSoftKneeClamp(crackEmit, 0.56) * 0.50;
+                float rimHalo = veinHalo * (1.0 - veinCore * 0.92);
+                float heatEnergy = (4.0 - 3.4 * scorchCool) * smoothstep(0.04, 0.24, localHeat);
+                vec3 crackEmit = coldCol * ((rimHalo * 0.62 + veinCore * 0.14) * heatEnergy * organicScorch * outsidePitEmit);
+                worldOut += stSoftKneeClamp(crackEmit, 0.56) * 0.45;
                 domainEmit += stSoftKneeClamp(crackEmit, 0.16);
             }
         }
     }
 
-    // 5. 动态天顶奇点/黑洞世界表面重打光 + 双频焦散（纯正切伦科夫冰青×炽星白冷照，彻底无粉紫漂染）
+    // 5. 动态天顶奇点/黑洞世界表面重打光 + 双频焦散（黑洞坠地后降低高频焦散与坑心自发光雾感，保持周围草地沉稳衬托中心星空）
     if (VacLight.w > 0.004 && domainEnv > 0.002) {
         vec3 lightTint = mix(cCyan, cWhite, 0.24 + 0.16 * phase);
+        float causticAmt = mix(0.62, 0.16, scorchAlpha);
         vec3 relight = stWorldRelight(
             surfRel, snapN, VacLight.xyz, lightTint,
             zoneR * 0.98, VacLight.w * domainEnv * redrawKeep * totalAlpha,
-            0.62, StTime
+            causticAmt, StTime
         );
+        float pitLightKeep = mix(1.0, smoothstep(craterMouthR * 0.85, craterMouthR * 1.15, hDist), scorchAlpha);
         worldOut += relight * 0.68;
-        domainEmit += relight * 0.24;
+        domainEmit += relight * (0.24 * pitLightKeep);
     }
 
     // 6. A7 现实重绘波前缘发光叠加

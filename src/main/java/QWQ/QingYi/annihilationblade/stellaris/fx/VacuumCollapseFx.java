@@ -43,14 +43,17 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -187,7 +190,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    private static int lastShatterCount;
    private static boolean lastCraterActive;
    private static String lastEnvTag = "OPEN";
-   private static float lastClearanceMeters = 92.0F;
+   private static float lastClearanceMeters = 132.0F;
    private static String lastObserverRole = "--";
    private static boolean lastCinematicSuppressed;
    private static int lastBoomDelayTicks;
@@ -349,11 +352,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       this.ceilingClearance = (float)Math.max(5.5, robustClearance);
 
-      // Step 7.5：按真实结界半径等比拉升天顶高度（64m → ~41m，上限 48m），洞穴自动压低严防穿顶
-      double openZenith = Mth.clamp(this.zoneRadius * 0.64, 26.0, 48.0);
+      // Step 7.6 精调：按真实结界半径抬升天顶高度至高空（64m → ~75.5m，上限 92m），确保黑洞/吸积盘/透镜球彻底脱离树梢，洞穴自动压低严防穿顶
+      double openZenith = Mth.clamp(this.zoneRadius * 1.18, 56.0, 92.0);
       double safeTop = this.enclosedSpace
          ? Mth.clamp(this.ceilingClearance - Math.max(2.2, this.ceilingClearance * 0.22), 4.0, 42.0)
-         : Math.min(openZenith, Math.max(14.0, this.ceilingClearance - 6.0));
+         : Math.min(openZenith, Math.max(14.0, this.ceilingClearance - 8.0));
       this.safeZenithHeight = (float)safeTop;
       this.zenithSingularity = new Vec3(this.groundCenter.x, this.groundCenter.y + safeTop, this.groundCenter.z);
       this.cachedCasterOrigin = this.groundCenter.add(0.0, 1.55, 0.0);
@@ -387,7 +390,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
          double skyScale = ((round == 0) ? 1.08 : 0.78) * caveHorizShrink;
          double rawLaunchY = this.zenithSingularity.y + (this.enclosedSpace
             ? ((round == 0 ? 0.6 : -0.4) + (starIdx % 2) * 0.5)
-            : ((round == 0 ? 6.0 : -1.5) + (starIdx % 2) * 4.2));
+            : ((round == 0 ? 10.0 : 4.5) + (starIdx % 2) * 4.8));
          double launchY = Mth.clamp(rawLaunchY, Math.min(launchMinY, launchMaxY), Math.max(launchMinY, launchMaxY));
          this.waveLaunchSky[w] = new Vec3(
             this.groundCenter.x + starOff.x * skyScale,
@@ -831,6 +834,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
          this.seed,
          this.environmentKind,
          this.ceilingClearance,
+         this.cloudBaseRelY(),
          this.starSkyDirs,
          0.30F,
          0.68F
@@ -1053,12 +1057,12 @@ public final class VacuumCollapseFx extends StellarisEffect {
       );
    }
 
-   /** Step 7.5：巨型天穹史瓦西黑洞半径 R（64m 结界 → baseR ≈ 11.2m，洞穴自动防穿顶收缩）。 */
+   /** Step 7.6 精调：天穹史瓦西黑洞基准半径 R（64m 结界 → baseR ≈ 9.07m，配合 ~75m 高空悬挂，避免透镜球吃穿地面/树冠）。 */
    private float currentBlackHoleRadius(float st) {
       if (this.showcaseMode == ShowcaseMode.FAST_A1A2 || st < 26.2F) {
          return 0.0F;
       }
-      float baseR = Mth.clamp(this.zoneRadius * 0.175F * this.visualScale, 6.5F, 14.5F);
+      float baseR = Mth.clamp(this.zoneRadius * 0.135F * this.visualScale, 5.5F, 11.2F);
       if (this.enclosedSpace) {
          baseR = Math.min(baseR, Mth.clamp(this.safeZenithHeight * 0.25F, 1.25F, 6.2F));
       }
@@ -1825,7 +1829,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
          float holeOpen = smoothstep(13.2F, 36.0F, st);
          float targetHoleR = Math.max(54.0F, this.zoneRadius * 1.15F);
          float wallOuterR = targetHoleR + Math.max(60.0F, this.zoneRadius * 1.25F);
-         float cloudBaseRelY = Math.max(54.0F, (float)(this.zenithSingularity.y - this.groundCenter.y) + 14.0F);
+         float cloudBaseRelY = this.cloudBaseRelY();
          float cloudAlpha = gAlpha * smoothstep(12.5F, 18.5F, st);
          int lightRgb = blendRgb(COL_CYAN, COL_WHITE, Math.max(nuc, bhBirthPulse) * 0.55F);
 
@@ -1909,6 +1913,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    // ─────────── Step 7.6 毁灭级冲天伽马巨柱与抹除核爆同源几何函数（Body/HDR/Warp/丝带/闪电严格对齐） ───────────
+
+   private float cloudBaseRelY() {
+      return Math.max(54.0F, (float)(this.zenithSingularity.y - this.groundCenter.y) + 10.0F);
+   }
 
    private float climaxJetMaxHeight() {
       return this.enclosedSpace
@@ -2045,8 +2053,8 @@ public final class VacuumCollapseFx extends StellarisEffect {
             Vec3 bhC = this.currentBlackHoleCenter(st);
             Vector3f bhRel = frame.rel(bhC);
             Vector3f bhAxis = this.computeBlackHoleAxis(st);
-            float outerR1 = bhR * 3.45F;
-            float outerR2 = bhR * 4.05F;
+            float outerR1 = bhR * 3.15F;
+            float outerR2 = bhR * 3.65F;
             geo.occluder(bhRel, bhR * 0.72F);
             // 内刻度环：极细切伦科夫冰青 72 刻度天文游标环
             geo.begin(FxGeometry.Style.RIBBON, 1.95F * ringFade, 0.5F, 5.5F, 72.0F, 0.06F, 0.42F);
@@ -2612,7 +2620,24 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    private float craterMouthRadius() {
-      return Mth.clamp(this.zoneRadius * 0.25F, 8.0F, 16.5F);
+      return Mth.clamp(this.zoneRadius * 0.20F, 6.5F, 13.0F);
+   }
+
+   private float craterOpenScale(float st) {
+      if (st < SevenStarPattern.TICK_PLUNGE_IMPACT || st > SevenStarPattern.DEFAULT_DURATION - 0.5F) {
+         return 0.0F;
+      }
+      // 116t 黑洞坠地瞬间即刻撕开无尽贪婪星空破口 → 124~129t 随内爆收束 → 134t 终幕全开至 1.0
+      float plungeOpen = smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_PLUNGE_IMPACT + 5.5F, st) * 0.76F;
+      float implodePinch = smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st);
+      float preClimaxScale = Mth.lerp(implodePinch, plungeOpen, 0.48F);
+      float climaxExpand = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 3.2F, st);
+      float openIn = Mth.lerp(climaxExpand, preClimaxScale, 1.0F);
+      // 若配置开启独立余韵，保持满口 openScale = 1.0 直至 168t 零跳变交接；若用户关闭余韵，则 160~182t 自行优雅闭合
+      float closeOut = this.usesFallbackRedraw()
+         ? (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.DEFAULT_DURATION - 2.0F, st))
+         : 1.0F;
+      return openIn * closeOut;
    }
 
    @Nullable
@@ -2641,28 +2666,35 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
       float st = this.storyTick(partialTick);
       float gAlpha = this.globalAlpha(partialTick);
-      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING || st > SevenStarPattern.DEFAULT_DURATION - 0.5F) {
+      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_PLUNGE_IMPACT || st > SevenStarPattern.DEFAULT_DURATION - 0.5F) {
          return null;
       }
-      float openIn = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 5.0F, st);
-      // 若配置开启独立余韵，保持满口 openScale = 1.0 直至 168t 零跳变交接；若用户关闭余韵，则 160~182t 自行优雅闭合
-      float closeOut = this.usesFallbackRedraw()
-         ? (1.0F - smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.DEFAULT_DURATION - 2.0F, st))
-         : 1.0F;
-      float openScale = openIn * closeOut;
+      float openScale = this.craterOpenScale(st);
       if (openScale <= 0.005F) {
          return null;
       }
-      float cooling = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F);
+      float cooling = (st >= SevenStarPattern.TICK_FINAL_RECKONING)
+         ? Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F)
+         : 0.08F;
       float suture = this.usesFallbackRedraw()
          ? smoothstep(SevenStarPattern.TICK_REDRAW_START - 1.0F, SevenStarPattern.TICK_REDRAW_START + 8.0F, st)
             * (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
          : 0.0F;
+      float solidCoreR = 0.0F;
+      double coreTopY = this.groundCenter.y - 1.0;
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING) {
+         float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
+         float jetEnv = this.climaxJetEnvelope(cAge, gAlpha);
+         if (jetEnv > 0.05F) {
+            solidCoreR = this.climaxJetOuterRadius(cAge) * 0.88F;
+            coreTopY = this.groundCenter.y + this.climaxJetCurrentHeight(cAge);
+         }
+      }
       float mouthR = this.craterMouthRadius();
       lastCraterActive = true;
       return new StellarisCraterAbyssRenderer.CraterDesc(
          this.groundCenter,
-         mouthR * 1.50F,
+         mouthR * 1.75F,
          mouthR,
          28.0F,
          4.8F,
@@ -2672,9 +2704,10 @@ public final class VacuumCollapseFx extends StellarisEffect {
          gAlpha,
          this.seed01,
          suture * 1.25F,
-         0.0F,
+         solidCoreR,
          this.groundCenter.y - 2.0,
-         this.groundCenter.y - 1.0,
+         coreTopY,
+         true,
          true
       );
    }
@@ -2933,10 +2966,13 @@ public final class VacuumCollapseFx extends StellarisEffect {
                }
                float leader = Mth.clamp((snap.relTick + 1.8F) / 1.8F, 0.15F, 1.0F);
                float reStrikeSeed = fract(this.waveSeeds[w] + (int)(Math.max(0.0F, st) * 0.5F) * 0.271F);
+               // 伴随星矢的闪电起点略做侧向偏移并适当收细，避免与星矢主干叠成一团过曝白柱
+               double sideAng = this.waveSeeds[w] * Math.PI * 2.0;
+               Vec3 boltStart = this.waveLaunchSky[w].add(Math.cos(sideAng) * 1.15, 0.0, Math.sin(sideAng) * 1.15);
                this.boltScratch.add(new StellarisLightningRenderer.BoltDesc(
-                  this.waveLaunchSky[w], this.waveImpactGround[w],
-                  0.16F * this.visualScale, 2.45F, 4.4F, 3, reStrikeSeed, leader,
-                  (w % 2 == 0) ? COL_CYAN : COL_WHITE, 2.95F, bAlpha * 0.92F,
+                  boltStart, this.waveImpactGround[w],
+                  0.11F * this.visualScale, 1.75F, 3.2F, 3, reStrikeSeed, leader,
+                  (w % 2 == 0) ? COL_CYAN : COL_WHITE, 2.25F, bAlpha * 0.80F,
                   null, 0.0F, 0.0F, 0.0F
                ));
             }
@@ -3156,11 +3192,16 @@ public final class VacuumCollapseFx extends StellarisEffect {
          float scorchReveal = 0.0F;
          float scorchCool = 0.0F;
          float scorchAlpha = 0.0F;
-         float craterMouthR = this.craterMouthRadius();
-         if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
-            scorchReveal = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 7.5F, st);
-            scorchCool = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F);
-            scorchAlpha = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 2.0F, st)
+         float craterMouthR = Math.max(1.5F, this.craterMouthRadius() * this.craterOpenScale(st));
+         if (this.showcaseMode != ShowcaseMode.FAST_A3A4 && this.showcaseMode != ShowcaseMode.FAST_A1A2 && st >= SevenStarPattern.TICK_PLUNGE_IMPACT) {
+            float plungeProg = smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_PLUNGE_IMPACT + 7.5F, st);
+            float climaxProg = smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 6.0F, st);
+            scorchReveal = Mth.lerp(climaxProg, plungeProg * 0.62F, 1.0F);
+            scorchCool = (st >= SevenStarPattern.TICK_FINAL_RECKONING)
+               ? Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 112.0F, 0.0F, 0.30F)
+               : 0.08F;
+            scorchAlpha = smoothstep(SevenStarPattern.TICK_PLUNGE_IMPACT, SevenStarPattern.TICK_PLUNGE_IMPACT + 2.5F, st)
+               * Mth.lerp(climaxProg, 0.85F, 1.0F)
                * (this.usesFallbackRedraw() ? (1.0F - smoothstep(SevenStarPattern.DEFAULT_DURATION - 6.0F, SevenStarPattern.DEFAULT_DURATION, st)) : 1.0F);
          }
 
@@ -3820,26 +3861,38 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (level == null) {
          return approx;
       }
-      double topY = Math.min(level.getMaxBuildHeight() - 2.0, approx.y + upRange);
+      double curTopY = Math.min(level.getMaxBuildHeight() - 2.0, approx.y + upRange);
       double botY = Math.max(level.getMinBuildHeight() + 1.0, approx.y - downRange);
-      BlockHitResult hit = level.clip(new ClipContext(
-         new Vec3(approx.x, topY, approx.z), new Vec3(approx.x, botY, approx.z),
-         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
-      ));
-      return hit.getType() == HitResult.Type.BLOCK ? new Vec3(approx.x, hit.getLocation().y, approx.z) : approx;
+      // 逐层跳过树叶碰撞箱，避免森林/樱花树冠被误当成地面
+      for (int skip = 0; skip < 14 && curTopY > botY + 0.05; skip++) {
+         BlockHitResult hit = level.clip(new ClipContext(
+            new Vec3(approx.x, curTopY, approx.z), new Vec3(approx.x, botY, approx.z),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
+         ));
+         if (hit.getType() != HitResult.Type.BLOCK) {
+            return approx;
+         }
+         BlockPos hitPos = hit.getBlockPos();
+         BlockState state = level.getBlockState(hitPos);
+         if (!state.is(BlockTags.LEAVES)) {
+            return new Vec3(approx.x, hit.getLocation().y, approx.z);
+         }
+         curTopY = hitPos.getY() - 0.02;
+      }
+      return approx;
    }
 
    private static double probeCeilingClearanceRobust(@Nullable ClientLevel level, Vec3 ground, float zoneRadius) {
       if (level == null) {
-         return 92.0;
+         return 132.0;
       }
       double spread = Math.min(8.0, Math.max(3.5, zoneRadius * 0.25));
       double[] samples = new double[5];
-      samples[0] = probeCeilingY(level, ground, 92.0) - ground.y;
-      samples[1] = probeCeilingY(level, ground.add(spread, 0.0, 0.0), 92.0) - ground.y;
-      samples[2] = probeCeilingY(level, ground.add(-spread, 0.0, 0.0), 92.0) - ground.y;
-      samples[3] = probeCeilingY(level, ground.add(0.0, 0.0, spread), 92.0) - ground.y;
-      samples[4] = probeCeilingY(level, ground.add(0.0, 0.0, -spread), 92.0) - ground.y;
+      samples[0] = probeCeilingY(level, ground, 132.0) - ground.y;
+      samples[1] = probeCeilingY(level, ground.add(spread, 0.0, 0.0), 132.0) - ground.y;
+      samples[2] = probeCeilingY(level, ground.add(-spread, 0.0, 0.0), 132.0) - ground.y;
+      samples[3] = probeCeilingY(level, ground.add(0.0, 0.0, spread), 132.0) - ground.y;
+      samples[4] = probeCeilingY(level, ground.add(0.0, 0.0, -spread), 132.0) - ground.y;
       Arrays.sort(samples);
       return Math.max(4.0, samples[3]);
    }
@@ -3848,16 +3901,25 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (level == null) {
          return ground.y + maxProbe;
       }
-      double startY = Math.min(level.getMaxBuildHeight() - 3.0, ground.y + 2.2);
+      double curStartY = Math.min(level.getMaxBuildHeight() - 3.0, ground.y + 2.2);
       double endY = Math.min(level.getMaxBuildHeight() - 1.0, ground.y + maxProbe);
-      if (endY <= startY + 2.0) {
-         return endY;
+      // 向上跳过树叶冠层，避免露天树林被误判为封闭洞穴而压低黑洞
+      for (int skip = 0; skip < 14 && endY > curStartY + 1.0; skip++) {
+         BlockHitResult hit = level.clip(new ClipContext(
+            new Vec3(ground.x, curStartY, ground.z), new Vec3(ground.x, endY, ground.z),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
+         ));
+         if (hit.getType() != HitResult.Type.BLOCK) {
+            return endY;
+         }
+         BlockPos hitPos = hit.getBlockPos();
+         BlockState state = level.getBlockState(hitPos);
+         if (!state.is(BlockTags.LEAVES)) {
+            return hit.getLocation().y;
+         }
+         curStartY = hitPos.getY() + 1.02;
       }
-      BlockHitResult hit = level.clip(new ClipContext(
-         new Vec3(ground.x, startY, ground.z), new Vec3(ground.x, endY, ground.z),
-         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null
-      ));
-      return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().y : endY;
+      return endY;
    }
 
    private static float positiveMod64(double value) {

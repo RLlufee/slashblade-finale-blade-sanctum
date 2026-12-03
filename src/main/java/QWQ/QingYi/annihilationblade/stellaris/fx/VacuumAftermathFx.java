@@ -69,6 +69,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
    private final float seed01;
    private final VacuumCollapseFx.EnvironmentKind environmentKind;
    private final float ceilingClearance;
+   private final float cloudBaseRelY;
    private final boolean enclosedSpace;
    private final Vec3 windDirXZ;
    private final Vec3[] starSkyDirs;
@@ -93,6 +94,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       long seed,
       VacuumCollapseFx.EnvironmentKind envKind,
       float ceilingClearance,
+      float cloudBaseRelY,
       Vec3[] starSkyDirs,
       int aftermathTicks,
       int cloudScarTicks,
@@ -108,6 +110,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       this.seed01 = hash01(seed, 37);
       this.environmentKind = envKind != null ? envKind : VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN;
       this.ceilingClearance = Math.max(4.0F, ceilingClearance);
+      this.cloudBaseRelY = Math.max(54.0F, cloudBaseRelY);
       this.enclosedSpace = (this.environmentKind == VacuumCollapseFx.EnvironmentKind.CAVE_ENCLOSED
          || this.environmentKind == VacuumCollapseFx.EnvironmentKind.NETHER_CAVERN);
       double windAng = this.seed01 * Math.PI * 2.0 + 0.65;
@@ -133,6 +136,26 @@ public final class VacuumAftermathFx extends StellarisEffect {
       long seed,
       VacuumCollapseFx.EnvironmentKind envKind,
       float ceilingClearance,
+      @Nullable Vec3[] starSkyDirs,
+      float initialCooling,
+      float initialStarMapAlpha
+   ) {
+      spawnFromCollapse(
+         groundCenter, zoneRadius, visualScale, craterMouthR, seed,
+         envKind, ceilingClearance, 56.0F, starSkyDirs, initialCooling, initialStarMapAlpha
+      );
+   }
+
+   /** 与 {@link VacuumCollapseFx} 云洞底高同步的交接入口，确保 168t 交接瞬间零高低跳变。 */
+   public static void spawnFromCollapse(
+      Vec3 groundCenter,
+      float zoneRadius,
+      float visualScale,
+      float craterMouthR,
+      long seed,
+      VacuumCollapseFx.EnvironmentKind envKind,
+      float ceilingClearance,
+      float cloudBaseRelY,
       @Nullable Vec3[] starSkyDirs,
       float initialCooling,
       float initialStarMapAlpha
@@ -172,6 +195,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
          seed,
          envKind,
          ceilingClearance,
+         cloudBaseRelY,
          starSkyDirs,
          aftTicks,
          scarTicks,
@@ -429,7 +453,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
             driftCenter,
             targetHoleR,
             wallOuterR,
-            56.0F,
+            this.cloudBaseRelY,
             26.0F,
             holeOpen,
             wallIntensity,
@@ -478,7 +502,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       final float fSeed = this.seed01;
       final float fClock = this.age(frame.partialTick) * 0.05F;
       final float fCool = scorchCool;
-      final float fCraterR = this.craterMouthR;
+      final float fCraterR = Math.max(1.5F, this.craterMouthR * this.craterOpenScale(ar));
       final float fScorchA = scorchAlpha;
 
       out.add(StellarisPass.scene(
@@ -504,6 +528,18 @@ public final class VacuumAftermathFx extends StellarisEffect {
       return StellarisShaders.craterAbyssReady();
    }
 
+   private float craterOpenScale(float ar) {
+      if (ar < 0.60F) {
+         return 1.0F;
+      }
+      if (ar < 0.86F) {
+         float t = smoothstep(0.60F, 0.86F, ar);
+         return Mth.lerp(t, 1.0F, 0.72F);
+      }
+      float t = smoothstep(0.86F, 1.0F, ar);
+      return Mth.lerp(t * t, 0.72F, 0.0F);
+   }
+
    @Nullable
    private StellarisCraterAbyssRenderer.CraterDesc buildMonumentCrater(float partialTick) {
       float ar = this.aftRatio(partialTick);
@@ -513,16 +549,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       }
 
       // L3 三阶段陨坑纪念碑：0~60% (0~18s) 满口深渊星海 → 60~86% (18~26s) 优雅缓收 → 86~100% (26~30s) 维度缝合闭合
-      float openScale;
-      if (ar < 0.60F) {
-         openScale = 1.0F;
-      } else if (ar < 0.86F) {
-         float t = smoothstep(0.60F, 0.86F, ar);
-         openScale = Mth.lerp(t, 1.0F, 0.72F);
-      } else {
-         float t = smoothstep(0.86F, 1.0F, ar);
-         openScale = Mth.lerp(t * t, 0.72F, 0.0F);
-      }
+      float openScale = this.craterOpenScale(ar);
       if (openScale <= 0.004F) {
          return null;
       }
@@ -533,7 +560,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
 
       return new StellarisCraterAbyssRenderer.CraterDesc(
          this.groundCenter,
-         this.craterMouthR * 1.50F,
+         this.craterMouthR * 1.75F,
          this.craterMouthR,
          28.0F,
          4.8F,
@@ -546,6 +573,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
          0.0F,
          this.groundCenter.y - 2.0,
          this.groundCenter.y - 1.0,
+         true,
          true
       );
    }

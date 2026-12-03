@@ -93,8 +93,12 @@ void main() {
     if (!isHdr) {
         // ───────────── Bucket 1 BODY（写共享 D24，极夜深海蓝宝石暗核立住正午白昼锋芒） ─────────────
         if (vRole == 0) {
-            // 实心矛体暗核：中心近乎不透光（0.94），边缘泛起冷冽冰青皇家蓝暗壳
-            float bodyA = clamp((0.88 + 0.08 * ndv) * alpha * reliefVis, 0.0, 0.96);
+            // 实心矛体暗核：顶端羽化渐消区不写 D24，避免半透明端头挖黑背景星海
+            float topMask = 1.0 - smoothstep(0.78, 1.0, vUv.y);
+            float bodyA = clamp((0.88 + 0.08 * ndv) * alpha * topMask * reliefVis, 0.0, 0.96);
+            if (bodyA < 0.32) {
+                discard;
+            }
             vec3 coreDark = mix(vec3(0.006, 0.016, 0.058), vec3(0.014, 0.032, 0.105), phase * 0.45);
             vec3 rimDark = mix(vec3(0.025, 0.16, 0.38), vec3(0.055, 0.24, 0.52), phase * 0.50);
             vec3 col = mix(coreDark, rimDark, fresnel * 0.72 + n3.r * 0.15);
@@ -128,21 +132,22 @@ void main() {
     vec3 hdr = vec3(0.0);
 
     if (vRole == 0) {
-        // 实心星矢主柱：轴心绝对白热核（ndv^2.2）+ 双速高速下冲等离子纹 + 抽丝期白热过载
-        float coreAxis = pow(ndv, 2.25);
+        // 实心星矢主柱：锐利轴心白热核（ndv^3.15）+ 顶端羽化收尖，克制过曝防糊成白柱
+        float coreAxis = pow(ndv, 3.15);
+        float topTaper = 1.0 - smoothstep(0.76, 1.0, vUv.y);
         float flowFast = 0.5 + 0.5 * sin(vUv.y * 28.0 + StTime * 34.0 + n3.r * 5.2);
         float flowFine = 0.5 + 0.5 * cos(vUv.y * 62.0 + StTime * 52.0 - n3.g * 6.0);
         float pinchSpike = sin(clamp(vPinch, 0.0, 1.0) * ST_PI);
 
         // 接地处炽白热斑（vUv.y 靠近 0）
-        float groundFlare = exp(-max(vUv.y, 0.0) * 14.0) * 2.4;
+        float groundFlare = exp(-max(vUv.y, 0.0) * 14.0) * 2.0;
 
         vec3 plasmaTint = mix(cCyan, cViolet, 0.35 + 0.35 * n3.b);
-        plasmaTint = mix(plasmaTint, cGold, flowFine * 0.25 + pinchSpike * 0.35);
+        plasmaTint = mix(plasmaTint, cGold, flowFine * 0.22 + pinchSpike * 0.30);
 
-        vec3 coreGlow = mix(plasmaTint, cWhite, 0.68 + 0.28 * coreAxis) * ((4.8 + 7.2 * coreAxis + 4.5 * pinchSpike) * (0.72 + 0.36 * flowFast));
-        vec3 rimGlow = mix(plasmaTint, cWhite, 0.32) * (fresnel * 2.8 + groundFlare);
-        hdr = (coreGlow + rimGlow) * (env * alpha * areaComp * globalGain * reliefVis);
+        vec3 coreGlow = mix(plasmaTint, cWhite, 0.48 + 0.44 * coreAxis) * ((2.4 + 4.4 * coreAxis + 2.8 * pinchSpike) * (0.72 + 0.32 * flowFast));
+        vec3 rimGlow = mix(plasmaTint, cWhite, 0.22) * (fresnel * 1.55 + groundFlare);
+        hdr = (coreGlow + rimGlow) * (env * alpha * topTaper * areaComp * globalGain * reliefVis);
     } else if (vRole == 1) {
         // 八面体晶锋箭头：锐利棱面炽白高光 + 6 波长晶面薄膜干涉
         vec3 irid = stThinFilmIridescence6Band(ndv, 440.0 + 140.0 * n3.a, 1.56);

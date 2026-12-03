@@ -49,8 +49,32 @@ public final class StellarisCraterAbyssRenderer {
       float solidCoreRadius,
       double coreBotWorldY,
       double coreTopWorldY,
-      boolean terracedWalls
+      boolean terracedWalls,
+      boolean avaritiaCosmic
    ) {
+      public CraterDesc(
+         Vec3 groundCenterWorld,
+         float outerRadius,
+         float craterRadius,
+         float pitDepth,
+         float topLift,
+         float botDepth,
+         float openScale,
+         float coolingProg,
+         float alpha,
+         float seed01,
+         float sutureGlow,
+         float solidCoreRadius,
+         double coreBotWorldY,
+         double coreTopWorldY,
+         boolean terracedWalls
+      ) {
+         this(
+            groundCenterWorld, outerRadius, craterRadius, pitDepth, topLift, botDepth,
+            openScale, coolingProg, alpha, seed01, sutureGlow, solidCoreRadius,
+            coreBotWorldY, coreTopWorldY, terracedWalls, false
+         );
+      }
    }
 
    private StellarisCraterAbyssRenderer() {
@@ -127,11 +151,12 @@ public final class StellarisCraterAbyssRenderer {
       shader.safeGetUniform("CraterGeom").set(desc.craterRadius(), desc.pitDepth(), desc.topLift(), desc.botDepth());
       shader.safeGetUniform("CraterState").set(bodyPass ? 0.0F : 1.0F, (float)craterSteps, desc.openScale(), desc.coolingProg());
       shader.safeGetUniform("CraterStyle").set(desc.alpha(), desc.seed01(), StellarisPhaseState.bladePhase(), desc.sutureGlow());
+      float wallMode = desc.terracedWalls() ? (desc.avaritiaCosmic() ? 2.0F : 1.0F) : (desc.avaritiaCosmic() ? 0.25F : 0.0F);
       shader.safeGetUniform("CraterOccluder").set(
          desc.solidCoreRadius(),
          coreBotRelY,
          coreTopRelY,
-         desc.terracedWalls() ? 1.0F : 0.0F
+         wallMode
       );
 
       vbo.bind();
