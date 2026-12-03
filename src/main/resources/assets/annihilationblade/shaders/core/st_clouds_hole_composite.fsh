@@ -71,9 +71,11 @@ void main() {
     if (CloudRedraw.x > 0.001) {
         vec3 zenithRef = normalize(vec3(CloudCenter.x * 0.0035, 1.0, CloudCenter.z * 0.0035));
         float zenAngle = acos(clamp(dot(rd, zenithRef), -1.0, 1.0));
-        float redrawNorm = clamp(CloudRedraw.x / max(CloudCenter.w * 2.1, 32.0), 0.0, 1.35);
+        // 与 st_celestial_dome / st_vacuum_aurora 统一球面展角基数（CloudCenter.w ≈ 1.18*zoneR → *1.78 ≈ 2.1*zoneR）
+        float skyRefR = max(CloudCenter.w * 1.78, 36.0);
+        float redrawNorm = clamp(CloudRedraw.x / skyRefR, 0.0, 1.35);
         float redrawAng = redrawNorm * 1.65;
-        float featherAng = clamp(CloudRedraw.y / max(CloudCenter.w * 2.1, 32.0), 0.05, 0.28);
+        float featherAng = clamp(CloudRedraw.y / skyRefR, 0.05, 0.28);
         keepMask = smoothstep(redrawAng - featherAng, redrawAng + featherAng, zenAngle);
     }
 

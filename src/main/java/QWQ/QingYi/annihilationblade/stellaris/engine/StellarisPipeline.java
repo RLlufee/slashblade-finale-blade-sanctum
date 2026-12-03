@@ -1679,7 +1679,7 @@ public final class StellarisPipeline {
          comp.safeGetUniform("ExtraLayerWeights").set(
             reliefRendered ? 1.0F : 0.0F,
             hasSceneEmit ? 1.0F : 0.0F,
-            0.0F,
+            optics.selectiveDarkVeil,
             0.0F
          );
          comp.safeGetUniform("OpticsWeights").set(

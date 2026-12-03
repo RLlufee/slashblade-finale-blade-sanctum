@@ -264,6 +264,21 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
         }
     }
 
+    // 9b. 选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（Step 7.3 A5 复用 ExtraLayerWeights.z，零新 FBO）
+    float darkVeil = stSaturate(ExtraLayerWeights.z);
+    if (darkVeil > 0.002) {
+        float wLuma = stLuma(world);
+        float coolBias = stSaturate((world.b - world.r * 0.55) * 1.4);
+        float highlightProtect = smoothstep(0.42, 1.45, wLuma + coolBias * 0.25);
+        vec3 velvetWorld = world * mix(vec3(0.042, 0.055, 0.092), vec3(0.70, 0.84, 1.08), highlightProtect);
+        world = mix(world, velvetWorld, darkVeil);
+
+        float eLuma = stLuma(emitLin);
+        float starKeep = smoothstep(0.08, 0.65, eLuma);
+        vec3 crispEmit = emitLin * mix(vec3(0.55, 0.68, 0.92), vec3(1.06, 1.12, 1.24), starKeep);
+        emitLin = mix(emitLin, crispEmit, darkVeil * 0.85);
+    }
+
     // 10. 局部恒等保真 × Troy Sobotka AgX 电影能量合成
     return stCompositeHdrEnergy(world, emitLin, exposure);
 }

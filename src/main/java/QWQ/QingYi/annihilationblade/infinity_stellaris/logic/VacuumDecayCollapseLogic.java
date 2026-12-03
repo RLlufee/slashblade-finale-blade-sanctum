@@ -375,7 +375,7 @@ public final class VacuumDecayCollapseLogic {
       }
    }
 
-   /** 第 134 tick：超新星坍缩终幕最终清算；仅当 clear_drops = true 时清空掉落物与经验。 */
+   /** 第 134 tick：超新星坍缩终幕最终清算；统一由客户端 VacuumCollapseFx 演播全场 3D 活体 Voronoi 晶化，仅当 clear_drops = true 时清空掉落物。 */
    private static void executeFinalReckoning(AnnihilationZone zone) {
       zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 3.6F, 0.42F);
       zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.2F, 0.38F);
@@ -383,7 +383,8 @@ public final class VacuumDecayCollapseLogic {
          if (zone.clearDrops) {
             target.getPersistentData().putBoolean(NO_DROPS_TAG, true);
          }
-         EntropyDissolutionLogic.executeFinal(target, zone.player, true);
+         // Step 7.3：playHeatDeathFx = false 避免重复派发 24 个单体小热寂泡与爆音，完整保留斩杀/Boss 死亡保护/掉落与非 Boss 瞬间去红尸
+         EntropyDissolutionLogic.executeFinal(target, zone.player, false);
       }
    }
 

@@ -54,6 +54,8 @@ public final class StellarisOpticsState {
 
    // 6. 电影级镜头与世界调色
    public float worldDimming;
+   /** Step 7.3：选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（0..1，经 ExtraLayerWeights.z 直送 st_composite）。 */
+   public float selectiveDarkVeil;
    public float desaturate;
    public float aberration;
    public float zoomBlur;
@@ -109,6 +111,7 @@ public final class StellarisOpticsState {
       this.impactStrength = 0.0F;
 
       this.worldDimming = 0.0F;
+      this.selectiveDarkVeil = 0.0F;
       this.desaturate = 0.0F;
       this.aberration = 0.0F;
       this.zoomBlur = 0.0F;
@@ -128,6 +131,7 @@ public final class StellarisOpticsState {
 
    public boolean hasScreenPost() {
       return this.worldDimming > 1.0E-3F
+         || this.selectiveDarkVeil > 1.0E-3F
          || this.desaturate > 1.0E-3F
          || this.aberration > 1.0E-3F
          || this.zoomBlur > 1.0E-3F
@@ -249,6 +253,11 @@ public final class StellarisOpticsState {
 
    public void addWorldDimming(float amount) {
       this.worldDimming = Math.max(this.worldDimming, Math.min(0.85F, amount));
+   }
+
+   /** 启用选择性保高光黑丝绒压暗帷幕（暗部深沉压黑，星辉/针尖白热奇点/蓝白高光保持璀璨通透）。 */
+   public void addSelectiveDarkVeil(float strength) {
+      this.selectiveDarkVeil = Math.max(this.selectiveDarkVeil, Math.max(0.0F, Math.min(1.0F, strength)));
    }
 
    public void addDesaturate(float amount) {

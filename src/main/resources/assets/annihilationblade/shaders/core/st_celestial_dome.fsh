@@ -537,17 +537,20 @@ void main() {
             waveLipEmit = stSoftKneeClamp(waveLipCol * 1.15, 0.25);
         }
 
-        // 预留 A7 现实重绘波（Step 7.3 启用 FullDomeRedraw.x > 0）：自天顶向外 6 波长棱镜前缘把星海擦回蓝天
+        // Step 7.3 A7 现实重绘波（与云洞/极光统一球面基准角，带 6 波长棱镜色散温柔前缘把星海擦回蓝天）
         if (FullDomeRedraw.x > 0.001) {
-            float redrawNorm = clamp(FullDomeRedraw.x / max(FullDomeCenter.w * 1.35, 24.0), 0.0, 1.35);
+            float skyRefR = max(FullDomeCenter.w * 0.62, 36.0);
+            float redrawNorm = clamp(FullDomeRedraw.x / skyRefR, 0.0, 1.35);
             float redrawAng = redrawNorm * 1.65;
-            float featherAng = clamp(FullDomeRedraw.y / max(FullDomeCenter.w * 1.35, 24.0), 0.04, 0.28);
+            float featherAng = clamp(FullDomeRedraw.y / skyRefR, 0.05, 0.28);
             float keepDome = smoothstep(redrawAng - featherAng, redrawAng + featherAng, zenAngle);
             float rimDist = abs(zenAngle - redrawAng);
-            float rim = exp(-rimDist / max(featherAng * 0.26, 0.015)) * (1.0 - smoothstep(1.15, 1.35, redrawNorm));
-            vec3 prism = stThinFilmIridescence6Band(stSaturate(1.0 - rimDist * 6.0), 480.0, 1.42);
-            redrawRimCol = mix(stPhaseStarWhite(phase), prism, 0.65) * (rim * fullStr * horizonBlend * 1.45);
-            redrawRimEmit = redrawRimCol * 0.90;
+            float rim = exp(-rimDist / max(featherAng * 0.28, 0.016)) * (1.0 - smoothstep(1.12, 1.35, redrawNorm));
+            float prismRipple = sin(az * 7.0 + StTime * 1.8) * 38.0;
+            vec3 prism = stThinFilmIridescence6Band(stSaturate(1.0 - rimDist * 5.2), 475.0 + prismRipple, 1.43);
+            vec3 softRim = mix(stPhaseStarWhite(phase), prism, 0.70) * (rim * fullStr * horizonBlend * 1.55);
+            redrawRimCol = softRim;
+            redrawRimEmit = stSoftKneeClamp(softRim * 0.95, 0.22);
             fullMask *= keepDome;
         }
     }

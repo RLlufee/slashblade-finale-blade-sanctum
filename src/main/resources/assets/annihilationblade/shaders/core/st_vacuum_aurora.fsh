@@ -117,11 +117,13 @@ vec3 evalCylindricalAuroraCurtain(
         vec4 nFine = texture(Noise3D, nCoord * 2.4 + (nBig.rgb - 0.5) * 0.16 + vec3(0.0, -tTime * 0.045, 0.0));
         float warpAng = ang + (nBig.a - 0.5) * 0.92 + (nFine.r - 0.5) * 0.32;
 
-        // 宏观帷幕折褶 + 呼吸缺口（杜绝呆板封闭圆柱墙）
+        // 宏观帷幕折褶 + 呼吸缺口（A5 剥离倒灌期碎裂为高对比离散星河倾泻光束，杜绝呆板整墙）
         float foldA = 0.5 + 0.5 * sin(warpAng * 7.0 + sin(hRaw * 4.2 + tTime * 0.48) * 0.85 - tTime * 0.28);
         float foldB = 0.5 + 0.5 * cos(warpAng * 13.0 - hRaw * 2.6 + tTime * 0.42);
-        float curtainRibbon = stSafePow(foldA * 0.68 + foldB * 0.32, 3.4);
+        float curtainRibbon = stSafePow(foldA * 0.68 + foldB * 0.32, mix(3.4, 5.2, infall));
+        float shatterStreams = smoothstep(0.26, 0.82, nFine.g * 0.65 + 0.35 * sin(warpAng * 22.0 - hRaw * 9.0 + tTime * 5.2));
         float gaps = smoothstep(0.18, 0.82, nBig.r * 0.65 + 0.35 * sin(ang * 3.0 - tTime * 0.14 + seed * 5.0));
+        gaps = mix(gaps, gaps * shatterStreams * 1.45, infall);
 
         // 96 频竖直磁力线光丝纤维（沿地磁线垂直抖动闪耀）
         float fiberWave = 0.5 + 0.5 * sin(warpAng * 96.0 + nFine.g * 5.0 - tTime * 2.15);
@@ -213,10 +215,11 @@ void main() {
         float horizonRise = smoothstep(0.04, 0.22, rd.y);
         float canopyKeep = 1.0;
         if (RedrawMeta.x > 0.001) {
-            vec3 zenithRef = normalize(vec3(AuroraCenterRad.x * 0.003, 1.0, AuroraCenterRad.z * 0.003));
+            vec3 zenithRef = normalize(vec3(AuroraCenterRad.x * 0.0035, 1.0, AuroraCenterRad.z * 0.0035));
             float zenAng = acos(clamp(dot(rd, zenithRef), -1.0, 1.0));
-            float redrawAng = clamp(RedrawMeta.x / max(zoneR * 2.2, 32.0), 0.0, 1.35) * 1.65;
-            float featherAng = clamp(RedrawMeta.y / max(zoneR * 2.2, 32.0), 0.05, 0.28);
+            float skyRefR = max(zoneR * 2.1, 36.0);
+            float redrawAng = clamp(RedrawMeta.x / skyRefR, 0.0, 1.35) * 1.65;
+            float featherAng = clamp(RedrawMeta.y / skyRefR, 0.05, 0.28);
             canopyKeep = smoothstep(redrawAng - featherAng, redrawAng + featherAng, zenAng);
         }
         if (zenithClear * horizonRise * canopyKeep > 0.004) {

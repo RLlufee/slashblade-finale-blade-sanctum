@@ -45,14 +45,74 @@ uniform vec4 VacMeta;        // x=totalAlpha(0..1), y=etchRadius(m), z=bubbleRad
 uniform vec4 VacTimeline;    // x=etchAlpha(0..1), y=blueprintStrength(0..1), z=bubbleRefractStrength(0..1), w=seed01
 uniform vec4 VacLight;       // xyz=天顶奇点/黑洞光照源相对相机, w=lightIntensity
 uniform vec4 VacCamFrac;     // xyz=mod(cameraPos, 64.0) 绝对世界坐标小数防远距抖动, w=etchClock(连续积分时钟)
-uniform vec4 AftermathMeta;  // Step 7.3 预留：x=scorchReveal, y=coolingProg, z=craterMouthNorm, w=scorchAlpha
-uniform vec4 RedrawMeta;     // Step 7.3 预留：x=redrawRadius(m), y=redrawFeather(m), z=redrawAlpha, w=0
+uniform vec4 AftermathMeta;  // Step 7.3 A6：x=scorchReveal(0..1), y=coolingProg(0..1), z=craterMouthR(m), w=scorchAlpha(0..1)
+uniform vec4 RedrawMeta;     // Step 7.3 A7/A5：x=redrawRadius(m), y=redrawFeather(m), z=redrawAlpha(0..1), w=singularityStrength(0..1)
 
 // Java 端通过 GL20.glUniform4fv 上传（14 vec4 = 56 floats）
 uniform vec4 StarAnchorPos[ST_VAC_STARS];  // xyz=7 座地面锚点相对相机坐标, w=ignite(0..1)
 uniform vec4 StarAnchorData[ST_VAC_STARS]; // x=lightYearsReadout(0..99.99), y=anchorRingRadius(m), z=wavePulse(0..1), w=0
 
 in vec2 texCoord;
+
+// 评估 Step 7.3 A6 非 Voronoi 多分支黑体熔融焦痕（带 64³ Curl 域扭曲与掠射防闪烁保护）
+void evalVacuumMoltenCracks(
+    vec2 relXZ,
+    float hDist,
+    float craterMouthR,
+    float outerScorchR,
+    float reveal,
+    float seed,
+    float fpCrack,
+    out float outChar,
+    out float outCore,
+    out float outHalo,
+    out float outHeatBias
+) {
+    outChar = 0.0;
+    outCore = 0.0;
+    outHalo = 0.0;
+    outHeatBias = 0.0;
+
+    float innerStart = max(1.2, craterMouthR * 0.76);
+    float activeOuter = mix(innerStart + 1.5, max(outerScorchR, innerStart + 4.0), reveal);
+    if (hDist > activeOuter + 3.0) {
+        return;
+    }
+
+    float ang = stSafeAtan(relXZ.y, relXZ.x) + seed * ST_TAU;
+    vec3 nSample = texture(Noise3D, fract(vec3(relXZ.x * 0.065, seed * 0.73, relXZ.y * 0.065))).rgb;
+    float radialSpan = max(activeOuter - innerStart, 2.0);
+    float rProg = stSaturate((hDist - innerStart) / radialSpan);
+
+    // 1. 14 道主分叉放射熔裂纹（经 3D Curl 与双频折线扭曲，彻底告别规则 Voronoi 网格感）
+    float mainWave = ang * 14.0 + (nSample.r - 0.5) * 4.4 + sin(hDist * 0.42 + seed * 19.0) * 0.95;
+    float mainId = floor((mainWave + ST_PI) / ST_TAU);
+    float mainFrac = abs(fract((mainWave + ST_PI) / ST_TAU) - 0.5) * 2.0;
+    float mainReach = 0.58 + 0.42 * stHash11(mainId * 17.3 + seed * 71.1);
+    float mainArcDist = mainFrac * (ST_PI * max(hDist, 1.2) / 14.0);
+    float mainWidth = mix(0.24, 0.045, rProg) * (1.0 - smoothstep(mainReach * 0.85, mainReach + 0.06, rProg));
+    float mainCore = stAaStrokeFp(mainArcDist, max(mainWidth * 0.42, 0.015), fpCrack)
+        * (1.0 - smoothstep(mainReach * 0.82, mainReach + 0.05, rProg));
+    float mainHalo = exp(-mainArcDist / max(mainWidth * 2.6, 0.16))
+        * (1.0 - smoothstep(mainReach * 0.86, mainReach + 0.08, rProg));
+
+    // 2. 28 道树状次级分岔裂纹（在中远段斜向分叉出细腻裂脉）
+    float subWave = ang * 28.0 + hDist * 0.36 * ((mod(mainId, 2.0) < 0.5) ? 1.0 : -1.0) + (nSample.g - 0.5) * 5.2;
+    float subFrac = abs(fract((subWave + ST_PI) / ST_TAU) - 0.5) * 2.0;
+    float subArcDist = subFrac * (ST_PI * max(hDist, 1.5) / 28.0);
+    float subBand = smoothstep(0.10, 0.28, rProg) * (1.0 - smoothstep(0.62, 0.96, rProg));
+    float subCore = stAaStrokeFp(subArcDist, max(mix(0.11, 0.03, rProg), 0.014), fpCrack) * subBand * 0.78;
+    float subHalo = exp(-subArcDist / 0.24) * subBand * 0.55;
+
+    // 3. 爆心炮坑唇缘焦黑黑曜熔渣圈（近坑浓密、向外随裂纹脉络自然过渡）
+    float lipRing = (1.0 - smoothstep(craterMouthR * 0.85, craterMouthR * 1.95, hDist)) * (0.58 + 0.42 * nSample.b);
+    float crackMask = smoothstep(innerStart - 0.8, innerStart + 0.6, hDist) * (1.0 - smoothstep(activeOuter - 2.2, activeOuter + 0.6, hDist));
+
+    outCore = stSaturate(max(mainCore, subCore)) * crackMask;
+    outHalo = stSaturate(max(mainHalo, subHalo)) * crackMask;
+    outChar = stSaturate(max(lipRing * 0.88, outHalo * 0.92 + outCore * 0.65)) * (1.0 - smoothstep(activeOuter - 2.5, activeOuter + 1.2, hDist));
+    outHeatBias = (1.0 - rProg) * 0.28 + (nSample.b - 0.5) * 0.16;
+}
 
 // 评估单座星座锚点处面向玩家正立的七段光年读数「XX.XX ly」
 float evalAnchorLyReadout(vec2 relXZ, vec2 toCamXZ, float ringR, float lyValue, float fp) {
@@ -137,7 +197,48 @@ void main() {
         extraEmit += inkWhite * 0.85;
     }
 
-    // 天空像素已完成球面折射，以下地表刻蚀与量子蓝图仅作用于真实几何表面（depth < 0.9999）
+    // 1b. Step 7.3 A5 极速内爆与 5t 绝对死寂「针尖炽白奇点 + 刀锋宽银幕交叉星芒」（严格前景深度遮挡，天空/地表均可见）
+    float singStr = stSaturate(RedrawMeta.w) * totalAlpha;
+    if (singStr > 0.003) {
+        vec4 clipSing = ViewProj * vec4(VacLight.xyz, 1.0);
+        if (clipSing.w > 0.15) {
+            vec2 singUv = (clipSing.xy / clipSing.w) * 0.5 + 0.5;
+            if (singUv.x >= -0.25 && singUv.x <= 1.25 && singUv.y >= -0.25 && singUv.y <= 1.25) {
+                float singDist = length(VacLight.xyz);
+                // 前景实心方块遮挡守卫：仅当爆心位于像素前方（或天空）时点亮针尖奇点，绝不穿墙
+                if (depth >= 0.9999 || sceneT + 0.35 >= singDist) {
+                    float aspect = OutSize.x / max(OutSize.y, 1.0);
+                    vec2 dSing = (uv - singUv) * vec2(aspect, 1.0);
+                    float rSing = length(dSing);
+                    float distScale = clamp(18.0 / max(singDist, 4.0), 0.55, 1.85);
+                    vec2 dS = dSing / distScale;
+                    float rS = rSing / distScale;
+
+                    float pinCore = exp(-dot(dS, dS) / 0.000018);
+                    float innerHalo = exp(-rS * 44.0);
+                    float hNeedle = exp(-abs(dS.y) * 520.0) * exp(-abs(dS.x) * 3.4);
+                    float vNeedle = exp(-abs(dS.x) * 440.0) * exp(-abs(dS.y) * 18.0);
+                    vec2 dRot = vec2(dS.x + dS.y, dS.x - dS.y) * 0.70710678;
+                    float diagStar = (
+                        exp(-abs(dRot.y) * 380.0) * exp(-abs(dRot.x) * 30.0) +
+                        exp(-abs(dRot.x) * 380.0) * exp(-abs(dRot.y) * 30.0)
+                    ) * 0.52;
+                    float pulseR = 0.017 + 0.0035 * sin(StTime * 10.5);
+                    float microRing = exp(-pow((rS - pulseR) * 230.0, 2.0)) * 0.55;
+
+                    vec3 sCyan = stPhaseNebulaCyan(phase);
+                    vec3 sWhite = vec3(0.96, 0.99, 1.00);
+                    vec3 singCol = sWhite * (pinCore * 16.5 + hNeedle * 4.8 + vNeedle * 2.6 + diagStar * 1.9)
+                        + mix(sCyan, sWhite, 0.45) * (innerHalo * 2.1 + microRing * 1.8);
+                    singCol *= singStr;
+                    sceneCol += stSoftKneeClamp(singCol, 0.45) * 0.42;
+                    extraEmit += singCol;
+                }
+            }
+        }
+    }
+
+    // 天空像素已完成球面折射与针尖奇点，以下地表刻蚀、量子蓝图与熔融焦痕仅作用于真实几何表面（depth < 0.9999）
     if (depth >= 0.9999) {
         outColor = vec4(max(stSanitize(sceneCol), vec3(0.0)), 1.0);
         outEmit = vec4(max(stSanitize(prevEmit + extraEmit), vec3(0.0)), 1.0);
@@ -166,16 +267,30 @@ void main() {
     float vertAtten = 1.0 - smoothstep(26.0, 46.0, abs(relToCenter.y));
     float domainEnv = (1.0 - smoothstep(zoneR * 0.86, zoneR * 1.04, hDist)) * vertAtten;
 
-    // 预留 A7 现实重绘波（Step 7.3 RedrawMeta.x > 0）：自爆心向外把蓝图与刻蚀一寸寸擦回原色世界
+    // A7 现实重绘波（Step 7.3 RedrawMeta.x > 0）：6 波长棱镜色散玻璃折射前缘，自爆心向外把蓝图/刻蚀/焦痕一寸寸擦回原色世界
     float redrawKeep = 1.0;
     vec3 redrawRimGlow = vec3(0.0);
     if (RedrawMeta.x > 0.001 && RedrawMeta.z > 0.001) {
         float rf = max(RedrawMeta.y, 3.0);
         redrawKeep = smoothstep(RedrawMeta.x - rf, RedrawMeta.x + rf, hDist);
         float dRim = abs(hDist - RedrawMeta.x);
-        float rimBand = exp(-dRim / max(rf * 0.28, 0.8)) * RedrawMeta.z;
-        vec3 prism = stThinFilmIridescence6Band(stSaturate(1.0 - dRim / rf), 460.0, 1.44);
-        redrawRimGlow = mix(stPhaseStarWhite(phase), prism, 0.62) * (rimBand * 2.1 * vertAtten);
+        if (dRim < rf * 1.35) {
+            float rimBand = exp(-dRim / max(rf * 0.28, 0.8)) * RedrawMeta.z;
+            // 温和玻璃棱镜折射前缘（径向 RGB 微错位 + 三重深度防前景鬼影）
+            vec2 radDir2 = (hDist > 0.05) ? normalize(relToCenter.xz) : vec2(1.0, 0.0);
+            vec2 prismShift = radDir2 * (rimBand * 0.0075 * vertAtten);
+            vec2 safeR = stSafeRefractUvRelief(uv, prismShift * 1.15, sceneT, Sampler1, ReliefMetaTex, ReliefParams.xy, ReliefParams.z > 0.5, InvProj);
+            vec2 safeB = stSafeRefractUvRelief(uv, -prismShift * 0.95, sceneT, Sampler1, ReliefMetaTex, ReliefParams.xy, ReliefParams.z > 0.5, InvProj);
+            vec3 prismSample = max(stSanitize(vec3(
+                texture(Sampler0, safeR).r,
+                sceneCol.g,
+                texture(Sampler0, safeB).b
+            )), vec3(0.0));
+            sceneCol = mix(sceneCol, prismSample, stSaturate(rimBand * 0.65));
+
+            vec3 prism = stThinFilmIridescence6Band(stSaturate(1.0 - dRim / rf), 455.0 + sin(StTime * 2.2 + hDist * 0.25) * 45.0, 1.44);
+            redrawRimGlow = mix(stPhaseStarWhite(phase), prism, 0.68) * (rimBand * 2.25 * vertAtten);
+        }
     }
 
     vec3 cCyan   = stPhaseNebulaCyan(phase);
@@ -324,6 +439,42 @@ void main() {
             vec3 totalEtch = hexCol + circCol + ringCol;
             worldOut += totalEtch * 0.55 + anchorCol;
             domainEmit += totalEtch * 0.92 + anchorEmit;
+        }
+    }
+
+    // 4b. Step 7.3 A6 掠射防闪烁非 Voronoi 黑体熔融焦痕（焦黑熔渣压暗 + Planck-CIE 黑体冷却裂脉 + A7 随波擦净）
+    float scorchReveal = stSaturate(AftermathMeta.x);
+    float scorchCool = stSaturate(AftermathMeta.y);
+    float craterMouthR = max(AftermathMeta.z, 3.0);
+    float scorchAlpha = stSaturate(AftermathMeta.w) * totalAlpha * redrawKeep;
+    if (scorchReveal > 0.003 && scorchAlpha > 0.003) {
+        float crackUpMask = smoothstep(-0.32, -0.05, snapN.y);
+        float crackSlopeSoft = smoothstep(0.08, 0.28, absNdotV);
+        float fpCrack = max(fpBase, 0.016 / max(absNdotV, 0.22));
+        float effScorch = scorchAlpha * vertAtten * crackUpMask * crackSlopeSoft;
+        if (effScorch > 0.003) {
+            float charMask;
+            float veinCore;
+            float veinHalo;
+            float heatBias;
+            evalVacuumMoltenCracks(
+                relToCenter.xz, hDist, craterMouthR, zoneR * 0.78,
+                scorchReveal, VacTimeline.w, fpCrack,
+                charMask, veinCore, veinHalo, heatBias
+            );
+            if (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003) {
+                float charDark = stSaturate(charMask * (0.76 - 0.34 * scorchCool) * effScorch);
+                worldOut = mix(worldOut, max(worldOut * 0.20, vec3(0.005, 0.007, 0.015)), charDark);
+
+                float localHeat = stSaturate((1.0 - scorchCool * 0.88) + heatBias);
+                vec3 bbCol = stSampleBlackbodyLut(Sampler2, mix(1150.0, 9600.0, localHeat));
+                vec3 starMelt = mix(mix(cViolet, cCyan, 0.45), cWhite, smoothstep(0.55, 0.96, localHeat));
+                vec3 moltenCol = mix(bbCol, starMelt, 0.42 * smoothstep(0.32, 0.92, localHeat));
+                float heatEnergy = (5.2 - 3.9 * scorchCool) * smoothstep(0.05, 0.28, localHeat);
+                vec3 crackEmit = moltenCol * ((veinCore * 1.60 + veinHalo * 0.36) * heatEnergy * effScorch);
+                worldOut += stSoftKneeClamp(crackEmit, 0.58) * 0.52;
+                domainEmit += stSoftKneeClamp(crackEmit, 0.16);
+            }
         }
     }
 

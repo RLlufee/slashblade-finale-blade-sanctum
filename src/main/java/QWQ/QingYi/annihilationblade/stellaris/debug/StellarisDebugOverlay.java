@@ -81,8 +81,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(22);
-      lines.add("§b§l[Stellaris Engine v4.2 Step 7.2 Debug]");
+      List<String> lines = new ArrayList<>(24);
+      lines.add("§b§l[Stellaris Engine v4.3 Step 7.3 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -133,15 +133,15 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step7.2(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/VB=%s§7/Au=%s§7/Sp=%s | Cld:%s§7(%dst) | SkyB:%.2f",
+         "§7Step7.3(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Du=%s§7/Sh=%s | SkyB:%.2f",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumBubbleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
          (StellarisShaders.starSpearReady() && StellarisShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
-         StellarisCloudHolePass.lastActive() ? "§aON" : "§7--",
-         StellarisCloudHolePass.lastSteps(),
+         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
+         StellarisShaders.gammaDustReady() ? "§aOK" : "§cNO",
+         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
          skyBudget.concurrentLoad()
       ));
       lines.add(String.format(
@@ -156,6 +156,17 @@ public final class StellarisDebugOverlay {
          VacuumCollapseFx.lastStarlinkEdgeCount(),
          CelestialNebulaDomePass.lastFullDomeActive() ? "§aON" : "§7--",
          CelestialNebulaDomePass.lastEffectiveSteps()
+      ));
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7SA A5~A7: Veil:§5%.2f §7Sil:%s §7Shat:§b%d §7Cr:%s §7Du:%s §7| Cld:%s§7(%dst)",
+         VacuumCollapseFx.lastDarkVeil(),
+         VacuumCollapseFx.lastSilenced() ? "§dMUTE" : "§7--",
+         VacuumCollapseFx.lastShatterCount(),
+         VacuumCollapseFx.lastCraterActive() ? "§6ON" : "§7--",
+         VacuumCollapseFx.lastDustActive() ? "§eON" : "§7--",
+         StellarisCloudHolePass.lastActive() ? "§aON" : "§7--",
+         StellarisCloudHolePass.lastSteps()
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(
