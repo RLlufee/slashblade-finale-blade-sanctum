@@ -168,11 +168,13 @@ public final class VacuumDecayCollapseLogic {
       Vec3 start = player.getEyePosition();
       Vec3 look = player.getLookAngle();
       Vec3 end = start.add(look.scale(castRange));
+      boolean underNetherRoof = level.dimensionType().hasCeiling() && player.getY() < 124.0;
 
       BlockHitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
       if (hit.getType() == HitResult.Type.BLOCK) {
          BlockPos pos = hit.getBlockPos();
-         return Vec3.atCenterOf(pos);
+         Vec3 c = Vec3.atCenterOf(pos);
+         return underNetherRoof && c.y > 122.0 ? new Vec3(c.x, 122.0, c.z) : c;
       }
 
       // 朝向天空或超远无方块时，先向下贴合真实战场地面，避免结界中心悬在半空导致地表遥测与伤害落空
@@ -186,9 +188,13 @@ public final class VacuumDecayCollapseLogic {
          player
       ));
       if (ground.getType() == HitResult.Type.BLOCK) {
-         return ground.getLocation().add(0.0, 0.5, 0.0);
+         Vec3 loc = ground.getLocation().add(0.0, 0.5, 0.0);
+         return underNetherRoof && loc.y > 122.0 ? new Vec3(loc.x, 122.0, loc.z) : loc;
       }
       double clampedY = Mth.clamp(forward.y, player.getY() - 8.0, player.getY() + 12.0);
+      if (underNetherRoof) {
+         clampedY = Math.min(clampedY, 122.0);
+      }
       return new Vec3(forward.x, clampedY, forward.z);
    }
 
@@ -262,12 +268,24 @@ public final class VacuumDecayCollapseLogic {
     * 把全场集体热寂晶化爆碎完整保留到 117~122t 呼吸拍后的第 122 tick 终幕瞬间。
     */
    private static void executeStarVolleyWave(AnnihilationZone zone, int waveIndex) {
+      Vec3 spearPos = SevenStarPattern.waveImpactPos(zone.seed, waveIndex, zone.center, zone.zoneRadius);
+      // Step 7.4：A4 14 波精确落点空间混音（无怪空地同样保有星矢贯地雷鸣与晶体清脆层次，音量克制防爆音）
+      zone.level.playSound(
+         null, spearPos.x, spearPos.y + 1.5, spearPos.z,
+         SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS,
+         1.65F, 0.84F + (waveIndex % SevenStarPattern.STAR_COUNT) * 0.065F
+      );
+      zone.level.playSound(
+         null, spearPos.x, spearPos.y + 1.5, spearPos.z,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS,
+         1.15F, 1.32F + (waveIndex / SevenStarPattern.STAR_COUNT) * 0.18F
+      );
+
       List<LivingEntity> allTargets = findTargets(zone);
       if (allTargets.isEmpty()) {
          return;
       }
 
-      Vec3 spearPos = SevenStarPattern.waveImpactPos(zone.seed, waveIndex, zone.center, zone.zoneRadius);
       double impactRadius = Math.max(10.0, zone.zoneRadius * 0.25);
       double impactRadiusSqr = impactRadius * impactRadius;
 
@@ -377,8 +395,9 @@ public final class VacuumDecayCollapseLogic {
 
    /** 第 134 tick：超新星坍缩终幕最终清算；统一由客户端 VacuumCollapseFx 演播全场 3D 活体 Voronoi 晶化，仅当 clear_drops = true 时清空掉落物。 */
    private static void executeFinalReckoning(AnnihilationZone zone) {
-      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 3.6F, 0.42F);
-      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.2F, 0.38F);
+      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 3.5F, 0.42F);
+      zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.1F, 0.38F);
+      zone.level.playSound(null, zone.center.x, zone.center.y + 1.5, zone.center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.62F);
       for (LivingEntity target : findTargets(zone)) {
          if (zone.clearDrops) {
             target.getPersistentData().putBoolean(NO_DROPS_TAG, true);
@@ -432,15 +451,32 @@ public final class VacuumDecayCollapseLogic {
    }
 
    private static void playZoneOpening(ServerLevel level, Vec3 center) {
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 3.5F, 0.35F);
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 3.0F, 0.35F);
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.8F, 0.65F);
+      // Step 7.4：A1 夺夜开天深空共鸣（清晰层次不糊闷，全音量 <= 3.5F）
+      level.playSound(null, center.x, center.y + 4.0, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.4F, 0.58F);
+      level.playSound(null, center.x, center.y + 2.0, center.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 2.6F, 0.38F);
+      level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.9F, 0.52F);
    }
 
    private static void playZonePulse(ServerLevel level, Vec3 center, int age) {
-      // 黑洞坠落启动前保持低频脉冲，96t 坠落起交由坠落/砸地/内爆/死寂专属音效接管
-      if (age > 0 && age % 20 == 0 && age < SevenStarPattern.TICK_PLUNGE_START) {
-         level.playSound(null, center.x, center.y, center.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.8F, 0.55F + (age % 40) * 0.01F);
+      // Step 7.4：七幕权威空间混音拍点（129~133t 绝对死寂期严格零发声，让位给客户端 5t 呼吸拍压音）
+      if (age == 12) {
+         // A2 成核奇点高音晶鸣
+         level.playSound(null, center.x, center.y + 2.5, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.2F, 1.48F);
+      } else if (age == SevenStarPattern.TICK_A2_START) {
+         // A2 6 波长薄膜真空相变泡爆开
+         level.playSound(null, center.x, center.y + 2.5, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.9F, 0.56F);
+      } else if (age == SevenStarPattern.TICK_GRAVITY_LIFT) {
+         // A3 史瓦西黑洞撕裂诞生
+         level.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.8F, 0.50F);
+         level.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.65F);
+      } else if (age == SevenStarPattern.TICK_IMPLOSION_START) {
+         // A5 124t 5t 极速重力内爆吸气
+         level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 2.6F, 0.45F);
+         level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2.0F, 0.52F);
+      } else if (age == SevenStarPattern.TICK_REDRAW_START) {
+         // A7 160t 6 波长棱镜现实重绘治愈回响
+         level.playSound(null, center.x, center.y + 3.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.4F, 1.15F);
+         level.playSound(null, center.x, center.y + 3.0, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.6F, 1.28F);
       }
    }
 

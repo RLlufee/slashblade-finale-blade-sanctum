@@ -63,7 +63,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"vacuum_collapse", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         builder
+      );
+
+   private static final SuggestionProvider<CommandSourceStack> VACUUM_SUBMODE_SUGGESTIONS = (ctx, builder) ->
+      SharedSuggestionProvider.suggest(
+         new String[]{"full", "slow", "a1a2", "a3a4", "a5a7", "live", "stress", "cancel"},
          builder
       );
 
@@ -119,7 +125,14 @@ public final class StellarisDebugCommand {
                .then(Commands.literal("test")
                   .then(Commands.argument("mode", StringArgumentType.word())
                      .suggests(TEST_SUGGESTIONS)
-                     .executes(ctx -> spawnTest(StringArgumentType.getString(ctx, "mode")))
+                     .executes(ctx -> spawnTest(StringArgumentType.getString(ctx, "mode"), ""))
+                     .then(Commands.argument("submode", StringArgumentType.word())
+                        .suggests(VACUUM_SUBMODE_SUGGESTIONS)
+                        .executes(ctx -> spawnTest(
+                           StringArgumentType.getString(ctx, "mode"),
+                           StringArgumentType.getString(ctx, "submode")
+                        ))
+                     )
                   )
                )
                .then(Commands.literal("preset")
@@ -175,7 +188,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.3 (Step 7.3) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.4 (Step 7.4) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s",
@@ -229,7 +242,7 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 7.3 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Dust=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyBudget: load=§b%.2f",
+         "§7Step 7.4 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Dust=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
@@ -244,13 +257,21 @@ public final class StellarisDebugCommand {
          StellarisCloudHolePass.lastTraceH(),
          StellarisCloudHolePass.lastSteps(),
          StellarisCloudHolePass.lastCheckerboard() ? "2x2" : "FULL",
-         skyBudget.concurrentLoad()
+         skyBudget.concurrentLoad(),
+         skyBudget.domeStepScale(),
+         skyBudget.cloudStepScale(),
+         skyBudget.auroraLayerScale(),
+         skyBudget.particleRateScale()
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| BH=%s §7| Aur=%s §7| Spr=§b%d §7| Ltn=§b%d §7| SL=§b%d §7| Veil=§5%.2f §7| Sil=%s §7| Shat=§b%d §7| Crat=%s §7| Dust=%s §7| FullDome=%s§7(%dst)",
+         "§7SA VacuumCollapse: active=§b%d §7| act=§d%s §7| Env=§e%s§7(cl=%.0fm) | Role=§f%s §7| Cine=%s §7| BH=%s §7| Aur=%s §7| Spr=§b%d §7| Ltn=§b%d §7| SL=§b%d §7| Veil=§5%.2f §7| Sil=%s §7| Shat=§b%d §7| Crat=%s §7| Dust=%s §7| FullDome=%s§7(%dst)",
          VacuumCollapseFx.activeCount(),
          VacuumCollapseFx.lastActiveActLabel(),
+         VacuumCollapseFx.lastEnvTag(),
+         VacuumCollapseFx.lastClearanceMeters(),
+         VacuumCollapseFx.lastObserverRole(),
+         VacuumCollapseFx.lastCinematicSuppressed() ? "§eSUPP" : "§7OFF",
          VacuumCollapseFx.lastBlackHoleActive() ? "§aON" : "§7--",
          VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
          VacuumCollapseFx.lastActiveSpearCount(),
@@ -327,63 +348,115 @@ public final class StellarisDebugCommand {
       sendMsg(timing.toString());
    }
 
-   private static int spawnTest(String modeArg) {
+   private static int spawnTest(String modeArg, String subModeArg) {
       Minecraft mc = Minecraft.getInstance();
       Player player = mc.player;
       if (player == null) {
          return 0;
       }
       if ("vacuum_collapse".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_a1a2".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_a3a4".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_a5a7".equalsIgnoreCase(modeArg)
-         || "vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
+         || "vacuum_collapse_live".equalsIgnoreCase(modeArg)
+         || "vacuum_collapse_stress".equalsIgnoreCase(modeArg)) {
          if (mc.level == null) {
             return 0;
          }
-         VacuumCollapseFx.ShowcaseMode mode;
-         if ("vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
-            mode = VacuumCollapseFx.ShowcaseMode.LIVE;
+         String resolvedSub = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "";
+         if ("vacuum_collapse_a1a2".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "a1a2";
          } else if ("vacuum_collapse_a3a4".equalsIgnoreCase(modeArg)) {
-            mode = VacuumCollapseFx.ShowcaseMode.FAST_A3A4;
+            resolvedSub = "a3a4";
          } else if ("vacuum_collapse_a5a7".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "a5a7";
+         } else if ("vacuum_collapse_live".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "live";
+         } else if ("vacuum_collapse_stress".equalsIgnoreCase(modeArg)) {
+            resolvedSub = "stress";
+         }
+
+         if ("cancel".equals(resolvedSub)) {
+            int cancelled = VacuumCollapseFx.cancelAllActive();
+            if (cancelled > 0) {
+               sendMsg("§b[Stellaris] §a已触发 §f" + cancelled + " §a座活跃 SA 进入 16t 冻结平滑打断退场（静音瞬间还原、零后续闪爆、零残留光幕）！");
+            } else {
+               sendMsg("§b[Stellaris] §7当前无运行中的 SA 实例可供打断验收。");
+            }
+            return 1;
+         }
+
+         double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
+         float rad = (float)Math.max(20.0, Math.min(44.0, cfgRad));
+         if ("stress".equals(resolvedSub)) {
+            Vec3 base = player.position();
+            VacuumCollapseFx fx0 = VacuumCollapseFx.createShowcase(mc.level, base, rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 0);
+            VacuumCollapseFx fx1 = VacuumCollapseFx.createShowcase(mc.level, base.add(26.0, 0.0, 12.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 72);
+            VacuumCollapseFx fx2 = VacuumCollapseFx.createShowcase(mc.level, base.add(-26.0, 0.0, -12.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 204);
+            StellarisManager.add(fx0);
+            StellarisManager.add(fx1);
+            StellarisManager.add(fx2);
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已生成 Step 7.4「3 座并发 SA 错峰压测场」（Env=%s cl=%.0fm · 同步演播 A1/A3/A5）！",
+               fx0.environmentKind().tag,
+               fx0.ceilingClearance()
+            ));
+            sendMsg("§7并发验收：检查 HUD 中 SkyB 负载≈3.0 自动降载、最近黑洞与 WorldCapture 1:1 锁定无错位、3 座 SA 礼让共享 8 槽浮雕各保天顶主星盘；可随时执行 /stellaris debug test vacuum_collapse cancel 检验全体 16t 平滑冻结退场！");
+            return 1;
+         }
+
+         VacuumCollapseFx.ShowcaseMode mode;
+         if ("live".equals(resolvedSub)) {
+            mode = VacuumCollapseFx.ShowcaseMode.LIVE;
+         } else if ("a1a2".equals(resolvedSub)) {
+            mode = VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
+         } else if ("a3a4".equals(resolvedSub)) {
+            mode = VacuumCollapseFx.ShowcaseMode.FAST_A3A4;
+         } else if ("a5a7".equals(resolvedSub)) {
             mode = VacuumCollapseFx.ShowcaseMode.FAST_A5A7;
          } else {
             mode = VacuumCollapseFx.ShowcaseMode.SLOW_FULL;
          }
-         double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
-         float rad = (float)Math.max(20.0, Math.min(44.0, cfgRad));
-         StellarisManager.add(VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), mode));
-         if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7) {
+         VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), mode);
+         StellarisManager.add(fx);
+         String envHint = String.format(Locale.ROOT, "Env=%s cl=%.0fm", fx.environmentKind().tag, fx.ceilingClearance());
+         if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.3 SA「A5 黑洞坠地死寂 × A6 超新星大爆裂与3D活体晶化 × A7 六色棱镜重绘」直入慢赏验收场（半径 %.0fm · 260t / 13s）！",
-               rad
+               "§b[Stellaris] §a已生成 Step 7.4 SA「A1 夺夜刻蚀 × A2 薄膜真空泡/云洞开天」慢赏场（半径 %.0fm · 180t / 9s · %s）！",
+               rad, envHint
             ));
-            sendMsg("§7A5 坠地死寂（0~6.0s）：黑洞带实景引力球脱轨急坠至脚前 +2.7m、1.72x 过载内爆坍缩为针尖炽白奇点，全屏保高光绒黑暗帷幕压暗世界、5t 绝对静默零震动与 130t 静默抓拍周围生物（空地自动生成 6 具多尺度晶化体供验收）。");
-            sendMsg("§7A6~A7 大爆裂与重绘（6.0~13.0s）：瞬时解除静音释放终极冲击帧 + 单帧 Hold-Frame + 5 波源 Verlet 水波干涉 + 非破坏 3D 视差深渊陨坑 + Far-Face 尘暴墙 + 3D 切地压波 + 统一 3D Voronoi 活体晶化崩碎 + 防闪灼痕，随后 6 波长棱镜球面波自脚下重绘青天白昼并无缝缝合深坑！");
+            sendMsg("§7验收提示：细赏浑天仪离体螺旋升空、360° 径向夺夜星海穹顶、6 波长薄膜虹彩真空泡、均衡美学量子蓝图大地与 2×2 棋盘 Beer-Powder 银边云洞，随后由 A7 棱镜波无缝擦回！");
+         } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7) {
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已生成 Step 7.4 SA「A5 黑洞坠地死寂 × A6 超新星大爆裂与3D活体晶化 × A7 六色棱镜重绘」慢赏场（半径 %.0fm · 260t / 13s · %s）！",
+               rad, envHint
+            ));
+            sendMsg("§7A5~A7 验收：黑洞脱轨坠地→1.72x 过载内爆→5t 绝对死寂（保高光绒黑暗帷幕/针尖奇点/静音零震）→134t 冲击帧/Hold-Frame/5 波源 Verlet/3D 视差深渊陨坑/Far-Face 尘墙/统一 3D Voronoi 晶化/防闪灼痕→A7 棱镜波无跳变恢复！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.2 SA「A3 黑洞×双层极光 + A4 七星星幕齐射」直入慢赏验收场（半径 %.0fm · 240t / 12s）！",
-               rad
+               "§b[Stellaris] §a已生成 Step 7.4 SA「A3 黑洞×双层极光 + A4 七星星幕齐射」慢赏场（半径 %.0fm · 240t / 12s · %s）！",
+               rad, envHint
             ));
-            sendMsg("§7A3 抬头验收：检验天顶史瓦西黑洞 360° 弯曲星海穹顶/银边云墙/山川零白昼蓝天渗边、正水平外扩苍穹星盘环抱视界（中心留空零遮挡）、绕盘 16k 星尘与 360° 双层极光软穿插山脉建筑！");
-            sendMsg("§7A4 环视验收：检验 14 波三层分桶分层星矢（切向热浪/共享 D24 暗核晶矛/6 波长切地激波环）、相邻星矢间模式 D 立体星海光幕尾迹、octLod 3D 体积天雷与 StellarisStarlink 螺旋倒灌星链！");
+            sendMsg("§7A3+A4 验收：天顶黑洞 360° 弯曲星海/云墙/山川零蓝边、正水平外扩留空主法阵、360° 双层极光、14 波三层分桶星矢（伴雷鸣晶脆空间混音）、模式 D 星海光幕、octLod 天雷与柔化星座星链！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.SLOW_FULL) {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.3 SA「真空衰变·坍缩」A1→A7 全七幕慢赏史诗大片（半径 %.0fm · 380t / 19s）！",
-               rad
+               "§b[Stellaris] §a已生成 Step 7.4 SA「真空衰变·坍缩」A1→A7 全七幕慢赏史诗大片（半径 %.0fm · 380t / 19s · %s）！",
+               rad, envHint
             ));
-            sendMsg("§70~8.5s（A1→A4）：浑天仪升空、径向夺夜、6 波长真空泡、云洞、天顶黑洞实景耦合、双层极光、14 波七星分层星矢、星海光幕与星座星链倒灌。");
-            sendMsg("§78.5~19.0s（A5→A7）：黑洞脱轨坠地→过载内爆针尖奇点与 5t 绝对死寂（保高光暗帷幕）→134t 超新星大爆裂（冲击帧/深渊陨坑/尘暴/Verlet 波纹/3D Voronoi 活体晶化/防闪灼痕）→6 波长棱镜波重绘昼夜与缝合深坑！");
+            sendMsg("§70~8.5s（A1→A4）：浑天仪升空夺夜、真空泡/云洞、天顶黑洞实景耦合、双层极光、14 波分层星矢与星海光幕/天雷/星链。");
+            sendMsg("§78.5~19.0s（A5→A7）：黑洞坠地→过载内爆→5t 死寂→134t 超新星全链路终幕与 3D 活体晶化→A7 棱镜重绘无缝回归！（可用 vacuum_collapse cancel 随时验收打断）");
          } else {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已于当前脚下生成 Step 7.3 SA「真空衰变·坍缩」184t 原速全七幕实战节奏验收场（半径 %.0fm · 9.2s）！",
-               rad
+               "§b[Stellaris] §a已生成 Step 7.4 SA「真空衰变·坍缩」184t 原速全七幕实战节奏场（半径 %.0fm · 9.2s · %s）！",
+               rad, envHint
             ));
-            sendMsg("§7验收提示：检验 A1（0~20t）→ A2（14~40t）→ A3 黑洞×极光（28~96t）→ A4 14 波星矢（44~96t）→ A5 坠地/过载/5t死寂（96~134t）→ A6 超新星大爆裂与3D活体晶化（134~168t）→ A7 6 波长棱镜重绘昼夜（160~184t）！");
+            sendMsg("§7验收提示：全七幕 184t 原速声画同步验收（支持露天/洞穴/下界/末地自动适配）；可用 /stellaris debug test vacuum_collapse [full|a1a2|a3a4|a5a7|live|stress|cancel] 切换专项模式。");
          }
          return 1;
       }

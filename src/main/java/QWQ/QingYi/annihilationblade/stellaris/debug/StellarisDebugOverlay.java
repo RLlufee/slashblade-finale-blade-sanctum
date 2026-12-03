@@ -81,8 +81,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(24);
-      lines.add("§b§l[Stellaris Engine v4.3 Step 7.3 Debug]");
+      List<String> lines = new ArrayList<>(25);
+      lines.add("§b§l[Stellaris Engine v4.4 Step 7.4 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -133,7 +133,7 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step7.3(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Du=%s§7/Sh=%s | SkyB:%.2f",
+         "§7Step7.4(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Du=%s§7/Sh=%s | SkyB:§b%.2f",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
@@ -146,27 +146,30 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7SA: §b%d§7(%s) | BH:%s §7Au:%s §7Sp:§b%d §7Lt:§b%d §7SL:§b%d §7| Dome:%s§7(%dst)",
+         "§7SA: §b%d§7(%s) | Env:§e%s§7(%.0fm) Role:§f%s §7Cine:%s | Dome:%s§7(%dst)",
          VacuumCollapseFx.activeCount(),
          VacuumCollapseFx.lastActiveActLabel(),
-         VacuumCollapseFx.lastBlackHoleActive() ? "§aON" : "§7--",
-         VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
-         VacuumCollapseFx.lastActiveSpearCount(),
-         VacuumCollapseFx.lastActiveLightningCount(),
-         VacuumCollapseFx.lastStarlinkEdgeCount(),
+         VacuumCollapseFx.lastEnvTag(),
+         VacuumCollapseFx.lastClearanceMeters(),
+         VacuumCollapseFx.lastObserverRole(),
+         VacuumCollapseFx.lastCinematicSuppressed() ? "§eON" : "§7--",
          CelestialNebulaDomePass.lastFullDomeActive() ? "§aON" : "§7--",
          CelestialNebulaDomePass.lastEffectiveSteps()
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7SA A5~A7: Veil:§5%.2f §7Sil:%s §7Shat:§b%d §7Cr:%s §7Du:%s §7| Cld:%s§7(%dst)",
+         "§7SA FX: BH:%s §7Au:%s §7Sp:§b%d §7Lt:§b%d §7SL:§b%d §7| Veil:§5%.2f §7Sil:%s §7Sh:§b%d §7Cr:%s §7Du:%s §7Cld:%s",
+         VacuumCollapseFx.lastBlackHoleActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastAuroraActive() ? "§aON" : "§7--",
+         VacuumCollapseFx.lastActiveSpearCount(),
+         VacuumCollapseFx.lastActiveLightningCount(),
+         VacuumCollapseFx.lastStarlinkEdgeCount(),
          VacuumCollapseFx.lastDarkVeil(),
          VacuumCollapseFx.lastSilenced() ? "§dMUTE" : "§7--",
          VacuumCollapseFx.lastShatterCount(),
          VacuumCollapseFx.lastCraterActive() ? "§6ON" : "§7--",
          VacuumCollapseFx.lastDustActive() ? "§eON" : "§7--",
-         StellarisCloudHolePass.lastActive() ? "§aON" : "§7--",
-         StellarisCloudHolePass.lastSteps()
+         StellarisCloudHolePass.lastActive() ? "§aON" : "§7--"
       ));
       StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
       lines.add(String.format(

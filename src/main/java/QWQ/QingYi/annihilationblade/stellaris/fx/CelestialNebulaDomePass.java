@@ -44,7 +44,7 @@ public final class CelestialNebulaDomePass {
    ) {
    }
 
-   /** 全天 360° 立体体积星海穹顶描述符（SA「真空衰变·坍缩」调用，含七星导航方向与 A7 重绘波预留）。 */
+   /** 全天 360° 立体体积星海穹顶描述符（SA「真空衰变·坍缩」调用，含七星导航方向、A7 重绘波与末地/下界深空标志）。 */
    public record FullDomeDesc(
       Vec3 center,
       float horizontalRadius,
@@ -58,8 +58,28 @@ public final class CelestialNebulaDomePass {
       float redrawFeather,
       @Nullable Vec3[] starSkyDirs,
       @Nullable float[] starIgniteLevels,
-      boolean analyticalCloudFallback
+      boolean analyticalCloudFallback,
+      boolean deepSpaceVoid
    ) {
+      /** 兼容 Step 7.1 13 参数构造（默认主世界大气模式）。 */
+      public FullDomeDesc(
+         Vec3 center,
+         float horizontalRadius,
+         float strength,
+         float openProgress,
+         float energySurge,
+         float seed01,
+         float nightBlend,
+         float starRevealProgress,
+         float redrawRadius,
+         float redrawFeather,
+         @Nullable Vec3[] starSkyDirs,
+         @Nullable float[] starIgniteLevels,
+         boolean analyticalCloudFallback
+      ) {
+         this(center, horizontalRadius, strength, openProgress, energySurge, seed01, nightBlend, starRevealProgress, redrawRadius, redrawFeather, starSkyDirs, starIgniteLevels, analyticalCloudFallback, false);
+      }
+
       /** 兼容 7 参数简化构造（无七星与重绘波时使用）。 */
       public FullDomeDesc(
          Vec3 center,
@@ -70,7 +90,7 @@ public final class CelestialNebulaDomePass {
          float seed01,
          float nightBlend
       ) {
-         this(center, horizontalRadius, strength, openProgress, energySurge, seed01, nightBlend, 0.0F, 0.0F, 12.0F, null, null, false);
+         this(center, horizontalRadius, strength, openProgress, energySurge, seed01, nightBlend, 0.0F, 0.0F, 12.0F, null, null, false, false);
       }
    }
 
@@ -212,7 +232,10 @@ public final class CelestialNebulaDomePass {
       final float redrawRad = hasFull ? Math.max(0.0F, fullDome.redrawRadius()) : 0.0F;
       final float redrawFeather = hasFull ? Math.max(2.0F, fullDome.redrawFeather()) : 12.0F;
       final float starReveal = hasFull ? clamp01(fullDome.starRevealProgress()) : 0.0F;
-      final float fallbackCloud = (hasFull && fullDome.analyticalCloudFallback()) ? 1.0F : 0.0F;
+      // FullDomeRedraw.w 三态编码：1.0 = 解析旋涡云洞回退；0.0 = 正常主世界；-1.0 = 末地/下界纯深空（禁云层 + 压低白昼地平线暮光）
+      final float fallbackCloud = !hasFull
+         ? 0.0F
+         : (fullDome.deepSpaceVoid() ? -1.0F : (fullDome.analyticalCloudFallback() ? 1.0F : 0.0F));
 
       final float[] centerRadCopy = Arrays.copyOf(RIFT_CENTER_RAD, RIFT_CENTER_RAD.length);
       final float[] stateCopy = Arrays.copyOf(RIFT_STATE, RIFT_STATE.length);

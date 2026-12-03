@@ -587,8 +587,14 @@ void main() {
         );
         if (fullMask > 0.002) {
             // 全天 360° 模式下叠加地平线星穹暮光大气 + 7 颗高空星座导航主星与连线
-            vec3 twilight = stCosmicAtmosphereTwilight(rd, vec3(0.0, 1.0, 0.0)) * (0.68 + 0.24 * FullDomeState.w);
+            // Step 7.4：末地/下界深空模式（FullDomeRedraw.w < -0.5）大幅收敛主世界亮地平线暮光，凸显冷冽宇宙星渊与七星连线
+            bool deepVoidEnv = (FullDomeRedraw.w < -0.5);
+            float twilightScale = deepVoidEnv ? 0.22 : (0.68 + 0.24 * FullDomeState.w);
+            vec3 twilight = stCosmicAtmosphereTwilight(rd, vec3(0.0, 1.0, 0.0)) * twilightScale;
             domeCol += twilight * fullMask;
+            if (deepVoidEnv) {
+                domeCol *= 1.12;
+            }
 
             vec3 starCol;
             vec3 starEmit;
@@ -596,7 +602,7 @@ void main() {
             domeCol += starCol * fullMask;
             domeEmit += starEmit * fullMask;
 
-            // 若体积云洞因驱动降级不可用，回退至零步进解析旋涡云洞保障奇观完整
+            // 若体积云洞因驱动降级不可用，回退至零步进解析旋涡云洞保障奇观完整（末地/下界不叠加主世界积雨云）
             if (FullDomeRedraw.w > 0.5) {
                 vec4 swirlCloud = stSwirlCloudHole(
                     rd,

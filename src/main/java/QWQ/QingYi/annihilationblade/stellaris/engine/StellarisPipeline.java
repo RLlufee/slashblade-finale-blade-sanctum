@@ -37,6 +37,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
@@ -385,8 +386,10 @@ public final class StellarisPipeline {
       boolean allowCloudHole = this.cloudHoleAllowed(spec);
 
       // 提前收集三轨世界捕获请求、3D 浮雕法阵、天空穹顶/云洞请求、重型 MRT Pass（同屏上限 1 座主黑洞）、全屏场景 Pass 与 3D 丝带
+      // Step 7.4：强制 WorldCapture 与 HEAVY_MRT 主黑洞 1:1 同拥有者绑定，彻底防止多人多 SA 并发时黑洞采样错位立方图集
       StellarisWorldCapture.Request captureReq = null;
-      double bestCaptureScore = Double.MAX_VALUE;
+      StellarisWorldCapture.Request prewarmCaptureReq = null;
+      double bestPrewarmScore = Double.MAX_VALUE;
       StellarisPass primaryHeavyPass = null;
       double bestHeavyScore = Double.MAX_VALUE;
       List<StellarisReliefArray> rawRelief = new ArrayList<>();
@@ -398,14 +401,12 @@ public final class StellarisPipeline {
       ribbons.resetFrame();
       for (StellarisEffect effect : effects) {
          double fxPenalty = effect.isCancelling() ? 9.0 : 1.0;
-         if (allowHeavy) {
-            StellarisWorldCapture.Request req = effect.worldCaptureRequest(frame, spec);
-            if (req != null) {
-               double score = req.center().distanceToSqr(frame.camera) * fxPenalty;
-               if (score < bestCaptureScore) {
-                  bestCaptureScore = score;
-                  captureReq = req;
-               }
+         StellarisWorldCapture.Request fxCaptureReq = allowHeavy ? effect.worldCaptureRequest(frame, spec) : null;
+         if (fxCaptureReq != null) {
+            double preScore = fxCaptureReq.center().distanceToSqr(frame.camera) * fxPenalty;
+            if (preScore < bestPrewarmScore) {
+               bestPrewarmScore = preScore;
+               prewarmCaptureReq = fxCaptureReq;
             }
          }
          if (allowRelief) {
@@ -418,10 +419,12 @@ public final class StellarisPipeline {
             StellarisPass pass = effectPasses.get(pIdx);
             if (pass.kind() == StellarisPass.Kind.HEAVY_MRT) {
                if (allowHeavy && pass.shader().get() != null && (pass.scissorRect() == null || !pass.scissorRect().empty())) {
-                  double score = effect.focus().distanceToSqr(frame.camera) * fxPenalty;
+                  Vec3 anchor = fxCaptureReq != null ? fxCaptureReq.center() : effect.focus();
+                  double score = anchor.distanceToSqr(frame.camera) * fxPenalty;
                   if (score < bestHeavyScore) {
                      bestHeavyScore = score;
                      primaryHeavyPass = pass;
+                     captureReq = fxCaptureReq;
                   }
                }
             } else {
@@ -431,6 +434,9 @@ public final class StellarisPipeline {
          effect.collectTemporalRequests(frame, spec, this.temporalReq);
          effect.collectRippleRequests(frame, spec, this.rippleReq);
          effect.collectRibbons(frame, ribbons);
+      }
+      if (captureReq == null && prewarmCaptureReq != null) {
+         captureReq = prewarmCaptureReq;
       }
 
       List<StellarisPass> skyPasses = new ArrayList<>();
