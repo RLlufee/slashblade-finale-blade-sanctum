@@ -62,6 +62,8 @@ public final class StellarisTargets {
    /** Step 7.1 球壳 3 八度 Beer-Powder 体积云洞 2×2 棋盘时域乒乓目标（1/2 分辨率 RGBA16F，仅 SA 激活时惰性分配，约 7.9 MiB）。 */
    public final FxTarget cloudA = new FxTarget(FxTarget.Format.RGBA16F);
    public final FxTarget cloudB = new FxTarget(FxTarget.Format.RGBA16F);
+   /** Step 8.1 导演过场 Chapman 球面行星大气 Sky-View LUT 目标（256×192 RGBA16F，仅过场激活时惰性分配，约 384 KiB）。 */
+   public final FxTarget skyLut = new FxTarget(FxTarget.Format.RGBA16F);
 
    // 共享 24-bit 硬件深度缓冲：同时挂接于 body 与 hdrGeo FBO，实现浑天仪/观测翼/双面星晶真 3D 硬件自遮挡
    private int sharedGeoDepthRbo;
@@ -208,5 +210,6 @@ public final class StellarisTargets {
       this.rippleB.destroy();
       this.cloudA.destroy();
       this.cloudB.destroy();
+      this.skyLut.destroy();
    }
 }

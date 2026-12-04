@@ -37,6 +37,7 @@ public final class StellarisGpuTimer {
       SCENE("scene"),
       TEMPORAL("temporal"),
       RIPPLE("ripple"),
+      CUTSCENE("cutscene"),
       TBO("tbo"),
       BLOOM("bloom"),
       STREAK("streak"),

@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -44,6 +45,10 @@ public abstract class StellarisGameRendererMixin {
 
    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
    private void annihilationblade$renderDeferredHandAfterStellaris(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
+      if (StellarisCutsceneController.INSTANCE.shouldHideFirstPersonHand()) {
+         ci.cancel();
+         return;
+      }
       if (!StellarisHandCompat.shouldDeferIrisHand()) {
          return;
       }

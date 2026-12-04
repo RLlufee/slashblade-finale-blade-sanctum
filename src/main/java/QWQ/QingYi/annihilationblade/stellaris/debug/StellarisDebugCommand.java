@@ -18,6 +18,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
@@ -26,6 +27,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
@@ -66,15 +68,27 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
-   private static final SuggestionProvider<CommandSourceStack> VACUUM_SUBMODE_SUGGESTIONS = (ctx, builder) ->
-      SharedSuggestionProvider.suggest(
+   private static final SuggestionProvider<CommandSourceStack> TEST_SUBMODE_SUGGESTIONS = (ctx, builder) -> {
+      String mode = "";
+      try {
+         mode = StringArgumentType.getString(ctx, "mode");
+      } catch (IllegalArgumentException ignored) {
+      }
+      if ("cutscene".equalsIgnoreCase(mode)) {
+         return SharedSuggestionProvider.suggest(
+            new String[]{"s1", "slow", "fast", "overworld", "cave", "nether", "end", "stop"},
+            builder
+         );
+      }
+      return SharedSuggestionProvider.suggest(
          new String[]{"full", "slow", "a1a2", "a3a4", "a5a7", "live", "aftermath", "distant", "stress", "cancel"},
          builder
       );
+   };
 
    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
@@ -130,7 +144,7 @@ public final class StellarisDebugCommand {
                      .suggests(TEST_SUGGESTIONS)
                      .executes(ctx -> spawnTest(StringArgumentType.getString(ctx, "mode"), ""))
                      .then(Commands.argument("submode", StringArgumentType.word())
-                        .suggests(VACUUM_SUBMODE_SUGGESTIONS)
+                        .suggests(TEST_SUBMODE_SUGGESTIONS)
                         .executes(ctx -> spawnTest(
                            StringArgumentType.getString(ctx, "mode"),
                            StringArgumentType.getString(ctx, "submode")
@@ -191,10 +205,10 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.5 (Step 7.5) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.6 (Step 8.1) ==========");
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s",
+         "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
          pipe.active() ? "§aACTIVE" : "§cINACTIVE",
          StellarisShaders.coreReady() ? "§aOK" : "§cNO",
          StellarisShaders.fullOpticsReady() ? "§aOK" : "§ePARTIAL",
@@ -203,7 +217,8 @@ public final class StellarisDebugCommand {
          pipe.isReliefDegraded() ? "§eYES" : "§aNO",
          pipe.isVeilDegraded() ? "§eYES" : "§aNO",
          pipe.isSkyDegraded() ? "§eYES" : "§aNO",
-         pipe.isCloudDegraded() ? "§eYES" : "§aNO"
+         pipe.isCloudDegraded() ? "§eYES" : "§aNO",
+         pipe.isCutsceneDegraded() ? "§eYES" : "§aNO"
       ));
       if (pipe.isFailed() && !pipe.lastFailureSummary().isEmpty()) {
          sendMsg("§cLastFailure: §f" + pipe.lastFailureSummary());
@@ -245,7 +260,17 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 7.5 Shaders(83+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
+         "§7Step 8.1 Shaders(85+2): SkyLut=%s §7/ CineS1=%s §7| Cutscene: §b%s §7(Lut:%dst Cld:%dst Bar:%.2f)",
+         StellarisShaders.skyLut != null ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         StellarisCutsceneController.INSTANCE.statusTag(),
+         CinematicSkyPass.lastLutSteps(),
+         CinematicSkyPass.lastCloudSteps(),
+         StellarisCutsceneController.INSTANCE.currentLetterbox()
+      ));
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7Step 7.5 Shaders(85+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
@@ -368,6 +393,39 @@ public final class StellarisDebugCommand {
       Player player = mc.player;
       if (player == null) {
          return 0;
+      }
+      if ("cutscene".equalsIgnoreCase(modeArg)) {
+         String sub = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "";
+         if ("stop".equals(sub) || "cancel".equals(sub)) {
+            if (StellarisCutsceneController.INSTANCE.isActive()) {
+               StellarisCutsceneController.INSTANCE.requestSkip();
+               sendMsg("§b[Stellaris] §a已请求平滑跳过当前导演过场。");
+            } else {
+               sendMsg("§b[Stellaris] §7当前无正在播放的导演过场。");
+            }
+            return 1;
+         }
+         boolean slow = !"fast".equals(sub);
+         StellarisCutsceneController.EnvVariant env = switch (sub) {
+            case "overworld" -> StellarisCutsceneController.EnvVariant.OVERWORLD_OPEN;
+            case "cave" -> StellarisCutsceneController.EnvVariant.CAVE_ENCLOSED;
+            case "nether" -> StellarisCutsceneController.EnvVariant.NETHER_CAVERN;
+            case "end" -> StellarisCutsceneController.EnvVariant.END_VOID;
+            default -> null;
+         };
+         long castSeed = (mc.level != null ? mc.level.getGameTime() : System.nanoTime()) ^ (player.getUUID().getLeastSignificantBits());
+         if (!StellarisCutsceneController.INSTANCE.startDebugS1(slow, env, castSeed)) {
+            sendMsg("§c[Stellaris] Step 8.1 导演过场启动失败（请用 /stellaris debug status 检查引擎与 st_sky_lut/st_cinematic_s1 状态）。");
+            return 0;
+         }
+         sendMsg(String.format(
+            Locale.ROOT,
+            "§b[Stellaris] §a已启动 Step 8.1 导演过场 S1 审片（模式=§f%s§a，维度变体=§e%s§a，按任意键/左键可跳过，按 F1 可截无字 2.39:1 纯净壁纸）！",
+            slow ? "5.6s 慢赏" : "0.8s 实战原速",
+            StellarisCutsceneController.INSTANCE.envVariant().tag
+         ));
+         sendMsg("§7验收提示：重点检查 ① 低空破云 3 八度 Beer-Powder 云眼银边 ② 冲出平流层 7-tap 自动曝光与浦肯野夜视蓝移 ③ 近地轨道 Chapman 瑞利蓝弧与七星光柱星球（可用 cutscene overworld|cave|nether|end 逐维度检验）。");
+         return 1;
       }
       if ("vacuum_collapse".equalsIgnoreCase(modeArg)
          || "vacuum_collapse_a1a2".equalsIgnoreCase(modeArg)

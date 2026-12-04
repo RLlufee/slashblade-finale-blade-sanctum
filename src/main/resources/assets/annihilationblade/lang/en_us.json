@@ -405,5 +405,6 @@
   "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip": "Displays a minimalist astronomical telemetry title banner on Vacuum Decay Collapse cast and a subtle cooling footnote during aftermath (visible within 192 blocks, respects Screen Effects scale).",
   "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",
   "banner.annihilationblade.vacuum_collapse.title": "「 VACUUM DECAY · COLLAPSE 」",
-  "banner.annihilationblade.vacuum_collapse.aftermath": "EVENT HORIZON COLLAPSED  ·  COSMIC AFTERGLOW COOLING"
+  "banner.annihilationblade.vacuum_collapse.aftermath": "EVENT HORIZON COLLAPSED  ·  COSMIC AFTERGLOW COOLING",
+  "hud.annihilationblade.cutscene.skip_hint": "[ Press any key to skip Astral Leap ]"
 }

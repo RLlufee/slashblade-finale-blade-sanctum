@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,7 +31,7 @@ public abstract class StellarisLegacyIrisHandMixin {
 
    @Inject(method = {"renderSolid", "renderTranslucent"}, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
    private void annihilationblade$legacyDeferEarlyHand(CallbackInfo ci) {
-      if (StellarisHandCompat.shouldDeferIrisHand()) {
+      if (StellarisCutsceneController.INSTANCE.shouldHideFirstPersonHand() || StellarisHandCompat.shouldDeferIrisHand()) {
          ci.cancel();
       }
    }

@@ -193,6 +193,8 @@ public final class StellarisManager {
       AudioSilencer.restoreNow();
       QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.stopAllLoops();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.clear();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.clear();
+      QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
       shake = 0.0F;
       fovKick = 0.0F;
    }
@@ -204,6 +206,7 @@ public final class StellarisManager {
       if (!PARTICLES.isEmpty()
          || StellarisPipeline.INSTANCE.holdFrame().active()
          || StellarisPipeline.INSTANCE.isRippleSimActive()
+         || QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.isActive()
          || StellarisBladeRenderQueue.hasPending()) {
          return true;
       }
@@ -224,6 +227,7 @@ public final class StellarisManager {
       }
       AudioSilencer.tick();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.tick(paused);
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.tick(level, paused);
       if (level == null || paused) {
          return;
       }
@@ -303,6 +307,9 @@ public final class StellarisManager {
       List<StellarisEffect> visible = new ArrayList<>(ACTIVE.size());
       OPTICS.reset();
       float strongestShake = 0.0F;
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.advanceRenderFrame();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.contributeOptics(OPTICS);
+      strongestShake = Math.max(strongestShake, QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.shakeStrength());
       for (StellarisEffect effect : ACTIVE) {
          if (effect.focus().distanceTo(frame.camera) <= effect.cullDistance()) {
             visible.add(effect);

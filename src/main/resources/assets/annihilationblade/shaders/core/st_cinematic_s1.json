@@ -1,0 +1,34 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_cinematic_s1",
+  "fragment": "annihilationblade:st_cinematic_s1",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 24.0, 0.0, 0.0] },
+    { "name": "SkyPlanetParams", "type": "float", "count": 4, "values": [2.5, 6360.0, 100.0, 0.0] },
+    { "name": "SkySunDir", "type": "float", "count": 4, "values": [0.82, 0.22, 0.52, 22.0] },
+    { "name": "CamPosLocalKm", "type": "float", "count": 4, "values": [0.0, 2.5, 9.0, 0.0] },
+    { "name": "CamRight", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 0.78] },
+    { "name": "CamUp", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 1.7777] },
+    { "name": "CamForward", "type": "float", "count": 4, "values": [0.0, 0.45, -0.89, 0.0] },
+    { "name": "CinematicState", "type": "float", "count": 4, "values": [1.0, 0.0, 0.37, 0.0] },
+    { "name": "CinematicBlend", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "StarSiteA", "type": "float", "count": 4, "values": [0.65, 0.25, -0.58, 0.42] },
+    { "name": "StarSiteB", "type": "float", "count": 4, "values": [0.18, -0.72, -0.70, -0.26] },
+    { "name": "StarSiteC", "type": "float", "count": 4, "values": [0.46, 0.68, -0.22, 0.80] },
+    { "name": "StarSiteD", "type": "float", "count": 4, "values": [0.76, -0.35, 1.0, 0.5] }
+  ]
+}

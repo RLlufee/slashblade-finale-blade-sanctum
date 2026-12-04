@@ -158,6 +158,7 @@ public final class StellarisPipeline {
    private boolean veilDegraded;
    private boolean skyDegraded;
    private boolean cloudDegraded;
+   private boolean cutsceneDegraded;
    private boolean loggedFailure;
    private String lastFailureSummary = "";
    private long lastFrameNs;
@@ -216,6 +217,15 @@ public final class StellarisPipeline {
 
    public boolean isCloudDegraded() {
       return this.cloudDegraded;
+   }
+
+   public boolean isCutsceneDegraded() {
+      return this.cutsceneDegraded;
+   }
+
+   public boolean cutsceneAllowed() {
+      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      return !this.cutsceneDegraded && snap.rendererEnabled() && StellarisShaders.cutsceneS1Ready();
    }
 
    public void resetCloudHistory() {
@@ -296,6 +306,7 @@ public final class StellarisPipeline {
       this.veilDegraded = false;
       this.skyDegraded = false;
       this.cloudDegraded = false;
+      this.cutsceneDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -320,6 +331,7 @@ public final class StellarisPipeline {
       this.veilDegraded = false;
       this.skyDegraded = false;
       this.cloudDegraded = false;
+      this.cutsceneDegraded = false;
       this.loggedFailure = false;
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
@@ -503,7 +515,13 @@ public final class StellarisPipeline {
       boolean hasHoldActive = this.holdFrame.active();
       boolean hasRippleWork = (this.rippleReq.hasImpulses() || this.rippleReq.hasAnalyticRings() || this.rippleCooldownFrames > 0)
          && StellarisShaders.verletApplyReady();
-      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !hasRippleWork && !optics.hasScreenPost()) {
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.FrameSnapshot cutsceneSnap =
+         this.cutsceneAllowed() ? QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.latestSnapshot() : null;
+      boolean hasCutscene = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.opacity() > 0.002F;
+      if (!hasCutscene) {
+         QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
+      }
+      if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !hasRippleWork && !hasCutscene && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -526,9 +544,9 @@ public final class StellarisPipeline {
          int diskNoiseTex = StellarisProceduralAssets.INSTANCE.diskNoiseTexture();
          int wingAtlasTex = StellarisProceduralAssets.INSTANCE.wingAtlasTexture();
 
-         // ───────────────── 阶段 0a：三轨自适应世界捕获（仅黑洞激活时摊销 1~2 面/帧） ─────────────────
+         // ───────────────── 阶段 0a：三轨自适应世界捕获（仅黑洞激活或 Step 8.2 过场 58t 预热时摊销刷新） ─────────────────
          boolean worldCaptureReady = false;
-         if (captureReq != null && !heavyPasses.isEmpty()) {
+         if (captureReq != null && (!heavyPasses.isEmpty() || (hasCutscene && cutsceneSnap.opacity() >= 0.995F))) {
             this.gpuTimer.begin(StellarisGpuTimer.Stage.WORLD_CAPTURE);
             try {
                worldCaptureReady = StellarisWorldCapture.INSTANCE.update(frame, captureReq, spec);
@@ -538,6 +556,19 @@ public final class StellarisPipeline {
          } else if (captureReq != null) {
             // 黑洞仍在世界中但暂离视锥/裁剪区时保活缓存，避免背对视角 10 秒后误销毁全部 VBO
             StellarisWorldCapture.INSTANCE.keepAlive();
+         }
+
+         // ───────────────── Step 8.1 满屏导演过场快速通道（零世界 GPU 开销直通 6 级 Bloom + 变形星芒 + AgX + 2.39:1 黑边） ─────────────────
+         if (hasCutscene && cutsceneSnap.opacity() >= 0.995F) {
+            if (this.runFullCutsceneFastPath(
+               frame, cutsceneSnap, depthTex, blueNoiseTex, blackbodyTex, noise3dTex,
+               width, height, spec, snap, optics, main
+            )) {
+               this.gpuTimer.endFrame();
+               this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), 0.0F, width, height);
+               return;
+            }
+            hasCutscene = false;
          }
 
          // ───────────────── 阶段 0b：GPU 1 帧预烘焙 RuneCache + 3D 物理圆管浮雕法阵（ReliefPass） ─────────────────
@@ -1535,6 +1566,34 @@ public final class StellarisPipeline {
             this.rippleHistoryValid = false;
          }
 
+         // ───────────────── 阶段 4d：Step 8.1 导演过场淡入/淡出交叉融合通道（零自采样写入闲置场景乒乓目标） ─────────────────
+         if (hasCutscene) {
+            this.gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
+            try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_crossfade")) {
+               this.targets.sceneB.ensure(width, height);
+               boolean writeOutB = (currentSceneTex == this.targets.sceneA.colorTexture())
+                  || (currentEmitTex == this.targets.sceneA.emitTexture());
+               StellarisSceneTarget outCineScene = writeOutB ? this.targets.sceneB : this.targets.sceneA;
+               if (QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderS1(
+                  this, cutsceneSnap, this.targets.skyLut, outCineScene,
+                  currentSceneTex, currentEmitTex, hasSceneEmit, true,
+                  blueNoiseTex, blackbodyTex, noise3dTex,
+                  width, height, this.frameCounter, spec
+               )) {
+                  currentSceneTex = outCineScene.colorTexture();
+                  currentEmitTex = outCineScene.emitTexture();
+                  hasSceneEmit = true;
+               }
+            } catch (Throwable cineErr) {
+               this.cutsceneDegraded = true;
+               QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.clear();
+               QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
+               Annihilationblade.LOGGER.error("[Stellaris Engine] Cutscene pass degraded safely until resource reload.", cineErr);
+            } finally {
+               this.gpuTimer.end(StellarisGpuTimer.Stage.CUTSCENE);
+            }
+         }
+
          // ───────────────── 阶段 4.5（2f）：TBO 万级粒子 + 3D 能量丝带（叠加进 hdrGeo，同步接入 SceneDepth + ReliefMeta + HeavyAux 真前后绕行黑洞） ─────────────────
          if (hasParticles || hasRibbons) {
             this.gpuTimer.begin(StellarisGpuTimer.Stage.TBO);
@@ -1768,6 +1827,9 @@ public final class StellarisPipeline {
             comp.safeGetUniform("PostMode").set(0.0F);
             this.drawFullscreen(comp, compExtraBinder, null, width, height);
          }
+         if (hasCutscene && cutsceneSnap.letterboxAmount() > 0.002F) {
+            QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderLetterboxBars(width, height, cutsceneSnap.letterboxAmount());
+         }
          this.gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);
 
          this.gpuTimer.endFrame();
@@ -1791,6 +1853,135 @@ public final class StellarisPipeline {
          guard.restore();
          main.bindWrite(true);
       }
+   }
+
+   /**
+    * Step 8.1 满屏导演过场零世界开销快速通道：跳过全部世界场景/几何/MRT/粒子阶段，
+    * 直接将 Chapman 大气 LUT + S1 破云七星星球双输出接入 6 级 Bloom、变形星芒、AgX 电影合成与 2.39:1 纯黑边。
+    */
+   private boolean runFullCutsceneFastPath(
+      FxFrame frame,
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.FrameSnapshot cutsceneSnap,
+      int depthTex,
+      int blueNoiseTex,
+      int blackbodyTex,
+      int noise3dTex,
+      int width,
+      int height,
+      StellarisQuality.Spec spec,
+      StellarisConfigSnapshot snap,
+      StellarisOpticsState optics,
+      RenderTarget main
+   ) {
+      this.gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
+      boolean rendered = false;
+      try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_full")) {
+         rendered = QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderS1(
+            this, cutsceneSnap, this.targets.skyLut, this.targets.sceneA,
+            0, 0, false, false,
+            blueNoiseTex, blackbodyTex, noise3dTex,
+            width, height, this.frameCounter, spec
+         );
+      } catch (Throwable cineErr) {
+         this.cutsceneDegraded = true;
+         QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.clear();
+         QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
+         Annihilationblade.LOGGER.error("[Stellaris Engine] Fullscreen cutscene fast-path degraded safely until resource reload.", cineErr);
+         rendered = false;
+      } finally {
+         this.gpuTimer.end(StellarisGpuTimer.Stage.CUTSCENE);
+      }
+      if (!rendered) {
+         return false;
+      }
+
+      int sceneTex = this.targets.sceneA.colorTexture();
+      int emitTex = this.targets.sceneA.emitTexture();
+
+      // 6 级双频泛光（仅吸收过场高能自发光 outEmit）
+      float bloomStrength = snap.bloomEnabled() ? (snap.bloomStrength() * optics.bloomMultiplier) : 0.0F;
+      int bloomTex = 0;
+      if (bloomStrength > 0.001F && StellarisShaders.bloomDown != null && StellarisShaders.bloomUp != null) {
+         this.gpuTimer.begin(StellarisGpuTimer.Stage.BLOOM);
+         int[] bloomResult = this.runBloomPyramid(
+            width, height,
+            false, false, false, true,
+            1.0F, 1.0F, 1.0F, 1.0F,
+            emitTex, emitTex
+         );
+         bloomTex = bloomResult[0];
+         this.gpuTimer.end(StellarisGpuTimer.Stage.BLOOM);
+      }
+
+      // 1/4 分辨率电影级变形水平星芒
+      int streakTex = 0;
+      float effectiveStreak = snap.anamorphicStreaks() ? optics.streakStrength : 0.0F;
+      if (effectiveStreak > 0.001F && StellarisShaders.anamorphic != null) {
+         this.gpuTimer.begin(StellarisGpuTimer.Stage.STREAK);
+         streakTex = this.runAnamorphicStreak(
+            width, height,
+            false, false, false, true,
+            1.0F, 1.0F, 1.0F, 1.0F,
+            emitTex, emitTex, optics
+         );
+         this.gpuTimer.end(StellarisGpuTimer.Stage.STREAK);
+      }
+
+      // AgX 电影合成直出主缓冲 + 零开销 2.39:1 纯黑宽银幕黑边
+      this.gpuTimer.begin(StellarisGpuTimer.Stage.COMPOSITE);
+      ShaderInstance comp = StellarisShaders.composite;
+      main.bindWrite(true);
+      RenderSystem.disableDepthTest();
+      RenderSystem.depthMask(false);
+      RenderSystem.disableCull();
+      RenderSystem.disableBlend();
+
+      RenderSystem.setShaderTexture(0, sceneTex);
+      RenderSystem.setShaderTexture(1, sceneTex);
+      RenderSystem.setShaderTexture(2, sceneTex);
+      RenderSystem.setShaderTexture(3, sceneTex);
+      RenderSystem.setShaderTexture(4, sceneTex);
+      RenderSystem.setShaderTexture(5, bloomTex != 0 ? bloomTex : sceneTex);
+      RenderSystem.setShaderTexture(6, streakTex != 0 ? streakTex : sceneTex);
+      RenderSystem.setShaderTexture(7, sceneTex);
+      RenderSystem.setShaderTexture(8, sceneTex);
+      RenderSystem.setShaderTexture(9, sceneTex);
+      RenderSystem.setShaderTexture(10, depthTex);
+      RenderSystem.setShaderTexture(11, blueNoiseTex);
+
+      this.setCommonUniforms(comp, frame, width, height, spec);
+      comp.safeGetUniform("HeavySize").set((float)width, (float)height);
+      comp.safeGetUniform("HeavyUvMax").set(1.0F, 1.0F);
+      comp.safeGetUniform("ReliefSize").set((float)width, (float)height);
+      comp.safeGetUniform("ReliefUvMax").set(1.0F, 1.0F);
+      comp.safeGetUniform("LayerWeights").set(0.0F, 0.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("ExtraLayerWeights").set(0.0F, 1.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("OpticsWeights").set(
+         bloomTex != 0 ? bloomStrength : 0.0F,
+         streakTex != 0 ? effectiveStreak : 0.0F,
+         0.0F,
+         0.0F
+      );
+      comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
+      comp.safeGetUniform("HoldState").set(1.0F, 1.0F, 1.0F, 0.0F);
+      comp.safeGetUniform("Flash").set(1.0F, 1.0F, 1.0F, 0.0F);
+      comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, 0.0F);
+      comp.safeGetUniform("PostParams").set(0.0F, 0.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("Center").set(0.5F, 0.5F);
+      comp.safeGetUniform("ImpactMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("ImpactFg").set(1.0F, 1.0F, 1.0F, 0.0F);
+      comp.safeGetUniform("ImpactBg").set(0.0F, 0.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("PostMode").set(0.0F);
+
+      this.drawFullscreen(comp, programId -> {
+         bindOptional2D(programId, "SceneEmitTex", StellarisGlGuard.SCENE_EMIT_UNIT, emitTex);
+         bindOptional2D(programId, "ReliefColorTex", StellarisGlGuard.RELIEF_COLOR_UNIT, sceneTex);
+         bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, depthTex);
+      }, null, width, height);
+
+      QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderLetterboxBars(width, height, cutsceneSnap.letterboxAmount());
+      this.gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);
+      return true;
    }
 
    /** 执行 3D 物理圆管浮雕法阵步进通道（最多 8 座并行 + 视锥外裁剪 + 联合 Scissor）。 */

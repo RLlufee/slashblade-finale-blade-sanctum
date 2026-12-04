@@ -100,7 +100,7 @@ public final class StellarisCastBanner {
       if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
          return;
       }
-      if (!isActive() || !StellarisConfigSnapshot.current().saCastBannerEnabled()) {
+      if (!isActive() || !StellarisConfigSnapshot.current().saCastBannerEnabled() || StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();

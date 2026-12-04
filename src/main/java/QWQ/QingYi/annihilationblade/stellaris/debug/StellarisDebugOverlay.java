@@ -17,6 +17,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
@@ -24,6 +25,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
@@ -41,6 +43,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -70,11 +73,25 @@ public final class StellarisDebugOverlay {
       if (!enabled || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
          return;
       }
+      if (StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
+         return;
+      }
+      renderOverlay(event.getGuiGraphics());
+   }
+
+   @SubscribeEvent
+   public static void onRenderGuiDuringCutscene(RenderGuiEvent.Post event) {
+      if (!enabled || !StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
+         return;
+      }
+      renderOverlay(event.getGuiGraphics());
+   }
+
+   private static void renderOverlay(GuiGraphics g) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null || mc.options.renderDebug) {
          return;
       }
-      GuiGraphics g = event.getGuiGraphics();
       Font font = mc.font;
       StellarisPipeline pipe = StellarisPipeline.INSTANCE;
       StellarisQuality quality = pipe.quality();
@@ -83,8 +100,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(26);
-      lines.add("§b§l[Stellaris Engine v4.5 Step 7.5 Debug]");
+      List<String> lines = new ArrayList<>(27);
+      lines.add("§b§l[Stellaris Engine v4.6 Step 8.1 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -135,7 +152,17 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step7.5(83+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Sh=%s | SkyB:§b%.2f",
+         "§7Step8.1(85+2): S1=%s §7| Cutscene: §b%s §7(Lut:%dst Cld:%dst Bar:%.2f) | CineDeg:%s",
+         StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         StellarisCutsceneController.INSTANCE.statusTag(),
+         CinematicSkyPass.lastLutSteps(),
+         CinematicSkyPass.lastCloudSteps(),
+         StellarisCutsceneController.INSTANCE.currentLetterbox(),
+         pipe.isCutsceneDegraded() ? "§eYES" : "§aNO"
+      ));
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7Step7.5(85+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Sh=%s | SkyB:§b%.2f",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
@@ -230,7 +257,7 @@ public final class StellarisDebugOverlay {
       int idx = 0;
       for (Map.Entry<StellarisGpuTimer.Stage, Float> entry : snap.entrySet()) {
          String seg = String.format(Locale.ROOT, "%s:%.2f  ", entry.getKey().label, entry.getValue());
-         if (idx < 9) {
+         if (idx < 10) {
             row1.append(seg);
          } else {
             row2.append(seg);

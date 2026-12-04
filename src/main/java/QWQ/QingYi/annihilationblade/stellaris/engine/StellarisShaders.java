@@ -118,6 +118,8 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance starSpearWarp;
    @Nullable public static ShaderInstance starSpearBody;
    @Nullable public static ShaderInstance starSpearHdr;
+   @Nullable public static ShaderInstance skyLut;
+   @Nullable public static ShaderInstance cinematicS1;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -399,6 +401,14 @@ public final class StellarisShaders {
          starSpearHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
       });
+      register(event, "st_sky_lut", DefaultVertexFormat.POSITION, s -> skyLut = s);
+      register(event, "st_cinematic_s1", DefaultVertexFormat.POSITION, s -> {
+         cinematicS1 = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -428,7 +438,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 83 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 85 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -622,6 +632,8 @@ public final class StellarisShaders {
       addIfPresent(list, cloudsHoleComposite);
       addIfPresent(list, vacuumDomain);
       addIfPresent(list, vacuumAurora);
+      addIfPresent(list, skyLut);
+      addIfPresent(list, cinematicS1);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -823,6 +835,10 @@ public final class StellarisShaders {
 
    public static boolean starSpearWarpReady() {
       return starSpearWarp != null && warpApply != null;
+   }
+
+   public static boolean cutsceneS1Ready() {
+      return skyLut != null && cinematicS1 != null && hasSceneDualEmit(cinematicS1);
    }
 
    public static int failureCount() {

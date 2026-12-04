@@ -107,6 +107,12 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("VacMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.vacuumAurora) {
                   shader.safeGetUniform("AuroraParams").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.skyLut) {
+                  shader.safeGetUniform("SkyPlanetParams").set(2.5F, 6360.0F, 100.0F, 0.0F);
+                  shader.safeGetUniform("SkyAtmosphereStyle").set(0.65F, 16.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.cinematicS1) {
+                  shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
+                  shader.safeGetUniform("SkyPlanetParams").set(2.5F, 6360.0F, 100.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }
