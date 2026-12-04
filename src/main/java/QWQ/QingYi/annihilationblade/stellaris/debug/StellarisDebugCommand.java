@@ -80,7 +80,7 @@ public final class StellarisDebugCommand {
       }
       if ("cutscene".equalsIgnoreCase(mode)) {
          return SharedSuggestionProvider.suggest(
-            new String[]{"s1", "slow", "fast", "overworld", "cave", "nether", "end", "stop"},
+            new String[]{"full", "slow", "fast", "s1", "s2", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
             builder
          );
       }
@@ -205,7 +205,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.6 (Step 8.1) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.7 (Step 8.2) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -260,13 +260,16 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 8.1 Shaders(85+2): SkyLut=%s §7/ CineS1=%s §7| Cutscene: §b%s §7(Lut:%dst Cld:%dst Bar:%.2f)",
+         "§7Step 8.2 Shaders(86+2): SkyLut=%s §7/ S1=%s §7/ S2S3=%s §7| Cutscene: §b%s §7(Lut:%d Cld:%d BH:%dst SA:%s Iso:%s)",
          StellarisShaders.skyLut != null ? "§aOK" : "§cNO",
          StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS2S3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
          CinematicSkyPass.lastLutSteps(),
          CinematicSkyPass.lastCloudSteps(),
-         StellarisCutsceneController.INSTANCE.currentLetterbox()
+         CinematicSkyPass.lastBhSteps(),
+         StellarisCutsceneController.INSTANCE.isSaLocked() ? "§eLOCK" : "§7--",
+         AudioSilencer.isCutsceneIsolated() ? "§dON" : "§7--"
       ));
       sendMsg(String.format(
          Locale.ROOT,
@@ -399,13 +402,28 @@ public final class StellarisDebugCommand {
          if ("stop".equals(sub) || "cancel".equals(sub)) {
             if (StellarisCutsceneController.INSTANCE.isActive()) {
                StellarisCutsceneController.INSTANCE.requestSkip();
-               sendMsg("§b[Stellaris] §a已请求平滑跳过当前导演过场。");
+               sendMsg("§b[Stellaris] §a已请求平滑跳过当前导演过场（画面黑丝绒退场 + PCM 音轨逐采样淡出）。");
             } else {
                sendMsg("§b[Stellaris] §7当前无正在播放的导演过场。");
             }
             return 1;
          }
-         boolean slow = !"fast".equals(sub);
+         if ("live".equals(sub)) {
+            if (mc.level == null) {
+               return 0;
+            }
+            double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
+            float rad = (float)Math.max(16.0, Math.min(96.0, cfgRad));
+            VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.LIVE, 0, false);
+            StellarisManager.add(fx);
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已启动 Step 8.2 端到端实战联调（0~20t 实景铺场 → 20~68t 自动接管 2.4s 全三幕导演过场 + 58t 捕获预热 → 68t 无缝落回 A3/A4 实景 · Env=%s）！",
+               fx.environmentKind().tag
+            ));
+            sendMsg("§7提示：过场期间按 ESC 可随时零爆音跳过（不弹暂停菜单）；若配置 stellaris_sa_cinematic_mode=OFF 则自动跳过过场直播实景。");
+            return 1;
+         }
          StellarisCutsceneController.EnvVariant env = switch (sub) {
             case "overworld" -> StellarisCutsceneController.EnvVariant.OVERWORLD_OPEN;
             case "cave" -> StellarisCutsceneController.EnvVariant.CAVE_ENCLOSED;
@@ -414,17 +432,35 @@ public final class StellarisDebugCommand {
             default -> null;
          };
          long castSeed = (mc.level != null ? mc.level.getGameTime() : System.nanoTime()) ^ (player.getUUID().getLeastSignificantBits());
-         if (!StellarisCutsceneController.INSTANCE.startDebugS1(slow, env, castSeed)) {
-            sendMsg("§c[Stellaris] Step 8.1 导演过场启动失败（请用 /stellaris debug status 检查引擎与 st_sky_lut/st_cinematic_s1 状态）。");
+         boolean started;
+         String label;
+         if ("s1".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugS1(true, null, castSeed);
+            label = "S1 破云七星星球单幕慢赏 (4.8s)";
+         } else if ("s2".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugS2(null, castSeed);
+            label = "S2 超光速相对论光行差跃迁单幕慢赏 (4.2s)";
+         } else if ("s3".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugS3(null, castSeed);
+            label = "S3 银河黑洞×外置刻度环×双极喷流俯冲单幕慢赏 (4.6s)";
+         } else if ("fast".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugFull(false, env, castSeed);
+            label = "全三幕一镜到底实战原速 (2.4s + PCM 电影音轨)";
+         } else {
+            started = StellarisCutsceneController.INSTANCE.startDebugFull(true, env, castSeed);
+            label = "全三幕一镜到底高规格慢赏 (10.8s + PCM 慢赏音轨)";
+         }
+         if (!started) {
+            sendMsg("§c[Stellaris] Step 8.2 导演过场启动失败（请用 /stellaris debug status 检查引擎与 st_sky_lut/st_cinematic_s1/st_cinematic_s2s3 状态）。");
             return 0;
          }
          sendMsg(String.format(
             Locale.ROOT,
-            "§b[Stellaris] §a已启动 Step 8.1 导演过场 S1 审片（模式=§f%s§a，维度变体=§e%s§a，按任意键/左键可跳过，按 F1 可截无字 2.39:1 纯净壁纸）！",
-            slow ? "5.6s 慢赏" : "0.8s 实战原速",
+            "§b[Stellaris] §a已启动 Step 8.2 导演过场（模式=§f%s§a，维度变体=§e%s§a，按 §fESC §a零爆音平滑跳过，按 F1 可截无字 2.39:1 壁纸）！",
+            label,
             StellarisCutsceneController.INSTANCE.envVariant().tag
          ));
-         sendMsg("§7验收提示：重点检查 ① 低空破云 3 八度 Beer-Powder 云眼银边 ② 冲出平流层 7-tap 自动曝光与浦肯野夜视蓝移 ③ 近地轨道 Chapman 瑞利蓝弧与七星光柱星球（可用 cutscene overworld|cave|nether|end 逐维度检验）。");
+         sendMsg("§7验收提示：可用 cutscene full|fast|s1|s2|s3|live|overworld|cave|nether|end|stop 逐项审片。");
          return 1;
       }
       if ("vacuum_collapse".equalsIgnoreCase(modeArg)

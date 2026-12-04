@@ -34,7 +34,7 @@ uniform vec2 OutSize;
 uniform vec4 FrameMeta;       // x=frameIdx, y=cloudSteps(14..26), z=hasPrevEmit(>0.5), w=bladePhase
 uniform vec4 SkyPlanetParams; // x=camRadialAltKm, y=planetRadiusKm(6360), z=atmoHeightKm(100), w=envVariant(0..3)
 uniform vec4 SkySunDir;       // xyz=行星世界坐标太阳方向, w=太阳照度强度
-uniform vec4 CamPosLocalKm;   // xyz=相对施法极点(0, R_p, 0)的虚拟相机3D偏移(km)
+uniform vec4 CamPosLocalKm;   // xyz=相对施法极点(0, R_p, 0)的虚拟相机3D偏移(km), w=S1尾段曲率拉弓强度 warpPull(0..1)
 uniform vec4 CamRight;        // xyz=虚拟相机右基, w=tanHalfFov
 uniform vec4 CamUp;           // xyz=虚拟相机上基, w=aspect
 uniform vec4 CamForward;      // xyz=虚拟相机前基, w=s1Progress(0..1)
@@ -277,7 +277,8 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     float rEff = rHoriz / max(wave, 0.58);
 
     float eyeClear = smoothstep(eyeR * 0.58, eyeR * 1.16, rEff);
-    float eyeWall = exp(-stSafePow((rEff - eyeR * 1.42) / 11.5, 2.0));
+    float dEyeWall = (rEff - eyeR * 1.42) / 11.5;
+    float eyeWall = exp(-(dEyeWall * dEyeWall));
     outEyeWall = stSaturate(eyeWall * 1.40);
 
     // 高低错落的连绵积雨云峰包络（远景云海自然起伏，眼壁边缘微微昂扬却绝不隆成孤丘！）
@@ -535,7 +536,8 @@ vec3 evalPlanetSurface(
     vec3 n = normalize(pSurf);
     float ndl = dot(n, sunDir);
     float dayMask = smoothstep(-0.10, 0.26, ndl);
-    float twilightBand = exp(-stSafePow((ndl + 0.01) / 0.13, 2.0));
+    float dTwilight = (ndl + 0.01) / 0.13;
+    float twilightBand = exp(-(dTwilight * dTwilight));
 
     // 多尺度球面地形：兼顾平流层 140km 与轨道 2450km 双尺度锐度（永不平滑糊面！）
     vec3 sc = n * 3.8 + vec3(seed * 2.7, 0.35, -seed * 1.9);
@@ -901,10 +903,47 @@ void main() {
     if (breakBurst > 0.01) {
         vec2 centered = (uv - 0.5) * vec2(aspect, 1.0);
         float rScr = length(centered);
-        float ringShock = exp(-stSafePow((rScr - 0.48) / 0.26, 2.0)) * smoothstep(0.18, 0.55, rScr);
+        float dShock = (rScr - 0.48) / 0.26;
+        float ringShock = exp(-(dShock * dShock)) * smoothstep(0.18, 0.55, rScr);
         vec3 cloudSpray = vec3(0.28, 0.78, 1.00) * (breakBurst * ringShock * 0.14);
         baseCol += cloudSpray;
         baseEmit += cloudSpray * 0.35;
+    }
+
+    // 7b. Step 8.2 一镜到底曲率拉弓（精修版）：严保星球与深空极夜纯度，仅在视野外缘拉出平滑无截断的纤细切伦科夫加速星丝
+    float warpPull = stSaturate(CamPosLocalKm.w);
+    if (warpPull > 0.004) {
+        vec2 sc = (uv - 0.5) * vec2(aspect, 1.0);
+        float sr = length(sc);
+        vec2 sDir = (sr > 1.0e-4) ? (sc / sr) : vec2(1.0, 0.0);
+        float sLog = log(max(sr, 0.03));
+        float sAng = stSafeAtan(sDir.y, sDir.x);
+
+        // 平滑双层无硬截断纤维星丝（每条星丝带独立平滑高斯前后尾，彻底消除扇形矩形切块！）
+        float secF = fract(sAng * (1.0 / ST_TAU)) * 128.0;
+        float secIdx = mod(floor(secF), 128.0);
+        float secLoc = fract(secF) - 0.5;
+        float zCoord = sLog * 1.45 - timeSec * 2.4;
+        float zCell = floor(zCoord);
+        float zLoc = fract(zCoord);
+        vec3 sRnd = stHash33(vec3(secIdx, zCell, 17.3 + seed * 9.0));
+        float zHead = 0.30 + 0.42 * sRnd.y;
+        float dZ = zLoc - zHead;
+        float zSmooth = exp(-dZ * dZ * 18.0) * smoothstep(0.02, 0.16, zLoc) * (1.0 - smoothstep(0.84, 0.98, zLoc));
+        float fineStreak = step(0.66, sRnd.x) * exp(-secLoc * secLoc * 380.0) * zSmooth;
+
+        // 严格避开中央星球本体（只在画框外周 sr > 0.36 渐显），保持 S1 极夜深空通透层次
+        // 注意：softFil 使用连续色值绝不乘逐扇区随机的 sRnd.z，100% 根除扇形硬块！
+        float outerEnv = smoothstep(0.34, 0.84, sr);
+        vec4 wNoise = texture(Noise3D, vec3(sDir * 1.45 + 0.5, fract(sLog * 0.72 - timeSec * 1.1 + seed)));
+        float softFil = stSafePow(1.0 - abs(wNoise.b * 2.0 - 1.0), 5.4) * outerEnv * 0.20;
+
+        vec3 streakCol = mix(vec3(0.14, 0.86, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(sRnd.z * 0.82));
+        vec3 filCol = vec3(0.08, 0.54, 0.94);
+        float pPow = warpPull * warpPull;
+        vec3 pullGlow = (streakCol * (fineStreak * outerEnv * 2.05) + filCol * softFil) * pPow;
+        baseCol += pullGlow * 0.85;
+        baseEmit += pullGlow * 1.10;
     }
 
     // 8. 应用零 Compute Shader 顶点级 7-tap 物理自动曝光 vExposure

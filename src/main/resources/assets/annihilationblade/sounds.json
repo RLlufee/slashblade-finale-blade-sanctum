@@ -36,5 +36,13 @@
         "stream": true
       }
     ]
+  },
+  "stellaris_cutscene_score": {
+    "sounds": [
+      {
+        "name": "minecraft:block/end_portal/endportal",
+        "stream": true
+      }
+    ]
   }
 }

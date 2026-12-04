@@ -101,7 +101,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(27);
-      lines.add("§b§l[Stellaris Engine v4.6 Step 8.1 Debug]");
+      lines.add("§b§l[Stellaris Engine v4.7 Step 8.2 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -152,12 +152,15 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step8.1(85+2): S1=%s §7| Cutscene: §b%s §7(Lut:%dst Cld:%dst Bar:%.2f) | CineDeg:%s",
+         "§7Step8.2(86+2): S1=%s§7/S23=%s §7| Cut: §b%s §7(L:%d C:%d BH:%d SA:%s Iso:%s) Deg:%s",
          StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS2S3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
          CinematicSkyPass.lastLutSteps(),
          CinematicSkyPass.lastCloudSteps(),
-         StellarisCutsceneController.INSTANCE.currentLetterbox(),
+         CinematicSkyPass.lastBhSteps(),
+         StellarisCutsceneController.INSTANCE.isSaLocked() ? "§eON" : "§7--",
+         AudioSilencer.isCutsceneIsolated() ? "§dON" : "§7--",
          pipe.isCutsceneDegraded() ? "§eYES" : "§aNO"
       ));
       lines.add(String.format(

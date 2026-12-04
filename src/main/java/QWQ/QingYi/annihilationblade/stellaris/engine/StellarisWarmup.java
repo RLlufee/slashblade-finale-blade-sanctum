@@ -113,6 +113,10 @@ public final class StellarisWarmup {
                } else if (shader == StellarisShaders.cinematicS1) {
                   shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
                   shader.safeGetUniform("SkyPlanetParams").set(2.5F, 6360.0F, 100.0F, 0.0F);
+               } else if (shader == StellarisShaders.cinematicS2S3) {
+                  shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
+                  shader.safeGetUniform("WarpParams").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("BhPose").set(0.0F, 4.0F, 12.0F, 0.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

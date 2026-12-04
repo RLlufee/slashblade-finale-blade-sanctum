@@ -225,7 +225,9 @@ public final class StellarisPipeline {
 
    public boolean cutsceneAllowed() {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
-      return !this.cutsceneDegraded && snap.rendererEnabled() && StellarisShaders.cutsceneS1Ready();
+      return !this.cutsceneDegraded
+         && snap.rendererEnabled()
+         && (StellarisShaders.cutsceneS1Ready() || StellarisShaders.cutsceneS2S3Ready());
    }
 
    public void resetCloudHistory() {
@@ -558,10 +560,10 @@ public final class StellarisPipeline {
             StellarisWorldCapture.INSTANCE.keepAlive();
          }
 
-         // ───────────────── Step 8.1 满屏导演过场快速通道（零世界 GPU 开销直通 6 级 Bloom + 变形星芒 + AgX + 2.39:1 黑边） ─────────────────
+         // ───────────────── Step 8.2 满屏导演过场快速通道（零世界 GPU 开销直通 6 级 Bloom + 变形星芒 + 径向缩放模糊/色差 + AgX + 2.39:1 黑边） ─────────────────
          if (hasCutscene && cutsceneSnap.opacity() >= 0.995F) {
             if (this.runFullCutsceneFastPath(
-               frame, cutsceneSnap, depthTex, blueNoiseTex, blackbodyTex, noise3dTex,
+               frame, cutsceneSnap, depthTex, blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex,
                width, height, spec, snap, optics, main
             )) {
                this.gpuTimer.endFrame();
@@ -1566,7 +1568,7 @@ public final class StellarisPipeline {
             this.rippleHistoryValid = false;
          }
 
-         // ───────────────── 阶段 4d：Step 8.1 导演过场淡入/淡出交叉融合通道（零自采样写入闲置场景乒乓目标） ─────────────────
+         // ───────────────── 阶段 4d：Step 8.2 导演过场淡入/回场交叉融合通道（零自采样写入闲置场景乒乓目标） ─────────────────
          if (hasCutscene) {
             this.gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
             try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_crossfade")) {
@@ -1574,10 +1576,10 @@ public final class StellarisPipeline {
                boolean writeOutB = (currentSceneTex == this.targets.sceneA.colorTexture())
                   || (currentEmitTex == this.targets.sceneA.emitTexture());
                StellarisSceneTarget outCineScene = writeOutB ? this.targets.sceneB : this.targets.sceneA;
-               if (QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderS1(
-                  this, cutsceneSnap, this.targets.skyLut, outCineScene,
+               if (QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderCutscene(
+                  this, cutsceneSnap, this.targets.skyLut, outCineScene, null,
                   currentSceneTex, currentEmitTex, hasSceneEmit, true,
-                  blueNoiseTex, blackbodyTex, noise3dTex,
+                  blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex,
                   width, height, this.frameCounter, spec
                )) {
                   currentSceneTex = outCineScene.colorTexture();
@@ -1856,8 +1858,10 @@ public final class StellarisPipeline {
    }
 
    /**
-    * Step 8.1 满屏导演过场零世界开销快速通道：跳过全部世界场景/几何/MRT/粒子阶段，
-    * 直接将 Chapman 大气 LUT + S1 破云七星星球双输出接入 6 级 Bloom、变形星芒、AgX 电影合成与 2.39:1 纯黑边。
+    * Step 8.2 满屏三幕导演过场零世界开销快速通道：
+    * 跳过全部世界场景/几何/MRT/粒子阶段，执行 S1 / S1→S2 拉伸溶解 / S2 / S3 双输出渲染，
+    * 完整接入 6 级 Bloom、变形星芒、10-tap 径向缩放模糊、RGB 微色差、选择性保高光黑丝绒暗帷幕与 AgX 电影合成，
+    * 最后以零开销 {@code glScissor} 裁出绝对锋利无污染的 2.39:1 纯黑电影边。
     */
    private boolean runFullCutsceneFastPath(
       FxFrame frame,
@@ -1866,6 +1870,7 @@ public final class StellarisPipeline {
       int blueNoiseTex,
       int blackbodyTex,
       int noise3dTex,
+      int diskNoiseTex,
       int width,
       int height,
       StellarisQuality.Spec spec,
@@ -1876,10 +1881,12 @@ public final class StellarisPipeline {
       this.gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
       boolean rendered = false;
       try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_full")) {
-         rendered = QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderS1(
-            this, cutsceneSnap, this.targets.skyLut, this.targets.sceneA,
+         this.targets.sceneA.ensure(width, height);
+         this.targets.sceneB.ensure(width, height);
+         rendered = QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderCutscene(
+            this, cutsceneSnap, this.targets.skyLut, this.targets.sceneA, this.targets.sceneB,
             0, 0, false, false,
-            blueNoiseTex, blackbodyTex, noise3dTex,
+            blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex,
             width, height, this.frameCounter, spec
          );
       } catch (Throwable cineErr) {
@@ -1898,7 +1905,7 @@ public final class StellarisPipeline {
       int sceneTex = this.targets.sceneA.colorTexture();
       int emitTex = this.targets.sceneA.emitTexture();
 
-      // 6 级双频泛光（仅吸收过场高能自发光 outEmit）
+      // 6 级双频泛光（吸收过场高能自发光 outEmit）
       float bloomStrength = snap.bloomEnabled() ? (snap.bloomStrength() * optics.bloomMultiplier) : 0.0F;
       int bloomTex = 0;
       if (bloomStrength > 0.001F && StellarisShaders.bloomDown != null && StellarisShaders.bloomUp != null) {
@@ -1927,10 +1934,13 @@ public final class StellarisPipeline {
          this.gpuTimer.end(StellarisGpuTimer.Stage.STREAK);
       }
 
-      // AgX 电影合成直出主缓冲 + 零开销 2.39:1 纯黑宽银幕黑边
+      // AgX 电影合成（支持 S2/S3 10-tap 蓝噪径向缩放模糊与微色差两阶段后处理）+ 零开销 2.39:1 纯黑宽银幕黑边
       this.gpuTimer.begin(StellarisGpuTimer.Stage.COMPOSITE);
       ShaderInstance comp = StellarisShaders.composite;
-      main.bindWrite(true);
+      float aberration = optics.aberration * snap.chromaticAberration();
+      boolean needTwoPassPost = optics.zoomBlur > 0.001F || aberration > 0.001F;
+      float flashStrength = optics.flash * snap.screenFlash();
+
       RenderSystem.disableDepthTest();
       RenderSystem.depthMask(false);
       RenderSystem.disableCull();
@@ -1955,7 +1965,7 @@ public final class StellarisPipeline {
       comp.safeGetUniform("ReliefSize").set((float)width, (float)height);
       comp.safeGetUniform("ReliefUvMax").set(1.0F, 1.0F);
       comp.safeGetUniform("LayerWeights").set(0.0F, 0.0F, 0.0F, 0.0F);
-      comp.safeGetUniform("ExtraLayerWeights").set(0.0F, 1.0F, 0.0F, 0.0F);
+      comp.safeGetUniform("ExtraLayerWeights").set(0.0F, 1.0F, optics.selectiveDarkVeil, 0.0F);
       comp.safeGetUniform("OpticsWeights").set(
          bloomTex != 0 ? bloomStrength : 0.0F,
          streakTex != 0 ? effectiveStreak : 0.0F,
@@ -1964,20 +1974,43 @@ public final class StellarisPipeline {
       );
       comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
       comp.safeGetUniform("HoldState").set(1.0F, 1.0F, 1.0F, 0.0F);
-      comp.safeGetUniform("Flash").set(1.0F, 1.0F, 1.0F, 0.0F);
-      comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, 0.0F);
-      comp.safeGetUniform("PostParams").set(0.0F, 0.0F, 0.0F, 0.0F);
-      comp.safeGetUniform("Center").set(0.5F, 0.5F);
+      comp.safeGetUniform("Flash").set(optics.flashR, optics.flashG, optics.flashB, Math.min(1.0F, flashStrength));
+      comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, optics.vignette);
+      comp.safeGetUniform("PostParams").set(0.0F, 0.0F, aberration, optics.zoomBlur);
+      comp.safeGetUniform("Center").set(optics.centerU, optics.centerV);
       comp.safeGetUniform("ImpactMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
       comp.safeGetUniform("ImpactFg").set(1.0F, 1.0F, 1.0F, 0.0F);
       comp.safeGetUniform("ImpactBg").set(0.0F, 0.0F, 0.0F, 0.0F);
-      comp.safeGetUniform("PostMode").set(0.0F);
 
-      this.drawFullscreen(comp, programId -> {
+      IntConsumer extraBinder = programId -> {
          bindOptional2D(programId, "SceneEmitTex", StellarisGlGuard.SCENE_EMIT_UNIT, emitTex);
          bindOptional2D(programId, "ReliefColorTex", StellarisGlGuard.RELIEF_COLOR_UNIT, sceneTex);
          bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, depthTex);
-      }, null, width, height);
+      };
+
+      if (needTwoPassPost) {
+         // 阶段 1：写入闲置 sceneB（绝不自采样 sceneA）
+         this.targets.sceneB.ensure(width, height);
+         this.targets.sceneB.bindWriteSingle();
+         comp.safeGetUniform("PostMode").set(1.0F);
+         this.drawFullscreen(comp, extraBinder, null, width, height);
+
+         // 阶段 2：在主目标执行 10-tap 蓝噪径向缩放模糊 + RGB 微色差 + IEC sRGB 输出
+         main.bindWrite(true);
+         RenderSystem.disableDepthTest();
+         RenderSystem.depthMask(false);
+         RenderSystem.disableCull();
+         RenderSystem.disableBlend();
+         RenderSystem.setShaderTexture(0, this.targets.sceneB.colorTexture());
+         RenderSystem.setShaderTexture(1, this.targets.sceneB.colorTexture());
+         RenderSystem.setShaderTexture(11, blueNoiseTex);
+         comp.safeGetUniform("PostMode").set(2.0F);
+         this.drawFullscreen(comp, null, null, width, height);
+      } else {
+         main.bindWrite(true);
+         comp.safeGetUniform("PostMode").set(0.0F);
+         this.drawFullscreen(comp, extraBinder, null, width, height);
+      }
 
       QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.renderLetterboxBars(width, height, cutsceneSnap.letterboxAmount());
       this.gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);

@@ -120,6 +120,7 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance starSpearHdr;
    @Nullable public static ShaderInstance skyLut;
    @Nullable public static ShaderInstance cinematicS1;
+   @Nullable public static ShaderInstance cinematicS2S3;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -409,6 +410,13 @@ public final class StellarisShaders {
             bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
          }
       });
+      register(event, "st_cinematic_s2s3", DefaultVertexFormat.POSITION, s -> {
+         cinematicS2S3 = s;
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
+      });
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -634,6 +642,7 @@ public final class StellarisShaders {
       addIfPresent(list, vacuumAurora);
       addIfPresent(list, skyLut);
       addIfPresent(list, cinematicS1);
+      addIfPresent(list, cinematicS2S3);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -839,6 +848,14 @@ public final class StellarisShaders {
 
    public static boolean cutsceneS1Ready() {
       return skyLut != null && cinematicS1 != null && hasSceneDualEmit(cinematicS1);
+   }
+
+   public static boolean cutsceneS2S3Ready() {
+      return cinematicS2S3 != null && hasSceneDualEmit(cinematicS2S3);
+   }
+
+   public static boolean cutsceneFullReady() {
+      return cutsceneS1Ready() && cutsceneS2S3Ready();
    }
 
    public static int failureCount() {

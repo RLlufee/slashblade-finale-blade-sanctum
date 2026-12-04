@@ -49,6 +49,8 @@ public final class AudioSilencer {
    private static int tinnitusHoldTicks;
    private static int tinnitusRampTotalTicks;
    private static int tinnitusRampRemainingTicks;
+   private static boolean cutsceneIsolated;
+   private static int cutsceneDuckElapsedTicks;
    private static float currentWorldGain = 1.0F;
    private static boolean channelsModifiedByStellaris;
 
@@ -101,6 +103,48 @@ public final class AudioSilencer {
       applyWorldChannelsGain(TINNITUS_FLOOR_GAIN);
    }
 
+   /**
+    * Step 8.2：开关 SA 2.4s 导演过场「纯电影声画隔离模式」。
+    * <p>
+    * 开启时平滑压空 7 路外界环境通道，并在 {@link #onPlaySound} 中连同 {@link SoundSource#PLAYERS} 下的
+    * 原版服务端 28t 传送门音与 44~64t 雷鸣一并拦截，仅放行 UI 与本模组专属内存 PCM 电影音轨；
+    * 关闭时立刻解除拦截并于 3 tick 内恢复全部外界声道，使 68t 落回实景刹那战场雷鸣轰然释放。
+    */
+   public static void setCutsceneIsolation(boolean active) {
+      if (active) {
+         if (!StellarisConfigSnapshot.current().audioSilencingEnabled()) {
+            return;
+         }
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.level == null || mc.isPaused()) {
+            return;
+         }
+         boolean wasActive = cutsceneIsolated;
+         cutsceneIsolated = true;
+         restoreRemainingTicks = 0;
+         if (!wasActive) {
+            cutsceneDuckElapsedTicks = 0;
+            if (!channelsModifiedByStellaris) {
+               channelsModifiedByStellaris = true;
+               applyWorldChannelsGain(0.28F);
+            }
+         }
+      } else {
+         if (!cutsceneIsolated) {
+            return;
+         }
+         cutsceneIsolated = false;
+         cutsceneDuckElapsedTicks = 0;
+         if (remainingTicks <= 0 && tinnitusHoldTicks <= 0 && tinnitusRampRemainingTicks <= 0) {
+            restoreRemainingTicks = DEFAULT_RESTORE_TICKS;
+         }
+      }
+   }
+
+   public static boolean isCutsceneIsolated() {
+      return cutsceneIsolated && channelsModifiedByStellaris;
+   }
+
    /** 当前是否处于 A5c 绝对真空静音拦截期（耳鸣回升期不再阻断外界新音效，仅压低其响度）。 */
    public static boolean isSilenced() {
       return channelsModifiedByStellaris && remainingTicks > 0;
@@ -123,7 +167,7 @@ public final class AudioSilencer {
       Minecraft mc = Minecraft.getInstance();
       boolean configOn = StellarisConfigSnapshot.current().audioSilencingEnabled();
       if (mc.level == null || mc.isPaused() || !configOn) {
-         if (channelsModifiedByStellaris || remainingTicks > 0 || restoreRemainingTicks > 0 || tinnitusRampRemainingTicks > 0) {
+         if (channelsModifiedByStellaris || cutsceneIsolated || remainingTicks > 0 || restoreRemainingTicks > 0 || tinnitusRampRemainingTicks > 0) {
             restoreNow();
          }
          return;
@@ -136,9 +180,19 @@ public final class AudioSilencer {
             : Math.max(0.0F, 1.0F - (float)duckElapsedTicks / (float)DUCK_RAMP_TICKS);
          applyWorldChannelsGain(ratio * ratio);
          remainingTicks--;
-         if (remainingTicks <= 0) {
+         if (remainingTicks <= 0 && !cutsceneIsolated) {
             restoreRemainingTicks = DEFAULT_RESTORE_TICKS;
          }
+         return;
+      }
+
+      if (cutsceneIsolated) {
+         cutsceneDuckElapsedTicks++;
+         float ratio = cutsceneDuckElapsedTicks >= DUCK_RAMP_TICKS
+            ? 0.0F
+            : Math.max(0.0F, 1.0F - (float)cutsceneDuckElapsedTicks / (float)DUCK_RAMP_TICKS);
+         channelsModifiedByStellaris = true;
+         applyWorldChannelsGain(ratio * ratio);
          return;
       }
 
@@ -199,6 +253,8 @@ public final class AudioSilencer {
       tinnitusHoldTicks = 0;
       tinnitusRampTotalTicks = 0;
       tinnitusRampRemainingTicks = 0;
+      cutsceneIsolated = false;
+      cutsceneDuckElapsedTicks = 0;
       currentWorldGain = 1.0F;
       if (!channelsModifiedByStellaris) {
          return;
@@ -209,17 +265,23 @@ public final class AudioSilencer {
 
    @SubscribeEvent
    public static void onPlaySound(PlaySoundEvent event) {
-      if (!isSilenced() || event.getSound() == null) {
+      if (event.getSound() == null) {
+         return;
+      }
+      boolean cineIso = cutsceneIsolated;
+      boolean silenceA5 = isSilenced();
+      if (!cineIso && !silenceA5) {
          return;
       }
       ResourceLocation loc = event.getSound().getLocation();
       if (loc != null) {
-         // 放行 UI 点击音、本模组星穹专属音效与 PLAYERS 通道技能音，仅压制外界环境与杂音
+         // 始终放行 UI 点击音与本模组星穹专属音轨（含内存 PCM 电影音轨）
          if (loc.getPath().startsWith("ui.") || Annihilationblade.MODID.equals(loc.getNamespace())) {
             return;
          }
       }
-      if (event.getSound().getSource() == SoundSource.PLAYERS) {
+      // 仅在 A5c 呼吸拍放行原版 PLAYERS 频道；导演过场纯电影隔离期间连同服务端 28t 传送门音与 44~64t 雷鸣一并隔绝
+      if (!cineIso && event.getSound().getSource() == SoundSource.PLAYERS) {
          return;
       }
       event.setSound(null);

@@ -307,7 +307,7 @@ public final class StellarisManager {
       List<StellarisEffect> visible = new ArrayList<>(ACTIVE.size());
       OPTICS.reset();
       float strongestShake = 0.0F;
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.advanceRenderFrame();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.advanceRenderFrame(frame.partialTick);
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.contributeOptics(OPTICS);
       strongestShake = Math.max(strongestShake, QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.shakeStrength());
       for (StellarisEffect effect : ACTIVE) {
