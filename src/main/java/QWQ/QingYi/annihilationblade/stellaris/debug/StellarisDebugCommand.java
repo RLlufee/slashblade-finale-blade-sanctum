@@ -81,7 +81,7 @@ public final class StellarisDebugCommand {
       }
       if ("tooltip".equalsIgnoreCase(mode)) {
          return SharedSuggestionProvider.suggest(
-            new String[]{"dual", "compact", "pinned", "pure", "art", "classic", "legacy", "off"},
+            new String[]{"dual", "compact", "pinned", "pure", "art", "classic", "legacy", "law_curvature", "law_string", "law_entropy", "law_gamma", "law_vacuum", "off"},
             builder
          );
       }
@@ -214,7 +214,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.8 (Step 8.3) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.9 (Step 8.5) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -269,7 +269,7 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 8.3 UI(89+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
+         "§7Step 8.5 UI(91+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
          LiquidGlassTooltipPass.INSTANCE.statusSummary(),
          snap.tooltipLiquidGlassEnabled() ? "§aON" : "§7OFF",
          snap.tooltipBlackHolePreviewEnabled() ? "§aON" : "§7OFF",
@@ -423,6 +423,11 @@ public final class StellarisDebugCommand {
             case "pure", "clean" -> LiquidGlassTooltipPass.DebugPreviewMode.PURE;
             case "art", "hand", "bhart" -> LiquidGlassTooltipPass.DebugPreviewMode.ART;
             case "classic", "legacy", "old" -> LiquidGlassTooltipPass.DebugPreviewMode.CLASSIC;
+            case "law_curvature", "curvature" -> LiquidGlassTooltipPass.DebugPreviewMode.LAW_CURVATURE;
+            case "law_string", "string" -> LiquidGlassTooltipPass.DebugPreviewMode.LAW_STRING;
+            case "law_entropy", "entropy" -> LiquidGlassTooltipPass.DebugPreviewMode.LAW_ENTROPY;
+            case "law_gamma", "gamma" -> LiquidGlassTooltipPass.DebugPreviewMode.LAW_GAMMA;
+            case "law_vacuum", "vacuum" -> LiquidGlassTooltipPass.DebugPreviewMode.LAW_VACUUM;
             default -> LiquidGlassTooltipPass.DebugPreviewMode.DUAL;
          };
          LiquidGlassTooltipPass.INSTANCE.setDebugPreviewMode(targetMode);
@@ -431,7 +436,7 @@ public final class StellarisDebugCommand {
          } else {
             sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已开启 Step 8.3 掌中观测终端实景悬浮预览（模式=§f%s§a · %s）；移动视角或走动即可实时检验液态玻璃折射与 32 步微缩黑洞（输入 tooltip off 关闭）！",
+               "§b[Stellaris] §a已开启 Step 8.5 掌中观测终端实景悬浮预览（模式=§f%s§a · %s）；支持 law_curvature/law_string/law_entropy/law_gamma/law_vacuum 循环直演（输入 tooltip off 关闭）！",
                targetMode.name(),
                LiquidGlassTooltipPass.INSTANCE.statusSummary()
             ));

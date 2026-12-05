@@ -36,6 +36,8 @@ uniform vec4 StarMapMeta;   // x=starRotRad, y=starMixAlpha(0..1), z=podZoomScal
 uniform vec4 PinMeta;       // x=pinProgress(0..1), y=pinLocked(0..1), z=pinFlash(0..1), w=rippleCount(0..12)
 uniform vec4 ArtStyle;      // x=blackHoleArtAspect, y=starLineBoost, z=wobbleGuiPx, w=starMapTexDim
 uniform float MasterAlpha;  // 整体淡入淡出透明度 (0..1)
+uniform vec4 LawMeta;       // Step 8.5: x=lawType(0..6), y=lawProgress(0..1), z=lawIntensity(0..1), w=lawSeed
+uniform vec4 LawOrigin;     // Step 8.5: xy=法则原点局部像素, zw=GL Y-up 特征方向向量
 
 // 由 Java 端 GL20.glUniform4fv 直接上传的多形状与液态水波数组
 uniform vec4 ShapeRect[16];  // xy=centerLocalPx, zw=halfSizePx
@@ -221,6 +223,64 @@ vec3 evalRippleStarDust(vec2 pPx, float guiScale, int rCount) {
     return dust;
 }
 
+// Step 8.5 Round 2：有机域扭曲极细晶体冰裂脉纹（告别均宽乌龟壳蜂窝，呈现高级冰霜水晶裂隙质感！）
+float evalOrganicFrostCracks(vec2 p) {
+    // 非线性域扭曲使晶界自然弯曲分叉如真实蓝宝石表面冰花
+    vec2 warp = vec2(
+        sin(p.y * 1.85 + cos(p.x * 1.35)) * 0.28 + sin(p.x * 3.1 - p.y * 2.4) * 0.08,
+        cos(p.x * 1.75 - sin(p.y * 1.45)) * 0.28 + cos(p.y * 2.9 + p.x * 2.2) * 0.08
+    );
+    vec2 cellPos = p + warp;
+    vec2 n = floor(cellPos);
+    vec2 f = fract(cellPos);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec3 rnd = stHash33(vec3(n + g, 41.7));
+            vec2 o = 0.08 + 0.84 * rnd.xy;
+            vec2 r = g + o - f;
+            float d = dot(r, r);
+            if (d < d1) {
+                d2 = d1;
+                d1 = d;
+            } else if (d < d2) {
+                d2 = d;
+            }
+        }
+    }
+    return sqrt(d2) - sqrt(d1);
+}
+
+// Step 8.5 Round 2：熵增蚀解 0.55s 碎裂瞬间在玻璃内腔爆散的 18 枚璀璨切伦科夫四芒霜钻星屑
+vec3 evalEntropyFrostSparks(vec2 relGui, float st, float seed) {
+    if (st <= 0.0 || st >= 1.45) {
+        return vec3(0.0);
+    }
+    float life = smoothstep(0.0, 0.04, st) * exp(-st * 1.85);
+    vec3 sum = vec3(0.0);
+    for (int k = 0; k < 18; k++) {
+        vec3 rnd = stHash33(vec3(float(k) * 11.3, seed * 53.7, 29.1));
+        float ang = float(k) * (ST_TAU / 18.0) + (rnd.x - 0.5) * 0.42;
+        float spd = mix(62.0, 185.0, rnd.y);
+        float rad = 10.0 + spd * st * (1.0 - 0.22 * st);
+        vec2 dp = relGui - vec2(cos(ang), sin(ang)) * rad;
+        float d2 = dot(dp, dp);
+        if (d2 < 110.0) {
+            float sz = mix(0.75, 1.35, rnd.z);
+            float core = exp(-d2 / (1.35 * sz * sz));
+            float halo = exp(-d2 / (9.5 * sz * sz)) * 0.34;
+            float cross4 = (exp(-abs(dp.x) / (0.48 * sz) - abs(dp.y) / (3.8 * sz))
+                          + exp(-abs(dp.y) / (0.48 * sz) - abs(dp.x) / (3.8 * sz))) * 1.05;
+            float tw = 0.65 + 0.35 * sin(st * 24.0 + rnd.z * ST_TAU);
+            vec3 col = mix(vec3(0.18, 0.94, 1.00), vec3(0.96, 0.99, 1.00), smoothstep(0.20, 0.82, rnd.z));
+            sum += col * ((core * 1.25 + halo + cross4) * life * tw * 1.15);
+        }
+    }
+    return sum;
+}
+
 void main() {
     float masterAlpha = stSaturate(MasterAlpha);
     if (masterAlpha <= 0.002) {
@@ -234,6 +294,10 @@ void main() {
     float frost = stSaturate(LayoutMeta.w);
     float timeSec = CursorMeta.z;
     int rippleCount = clamp(int(PinMeta.w + 0.5), 0, 12);
+    int lawType = clamp(int(LawMeta.x + 0.5), 0, 6);
+    float lawProg = stSaturate(LawMeta.y);
+    float lawInten = stSaturate(LawMeta.z);
+    float lawSeed = LawMeta.w;
 
     vec3 field = evalLiquidField(pPx);
     float dRaw = field.x;
@@ -307,7 +371,58 @@ void main() {
     float slope = clamp(om3 / pow(baseH, 0.75), 0.0, 2.35);
     float neckBoost = 1.0 + neckFactor * 0.22;
 
-    vec2 totalSlope = grad * (slope * neckBoost) + waveGrad * 0.72;
+    // Step 8.5：宇宙法则驱动的物理光学扰动（曲率波前法线 / 宇宙弦 Gott ±2.2px 双像剪切断层 / 真空 6 波长重绘波）
+    vec2 lawSlope = vec2(0.0);
+    vec2 stringShearPx = vec2(0.0);
+    float lawDispBoost = 0.0;
+    vec2 relLawPx = pPx - LawOrigin.xy;
+    float distLawPx = length(relLawPx);
+
+    if (lawType > 0 && lawInten > 0.004) {
+        vec2 radDir = (distLawPx > 1.0) ? (relLawPx / distLawPx) : vec2(1.0, 0.0);
+        if (lawType == 1) {
+            // Ⅰ. 曲率撕裂：阿库别瑞双极度规波法线推涌 + 2.4× 柯西色散增幅
+            float tCurv = lawProg * 1.85;
+            float rFront = (10.0 + tCurv * 235.0) * guiScale;
+            float sig = (20.0 + tCurv * 14.0) * guiScale;
+            float dr = distLawPx - rFront;
+            float metricEnv = exp(-(dr * dr) / max(2.0 * sig * sig, 1.0)) * lawInten;
+            lawSlope += radDir * (sin(dr / max(sig * 0.45, 4.0)) * metricEnv * 0.42);
+            lawDispBoost += metricEnv * 1.45;
+        } else if (lawType == 2) {
+            // Ⅱ. 宇宙弦切：0.04~0.44s 居合断层，光刃两侧背景折射与六芒星夹层产生 ±2.2px Gott 景深双像错位！
+            float tStr = lawProg * 1.65;
+            vec2 sDir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
+            vec2 sPerp = vec2(-sDir.y, sDir.x);
+            float across = dot(relLawPx, sPerp);
+            float holdMask = smoothstep(0.02, 0.12, tStr) * (1.0 - smoothstep(0.38, 0.56, tStr));
+            float snapRing = (tStr >= 0.375)
+                ? (sin((tStr - 0.375) * 42.0) * exp(-(tStr - 0.375) * 7.5) * 0.42)
+                : 0.0;
+            float shearSign = smoothstep(-2.4 * guiScale, 2.4 * guiScale, across) * 2.0 - 1.0;
+            float bandReach = exp(-abs(across) / max(95.0 * guiScale, 36.0));
+            stringShearPx = sDir * (shearSign * (2.25 * guiScale) * (holdMask + snapRing) * bandReach);
+            lawDispBoost += exp(-abs(across) / max(12.0 * guiScale, 5.0)) * holdMask * 1.15;
+        } else if (lawType == 5) {
+            // Ⅴ. 真空衰变·坍缩：0~0.58s 向黑洞舱微内吸；0.58s 6 波长重绘波前高能光学折射与强棱镜色散
+            float tVac = lawProg * 2.60;
+            if (tVac < 0.58) {
+                float inEnv = smoothstep(0.0, 0.14, tVac) * (1.0 - smoothstep(0.44, 0.58, tVac));
+                lawSlope -= radDir * (inEnv * 0.14 * exp(-distLawPx / max(240.0 * guiScale, 80.0)));
+            } else {
+                float st = tVac - 0.58;
+                // 严格匹配 st_tooltip_theater 的 430*guiScale 波速，确保内外域重绘环 1:1 连续贯通！
+                float rRedraw = st * 430.0 * guiScale;
+                float sig = (22.0 + st * 15.0) * guiScale;
+                float dr = distLawPx - rRedraw;
+                float wEnv = exp(-(dr * dr) / max(2.0 * sig * sig, 1.0)) * exp(-st * 1.10);
+                lawSlope += radDir * (sin(dr / max(sig * 0.38, 4.0)) * wEnv * 0.54);
+                lawDispBoost += wEnv * 2.25;
+            }
+        }
+    }
+
+    vec2 totalSlope = grad * (slope * neckBoost) + waveGrad * 0.72 + lawSlope;
     vec3 N = normalize(vec3(totalSlope.x, totalSlope.y, 1.0));
 
     // 4. Snell 定律 + 三波长柯西色散（R=1.48, G=1.52, B=1.57）折射清晰/模糊背景（含背层透明浑天仪！）
@@ -318,11 +433,12 @@ void main() {
 
     float waveMag = length(waveGrad);
     float refractAmp = OpticalStyle.x * mix(0.35, 1.0, masterAlpha);
-    float dispScale = OpticalStyle.y * (1.0 - smoothstep(0.35, 0.95, u) * 0.68 + waveMag * 0.85);
+    float dispScale = OpticalStyle.y * (1.0 - smoothstep(0.35, 0.95, u) * 0.68 + waveMag * 0.85 + lawDispBoost);
+    vec2 shearUvOff = stringShearPx / max(OutSize, vec2(1.0));
     vec2 uvScaleSharp = UvSharpLimit.zw - UvSharpLimit.xy;
-    vec2 uvBaseSharp = UvSharpLimit.xy + stSaturate2(texCoord) * uvScaleSharp;
+    vec2 uvBaseSharp = UvSharpLimit.xy + stSaturate2(texCoord + shearUvOff) * uvScaleSharp;
     vec2 uvScaleBlur = UvBlurLimit.zw - UvBlurLimit.xy;
-    vec2 uvBaseBlur = UvBlurLimit.xy + stSaturate2(texCoord) * uvScaleBlur;
+    vec2 uvBaseBlur = UvBlurLimit.xy + stSaturate2(texCoord + shearUvOff) * uvScaleBlur;
 
     vec2 offG = rDirG * (refractAmp / max(OutSize, vec2(1.0)));
     vec2 offR = mix(offG, rDirR * (refractAmp / max(OutSize, vec2(1.0))), 1.0 + dispScale * 3.8);
@@ -373,10 +489,10 @@ void main() {
             // 按面板短边适配六芒星圆盘直径，令几何星阵饱满居中且永不露方形硬边
             float fitDia = max(min(mainHalf.x, mainHalf.y) * 2.16, mainHalf.y * 2.12);
 
-            // 鼠标 3D 厚度视差（星图沉于蓝宝石玻璃表面之下约 5mm 景深）+ 倒角与水波优雅光学折射偏移
+            // 鼠标 3D 厚度视差（星图沉于蓝宝石玻璃表面之下约 5mm 景深）+ 倒角与水波优雅光学折射偏移 + 宇宙弦 Gott 双像剪切断层
             vec2 normCursor = clamp((CursorMeta.xy - mainCenter) / mainHalf, vec2(-1.0), vec2(1.0));
             vec2 parallaxPx = -normCursor * (5.2 * guiScale);
-            vec2 refractPx = N.xy * (8.5 * guiScale) + waveGrad * (7.2 * guiScale);
+            vec2 refractPx = N.xy * (8.5 * guiScale) + waveGrad * (7.2 * guiScale) + stringShearPx * 1.15;
 
             vec2 starLocal = (pPx - mainCenter + parallaxPx + refractPx) / max(fitDia, 1.0);
             float cs = cos(StarMapMeta.x);
@@ -569,6 +685,161 @@ void main() {
     if (neckFactor > 0.01) {
         float pulse = 0.82 + 0.18 * sin(timeSec * 2.0 - pPx.x * 0.035);
         glassCol += vec3(0.10, 0.74, 1.00) * (neckFactor * (1.0 - interiorMask * 0.45) * (0.075 + abs(waveH) * 0.09) * pulse);
+    }
+
+    // 7.5 Step 8.5：5+1「宇宙法则」液态玻璃光学表面奇观（克制护字对比度 × 倒角与波前电影级焦散，0% 粉紫）
+    if (lawType > 0 && lawInten > 0.004) {
+        vec3 lawCyan  = vec3(0.12, 0.92, 1.00);
+        vec3 lawRoyal = vec3(0.16, 0.46, 1.00);
+        vec3 lawWhite = vec3(0.95, 0.99, 1.00);
+        vec3 lawGold  = vec3(1.00, 0.80, 0.36);
+        float textSafe = mix(1.0, 0.58, interiorMask * (1.0 - podBlend));
+        float lawAng = stSafeAtan(relLawPx.y, relLawPx.x);
+
+        if (lawType == 1) {
+            // Ⅰ. 曲率撕裂：阿库别瑞双极色散推进波（蓝移前缘 / 星金后缘）+ 芯片 6 瓣旋转焦散重力井漏斗环
+            float tCurv = lawProg * 1.85;
+            float rFront = (10.0 + tCurv * 235.0) * guiScale;
+            float dr = distLawPx - rFront;
+            float blueLead = exp(-pow((dr - 5.5 * guiScale) / max(7.2 * guiScale, 3.8), 2.0));
+            float goldTrail = exp(-pow((dr + 8.5 * guiScale) / max(12.0 * guiScale, 5.5), 2.0));
+            float wellR = (16.0 + 38.0 * smoothstep(0.0, 0.46, lawProg)) * guiScale;
+            float lobes6 = 0.45 + 0.55 * cos(6.0 * lawAng - tCurv * 4.4);
+            float wellRing = exp(-pow((distLawPx - wellR) / max(3.0 * guiScale, 1.8), 2.0)) * (0.45 + 0.55 * lobes6);
+            // 内部螺旋度规细环（点题 SE4 重力井漏斗）
+            float innerR = wellR * 0.58;
+            float spiral = 0.50 + 0.50 * cos(3.0 * lawAng + distLawPx * 0.08 / guiScale - tCurv * 6.5);
+            float innerWell = exp(-pow((distLawPx - innerR) / max(2.2 * guiScale, 1.5), 2.0)) * spiral * 0.72;
+            float wellFade = (1.0 - smoothstep(0.55, 0.98, lawProg)) * smoothstep(0.0, 0.08, lawProg);
+            glassCol += (lawCyan * (blueLead * 0.56 + (wellRing + innerWell) * wellFade * 0.62)
+                       + lawGold * (goldTrail * 0.36 + wellRing * wellFade * 0.24 * lobes6)
+                       + lawWhite * ((wellRing + innerWell * 0.5) * wellFade * 0.22)) * (lawInten * textSafe);
+        } else if (lawType == 2) {
+            // Ⅱ. 宇宙弦切：Kaiser-Stebbins 冷暖双极断层锋线 + 0.38s 中心同步裂开 < O > 闭合拓扑弦环！
+            float tStr = lawProg * 1.65;
+            vec2 sDir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
+            vec2 sPerp = vec2(-sDir.y, sDir.x);
+            float along = dot(relLawPx, sDir);
+            float across = dot(relLawPx, sPerp);
+            float absA = abs(across);
+            float snapped = smoothstep(0.375, 0.41, tStr);
+            float recoilGap = max(0.0, tStr - 0.38) * 540.0 * guiScale;
+            float splitMask = mix(1.0, smoothstep(recoilGap - 14.0 * guiScale, recoilGap + 8.0 * guiScale, abs(along)), snapped);
+            float holdFade = smoothstep(0.0, 0.08, tStr) * (1.0 - smoothstep(0.38, 0.80, tStr)) * splitMask;
+            float seamCore = exp(-pow(absA / max(1.35 * guiScale, 0.95), 2.0)) * holdFade;
+            float seamSide = exp(-absA / max(9.0 * guiScale, 4.5)) * holdFade;
+            vec3 ksHue = (across >= 0.0) ? lawCyan : lawGold;
+            glassCol += (lawWhite * (seamCore * 0.78) + ksHue * (seamSide * 0.36)) * mix(1.0, 0.72, interiorMask);
+
+            if (tStr >= 0.37) {
+                float st = tStr - 0.375;
+                float snapEnv = smoothstep(0.0, 0.03, st) * exp(-st * 2.65);
+                float rLoop = (14.0 + st * 290.0) * guiScale;
+                float ellAng = stSafeAtan(across, along);
+                float loopMod = rLoop * (1.0 + 0.14 * cos(2.0 * ellAng));
+                float dLoop = abs(distLawPx - loopMod);
+                float loopRing = exp(-pow(dLoop / max(2.4 * guiScale, 1.6), 2.0));
+                float loopGlow = exp(-dLoop / max(10.0 * guiScale, 5.0)) * 0.35;
+                glassCol += (lawWhite * (loopRing * 0.72) + mix(lawCyan, lawGold, 0.5 + 0.5 * sin(2.0 * ellAng)) * loopGlow)
+                          * (snapEnv * textSafe);
+            }
+        } else if (lawType == 3) {
+            // Ⅲ. 熵增蚀解 Round 2：有机域扭曲极细水晶冰脉（紧贴厚倒角与霜锋绽放、中心护字通透、100% 避让黑洞蓝宝石表镜！）
+            float tEnt = lawProg * 2.10;
+            float rFrost = smoothstep(0.0, 0.55, tEnt) * 360.0 * guiScale;
+            float behindFrost = 1.0 - smoothstep(rFrost - 26.0 * guiScale, rFrost + 6.0 * guiScale, distLawPx);
+            // 0.55s 碎裂瞬间闪白后迅速 0.16s 内瓦解消退，把舞台彻底让给四芒霜钻飞溅！
+            float frostEnv = smoothstep(0.0, 0.09, tEnt) * (1.0 - smoothstep(0.54, 0.72, tEnt));
+            float shatterFlash = exp(-pow((tEnt - 0.55) / 0.055, 2.0));
+            float podClearMask = 1.0 - podDomeMask * 0.90;
+
+            if (behindFrost * (frostEnv + shatterFlash) * podClearMask > 0.005) {
+                vec2 iceUv = (pPx - ShapeRect[0].xy) / max(42.0 * guiScale, 24.0);
+                float edgeA = evalOrganicFrostCracks(iceUv);
+                float edgeB = evalOrganicFrostCracks(iceUv * 2.15 + vec2(3.7, -2.1));
+                // 针尖般纤细的高级冰裂主脉与次级霜枝（杜绝粗重蜂窝网）
+                float veinPrimary = exp(-pow(edgeA / 0.026, 2.0));
+                float veinMicro = exp(-pow(edgeB / 0.022, 2.0)) * 0.42 * (1.0 - smoothstep(0.0, 0.22, edgeA));
+                // 倒角边缘冰花最丰沛，中心文字区仅留 16% 优雅微霜丝，同时波前前沿自带一层晶莹霜锋
+                vec2 panelNorm = abs((pPx - ShapeRect[0].xy) / max(ShapeRect[0].zw, vec2(16.0)));
+                float rimBias = smoothstep(0.42, 0.96, max(panelNorm.x, panelNorm.y));
+                float frontLip = exp(-pow((distLawPx - rFrost) / max(9.0 * guiScale, 4.5), 2.0)) * (1.0 - smoothstep(0.50, 0.60, tEnt));
+                float frameWeight = (0.16 + 0.84 * max(1.0 - interiorMask, rimBias * 0.82) + frontLip * 0.72) * podClearMask;
+
+                vec3 frostTintCol = mix(vec3(0.06, 0.34, 0.62), vec3(0.68, 0.95, 1.00), veinPrimary);
+                glassCol = mix(glassCol, glassCol * vec3(0.76, 0.96, 1.15) + frostTintCol * 0.12, behindFrost * frostEnv * frameWeight * 0.52);
+                glassCol += (mix(lawCyan, lawWhite, 0.68) * ((veinPrimary * 0.78 + veinMicro * 0.48) * (frostEnv + shatterFlash * 0.95) + frontLip * 0.65 * frostEnv))
+                          * (behindFrost * frameWeight);
+            }
+            if (tEnt >= 0.53) {
+                float st = tEnt - 0.55;
+                float ringS = exp(-pow((distLawPx - max(st, 0.0) * 320.0 * guiScale) / max(5.5 * guiScale, 3.0), 2.0))
+                            * smoothstep(-0.02, 0.03, st) * exp(-max(st, 0.0) * 3.0);
+                glassCol += mix(lawCyan, lawWhite, 0.62) * (ringS * 0.58 * textSafe * podClearMask)
+                          + evalEntropyFrostSparks(relLawPx / max(guiScale, 1.0), max(st, 0.0), lawSeed) * (0.65 + 0.35 * (1.0 - interiorMask)) * podClearMask;
+            }
+        } else if (lawType == 4) {
+            // Ⅳ. 伽马霆爆 Round 2：0~0.24s 轨道十字锁点 → 0.24s 锐利星金×冰青双丝焦散弧斜掠（零糊白液颈！）
+            float tGam = lawProg * 1.95;
+            float aimEnv = smoothstep(0.0, 0.06, tGam) * (1.0 - smoothstep(0.24, 0.34, tGam));
+            if (aimEnv > 0.005) {
+                float aimRing = exp(-pow((distLawPx - mix(32.0, 9.0, stSaturate(tGam / 0.24)) * guiScale) / max(1.6 * guiScale, 1.0), 2.0));
+                float aimCross = (exp(-abs(relLawPx.x) / (1.0 * guiScale) - abs(relLawPx.y) / (18.0 * guiScale))
+                                + exp(-abs(relLawPx.y) / (1.0 * guiScale) - abs(relLawPx.x) / (18.0 * guiScale)));
+                glassCol += mix(lawGold, lawWhite, 0.45) * ((aimRing + aimCross * 0.55) * aimEnv * 0.68);
+            }
+            if (tGam >= 0.22) {
+                float st = tGam - 0.24;
+                float sweepEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 2.25);
+                vec2 sweepDir = normalize(vec2(-0.76, -0.65));
+                vec2 trOrigin = ShapeRect[0].xy + ShapeRect[0].zw;
+                float proj = dot(pPx - trOrigin, sweepDir);
+                float front = max(st, 0.0) * 520.0 * guiScale;
+                // 双丝锐利星金×冰青焦散弧（彻底替代宽糊灰白雾）
+                float arcGold = exp(-pow((proj - front) / max(11.0 * guiScale, 6.0), 2.0));
+                float arcCyan = exp(-pow((proj - (front - 18.0 * guiScale)) / max(9.0 * guiScale, 5.0), 2.0));
+                float bevelBoost = (0.45 + 0.52 * (1.0 - interiorMask) + neckFactor * 0.24) * (1.0 - podDomeMask * 0.65);
+                glassCol += (lawGold * (arcGold * 0.58) + lawWhite * (arcGold * arcGold * 0.22) + lawCyan * (arcCyan * 0.42))
+                          * (sweepEnv * bevelBoost);
+            }
+        } else if (lawType == 5) {
+            // Ⅴ. 真空衰变·坍缩 Round 2：0~0.58s 液颈聚能；0.58s 与外域 1:1 同速（430*guiScale）的 6 波长纯深空棱镜重绘波横扫主面板！
+            float tVac = lawProg * 2.60;
+            if (tVac < 0.60) {
+                float inEnv = smoothstep(0.0, 0.16, tVac) * (1.0 - smoothstep(0.46, 0.60, tVac));
+                glassCol *= (1.0 - inEnv * 0.14 * (1.0 - podBlend));
+                glassCol += mix(lawRoyal, lawGold, smoothstep(0.18, 0.45, tVac) * 0.65)
+                          * ((neckFactor * 0.52 + (1.0 - interiorMask) * 0.24) * inEnv);
+            }
+            if (tVac >= 0.56) {
+                float st = tVac - 0.58;
+                float waveEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 1.10);
+                float rBase = max(st, 0.0) * 430.0 * guiScale;
+                vec3 prismSum = vec3(0.0);
+                for (int b = 0; b < 6; b++) {
+                    float bf = float(b) / 5.0;
+                    float rb = rBase - (bf - 0.5) * (24.0 * guiScale);
+                    float band = exp(-pow((distLawPx - rb) / max(5.2 * guiScale, 2.8), 2.0));
+                    vec3 bCol = (bf < 0.35) ? mix(vec3(0.06, 0.24, 0.96), lawCyan, bf / 0.35)
+                              : ((bf < 0.70) ? mix(lawCyan, lawWhite, (bf - 0.35) / 0.35)
+                                             : mix(lawWhite, lawGold, (bf - 0.70) / 0.30));
+                    prismSum += bCol * (band * 0.38);
+                }
+                // 随重绘波在玻璃内腔残留星金×冰青荧光细尘，并沿厚倒角增亮
+                float behindWave = exp(-abs(distLawPx - rBase) / max(22.0 * guiScale, 11.0));
+                float dustGate = 0.5 + 0.5 * sin(lawAng * 22.0 + distLawPx * 0.06 / guiScale - st * 10.0);
+                float neckAmplify = (1.0 + neckFactor * 0.38) * (1.0 - podDomeMask * 0.55);
+                glassCol += (prismSum + mix(lawCyan, lawGold, dustGate) * (behindWave * 0.16))
+                          * (waveEnv * mix(1.0, 0.72, interiorMask * (1.0 - podBlend)) * neckAmplify);
+            }
+        } else if (lawType == 6) {
+            // 外部 SE/SA 通用共鸣：双环切伦科夫冰青焦散涟漪
+            float r1 = (8.0 + lawProg * 195.0) * guiScale;
+            float r2 = (2.0 + lawProg * 140.0) * guiScale;
+            float c1 = exp(-pow((distLawPx - r1) / max(4.5 * guiScale, 2.5), 2.0));
+            float c2 = exp(-pow((distLawPx - r2) / max(6.0 * guiScale, 3.0), 2.0)) * 0.55;
+            glassCol += mix(lawCyan, lawWhite, 0.35) * ((c1 + c2) * lawInten * 0.45 * textSafe);
+        }
     }
 
     // 8. Schlick 菲涅尔环境反射（采样 1/4 柔和反射图，真实掠过主面板、六芒星与黑洞蓝宝石表镜）

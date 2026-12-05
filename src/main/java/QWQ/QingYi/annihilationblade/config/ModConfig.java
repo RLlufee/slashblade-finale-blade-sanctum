@@ -267,8 +267,8 @@ public final class ModConfig {
       public final BooleanEntry tooltipStickyPinEnabled = boolValue(
          "stellaris_tooltip_sticky_pin_enabled", true, "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled.tooltip"
       );
-      /** Step 8.3：悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.85s）。 */
-      public final DoubleEntry tooltipStickyChargeSeconds = doubleKey("stellaris_tooltip_sticky_charge_seconds", 0.85, 0.3, 2.5);
+      /** Step 8.3/8.4：悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.65s）。 */
+      public final DoubleEntry tooltipStickyChargeSeconds = doubleKey("stellaris_tooltip_sticky_charge_seconds", 0.65, 0.3, 2.5);
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");

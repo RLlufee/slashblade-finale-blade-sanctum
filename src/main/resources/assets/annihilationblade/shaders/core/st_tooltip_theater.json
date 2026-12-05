@@ -17,6 +17,8 @@
     { "name": "TheaterMeta", "type": "float", "count": 4, "values": [0.0, 2.0, 0.0, 0.0] },
     { "name": "FocusGeom", "type": "float", "count": 4, "values": [640.0, 360.0, 320.0, 240.0] },
     { "name": "CursorParallax", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
-    { "name": "PodAttractor", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+    { "name": "PodAttractor", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [640.0, 360.0, 0.7071, 0.7071] }
   ]
 }

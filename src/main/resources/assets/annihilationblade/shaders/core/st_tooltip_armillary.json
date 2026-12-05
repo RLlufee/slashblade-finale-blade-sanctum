@@ -16,6 +16,9 @@
     { "name": "OutSize", "type": "float", "count": 2, "values": [768.0, 512.0] },
     { "name": "PanelGeom", "type": "float", "count": 4, "values": [384.0, 256.0, 324.0, 240.0] },
     { "name": "PodGeom", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
-    { "name": "ArmMeta", "type": "float", "count": 4, "values": [0.0, 2.0, 0.0, 0.56] }
+    { "name": "ArmMeta", "type": "float", "count": 4, "values": [0.0, 2.0, 0.0, 0.56] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [384.0, 256.0, 0.7071, 0.7071] },
+    { "name": "ArmExtra", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
   ]
 }

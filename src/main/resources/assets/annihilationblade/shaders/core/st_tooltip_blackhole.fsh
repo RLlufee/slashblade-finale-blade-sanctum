@@ -24,6 +24,7 @@ uniform sampler3D Noise3D;  // GL_TEXTURE12: 64³ 体积 Curl 噪声
 uniform vec2 OutSize;
 uniform vec4 PodParams;     // x=timeSec, y=bladePhase(0..1), z=hasNoise3D(>0.5), w=binetSteps(28..40)
 uniform vec4 PodTilt;       // x=cursorYawRad, y=cursorPitchRad, z=frameIdx, w=zoomScale
+uniform vec4 PodFx;         // Step 8.5: x=accretionSurge(0..1.5), y=jetBoost(0..2.0), z=frostTint(0..1), w=capturePulse(0..1)
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -132,10 +133,23 @@ void evalPodDiskPoint(
     bbCol = mix(bbCol, warmWing, goldMix);
     bbCol = mix(bbCol, vec3(0.96, 0.99, 1.00), smoothstep(1.48, 2.38, gTotal) * (0.40 + 0.44 * filaments));
 
+    // Step 8.5：熵增蚀解 0.00 K 寒霜色温偏移 × 真空衰变/伽马类星体吸积暴涨
+    float surgeFx = clamp(PodFx.x, 0.0, 1.5);
+    float frostFx = stSaturate(PodFx.z);
+    if (frostFx > 0.005) {
+        vec3 cryoWing = mix(vec3(0.14, 0.86, 1.00), vec3(0.86, 0.98, 1.00), stSaturate(filaments * 0.65 + uNorm * 0.45));
+        bbCol = mix(bbCol, cryoWing, frostFx * (0.42 + 0.36 * uNorm));
+    }
+    if (surgeFx > 0.01) {
+        vec3 quasarHint = mix(brightCyan, astroGold, stSaturate(goldMix * 1.15));
+        bbCol = mix(bbCol, mix(quasarHint, vec3(0.98, 0.99, 1.00), 0.32), stSaturate(surgeFx * 0.30) * filaments);
+    }
+
     float density = radialEnv * (0.18 + 2.08 * structure);
     float tau = density * stepWeight * 2.45;
     float dopplerPower = stSafePow(gTotal, 2.02);
-    float rawRadiant = density * dopplerPower * (0.30 + 2.12 * filaments + 1.08 * hotKnots) * 1.24 * stepWeight;
+    float surgeBoost = 1.0 + surgeFx * (0.58 + 0.38 * filaments);
+    float rawRadiant = density * dopplerPower * (0.30 + 2.12 * filaments + 1.08 * hotKnots) * 1.24 * surgeBoost * stepWeight;
 
     outMainCol = bbCol * (rawRadiant * 0.78);
     float hotHi = smoothstep(0.28, 0.86, ntTemp * 0.52 + filaments * 0.50 + hotKnots * 0.38);
@@ -295,6 +309,10 @@ vec3 evalPodSpaceBackdrop(vec3 dir, float timeSec, float angFoot, bool hasNoise3
 
     vec3 nebCol = mix(royal, cyan, smoothstep(0.32, 0.78, cFine));
     nebCol = mix(nebCol, gold, coreBand * smoothstep(0.55, 0.90, cBig) * 0.30);
+    float frostBg = stSaturate(PodFx.z);
+    if (frostBg > 0.005) {
+        nebCol = mix(nebCol, vec3(0.22, 0.88, 1.00), frostBg * 0.52);
+    }
     float nebDens = wideBand * (0.08 + 0.45 * smoothstep(0.32, 0.85, cBig)) + coreBand * (0.45 * cFine);
     vec3 milky = nebCol * (nebDens * 0.44 * (0.12 + 0.88 * dustTrans));
 
@@ -360,6 +378,12 @@ void evalPodMiniJet(
     vec3 farCol = vec3(0.08, 0.30, 0.96);
     vec3 nearCol = vec3(0.16, 0.92, 1.00);
     vec3 coreWhite = vec3(0.96, 0.99, 1.00);
+    vec3 gammaGold = vec3(1.00, 0.82, 0.38);
+
+    float jetBoost = clamp(PodFx.y, 0.0, 2.0);
+    float jetGain = 1.0 + jetBoost;
+    float maxJetH = 5.2 + jetBoost * 0.35;
+    float frostJet = stSaturate(PodFx.z);
 
     vec3 accCol = vec3(0.0);
     vec3 accEmit = vec3(0.0);
@@ -367,23 +391,25 @@ void evalPodMiniJet(
         vec3 p = relCam + rd * t;
         float h = dot(p, axis);
         float ah = abs(h);
-        if (ah > 0.82 && ah < 5.2) {
+        if (ah > 0.82 && ah < maxJetH) {
             vec3 radial = p - axis * h;
             float r = length(radial);
-            float hNorm = stSaturate((ah - 0.82) / 4.38);
-            float coneR = mix(0.085, 0.52, stSafePow(hNorm, 0.85));
+            float hNorm = stSaturate((ah - 0.82) / max(maxJetH - 0.82, 1.0));
+            float coneR = mix(0.085, 0.52, stSafePow(hNorm, 0.85)) * (1.0 + jetBoost * 0.14);
             if (r < coneR * 2.0) {
                 float ang = stSafeAtan(dot(radial, ringV), dot(radial, ringU));
                 float poleSign = (h >= 0.0) ? 1.0 : -1.0;
-                float helix = 0.38 + 0.62 * stSafePow(0.5 + 0.5 * cos(ang * 2.0 - poleSign * ah * 2.8 + timeSec * 4.2), 2.6);
+                float helix = 0.38 + 0.62 * stSafePow(0.5 + 0.5 * cos(ang * 2.0 - poleSign * ah * 2.8 + timeSec * (4.2 + jetBoost * 2.6)), 2.6);
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.22, 1.0e-4));
                 float sheathProf = exp(-(r * r) / max(coneR * coneR * 1.15, 1.0e-4));
-                float env = smoothstep(0.0, 0.20, hNorm) * stSafePow(1.0 - hNorm, 1.38);
-                vec3 jCol = mix(mix(farCol, nearCol, 0.68), coreWhite, coreProf * 0.74);
-                float dens = (coreProf * 1.38 + sheathProf * 0.36) * env * helix * dt;
-                vec3 contrib = jCol * (dens * 0.72);
-                accCol += contrib * 0.78;
-                accEmit += contrib * 1.18;
+                float env = smoothstep(0.0, 0.14, hNorm) * stSafePow(1.0 - hNorm, 1.05);
+                vec3 jCol = mix(mix(farCol, nearCol, 0.72), coreWhite, coreProf * 0.80);
+                jCol = mix(jCol, gammaGold, stSaturate((jetBoost - 0.20) * 0.40) * (sheathProf * 0.85 + coreProf * 0.25));
+                jCol = mix(jCol, vec3(0.76, 0.97, 1.00), frostJet * 0.45);
+                float dens = (coreProf * 1.65 + sheathProf * 0.48) * env * helix * dt;
+                vec3 contrib = jCol * (dens * 0.78 * jetGain);
+                accCol += contrib * 0.84;
+                accEmit += contrib * 1.32;
             }
         }
         t += dt;
@@ -573,8 +599,11 @@ void main() {
         float prOcc = frontDiskTrans * frontDiskTrans * frontDiskTrans;
         float prGlow = stPhotonRingFluxConserved(impactB, dbPixel, rs, dwellGate, dopplerAsym) * prOcc;
         if (prGlow > 0.002) {
+            float prSurge = 1.0 + clamp(PodFx.x, 0.0, 1.5) * 0.62 + stSaturate(PodFx.w) * 1.15;
             vec3 bbRing = mix(vec3(0.18, 0.88, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(0.5 + 0.5 * asymSign));
-            photonEmit = bbRing * (prGlow * 0.56);
+            bbRing = mix(bbRing, vec3(1.00, 0.84, 0.42), stSaturate(PodFx.w) * 0.58);
+            bbRing = mix(bbRing, vec3(0.76, 0.97, 1.00), stSaturate(PodFx.z) * 0.48);
+            photonEmit = bbRing * (prGlow * 0.56 * prSurge);
         }
     }
 
@@ -614,17 +643,20 @@ void main() {
     vec3 bezelCyan = vec3(0.14, 0.88, 1.00);
     vec3 bezelGold = vec3(1.00, 0.80, 0.38);
     vec3 bezelWhite = vec3(0.96, 0.99, 1.00);
+    float capGlow = stSaturate(PodFx.w);
+    float surgeGlow = clamp(PodFx.x, 0.0, 1.5);
     vec3 bezelRgb = bezelCyan * (lineIn * 0.72 + tick72 * 0.48 + lineOut * 0.58)
-                  + bezelGold * (major12 * 1.35 + lineOut * 0.14)
-                  + bezelWhite * (starDots * 1.10);
+                  + bezelGold * (major12 * (1.35 + surgeGlow * 0.55) + lineOut * 0.14 + lineIn * capGlow * 1.40)
+                  + bezelWhite * (starDots * (1.10 + surgeGlow * 0.35) + lineIn * capGlow * 0.65);
 
-    // 汇总线性 HDR 能量并通过 Troy Sobotka AgX + IEC sRGB 输出
+    // 汇总线性 HDR 能量并通过 Troy Sobotka AgX + IEC sRGB 输出（高能量类星体过载自动走 AgX 柔和压肩，绝不爆白！）
     vec3 totalMain = bgCol + diskMain + photonEmit * 0.55 + jetCol + bezelRgb * 0.75;
     vec3 totalEmit = bgEmit + diskEmit + photonEmit * 0.95 + jetEmit + bezelRgb * 0.92;
 
     // 舱室最外缘自然压暗嵌入曲面玻璃槽口
     float rimSeat = 1.0 - smoothstep(0.88, 1.02, rPod) * 0.36;
-    vec3 tonemapped = stCompositeHdrEnergy(max(stSanitize(totalMain), vec3(0.0)) * rimSeat, max(stSanitize(totalEmit), vec3(0.0)) * rimSeat, 1.08);
+    float expBoost = 1.08 + surgeGlow * 0.08;
+    vec3 tonemapped = stCompositeHdrEnergy(max(stSanitize(totalMain), vec3(0.0)) * rimSeat, max(stSanitize(totalEmit), vec3(0.0)) * rimSeat, expBoost);
     vec3 srgb = stLinearToSrgb(tonemapped);
     fragColor = vec4(stSaturate3(srgb), 1.0);
 }

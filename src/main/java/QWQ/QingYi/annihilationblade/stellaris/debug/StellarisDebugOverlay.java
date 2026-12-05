@@ -107,7 +107,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(28);
-      lines.add("§b§l[Stellaris Engine v4.8 Step 8.3 Debug]");
+      lines.add("§b§l[Stellaris Engine v4.9 Step 8.5 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -158,7 +158,7 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step8.3(91+2): §b%s §7| Prev:%s",
+         "§7Step8.5(91+2): §b%s §7| Prev:%s",
          LiquidGlassTooltipPass.INSTANCE.statusSummary(),
          LiquidGlassTooltipPass.INSTANCE.debugPreviewMode().name()
       ));

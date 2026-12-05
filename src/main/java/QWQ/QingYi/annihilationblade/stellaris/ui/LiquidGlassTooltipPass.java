@@ -58,7 +58,27 @@ public final class LiquidGlassTooltipPass {
       PINNED,
       PURE,
       ART,
-      CLASSIC
+      CLASSIC,
+      LAW_CURVATURE,
+      LAW_STRING,
+      LAW_ENTROPY,
+      LAW_GAMMA,
+      LAW_VACUUM;
+
+      public boolean isPinnedPreview() {
+         return this == PINNED || this == ART || this.debugLawType() != StellarisTooltipShowcaseController.LawType.NONE;
+      }
+
+      public StellarisTooltipShowcaseController.LawType debugLawType() {
+         return switch (this) {
+            case LAW_CURVATURE -> StellarisTooltipShowcaseController.LawType.CURVATURE_RUPTURE;
+            case LAW_STRING -> StellarisTooltipShowcaseController.LawType.COSMIC_STRING_CUT;
+            case LAW_ENTROPY -> StellarisTooltipShowcaseController.LawType.ENTROPY_DISSOLUTION;
+            case LAW_GAMMA -> StellarisTooltipShowcaseController.LawType.GAMMA_THUNDERBURST;
+            case LAW_VACUUM -> StellarisTooltipShowcaseController.LawType.VACUUM_DECAY_COLLAPSE;
+            default -> StellarisTooltipShowcaseController.LawType.NONE;
+         };
+      }
    }
 
    /** 单个观测终端帧的完整几何布局与交互状态描述（GUI 逻辑坐标，原点左上 Y-down）。 */
@@ -91,7 +111,9 @@ public final class LiquidGlassTooltipPass {
       float podTiltMultiplier,
       float podZoom,
       float starRotRad,
+      float armSpinOffsetRad,
       float masterAlpha,
+      StellarisTooltipShowcaseController.ShowcaseState showcase,
       @Nullable float[] rippleGuiXyAgeAmp,
       int rippleCount,
       @Nullable float[] meteorGuiPacked,
@@ -135,12 +157,13 @@ public final class LiquidGlassTooltipPass {
       String bh = StellarisShaders.tooltipBlackHoleReady() ? "OK" : "MISSING";
       String state = this.degraded ? "DEGRADED" : "READY";
       return String.format(
-         "Glass=%s(%s/%s) %s %s FBO=%s %s",
+         "Glass=%s(%s/%s) %s %s Law=%s FBO=%s %s",
          state,
          sh,
          bh,
          StellarisTooltipArtTextures.INSTANCE.statusSummary(),
          StellarisStickyTooltipController.INSTANCE.statusSummary(),
+         StellarisTooltipShowcaseController.INSTANCE.statusTag(),
          this.targets.bucketSummary(),
          StellarisTooltipCompat.statusSummary()
       );
@@ -263,6 +286,10 @@ public final class LiquidGlassTooltipPass {
             float podCxPx = (float)((spec.podCenterX() + poseTx) * scaleX);
             float podCyPx = (float)(fbH - (spec.podCenterY() + poseTy) * scaleY);
             float podOuterPx = spec.podOuterRadius() * guiScale;
+            StellarisTooltipShowcaseController.ShowcaseState sc =
+               spec.showcase() != null ? spec.showcase() : StellarisTooltipShowcaseController.ShowcaseState.IDLE;
+            float lawOriginScreenX = (float)((sc.originGuiX() + poseTx) * scaleX);
+            float lawOriginScreenY = (float)(fbH - (sc.originGuiY() + poseTy) * scaleY);
 
             // ─────────── Pass -2：锁定态全屏极夜观测剧场暗角 × 视差星尘 × 黑洞引力弯折流星群 ───────────
             // 严格先于 Pass -1（浑天仪）与 Pass 0（局部拷屏）执行，使划过液态玻璃背后的流星真实折断色散！
@@ -302,6 +329,18 @@ public final class LiquidGlassTooltipPass {
                   podCyPx,
                   Math.max(4.0F, podAttractorR),
                   wantPodAperture ? 1.0F : 0.0F
+               );
+               theaterShader.safeGetUniform("LawMeta").set(
+                  (float)sc.lawType(),
+                  sc.lawProgress(),
+                  sc.lawIntensity(),
+                  sc.lawSeed()
+               );
+               theaterShader.safeGetUniform("LawOrigin").set(
+                  lawOriginScreenX,
+                  lawOriginScreenY,
+                  sc.dirX(),
+                  sc.dirY()
                );
                final int uploadMeteors = activeMeteors;
                this.drawFullscreenTriangle(theaterShader, progId -> {
@@ -372,6 +411,24 @@ public final class LiquidGlassTooltipPass {
                      guiScale,
                      armExpand,
                      armVis
+                  );
+                  armShader.safeGetUniform("LawMeta").set(
+                     (float)sc.lawType(),
+                     sc.lawProgress(),
+                     sc.lawIntensity(),
+                     sc.lawSeed()
+                  );
+                  armShader.safeGetUniform("LawOrigin").set(
+                     lawOriginScreenX - armX0,
+                     lawOriginScreenY - armY0,
+                     sc.dirX(),
+                     sc.dirY()
+                  );
+                  armShader.safeGetUniform("ArmExtra").set(
+                     spec.armSpinOffsetRad(),
+                     sc.armPinch(),
+                     sc.frostLock(),
+                     0.0F
                   );
                   this.drawFullscreenTriangle(armShader, null);
                }
@@ -489,6 +546,12 @@ public final class LiquidGlassTooltipPass {
                );
                float podZoomClamped = Mth.clamp(spec.podZoom(), 0.75F, 1.85F);
                bhShader.safeGetUniform("PodTilt").set(tiltYaw, tiltPitch, (float)(this.frameCounter & 1023), podZoomClamped);
+               bhShader.safeGetUniform("PodFx").set(
+                  sc.bhAccretionSurge(),
+                  sc.bhJetBoost(),
+                  sc.bhFrostTint(),
+                  Mth.clamp(spec.podCaptureFlash(), 0.0F, 1.0F)
+               );
                this.drawFullscreenTriangle(bhShader, progId -> {
                   if (hasNoise3d) {
                      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT);
@@ -572,6 +635,18 @@ public final class LiquidGlassTooltipPass {
                (float)artTextures.starMapWidth()
             );
             glassShader.safeGetUniform("MasterAlpha").set(masterAlpha);
+            glassShader.safeGetUniform("LawMeta").set(
+               (float)sc.lawType(),
+               sc.lawProgress(),
+               sc.lawIntensity(),
+               sc.lawSeed()
+            );
+            glassShader.safeGetUniform("LawOrigin").set(
+               lawOriginScreenX - capX0,
+               lawOriginScreenY - capY0,
+               sc.dirX(),
+               sc.dirY()
+            );
 
             final int uploadShapeCount = shapeCount;
             final int uploadRippleCount = activeRipples;

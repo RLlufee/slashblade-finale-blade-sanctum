@@ -22,6 +22,9 @@ uniform vec2 OutSize;       // 外域局部视口物理像素尺寸 (armW, armH)
 uniform vec4 PanelGeom;     // xy=主面板中心局部像素, zw=主面板半宽高物理像素 (mainHw, mainHh)
 uniform vec4 PodGeom;       // xy=黑洞观测舱中心局部像素, z=观测舱外半径物理像素, w=hasDualPod(0..1)
 uniform vec4 ArmMeta;       // x=timeSec, y=guiScale, z=armillaryExpand(0=常态,1=锁定舒展), w=baseVis(常态可见度~0.58)
+uniform vec4 LawMeta;       // x=lawType(0..6), y=lawProgress(0..1), z=lawIntensity(0..1), w=lawSeed
+uniform vec4 LawOrigin;     // xy=法则原点局部像素, zw=GL Y-up 特征方向向量
+uniform vec4 ArmExtra;      // x=dragSpinOffsetRad, y=armPinch(-0.08..0.06), z=frostLock(0..1), w=reserved
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -143,10 +146,25 @@ void main() {
         return;
     }
 
-    // 主浑天仪基准半径：紧凑环抱主面板四角，锁定态优雅舒展 +6.5%，确保常见分辨率下整座星象仪完整入画
+    // 主浑天仪基准半径：紧凑环抱主面板四角，锁定态优雅舒展 +6.5%，并支持真空衰变向心收缩/四极曲率弹性呼吸
+    int lawType = clamp(int(LawMeta.x + 0.5), 0, 6);
+    float lawProg = stSaturate(LawMeta.y);
+    float lawInten = stSaturate(LawMeta.z);
+    float lawSeed = LawMeta.w;
+    float spinOffset = ArmExtra.x;
+    float armPinch = clamp(ArmExtra.y, -0.10, 0.10);
+    float frostLock = stSaturate(ArmExtra.z);
+
     float diagHalf = length(panelHalf);
-    float baseR = diagHalf * (0.92 + 0.065 * smoothExp) + 4.0 * guiScale;
+    float baseR = (diagHalf * (0.92 + 0.065 * smoothExp) + 4.0 * guiScale) * (1.0 + armPinch);
     float linePx = max(1.00 * guiScale, 1.00);
+
+    // 曲率撕裂（lawType==1）对主三环施加真实 cos(2θ) 四极潮汐弹性呼吸变形
+    float rRingEval = r;
+    if (lawType == 1 && lawInten > 0.005) {
+        float tidalWave = sin(lawProg * ST_TAU * 2.0) * cos(2.0 * ang - lawSeed * ST_TAU);
+        rRingEval = r * (1.0 + 0.026 * tidalWave * lawInten);
+    }
 
     // ── 1. 零硬边纯径向深空星云气场 + 漂浮 4 芒微呼吸星辰（彻底消灭“方框外空空如也”） ──
     // 包容主面板与黑洞观测舱的联合软距，外沿完全径向软渐隐至 0%
@@ -198,13 +216,13 @@ void main() {
     }
 
     // ── 2. 三层反旋高精抗锯齿发光浑天仪主环 + 144/12/4 宫精密天文刻度 + 六边形星盘骨架 ──
-    float spin = timeSec * 0.15;
-    float counterSpin = -timeSec * 0.11;
+    float spin = timeSec * 0.15 + spinOffset;
+    float counterSpin = -timeSec * 0.11 - spinOffset * 0.78;
 
-    float dR1 = abs(r - baseR);
-    float dR2 = abs(r - baseR * 0.928);
-    float dR3 = abs(r - baseR * 0.835);
-    float dR4 = abs(r - baseR * 1.045);
+    float dR1 = abs(rRingEval - baseR);
+    float dR2 = abs(rRingEval - baseR * 0.928);
+    float dR3 = abs(rRingEval - baseR * 0.835);
+    float dR4 = abs(rRingEval - baseR * 1.045);
 
     float ring1Core = exp(-pow(dR1 / (linePx * 1.15), 2.0));
     float ring1Glow = exp(-dR1 / (linePx * 6.5)) * 0.42;
@@ -270,11 +288,11 @@ void main() {
     // ── 3. 两道 3D 透视斜椭圆星轨（+28° / -24°）+ 高速巡游彗星节点，彻底打破平面圆拘束感！ ──
     float ellRxA = baseR * 1.09;
     float ellRyA = baseR * 0.46;
-    vec4 orbA = evalTiltedOrbit(dp, ellRxA, ellRyA, 0.488, timeSec * 0.42, linePx * 0.88, 2);
+    vec4 orbA = evalTiltedOrbit(dp, ellRxA, ellRyA, 0.488, timeSec * 0.42 + spinOffset * 1.15, linePx * 0.88, 2);
 
     float ellRxB = baseR * 1.04;
     float ellRyB = baseR * 0.42;
-    vec4 orbB = evalTiltedOrbit(dp, ellRxB, ellRyB, -0.418, -timeSec * 0.36 + 1.1, linePx * 0.84, 2);
+    vec4 orbB = evalTiltedOrbit(dp, ellRxB, ellRyB, -0.418, -timeSec * 0.36 - spinOffset * 0.95 + 1.1, linePx * 0.84, 2);
 
     float orbWeight = 0.62 + 0.38 * smoothExp;
     vec3 tiltColA = mix(royal, cyan, orbA.z) * (orbA.x * 0.85 + orbA.y * 0.78)
@@ -321,12 +339,12 @@ void main() {
     float sigilR = (9.5 + 1.8 * smoothExp) * guiScale;
     float sigilOrbitR = baseR * 0.992;
     for (int i = 0; i < 4; i++) {
-        float orbAng = -timeSec * 0.19 + float(i) * 1.57079633 + 0.38;
+        float orbAng = -timeSec * 0.19 - spinOffset * 0.85 + float(i) * 1.57079633 + 0.38;
         // 顺着逆时针巡游方向拖出 24° 渐隐切伦科夫光尾
         float lag = fract((ang - orbAng) * (1.0 / ST_TAU));
         float trailEnv = exp(-lag * 13.5) * smoothstep(0.0, 0.010, lag);
-        float trailLine = exp(-pow(abs(r - sigilOrbitR) / (linePx * 1.8), 2.0)) * trailEnv;
-        float trailGlow = exp(-abs(r - sigilOrbitR) / (linePx * 5.8)) * trailEnv * 0.42;
+        float trailLine = exp(-pow(abs(rRingEval - sigilOrbitR) / (linePx * 1.8), 2.0)) * trailEnv;
+        float trailGlow = exp(-abs(rRingEval - sigilOrbitR) / (linePx * 5.8)) * trailEnv * 0.42;
 
         vec2 sigCenter = vec2(cos(orbAng), sin(orbAng)) * sigilOrbitR;
         vec2 rel = dp - sigCenter;
@@ -407,8 +425,100 @@ void main() {
         }
     }
 
-    // ── 6. 汇总外域全层次光能并输出带物理柔光的标准混合 RGBA ──
-    vec3 glowRgb = (mainArmCol + tiltOrbitCol + podOrbitCol + sigilCol) * (0.62 + 0.28 * smoothExp) * visMul
+    // ── 5.8 Step 8.5：5+1「宇宙法则」外域浑天仪专属联动响应（保持经典色板 0% 粉紫） ──
+    vec3 lawArmCol = vec3(0.0);
+    if (lawType > 0 && lawInten > 0.004) {
+        if (lawType == 1) {
+            // 曲率撕裂：四极蓝金双极光环沿主浑天仪顺势奔涌
+            float quadSweep = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - lawProg * ST_TAU) - lawSeed * ST_TAU), 4.0);
+            float quadOpp   = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - lawProg * ST_TAU) - lawSeed * ST_TAU + 3.14159265), 4.0);
+            float ringBand = exp(-pow(dR1 / (linePx * 3.8), 2.0)) + exp(-pow(dR2 / (linePx * 2.8), 2.0)) * 0.65;
+            lawArmCol += (cyan * quadSweep * 0.95 + aGold * quadOpp * 0.62) * (ringBand * lawInten);
+        } else if (lawType == 2) {
+            // 宇宙弦切：在光刃与主浑天仪环精确相交的两处点位爆闪星白×星金十字针芒
+            float tStr = lawProg * 1.65;
+            float glintEnv = smoothstep(0.04, 0.14, tStr) * (1.0 - smoothstep(0.45, 1.05, tStr))
+                           + exp(-pow((tStr - 0.38) / 0.11, 2.0)) * 1.35;
+            vec2 sDir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
+            vec2 oRel = LawOrigin.xy - center;
+            // 解 |oRel + s * sDir|² = baseR² 得精确两交点
+            float proj = dot(oRel, sDir);
+            float disc = baseR * baseR - (dot(oRel, oRel) - proj * proj);
+            if (disc > 0.0 && glintEnv > 0.01) {
+                float sq = sqrt(disc);
+                for (int k = 0; k < 2; k++) {
+                    float sHit = -proj + ((k == 0) ? sq : -sq);
+                    vec2 hitP = oRel + sDir * sHit;
+                    vec2 hp = dp - hitP;
+                    float hd = length(hp);
+                    if (hd < 46.0 * guiScale) {
+                        float gCore = exp(-(hd * hd) / max(18.0 * guiScale * guiScale, 8.0));
+                        float gCross = (exp(-abs(hp.x) / (1.15 * guiScale) - abs(hp.y) / (26.0 * guiScale))
+                                      + exp(-abs(hp.y) / (1.15 * guiScale) - abs(hp.x) / (26.0 * guiScale))) * 0.92;
+                        lawArmCol += (sWhite * (gCore * 1.25 + gCross * 0.85) + aGold * (gCross * 0.55)) * glintEnv;
+                    }
+                }
+            }
+        } else if (lawType == 3) {
+            // 熵增蚀解：0~0.55s 极寒冰白霜芒包裹三环刻度，0.55s 碎裂闪放冰青寒波
+            float tEnt = lawProg * 2.10;
+            float ringMask = ring1Core + ring2Core * 0.8 + major12 + tick24 * 0.6;
+            vec3 frostHue = mix(vec3(0.76, 0.96, 1.00), sWhite, 0.55);
+            mainArmCol = mix(mainArmCol, frostHue * (ringMask * 1.15 + ring1Glow * 0.95), frostLock * 0.62);
+            if (tEnt >= 0.53) {
+                float st = tEnt - 0.55;
+                float sEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 3.2);
+                float rFrostWave = baseR * (0.84 + st * 0.42);
+                float fRing = exp(-pow((r - rFrostWave) / max(5.5 * guiScale, 3.0), 2.0));
+                lawArmCol += mix(cyan, sWhite, 0.65) * (fRing * sEnv * 1.15);
+            }
+        } else if (lawType == 4) {
+            // 伽马霆爆：右上象限 12 宫星金刻度聚能点亮 + 轨道校准细激光丝斜掠过星盘
+            float tGam = lawProg * 1.95;
+            float zenithAng = 0.72; // 右上天顶 ~41°
+            float angDelta = abs(fract((ang - zenithAng) / ST_TAU + 0.5) - 0.5) * ST_TAU;
+            float zenithSector = exp(-pow(angDelta / 0.62, 2.0));
+            float chargeEnv = smoothstep(0.0, 0.24, tGam) * (1.0 - smoothstep(0.55, 1.65, tGam));
+            float strikePeak = exp(-pow((tGam - 0.26) / 0.14, 2.0));
+            lawArmCol += (aGold * (1.15 + strikePeak * 0.95) + sWhite * (0.42 + strikePeak * 0.65))
+                       * ((ring1Core + major12 * 1.35 + card4 * 1.1 + ring4Core) * zenithSector * chargeEnv);
+
+            // 轨道校准激光丝（自右上外环连向黑洞舱/法则原点）
+            vec2 zEdge = center + vec2(cos(zenithAng), sin(zenithAng)) * (baseR * 1.18);
+            float dLaser = sdSeg2(pPx, zEdge, LawOrigin.xy);
+            float laserEnv = smoothstep(0.0, 0.08, tGam) * (1.0 - smoothstep(0.32, 0.62, tGam));
+            lawArmCol += mix(aGold, sWhite, 0.52) * (exp(-pow(dLaser / (1.35 * guiScale), 2.0)) * laserEnv * 1.15)
+                       + aGold * (exp(-dLaser / (6.0 * guiScale)) * laserEnv * 0.35);
+        } else if (lawType == 5) {
+            // 真空衰变·坍缩：内吸期三环泛深钴凝压，0.58s 爆发金青涌流席卷整座浑天仪
+            float tVac = lawProg * 2.60;
+            float inTension = smoothstep(0.0, 0.18, tVac) * (1.0 - smoothstep(0.45, 0.60, tVac));
+            lawArmCol += royal * ((ring1Glow + ring2Glow + ring3Glow) * inTension * 0.85);
+            if (tVac >= 0.56) {
+                float st = tVac - 0.58;
+                float surgeEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 1.85);
+                float rSurge = baseR * (0.72 + st * 0.55);
+                float band = exp(-pow((r - rSurge) / max(12.0 * guiScale, 6.0), 2.0));
+                float waveSpin = 0.5 + 0.5 * cos(ang * 3.0 - st * 8.0);
+                lawArmCol += mix(cyan, aGold, waveSpin * 0.62) * ((band * 0.95 + (ring1Core + major12) * 0.65) * surgeEnv);
+            }
+        } else if (lawType == 6) {
+            // 外部 SE/SA 通用共鸣：切伦科夫彗星流光环绕外主环
+            float headA = lawProg * ST_TAU * 1.2 + lawSeed * ST_TAU;
+            float lagG = fract((headA - ang) / ST_TAU);
+            float cometG = exp(-lagG * 6.5) * exp(-pow(dR1 / (linePx * 3.2), 2.0));
+            lawArmCol += mix(cyan, sWhite, 0.45) * (cometG * lawInten * 1.15);
+        }
+    }
+
+    // ── 6. 汇总外域全层次光能：保留经典星海丰沛辉光，同时为右侧黑洞观测舱外围做引力软退让消除双轨压线 ──
+    float podClearance = (hasPod > 0.5)
+        ? smoothstep(podOuterR * 1.16, podOuterR * 1.62, rPod)
+        : 1.0;
+    float armYield = mix(0.14, 1.0, podClearance);
+
+    vec3 glowRgb = ((mainArmCol + tiltOrbitCol + sigilCol) * armYield + podOrbitCol + lawArmCol * mix(0.35, 1.0, podClearance))
+                   * (0.62 + 0.28 * smoothExp) * visMul
                  + frameCoronaRgb * visMul
                  + starDustRgb * visMul;
     float glowPeak = max(glowRgb.r, max(glowRgb.g, glowRgb.b));
