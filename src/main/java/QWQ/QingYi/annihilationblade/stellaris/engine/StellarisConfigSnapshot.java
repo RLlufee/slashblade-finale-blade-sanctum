@@ -48,8 +48,18 @@ public record StellarisConfigSnapshot(
    boolean celestialNebulaDomeEnabled,
    float saAftermathSeconds,
    float saCloudScarSeconds,
-   boolean saCastBannerEnabled
+   boolean saCastBannerEnabled,
+   boolean tooltipLiquidGlassEnabled,
+   boolean tooltipBlackHolePreviewEnabled,
+   ModConfig.TooltipVisualStyle tooltipVisualStyle,
+   boolean tooltipStickyPinEnabled,
+   float tooltipStickyChargeSeconds
 ) {
+   /** 判断当前视觉风格与开关组合是否应启用物理液态玻璃底板。 */
+   public boolean usesLiquidGlassTooltip() {
+      return this.tooltipLiquidGlassEnabled
+         && this.tooltipVisualStyle != ModConfig.TooltipVisualStyle.CLASSIC_ASTRAL;
+   }
    private static volatile StellarisConfigSnapshot latest = captureNow();
    @Nullable private static volatile Boolean debugHandBloomOverride;
    @Nullable private static volatile ModConfig.FirstPersonGuardRingMode debugGuardModeOverride;
@@ -133,7 +143,12 @@ public record StellarisConfigSnapshot(
          Boolean.TRUE.equals(s.celestialNebulaDomeEnabled.getValue()),
          clampFloat(s.saAftermathSeconds.getValue(), 0.0F, 90.0F, 30.0F),
          clampFloat(s.saCloudScarSeconds.getValue(), 0.0F, 180.0F, 75.0F),
-         Boolean.TRUE.equals(s.saCastBannerEnabled.getValue())
+         Boolean.TRUE.equals(s.saCastBannerEnabled.getValue()),
+         Boolean.TRUE.equals(s.tooltipLiquidGlassEnabled.getValue()),
+         Boolean.TRUE.equals(s.tooltipBlackHolePreviewEnabled.getValue()),
+         s.tooltipVisualStyle.getValue() != null ? s.tooltipVisualStyle.getValue() : ModConfig.TooltipVisualStyle.LIQUID_GLASS_STAR_MAP,
+         Boolean.TRUE.equals(s.tooltipStickyPinEnabled.getValue()),
+         clampFloat(s.tooltipStickyChargeSeconds.getValue(), 0.3F, 2.5F, 0.85F)
       );
    }
 

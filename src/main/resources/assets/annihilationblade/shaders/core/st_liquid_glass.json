@@ -1,0 +1,35 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_liquid_glass",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" },
+    { "name": "Sampler4" },
+    { "name": "Sampler5" },
+    { "name": "Sampler6" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [512.0, 384.0] },
+    { "name": "LayoutMeta", "type": "float", "count": 4, "values": [1.0, 2.0, 28.0, 0.86] },
+    { "name": "PodViewport", "type": "float", "count": 4, "values": [0.0, 0.0, 64.0, 0.0] },
+    { "name": "CursorMeta", "type": "float", "count": 4, "values": [256.0, 192.0, 0.0, 0.2] },
+    { "name": "OpticalStyle", "type": "float", "count": 4, "values": [26.0, 0.16, 0.62, 0.56] },
+    { "name": "UvSharpLimit", "type": "float", "count": 4, "values": [0.001, 0.001, 0.999, 0.999] },
+    { "name": "UvBlurLimit", "type": "float", "count": 4, "values": [0.002, 0.002, 0.998, 0.998] },
+    { "name": "UvReflLimit", "type": "float", "count": 4, "values": [0.004, 0.004, 0.996, 0.996] },
+    { "name": "StarMapMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 0.0] },
+    { "name": "PinMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "ArtStyle", "type": "float", "count": 4, "values": [1.5006, 0.68, 1.45, 907.0] },
+    { "name": "MasterAlpha", "type": "float", "count": 1, "values": [1.0] }
+  ]
+}

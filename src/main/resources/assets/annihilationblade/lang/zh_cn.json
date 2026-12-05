@@ -29,7 +29,7 @@
   "item.annihilationblade.infinity_stellaris.tooltip.section.enchantments": "附魔回路",
   "item.annihilationblade.infinity_stellaris.tooltip.chip.flight": "飞行",
   "item.annihilationblade.infinity_stellaris.tooltip.chip.invulnerable": "无敌",
-  "item.annihilationblade.infinity_stellaris.tooltip.chip.kill_fallback": "kill无效",
+  "item.annihilationblade.infinity_stellaris.tooltip.chip.kill_fallback": "指令豁免",
   "item.annihilationblade.infinity_stellaris.tooltip.chip.ritual_forged": "终焉仪铸",
   "item.annihilationblade.infinity_stellaris.tooltip.chip.fullbright": "永昼视界",
   "item.annihilationblade.infinity_stellaris.tooltip.stat.kills": "杀敌",
@@ -406,5 +406,18 @@
   "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",
   "banner.annihilationblade.vacuum_collapse.title": "「 真 空 衰 变  ·  坍 缩 」",
   "banner.annihilationblade.vacuum_collapse.aftermath": "视界坍缩已终结  ·  宇宙余辉冷却中",
-  "hud.annihilationblade.cutscene.skip_hint": "[ 按 ESC 跳过星海跃迁 ]"
+  "hud.annihilationblade.cutscene.skip_hint": "[ 按 ESC 跳过星海跃迁 ]",
+  "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled": "掌中观测终端物理液态玻璃",
+  "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled.tooltip": "悬停无尽星空时启用双遍可分离模糊物理液态玻璃双体 smin 融合舱与 Snell RGB 色散折射（兼容 Modern UI / JEI / EMI，关闭或 FALLBACK 档自动退回经典星海古仪）。",
+  "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled": "观测终端实时微缩黑洞舱",
+  "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled.tooltip": "在无尽星空液态玻璃观测舱内实时运行 32 步 2D Binet 卡冈图雅微缩黑洞与鼠标微视差倾角（关闭时自动展示手绘黑洞原画，锁定态左键点观测舱亦可平滑切换）。",
+  "config.annihilationblade.stellaris_tooltip_visual_style": "观测终端视觉风格",
+  "config.annihilationblade.stellaris_tooltip_visual_style.tooltip": "切换无尽星空悬停面板的美术主题：星图夹层液态玻璃（旋转六芒星夹层 + 透明浑天仪折射）、纯透极简液态玻璃、或完整保留双手绘原画与巡游星符的经典星海古仪。",
+  "config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_star_map": "星穹液态玻璃（旋转六芒星夹层）",
+  "config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_pure": "纯透液态玻璃（极简光学）",
+  "config.annihilationblade.stellaris_engine.tooltip_style.classic_astral": "经典星海古仪（双手绘星盘）",
+  "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled": "观测终端环形蓄力锁定与液态水波",
+  "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled.tooltip": "悬停无尽星空时在观测舱外环顺时针蓄力（按住 Alt 加速或按中键瞬锁），满环后固定面板：滑动触发指尖尾波、左键主面板激起深水波、左键观测舱切换实时/手绘黑洞，背离移出或点外侧即刻解锁。",
+  "config.annihilationblade.stellaris_tooltip_sticky_charge_seconds": "观测终端蓄力锁定时长（秒）",
+  "config.annihilationblade.stellaris_tooltip_sticky_charge_seconds.tooltip": "悬停无尽星空使观测舱外环顺时针蓄满并固定面板所需的秒数（默认 0.85 秒，范围 0.3 ~ 2.5 秒）。"
 }

@@ -40,5 +40,7 @@ local_backups/
 # 个性化
 libs/
 doc/
+*.md
+临时/
 .backup/
 CHANGELOG.md

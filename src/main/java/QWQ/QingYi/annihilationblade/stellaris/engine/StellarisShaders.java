@@ -121,6 +121,11 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance skyLut;
    @Nullable public static ShaderInstance cinematicS1;
    @Nullable public static ShaderInstance cinematicS2S3;
+   @Nullable public static ShaderInstance liquidGlassBlur;
+   @Nullable public static ShaderInstance tooltipBlackHole;
+   @Nullable public static ShaderInstance tooltipArmillary;
+   @Nullable public static ShaderInstance tooltipTheater;
+   @Nullable public static ShaderInstance liquidGlass;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
 
@@ -417,6 +422,14 @@ public final class StellarisShaders {
             bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
          }
       });
+      register(event, "st_liquid_glass_blur", DefaultVertexFormat.POSITION, s -> liquidGlassBlur = s);
+      register(event, "st_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
+         tooltipBlackHole = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_tooltip_armillary", DefaultVertexFormat.POSITION, s -> tooltipArmillary = s);
+      register(event, "st_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
+      register(event, "st_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
@@ -443,10 +456,11 @@ public final class StellarisShaders {
       });
 
       StellarisTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
+      QWQ.QingYi.annihilationblade.stellaris.ui.StellarisTooltipArtTextures.INSTANCE.onResourceReload(event.getResourceProvider());
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 85 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 91 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -643,6 +657,11 @@ public final class StellarisShaders {
       addIfPresent(list, skyLut);
       addIfPresent(list, cinematicS1);
       addIfPresent(list, cinematicS2S3);
+      addIfPresent(list, liquidGlassBlur);
+      addIfPresent(list, tooltipBlackHole);
+      addIfPresent(list, tooltipArmillary);
+      addIfPresent(list, tooltipTheater);
+      addIfPresent(list, liquidGlass);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
       addIfPresent(list, debugHeavyMrt);
@@ -856,6 +875,22 @@ public final class StellarisShaders {
 
    public static boolean cutsceneFullReady() {
       return cutsceneS1Ready() && cutsceneS2S3Ready();
+   }
+
+   public static boolean liquidGlassReady() {
+      return liquidGlassBlur != null && liquidGlass != null;
+   }
+
+   public static boolean tooltipBlackHoleReady() {
+      return tooltipBlackHole != null;
+   }
+
+   public static boolean tooltipArmillaryReady() {
+      return tooltipArmillary != null;
+   }
+
+   public static boolean tooltipTheaterReady() {
+      return tooltipTheater != null;
    }
 
    public static int failureCount() {

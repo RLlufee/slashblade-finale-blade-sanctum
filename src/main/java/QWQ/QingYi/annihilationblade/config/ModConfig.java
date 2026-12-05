@@ -140,6 +140,23 @@ public final class ModConfig {
       }
    }
 
+   /** Step 8.3 掌中观测终端 Tooltip 视觉风格枚举。 */
+   public enum TooltipVisualStyle {
+      LIQUID_GLASS_STAR_MAP("config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_star_map"),
+      LIQUID_GLASS_PURE("config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_pure"),
+      CLASSIC_ASTRAL("config.annihilationblade.stellaris_engine.tooltip_style.classic_astral");
+
+      private final String translationKey;
+
+      TooltipVisualStyle(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
    /**
     * 无尽星空专属「星穹渲染引擎（Stellaris Engine）」客户端配置。
     * 仅控制客户端视觉、画质降级、光敏安全档与音效演出，不影响服务端玩法判定。
@@ -234,6 +251,24 @@ public final class ModConfig {
       public final BooleanEntry saCastBannerEnabled = boolValue(
          "stellaris_sa_cast_banner_enabled", true, "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip"
       );
+      /** Step 8.3：为无尽星空悬停面板启用双遍可分离模糊物理液态玻璃双体 smin 融合舱（关闭或 FALLBACK 档自动退回经典星海古仪）。 */
+      public final BooleanEntry tooltipLiquidGlassEnabled = boolValue(
+         "stellaris_tooltip_liquid_glass_enabled", true, "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled.tooltip"
+      );
+      /** Step 8.3：在液态玻璃观测舱中启用实时 32 步 2D Binet 卡冈图雅微缩黑洞与鼠标微视差倾角预览（关闭时观测舱自动展示手绘黑洞原画）。 */
+      public final BooleanEntry tooltipBlackHolePreviewEnabled = boolValue(
+         "stellaris_tooltip_black_hole_preview_enabled", true, "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled.tooltip"
+      );
+      /** Step 8.3：掌中观测终端视觉风格（星图夹层液态玻璃 / 纯透极简液态玻璃 / 经典星海古仪星盘）。 */
+      public final EnumEntry<TooltipVisualStyle> tooltipVisualStyle = enumKey(
+         "stellaris_tooltip_visual_style", TooltipVisualStyle.LIQUID_GLASS_STAR_MAP, TooltipVisualStyle::translationKey
+      );
+      /** Step 8.3：启用策略游戏式观测舱外环蓄力粘滞锁定（满环/Alt/中键固定面板，解锁后可与液态玻璃水波和黑洞舱互动）。 */
+      public final BooleanEntry tooltipStickyPinEnabled = boolValue(
+         "stellaris_tooltip_sticky_pin_enabled", true, "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled.tooltip"
+      );
+      /** Step 8.3：悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.85s）。 */
+      public final DoubleEntry tooltipStickyChargeSeconds = doubleKey("stellaris_tooltip_sticky_charge_seconds", 0.85, 0.3, 2.5);
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");

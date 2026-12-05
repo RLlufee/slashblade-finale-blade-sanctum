@@ -33,7 +33,9 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.client.InfinityStellarisTooltipRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -81,6 +83,10 @@ public final class StellarisDebugOverlay {
 
    @SubscribeEvent
    public static void onRenderGuiDuringCutscene(RenderGuiEvent.Post event) {
+      if (LiquidGlassTooltipPass.INSTANCE.debugPreviewMode() != LiquidGlassTooltipPass.DebugPreviewMode.OFF
+         && !StellarisCutsceneController.INSTANCE.isActive()) {
+         InfinityStellarisTooltipRenderer.renderDebugPreview(event.getGuiGraphics());
+      }
       if (!enabled || !StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
          return;
       }
@@ -100,8 +106,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(27);
-      lines.add("§b§l[Stellaris Engine v4.7 Step 8.2 Debug]");
+      List<String> lines = new ArrayList<>(28);
+      lines.add("§b§l[Stellaris Engine v4.8 Step 8.3 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -150,6 +156,12 @@ public final class StellarisDebugOverlay {
          StellarisManager.ribbons().segmentCount()
       ));
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
+      lines.add(String.format(
+         Locale.ROOT,
+         "§7Step8.3(91+2): §b%s §7| Prev:%s",
+         LiquidGlassTooltipPass.INSTANCE.statusSummary(),
+         LiquidGlassTooltipPass.INSTANCE.debugPreviewMode().name()
+      ));
       lines.add(String.format(
          Locale.ROOT,
          "§7Step8.2(86+2): S1=%s§7/S23=%s §7| Cut: §b%s §7(L:%d C:%d BH:%d SA:%s Iso:%s) Deg:%s",

@@ -117,6 +117,31 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
                   shader.safeGetUniform("WarpParams").set(0.0F, 0.0F, 0.0F, 0.0F);
                   shader.safeGetUniform("BhPose").set(0.0F, 4.0F, 12.0F, 0.0F);
+               } else if (shader == StellarisShaders.liquidGlassBlur) {
+                  shader.safeGetUniform("BlurDir").set(0.002F, 0.0F, 0.0F, 1.0F);
+                  shader.safeGetUniform("UvBounds").set(0.01F, 0.01F, 0.99F, 0.99F);
+               } else if (shader == StellarisShaders.tooltipBlackHole) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("PodParams").set(0.0F, 0.0F, 0.0F, 24.0F);
+                  shader.safeGetUniform("PodTilt").set(0.0F, 0.0F, 0.0F, 1.0F);
+               } else if (shader == StellarisShaders.tooltipArmillary) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("PanelGeom").set(0.5F, 0.5F, 0.25F, 0.25F);
+                  shader.safeGetUniform("PodGeom").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("ArmMeta").set(0.0F, 1.0F, 0.0F, 0.56F);
+               } else if (shader == StellarisShaders.tooltipTheater) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("TheaterMeta").set(0.0F, 1.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("FocusGeom").set(0.5F, 0.5F, 0.25F, 0.25F);
+                  shader.safeGetUniform("CursorParallax").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("PodAttractor").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.liquidGlass) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("LayoutMeta").set(1.0F, 1.0F, 8.0F, 0.85F);
+                  shader.safeGetUniform("PodViewport").set(0.0F, 0.0F, 4.0F, 0.0F);
+                  shader.safeGetUniform("StarMapMeta").set(0.0F, 0.0F, 1.0F, 0.0F);
+                  shader.safeGetUniform("PinMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("ArtStyle").set(1.5F, 0.70F, 1.45F, 907.0F);
                }
                pipeline.drawWarmupDummy(shader, dummyTex);
             }

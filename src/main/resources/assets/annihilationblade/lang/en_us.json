@@ -406,5 +406,18 @@
   "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",
   "banner.annihilationblade.vacuum_collapse.title": "「 VACUUM DECAY · COLLAPSE 」",
   "banner.annihilationblade.vacuum_collapse.aftermath": "EVENT HORIZON COLLAPSED  ·  COSMIC AFTERGLOW COOLING",
-  "hud.annihilationblade.cutscene.skip_hint": "[ Press ESC to skip Astral Leap ]"
+  "hud.annihilationblade.cutscene.skip_hint": "[ Press ESC to skip Astral Leap ]",
+  "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled": "Tooltip Physical Liquid Glass",
+  "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled.tooltip": "Enables dual-pass separable-blur physical liquid glass with dual-body smin meniscus fusion and Snell RGB dispersion on the Infinity Stellaris tooltip (coexists with Modern UI / JEI / EMI; falls back to Classic Astral when disabled or in FALLBACK preset).",
+  "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled": "Tooltip Live Miniature Black Hole Pod",
+  "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled.tooltip": "Renders a live 32-step 2D Binet Gargantua miniature black hole with cursor parallax tilt inside the liquid-glass observatory pod (automatically displays the hand-drawn black hole artwork when disabled; click the pod while pinned to cross-fade).",
+  "config.annihilationblade.stellaris_tooltip_visual_style": "Tooltip Visual Theme",
+  "config.annihilationblade.stellaris_tooltip_visual_style.tooltip": "Selects the Infinity Stellaris tooltip theme: Star-Map Liquid Glass (rotating hexagram interlayer + refracted transparent armillary), Pure Liquid Glass, or Classic Astral (both hand-drawn artworks and orbiting sigils).",
+  "config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_star_map": "Liquid Glass (Rotating Star-Map)",
+  "config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_pure": "Pure Liquid Glass (Minimal)",
+  "config.annihilationblade.stellaris_engine.tooltip_style.classic_astral": "Classic Astral (Dual Artwork)",
+  "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled": "Tooltip Ring-Charge Pin & Liquid Ripples",
+  "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled.tooltip": "Charges a clockwise lock ring around the observatory pod while hovering (hold Alt to accelerate or middle-click to pin instantly). While pinned, hover for wake ripples, left-click for deep shockwaves, or click the pod to toggle live/hand-drawn black hole; move away or click outside to unpin immediately.",
+  "config.annihilationblade.stellaris_tooltip_sticky_charge_seconds": "Tooltip Pin Charge Duration (sec)",
+  "config.annihilationblade.stellaris_tooltip_sticky_charge_seconds.tooltip": "Hover duration in seconds required for the observatory ring to charge and pin the tooltip (default 0.85s, range 0.3 to 2.5s)."
 }

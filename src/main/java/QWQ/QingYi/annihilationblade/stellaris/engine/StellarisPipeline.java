@@ -19,6 +19,7 @@ import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
@@ -324,6 +325,8 @@ public final class StellarisPipeline {
       StellarisBladeRenderTypes.clearCaches();
       StellarisBladeRenderQueue.clearVboCache();
       StellarisHandPostPass.INSTANCE.onShadersReloaded();
+      QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass.INSTANCE.clearDegraded();
+      QWQ.QingYi.annihilationblade.stellaris.ui.StellarisStickyTooltipController.INSTANCE.reset();
    }
 
    public void resetDiagnostics() {
@@ -344,6 +347,7 @@ public final class StellarisPipeline {
       this.resetRippleSim();
       this.resetCloudHistory();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
+      LiquidGlassTooltipPass.INSTANCE.clearDegraded();
    }
 
    /** 立即失效局部历史帧重投影缓冲（切维、清空特效或资源重载时调用，杜绝跨维鬼影）。 */
@@ -2548,6 +2552,7 @@ public final class StellarisPipeline {
       StellarisBladeRenderQueue.clearVboCache();
       StellarisBladeRenderQueue.beginWorldFrame();
       StellarisHandPostPass.INSTANCE.release();
+      QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass.INSTANCE.release();
       StellarisGuiHaloRenderer.destroy();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer.destroy();
       QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.destroySharedBuffers();

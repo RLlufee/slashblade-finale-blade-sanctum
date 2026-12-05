@@ -110,9 +110,7 @@ public final class StellarisProceduralAssets {
 
       int prev2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
       int prev3d = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
-      int prevPbo = StellarisGlGuard.unbindPixelUnpackBuffer();
-      int prevAlign = StellarisGlGuard.saveAndSetUnpackAlignment(4);
-      try {
+      try (StellarisGlGuard.UnpackStateGuard ignored = StellarisGlGuard.saveAndResetUnpackState(4)) {
          // 1. 上传 64^3 3D 体积与 Curl 旋度噪声
          ByteBuffer n3Buf = BufferUtils.createByteBuffer(payload.noise3dRgba.length);
          n3Buf.put(payload.noise3dRgba).flip();
@@ -195,8 +193,6 @@ public final class StellarisProceduralAssets {
          Annihilationblade.LOGGER.error("[Stellaris Engine] Failed to upload procedural GPU textures.", throwable);
          return false;
       } finally {
-         StellarisGlGuard.restoreUnpackAlignment(prevAlign);
-         StellarisGlGuard.restorePixelUnpackBuffer(prevPbo);
          GlStateManager._bindTexture(prev2d);
          GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
       }
@@ -227,9 +223,7 @@ public final class StellarisProceduralAssets {
       }
       if (this.dummyNoise3dTex == 0 && RenderSystem.isOnRenderThread()) {
          int prev3d = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
-         int prevPbo = StellarisGlGuard.unbindPixelUnpackBuffer();
-         int prevAlign = StellarisGlGuard.saveAndSetUnpackAlignment(1);
-         try {
+         try (StellarisGlGuard.UnpackStateGuard ignored = StellarisGlGuard.saveAndResetUnpackState(1)) {
             ByteBuffer one = BufferUtils.createByteBuffer(4);
             one.put((byte)128).put((byte)128).put((byte)128).put((byte)0).flip();
             int dummy = GlStateManager._genTexture();
@@ -237,13 +231,11 @@ public final class StellarisProceduralAssets {
             GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
             GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_R, GL11.GL_REPEAT);
             GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL11.GL_RGBA8, 1, 1, 1, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, one);
             this.dummyNoise3dTex = dummy;
          } finally {
-            StellarisGlGuard.restoreUnpackAlignment(prevAlign);
-            StellarisGlGuard.restorePixelUnpackBuffer(prevPbo);
             GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
          }
       }

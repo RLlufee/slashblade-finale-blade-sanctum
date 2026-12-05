@@ -1,0 +1,22 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_tooltip_blackhole",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [256.0, 256.0] },
+    { "name": "PodParams", "type": "float", "count": 4, "values": [0.0, 0.2, 0.0, 32.0] },
+    { "name": "PodTilt", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 1.0] }
+  ]
+}

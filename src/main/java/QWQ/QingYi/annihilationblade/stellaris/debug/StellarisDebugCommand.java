@@ -37,6 +37,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -68,7 +69,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"tooltip", "cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -77,6 +78,12 @@ public final class StellarisDebugCommand {
       try {
          mode = StringArgumentType.getString(ctx, "mode");
       } catch (IllegalArgumentException ignored) {
+      }
+      if ("tooltip".equalsIgnoreCase(mode)) {
+         return SharedSuggestionProvider.suggest(
+            new String[]{"dual", "compact", "pinned", "pure", "art", "classic", "legacy", "off"},
+            builder
+         );
       }
       if ("cutscene".equalsIgnoreCase(mode)) {
          return SharedSuggestionProvider.suggest(
@@ -183,13 +190,15 @@ public final class StellarisDebugCommand {
                }))
                .then(Commands.literal("clear").executes(ctx -> {
                   StellarisManager.clear();
-                  sendMsg("§b[Stellaris] §7已清空全部星穹活跃特效、TBO 粒子与丝带池。");
+                  LiquidGlassTooltipPass.INSTANCE.setDebugPreviewMode(LiquidGlassTooltipPass.DebugPreviewMode.OFF);
+                  sendMsg("§b[Stellaris] §7已清空全部星穹活跃特效、TBO 粒子、丝带池与液态玻璃调试预览。");
                   return 1;
                }))
                .then(Commands.literal("reset").executes(ctx -> {
                   StellarisPipeline.INSTANCE.resetDiagnostics();
                   StellarisEntityMeshCapture.resetDiagnostics();
-                  sendMsg("§b[Stellaris] §a已重置熔断状态、浮雕缓存、活体抓拍熔断、自适应降档与自动曝光缓冲。");
+                  LiquidGlassTooltipPass.INSTANCE.clearDegraded();
+                  sendMsg("§b[Stellaris] §a已重置熔断状态、浮雕缓存、活体抓拍与液态玻璃熔断、自适应降档与自动曝光缓冲。");
                   return 1;
                }))
             )
@@ -205,7 +214,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.7 (Step 8.2) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.8 (Step 8.3) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -258,6 +267,14 @@ public final class StellarisDebugCommand {
          + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
+      sendMsg(String.format(
+         Locale.ROOT,
+         "§7Step 8.3 UI(89+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
+         LiquidGlassTooltipPass.INSTANCE.statusSummary(),
+         snap.tooltipLiquidGlassEnabled() ? "§aON" : "§7OFF",
+         snap.tooltipBlackHolePreviewEnabled() ? "§aON" : "§7OFF",
+         LiquidGlassTooltipPass.INSTANCE.debugPreviewMode().name()
+      ));
       sendMsg(String.format(
          Locale.ROOT,
          "§7Step 8.2 Shaders(86+2): SkyLut=%s §7/ S1=%s §7/ S2S3=%s §7| Cutscene: §b%s §7(Lut:%d Cld:%d BH:%dst SA:%s Iso:%s)",
@@ -396,6 +413,30 @@ public final class StellarisDebugCommand {
       Player player = mc.player;
       if (player == null) {
          return 0;
+      }
+      if ("tooltip".equalsIgnoreCase(modeArg)) {
+         String sub = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "dual";
+         LiquidGlassTooltipPass.DebugPreviewMode targetMode = switch (sub) {
+            case "off", "stop", "none" -> LiquidGlassTooltipPass.DebugPreviewMode.OFF;
+            case "compact", "single" -> LiquidGlassTooltipPass.DebugPreviewMode.COMPACT;
+            case "pinned", "pin", "ripple" -> LiquidGlassTooltipPass.DebugPreviewMode.PINNED;
+            case "pure", "clean" -> LiquidGlassTooltipPass.DebugPreviewMode.PURE;
+            case "art", "hand", "bhart" -> LiquidGlassTooltipPass.DebugPreviewMode.ART;
+            case "classic", "legacy", "old" -> LiquidGlassTooltipPass.DebugPreviewMode.CLASSIC;
+            default -> LiquidGlassTooltipPass.DebugPreviewMode.DUAL;
+         };
+         LiquidGlassTooltipPass.INSTANCE.setDebugPreviewMode(targetMode);
+         if (targetMode == LiquidGlassTooltipPass.DebugPreviewMode.OFF) {
+            sendMsg("§b[Stellaris] §7已关闭掌中观测终端实景悬浮预览。");
+         } else {
+            sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris] §a已开启 Step 8.3 掌中观测终端实景悬浮预览（模式=§f%s§a · %s）；移动视角或走动即可实时检验液态玻璃折射与 32 步微缩黑洞（输入 tooltip off 关闭）！",
+               targetMode.name(),
+               LiquidGlassTooltipPass.INSTANCE.statusSummary()
+            ));
+         }
+         return 1;
       }
       if ("cutscene".equalsIgnoreCase(modeArg)) {
          String sub = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "";

@@ -63,6 +63,13 @@ public final class StellarisGlGuard {
    private final int elementArrayBuffer;
    private final int pixelUnpackBuffer;
    private final int unpackAlignment;
+   private final int unpackRowLength;
+   private final int unpackSkipRows;
+   private final int unpackSkipPixels;
+   private final int unpackImageHeight;
+   private final int unpackSkipImages;
+   private final int unpackSwapBytes;
+   private final int unpackLsbFirst;
    private final int activeTexture;
 
    private final boolean blend;
@@ -103,6 +110,13 @@ public final class StellarisGlGuard {
       this.elementArrayBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
       this.pixelUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
       this.unpackAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+      this.unpackRowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+      this.unpackSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+      this.unpackSkipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+      this.unpackImageHeight = GL11.glGetInteger(GL12.GL_UNPACK_IMAGE_HEIGHT);
+      this.unpackSkipImages = GL11.glGetInteger(GL12.GL_UNPACK_SKIP_IMAGES);
+      this.unpackSwapBytes = GL11.glGetInteger(GL11.GL_UNPACK_SWAP_BYTES);
+      this.unpackLsbFirst = GL11.glGetInteger(GL11.GL_UNPACK_LSB_FIRST);
       this.activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
       this.blend = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -195,6 +209,68 @@ public final class StellarisGlGuard {
       }
    }
 
+   /**
+    * 完整保存并重置全部影响 {@code glTexImage2D} / {@code glTexImage3D} 内存读取的像素解包状态。
+    * <p>
+    * 原版 Minecraft 字体/图集与第三方 Mod 在调用 {@code NativeImage.upload} 后常残留非零的
+    * {@code GL_UNPACK_ROW_LENGTH}、{@code GL_UNPACK_SKIP_ROWS} 或 {@code GL_UNPACK_SKIP_PIXELS}，
+    * 若不重置，紧密打包的纹理上传将越界读取原生内存并在显卡驱动中触发 {@code EXCEPTION_ACCESS_VIOLATION}。
+    */
+   public static UnpackStateGuard saveAndResetUnpackState(int alignment) {
+      return new UnpackStateGuard(alignment);
+   }
+
+   /** 像素解包状态自动守卫：构造时归零全部行距/偏移/PBO 状态并设对齐，关闭时对称还原。 */
+   public static final class UnpackStateGuard implements AutoCloseable {
+      private final int prevPbo;
+      private final int prevAlignment;
+      private final int prevRowLength;
+      private final int prevSkipRows;
+      private final int prevSkipPixels;
+      private final int prevImageHeight;
+      private final int prevSkipImages;
+      private final int prevSwapBytes;
+      private final int prevLsbFirst;
+      private boolean closed;
+
+      private UnpackStateGuard(int alignment) {
+         this.prevPbo = unbindPixelUnpackBuffer();
+         this.prevAlignment = saveAndSetUnpackAlignment(alignment);
+         this.prevRowLength = saveAndResetPixelStore(GL11.GL_UNPACK_ROW_LENGTH);
+         this.prevSkipRows = saveAndResetPixelStore(GL11.GL_UNPACK_SKIP_ROWS);
+         this.prevSkipPixels = saveAndResetPixelStore(GL11.GL_UNPACK_SKIP_PIXELS);
+         this.prevImageHeight = saveAndResetPixelStore(GL12.GL_UNPACK_IMAGE_HEIGHT);
+         this.prevSkipImages = saveAndResetPixelStore(GL12.GL_UNPACK_SKIP_IMAGES);
+         this.prevSwapBytes = saveAndResetPixelStore(GL11.GL_UNPACK_SWAP_BYTES);
+         this.prevLsbFirst = saveAndResetPixelStore(GL11.GL_UNPACK_LSB_FIRST);
+      }
+
+      private static int saveAndResetPixelStore(int pname) {
+         int prev = GL11.glGetInteger(pname);
+         if (prev != 0) {
+            GL11.glPixelStorei(pname, 0);
+         }
+         return prev;
+      }
+
+      @Override
+      public void close() {
+         if (this.closed) {
+            return;
+         }
+         this.closed = true;
+         GL11.glPixelStorei(GL11.GL_UNPACK_LSB_FIRST, this.prevLsbFirst);
+         GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, this.prevSwapBytes);
+         GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, this.prevSkipImages);
+         GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, this.prevImageHeight);
+         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.prevSkipPixels);
+         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.prevSkipRows);
+         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.prevRowLength);
+         restoreUnpackAlignment(this.prevAlignment);
+         restorePixelUnpackBuffer(this.prevPbo);
+      }
+   }
+
    /** 检测是否支持独立 Sampler Objects（OpenGL 3.3 / ARB_sampler_objects）。 */
    public static boolean supportsSamplerObjects() {
       GLCapabilities caps = GL.getCapabilities();
@@ -239,6 +315,13 @@ public final class StellarisGlGuard {
       GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementArrayBuffer);
       GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, this.pixelUnpackBuffer);
       GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, this.unpackAlignment);
+      GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.unpackRowLength);
+      GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.unpackSkipRows);
+      GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.unpackSkipPixels);
+      GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, this.unpackImageHeight);
+      GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, this.unpackSkipImages);
+      GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, this.unpackSwapBytes);
+      GL11.glPixelStorei(GL11.GL_UNPACK_LSB_FIRST, this.unpackLsbFirst);
       GL20.glUseProgram(this.program);
 
       // 经 RenderSystem 还原混合与深度/剔除状态，保证原版缓存与真实 GL 100% 一致
