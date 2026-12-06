@@ -134,13 +134,17 @@ void main() {
     float screenEdge = length((texCoord - 0.5) * vec2(1.15, 1.05));
     float vig = mix(0.14, 0.56, stSaturate(vigCurve * 0.72 + smoothstep(0.32, 0.98, screenEdge) * 0.42));
 
-    // Step 8.5：宇宙法则全屏剧场层前期调制（真空衰变内吸加深极夜张力、宇宙弦切黑曜衬沟、曲率星野轻偏折）
+    // Step 8.5：宇宙法则全屏剧场层前期调制（真空衰变内吸加深极夜张力、宇宙弦切全屏对决压暗、曲率星野轻偏折）
     vec2 starWarpPx = vec2(0.0);
-    float stringObsidian = 0.0;
     if (lawType == 5 && lawInten > 0.005) {
         float tVac = lawProg * 2.60;
         float vacTension = smoothstep(0.0, 0.16, tVac) * (1.0 - smoothstep(0.55, 0.74, tVac));
         vig = stSaturate(vig + 0.18 * vacTension);
+    } else if (lawType == 2 && lawInten > 0.005) {
+        // 宇宙弦切（1.95s 同步）：连斩织网蓄势至主刀劈开定格期间适当压深极夜对比度，令后续全屏切裂光刃与黑曜暗隙更锋利
+        float tStr = lawProg * 1.95;
+        float cutTension = smoothstep(0.05, 0.35, tStr) * (1.0 - smoothstep(1.24, 1.65, tStr));
+        vig = stSaturate(vig + 0.15 * cutTension * lawInten);
     } else if (lawType == 1 && lawInten > 0.005) {
         vec2 relL = pPx - LawOrigin.xy;
         float distL = length(relL);
@@ -212,154 +216,99 @@ void main() {
         float angL = stSafeAtan(relL.y, relL.x);
 
         if (lawType == 1) {
-            // Ⅰ. 曲率撕裂：双层四极引力波弧扫过全屏星野（前缘冰青蓝移 × 后缘星金红移）
+            // Ⅰ. 曲率撕裂 2.0（2.35s 同步）：由 Pass 4 st_tooltip_curvature 主导全屏弯曲时空网格、三虫洞撕裂阵与三源干涉，
+            //    剧场底景层在第一幕波涌与第四幕 1.42s 三点齐爆时铺设克制深空双极余辉
+            float tCurv = lawProg * 2.35;
             float quadMod = 0.62 + 0.38 * cos(2.0 * angL - lawSeed * ST_TAU);
-            float rW1 = (24.0 + lawProg * 540.0) * guiScale;
-            float rW2 = max(0.0, lawProg - 0.14) * 510.0 * guiScale;
-            float d1 = distL - rW1;
-            float lead1 = exp(-pow((d1 - 4.0 * guiScale) / max(7.5 * guiScale, 4.0), 2.0));
-            float trail1 = exp(-pow((d1 + 8.0 * guiScale) / max(15.0 * guiScale, 7.0), 2.0));
-            float w2 = exp(-pow((distL - rW2) / max(11.0 * guiScale, 5.0), 2.0)) * smoothstep(0.14, 0.24, lawProg);
-            float farFade = 1.0 - smoothstep(420.0 * guiScale, 640.0 * guiScale, distL);
-            lawTheaterRgb += (cCyan * (lead1 * 0.72) + cGold * (trail1 * 0.40) + cRoyal * (w2 * 0.48)) * quadMod * farFade * lawInten;
-        } else if (lawType == 2) {
-            // Ⅱ. 宇宙弦切：三拍居合黑曜镶边白热光刃 + 2 枚达朗贝尔扭结 + 0.38s < O > 拓扑崩断闭合弦环
-            float tStr = lawProg * 1.65;
-            vec2 dir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
-            vec2 perp = vec2(-dir.y, dir.x);
-            float along = dot(relL, dir);
-            float across = dot(relL, perp);
-            float absAcross = abs(across);
-            float maxSpan = length(OutSize) * 0.85;
-            float drawReach = smoothstep(0.0, 0.15, tStr) * maxSpan;
-            float snapped = smoothstep(0.375, 0.41, tStr);
-            float recoilGap = max(0.0, tStr - 0.38) * 540.0 * guiScale;
-            float slashFade = 1.0 - smoothstep(0.38, 0.86, tStr);
-
-            // 弦身掩码（崩断前贯通全屏，崩断后自中心撕开并向两端高速回弹）
-            float spanMask = (1.0 - smoothstep(drawReach - 24.0 * guiScale, drawReach + 6.0 * guiScale, abs(along)))
-                           * mix(1.0, smoothstep(recoilGap - 14.0 * guiScale, recoilGap + 8.0 * guiScale, abs(along)), snapped);
-
-            // 黑曜镶边反差槽：令白热弦芯像划破夜空的真实奇点裂隙
-            stringObsidian = exp(-absAcross / max(8.5 * guiScale, 4.0)) * spanMask * slashFade * 0.52;
-            float stringCore = exp(-pow(absAcross / max(1.45 * guiScale, 1.0), 2.0)) * spanMask * slashFade;
-            float stringGlow = exp(-absAcross / max(9.0 * guiScale, 4.5)) * spanMask * slashFade;
-            vec3 ksCol = (across >= 0.0) ? cCyan : cGold;
-            lawTheaterRgb += cWhite * (stringCore * 1.45) + ksCol * (stringGlow * 0.56);
-
-            // 2 枚沿弦双向疾驰的达朗贝尔尖锐扭结（0~0.38s）
-            if (tStr < 0.48) {
-                float kDist = (26.0 + tStr * 560.0) * guiScale;
-                float kFade = (1.0 - smoothstep(0.34, 0.46, tStr)) * smoothstep(0.0, 0.04, tStr);
-                for (int k = 0; k < 2; k++) {
-                    float ks = (k == 0) ? 1.0 : -1.0;
-                    vec2 kp = vec2(along - ks * kDist, across);
-                    float kd = length(kp);
-                    float kCore = exp(-(kd * kd) / max(18.0 * guiScale * guiScale, 8.0));
-                    float kFlare = (exp(-abs(kp.x) / (1.4 * guiScale) - abs(kp.y) / (22.0 * guiScale))
-                                  + exp(-abs(kp.y) / (1.4 * guiScale) - abs(kp.x) / (22.0 * guiScale))) * 0.85;
-                    lawTheaterRgb += mix(cWhite, cCyan, 0.35) * ((kCore * 1.25 + kFlare) * kFade);
-                }
+            float farFade = 1.0 - smoothstep(460.0 * guiScale, 760.0 * guiScale, distL);
+            if (tCurv < 0.80) {
+                float rW1 = (24.0 + tCurv * 640.0) * guiScale;
+                float d1 = distL - rW1;
+                float env1 = smoothstep(0.0, 0.06, tCurv) * (1.0 - smoothstep(0.52, 0.80, tCurv));
+                float lead1 = exp(-pow((d1 - 5.0 * guiScale) / max(9.0 * guiScale, 4.5), 2.0));
+                float trail1 = exp(-pow((d1 + 9.0 * guiScale) / max(16.0 * guiScale, 8.0), 2.0));
+                lawTheaterRgb += (cCyan * (lead1 * 0.34) + cGold * (trail1 * 0.20)) * quadMod * farFade * env1 * lawInten;
             }
+            if (tCurv >= 1.40) {
+                float st = tCurv - 1.42;
+                float env3 = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 2.05);
+                float rW3 = (22.0 + max(st, 0.0) * 680.0) * guiScale * (1.0 + 0.08 * cos(2.0 * angL - lawSeed * ST_TAU));
+                float d3 = abs(distL - rW3);
+                float g3 = exp(-pow(d3 / max(12.0 * guiScale, 6.0), 2.0)) * 0.32;
+                lawTheaterRgb += mix(cGold, cCyan, 0.5 + 0.5 * cos(2.0 * angL - lawSeed * ST_TAU)) * (g3 * farFade * env3 * lawInten);
+            }
+        } else if (lawType == 2) {
+            // Ⅱ. 宇宙弦切（1.95s 同步）：由 Pass 4 st_tooltip_slice 主导全屏多刀空间斩裂与主刀定格，
+            //    剧场底景层负责主刀落点引力微光晕 + 1.35s 咔哒收刀后贯穿星野的 < O > 深空余波
+            float tStr = lawProg * 1.95;
+            vec2 mDir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
+            vec2 mPerp = vec2(-mDir.y, mDir.x);
+            vec2 mOrigin = mix(LawOrigin.xy, FocusGeom.xy, 0.42);
+            vec2 mRel = pPx - mOrigin;
+            float along = dot(mRel, mDir);
+            float across = dot(mRel, mPerp);
+            float mDist = length(mRel);
 
-            // 0.38s 拓扑崩断：< O > 闭合弦环 + 四极扩散涟漪 + 中心瞬闪
-            if (tStr >= 0.37) {
-                float st = tStr - 0.375;
-                float snapEnv = smoothstep(0.0, 0.035, st) * exp(-st * 2.45);
-                float rLoop = (14.0 + st * 310.0) * guiScale;
+            float auraEnv = smoothstep(0.58, 0.68, tStr) * (1.0 - smoothstep(1.25, 1.58, tStr));
+            float corridorGlow = exp(-abs(across) / max(46.0 * guiScale, 20.0)) * auraEnv * 0.22;
+            lawTheaterRgb += mix(cRoyal, cCyan, 0.45) * corridorGlow;
+
+            if (tStr >= 1.34) {
+                float st = tStr - 1.355;
+                float snapEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 2.35);
+                float rWave = (28.0 + max(st, 0.0) * 420.0) * guiScale;
                 float ellAng = stSafeAtan(across, along);
-                float loopMod = rLoop * (1.0 + 0.14 * cos(2.0 * ellAng));
-                float dLoop = abs(distL - loopMod);
-                float loopCore = exp(-pow(dLoop / max(2.0 * guiScale, 1.3), 2.0));
-                float loopGlow = exp(-dLoop / max(12.0 * guiScale, 6.0)) * 0.48;
-                float centerFlash = exp(-distL / max(34.0 * guiScale, 16.0)) * exp(-st * 9.5);
-                lawTheaterRgb += (cWhite * (loopCore * 1.15 + centerFlash * 1.25)
-                                + mix(cCyan, cGold, 0.5 + 0.5 * sin(2.0 * ellAng)) * (loopGlow * 0.90)) * snapEnv;
+                float dWave = abs(mDist - rWave * (1.0 + 0.10 * cos(2.0 * ellAng)));
+                float ringG = exp(-pow(dWave / max(9.0 * guiScale, 4.5), 2.0)) * 0.48;
+                lawTheaterRgb += mix(cCyan, cGold, 0.35 + 0.35 * sin(2.0 * ellAng)) * (ringG * snapEnv);
             }
         } else if (lawType == 3) {
-            // Ⅲ. 熵增蚀解：0~0.55s 极寒微雾，0.55s 寒霜晶尘爆散 + 12 枚四芒霜钻飞溅
-            float tEnt = lawProg * 2.10;
-            if (tEnt >= 0.52) {
-                float st = tEnt - 0.55;
-                float burstEnv = smoothstep(-0.03, 0.04, st) * exp(-max(st, 0.0) * 1.85);
-                float rCryo = max(0.0, st) * 380.0 * guiScale + 18.0 * guiScale;
+            // Ⅲ. 熵增蚀解（2.25s 同步）：由 Pass 4 st_tooltip_entropy 主导全屏 0.00K 热寂泡、Voronoi 冰晶爆碎与 20 霜钻星链；
+            //    剧场底景层在 0.84s 破冰瞬间于星野深处同步荡出一圈清冽寒潮余波，避免双份霜钻重叠杂乱
+            float tEnt = lawProg * 2.25;
+            if (tEnt >= 0.82) {
+                float st = tEnt - 0.84;
+                float burstEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 2.05);
+                float rCryo = max(0.0, st) * 520.0 * guiScale + 24.0 * guiScale;
                 float dCryo = abs(distL - rCryo);
-                float cryoRing = exp(-pow(dCryo / max(8.5 * guiScale, 4.5), 2.0)) * 0.55;
-                lawTheaterRgb += mix(cCyan, cWhite, 0.55) * (cryoRing * burstEnv);
-
-                // 12 枚自芯片爆散飞向全屏深空的切伦科夫四芒霜钻
-                for (int s = 0; s < 12; s++) {
-                    vec3 rnd = stHash33(vec3(float(s) * 9.7, lawSeed * 43.1, 17.3));
-                    float sAng = float(s) * (ST_TAU / 12.0) + (rnd.x - 0.5) * 0.28;
-                    float spd = mix(140.0, 340.0, rnd.y) * guiScale;
-                    float rad = (12.0 + max(st, 0.0) * spd * (1.0 - 0.16 * max(st, 0.0)));
-                    vec2 sp = relL - vec2(cos(sAng), sin(sAng)) * rad;
-                    float d2 = dot(sp, sp);
-                    if (d2 < 900.0 * guiScale * guiScale) {
-                        float gs = guiScale * mix(0.75, 1.25, rnd.z);
-                        float core = exp(-d2 / max(6.5 * gs * gs, 3.0));
-                        float cross4 = (exp(-abs(sp.x) / (0.85 * gs) - abs(sp.y) / (11.5 * gs))
-                                      + exp(-abs(sp.y) / (0.85 * gs) - abs(sp.x) / (11.5 * gs))) * 0.78;
-                        vec3 sCol = mix(cCyan, cWhite, smoothstep(0.25, 0.85, rnd.z));
-                        lawTheaterRgb += sCol * ((core + cross4) * burstEnv * 0.95);
-                    }
-                }
+                float cryoRing = exp(-pow(dCryo / max(11.0 * guiScale, 5.5), 2.0)) * 0.38;
+                lawTheaterRgb += mix(cCyan, cWhite, 0.58) * (cryoRing * burstEnv * lawInten);
             }
         } else if (lawType == 4) {
-            // Ⅳ. 伽马霆爆：右上天顶轨道炮校准激光丝 → 0.24s 各向异性星金×星白耀斑与斜贯伽马光柱
-            float tGam = lawProg * 1.95;
-            vec2 zenithPx = OutSize * vec2(0.86, 0.90);
-            vec2 zRel = pPx - zenithPx;
-            float zDist = length(zRel);
-
-            // 校准激光（0~0.34s）与高能伽马柱（0.22~1.05s）连接天顶与芯片原点
-            vec2 segDt = distToSegWithT(pPx, zenithPx, LawOrigin.xy);
-            float lockEnv = smoothstep(0.0, 0.06, tGam) * (1.0 - smoothstep(0.24, 0.34, tGam));
-            float beamEnv = smoothstep(0.22, 0.26, tGam) * exp(-max(tGam - 0.24, 0.0) * 3.15);
-
-            float aimLaser = exp(-pow(segDt.x / max(1.0 * guiScale, 0.8), 2.0)) * lockEnv;
-            float beamCore = exp(-pow(segDt.x / max(3.0 * guiScale, 2.0), 2.0)) * beamEnv;
-            float beamSheath = exp(-segDt.x / max(18.0 * guiScale, 9.0)) * beamEnv;
-            lawTheaterRgb += mix(cGold, cWhite, 0.55) * (aimLaser * 0.75 + beamCore * 1.35)
-                           + mix(cCyan, cGold, 0.62) * (beamSheath * 0.52);
-
-            // 右上天顶星金×星白超级各向异性耀斑（水平电影拉伸星芒 + 柔和十字星光）
-            float flareEnv = lockEnv * 0.42 + beamEnv * 1.25;
-            float zCore = exp(-(zDist * zDist) / max(320.0 * guiScale * guiScale, 96.0));
-            float zHalo = exp(-zDist / max(95.0 * guiScale, 42.0)) * 0.42;
-            float anamorphic = exp(-abs(zRel.y) / max(2.2 * guiScale, 1.4) - abs(zRel.x) / max(220.0 * guiScale, 90.0)) * 0.95
-                             + exp(-abs(zRel.x) / max(2.0 * guiScale, 1.2) - abs(zRel.y) / max(78.0 * guiScale, 36.0)) * 0.65;
-            lawTheaterRgb += (cWhite * (zCore * 1.20 + anamorphic * 0.75) + cGold * (zHalo + anamorphic * 0.58)) * flareEnv;
-        } else if (lawType == 5) {
-            // Ⅴ. 真空衰变·坍缩：0~0.58s 向心收缩引力环，0.58s 全屏 6 波长深空棱镜现实重绘波
-            float tVac = lawProg * 2.60;
-            if (tVac < 0.60) {
-                float inU = stSaturate(tVac / 0.56);
-                float inEnv = smoothstep(0.0, 0.10, tVac) * (1.0 - smoothstep(0.46, 0.59, tVac));
-                float rIn1 = mix(340.0, 22.0, inU * inU) * guiScale;
-                float rIn2 = mix(460.0, 48.0, inU) * guiScale;
-                float ringIn = exp(-pow((distL - rIn1) / max(9.0 * guiScale, 4.5), 2.0)) * 0.72
-                             + exp(-pow((distL - rIn2) / max(15.0 * guiScale, 7.0), 2.0)) * 0.36;
-                lawTheaterRgb += mix(cRoyal, cCyan, 0.45 + 0.40 * inU) * (ringIn * inEnv);
+            // Ⅳ. 伽马霆爆（3.40s 星穹龙骸炮阵同步）：由 Pass 4 st_tooltip_gamma 主导全屏 8 槽星穹龙首炮与核爆交叉奇点；
+            //    剧场底景层在 2.14s 首爆与 2.38s 二次过载瞬间于远空同步荡出星金×冰青双外扩余波，1.98~2.14s 停拍期静默让位
+            float tGam = lawProg * 3.40;
+            float freezeQuiet = smoothstep(1.96, 2.01, tGam) * (1.0 - smoothstep(2.125, 2.155, tGam));
+            float preAura = smoothstep(0.0, 0.20, tGam) * (1.0 - smoothstep(2.92, 3.36, tGam)) * (1.0 - freezeQuiet * 0.85);
+            float edgeGlow = smoothstep(0.32, 0.96, length((texCoord - 0.5) * vec2(1.4, 1.2))) * 0.16 * preAura;
+            float impRing = 0.0;
+            if (tGam >= 2.12) {
+                float st1 = tGam - 2.14;
+                float rImp1 = (20.0 + max(st1, 0.0) * 760.0) * guiScale;
+                impRing += exp(-pow((distL - rImp1) / max(15.0 * guiScale, 6.5), 2.0)) * exp(-max(st1, 0.0) * 2.05) * 0.42;
             }
-            if (tVac >= 0.56) {
-                float st = tVac - 0.58;
-                float waveEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 1.15);
-                // 与 st_liquid_glass 严格统一波速 430*guiScale，使整道 6 波长棱镜环自外域无缝贯入液态玻璃！
-                float rBase = max(st, 0.0) * 430.0 * guiScale;
-                // 6 波长纯深空天文棱镜波前（深钴→皇家蓝→切伦科夫青→冰绿青→星白→天文星金，0% 粉紫）
-                vec3 pSum = vec3(0.0);
-                for (int b = 0; b < 6; b++) {
-                    float bf = float(b) / 5.0;
-                    float rb = rBase - (bf - 0.5) * (24.0 * guiScale);
-                    float band = exp(-pow((distL - rb) / max(5.8 * guiScale, 3.2), 2.0));
-                    vec3 bCol = (bf < 0.35) ? mix(vec3(0.06, 0.24, 0.94), cCyan, bf / 0.35)
-                              : ((bf < 0.70) ? mix(cCyan, cWhite, (bf - 0.35) / 0.35)
-                                             : mix(cWhite, cGold, (bf - 0.70) / 0.30));
-                    pSum += bCol * (band * 0.42);
-                }
-                float shockHalo = exp(-abs(distL - rBase) / max(28.0 * guiScale, 14.0)) * 0.22;
-                lawTheaterRgb += (pSum + mix(cCyan, cGold, 0.42) * shockHalo) * waveEnv;
+            if (tGam >= 2.36) {
+                float st2 = tGam - 2.38;
+                float rImp2 = (18.0 + max(st2, 0.0) * 720.0) * guiScale;
+                impRing += exp(-pow((distL - rImp2) / max(13.0 * guiScale, 6.0), 2.0)) * exp(-max(st2, 0.0) * 2.40) * 0.34;
+            }
+            lawTheaterRgb += (cGold * (edgeGlow * 0.65 + impRing * 0.84) + cCyan * (edgeGlow * 0.45 + impRing * 0.50)) * lawInten;
+        } else if (lawType == 5) {
+            // Ⅴ. 真空衰变·坍缩（2.95s 同步）：由 Pass 4 st_tooltip_vacuum 主导全屏向心拉伸、0.62~0.80s 瞬暗停拍、
+            //    0.80s 超新星宇宙裂窗与 0.86s 全屏 6 波长棱镜重绘波；剧场底景层仅做极克制的远星呼应避免双波叠加洗白
+            float tVac = lawProg * 2.95;
+            if (tVac < 0.64) {
+                float inU = stSaturate(tVac / 0.61);
+                float inEnv = smoothstep(0.0, 0.10, tVac) * (1.0 - smoothstep(0.54, 0.64, tVac));
+                float rIn = mix(420.0, 32.0, inU * inU) * guiScale;
+                float ringIn = exp(-pow((distL - rIn) / max(14.0 * guiScale, 6.5), 2.0)) * 0.32;
+                lawTheaterRgb += mix(cRoyal, cCyan, 0.45 + 0.35 * inU) * (ringIn * inEnv * lawInten);
+            } else if (tVac >= 0.85) {
+                float st = tVac - 0.86;
+                float waveEnv = smoothstep(-0.01, 0.05, st) * exp(-max(st, 0.0) * 1.25);
+                float rBase = max(st, 0.0) * 440.0 * guiScale + 14.0 * guiScale;
+                float shockHalo = exp(-abs(distL - rBase) / max(26.0 * guiScale, 12.0)) * 0.24;
+                lawTheaterRgb += mix(cCyan, cGold, 0.42) * (shockHalo * waveEnv * lawInten);
             }
         } else if (lawType == 6) {
             // 外部 SE/SA 通用共鸣：优雅双环切伦科夫涟漪
@@ -374,7 +323,7 @@ void main() {
     // ── 4. 合并极夜剧场压暗层、远景视差星尘、流星与宇宙法则全屏奇观，蓝噪防暗部阶梯色带 ──
     vec3 brightLayer = (stars + meteorRgb + lawTheaterRgb) * theaterAlpha;
     float brightPeak = max(brightLayer.r, max(brightLayer.g, brightLayer.b));
-    float baseAlpha = stSaturate((vig + stringObsidian) * theaterAlpha);
+    float baseAlpha = stSaturate(vig * theaterAlpha);
     float outAlpha = stSaturate(baseAlpha + brightPeak * 0.85 * (1.0 - baseAlpha));
     vec3 outRgb = (outAlpha > 1.0e-4)
         ? (theaterBg * (vig * theaterAlpha) + brightLayer) / max(outAlpha, 0.02)

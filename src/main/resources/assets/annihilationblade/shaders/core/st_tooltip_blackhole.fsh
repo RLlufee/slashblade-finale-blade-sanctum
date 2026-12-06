@@ -25,6 +25,7 @@ uniform vec2 OutSize;
 uniform vec4 PodParams;     // x=timeSec, y=bladePhase(0..1), z=hasNoise3D(>0.5), w=binetSteps(28..40)
 uniform vec4 PodTilt;       // x=cursorYawRad, y=cursorPitchRad, z=frameIdx, w=zoomScale
 uniform vec4 PodFx;         // Step 8.5: x=accretionSurge(0..1.5), y=jetBoost(0..2.0), z=frostTint(0..1), w=capturePulse(0..1)
+uniform vec4 PodFx2;        // Step 8.6: x=spinFreeze(0..1 熵增熄光冻结), y=collapsePinch(0..1 真空奇点捏缩), z=tidalOrRelight(0..1 潮汐/复燃闪回), w=gammaOverdrive(0..1 伽马极轴过载)
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -133,12 +134,19 @@ void evalPodDiskPoint(
     bbCol = mix(bbCol, warmWing, goldMix);
     bbCol = mix(bbCol, vec3(0.96, 0.99, 1.00), smoothstep(1.48, 2.38, gTotal) * (0.40 + 0.44 * filaments));
 
-    // Step 8.5：熵增蚀解 0.00 K 寒霜色温偏移 × 真空衰变/伽马类星体吸积暴涨
+    // Step 8.5~8.6：熵增蚀解 0.00 K 寒霜失温熄光 × 真空衰变奇点捏缩 × 曲率潮汐与复燃脉冲
     float surgeFx = clamp(PodFx.x, 0.0, 1.5);
     float frostFx = stSaturate(PodFx.z);
-    if (frostFx > 0.005) {
-        vec3 cryoWing = mix(vec3(0.14, 0.86, 1.00), vec3(0.86, 0.98, 1.00), stSaturate(filaments * 0.65 + uNorm * 0.45));
-        bbCol = mix(bbCol, cryoWing, frostFx * (0.42 + 0.36 * uNorm));
+    float freezeFx = stSaturate(PodFx2.x);
+    float pinchFx = stSaturate(PodFx2.y);
+    float relightFx = stSaturate(PodFx2.z);
+    if (frostFx > 0.005 || freezeFx > 0.005) {
+        vec3 cryoWing = mix(vec3(0.05, 0.32, 0.72), vec3(0.68, 0.96, 1.00), stSaturate(filaments * 0.62 + uNorm * 0.38));
+        float coldAmt = stSaturate(frostFx * (0.45 + 0.35 * uNorm) + freezeFx * 0.58);
+        bbCol = mix(bbCol, cryoWing, coldAmt);
+    }
+    if (relightFx > 0.01) {
+        bbCol = mix(bbCol, mix(brightCyan, vec3(0.98, 0.99, 1.00), 0.55), relightFx * (0.42 + 0.45 * filaments));
     }
     if (surgeFx > 0.01) {
         vec3 quasarHint = mix(brightCyan, astroGold, stSaturate(goldMix * 1.15));
@@ -148,7 +156,10 @@ void evalPodDiskPoint(
     float density = radialEnv * (0.18 + 2.08 * structure);
     float tau = density * stepWeight * 2.45;
     float dopplerPower = stSafePow(gTotal, 2.02);
-    float surgeBoost = 1.0 + surgeFx * (0.58 + 0.38 * filaments);
+    // 熵增热寂期（freezeFx→1）将吸积盘压暗熄光至 ~24%；真空衰变停拍捏缩期（pinchFx→1）向中心收光把反差全部让给针尖奇点！
+    float dimFreeze = mix(1.0, 0.24, freezeFx);
+    float dimPinch = mix(1.0, 0.28, pinchFx * pinchFx);
+    float surgeBoost = (1.0 + surgeFx * (0.62 + 0.40 * filaments) + relightFx * 0.95) * dimFreeze * dimPinch;
     float rawRadiant = density * dopplerPower * (0.30 + 2.12 * filaments + 1.08 * hotKnots) * 1.24 * surgeBoost * stepWeight;
 
     outMainCol = bbCol * (rawRadiant * 0.78);
@@ -381,8 +392,11 @@ void evalPodMiniJet(
     vec3 gammaGold = vec3(1.00, 0.82, 0.38);
 
     float jetBoost = clamp(PodFx.y, 0.0, 2.0);
-    float jetGain = 1.0 + jetBoost;
-    float maxJetH = 5.2 + jetBoost * 0.35;
+    float freezeJet = stSaturate(PodFx2.x);
+    float pinchJet = stSaturate(PodFx2.y);
+    float gammaOver = stSaturate(PodFx2.w);
+    float jetGain = (1.0 + jetBoost * 1.15 + gammaOver * 0.65) * mix(1.0, 0.16, freezeJet) * mix(1.0, 0.10, pinchJet);
+    float maxJetH = 5.2 + jetBoost * 0.42 + gammaOver * 0.25;
     float frostJet = stSaturate(PodFx.z);
 
     vec3 accCol = vec3(0.0);
@@ -450,10 +464,15 @@ void main() {
 
     vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, PodTilt.z);
 
-    // 史瓦西/自旋卡冈图雅微缩黑洞几何参数（倾斜 16° 如高级陀飞轮星象表）
-    float rs = 0.285;
+    // 史瓦西/自旋卡冈图雅微缩黑洞几何参数（倾斜 16° 如高级陀飞轮星象表；Step 8.6 支持真空衰变向心捏缩至针尖奇点）
+    float collapsePinch = stSaturate(PodFx2.y);
+    float tidalPulse = stSaturate(PodFx2.z);
+    float spinFreeze = stSaturate(PodFx2.x);
+    float gammaOver = stSaturate(PodFx2.w);
+    float pinchScale = mix(1.0, 0.36, collapsePinch * collapsePinch);
+    float rs = 0.285 * pinchScale;
     float innerR = rs * 2.15;
-    float outerR = 2.68;
+    float outerR = 2.68 * mix(1.0, 0.56, collapsePinch);
     float lensR = 6.15;
     vec3 ringNormal = normalize(vec3(-0.26, 0.955, 0.13));
     vec3 ringU;
@@ -599,12 +618,48 @@ void main() {
         float prOcc = frontDiskTrans * frontDiskTrans * frontDiskTrans;
         float prGlow = stPhotonRingFluxConserved(impactB, dbPixel, rs, dwellGate, dopplerAsym) * prOcc;
         if (prGlow > 0.002) {
-            float prSurge = 1.0 + clamp(PodFx.x, 0.0, 1.5) * 0.62 + stSaturate(PodFx.w) * 1.15;
+            float prSurge = (1.0 + clamp(PodFx.x, 0.0, 1.5) * 0.68 + stSaturate(PodFx.w) * 1.15 + tidalPulse * 1.45)
+                          * mix(1.0, 0.32, spinFreeze);
             vec3 bbRing = mix(vec3(0.18, 0.88, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(0.5 + 0.5 * asymSign));
             bbRing = mix(bbRing, vec3(1.00, 0.84, 0.42), stSaturate(PodFx.w) * 0.58);
-            bbRing = mix(bbRing, vec3(0.76, 0.97, 1.00), stSaturate(PodFx.z) * 0.48);
+            bbRing = mix(bbRing, vec3(0.72, 0.97, 1.00), stSaturate(PodFx.z + tidalPulse * 0.65) * 0.65);
             photonEmit = bbRing * (prGlow * 0.56 * prSurge);
         }
+    }
+
+    // 2.5 Step 8.6：黑洞观测舱专属奇点压境（真空衰变 0.18s 瞬暗针尖奇点）× 熵增表镜凝霜与冰青闪回冲击环
+    vec3 podSpecialMain = vec3(0.0);
+    vec3 podSpecialEmit = vec3(0.0);
+    if (collapsePinch > 0.02) {
+        float singPow = smoothstep(0.32, 1.0, collapsePinch);
+        float singCore = exp(-(rPod * rPod) / mix(0.024, 0.0028, singPow));
+        float singFlare = exp(-abs(p.y) / mix(0.024, 0.009, singPow) - abs(p.x) / mix(0.32, 0.88, singPow));
+        float singV = exp(-abs(p.x) / 0.014 - abs(p.y) / 0.22) * 0.45;
+        vec3 singCol = vec3(0.96, 0.99, 1.00) * (singCore * 5.2 + singFlare * 2.4 + singV)
+                     + vec3(0.18, 0.92, 1.00) * (exp(-rPod * 5.5) * 0.85);
+        podSpecialMain += singCol * (singPow * 0.72);
+        podSpecialEmit += singCol * (singPow * 1.45);
+    }
+    if (spinFreeze > 0.02) {
+        // 0.00 K 绝对零度蓝宝石表镜边缘霜花脉络（清晰可见黑洞舱结霜，同时保留中心深邃轮廓）
+        float rimZone = smoothstep(0.28, 0.88, rPod);
+        float fAng = stSafeAtan(p.y, p.x);
+        float crystal6 = abs(cos(fAng * 3.0 + rPod * 4.2)) * abs(sin(fAng * 6.0 - rPod * 7.5));
+        float frostSpike = stSafePow(crystal6, 2.2) * rimZone;
+        float rIce = abs(rPod - 0.76) * 28.0;
+        float iceRing = exp(-rIce * rIce) * 0.65;
+        vec3 iceC = mix(vec3(0.16, 0.82, 1.00), vec3(0.90, 0.98, 1.00), stSaturate(frostSpike * 1.4 + iceRing));
+        podSpecialMain += iceC * ((frostSpike * 0.85 + iceRing * 0.55) * spinFreeze);
+        podSpecialEmit += iceC * ((frostSpike * 0.65 + iceRing * 0.75) * spinFreeze);
+    }
+    if (tidalPulse > 0.02) {
+        // 曲率潮汐与熵增碎裂复燃的高能冰青冲击波环
+        float waveR = mix(0.22, 0.94, 1.0 - tidalPulse);
+        float dw = (rPod - waveR) / 0.055;
+        float shockR = exp(-dw * dw) * tidalPulse;
+        vec3 shockC = mix(vec3(0.16, 0.94, 1.00), vec3(0.96, 0.99, 1.00), 0.52);
+        podSpecialMain += shockC * (shockR * 0.95);
+        podSpecialEmit += shockC * (shockR * 2.10);
     }
 
     // 3. 微型无噪双极喷流
@@ -645,13 +700,14 @@ void main() {
     vec3 bezelWhite = vec3(0.96, 0.99, 1.00);
     float capGlow = stSaturate(PodFx.w);
     float surgeGlow = clamp(PodFx.x, 0.0, 1.5);
-    vec3 bezelRgb = bezelCyan * (lineIn * 0.72 + tick72 * 0.48 + lineOut * 0.58)
-                  + bezelGold * (major12 * (1.35 + surgeGlow * 0.55) + lineOut * 0.14 + lineIn * capGlow * 1.40)
-                  + bezelWhite * (starDots * (1.10 + surgeGlow * 0.35) + lineIn * capGlow * 0.65);
+    float bezelDim = mix(1.0, 0.42, collapsePinch);
+    vec3 bezelRgb = (bezelCyan * (lineIn * (0.72 + tidalPulse * 0.95 + spinFreeze * 0.45) + tick72 * 0.48 + lineOut * 0.58)
+                  + bezelGold * (major12 * (1.35 + surgeGlow * 0.55 + gammaOver * 1.35) * (1.0 - spinFreeze * 0.72) + lineOut * 0.14 + lineIn * capGlow * 1.40)
+                  + bezelWhite * (starDots * (1.10 + surgeGlow * 0.35 + gammaOver * 0.85) + lineIn * (capGlow * 0.65 + tidalPulse * 0.85))) * bezelDim;
 
     // 汇总线性 HDR 能量并通过 Troy Sobotka AgX + IEC sRGB 输出（高能量类星体过载自动走 AgX 柔和压肩，绝不爆白！）
-    vec3 totalMain = bgCol + diskMain + photonEmit * 0.55 + jetCol + bezelRgb * 0.75;
-    vec3 totalEmit = bgEmit + diskEmit + photonEmit * 0.95 + jetEmit + bezelRgb * 0.92;
+    vec3 totalMain = bgCol * mix(1.0, 0.25, collapsePinch) + diskMain + photonEmit * 0.55 + jetCol + bezelRgb * 0.75 + podSpecialMain;
+    vec3 totalEmit = bgEmit * mix(1.0, 0.25, collapsePinch) + diskEmit + photonEmit * 0.95 + jetEmit + bezelRgb * 0.92 + podSpecialEmit;
 
     // 舱室最外缘自然压暗嵌入曲面玻璃槽口
     float rimSeat = 1.0 - smoothstep(0.88, 1.02, rPod) * 0.36;

@@ -125,6 +125,12 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance tooltipBlackHole;
    @Nullable public static ShaderInstance tooltipArmillary;
    @Nullable public static ShaderInstance tooltipTheater;
+   @Nullable public static ShaderInstance tooltipSlice;
+   @Nullable public static ShaderInstance tooltipCurvature;
+   @Nullable public static ShaderInstance tooltipEntropy;
+   @Nullable public static ShaderInstance tooltipGamma;
+   @Nullable public static ShaderInstance tooltipVacuum;
+   @Nullable public static ShaderInstance tooltipOverlay;
    @Nullable public static ShaderInstance liquidGlass;
    @Nullable public static ShaderInstance debugHeavyMrt;
    @Nullable public static ShaderInstance debugScene;
@@ -429,6 +435,24 @@ public final class StellarisShaders {
       });
       register(event, "st_tooltip_armillary", DefaultVertexFormat.POSITION, s -> tooltipArmillary = s);
       register(event, "st_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
+      register(event, "st_tooltip_slice", DefaultVertexFormat.POSITION, s -> tooltipSlice = s);
+      register(event, "st_tooltip_curvature", DefaultVertexFormat.POSITION, s -> {
+         tooltipCurvature = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_tooltip_entropy", DefaultVertexFormat.POSITION, s -> {
+         tooltipEntropy = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_tooltip_gamma", DefaultVertexFormat.POSITION, s -> {
+         tooltipGamma = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_tooltip_vacuum", DefaultVertexFormat.POSITION, s -> {
+         tooltipVacuum = s;
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+      register(event, "st_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
       register(event, "st_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
@@ -460,7 +484,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 91 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All 97 core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -661,6 +685,12 @@ public final class StellarisShaders {
       addIfPresent(list, tooltipBlackHole);
       addIfPresent(list, tooltipArmillary);
       addIfPresent(list, tooltipTheater);
+      addIfPresent(list, tooltipSlice);
+      addIfPresent(list, tooltipCurvature);
+      addIfPresent(list, tooltipEntropy);
+      addIfPresent(list, tooltipGamma);
+      addIfPresent(list, tooltipVacuum);
+      addIfPresent(list, tooltipOverlay);
       addIfPresent(list, liquidGlass);
       addIfPresent(list, warpApply);
       addIfPresent(list, blackHole);
@@ -891,6 +921,19 @@ public final class StellarisShaders {
 
    public static boolean tooltipTheaterReady() {
       return tooltipTheater != null;
+   }
+
+   public static boolean tooltipSliceReady() {
+      return tooltipSlice != null;
+   }
+
+   public static boolean tooltipLawPostReady() {
+      return tooltipSlice != null
+         && tooltipCurvature != null
+         && tooltipEntropy != null
+         && tooltipGamma != null
+         && tooltipVacuum != null
+         && tooltipOverlay != null;
    }
 
    public static int failureCount() {

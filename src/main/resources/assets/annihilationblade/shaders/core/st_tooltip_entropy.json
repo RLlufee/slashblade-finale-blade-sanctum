@@ -1,0 +1,24 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_tooltip_entropy",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1280.0, 720.0] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 2.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [640.0, 360.0, 0.7071, 0.7071] },
+    { "name": "PanelBox", "type": "float", "count": 4, "values": [640.0, 360.0, 120.0, 100.0] },
+    { "name": "PodBox", "type": "float", "count": 4, "values": [0.0, 0.0, 48.0, 0.0] },
+    { "name": "LawExtra", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+  ]
+}

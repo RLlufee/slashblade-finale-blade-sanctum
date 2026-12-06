@@ -354,10 +354,11 @@ public final class InfinityStellarisTooltipRenderer {
             );
          }
 
-         // 2. 物理液态玻璃 6-Pass 管线绘制全屏极夜剧场/弯折流星群/五大宇宙法则、外域发光大浑天仪、底板、旋转六芒星夹层、双模黑洞观测舱、蓄力锁环与解析水波
+         // 2. 物理液态玻璃 6-Pass 管线绘制全屏极夜剧场/弯折流星群/五大宇宙法则、外域发光大浑天仪、底板、旋转六芒星夹层、双模黑洞观测舱、蓄力锁环、解析水波与 Pass 4 全屏空间后处理
          boolean renderedLiquidGlass = false;
+         LiquidGlassTooltipPass.LayoutSpec activeGlassSpec = null;
          if (glassEligible) {
-            LiquidGlassTooltipPass.LayoutSpec spec = new LiquidGlassTooltipPass.LayoutSpec(
+            activeGlassSpec = new LiquidGlassTooltipPass.LayoutSpec(
                x, y, width, height,
                g.dualBodyPod(), g.blackHoleEnabled(), liveBlackHoleAllowed, starMapInterlayer,
                g.podCenterX(), g.podCenterY(), g.podOuterRadius(), g.podInnerRadius(), g.sminBridgeGuiPx(),
@@ -370,12 +371,13 @@ public final class InfinityStellarisTooltipRenderer {
                interaction.artPodBlend(), interaction.podTiltMultiplier(), interaction.podZoom(),
                interaction.starRotRad(),
                interaction.armSpinOffsetRad(),
+               interaction.bhClockSec(),
                masterAlpha,
                showcase,
                interaction.rippleGuiXyAgeAmp(), interaction.rippleCount(),
                interaction.meteorGuiPacked(), interaction.meteorCount()
             );
-            renderedLiquidGlass = LiquidGlassTooltipPass.INSTANCE.render(graphics, spec);
+            renderedLiquidGlass = LiquidGlassTooltipPass.INSTANCE.render(graphics, activeGlassSpec);
          }
 
          boolean embeddedSkylight = renderedLiquidGlass && g.embeddedSkylight();
@@ -402,6 +404,11 @@ public final class InfinityStellarisTooltipRenderer {
          } finally {
             endQuadBatch();
             graphics.pose().popPose();
+         }
+
+         // 3. Pass 5（Step 8.6 方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗口于顶层文字之上叠极薄光学层（严格护字）
+         if (renderedLiquidGlass && activeGlassSpec != null && showcase.topOverlayIntensity() > 0.004F) {
+            LiquidGlassTooltipPass.INSTANCE.renderTopOverlay(graphics, activeGlassSpec);
          }
       } finally {
          endQuadBatch();

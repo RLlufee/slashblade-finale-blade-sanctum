@@ -125,6 +125,7 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("PodParams").set(0.0F, 0.0F, 0.0F, 24.0F);
                   shader.safeGetUniform("PodTilt").set(0.0F, 0.0F, 0.0F, 1.0F);
                   shader.safeGetUniform("PodFx").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("PodFx2").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.tooltipArmillary) {
                   shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
                   shader.safeGetUniform("PanelGeom").set(0.5F, 0.5F, 0.25F, 0.25F);
@@ -141,6 +142,33 @@ public final class StellarisWarmup {
                   shader.safeGetUniform("PodAttractor").set(0.0F, 0.0F, 0.0F, 0.0F);
                   shader.safeGetUniform("LawMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                   shader.safeGetUniform("LawOrigin").set(0.5F, 0.5F, 0.7071F, 0.7071F);
+               } else if (shader == StellarisShaders.tooltipSlice) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("SliceMeta").set(0.0F, 0.0F, 1.0F, 0.0F);
+                  shader.safeGetUniform("SliceOrigin").set(0.5F, 0.5F, 0.7071F, 0.7071F);
+                  shader.safeGetUniform("PanelBox").set(0.5F, 0.5F, 0.25F, 0.25F);
+                  shader.safeGetUniform("PodBox").set(0.0F, 0.0F, 0.1F, 0.0F);
+               } else if (shader == StellarisShaders.tooltipCurvature
+                  || shader == StellarisShaders.tooltipEntropy
+                  || shader == StellarisShaders.tooltipGamma
+                  || shader == StellarisShaders.tooltipVacuum) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("LawMeta").set(0.0F, 0.0F, 1.0F, 0.0F);
+                  shader.safeGetUniform("LawOrigin").set(0.5F, 0.5F, 0.7071F, 0.7071F);
+                  shader.safeGetUniform("PanelBox").set(0.5F, 0.5F, 0.25F, 0.25F);
+                  shader.safeGetUniform("PodBox").set(0.0F, 0.0F, 0.1F, 0.0F);
+                  shader.safeGetUniform("LawExtra").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  if (shader == StellarisShaders.tooltipGamma) {
+                     shader.safeGetUniform("GammaMeta").set(0.0F, 0.5F, 0.5F, 0.0F);
+                     shader.safeGetUniform("GammaFocus").set(0.5F, 0.5F, -1.0F, 0.0F);
+                  }
+               } else if (shader == StellarisShaders.tooltipOverlay) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("OverlayMeta").set(0.0F, 0.0F, 0.0F, 1.0F);
+                  shader.safeGetUniform("LawOrigin").set(0.5F, 0.5F, 0.7071F, 0.7071F);
+                  shader.safeGetUniform("PanelBox").set(0.5F, 0.5F, 0.25F, 0.25F);
+                  shader.safeGetUniform("PodBox").set(0.0F, 0.0F, 0.1F, 0.0F);
+                  shader.safeGetUniform("OverlayExtra").set(0.0F, 0.0F, 1.0F, 0.0F);
                } else if (shader == StellarisShaders.liquidGlass) {
                   shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
                   shader.safeGetUniform("LayoutMeta").set(1.0F, 1.0F, 8.0F, 0.85F);

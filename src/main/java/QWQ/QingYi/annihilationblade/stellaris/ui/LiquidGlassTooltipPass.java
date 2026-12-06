@@ -49,6 +49,7 @@ public final class LiquidGlassTooltipPass {
    public static final int MAX_SHAPES = 16;
    public static final int MAX_RIPPLES = StellarisStickyTooltipController.MAX_RIPPLES;
    public static final int MAX_METEORS = StellarisStickyTooltipController.MAX_METEORS;
+   public static final int MAX_GAMMA_CANNONS = StellarisTooltipShowcaseController.MAX_GAMMA_CANNONS;
 
    /** 调试预览覆盖模式（供 /stellaris debug test tooltip 使用）。 */
    public enum DebugPreviewMode {
@@ -112,6 +113,7 @@ public final class LiquidGlassTooltipPass {
       float podZoom,
       float starRotRad,
       float armSpinOffsetRad,
+      float bhClockSec,
       float masterAlpha,
       StellarisTooltipShowcaseController.ShowcaseState showcase,
       @Nullable float[] rippleGuiXyAgeAmp,
@@ -127,6 +129,9 @@ public final class LiquidGlassTooltipPass {
    private final float[] rippleLocalBuf = new float[MAX_RIPPLES * 4];
    private final float[] meteorABuf = new float[MAX_METEORS * 4];
    private final float[] meteorBBuf = new float[MAX_METEORS * 4];
+   private final float[] gammaCannonABuf = new float[MAX_GAMMA_CANNONS * 4];
+   private final float[] gammaCannonBBuf = new float[MAX_GAMMA_CANNONS * 4];
+   private final float[] gammaCannonCBuf = new float[MAX_GAMMA_CANNONS * 4];
 
    private VertexBuffer fullscreenVbo;
    private boolean degraded;
@@ -155,12 +160,14 @@ public final class LiquidGlassTooltipPass {
    public String statusSummary() {
       String sh = StellarisShaders.liquidGlassReady() ? "OK" : "MISSING";
       String bh = StellarisShaders.tooltipBlackHoleReady() ? "OK" : "MISSING";
+      String lp = StellarisShaders.tooltipLawPostReady() ? "5/5" : "PARTIAL";
       String state = this.degraded ? "DEGRADED" : "READY";
       return String.format(
-         "Glass=%s(%s/%s) %s %s Law=%s FBO=%s %s",
+         "Glass=%s(%s/%s/P4:%s) %s %s Law=%s FBO=%s %s",
          state,
          sh,
          bh,
+         lp,
          StellarisTooltipArtTextures.INSTANCE.statusSummary(),
          StellarisStickyTooltipController.INSTANCE.statusSummary(),
          StellarisTooltipShowcaseController.INSTANCE.statusTag(),
@@ -539,7 +546,7 @@ public final class LiquidGlassTooltipPass {
                bhShader.setSampler("Sampler2", diskTex);
                bhShader.safeGetUniform("OutSize").set((float)pSz, (float)pSz);
                bhShader.safeGetUniform("PodParams").set(
-                  spec.timeSec(),
+                  spec.bhClockSec(),
                   StellarisPhaseState.bladePhase(),
                   hasNoise3d ? 1.0F : 0.0F,
                   (float)binetSteps
@@ -551,6 +558,12 @@ public final class LiquidGlassTooltipPass {
                   sc.bhJetBoost(),
                   sc.bhFrostTint(),
                   Mth.clamp(spec.podCaptureFlash(), 0.0F, 1.0F)
+               );
+               bhShader.safeGetUniform("PodFx2").set(
+                  sc.bhSpinFreeze(),
+                  sc.bhCollapsePinch(),
+                  sc.bhTidalPulse(),
+                  sc.bhGammaOverdrive()
                );
                this.drawFullscreenTriangle(bhShader, progId -> {
                   if (hasNoise3d) {
@@ -680,6 +693,128 @@ public final class LiquidGlassTooltipPass {
                }
             });
 
+            // ─────────── Pass 4（五大原生宇宙法则激活期间）：全屏拷贝 + 独立空间后处理（零常态开销，杜绝自采样） ───────────
+            ShaderInstance postShader = this.resolveLawPostShader(sc.lawType());
+            if (sc.lawIntensity() > 0.004F && postShader != null) {
+               this.targets.ensureScreenSliceTarget(fbW, fbH);
+               GL11.glDisable(GL11.GL_SCISSOR_TEST);
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+
+               GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
+               GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenSliceCopy.framebuffer());
+               GL30.glBlitFramebuffer(
+                  0, 0, fbW, fbH,
+                  0, 0, fbW, fbH,
+                  GL11.GL_COLOR_BUFFER_BIT,
+                  GL11.GL_NEAREST
+               );
+
+               GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
+               GlStateManager._viewport(0, 0, fbW, fbH);
+               float effectiveLawInten = Mth.clamp(sc.lawIntensity() * masterAlpha, 0.0F, 1.0F);
+               float hasPodFlag = (spec.dualBodyPod() && podOuterPx > 2.0F) ? 1.0F : 0.0F;
+               float podBoxR = Math.max(4.0F, spec.dualBodyPod() ? podOuterPx : podInnerPx);
+
+               if (sc.lawType() == 2) {
+                  // Law 2 宇宙弦切保持已实机验收定型的 st_tooltip_slice 零改动直通
+                  postShader.setSampler("Sampler0", this.targets.screenSliceCopy.texture());
+                  postShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
+                  postShader.safeGetUniform("SliceMeta").set(
+                     effectiveLawInten,
+                     Mth.clamp(sc.lawProgress(), 0.0F, 1.0F),
+                     guiScale,
+                     sc.lawSeed()
+                  );
+                  postShader.safeGetUniform("SliceOrigin").set(
+                     lawOriginScreenX,
+                     lawOriginScreenY,
+                     sc.dirX(),
+                     sc.dirY()
+                  );
+                  postShader.safeGetUniform("PanelBox").set(mainCxPx, mainCyPx, mainHwPx, mainHhPx);
+                  postShader.safeGetUniform("PodBox").set(podCxPx, podCyPx, Math.max(4.0F, podOuterPx), hasPodFlag);
+                  this.drawFullscreenTriangle(postShader, null);
+               } else {
+                  // Step 8.6：Law 1 曲率 / Law 3 熵增 / Law 4 伽马 / Law 5 真空衰变 统一全屏空间后处理协议
+                  postShader.setSampler("Sampler0", this.targets.screenSliceCopy.texture());
+                  postShader.setSampler("Sampler1", blueTex);
+                  postShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
+                  postShader.safeGetUniform("LawMeta").set(
+                     effectiveLawInten,
+                     Mth.clamp(sc.lawProgress(), 0.0F, 1.0F),
+                     guiScale,
+                     sc.lawSeed()
+                  );
+                  postShader.safeGetUniform("LawOrigin").set(
+                     lawOriginScreenX,
+                     lawOriginScreenY,
+                     sc.dirX(),
+                     sc.dirY()
+                  );
+                  postShader.safeGetUniform("PanelBox").set(mainCxPx, mainCyPx, mainHwPx, mainHhPx);
+                  postShader.safeGetUniform("PodBox").set(
+                     podCxPx,
+                     podCyPx,
+                     podBoxR,
+                     wantPodAperture ? 1.0F : 0.0F
+                  );
+                  postShader.safeGetUniform("LawExtra").set(
+                     hasNoise3d ? 1.0F : 0.0F,
+                     spec.timeSec(),
+                     (float)(this.frameCounter & 1023),
+                     StellarisPhaseState.bladePhase()
+                  );
+                  final boolean isGammaLaw = (sc.lawType() == 4);
+                  final int uploadGammaCount;
+                  if (isGammaLaw) {
+                     uploadGammaCount = this.packGammaCannonsFullScreen(sc, poseTx, poseTy, scaleX, scaleY, fbH, guiScale);
+                     float mouseFullX = (float)(spec.mouseGuiX() * scaleX);
+                     float mouseFullY = (float)(fbH - spec.mouseGuiY() * scaleY);
+                     float focusFullX = (float)((sc.gammaFocusGuiX() + poseTx) * scaleX);
+                     float focusFullY = (float)(fbH - (sc.gammaFocusGuiY() + poseTy) * scaleY);
+                     postShader.safeGetUniform("GammaMeta").set(
+                        (float)uploadGammaCount,
+                        mouseFullX,
+                        mouseFullY,
+                        Mth.clamp(sc.gammaCursorHitFlash(), 0.0F, 1.0F)
+                     );
+                     postShader.safeGetUniform("GammaFocus").set(
+                        focusFullX,
+                        focusFullY,
+                        sc.gammaImpactAgeSec(),
+                        Mth.clamp(sc.gammaImpactStrength(), 0.0F, 1.0F)
+                     );
+                  } else {
+                     uploadGammaCount = 0;
+                  }
+                  this.drawFullscreenTriangle(postShader, progId -> {
+                     if (hasNoise3d) {
+                        StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT);
+                        GL11.glBindTexture(GL12.GL_TEXTURE_3D, assets.noise3dTexture());
+                        int loc = GL20.glGetUniformLocation(progId, "Noise3D");
+                        if (loc >= 0) {
+                           GL20.glUniform1i(loc, StellarisGlGuard.NOISE3D_UNIT);
+                        }
+                        StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+                     }
+                     if (isGammaLaw && uploadGammaCount > 0) {
+                        int locA = GL20.glGetUniformLocation(progId, "CannonA[0]");
+                        if (locA < 0) locA = GL20.glGetUniformLocation(progId, "CannonA");
+                        if (locA >= 0) GL20.glUniform4fv(locA, this.gammaCannonABuf);
+                        int locB = GL20.glGetUniformLocation(progId, "CannonB[0]");
+                        if (locB < 0) locB = GL20.glGetUniformLocation(progId, "CannonB");
+                        if (locB >= 0) GL20.glUniform4fv(locB, this.gammaCannonBBuf);
+                        int locC = GL20.glGetUniformLocation(progId, "CannonC[0]");
+                        if (locC < 0) locC = GL20.glGetUniformLocation(progId, "CannonC");
+                        if (locC >= 0) GL20.glUniform4fv(locC, this.gammaCannonCBuf);
+                     }
+                  });
+               }
+            }
+
             return true;
          } finally {
             guard.restore();
@@ -689,6 +824,111 @@ public final class LiquidGlassTooltipPass {
          this.degraded = true;
          Annihilationblade.LOGGER.error("[Stellaris UI] LiquidGlassTooltipPass tripped circuit breaker; falling back to classic tooltip.", throwable);
          return false;
+      }
+   }
+
+   @Nullable
+   private ShaderInstance resolveLawPostShader(int lawType) {
+      return switch (lawType) {
+         case 1 -> StellarisShaders.tooltipCurvature;
+         case 2 -> StellarisShaders.tooltipSlice;
+         case 3 -> StellarisShaders.tooltipEntropy;
+         case 4 -> StellarisShaders.tooltipGamma;
+         case 5 -> StellarisShaders.tooltipVacuum;
+         default -> null;
+      };
+   }
+
+   /**
+    * Pass 5（Step 8.6 方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗于顶层文字与 Readout 胶囊之上叠加极薄瞬间光学层，
+    * 严格内置中心正文护罩避免糊字，零拷屏零常驻开销。
+    */
+   public void renderTopOverlay(GuiGraphics graphics, LayoutSpec spec) {
+      if (this.degraded || !this.canRender()) {
+         return;
+      }
+      StellarisTooltipShowcaseController.ShowcaseState sc = spec.showcase();
+      ShaderInstance overlayShader = StellarisShaders.tooltipOverlay;
+      if (sc == null || sc.topOverlayIntensity() <= 0.004F || overlayShader == null) {
+         return;
+      }
+      float masterAlpha = Mth.clamp(spec.masterAlpha(), 0.0F, 1.0F);
+      if (masterAlpha <= 0.002F) {
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      int fbW = mc.getWindow().getWidth();
+      int fbH = mc.getWindow().getHeight();
+      if (fbW <= 2 || fbH <= 2 || spec.guiWidth() <= 2 || spec.guiHeight() <= 2) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f guiPose = graphics.pose().last().pose();
+      float poseTx = guiPose.m30();
+      float poseTy = guiPose.m31();
+      double scaleX = (double)fbW / (double)spec.guiWidth();
+      double scaleY = (double)fbH / (double)spec.guiHeight();
+      float guiScale = (float)Math.max(1.0, 0.5 * (scaleX + scaleY));
+
+      float mainCxPx = (float)((spec.mainX() + spec.mainW() * 0.5F + poseTx) * scaleX);
+      float mainCyPx = (float)(fbH - (spec.mainY() + spec.mainH() * 0.5F + poseTy) * scaleY);
+      float mainHwPx = (float)(spec.mainW() * 0.5F * scaleX);
+      float mainHhPx = (float)(spec.mainH() * 0.5F * scaleY);
+      float podCxPx = (float)((spec.podCenterX() + poseTx) * scaleX);
+      float podCyPx = (float)(fbH - (spec.podCenterY() + poseTy) * scaleY);
+      float podR = Math.max(4.0F, (spec.dualBodyPod() ? spec.podOuterRadius() : spec.podInnerRadius()) * guiScale);
+      float lawOriginScreenX = (float)((sc.originGuiX() + poseTx) * scaleX);
+      float lawOriginScreenY = (float)(fbH - (sc.originGuiY() + poseTy) * scaleY);
+      if (sc.lawType() == 4) {
+         lawOriginScreenX = (float)((sc.gammaFocusGuiX() + poseTx) * scaleX);
+         lawOriginScreenY = (float)(fbH - (sc.gammaFocusGuiY() + poseTy) * scaleY);
+      }
+
+      try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("LiquidGlassTopOverlay")) {
+         StellarisGlGuard guard = StellarisGlGuard.capture();
+         try {
+            FxPipeline.syncBlendCache();
+            this.ensureFullscreenVbo();
+            StellarisProceduralAssets assets = StellarisProceduralAssets.INSTANCE;
+            int blueTex = assets.ready() ? assets.blueNoiseTexture() : 0;
+
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+               GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+               GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+            );
+            GlStateManager._viewport(0, 0, fbW, fbH);
+            if (blueTex != 0) {
+               overlayShader.setSampler("Sampler0", blueTex);
+            }
+            overlayShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
+            overlayShader.safeGetUniform("OverlayMeta").set(
+               (float)sc.lawType(),
+               Mth.clamp(sc.lawProgress(), 0.0F, 1.0F),
+               Mth.clamp(sc.topOverlayIntensity() * masterAlpha, 0.0F, 1.0F),
+               guiScale
+            );
+            overlayShader.safeGetUniform("LawOrigin").set(lawOriginScreenX, lawOriginScreenY, sc.dirX(), sc.dirY());
+            overlayShader.safeGetUniform("PanelBox").set(mainCxPx, mainCyPx, mainHwPx, mainHhPx);
+            overlayShader.safeGetUniform("PodBox").set(podCxPx, podCyPx, podR, spec.podSlotEnabled() ? 1.0F : 0.0F);
+            overlayShader.safeGetUniform("OverlayExtra").set(
+               sc.lawSeed(),
+               spec.timeSec(),
+               masterAlpha,
+               sc.lawType() == 4 ? sc.gammaImpactAgeSec() : 0.0F
+            );
+            this.drawFullscreenTriangle(overlayShader, null);
+         } finally {
+            guard.restore();
+            FxPipeline.syncBlendCache();
+         }
+      } catch (Throwable throwable) {
+         Annihilationblade.LOGGER.warn("[Stellaris UI] TopOverlay pass skipped safely: {}", throwable.toString());
       }
    }
 
@@ -808,6 +1048,55 @@ public final class LiquidGlassTooltipPass {
          this.meteorBBuf[dBase + 1] = (float)(fbH - src[sBase + 5] * scaleY);
          this.meteorBBuf[dBase + 2] = inten;
          this.meteorBBuf[dBase + 3] = src[sBase + 7];
+         outIdx++;
+      }
+      return outIdx;
+   }
+
+   private int packGammaCannonsFullScreen(
+      StellarisTooltipShowcaseController.ShowcaseState sc,
+      float poseTx,
+      float poseTy,
+      double scaleX,
+      double scaleY,
+      int fbH,
+      float guiScale
+   ) {
+      for (int i = 0; i < this.gammaCannonABuf.length; i++) {
+         this.gammaCannonABuf[i] = 0.0F;
+         this.gammaCannonBBuf[i] = 0.0F;
+         this.gammaCannonCBuf[i] = 0.0F;
+      }
+      float[] src = sc.gammaCannonPacked();
+      int req = Math.min(MAX_GAMMA_CANNONS, Math.max(0, sc.gammaCannonCount()));
+      if (src == null || req <= 0) {
+         return 0;
+      }
+      int stride = StellarisTooltipShowcaseController.GAMMA_CANNON_STRIDE;
+      int maxSlots = Math.min(req, src.length / stride);
+      int outIdx = 0;
+      for (int i = 0; i < maxSlots; i++) {
+         int s = i * stride;
+         float alpha = src[s + 7];
+         if (alpha <= 0.004F) {
+            continue;
+         }
+         int d = outIdx * 4;
+         // CannonA: xy=炮体中心物理像素(GL Y-up), zw=发射方向单位向量(GL Y-up)
+         this.gammaCannonABuf[d]     = (float)((src[s] + poseTx) * scaleX);
+         this.gammaCannonABuf[d + 1] = (float)(fbH - (src[s + 1] + poseTy) * scaleY);
+         this.gammaCannonABuf[d + 2] = src[s + 2];
+         this.gammaCannonABuf[d + 3] = src[s + 3];
+         // CannonB: x=物理尺度半径(22*guiScale*scale), y=jawOpen(0..1.12), z=charge01(0..1), w=alpha(0..1)
+         this.gammaCannonBBuf[d]     = 22.0F * guiScale * src[s + 4];
+         this.gammaCannonBBuf[d + 1] = src[s + 5];
+         this.gammaCannonBBuf[d + 2] = src[s + 6];
+         this.gammaCannonBBuf[d + 3] = alpha;
+         // CannonC: x=beamWidthScale, y=beamIntensity, z=beamReach01, w=tier+seed
+         this.gammaCannonCBuf[d]     = src[s + 8];
+         this.gammaCannonCBuf[d + 1] = src[s + 9];
+         this.gammaCannonCBuf[d + 2] = src[s + 10];
+         this.gammaCannonCBuf[d + 3] = src[s + 11];
          outIdx++;
       }
       return outIdx;

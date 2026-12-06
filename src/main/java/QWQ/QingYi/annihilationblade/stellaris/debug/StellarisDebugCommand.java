@@ -214,7 +214,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.9 (Step 8.5) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.10 (Step 8.6) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -269,7 +269,7 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 8.5 UI(91+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
+         "§7Step 8.6 UI(97+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
          LiquidGlassTooltipPass.INSTANCE.statusSummary(),
          snap.tooltipLiquidGlassEnabled() ? "§aON" : "§7OFF",
          snap.tooltipBlackHolePreviewEnabled() ? "§aON" : "§7OFF",

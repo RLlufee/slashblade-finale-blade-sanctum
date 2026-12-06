@@ -83,6 +83,7 @@ public final class StellarisStickyTooltipController {
       float podZoom,
       float starRotRad,
       float armSpinOffsetRad,
+      float bhClockSec,
       float readoutReveal,
       float visibilityAlpha,
       StellarisTooltipShowcaseController.ShowcaseState showcase,
@@ -180,6 +181,8 @@ public final class StellarisStickyTooltipController {
    private float podZoom = 1.0F;
    private float starRotRad;
    private float starAngularImpulse;
+   // Step 8.6：连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期丝滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
+   private float bhClockSec;
    // Step 8.5：左键围绕中心极坐标拖拽液态玻璃顺势拨动外域浑天仪与内腔六芒星的角动量状态
    private float armSpinOffsetRad;
    private float armSpinVel;
@@ -234,10 +237,26 @@ public final class StellarisStickyTooltipController {
          }
 
          @Override
+         public void spawnGammaBeamSparks(float cannonGuiX, float cannonGuiY, float dirGuiX, float dirGuiY, int count, boolean grazeBlackHole) {
+            PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
+            if (g != null) {
+               StellarisStickyTooltipController.this.spawnGammaBeamSparkMeteors(g, cannonGuiX, cannonGuiY, dirGuiX, dirGuiY, count, grazeBlackHole);
+            }
+         }
+
+         @Override
          public void spawnVacuumInfall() {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
                StellarisStickyTooltipController.this.spawnVacuumInfallMeteors(g);
+            }
+         }
+
+         @Override
+         public void spawnVacuumEscape(float originGuiX, float originGuiY) {
+            PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
+            if (g != null) {
+               StellarisStickyTooltipController.this.spawnVacuumEscapeMeteors(g, originGuiX, originGuiY);
             }
          }
 
@@ -484,6 +503,7 @@ public final class StellarisStickyTooltipController {
       this.lastRenderedTitle = titleOnly;
       this.lastRenderedGeometry = candidateGeom;
 
+      StellarisTooltipShowcaseController.INSTANCE.updateLiveCursor((float)mouseX, (float)mouseY, false);
       this.advanceTimers(dt, liveBlackHoleAllowed, candidateGeom);
 
       if (!stickyEnabled || currentScreen == null) {
@@ -594,6 +614,7 @@ public final class StellarisStickyTooltipController {
       }
 
       PinnedGeometry activeGeom = this.lockedGeometry != null ? this.lockedGeometry : this.lastRenderedGeometry;
+      StellarisTooltipShowcaseController.INSTANCE.updateLiveCursor((float)mouseX, (float)mouseY, false);
       this.advanceTimers(dt, liveBlackHoleAllowed, activeGeom);
 
       if (this.phase == PinPhase.CHARGING) {
@@ -905,6 +926,7 @@ public final class StellarisStickyTooltipController {
       boolean debugPinned = mode.isPinnedPreview();
       StellarisTooltipShowcaseController showcaseCtrl = StellarisTooltipShowcaseController.INSTANCE;
       StellarisTooltipShowcaseController.LawType debugLaw = mode.debugLawType();
+      showcaseCtrl.updateLiveCursor(mouseX, mouseY, debugLaw == StellarisTooltipShowcaseController.LawType.GAMMA_THUNDERBURST);
       if (debugLaw != StellarisTooltipShowcaseController.LawType.NONE) {
          showcaseCtrl.tickDebugLawLoop(dt, debugLaw, geom, this.showcaseCallback);
       } else {
@@ -916,6 +938,7 @@ public final class StellarisStickyTooltipController {
       float baseOmega = debugPinned ? 0.32F : 0.22F;
       this.advanceStarRotation(dt, baseOmega, sc.hexFreezeFactor());
       this.advanceArmillarySpin(dt, sc.hexFreezeFactor());
+      this.advanceBlackHoleClock(dt, sc);
       if (this.podCaptureFlash > 0.001F) {
          this.podCaptureFlash *= (float)Math.exp(-dt * 4.8);
       }
@@ -938,13 +961,13 @@ public final class StellarisStickyTooltipController {
                this.starAngularImpulse = Math.min(2.0F, this.starAngularImpulse + 0.95F);
             }
          }
-         this.tickMeteors(dt, geom, true, sc.gravityBoost());
+         this.tickMeteors(dt, geom, true, sc.gravityBoost(), sc.meteorTimeScale());
          int packedMeteors = this.packMeteors();
          float artBlend = (mode == LiquidGlassTooltipPass.DebugPreviewMode.ART || !liveBlackHoleAllowed) ? 1.0F : 0.0F;
          return new FrameInteraction(
             1.0F, true, Math.max(this.pinFlash, mode == LiquidGlassTooltipPass.DebugPreviewMode.PINNED ? 0.14F : 0.0F),
             this.armillaryExpand, 1.0F, this.podCaptureFlash,
-            artBlend, 1.85F, 1.0F, this.starRotRad, this.armSpinOffsetRad, 1.0F, 1.0F,
+            artBlend, 1.85F, 1.0F, this.starRotRad, this.armSpinOffsetRad, this.bhClockSec, 1.0F, 1.0F,
             sc,
             this.rippleBuf, MAX_RIPPLES,
             this.meteorPackedBuf, packedMeteors
@@ -954,7 +977,7 @@ public final class StellarisStickyTooltipController {
       float artBlend = liveBlackHoleAllowed ? 0.0F : 1.0F;
       return new FrameInteraction(
          0.0F, false, 0.0F, 0.0F, 0.0F, 0.0F,
-         artBlend, 1.0F, 1.0F, this.starRotRad, 0.0F, 0.0F, 1.0F,
+         artBlend, 1.0F, 1.0F, this.starRotRad, 0.0F, this.bhClockSec, 0.0F, 1.0F,
          StellarisTooltipShowcaseController.ShowcaseState.IDLE,
          this.rippleBuf, 0,
          this.meteorPackedBuf, 0
@@ -981,6 +1004,7 @@ public final class StellarisStickyTooltipController {
          this.podZoom,
          this.starRotRad,
          this.armSpinOffsetRad,
+         this.bhClockSec,
          showcaseCtrl.readoutReveal(),
          this.visibilityAlpha(),
          showcaseCtrl.snapshotState(),
@@ -1099,16 +1123,28 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.INSTANCE.tick(dt, pinnedNow, geom, this.showcaseCallback);
       StellarisTooltipShowcaseController.ShowcaseState sc = StellarisTooltipShowcaseController.INSTANCE.snapshotState();
 
-      // 连续积分六芒星旋转角与外域拖拽角动量（熵增蚀解 0~0.55s 自动制动冻结！）
+      // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期丝滑冻结！）
       float baseOmega = pinnedNow ? 0.32F : 0.22F;
       this.advanceStarRotation(dt, baseOmega, sc.hexFreezeFactor());
       this.advanceArmillarySpin(dt, sc.hexFreezeFactor());
+      this.advanceBlackHoleClock(dt, sc);
 
       this.advanceRippleAges(dt);
 
-      // 锁定态运行 16 槽流星生成与积分；真空衰变演播期间按 gravityBoost=3.2× 强化史瓦西向心吸扯！
+      // 锁定态运行 16 槽流星生成与积分；支持熵增冰封/真空停拍慢放凝滞与真空衰变 3.6× 史瓦西向心吸扯！
       if (geom != null && (pinnedNow || this.activeMeteorCount() > 0)) {
-         this.tickMeteors(dt, geom, pinnedNow, sc.gravityBoost());
+         this.tickMeteors(dt, geom, pinnedNow, sc.gravityBoost(), sc.meteorTimeScale());
+      }
+   }
+
+   private void advanceBlackHoleClock(float dt, StellarisTooltipShowcaseController.ShowcaseState sc) {
+      if (dt <= 0.0F) {
+         return;
+      }
+      float speed = 1.0F - Mth.clamp(sc.bhSpinFreeze(), 0.0F, 0.96F) * 0.93F + Mth.clamp(sc.bhAccretionSurge(), 0.0F, 1.5F) * 0.55F;
+      this.bhClockSec += dt * Math.max(0.04F, speed);
+      if (this.bhClockSec > 600.0F) {
+         this.bhClockSec -= 600.0F;
       }
    }
 
@@ -1125,11 +1161,13 @@ public final class StellarisStickyTooltipController {
 
    // ─────────────────────── 16 槽物理弯曲流星群（左上斜贯 + 成对伴生流星 + 右上黑洞引力偏折） ───────────────────────
 
-   private void tickMeteors(float dt, PinnedGeometry g, boolean allowSpawn, float gravityBoost) {
-      if (allowSpawn) {
+   private void tickMeteors(float dt, PinnedGeometry g, boolean allowSpawn, float gravityBoost, float timeScale) {
+      float effScale = Mth.clamp(timeScale, 0.05F, 2.0F);
+      float simDt = dt * effScale;
+      if (allowSpawn && effScale > 0.22F) {
          // 锁定序幕齐射（7 颗错落流星，其中第 2 颗与第 5 颗精准掠近右上黑洞舱上演引力偏折！）
          if (this.prologueRemaining > 0) {
-            this.prologueTimer -= dt;
+            this.prologueTimer -= simDt;
             if (this.prologueTimer <= 0.0F) {
                int idx = 7 - this.prologueRemaining;
                this.prologueRemaining--;
@@ -1138,7 +1176,7 @@ public final class StellarisStickyTooltipController {
             }
          } else {
             // 常态锁定欣赏期：每 0.24 ~ 0.50s 稳定滑落流星（同屏常驻 4~7 颗，含 26% 成对并行伴生双流星）
-            this.ambientMeteorTimer -= dt;
+            this.ambientMeteorTimer -= simDt;
             if (this.ambientMeteorTimer <= 0.0F) {
                this.ambientMeteorTimer = 0.24F + this.nextRand01() * 0.26F;
                boolean aimNearBh = g.blackHoleEnabled() && this.nextRand01() < 0.34F;
@@ -1156,7 +1194,7 @@ public final class StellarisStickyTooltipController {
       float bhY = g.podCenterY();
       float bhR = Math.max(20.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
       // 经散射角公式 Δθ≈2GM/(b·v²) 实算校准：擦边距离 ~1.45*bhR 时真实偏折 30°~50° 优雅相对论弧线
-      // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.2×，全池流星向黑洞视界螺旋弯折坠入！
+      // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.6×，全池流星向黑洞视界螺旋弯折坠入！
       float effBoost = Math.max(1.0F, gravityBoost);
       float gm = bhR * bhR * 1650.0F * effBoost;
       float softR2 = bhR * bhR * 0.35F;
@@ -1167,7 +1205,7 @@ public final class StellarisStickyTooltipController {
          if (!m.active) {
             continue;
          }
-         m.age += dt;
+         m.age += simDt;
          if (m.age >= m.maxAge) {
             m.clear();
             continue;
@@ -1175,7 +1213,7 @@ public final class StellarisStickyTooltipController {
 
          if (!m.captured) {
             // 两子步欧拉-半隐式积分，确保高曲率黑洞近星点轨道绝对平滑不折角
-            float subDt = dt * 0.5F;
+            float subDt = simDt * 0.5F;
             for (int step = 0; step < 2; step++) {
                if (hasBh) {
                   float dx = bhX - m.x;
@@ -1196,8 +1234,8 @@ public final class StellarisStickyTooltipController {
                      }
                      // 靠近黑洞潮汐加速增亮并略向星金偏色
                      if (r < bhR * 2.1F) {
-                        m.intensity = Math.min(1.55F, m.intensity + dt * 0.65F);
-                        m.colorTint = Math.min(1.0F, m.colorTint + dt * 0.55F);
+                        m.intensity = Math.min(1.55F, m.intensity + simDt * 0.65F);
+                        m.colorTint = Math.min(1.0F, m.colorTint + simDt * 0.55F);
                      }
                      if (r <= captureR) {
                         m.captured = true;
@@ -1215,7 +1253,7 @@ public final class StellarisStickyTooltipController {
          }
 
          // 每 0.032s 推入一个真实弯曲轨迹节点（7 段约 0.224s 修长拖尾，让黑洞引力弯折弧线清晰可读）
-         m.histTimer += dt;
+         m.histTimer += simDt;
          while (m.histTimer >= 0.032F) {
             m.histTimer -= 0.032F;
             m.pushHistory(m.x, m.y);
@@ -1301,84 +1339,162 @@ public final class StellarisStickyTooltipController {
       twin.spawn(sx, sy, lead.vx * velMul, lead.vy * velMul, lead.maxAge * 0.95F, twinInten, twinTint);
    }
 
-   /** Step 8.5 熵增蚀解 0.55s 碎裂彩蛋：自芯片原点向外迸射 3 颗极寒冰白细流星。 */
+   /** Step 8.6 熵增蚀解 0.84s 碎裂彩蛋：自芯片原点向外迸射 5 颗极寒冰白/冰青细流星。 */
    private void spawnCryoShardMeteors(float originGuiX, float originGuiY) {
-      float[] angles = new float[]{-2.35F, -0.58F, 0.85F};
-      for (int i = 0; i < 3; i++) {
+      float[] angles = new float[]{-2.55F, -1.35F, -0.35F, 0.68F, 2.08F};
+      for (int i = 0; i < 5; i++) {
          int slotIdx = this.nextMeteorSlot;
          this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float ang = angles[i] + (this.nextRand01() - 0.5F) * 0.34F;
-         float spd = 340.0F + this.nextRand01() * 115.0F;
+         float ang = angles[i] + (this.nextRand01() - 0.5F) * 0.28F;
+         float spd = 330.0F + this.nextRand01() * 145.0F;
          this.meteors[slotIdx].spawn(
-            originGuiX + Mth.cos(ang) * 10.0F,
-            originGuiY + Mth.sin(ang) * 10.0F,
+            originGuiX + Mth.cos(ang) * 12.0F,
+            originGuiY + Mth.sin(ang) * 12.0F,
             Mth.cos(ang) * spd,
             Mth.sin(ang) * spd,
-            1.15F + this.nextRand01() * 0.35F,
-            1.15F,
-            0.06F
+            1.25F + this.nextRand01() * 0.35F,
+            1.20F,
+            (i % 2 == 0) ? 0.06F : 0.44F
          );
       }
    }
 
-   /** Step 8.5 伽马霆爆 0.24s 轨道齐射：6 颗高速金白伽马流星斜贯（含 2 颗精准掠洞大偏折）。 */
+   /** 伽马霆爆压轴双龙王交叉引爆：自爆心 360° 炸射 14 颗高速星金/切伦科夫火花流星（含 3 颗掠黑洞引力弹弓偏折）。 */
    private void spawnGammaVolleyMeteors(PinnedGeometry g, float originGuiX, float originGuiY) {
-      float sw = Math.max(320.0F, g.screenW());
-      float sh = Math.max(200.0F, g.screenH());
-      for (int i = 0; i < 6; i++) {
+      int total = 14;
+      float basePhase = this.nextRand01() * Mth.TWO_PI;
+      for (int i = 0; i < total; i++) {
          int slotIdx = this.nextMeteorSlot;
          this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         boolean grazeBh = g.blackHoleEnabled() && (i == 1 || i == 4);
-         float sx = sw * (0.58F + this.nextRand01() * 0.42F);
-         float sy = -14.0F + this.nextRand01() * (sh * 0.20F);
-         float aimX;
-         float aimY;
+         boolean grazeBh = g.blackHoleEnabled() && (i == 2 || i == 7 || i == 11);
+         float vx;
+         float vy;
+         float sx;
+         float sy;
          if (grazeBh) {
             float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-            aimX = g.podCenterX() + ((i == 1) ? -bhR * 0.92F : bhR * 0.86F);
-            aimY = g.podCenterY() + bhR * 0.55F;
+            float side = (i == 7) ? -1.0F : 1.0F;
+            float aimX = g.podCenterX() + side * bhR * 0.86F;
+            float aimY = g.podCenterY() + ((i == 11) ? bhR * 0.62F : -bhR * 0.58F);
+            float dx = aimX - originGuiX;
+            float dy = aimY - originGuiY;
+            float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
+            float spd = 520.0F + this.nextRand01() * 140.0F;
+            sx = originGuiX + (dx / len) * 10.0F;
+            sy = originGuiY + (dy / len) * 10.0F;
+            vx = (dx / len) * spd;
+            vy = (dy / len) * spd;
          } else {
-            aimX = originGuiX + (this.nextRand01() - 0.5F) * 260.0F - 90.0F;
-            aimY = originGuiY + 80.0F + this.nextRand01() * 140.0F;
+            float ang = basePhase + (i * Mth.TWO_PI / total) + (this.nextRand01() - 0.5F) * 0.24F;
+            float spd = 460.0F + this.nextRand01() * 220.0F;
+            sx = originGuiX + Mth.cos(ang) * (8.0F + this.nextRand01() * 10.0F);
+            sy = originGuiY + Mth.sin(ang) * (8.0F + this.nextRand01() * 10.0F);
+            vx = Mth.cos(ang) * spd;
+            vy = Mth.sin(ang) * spd;
          }
-         float dx = aimX - sx;
-         float dy = aimY - sy;
-         float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
-         float spd = 470.0F + this.nextRand01() * 130.0F;
+         float tint = (i % 3 == 0) ? 0.46F : 0.95F; // 星金为主，夹杂切伦科夫冰青电离星火
          this.meteors[slotIdx].spawn(
-            sx, sy, (dx / len) * spd, (dy / len) * spd,
-            1.30F + this.nextRand01() * 0.35F,
-            1.30F,
-            0.94F
+            sx, sy, vx, vy,
+            1.15F + this.nextRand01() * 0.42F,
+            1.35F,
+            tint
          );
       }
    }
 
-   /** Step 8.5 真空衰变·坍缩内吸拍：于黑洞观测舱外围生成 5 颗伴旋陨落流星，在 3.2× 引力下螺旋坠入视界。 */
+   /** Step 8.6 伽马霆爆 2.0：单门星穹龙骸炮开火瞬间顺炮轴侧翼迸发的高能星金/冰青伴射流星。 */
+   private void spawnGammaBeamSparkMeteors(
+      PinnedGeometry g,
+      float cannonGuiX,
+      float cannonGuiY,
+      float dirGuiX,
+      float dirGuiY,
+      int count,
+      boolean grazeBlackHole
+   ) {
+      int n = Mth.clamp(count, 1, 6);
+      float baseAng = (float)Math.atan2(dirGuiY, dirGuiX);
+      float perpX = -dirGuiY;
+      float perpY = dirGuiX;
+      for (int i = 0; i < n; i++) {
+         int slotIdx = this.nextMeteorSlot;
+         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
+         float side = ((i & 1) == 0) ? 1.0F : -1.0F;
+         float sx = cannonGuiX + dirGuiX * 16.0F + perpX * side * (10.0F + this.nextRand01() * 14.0F);
+         float sy = cannonGuiY + dirGuiY * 16.0F + perpY * side * (10.0F + this.nextRand01() * 14.0F);
+         float vx;
+         float vy;
+         if (grazeBlackHole && i == 0 && g.blackHoleEnabled()) {
+            float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
+            float aimX = g.podCenterX() + side * bhR * 0.88F;
+            float aimY = g.podCenterY() - bhR * 0.65F;
+            float dx = aimX - sx;
+            float dy = aimY - sy;
+            float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
+            float spd = 480.0F + this.nextRand01() * 110.0F;
+            vx = (dx / len) * spd;
+            vy = (dy / len) * spd;
+         } else {
+            float spread = side * (0.06F + this.nextRand01() * 0.14F);
+            float ang = baseAng + spread;
+            float spd = 500.0F + this.nextRand01() * 150.0F;
+            vx = Mth.cos(ang) * spd;
+            vy = Mth.sin(ang) * spd;
+         }
+         this.meteors[slotIdx].spawn(
+            sx, sy, vx, vy,
+            1.10F + this.nextRand01() * 0.30F,
+            1.28F,
+            (i % 2 == 0) ? 0.94F : 0.48F
+         );
+      }
+   }
+
+   /** Step 8.6 真空衰变·坍缩内吸拍：于黑洞观测舱外围生成 7 颗伴旋陨落流星，在 3.6× 引力下螺旋坠入视界。 */
    private void spawnVacuumInfallMeteors(PinnedGeometry g) {
       float cx = g.blackHoleEnabled() ? g.podCenterX() : (g.mainX() + g.mainW() * 0.5F);
       float cy = g.blackHoleEnabled() ? g.podCenterY() : (g.mainY() + g.mainH() * 0.5F);
       float bhR = Math.max(26.0F, g.dualBodyPod() ? g.podOuterRadius() : 42.0F);
-      for (int i = 0; i < 5; i++) {
+      for (int i = 0; i < 7; i++) {
          int slotIdx = this.nextMeteorSlot;
          this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float ang = i * (Mth.TWO_PI / 5.0F) + this.nextRand01() * 0.45F;
-         float dist = bhR * (2.35F + this.nextRand01() * 1.15F);
+         float ang = i * (Mth.TWO_PI / 7.0F) + this.nextRand01() * 0.38F;
+         float dist = bhR * (2.20F + this.nextRand01() * 1.35F);
          float sx = cx + Mth.cos(ang) * dist;
          float sy = cy + Mth.sin(ang) * dist;
-         // 切向偏内旋速度，令其在 3.2× 史瓦西强引力下画出华丽螺旋弧并坠入捕获环
          float tangX = -Mth.sin(ang);
          float tangY = Mth.cos(ang);
          float inX = -Mth.cos(ang);
          float inY = -Mth.sin(ang);
-         float spd = 195.0F + this.nextRand01() * 75.0F;
+         float spd = 210.0F + this.nextRand01() * 80.0F;
          this.meteors[slotIdx].spawn(
             sx, sy,
-            (tangX * 0.78F + inX * 0.62F) * spd,
-            (tangY * 0.78F + inY * 0.62F) * spd,
+            (tangX * 0.74F + inX * 0.67F) * spd,
+            (tangY * 0.74F + inY * 0.67F) * spd,
             1.45F + this.nextRand01() * 0.35F,
-            1.22F,
-            (i % 2 == 0) ? 0.52F : 0.92F
+            1.28F,
+            (i % 2 == 0) ? 0.50F : 0.92F
+         );
+      }
+   }
+
+   /** Step 8.6 真空衰变·坍缩 0.80s 超新星爆发瞬间：自爆心向全屏 360° 齐射 8 颗高速星白/冰青/星金逃逸流星。 */
+   private void spawnVacuumEscapeMeteors(PinnedGeometry g, float originGuiX, float originGuiY) {
+      float bhR = Math.max(24.0F, g.dualBodyPod() ? g.podOuterRadius() : 34.0F);
+      for (int i = 0; i < 8; i++) {
+         int slotIdx = this.nextMeteorSlot;
+         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
+         float ang = i * (Mth.TWO_PI / 8.0F) + (this.nextRand01() - 0.5F) * 0.24F;
+         float spd = 430.0F + this.nextRand01() * 165.0F;
+         float startR = bhR * 1.08F;
+         this.meteors[slotIdx].spawn(
+            originGuiX + Mth.cos(ang) * startR,
+            originGuiY + Mth.sin(ang) * startR,
+            Mth.cos(ang) * spd,
+            Mth.sin(ang) * spd,
+            1.25F + this.nextRand01() * 0.38F,
+            1.36F,
+            (i % 3 == 0) ? 0.08F : ((i % 3 == 1) ? 0.50F : 0.92F)
          );
       }
    }

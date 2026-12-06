@@ -159,11 +159,13 @@ void main() {
     float baseR = (diagHalf * (0.92 + 0.065 * smoothExp) + 4.0 * guiScale) * (1.0 + armPinch);
     float linePx = max(1.00 * guiScale, 1.00);
 
-    // 曲率撕裂（lawType==1）对主三环施加真实 cos(2θ) 四极潮汐弹性呼吸变形
+    // 曲率撕裂 2.0（lawType==1，2.35s 同步）：第一~三幕对主三环施加 cos(2θ) 四极潮汐弹性拉伸，1.42s 三虫洞齐爆触发强回弹波
     float rRingEval = r;
     if (lawType == 1 && lawInten > 0.005) {
-        float tidalWave = sin(lawProg * ST_TAU * 2.0) * cos(2.0 * ang - lawSeed * ST_TAU);
-        rRingEval = r * (1.0 + 0.026 * tidalWave * lawInten);
+        float tCurv = lawProg * 2.35;
+        float snapKick = exp(-pow((tCurv - 1.45) / 0.11, 2.0));
+        float tidalWave = (sin(tCurv * 5.4) * 0.78 + snapKick * 1.30) * cos(2.0 * ang - lawSeed * ST_TAU);
+        rRingEval = r * (1.0 + 0.034 * tidalWave * lawInten);
     }
 
     // ── 1. 零硬边纯径向深空星云气场 + 漂浮 4 芒微呼吸星辰（彻底消灭“方框外空空如也”） ──
@@ -429,18 +431,26 @@ void main() {
     vec3 lawArmCol = vec3(0.0);
     if (lawType > 0 && lawInten > 0.004) {
         if (lawType == 1) {
-            // 曲率撕裂：四极蓝金双极光环沿主浑天仪顺势奔涌
-            float quadSweep = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - lawProg * ST_TAU) - lawSeed * ST_TAU), 4.0);
-            float quadOpp   = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - lawProg * ST_TAU) - lawSeed * ST_TAU + 3.14159265), 4.0);
+            // 曲率撕裂 2.0（2.35s 同步）：四极蓝金双极光环沿主浑天仪顺势奔涌，1.42s 三虫洞齐爆瞬间爆闪双极潮汐刻度
+            float tCurv = lawProg * 2.35;
+            float snapSurge = 1.0 + 0.95 * exp(-pow((tCurv - 1.44) / 0.095, 2.0));
+            float quadSweep = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - tCurv * 2.6) - lawSeed * ST_TAU), 4.0);
+            float quadOpp   = stSafePow(0.5 + 0.5 * cos(2.0 * (ang - tCurv * 2.6) - lawSeed * ST_TAU + 3.14159265), 4.0);
             float ringBand = exp(-pow(dR1 / (linePx * 3.8), 2.0)) + exp(-pow(dR2 / (linePx * 2.8), 2.0)) * 0.65;
-            lawArmCol += (cyan * quadSweep * 0.95 + aGold * quadOpp * 0.62) * (ringBand * lawInten);
+            lawArmCol += (cyan * quadSweep * 0.92 + aGold * quadOpp * 0.62) * (ringBand * lawInten * snapSurge);
         } else if (lawType == 2) {
-            // 宇宙弦切：在光刃与主浑天仪环精确相交的两处点位爆闪星白×星金十字针芒
-            float tStr = lawProg * 1.65;
-            float glintEnv = smoothstep(0.04, 0.14, tStr) * (1.0 - smoothstep(0.45, 1.05, tStr))
-                           + exp(-pow((tStr - 0.38) / 0.11, 2.0)) * 1.35;
+            // 宇宙弦切（1.95s 同步）：第一幕连斩期微亮星环谐振；第二幕 0.62s 主刀劈开与第三幕 1.35s 咔哒闭合于主浑天仪精确交点爆闪十字针芒
+            float tStr = lawProg * 1.95;
+            float netShimmer = smoothstep(0.02, 0.12, tStr) * (1.0 - smoothstep(0.55, 0.72, tStr))
+                             * (0.5 + 0.5 * sin(ang * 6.0 + tStr * 18.0));
+            float ringNet = exp(-pow(dR1 / (linePx * 2.6), 2.0));
+            lawArmCol += mix(cyan, sWhite, 0.35) * (ringNet * netShimmer * 0.42);
+
+            float glintEnv = exp(-pow((tStr - 0.635) / 0.095, 2.0)) * 1.35
+                           + smoothstep(0.62, 0.68, tStr) * (1.0 - smoothstep(1.24, 1.45, tStr)) * 0.55
+                           + exp(-pow((tStr - 1.36) / 0.10, 2.0)) * 1.45;
             vec2 sDir = normalize(LawOrigin.zw + vec2(1.0e-5, 0.0));
-            vec2 oRel = LawOrigin.xy - center;
+            vec2 oRel = mix(LawOrigin.xy - center, vec2(0.0), 0.42);
             // 解 |oRel + s * sDir|² = baseR² 得精确两交点
             float proj = dot(oRel, sDir);
             float disc = baseR * baseR - (dot(oRel, oRel) - proj * proj);
@@ -451,56 +461,61 @@ void main() {
                     vec2 hitP = oRel + sDir * sHit;
                     vec2 hp = dp - hitP;
                     float hd = length(hp);
-                    if (hd < 46.0 * guiScale) {
-                        float gCore = exp(-(hd * hd) / max(18.0 * guiScale * guiScale, 8.0));
-                        float gCross = (exp(-abs(hp.x) / (1.15 * guiScale) - abs(hp.y) / (26.0 * guiScale))
-                                      + exp(-abs(hp.y) / (1.15 * guiScale) - abs(hp.x) / (26.0 * guiScale))) * 0.92;
-                        lawArmCol += (sWhite * (gCore * 1.25 + gCross * 0.85) + aGold * (gCross * 0.55)) * glintEnv;
+                    if (hd < 48.0 * guiScale) {
+                        float gCore = exp(-(hd * hd) / max(20.0 * guiScale * guiScale, 8.0));
+                        float gCross = (exp(-abs(hp.x) / (1.20 * guiScale) - abs(hp.y) / (28.0 * guiScale))
+                                      + exp(-abs(hp.y) / (1.20 * guiScale) - abs(hp.x) / (28.0 * guiScale))) * 0.94;
+                        lawArmCol += (sWhite * (gCore * 1.25 + gCross * 0.88) + aGold * (gCross * 0.56)) * glintEnv;
                     }
                 }
             }
         } else if (lawType == 3) {
-            // 熵增蚀解：0~0.55s 极寒冰白霜芒包裹三环刻度，0.55s 碎裂闪放冰青寒波
-            float tEnt = lawProg * 2.10;
+            // 熵增蚀解（2.25s 同步）：0~0.84s 极寒冰白霜芒包裹三环刻度冻结，0.84s 爆碎解冻闪放冰青寒波
+            float tEnt = lawProg * 2.25;
             float ringMask = ring1Core + ring2Core * 0.8 + major12 + tick24 * 0.6;
-            vec3 frostHue = mix(vec3(0.76, 0.96, 1.00), sWhite, 0.55);
-            mainArmCol = mix(mainArmCol, frostHue * (ringMask * 1.15 + ring1Glow * 0.95), frostLock * 0.62);
-            if (tEnt >= 0.53) {
-                float st = tEnt - 0.55;
-                float sEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 3.2);
-                float rFrostWave = baseR * (0.84 + st * 0.42);
+            vec3 frostHue = mix(vec3(0.76, 0.96, 1.00), sWhite, 0.58);
+            mainArmCol = mix(mainArmCol, frostHue * (ringMask * 1.10 + ring1Glow * 0.88), frostLock * 0.72);
+            if (tEnt >= 0.82) {
+                float st = tEnt - 0.84;
+                float sEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 3.1);
+                float rFrostWave = baseR * (0.82 + max(st, 0.0) * 0.48);
                 float fRing = exp(-pow((r - rFrostWave) / max(5.5 * guiScale, 3.0), 2.0));
-                lawArmCol += mix(cyan, sWhite, 0.65) * (fRing * sEnv * 1.15);
+                lawArmCol += mix(cyan, sWhite, 0.65) * (fRing * sEnv * 1.08);
             }
         } else if (lawType == 4) {
-            // 伽马霆爆：右上象限 12 宫星金刻度聚能点亮 + 轨道校准细激光丝斜掠过星盘
-            float tGam = lawProg * 1.95;
-            float zenithAng = 0.72; // 右上天顶 ~41°
-            float angDelta = abs(fract((ang - zenithAng) / ST_TAU + 0.5) - 0.5) * ST_TAU;
-            float zenithSector = exp(-pow(angDelta / 0.62, 2.0));
-            float chargeEnv = smoothstep(0.0, 0.24, tGam) * (1.0 - smoothstep(0.55, 1.65, tGam));
-            float strikePeak = exp(-pow((tGam - 0.26) / 0.14, 2.0));
-            lawArmCol += (aGold * (1.15 + strikePeak * 0.95) + sWhite * (0.42 + strikePeak * 0.65))
-                       * ((ring1Core + major12 * 1.35 + card4 * 1.1 + ring4Core) * zenithSector * chargeEnv);
+            // 伽马霆爆（3.40s 星穹龙骸炮阵同步）：
+            //   第一幕 0~1.48s 轮转点亮 12 宫星金扇区；1.98~2.14s 凝时抽光停拍压暗蓄压；
+            //   2.14s 首爆 & 2.38s 二次过载暴涨整座大浑天仪星金×冰青双峰满载爆燃！
+            float tGam = lawProg * 3.40;
+            float sweepAng = 2.35 - tGam * 3.1 + lawSeed * ST_TAU;
+            float angDelta = abs(fract((ang - sweepAng) / ST_TAU + 0.5) - 0.5) * ST_TAU;
+            float activeSector = exp(-pow(angDelta / 0.78, 2.0));
+            float ringWave = smoothstep(1.22, 1.66, tGam) * (1.0 - smoothstep(1.94, 2.08, tGam));
+            float freezeDamp = smoothstep(1.96, 2.01, tGam) * (1.0 - smoothstep(2.125, 2.155, tGam));
+            mainArmCol *= (1.0 - freezeDamp * 0.52);
 
-            // 轨道校准激光丝（自右上外环连向黑洞舱/法则原点）
-            vec2 zEdge = center + vec2(cos(zenithAng), sin(zenithAng)) * (baseR * 1.18);
-            float dLaser = sdSeg2(pPx, zEdge, LawOrigin.xy);
-            float laserEnv = smoothstep(0.0, 0.08, tGam) * (1.0 - smoothstep(0.32, 0.62, tGam));
-            lawArmCol += mix(aGold, sWhite, 0.52) * (exp(-pow(dLaser / (1.35 * guiScale), 2.0)) * laserEnv * 1.15)
-                       + aGold * (exp(-dLaser / (6.0 * guiScale)) * laserEnv * 0.35);
+            float finalePeak1 = exp(-pow((tGam - 2.18) / 0.16, 2.0));
+            float finalePeak2 = exp(-pow((tGam - 2.42) / 0.14, 2.0)) * 0.85;
+            float finalePeak = max(finalePeak1, finalePeak2);
+            float finaleGlow = smoothstep(2.12, 2.18, tGam) * (1.0 - smoothstep(2.90, 3.34, tGam));
+            float envAll = smoothstep(0.0, 0.16, tGam) * (1.0 - smoothstep(2.96, 3.36, tGam));
+            float sectorMix = stSaturate(max(activeSector * 0.85, max(ringWave * 0.78, finaleGlow * 1.00))) * (1.0 - freezeDamp * 0.72);
+            lawArmCol += (aGold * (0.98 + finalePeak * 1.35) + cyan * (0.38 + ringWave * 0.55 + finalePeak2 * 0.55) + sWhite * (0.30 + finalePeak * 0.82))
+                       * ((ring1Core + major12 * 1.45 + card4 * 1.20 + ring4Core) * sectorMix * envAll);
         } else if (lawType == 5) {
-            // 真空衰变·坍缩：内吸期三环泛深钴凝压，0.58s 爆发金青涌流席卷整座浑天仪
-            float tVac = lawProg * 2.60;
-            float inTension = smoothstep(0.0, 0.18, tVac) * (1.0 - smoothstep(0.45, 0.60, tVac));
+            // 真空衰变·坍缩（2.95s 同步）：0~0.62s 三环泛深钴凝压，0.62~0.80s 死寂停拍暗沉屏息，0.80s 超新星爆发金青涌流席卷浑天仪
+            float tVac = lawProg * 2.95;
+            float inTension = smoothstep(0.0, 0.18, tVac) * (1.0 - smoothstep(0.56, 0.65, tVac));
+            float silenceDamp = smoothstep(0.60, 0.64, tVac) * (1.0 - smoothstep(0.785, 0.815, tVac));
+            mainArmCol *= (1.0 - silenceDamp * 0.62);
             lawArmCol += royal * ((ring1Glow + ring2Glow + ring3Glow) * inTension * 0.85);
-            if (tVac >= 0.56) {
-                float st = tVac - 0.58;
-                float surgeEnv = smoothstep(-0.02, 0.04, st) * exp(-max(st, 0.0) * 1.85);
-                float rSurge = baseR * (0.72 + st * 0.55);
+            if (tVac >= 0.79) {
+                float st = tVac - 0.80;
+                float surgeEnv = smoothstep(-0.01, 0.04, st) * exp(-max(st, 0.0) * 1.75);
+                float rSurge = baseR * (0.72 + max(st, 0.0) * 0.52);
                 float band = exp(-pow((r - rSurge) / max(12.0 * guiScale, 6.0), 2.0));
                 float waveSpin = 0.5 + 0.5 * cos(ang * 3.0 - st * 8.0);
-                lawArmCol += mix(cyan, aGold, waveSpin * 0.62) * ((band * 0.95 + (ring1Core + major12) * 0.65) * surgeEnv);
+                lawArmCol += mix(cyan, aGold, waveSpin * 0.62) * ((band * 0.92 + (ring1Core + major12) * 0.65) * surgeEnv);
             }
         } else if (lawType == 6) {
             // 外部 SE/SA 通用共鸣：切伦科夫彗星流光环绕外主环

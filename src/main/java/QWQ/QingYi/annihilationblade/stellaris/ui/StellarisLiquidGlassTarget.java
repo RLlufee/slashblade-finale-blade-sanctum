@@ -29,10 +29,14 @@ public final class StellarisLiquidGlassTarget {
    public final FxTarget reflectQuarter = new FxTarget(FxTarget.Format.RGBA8);
    /** 固定分辨率实时 32 步 Binet 微缩黑洞独立离屏目标（256² 或 ULTIMATE 320²）。 */
    public final FxTarget blackHolePod = new FxTarget(FxTarget.Format.RGBA8);
+   /** 仅在「宇宙弦切」彩蛋激活时惰性分配的全屏空间切裂复制缓冲（用于方案 A 连带背包/JEI 整屏错位）。 */
+   public final FxTarget screenSliceCopy = new FxTarget(FxTarget.Format.RGBA8);
 
    private int bucketW;
    private int bucketH;
    private int podSize;
+   private int sliceW;
+   private int sliceH;
 
    /**
     * 按需确保局部捕获与两遍模糊/反射目标容量充足（64px 分桶量化，防止鼠标移动导致每帧重建）。
@@ -68,6 +72,17 @@ public final class StellarisLiquidGlassTarget {
       if (!this.blackHolePod.ready() || this.podSize != clamped) {
          this.podSize = clamped;
          this.blackHolePod.ensure(clamped, clamped);
+      }
+   }
+
+   /** 按需惰性确保全屏切裂复制目标与当前窗口像素分辨率一致。 */
+   public void ensureScreenSliceTarget(int fbW, int fbH) {
+      int clampedW = Math.max(2, fbW);
+      int clampedH = Math.max(2, fbH);
+      if (!this.screenSliceCopy.ready() || this.sliceW != clampedW || this.sliceH != clampedH) {
+         this.sliceW = clampedW;
+         this.sliceH = clampedH;
+         this.screenSliceCopy.ensure(clampedW, clampedH);
       }
    }
 
@@ -112,9 +127,12 @@ public final class StellarisLiquidGlassTarget {
       this.blurPong.destroy();
       this.reflectQuarter.destroy();
       this.blackHolePod.destroy();
+      this.screenSliceCopy.destroy();
       this.bucketW = 0;
       this.bucketH = 0;
       this.podSize = 0;
+      this.sliceW = 0;
+      this.sliceH = 0;
    }
 
    private static int alignBucket(int value) {
