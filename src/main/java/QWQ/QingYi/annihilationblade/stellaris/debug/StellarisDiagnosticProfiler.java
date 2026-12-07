@@ -658,8 +658,69 @@ public final class StellarisDiagnosticProfiler {
       return lines;
    }
 
+   // 合成阶段逐层屏蔽诊断开关（仅调试定位屏幕残像用，常态全 false 零开销）
+   private static volatile boolean muteBody;
+   private static volatile boolean muteHdrGeo;
+   private static volatile boolean muteSceneEmit;
+   private static volatile boolean muteBloom;
+
+   public static boolean isBodyMuted() {
+      return muteBody;
+   }
+
+   public static boolean isHdrGeoMuted() {
+      return muteHdrGeo;
+   }
+
+   public static boolean isSceneEmitMuted() {
+      return muteSceneEmit;
+   }
+
+   public static boolean isBloomMuted() {
+      return muteBloom;
+   }
+
+   public static void clearCompositeMutes() {
+      muteBody = false;
+      muteHdrGeo = false;
+      muteSceneEmit = false;
+      muteBloom = false;
+   }
+
+   /** 切换或批量设置合成层屏蔽开关，返回操作说明文本。 */
+   public static String applyCompositeMuteCommand(String target) {
+      String key = target == null ? "" : target.trim().toLowerCase(Locale.ROOT);
+      switch (key) {
+         case "body" -> muteBody = !muteBody;
+         case "hdr" -> muteHdrGeo = !muteHdrGeo;
+         case "emit" -> muteSceneEmit = !muteSceneEmit;
+         case "bloom" -> muteBloom = !muteBloom;
+         case "all" -> {
+            muteBody = true;
+            muteHdrGeo = true;
+            muteSceneEmit = true;
+            muteBloom = true;
+         }
+         case "clear", "none", "off" -> clearCompositeMutes();
+         default -> {
+            return "§c未知层名：" + target + "（可选：body / hdr / emit / bloom / all / clear）";
+         }
+      }
+      return "§6[Stellaris Diag] §e当前屏蔽层: §f" + describeCompositeMutes() + " §7（输入 clear 恢复全部）";
+   }
+
+   public static String describeCompositeMutes() {
+      StringBuilder sb = new StringBuilder();
+      if (muteBody) sb.append("Body ");
+      if (muteHdrGeo) sb.append("HdrGeo ");
+      if (muteSceneEmit) sb.append("SceneEmit ");
+      if (muteBloom) sb.append("Bloom ");
+      return sb.length() == 0 ? "无（全部正常显示）" : sb.toString().trim();
+   }
+
    /** 渲染管线释放时成对销毁全部懒分配的 OpenGL Query 句柄。 */
    public static void destroy() {
+      clearCompositeMutes();
       activeRing = -1;
       if (!glInitialized) {
          return;

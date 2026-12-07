@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.stellaris.engine;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
@@ -151,20 +152,20 @@ final class StellarisPipelineOpticsStage {
       );
       comp.safeGetUniform("ReliefUvMax").set(st.reliefUvMaxX, st.reliefUvMaxY);
       comp.safeGetUniform("LayerWeights").set(
-         st.hasBody ? 1.0F : 0.0F,
-         hasHdrGeo ? 1.0F : 0.0F,
+         (st.hasBody && !StellarisDiagnosticProfiler.isBodyMuted()) ? 1.0F : 0.0F,
+         (hasHdrGeo && !StellarisDiagnosticProfiler.isHdrGeoMuted()) ? 1.0F : 0.0F,
          st.heavyRendered ? 1.0F : 0.0F,
          optics.detailPreservation
       );
       float erasureFlareStrength = Math.min(1.0F, optics.erasureFlare * snap.screenFlash());
       comp.safeGetUniform("ExtraLayerWeights").set(
          st.reliefRendered ? 1.0F : 0.0F,
-         st.hasSceneEmit ? 1.0F : 0.0F,
+         (st.hasSceneEmit && !StellarisDiagnosticProfiler.isSceneEmitMuted()) ? 1.0F : 0.0F,
          optics.selectiveDarkVeil,
          erasureFlareStrength
       );
       comp.safeGetUniform("OpticsWeights").set(
-         st.bloomTex != 0 ? st.bloomStrength : 0.0F,
+         (st.bloomTex != 0 && !StellarisDiagnosticProfiler.isBloomMuted()) ? st.bloomStrength : 0.0F,
          st.streakTex != 0 ? st.effectiveStreak : 0.0F,
          st.godRayTex != 0 ? 1.0F : 0.0F,
          st.exposureTex != 0 ? optics.autoExposureWeight : 0.0F

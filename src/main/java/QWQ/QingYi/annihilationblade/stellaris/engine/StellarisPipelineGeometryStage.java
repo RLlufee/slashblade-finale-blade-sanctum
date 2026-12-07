@@ -156,6 +156,7 @@ final class StellarisPipelineGeometryStage {
          if (anyBodyRequested || anyCustomGeo || anyVeilRequested) {
             targets.body.clear();
             targets.body.bindWrite();
+            RenderSystem.colorMask(true, true, true, true);
             if (hasGeoDepth) {
                // 清空共享 24-bit 硬件深度缓冲为 1.0，供 body 不透明骨架写入并供后续 hdrGeo 精确自遮挡读取
                targets.clearGeoDepthOnBoundFbo();
@@ -190,11 +191,15 @@ final class StellarisPipelineGeometryStage {
                RenderSystem.disableDepthTest();
                RenderSystem.disableCull();
             }
+         } else if (targets.body.ready()) {
+            // 防御性清零闲置的 body 缓冲，彻底杜绝历史帧暗核像素跨阶段残留
+            targets.body.clear();
          }
 
-         // 注意：hdrGeo.clear() 仅清 GL_COLOR_BUFFER_BIT，完整保留刚写入的共享 24-bit 硬件深度！
+         // 注意：hdrGeo.clear() 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度！
          targets.hdrGeo.clear();
          targets.hdrGeo.bindWrite();
+         RenderSystem.colorMask(true, true, true, true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();

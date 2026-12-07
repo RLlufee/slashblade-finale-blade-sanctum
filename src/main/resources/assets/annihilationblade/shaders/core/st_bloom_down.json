@@ -1,8 +1,10 @@
 {
   "blend": {
     "func": "add",
-    "srcrgb": "srcalpha",
-    "dstrgb": "1-srcalpha"
+    "srcrgb": "one",
+    "dstrgb": "zero",
+    "srcalpha": "one",
+    "dstalpha": "zero"
   },
   "vertex": "annihilationblade:st_screen",
   "fragment": "annihilationblade:st_bloom_down",

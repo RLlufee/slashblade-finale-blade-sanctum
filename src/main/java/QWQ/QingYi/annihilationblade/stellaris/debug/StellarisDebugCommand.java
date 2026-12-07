@@ -169,6 +169,20 @@ public final class StellarisDebugCommand {
                      sendMsg("§6[Stellaris Diag] §a已清零子 Pass 峰值统计。");
                      return 1;
                   }))
+                  .then(Commands.literal("mute")
+                     .then(Commands.argument("layer", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                           for (String opt : new String[]{"bloom", "emit", "hdr", "body", "all", "clear"}) {
+                              builder.suggest(opt);
+                           }
+                           return builder.buildFuture();
+                        })
+                        .executes(ctx -> {
+                           sendMsg(StellarisDiagnosticProfiler.applyCompositeMuteCommand(StringArgumentType.getString(ctx, "layer")));
+                           return 1;
+                        })
+                     )
+                  )
                )
                .then(Commands.literal("test")
                   .then(Commands.argument("mode", StringArgumentType.word())

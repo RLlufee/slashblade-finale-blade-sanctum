@@ -2,8 +2,10 @@ package QWQ.QingYi.annihilationblade.stellaris.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.nio.ByteBuffer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -79,6 +81,10 @@ public final class StellarisGlGuard {
    private final int[] scissorBox = new int[4];
    private final boolean depthMask;
    private final int depthFunc;
+   private final boolean colorMaskR;
+   private final boolean colorMaskG;
+   private final boolean colorMaskB;
+   private final boolean colorMaskA;
    private final int srcRgb;
    private final int dstRgb;
    private final int srcAlpha;
@@ -126,6 +132,12 @@ public final class StellarisGlGuard {
       GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
       this.depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
       this.depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+      ByteBuffer colorMaskBuf = BufferUtils.createByteBuffer(4);
+      GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, colorMaskBuf);
+      this.colorMaskR = colorMaskBuf.get(0) != 0;
+      this.colorMaskG = colorMaskBuf.get(1) != 0;
+      this.colorMaskB = colorMaskBuf.get(2) != 0;
+      this.colorMaskA = colorMaskBuf.get(3) != 0;
 
       this.srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
       this.dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
@@ -160,8 +172,10 @@ public final class StellarisGlGuard {
 
       // 统一重置至纹理单元 0 并对齐 GlStateManager 内部缓存
       syncActiveTexture(GL13.GL_TEXTURE0);
-      // 保障混合方程为标准 FUNC_ADD，防止外部遗留 REVERSE_SUBTRACT 等异常方程污染星穹叠加
+      // 保障混合方程为标准 FUNC_ADD，且全通道颜色写掩码开启，防止外部残留异常状态导致星穹清屏或写入失效
       GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+      RenderSystem.colorMask(true, true, true, true);
+      GL11.glColorMask(true, true, true, true);
       if (this.pixelUnpackBuffer != 0) {
          GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
       }
@@ -340,6 +354,8 @@ public final class StellarisGlGuard {
          RenderSystem.disableDepthTest();
       }
       RenderSystem.depthMask(this.depthMask);
+      RenderSystem.colorMask(this.colorMaskR, this.colorMaskG, this.colorMaskB, this.colorMaskA);
+      GL11.glColorMask(this.colorMaskR, this.colorMaskG, this.colorMaskB, this.colorMaskA);
 
       if (this.cull) {
          RenderSystem.enableCull();

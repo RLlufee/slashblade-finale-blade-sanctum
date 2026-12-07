@@ -764,8 +764,14 @@ public final class StellarisPipeline {
          scissorApplied = true;
       }
 
+      boolean blendWasEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
       this.fullscreenVbo.bind();
       shader.apply();
+      if (!blendWasEnabled) {
+         // 防止 Mojang ShaderInstance.apply() 按着色器 JSON 的 blend 块静默重开混合，
+         // 导致全屏覆写 Pass（如 Alpha 承载 Doppler 的 Bloom 金字塔）在 alpha=0 处永久冻结旧帧残像
+         RenderSystem.disableBlend();
+      }
       try {
          if (extraGlBinder != null) {
             extraGlBinder.accept(shader.getId());

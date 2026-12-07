@@ -37,6 +37,8 @@ public final class FxTarget {
       }
    }
 
+   private static final float[] CLEAR_ZERO = new float[]{0.0F, 0.0F, 0.0F, 0.0F};
+
    private final Format format;
    private TextureTarget target;
 
@@ -99,8 +101,24 @@ public final class FxTarget {
    }
 
    public void clear() {
-      this.target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-      this.target.clear(Minecraft.ON_OSX);
+      if (this.target == null) {
+         return;
+      }
+      // 绕过原版 TextureTarget.clear() 的状态缓存依赖，直接强制全通道清零 Attachment 0，
+      // 避免外部残留 colorMask / scissor / drawBuffer 导致清屏静默失效，且绝不触碰外挂共享 D24 深度缓冲
+      boolean scissorWasOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+      if (scissorWasOn) {
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+      }
+      GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.target.frameBufferId);
+      GlStateManager._viewport(0, 0, this.target.width, this.target.height);
+      RenderSystem.colorMask(true, true, true, true);
+      GL11.glColorMask(true, true, true, true);
+      GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
+      GL30.glClearBufferfv(GL11.GL_COLOR, 0, CLEAR_ZERO);
+      if (scissorWasOn) {
+         GL11.glEnable(GL11.GL_SCISSOR_TEST);
+      }
    }
 
    public int texture() {
