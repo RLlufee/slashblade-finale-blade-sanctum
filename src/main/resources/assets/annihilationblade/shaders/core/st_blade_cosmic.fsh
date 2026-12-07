@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 无尽星空（Infinity Stellaris）刀体美学 3.0 终极着色器（Step 3.6 · 四阶线性 HDR 动态范围纪律）
@@ -24,6 +25,7 @@ uniform float StTime;
 uniform vec4 BladeConfig; // x=mode(0=blade, 1=blade_luminous, 2=sheath, 3=item_icon), y=pomSteps(8/10/14/28/32), z=isGui, w=hdrPass
 uniform vec4 BladeMeta;   // x=energyScale, y=swingMomentum(0..1), z=hasBlackbodyLut(>0.5), w=firstPerson(>0.5)
 uniform vec4 BladePhase;  // x=phase(0..1), y=drawWavePos(mode 0/1/3)或sheathPulse(mode 2), z=guardHideInFp(>0.5), w=hasNoise3D(>0.5)
+uniform vec4 BladeSpin;   // x=护手外环连续积分相位, y=护手反旋刻度连续积分相位, z=刃脉动连续积分相位, w=刀鞘扫光连续积分相位
 
 in vec4 vertexColor;
 in vec2 texCoord0;
@@ -180,7 +182,7 @@ void main() {
     bool inLuminousRing = (mode == 1) && (texCoord0.y < 0.28) && (lrpR < 0.1215);
     vec2 sampleUv = texCoord0;
     if (inLuminousRing) {
-        sampleUv = luminousRingCenter + stRot2(StTime * (0.42 + momentum * 0.95)) * lrp;
+        sampleUv = luminousRingCenter + stRot2(BladeSpin.x) * lrp;
     }
 
     vec4 rawTex = texture(Sampler0, sampleUv);
@@ -241,7 +243,7 @@ void main() {
             }
 
             float rAng = stSafeAtan(lrp.y, lrp.x);
-            float counterAng = rAng - StTime * (1.10 + momentum * 1.85);
+            float counterAng = rAng - BladeSpin.y;
 
             // 收细环轨与游标线宽，打造“宇宙精密珠宝天文仪”而非马赛克光团
             float outerTrack = exp(-pow((lrpR - 0.118) / 0.0018, 2.0));
@@ -446,7 +448,7 @@ void main() {
         heroStars = stWeaponHeroStars3D(vWorldViewDir, parallax3D, StTime, angFoot, phase, Sampler3, useLut) * (0.48 + 0.52 * volTrans);
 
         // 2d. 克制槽底脉动与 POM 阶梯金属倒角（全部压回第 1~2 阶不吞噬星云）
-        float bladePulse = stSafePow(0.5 + 0.5 * sin(vObjPos.x * 0.052 + StTime * (3.2 + momentum * 6.5)), 6.0);
+        float bladePulse = stSafePow(0.5 + 0.5 * sin(vObjPos.x * 0.052 + BladeSpin.z), 6.0);
         vec3 grooveFlow = mix(cCyan, cViolet, 0.35) * (pomDepthReached * (0.10 + 0.32 * bladePulse * (0.35 + momentum)));
         vec3 bevelCol = mix(mix(cCyan, cGold, 0.25), thinFilm, 0.45) * (pomWallHit * (0.42 + fresnel * 0.36));
 
@@ -482,7 +484,7 @@ void main() {
         vec2 srp = texCoord0 - vec2(0.6132, 0.5998);
         float sr = length(srp);
         float sAng = stSafeAtan(srp.y, srp.x);
-        float sweep = 0.58 + 0.55 * stSafePow(0.5 + 0.5 * cos(sAng - StTime * (2.4 + sheathPulse * 3.0)), 5.0);
+        float sweep = 0.58 + 0.55 * stSafePow(0.5 + 0.5 * cos(sAng - BladeSpin.w), 5.0);
         float ringGlow = smoothstep(0.102, 0.096, sr) * smoothstep(0.068, 0.075, sr) * smoothstep(0.16, 0.72, luma);
         float fineTrack = exp(-pow((sr - 0.088) / 0.0018, 2.0)) * smoothstep(0.62, 0.92, cos(sAng * 48.0 + StTime * 2.0)) * smoothstep(0.12, 0.45, luma);
         sheathRingEmit = mix(cCyan, thinFilm, 0.32) * (ringGlow * (0.72 + 1.15 * sheathPulse) * sweep)

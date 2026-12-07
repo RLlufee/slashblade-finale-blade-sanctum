@@ -11,6 +11,7 @@ out vec4 outEmit;
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 #moj_import <annihilationblade:st_astro.glsl>
 #moj_import <annihilationblade:st_hud.glsl>
 

@@ -130,8 +130,20 @@ void evalNonVoronoiMoltenCracks(
     float bestLum = 0.0;
     float bestIsPrimary = 0.0;
 
-    for (int k = 0; k < 12; k++) {
+    // Step 9.3 扇区角窗口裁剪：主裂与支裂最大总偏角 <= ±49.8°，仅需检查相邻 5 个 30° 扇区（100% 数学等价，砍掉 58% 噪声求值）
+    int kCenter = int(floor(mod(ang, ST_TAU) / ST_TAU * 12.0));
+    int halfSpan = (hDist < 0.70) ? 6 : 2;
+    for (int dk = -6; dk <= 5; dk++) {
+        if (dk < -halfSpan || dk > halfSpan) {
+            continue;
+        }
+        int k = (kCenter + dk + 12) % 12;
         float fk = float(k);
+        float reachK = rad * (1.26 + 0.80 * stHash12(vec2(fk, seed * 29.1 + 2.7))) * crackReveal;
+        float alive = (1.0 - smoothstep(reachK * 0.58, max(reachK, 0.08), hDist));
+        if (alive <= 0.005) {
+            continue;
+        }
         float baseA = (fk + 0.44 * stHash12(vec2(fk, seed * 17.3 + 1.3))) / 12.0 * ST_TAU;
         // 双八度有机折曲漫步，彻底无多边形 Voronoi 细胞感
         float meander = 0.26 * (stNoise2(vec2(hDist * 0.34, fk * 7.1 + seed * 13.0)) - 0.5)
@@ -140,28 +152,30 @@ void evalNonVoronoiMoltenCracks(
         float da = abs(mod(ang - a + ST_PI, ST_TAU) - ST_PI);
         float distM = da * max(hDist, 0.28);
 
-        float reachK = rad * (1.26 + 0.80 * stHash12(vec2(fk, seed * 29.1 + 2.7))) * crackReveal;
-        float alive = (1.0 - smoothstep(reachK * 0.58, max(reachK, 0.08), hDist));
-        if (distM < bestDist && alive > 0.005) {
+        if (distM < bestDist) {
             bestDist = distM;
             bestLum = alive;
             bestIsPrimary = 1.0;
         }
 
-        // 单侧分叉支裂（中途以 18°~34° 角撕出次级分支）
+        // 单侧分叉支裂：先判径向范围再采分叉噪声（跳过 ~75% 越界噪声调用）
         float fromR = rad * (0.52 + 0.50 * stHash12(vec2(fk, seed * 11.7 + 3.9)));
-        float side = (stHash12(vec2(fk, seed * 23.3 + 4.7)) > 0.5) ? 1.0 : -1.0;
-        float branchGrow = stSaturate((hDist - fromR) / max(rad * 0.52, 0.45));
-        float ab = a + side * (0.14 + 0.30 * branchGrow)
-                 + 0.06 * (stNoise2(vec2(hDist * 1.18, fk * 5.2 + 2.0 + seed * 7.0)) - 0.5);
-        float distB = abs(mod(ang - ab + ST_PI, ST_TAU) - ST_PI) * max(hDist, 0.28);
         float endB = fromR + reachK * (0.38 + 0.16 * stHash12(vec2(fk, seed * 5.9 + 6.1)));
-        float onB = smoothstep(fromR - 0.05, fromR + 0.14, hDist)
-                  * (1.0 - smoothstep(endB * 0.72, max(endB, fromR + 0.20), hDist)) * alive;
-        if (distB < bestDist && onB > 0.01) {
-            bestDist = distB;
-            bestLum = onB * 0.82;
-            bestIsPrimary = 0.35;
+        if (hDist > fromR - 0.05 && hDist < max(endB, fromR + 0.20)) {
+            float onB = smoothstep(fromR - 0.05, fromR + 0.14, hDist)
+                      * (1.0 - smoothstep(endB * 0.72, max(endB, fromR + 0.20), hDist)) * alive;
+            if (onB > 0.01) {
+                float side = (stHash12(vec2(fk, seed * 23.3 + 4.7)) > 0.5) ? 1.0 : -1.0;
+                float branchGrow = stSaturate((hDist - fromR) / max(rad * 0.52, 0.45));
+                float ab = a + side * (0.14 + 0.30 * branchGrow)
+                         + 0.06 * (stNoise2(vec2(hDist * 1.18, fk * 5.2 + 2.0 + seed * 7.0)) - 0.5);
+                float distB = abs(mod(ang - ab + ST_PI, ST_TAU) - ST_PI) * max(hDist, 0.28);
+                if (distB < bestDist) {
+                    bestDist = distB;
+                    bestLum = onB * 0.82;
+                    bestIsPrimary = 0.35;
+                }
+            }
         }
     }
 
@@ -171,23 +185,31 @@ void evalNonVoronoiMoltenCracks(
     float haloMain = bestLum * exp(-bestDist / max(wCore * 4.2, 0.15));
     float charMain = bestLum * exp(-bestDist / max(wCore * 3.6, 0.16));
 
-    // 3 道噪声门控残缺同心冲击裂环（绝非完整死板圆环）
+    // 3 道噪声门控残缺同心冲击裂环（按径向包络门控，远离冲击环时跳过 6 次 stNoise2）
     float ringCore = 0.0;
     float ringChar = 0.0;
+    float rw = max(0.026, fpCrack * 1.18);
+    float ringBandPad = max(rw * 12.0, 0.95);
     for (int j = 0; j < 3; j++) {
         float fj = float(j);
-        float ringR = rad * (0.72 + fj * 0.40) * (1.0 + 0.09 * (stNoise2(dir2 * 3.4 + fj * 5.1 + seed * 9.0) - 0.5));
+        float ringBaseR = rad * (0.72 + fj * 0.40);
+        if (abs(hDist - ringBaseR) > ringBaseR * 0.06 + ringBandPad) {
+            continue;
+        }
+        float ringR = ringBaseR * (1.0 + 0.09 * (stNoise2(dir2 * 3.4 + fj * 5.1 + seed * 9.0) - 0.5));
         float present = smoothstep(0.45, 0.62, stNoise2(dir2 * (2.6 + fj * 1.1) + vec2(fj * 8.3 + seed * 13.0, 2.1)));
         float aliveR = (1.0 - smoothstep(maxReach * 0.72, max(maxReach, 0.1), ringR)) * smoothstep(0.15, 0.55, crackReveal);
         float dr = abs(hDist - ringR);
-        float rw = max(0.026, fpCrack * 1.18);
         ringCore += present * aliveR * exp(-(dr * dr) / max(rw * rw * 1.3, 0.0007)) * 0.78;
         ringChar += present * aliveR * exp(-dr / max(rw * 3.4, 0.14)) * 0.65;
     }
 
-    // 主裂周遭细密琉璃 craze 碎裂纹
-    float crazeRaw = stSafePow(1.0 - abs(2.0 * stNoise2(pSurf * 1.48 + vec2(seed * 19.3, -seed * 11.7)) - 1.0), 12.0);
-    float crazeMask = crazeRaw * exp(-bestDist / 0.85) * bestLum * 0.62;
+    // 主裂周遭细密琉璃 craze 碎裂纹（远离主裂时跳过 stNoise2）
+    float crazeMask = 0.0;
+    if (bestDist < 3.6 && bestLum > 0.01) {
+        float crazeRaw = stSafePow(1.0 - abs(2.0 * stNoise2(pSurf * 1.48 + vec2(seed * 19.3, -seed * 11.7)) - 1.0), 12.0);
+        crazeMask = crazeRaw * exp(-bestDist / 0.85) * bestLum * 0.62;
+    }
 
     float flicker = 0.82 + 0.18 * stNoise2(vec2(hDist * 0.55 - StTime * 0.42, ang * 2.5 + seed * 11.0));
     outVeinCore = stSaturate(coreMain + ringCore + crazeMask) * mouthStart * flicker;
@@ -395,64 +417,94 @@ void main() {
 
         // ── 1. 极夜暗底微压幕（让白昼草地上的青/金/白精密遥测瞬间立现黑曜石般反差） ──
         float revealWave = smoothstep(0.0, 0.28, warnProg);
-        float innerDisc = (1.0 - smoothstep(0.88, 1.18, rNorm)) * revealWave * (1.0 - aftermathFade * 0.55);
-        float darkenAmt = innerDisc * (0.40 + 0.14 * critPulse + 0.18 * beamActive) * localAlpha;
-        worldOut = mix(worldOut, max(worldOut * 0.34, cAbyss * 1.4), stSaturate(darkenAmt));
+        if (rNorm < 1.20) {
+            float innerDisc = (1.0 - smoothstep(0.88, 1.18, rNorm)) * revealWave * (1.0 - aftermathFade * 0.55);
+            float darkenAmt = innerDisc * (0.40 + 0.14 * critPulse + 0.18 * beamActive) * localAlpha;
+            worldOut = mix(worldOut, max(worldOut * 0.34, cAbyss * 1.4), stSaturate(darkenAmt));
+        }
+
+        // Step 9.3 几何包围早退（所有 *Fp 函数严格无 dFdx/fwidth/texture，100% 像素级数学等价）
+        float surfLen = length(pSurf);
 
         // ── 2. 蜂巢六边形靶心度规网（随锁定由外向内扫亮，严格 edge0 < edge1 零跨卡 UB） ──
-        float hexScale = 1.35;
-        vec4 hex = stHexGrid(pSurf * hexScale + vec2(seed * 9.7, -seed * 5.3));
-        float hexStroke = stAaStrokeFp(hex.z, 0.026, fpWorld * hexScale);
-        float hexReveal = 1.0 - smoothstep(0.82 - warnProg * 1.15, 1.12 - warnProg * 1.25, rNorm);
-        float hexEnv = (1.0 - smoothstep(0.62, 1.08, rNorm)) * hexReveal * (1.0 - aftermathFade * 0.72);
-        float hexCellBlink = 0.55 + 0.45 * sin(StTime * 4.8 + hex.w * ST_TAU);
-        float hexMask = hexStroke * hexEnv * hexCellBlink;
+        float hexMask = 0.0;
+        if (rNorm < 1.10) {
+            float hexScale = 1.35;
+            vec4 hex = stHexGrid(pSurf * hexScale + vec2(seed * 9.7, -seed * 5.3));
+            float hexStroke = stAaStrokeFp(hex.z, 0.026, fpWorld * hexScale);
+            float hexReveal = 1.0 - smoothstep(0.82 - warnProg * 1.15, 1.12 - warnProg * 1.25, rNorm);
+            float hexEnv = (1.0 - smoothstep(0.62, 1.08, rNorm)) * hexReveal * (1.0 - aftermathFade * 0.72);
+            float hexCellBlink = 0.55 + 0.45 * sin(StTime * 4.8 + hex.w * ST_TAU);
+            hexMask = hexStroke * hexEnv * hexCellBlink;
+        }
 
         // ── 3. 双反向收缩虚线测距环 + 72 刻度天文游标环 + 中心十字准星 ──
         float shrinkEase = 1.0 - pow(1.0 - warnProg, 2.2);
         float outerRingR = mix(rad * 1.56, rad * 1.00, shrinkEase);
         float innerRingR = mix(rad * 0.92, rad * 0.58, shrinkEase);
-        float outerDash = stDashedRingFp(pSurf, outerRingR, max(0.042, rad * 0.0085), 32.0, StTime * 0.45 + seed * ST_TAU, fpWorld);
-        float outerThin = stAaStrokeFp(abs(length(pSurf) - (outerRingR + rad * 0.055)), max(0.018, rad * 0.0038), fpWorld) * 0.72;
-        vec4 gauge = stEntropyArcGaugeFp(pSurf, innerRingR, max(0.085, rad * 0.020), max(warnProg, beamActive), -StTime * 0.72 + seed * 3.1, fpWorld);
+        float outerDash = 0.0;
+        float outerThin = 0.0;
+        if (abs(surfLen - outerRingR) < rad * 0.14 + fpWorld * 4.0) {
+            outerDash = stDashedRingFp(pSurf, outerRingR, max(0.042, rad * 0.0085), 32.0, StTime * 0.45 + seed * ST_TAU, fpWorld);
+            outerThin = stAaStrokeFp(abs(surfLen - (outerRingR + rad * 0.055)), max(0.018, rad * 0.0038), fpWorld) * 0.72;
+        }
+        vec4 gauge = vec4(0.0);
+        if (abs(surfLen - innerRingR) < rad * 0.24 + fpWorld * 4.0) {
+            gauge = stEntropyArcGaugeFp(pSurf, innerRingR, max(0.085, rad * 0.020), max(warnProg, beamActive), -StTime * 0.72 + seed * 3.1, fpWorld);
+        }
 
         // 靶心精密十字标尺与 45° 内瞄准菱形
-        float crossH = stAaStrokeFp(stSegDist(pSurf, vec2(-rad * 0.36, 0.0), vec2(rad * 0.36, 0.0)), 0.022, fpWorld);
-        float crossV = stAaStrokeFp(stSegDist(pSurf, vec2(0.0, -rad * 0.36), vec2(0.0, rad * 0.36)), 0.022, fpWorld);
-        float centerHole = smoothstep(0.14, 0.28, length(pSurf));
-        float centerDot = exp(-dot(pSurf, pSurf) / max(rad * rad * 0.0032, 0.015));
-        float crosshair = max(crossH, crossV) * centerHole * (1.0 - aftermathFade * 0.75);
+        float centerDot = 0.0;
+        float crosshair = 0.0;
+        if (surfLen < rad * 0.45 + fpWorld * 4.0) {
+            float crossH = stAaStrokeFp(stSegDist(pSurf, vec2(-rad * 0.36, 0.0), vec2(rad * 0.36, 0.0)), 0.022, fpWorld);
+            float crossV = stAaStrokeFp(stSegDist(pSurf, vec2(0.0, -rad * 0.36), vec2(0.0, rad * 0.36)), 0.022, fpWorld);
+            float centerHole = smoothstep(0.14, 0.28, surfLen);
+            centerDot = exp(-dot(pSurf, pSurf) / max(rad * rad * 0.0032, 0.015));
+            crosshair = max(crossH, crossV) * centerHole * (1.0 - aftermathFade * 0.75);
+        }
 
         // ── 4. 四角斜切瞄准括弧（随警告进度向落点外框咔哒收紧） ──
+        float brackets = 0.0;
         float brkHalf = mix(rad * 1.18, rad * 0.78, shrinkEase);
-        vec2 rotBrkP = stRot2(0.78539816 * (1.0 - shrinkEase * 0.35) + seed * 1.57) * pSurf;
-        float brackets = stCornerBracketsFp(rotBrkP, vec2(brkHalf), rad * 0.26, max(0.045, rad * 0.0095), fpWorld)
-            * (1.0 - aftermathFade * 0.65);
+        if (surfLen < brkHalf * 1.52 + fpWorld * 4.0 && surfLen > brkHalf * 0.55 - fpWorld * 4.0) {
+            vec2 rotBrkP = stRot2(0.78539816 * (1.0 - shrinkEase * 0.35) + seed * 1.57) * pSurf;
+            brackets = stCornerBracketsFp(rotBrkP, vec2(brkHalf), rad * 0.26, max(0.045, rad * 0.0095), fpWorld)
+                * (1.0 - aftermathFade * 0.65);
+        }
 
         // ── 5. 360° 扫掠雷达扇面 + 3 道向心收缩脉冲环 ──
-        float ang = stSafeAtan(pSurf.y, pSurf.x);
-        float radarHead = mod(StTime * (2.6 + 2.4 * warnProg) + seed * ST_TAU, ST_TAU) - ST_PI;
-        float dAng = mod(radarHead - ang + ST_TAU, ST_TAU);
-        float radarSweep = exp(-dAng * 3.8) * (1.0 - smoothstep(0.0, 0.06, dAng - 0.001));
-        float radarLine = exp(-min(dAng, ST_TAU - dAng) * 42.0);
-        float radarMask = (radarSweep * 0.32 + radarLine * 0.95) * (1.0 - smoothstep(0.92, 1.02, rNorm)) * (1.0 - beamActive * 0.55) * (1.0 - aftermathFade);
+        float radarMask = 0.0;
+        if (rNorm < 1.04 && aftermathFade < 0.99) {
+            float ang = stSafeAtan(pSurf.y, pSurf.x);
+            float radarHead = mod(StTime * (2.6 + 2.4 * warnProg) + seed * ST_TAU, ST_TAU) - ST_PI;
+            float dAng = mod(radarHead - ang + ST_TAU, ST_TAU);
+            float radarSweep = exp(-dAng * 3.8) * (1.0 - smoothstep(0.0, 0.06, dAng - 0.001));
+            float radarLine = exp(-min(dAng, ST_TAU - dAng) * 42.0);
+            radarMask = (radarSweep * 0.32 + radarLine * 0.95) * (1.0 - smoothstep(0.92, 1.02, rNorm)) * (1.0 - beamActive * 0.55) * (1.0 - aftermathFade);
+        }
 
         float pulseWave = 0.0;
-        for (int k = 0; k < 3; k++) {
-            float pPhase = fract(StTime * (1.15 + 0.65 * warnProg) + float(k) * 0.3333 + seed);
-            float pR = mix(rad * 1.38, rad * 0.06, pPhase);
-            float pw = stAaStrokeFp(abs(hDist - pR), max(0.032, rad * 0.007), fpWorld) * sin(pPhase * ST_PI);
-            pulseWave = max(pulseWave, pw);
+        if (rNorm < 1.48) {
+            for (int k = 0; k < 3; k++) {
+                float pPhase = fract(StTime * (1.15 + 0.65 * warnProg) + float(k) * 0.3333 + seed);
+                float pR = mix(rad * 1.38, rad * 0.06, pPhase);
+                float pw = stAaStrokeFp(abs(hDist - pR), max(0.032, rad * 0.007), fpWorld) * sin(pPhase * ST_PI);
+                pulseWave = max(pulseWave, pw);
+            }
+            pulseWave *= (1.0 - aftermathFade * 0.85);
         }
-        pulseWave *= (1.0 - aftermathFade * 0.85);
 
         // ── 6. 外围 45° 倒角连通轨道电路迹线与过孔（余韵期转为断续衰减冷却电脉冲余晖） ──
-        float circScale = 0.72;
-        float circRaw = stCircuitTracesFp(pSurf * circScale + vec2(seed * 13.1, seed * 7.9), StTime, fpWorld * circScale);
-        float circBand = smoothstep(0.76, 1.02, rNorm) * (1.0 - smoothstep(1.58, 2.15, rNorm));
-        float coolFlicker = 0.55 + 0.45 * sin(StTime * 9.5 + rNorm * 6.0 + seed * ST_TAU);
-        float circAfterEnv = mix(1.0, (1.0 - aftermathFade * 0.72) * (0.58 + 0.42 * coolFlicker), smoothstep(0.02, 0.22, aftermathFade));
-        float circMask = circRaw * circBand * smoothstep(0.08, 0.45, warnProg + beamActive * 0.5) * circAfterEnv;
+        float circMask = 0.0;
+        if (rNorm > 0.74 && rNorm < 2.18) {
+            float circScale = 0.72;
+            float circRaw = stCircuitTracesFp(pSurf * circScale + vec2(seed * 13.1, seed * 7.9), StTime, fpWorld * circScale);
+            float circBand = smoothstep(0.76, 1.02, rNorm) * (1.0 - smoothstep(1.58, 2.15, rNorm));
+            float coolFlicker = 0.55 + 0.45 * sin(StTime * 9.5 + rNorm * 6.0 + seed * ST_TAU);
+            float circAfterEnv = mix(1.0, (1.0 - aftermathFade * 0.72) * (0.58 + 0.42 * coolFlicker), smoothstep(0.02, 0.22, aftermathFade));
+            circMask = circRaw * circBand * smoothstep(0.08, 0.45, warnProg + beamActive * 0.5) * circAfterEnv;
+        }
 
         // ── 7. 面向玩家的七段数码管双行读数（顶面清晰呈现，绝不倒立） ──
         float readoutMask = 0.0;

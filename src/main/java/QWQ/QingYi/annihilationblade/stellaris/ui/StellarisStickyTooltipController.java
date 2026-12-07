@@ -34,15 +34,15 @@ public final class StellarisStickyTooltipController {
    public static final int READOUT_BAR_HEIGHT = 16;
    public static final int READOUT_BAR_GAP = 6;
 
-   private static final float MAX_RIPPLE_AGE_SEC = 1.65F;
-   private static final float WAKE_STEP_GUI_PX = 15.0F;
-   private static final float LEAVE_GRACE_SEC = 0.22F;
-   private static final float SOURCE_HALF_EXTENT = 18.0F;
-   private static final float PANEL_PAD_GUI_PX = 12.0F;
-   private static final float GLASS_CLICK_PAD_GUI_PX = 6.0F;
-   private static final float FADE_IN_DURATION_SEC = 0.31F;
-   private static final float FADE_OUT_DURATION_SEC = 0.35F;
-   private static final float FAST_FADE_OUT_DURATION_SEC = 0.10F;
+   static final float MAX_RIPPLE_AGE_SEC = 1.65F;
+   static final float WAKE_STEP_GUI_PX = 15.0F;
+   static final float LEAVE_GRACE_SEC = 0.22F;
+   static final float SOURCE_HALF_EXTENT = 18.0F;
+   static final float PANEL_PAD_GUI_PX = 12.0F;
+   static final float GLASS_CLICK_PAD_GUI_PX = 6.0F;
+   static final float FADE_IN_DURATION_SEC = 0.31F;
+   static final float FADE_OUT_DURATION_SEC = 0.35F;
+   static final float FAST_FADE_OUT_DURATION_SEC = 0.10F;
 
    public enum PinPhase {
       IDLE,
@@ -103,96 +103,47 @@ public final class StellarisStickyTooltipController {
       return Math.max(4, g.mainY() - READOUT_BAR_GAP - READOUT_BAR_HEIGHT);
    }
 
-   /** 预分配零 GC 的物理弯曲流星实体（维护 8 节点轨迹历史以精确提取二次贝塞尔 head/ctrl/tail）。 */
-   private static final class MeteorSlot {
-      private static final int HIST = 8;
-      boolean active;
-      boolean captured;
-      float x;
-      float y;
-      float vx;
-      float vy;
-      float age;
-      float maxAge;
-      float intensity;
-      float colorTint;
-      float histTimer;
-      final float[] histX = new float[HIST];
-      final float[] histY = new float[HIST];
 
-      void spawn(float sx, float sy, float svx, float svy, float maxAgeSec, float baseInten, float tint) {
-         this.active = true;
-         this.captured = false;
-         this.x = sx;
-         this.y = sy;
-         this.vx = svx;
-         this.vy = svy;
-         this.age = 0.0F;
-         this.maxAge = maxAgeSec;
-         this.intensity = baseInten;
-         this.colorTint = tint;
-         this.histTimer = 0.0F;
-         for (int i = 0; i < HIST; i++) {
-            this.histX[i] = sx;
-            this.histY[i] = sy;
-         }
-      }
 
-      void clear() {
-         this.active = false;
-         this.captured = false;
-         this.intensity = 0.0F;
-      }
+   PinPhase phase = PinPhase.IDLE;
+   @Nullable Screen boundScreen;
+   ItemStack pinnedStack = ItemStack.EMPTY;
+   List<Component> pinnedTitle = List.of();
+   @Nullable PinnedGeometry lockedGeometry;
 
-      void pushHistory(float px, float py) {
-         for (int i = HIST - 1; i > 0; i--) {
-            this.histX[i] = this.histX[i - 1];
-            this.histY[i] = this.histY[i - 1];
-         }
-         this.histX[0] = px;
-         this.histY[0] = py;
-      }
-   }
-
-   private PinPhase phase = PinPhase.IDLE;
-   @Nullable private Screen boundScreen;
-   private ItemStack pinnedStack = ItemStack.EMPTY;
-   private List<Component> pinnedTitle = List.of();
-   @Nullable private PinnedGeometry lockedGeometry;
-
-   private float sourceAnchorX;
-   private float sourceAnchorY;
-   private boolean hasEnteredPanel;
-   private float leaveGraceTimer;
-   private boolean sawBladeHoverThisFrame;
-   private boolean renderedPinnedThisFrame;
+   float sourceAnchorX;
+   float sourceAnchorY;
+   boolean hasEnteredPanel;
+   float leaveGraceTimer;
+   boolean sawBladeHoverThisFrame;
+   boolean renderedPinnedThisFrame;
 
    // 连续动画动力学状态（含二阶欠阻尼过冲弹簧、全屏剧场暗角、滚轮微距与角动量）
-   private long lastUpdateNs;
-   private float pinProgress;
-   private float pinFlash;
-   private float armillaryExpand;
-   private float armillaryExpandVel;
-   private float theaterAlpha;
-   private float podCaptureFlash;
-   private boolean preferHandDrawnArt;
-   private float artPodBlend;
-   private float targetPodZoom = 1.0F;
-   private float podZoom = 1.0F;
-   private float starRotRad;
-   private float starAngularImpulse;
+   long lastUpdateNs;
+   float pinProgress;
+   float pinFlash;
+   float armillaryExpand;
+   float armillaryExpandVel;
+   float theaterAlpha;
+   float podCaptureFlash;
+   boolean preferHandDrawnArt;
+   float artPodBlend;
+   float targetPodZoom = 1.0F;
+   float podZoom = 1.0F;
+   float starRotRad;
+   float starAngularImpulse;
    // Step 8.6：连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期丝滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
-   private float bhClockSec;
+   float bhClockSec;
    // Step 8.5：左键围绕中心极坐标拖拽液态玻璃顺势拨动外域浑天仪与内腔六芒星的角动量状态
-   private float armSpinOffsetRad;
-   private float armSpinVel;
-   private boolean draggingGlass;
-   private float lastDragMouseX;
-   private float lastDragMouseY;
-   private long lastDragStepNs;
+   float armSpinOffsetRad;
+   float armSpinVel;
+   boolean draggingGlass;
+   float lastDragMouseX;
+   float lastDragMouseY;
+   long lastDragStepNs;
 
    /** 供法则演出编排器在关键中段节拍回调波纹、角动量、弹簧与专属流星编排。 */
-   private final StellarisTooltipShowcaseController.StageCallback showcaseCallback =
+   final StellarisTooltipShowcaseController.StageCallback showcaseCallback =
       new StellarisTooltipShowcaseController.StageCallback() {
          @Override
          public void pushRipple(float guiX, float guiY, float strength) {
@@ -224,7 +175,7 @@ public final class StellarisStickyTooltipController {
          public void spawnCryoShards(float originGuiX, float originGuiY) {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnCryoShardMeteors(originGuiX, originGuiY);
+               StellarisTooltipMeteorSim.spawnCryoShardMeteors(StellarisStickyTooltipController.this, originGuiX, originGuiY);
             }
          }
 
@@ -232,7 +183,7 @@ public final class StellarisStickyTooltipController {
          public void spawnGammaVolley(float originGuiX, float originGuiY) {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnGammaVolleyMeteors(g, originGuiX, originGuiY);
+               StellarisTooltipMeteorSim.spawnGammaVolleyMeteors(StellarisStickyTooltipController.this, g, originGuiX, originGuiY);
             }
          }
 
@@ -240,7 +191,7 @@ public final class StellarisStickyTooltipController {
          public void spawnGammaBeamSparks(float cannonGuiX, float cannonGuiY, float dirGuiX, float dirGuiY, int count, boolean grazeBlackHole) {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnGammaBeamSparkMeteors(g, cannonGuiX, cannonGuiY, dirGuiX, dirGuiY, count, grazeBlackHole);
+               StellarisTooltipMeteorSim.spawnGammaBeamSparkMeteors(StellarisStickyTooltipController.this, g, cannonGuiX, cannonGuiY, dirGuiX, dirGuiY, count, grazeBlackHole);
             }
          }
 
@@ -248,7 +199,7 @@ public final class StellarisStickyTooltipController {
          public void spawnVacuumInfall() {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnVacuumInfallMeteors(g);
+               StellarisTooltipMeteorSim.spawnVacuumInfallMeteors(StellarisStickyTooltipController.this, g);
             }
          }
 
@@ -256,7 +207,7 @@ public final class StellarisStickyTooltipController {
          public void spawnVacuumEscape(float originGuiX, float originGuiY) {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnVacuumEscapeMeteors(g, originGuiX, originGuiY);
+               StellarisTooltipMeteorSim.spawnVacuumEscapeMeteors(StellarisStickyTooltipController.this, g, originGuiX, originGuiY);
             }
          }
 
@@ -264,46 +215,46 @@ public final class StellarisStickyTooltipController {
          public void spawnResonanceMeteor() {
             PinnedGeometry g = StellarisStickyTooltipController.this.activeLawGeom();
             if (g != null) {
-               StellarisStickyTooltipController.this.spawnMeteor(g, false, true);
+               StellarisTooltipMeteorSim.spawnMeteor(StellarisStickyTooltipController.this, g, false, true);
             }
          }
       };
 
-   @Nullable private PinnedGeometry debugLawGeom;
+   @Nullable PinnedGeometry debugLawGeom;
 
    // 12 槽解析液态水波池（GUI 逻辑坐标：x, y, ageSec, strength）
-   private final float[] rippleBuf = new float[MAX_RIPPLES * 4];
-   private int nextRippleSlot;
-   private float lastWakeMouseX = Float.NaN;
-   private float lastWakeMouseY = Float.NaN;
-   private float debugWaveCooldown;
+   final float[] rippleBuf = new float[MAX_RIPPLES * 4];
+   int nextRippleSlot;
+   float lastWakeMouseX = Float.NaN;
+   float lastWakeMouseY = Float.NaN;
+   float debugWaveCooldown;
 
    // 8 槽真实引力弯折流星池与序幕编排计时器
-   private final MeteorSlot[] meteors = new MeteorSlot[MAX_METEORS];
-   private final float[] meteorPackedBuf = new float[MAX_METEORS * 8];
-   private int prologueRemaining;
-   private float prologueTimer;
-   private float ambientMeteorTimer;
-   private int meteorRngState = 0x57E11A9F;
-   private int nextMeteorSlot;
+   final StellarisTooltipMeteorSim.MeteorSlot[] meteors = new StellarisTooltipMeteorSim.MeteorSlot[MAX_METEORS];
+   final float[] meteorPackedBuf = new float[MAX_METEORS * 8];
+   int prologueRemaining;
+   float prologueTimer;
+   float ambientMeteorTimer;
+   int meteorRngState = 0x57E11A9F;
+   int nextMeteorSlot;
    /** 记录按下阶段已被观测终端吞掉的鼠标按键位掩码，确保随后的拖拽与抬起（JEI 查配方触发点）也被成对拦截。 */
-   private int suppressedMouseButtonsMask;
+   int suppressedMouseButtonsMask;
    /** 记录锁定态按下 ESC 解除锁定时是否需要成对吞掉抬起事件，避免误关底层箱子界面。 */
-   private boolean suppressedEscRelease;
+   boolean suppressedEscRelease;
    /** 平滑淡入淡出线性进度（0=完全隐去, 1=完全显影）及缓存的退场残影几何快照。 */
-   private float visibilityProgress;
-   private boolean visibilityOpening;
-   private boolean sawOtherTooltipThisFrame;
+   float visibilityProgress;
+   boolean visibilityOpening;
+   boolean sawOtherTooltipThisFrame;
    @Nullable
-   private Screen lastRenderedScreen;
-   private ItemStack lastRenderedStack = ItemStack.EMPTY;
-   private List<Component> lastRenderedTitle = List.of();
+   Screen lastRenderedScreen;
+   ItemStack lastRenderedStack = ItemStack.EMPTY;
+   List<Component> lastRenderedTitle = List.of();
    @Nullable
-   private PinnedGeometry lastRenderedGeometry;
+   PinnedGeometry lastRenderedGeometry;
 
    private StellarisStickyTooltipController() {
       for (int i = 0; i < MAX_METEORS; i++) {
-         this.meteors[i] = new MeteorSlot();
+         this.meteors[i] = new StellarisTooltipMeteorSim.MeteorSlot();
       }
    }
 
@@ -384,7 +335,7 @@ public final class StellarisStickyTooltipController {
 
    public int activeMeteorCount() {
       int n = 0;
-      for (MeteorSlot m : this.meteors) {
+      for (StellarisTooltipMeteorSim.MeteorSlot m : this.meteors) {
          if (m.active) {
             n++;
          }
@@ -434,8 +385,8 @@ public final class StellarisStickyTooltipController {
       this.lastDragStepNs = 0L;
       this.debugLawGeom = null;
       this.clearFadeCache();
-      this.clearRipples();
-      this.clearMeteors();
+      StellarisTooltipMeteorSim.clearRipples(this);
+      StellarisTooltipMeteorSim.clearMeteors(this);
       StellarisTooltipShowcaseController.INSTANCE.reset();
    }
 
@@ -470,7 +421,7 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.INSTANCE.onUnpinned();
    }
 
-   private void clearFadeCache() {
+   void clearFadeCache() {
       this.lastRenderedScreen = null;
       this.lastRenderedStack = ItemStack.EMPTY;
       this.lastRenderedTitle = List.of();
@@ -577,9 +528,9 @@ public final class StellarisStickyTooltipController {
          this.unpin();
          return false;
       }
-      if (this.isInsideGlassBody(g, mouseX, mouseY, PANEL_PAD_GUI_PX)
-         || this.isInsideSourceZone(mouseX, mouseY)
-         || this.isInsideCorridor(g, mouseX, mouseY)) {
+      if (StellarisTooltipMeteorSim.isInsideGlassBody(this, g, mouseX, mouseY, PANEL_PAD_GUI_PX)
+         || StellarisTooltipMeteorSim.isInsideSourceZone(this, mouseX, mouseY)
+         || StellarisTooltipMeteorSim.isInsideCorridor(this, g, mouseX, mouseY)) {
          return true;
       }
       this.unpin();
@@ -649,18 +600,18 @@ public final class StellarisStickyTooltipController {
                if (!leftStillDown) {
                   this.draggingGlass = false;
                } else {
-                  this.updateGlassDragRotation(g, mouseX, mouseY);
+                  StellarisTooltipMeteorSim.updateGlassDragRotation(this, g, mouseX, mouseY);
                }
             }
-            boolean inGlass = this.isInsideGlassBody(g, mouseX, mouseY, 2.0F);
-            boolean inGlassPad = inGlass || this.isInsideGlassBody(g, mouseX, mouseY, PANEL_PAD_GUI_PX);
-            boolean inSource = this.isInsideSourceZone(mouseX, mouseY);
-            boolean inCorridor = this.isInsideCorridor(g, mouseX, mouseY);
+            boolean inGlass = StellarisTooltipMeteorSim.isInsideGlassBody(this, g, mouseX, mouseY, 2.0F);
+            boolean inGlassPad = inGlass || StellarisTooltipMeteorSim.isInsideGlassBody(this, g, mouseX, mouseY, PANEL_PAD_GUI_PX);
+            boolean inSource = StellarisTooltipMeteorSim.isInsideSourceZone(this, mouseX, mouseY);
+            boolean inCorridor = StellarisTooltipMeteorSim.isInsideCorridor(this, g, mouseX, mouseY);
 
             if (inGlass) {
                this.hasEnteredPanel = true;
                this.leaveGraceTimer = 0.0F;
-               this.emitWakeRippleIfMoved(mouseX, mouseY);
+               StellarisTooltipMeteorSim.emitWakeRippleIfMoved(this, mouseX, mouseY);
                return true;
             }
 
@@ -720,8 +671,8 @@ public final class StellarisStickyTooltipController {
          this.theaterAlpha = 0.0F;
          this.armillaryExpand = 0.0F;
          this.clearFadeCache();
-         this.clearRipples();
-         this.clearMeteors();
+         StellarisTooltipMeteorSim.clearRipples(this);
+         StellarisTooltipMeteorSim.clearMeteors(this);
       } else if (this.lastRenderedGeometry != null) {
          this.visibilityProgress = 0.0F;
          this.clearFadeCache();
@@ -730,178 +681,42 @@ public final class StellarisStickyTooltipController {
    }
 
    public boolean onMouseButtonPressed(
-      @Nullable Screen currentScreen,
-      double mouseX,
-      double mouseY,
-      int button,
-      boolean stickyEnabled,
-      boolean liveBlackHoleAllowed
+      @Nullable Screen currentScreen, double mouseX, double mouseY, int button, boolean stickyEnabled, boolean liveBlackHoleAllowed
    ) {
-      if (!stickyEnabled || currentScreen == null) {
-         return false;
-      }
-
-      if (this.phase == PinPhase.CHARGING && button == 2 && this.lockedGeometry != null && !this.pinnedStack.isEmpty()) {
-         this.promoteToPinned(currentScreen, this.pinnedStack, this.pinnedTitle, this.lockedGeometry, (int)mouseX, (int)mouseY);
-         this.markMouseButtonSuppressed(button);
-         return true;
-      }
-
-      if (!this.isPinned() || this.lockedGeometry == null) {
-         return false;
-      }
-      if (currentScreen != this.boundScreen) {
-         this.reset();
-         return false;
-      }
-
-      PinnedGeometry g = this.lockedGeometry;
-      float mx = (float)mouseX;
-      float my = (float)mouseY;
-      boolean inGlass = this.isInsideGlassBody(g, mx, my, GLASS_CLICK_PAD_GUI_PX);
-
-      // 锁定态右键任意处立即解除锁定，并成对吞掉本次按下与随后的抬起，杜绝触发背后 JEI 查用途或箱子半组拿取
-      if (button == 1) {
-         this.unpin();
-         this.markMouseButtonSuppressed(button);
-         return true;
-      }
-
-      if (!inGlass) {
-         this.unpin();
-         return false;
-      }
-
-      // 光标位于液态玻璃主体/黑洞观测舱内：任何鼠标按键均由观测终端独占消费，严禁穿透底层原版/JEI/EMI 组件
-      this.markMouseButtonSuppressed(button);
-      if (button == 0) {
-         if (g.blackHoleEnabled() && this.isInsideBlackHolePod(g, mx, my)) {
-            if (liveBlackHoleAllowed) {
-               this.preferHandDrawnArt = !this.preferHandDrawnArt;
-            }
-            this.pushRipple(g.podCenterX(), g.podCenterY(), 0.98F);
-            this.starAngularImpulse = Math.min(2.2F, this.starAngularImpulse + 1.25F);
-            this.pinFlash = Math.max(this.pinFlash, 0.55F);
-            return true;
-         }
-         // Step 8.5：优先路由至「宇宙法则」多 Pass GPU 微缩演出隐藏彩蛋（支持 5 大原生 SE/SA 及外部移植技能）
-         if (StellarisTooltipShowcaseController.INSTANCE.tryHandleLawClick(mx, my, g, true, this.showcaseCallback)) {
-            return true;
-         }
-         // 普通玻璃点击：释放液态深水波，并记录极坐标拖拽起点以便左键绕圈拨转星盘（取消固定正向初冲量，避免与逆时针拖拽对抗）
-         this.pushRipple(mx, my, 0.96F);
-         this.draggingGlass = true;
-         this.lastDragMouseX = mx;
-         this.lastDragMouseY = my;
-         this.lastDragStepNs = System.nanoTime();
-         return true;
-      }
-      return true;
+      return StellarisStickyTooltipInput.onMouseButtonPressed(this, currentScreen, mouseX, mouseY, button, stickyEnabled, liveBlackHoleAllowed);
    }
 
-   /**
-    * 成对拦截鼠标抬起事件：JEI 的查配方/查用途是在 {@code MouseButtonReleased} 阶段执行的，
-    * 因此凡在按下阶段已被观测终端消费（含右键解锁与中键瞬锁）或抬起仍落在锁定玻璃内的事件均必须吞掉。
-    */
-   public boolean onMouseButtonReleased(
-      @Nullable Screen currentScreen,
-      double mouseX,
-      double mouseY,
-      int button
-   ) {
-      if (button == 0) {
-         this.draggingGlass = false;
-      }
-      if (this.consumeSuppressedMouseButton(button)) {
-         return true;
-      }
-      if (!this.isPinned() || this.lockedGeometry == null || currentScreen == null || currentScreen != this.boundScreen) {
-         return false;
-      }
-      return this.isInsideGlassBody(this.lockedGeometry, (float)mouseX, (float)mouseY, GLASS_CLICK_PAD_GUI_PX);
+   public boolean onMouseButtonReleased(@Nullable Screen currentScreen, double mouseX, double mouseY, int button) {
+      return StellarisStickyTooltipInput.onMouseButtonReleased(this, currentScreen, mouseX, mouseY, button);
    }
 
-   /** 拦截按住左键在液态玻璃表面滑动时的底层容器拖放/分堆与 JEI 拖拽事件。 */
-   public boolean onMouseDragged(
-      @Nullable Screen currentScreen,
-      double mouseX,
-      double mouseY,
-      int button
-   ) {
-      if (this.isMouseButtonSuppressed(button)) {
-         return true;
-      }
-      if (!this.isPinned() || this.lockedGeometry == null || currentScreen == null || currentScreen != this.boundScreen) {
-         return false;
-      }
-      return this.isInsideGlassBody(this.lockedGeometry, (float)mouseX, (float)mouseY, GLASS_CLICK_PAD_GUI_PX);
+   public boolean onMouseDragged(@Nullable Screen currentScreen, double mouseX, double mouseY, int button) {
+      return StellarisStickyTooltipInput.onMouseDragged(this, currentScreen, mouseX, mouseY, button);
    }
 
-   /**
-    * 锁定态滚轮拦截与微距变焦：位于黑洞观测舱圆内时在 {@code 0.85× ~ 1.65×} 间无级推拉；
-    * 位于主液态玻璃面板其余区域时同样静默吞掉滚轮，防止翻动背后 JEI/EMI 物品栏或创造背包页签。
-    */
-   public boolean onMouseScrolled(
-      @Nullable Screen currentScreen,
-      double mouseX,
-      double mouseY,
-      double scrollDelta,
-      boolean stickyEnabled
-   ) {
-      if (!stickyEnabled || !this.isPinned() || currentScreen == null || currentScreen != this.boundScreen) {
-         return false;
-      }
-      PinnedGeometry g = this.lockedGeometry;
-      if (g == null) {
-         return false;
-      }
-      float mx = (float)mouseX;
-      float my = (float)mouseY;
-      if (g.blackHoleEnabled() && this.isInsideBlackHolePod(g, mx, my)) {
-         float nextZoom = Mth.clamp(this.targetPodZoom + (float)scrollDelta * 0.14F, 0.85F, 1.65F);
-         if (Math.abs(nextZoom - this.targetPodZoom) > 0.001F) {
-            this.targetPodZoom = nextZoom;
-            this.pushRipple(g.podCenterX(), g.podCenterY(), 0.34F);
-         }
-         return true;
-      }
-      return this.isInsideGlassBody(g, mx, my, GLASS_CLICK_PAD_GUI_PX);
+   public boolean onMouseScrolled(@Nullable Screen currentScreen, double mouseX, double mouseY, double scrollDelta, boolean stickyEnabled) {
+      return StellarisStickyTooltipInput.onMouseScrolled(this, currentScreen, mouseX, mouseY, scrollDelta, stickyEnabled);
    }
 
    public boolean onKeyPressed(int keyCode) {
-      if (keyCode != 256) {
-         return false;
-      }
-      if (this.isPinned()) {
-         this.unpin();
-         this.suppressedEscRelease = true;
-         return true;
-      }
-      if (this.phase != PinPhase.IDLE) {
-         this.unpin();
-      }
-      return false;
+      return StellarisStickyTooltipInput.onKeyPressed(this, keyCode);
    }
 
    public boolean onKeyReleased(int keyCode) {
-      if (keyCode == 256 && this.suppressedEscRelease) {
-         this.suppressedEscRelease = false;
-         return true;
-      }
-      return false;
+      return StellarisStickyTooltipInput.onKeyReleased(this, keyCode);
    }
 
-   private void markMouseButtonSuppressed(int button) {
+   void markMouseButtonSuppressed(int button) {
       if (button >= 0 && button < 16) {
          this.suppressedMouseButtonsMask |= (1 << button);
       }
    }
 
-   private boolean isMouseButtonSuppressed(int button) {
+   boolean isMouseButtonSuppressed(int button) {
       return button >= 0 && button < 16 && (this.suppressedMouseButtonsMask & (1 << button)) != 0;
    }
 
-   private boolean consumeSuppressedMouseButton(int button) {
+   boolean consumeSuppressedMouseButton(int button) {
       if (button >= 0 && button < 16) {
          int bit = 1 << button;
          if ((this.suppressedMouseButtonsMask & bit) != 0) {
@@ -922,7 +737,7 @@ public final class StellarisStickyTooltipController {
    ) {
       float dt = this.consumeDt();
       this.debugLawGeom = geom;
-      this.advanceRippleAges(dt);
+      StellarisTooltipMeteorSim.advanceRippleAges(this, dt);
       boolean debugPinned = mode.isPinnedPreview();
       StellarisTooltipShowcaseController showcaseCtrl = StellarisTooltipShowcaseController.INSTANCE;
       StellarisTooltipShowcaseController.LawType debugLaw = mode.debugLawType();
@@ -936,8 +751,8 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.ShowcaseState sc = showcaseCtrl.snapshotState();
 
       float baseOmega = debugPinned ? 0.32F : 0.22F;
-      this.advanceStarRotation(dt, baseOmega, sc.hexFreezeFactor());
-      this.advanceArmillarySpin(dt, sc.hexFreezeFactor());
+      StellarisTooltipMeteorSim.advanceStarRotation(this, dt, baseOmega, sc.hexFreezeFactor());
+      StellarisTooltipMeteorSim.advanceArmillarySpin(this, dt, sc.hexFreezeFactor());
       this.advanceBlackHoleClock(dt, sc);
       if (this.podCaptureFlash > 0.001F) {
          this.podCaptureFlash *= (float)Math.exp(-dt * 4.8);
@@ -953,7 +768,7 @@ public final class StellarisStickyTooltipController {
          }
 
          if (mode == LiquidGlassTooltipPass.DebugPreviewMode.PINNED) {
-            this.emitWakeRippleIfMoved(mouseX, mouseY);
+            StellarisTooltipMeteorSim.emitWakeRippleIfMoved(this, mouseX, mouseY);
             this.debugWaveCooldown -= dt;
             if (this.debugWaveCooldown <= 0.0F) {
                this.debugWaveCooldown = 2.4F;
@@ -961,8 +776,8 @@ public final class StellarisStickyTooltipController {
                this.starAngularImpulse = Math.min(2.0F, this.starAngularImpulse + 0.95F);
             }
          }
-         this.tickMeteors(dt, geom, true, sc.gravityBoost(), sc.meteorTimeScale());
-         int packedMeteors = this.packMeteors();
+         StellarisTooltipMeteorSim.tickMeteors(this, dt, geom, true, sc.gravityBoost(), sc.meteorTimeScale());
+         int packedMeteors = StellarisTooltipMeteorSim.packMeteors(this);
          float artBlend = (mode == LiquidGlassTooltipPass.DebugPreviewMode.ART || !liveBlackHoleAllowed) ? 1.0F : 0.0F;
          return new FrameInteraction(
             1.0F, true, Math.max(this.pinFlash, mode == LiquidGlassTooltipPass.DebugPreviewMode.PINNED ? 0.14F : 0.0F),
@@ -990,7 +805,7 @@ public final class StellarisStickyTooltipController {
       float effectiveArtBlend = liveBlackHoleAllowed ? this.artPodBlend : 1.0F;
       float tiltMul = pinnedNow ? 1.85F : 1.0F;
       int rCount = (pinnedNow || this.activeRippleCount() > 0) ? MAX_RIPPLES : 0;
-      int mCount = (this.theaterAlpha > 0.005F) ? this.packMeteors() : 0;
+      int mCount = (this.theaterAlpha > 0.005F) ? StellarisTooltipMeteorSim.packMeteors(this) : 0;
       StellarisTooltipShowcaseController showcaseCtrl = StellarisTooltipShowcaseController.INSTANCE;
       return new FrameInteraction(
          this.pinProgress,
@@ -1016,7 +831,7 @@ public final class StellarisStickyTooltipController {
    }
 
    /** 蓄力满环进入锁定态：执行 0.45s 三拍仪式展开编排（脉冲水波 → 过冲弹簧浑天仪 → 左上角序幕流星群）。 */
-   private void promoteToPinned(
+   void promoteToPinned(
       Screen screen,
       ItemStack stack,
       List<Component> titleOnly,
@@ -1053,7 +868,7 @@ public final class StellarisStickyTooltipController {
       this.ambientMeteorTimer = 0.34F;
    }
 
-   private float consumeDt() {
+   float consumeDt() {
       long now = System.nanoTime();
       if (this.lastUpdateNs == 0L) {
          this.lastUpdateNs = now;
@@ -1064,7 +879,7 @@ public final class StellarisStickyTooltipController {
       return Mth.clamp(dt, 0.0F, 0.08F);
    }
 
-   private void advanceTimers(float dt, boolean liveBlackHoleAllowed, @Nullable PinnedGeometry geom) {
+   void advanceTimers(float dt, boolean liveBlackHoleAllowed, @Nullable PinnedGeometry geom) {
       if (dt <= 0.0F) {
          return;
       }
@@ -1125,19 +940,19 @@ public final class StellarisStickyTooltipController {
 
       // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期丝滑冻结！）
       float baseOmega = pinnedNow ? 0.32F : 0.22F;
-      this.advanceStarRotation(dt, baseOmega, sc.hexFreezeFactor());
-      this.advanceArmillarySpin(dt, sc.hexFreezeFactor());
+      StellarisTooltipMeteorSim.advanceStarRotation(this, dt, baseOmega, sc.hexFreezeFactor());
+      StellarisTooltipMeteorSim.advanceArmillarySpin(this, dt, sc.hexFreezeFactor());
       this.advanceBlackHoleClock(dt, sc);
 
-      this.advanceRippleAges(dt);
+      StellarisTooltipMeteorSim.advanceRippleAges(this, dt);
 
       // 锁定态运行 16 槽流星生成与积分；支持熵增冰封/真空停拍慢放凝滞与真空衰变 3.6× 史瓦西向心吸扯！
       if (geom != null && (pinnedNow || this.activeMeteorCount() > 0)) {
-         this.tickMeteors(dt, geom, pinnedNow, sc.gravityBoost(), sc.meteorTimeScale());
+         StellarisTooltipMeteorSim.tickMeteors(this, dt, geom, pinnedNow, sc.gravityBoost(), sc.meteorTimeScale());
       }
    }
 
-   private void advanceBlackHoleClock(float dt, StellarisTooltipShowcaseController.ShowcaseState sc) {
+   void advanceBlackHoleClock(float dt, StellarisTooltipShowcaseController.ShowcaseState sc) {
       if (dt <= 0.0F) {
          return;
       }
@@ -1149,7 +964,7 @@ public final class StellarisStickyTooltipController {
    }
 
    @Nullable
-   private PinnedGeometry activeLawGeom() {
+   PinnedGeometry activeLawGeom() {
       if (this.lockedGeometry != null) {
          return this.lockedGeometry;
       }
@@ -1159,619 +974,8 @@ public final class StellarisStickyTooltipController {
       return this.lastRenderedGeometry;
    }
 
-   // ─────────────────────── 16 槽物理弯曲流星群（左上斜贯 + 成对伴生流星 + 右上黑洞引力偏折） ───────────────────────
-
-   private void tickMeteors(float dt, PinnedGeometry g, boolean allowSpawn, float gravityBoost, float timeScale) {
-      float effScale = Mth.clamp(timeScale, 0.05F, 2.0F);
-      float simDt = dt * effScale;
-      if (allowSpawn && effScale > 0.22F) {
-         // 锁定序幕齐射（7 颗错落流星，其中第 2 颗与第 5 颗精准掠近右上黑洞舱上演引力偏折！）
-         if (this.prologueRemaining > 0) {
-            this.prologueTimer -= simDt;
-            if (this.prologueTimer <= 0.0F) {
-               int idx = 7 - this.prologueRemaining;
-               this.prologueRemaining--;
-               this.prologueTimer = 0.055F + this.nextRand01() * 0.045F;
-               this.spawnMeteor(g, idx == 1 || idx == 4, idx == 0 || idx == 1 || idx == 4);
-            }
-         } else {
-            // 常态锁定欣赏期：每 0.24 ~ 0.50s 稳定滑落流星（同屏常驻 4~7 颗，含 26% 成对并行伴生双流星）
-            this.ambientMeteorTimer -= simDt;
-            if (this.ambientMeteorTimer <= 0.0F) {
-               this.ambientMeteorTimer = 0.24F + this.nextRand01() * 0.26F;
-               boolean aimNearBh = g.blackHoleEnabled() && this.nextRand01() < 0.34F;
-               boolean heroTier = aimNearBh || this.nextRand01() < 0.46F;
-               this.spawnMeteor(g, aimNearBh, heroTier);
-               if (!aimNearBh && this.nextRand01() < 0.26F) {
-                  this.spawnTwinCompanion(g);
-               }
-            }
-         }
-      }
-
-      boolean hasBh = g.blackHoleEnabled();
-      float bhX = g.podCenterX();
-      float bhY = g.podCenterY();
-      float bhR = Math.max(20.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-      // 经散射角公式 Δθ≈2GM/(b·v²) 实算校准：擦边距离 ~1.45*bhR 时真实偏折 30°~50° 优雅相对论弧线
-      // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.6×，全池流星向黑洞视界螺旋弯折坠入！
-      float effBoost = Math.max(1.0F, gravityBoost);
-      float gm = bhR * bhR * 1650.0F * effBoost;
-      float softR2 = bhR * bhR * 0.35F;
-      float captureR = bhR * 0.96F;
-      float pullReach = bhR * (4.6F + (effBoost - 1.0F) * 2.4F);
-
-      for (MeteorSlot m : this.meteors) {
-         if (!m.active) {
-            continue;
-         }
-         m.age += simDt;
-         if (m.age >= m.maxAge) {
-            m.clear();
-            continue;
-         }
-
-         if (!m.captured) {
-            // 两子步欧拉-半隐式积分，确保高曲率黑洞近星点轨道绝对平滑不折角
-            float subDt = simDt * 0.5F;
-            for (int step = 0; step < 2; step++) {
-               if (hasBh) {
-                  float dx = bhX - m.x;
-                  float dy = bhY - m.y;
-                  float r2 = dx * dx + dy * dy;
-                  float r = Mth.sqrt(r2);
-                  if (r < pullReach && r > 1.0F) {
-                     float invDen = 1.0F / ((r2 + softR2) * Mth.sqrt(r2 + softR2));
-                     float accel = gm * invDen;
-                     m.vx += dx * accel * subDt;
-                     m.vy += dy * accel * subDt;
-                     // 限制近星点极端弹射速度上限，确保弯折弧线始终从容可读
-                     float spdSq = m.vx * m.vx + m.vy * m.vy;
-                     if (spdSq > 820.0F * 820.0F) {
-                        float scale = 820.0F / Mth.sqrt(spdSq);
-                        m.vx *= scale;
-                        m.vy *= scale;
-                     }
-                     // 靠近黑洞潮汐加速增亮并略向星金偏色
-                     if (r < bhR * 2.1F) {
-                        m.intensity = Math.min(1.55F, m.intensity + simDt * 0.65F);
-                        m.colorTint = Math.min(1.0F, m.colorTint + simDt * 0.55F);
-                     }
-                     if (r <= captureR) {
-                        m.captured = true;
-                        m.maxAge = Math.min(m.maxAge, m.age + 0.24F);
-                        this.podCaptureFlash = 1.0F;
-                        this.pushRipple(m.x, m.y, 0.58F);
-                        StellarisTooltipShowcaseController.INSTANCE.onMeteorCaptured();
-                        break;
-                     }
-                  }
-               }
-               m.x += m.vx * subDt;
-               m.y += m.vy * subDt;
-            }
-         }
-
-         // 每 0.032s 推入一个真实弯曲轨迹节点（7 段约 0.224s 修长拖尾，让黑洞引力弯折弧线清晰可读）
-         m.histTimer += simDt;
-         while (m.histTimer >= 0.032F) {
-            m.histTimer -= 0.032F;
-            m.pushHistory(m.x, m.y);
-         }
-
-         // 飞离屏幕右下远边界自动回收
-         if (m.x > g.screenW() + 180.0F || m.y > g.screenH() + 180.0F || m.x < -220.0F || m.y < -220.0F) {
-            m.clear();
-         }
-      }
-   }
-
-   private void spawnMeteor(PinnedGeometry g, boolean aimNearBlackHole, boolean heroTier) {
-      int slotIdx = this.nextMeteorSlot;
-      this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-      MeteorSlot m = this.meteors[slotIdx];
-
-      float sw = Math.max(320.0F, g.screenW());
-      float sh = Math.max(200.0F, g.screenH());
-      float sx;
-      float sy;
-      float vx;
-      float vy;
-
-      if (aimNearBlackHole && g.blackHoleEnabled()) {
-         // 精心规划自屏幕左上方射出、擦掠黑洞观测舱上方/左侧 1.25~1.75 倍半径的轨道，上演惊艳引力偏折弧线！
-         sx = -18.0F + this.nextRand01() * (sw * 0.36F);
-         sy = -16.0F + this.nextRand01() * (sh * 0.16F);
-         float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-         float sideSign = (this.nextRand01() < 0.65F) ? -1.0F : 1.0F;
-         float aimX = g.podCenterX() + sideSign * bhR * (0.25F + this.nextRand01() * 0.35F);
-         float aimY = g.podCenterY() - bhR * (1.15F + this.nextRand01() * 0.55F);
-         float dx = aimX - sx;
-         float dy = aimY - sy;
-         float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
-         float speed = 355.0F + this.nextRand01() * 105.0F;
-         vx = (dx / len) * speed;
-         vy = (dy / len) * speed;
-      } else {
-         // 标准左上 → 右下对角切伦科夫流星雨（62% 自顶偏左出生，38% 自左偏上出生，斜掠液态玻璃面板背后！）
-         if (this.nextRand01() < 0.62F) {
-            sx = -20.0F + this.nextRand01() * (sw * 0.68F);
-            sy = -18.0F;
-         } else {
-            sx = -20.0F;
-            sy = -10.0F + this.nextRand01() * (sh * 0.54F);
-         }
-         float angleDeg = 27.0F + this.nextRand01() * 13.0F; // 优雅统一的 27°~40° 对角雨势
-         float rad = angleDeg * Mth.DEG_TO_RAD;
-         float speed = heroTier ? (360.0F + this.nextRand01() * 145.0F) : (265.0F + this.nextRand01() * 125.0F);
-         vx = Mth.cos(rad) * speed;
-         vy = Mth.sin(rad) * speed;
-      }
-
-      float maxAge = heroTier ? (1.55F + this.nextRand01() * 0.65F) : (1.65F + this.nextRand01() * 0.70F);
-      float baseInten = heroTier ? (0.86F + this.nextRand01() * 0.42F) : (0.44F + this.nextRand01() * 0.32F);
-      float rTint = this.nextRand01();
-      float tint = (rTint < 0.34F) ? 0.12F : (rTint < 0.78F ? 0.50F : 0.92F);
-      m.spawn(sx, sy, vx, vy, maxAge, baseInten, tint);
-   }
-
-   /** 基于刚生成的主流星，错位 14~32 GUI px 生成一颗并行伴生细流星，营造真实流星雨分叉纵深。 */
-   private void spawnTwinCompanion(PinnedGeometry g) {
-      int prevIdx = (this.nextMeteorSlot - 1 + MAX_METEORS) % MAX_METEORS;
-      MeteorSlot lead = this.meteors[prevIdx];
-      if (!lead.active) {
-         return;
-      }
-      int slotIdx = this.nextMeteorSlot;
-      this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-      MeteorSlot twin = this.meteors[slotIdx];
-
-      float spd = Math.max(1.0F, Mth.sqrt(lead.vx * lead.vx + lead.vy * lead.vy));
-      float nx = -lead.vy / spd;
-      float ny = lead.vx / spd;
-      float latOff = ((this.nextRand01() < 0.5F) ? -1.0F : 1.0F) * (14.0F + this.nextRand01() * 18.0F);
-      float lagOff = -(18.0F + this.nextRand01() * 24.0F);
-      float sx = lead.x + nx * latOff + (lead.vx / spd) * lagOff;
-      float sy = lead.y + ny * latOff + (lead.vy / spd) * lagOff;
-      float velMul = 0.88F + this.nextRand01() * 0.16F;
-      float twinInten = Mth.clamp(lead.intensity * (0.58F + this.nextRand01() * 0.22F), 0.38F, 0.92F);
-      float twinTint = Mth.clamp(lead.colorTint + (this.nextRand01() - 0.5F) * 0.35F, 0.08F, 0.96F);
-      twin.spawn(sx, sy, lead.vx * velMul, lead.vy * velMul, lead.maxAge * 0.95F, twinInten, twinTint);
-   }
-
-   /** Step 8.6 熵增蚀解 0.84s 碎裂彩蛋：自芯片原点向外迸射 5 颗极寒冰白/冰青细流星。 */
-   private void spawnCryoShardMeteors(float originGuiX, float originGuiY) {
-      float[] angles = new float[]{-2.55F, -1.35F, -0.35F, 0.68F, 2.08F};
-      for (int i = 0; i < 5; i++) {
-         int slotIdx = this.nextMeteorSlot;
-         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float ang = angles[i] + (this.nextRand01() - 0.5F) * 0.28F;
-         float spd = 330.0F + this.nextRand01() * 145.0F;
-         this.meteors[slotIdx].spawn(
-            originGuiX + Mth.cos(ang) * 12.0F,
-            originGuiY + Mth.sin(ang) * 12.0F,
-            Mth.cos(ang) * spd,
-            Mth.sin(ang) * spd,
-            1.25F + this.nextRand01() * 0.35F,
-            1.20F,
-            (i % 2 == 0) ? 0.06F : 0.44F
-         );
-      }
-   }
-
-   /** 伽马霆爆压轴双龙王交叉引爆：自爆心 360° 炸射 14 颗高速星金/切伦科夫火花流星（含 3 颗掠黑洞引力弹弓偏折）。 */
-   private void spawnGammaVolleyMeteors(PinnedGeometry g, float originGuiX, float originGuiY) {
-      int total = 14;
-      float basePhase = this.nextRand01() * Mth.TWO_PI;
-      for (int i = 0; i < total; i++) {
-         int slotIdx = this.nextMeteorSlot;
-         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         boolean grazeBh = g.blackHoleEnabled() && (i == 2 || i == 7 || i == 11);
-         float vx;
-         float vy;
-         float sx;
-         float sy;
-         if (grazeBh) {
-            float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-            float side = (i == 7) ? -1.0F : 1.0F;
-            float aimX = g.podCenterX() + side * bhR * 0.86F;
-            float aimY = g.podCenterY() + ((i == 11) ? bhR * 0.62F : -bhR * 0.58F);
-            float dx = aimX - originGuiX;
-            float dy = aimY - originGuiY;
-            float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
-            float spd = 520.0F + this.nextRand01() * 140.0F;
-            sx = originGuiX + (dx / len) * 10.0F;
-            sy = originGuiY + (dy / len) * 10.0F;
-            vx = (dx / len) * spd;
-            vy = (dy / len) * spd;
-         } else {
-            float ang = basePhase + (i * Mth.TWO_PI / total) + (this.nextRand01() - 0.5F) * 0.24F;
-            float spd = 460.0F + this.nextRand01() * 220.0F;
-            sx = originGuiX + Mth.cos(ang) * (8.0F + this.nextRand01() * 10.0F);
-            sy = originGuiY + Mth.sin(ang) * (8.0F + this.nextRand01() * 10.0F);
-            vx = Mth.cos(ang) * spd;
-            vy = Mth.sin(ang) * spd;
-         }
-         float tint = (i % 3 == 0) ? 0.46F : 0.95F; // 星金为主，夹杂切伦科夫冰青电离星火
-         this.meteors[slotIdx].spawn(
-            sx, sy, vx, vy,
-            1.15F + this.nextRand01() * 0.42F,
-            1.35F,
-            tint
-         );
-      }
-   }
-
-   /** Step 8.6 伽马霆爆 2.0：单门星穹龙骸炮开火瞬间顺炮轴侧翼迸发的高能星金/冰青伴射流星。 */
-   private void spawnGammaBeamSparkMeteors(
-      PinnedGeometry g,
-      float cannonGuiX,
-      float cannonGuiY,
-      float dirGuiX,
-      float dirGuiY,
-      int count,
-      boolean grazeBlackHole
-   ) {
-      int n = Mth.clamp(count, 1, 6);
-      float baseAng = (float)Math.atan2(dirGuiY, dirGuiX);
-      float perpX = -dirGuiY;
-      float perpY = dirGuiX;
-      for (int i = 0; i < n; i++) {
-         int slotIdx = this.nextMeteorSlot;
-         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float side = ((i & 1) == 0) ? 1.0F : -1.0F;
-         float sx = cannonGuiX + dirGuiX * 16.0F + perpX * side * (10.0F + this.nextRand01() * 14.0F);
-         float sy = cannonGuiY + dirGuiY * 16.0F + perpY * side * (10.0F + this.nextRand01() * 14.0F);
-         float vx;
-         float vy;
-         if (grazeBlackHole && i == 0 && g.blackHoleEnabled()) {
-            float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-            float aimX = g.podCenterX() + side * bhR * 0.88F;
-            float aimY = g.podCenterY() - bhR * 0.65F;
-            float dx = aimX - sx;
-            float dy = aimY - sy;
-            float len = Math.max(1.0F, Mth.sqrt(dx * dx + dy * dy));
-            float spd = 480.0F + this.nextRand01() * 110.0F;
-            vx = (dx / len) * spd;
-            vy = (dy / len) * spd;
-         } else {
-            float spread = side * (0.06F + this.nextRand01() * 0.14F);
-            float ang = baseAng + spread;
-            float spd = 500.0F + this.nextRand01() * 150.0F;
-            vx = Mth.cos(ang) * spd;
-            vy = Mth.sin(ang) * spd;
-         }
-         this.meteors[slotIdx].spawn(
-            sx, sy, vx, vy,
-            1.10F + this.nextRand01() * 0.30F,
-            1.28F,
-            (i % 2 == 0) ? 0.94F : 0.48F
-         );
-      }
-   }
-
-   /** Step 8.6 真空衰变·坍缩内吸拍：于黑洞观测舱外围生成 7 颗伴旋陨落流星，在 3.6× 引力下螺旋坠入视界。 */
-   private void spawnVacuumInfallMeteors(PinnedGeometry g) {
-      float cx = g.blackHoleEnabled() ? g.podCenterX() : (g.mainX() + g.mainW() * 0.5F);
-      float cy = g.blackHoleEnabled() ? g.podCenterY() : (g.mainY() + g.mainH() * 0.5F);
-      float bhR = Math.max(26.0F, g.dualBodyPod() ? g.podOuterRadius() : 42.0F);
-      for (int i = 0; i < 7; i++) {
-         int slotIdx = this.nextMeteorSlot;
-         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float ang = i * (Mth.TWO_PI / 7.0F) + this.nextRand01() * 0.38F;
-         float dist = bhR * (2.20F + this.nextRand01() * 1.35F);
-         float sx = cx + Mth.cos(ang) * dist;
-         float sy = cy + Mth.sin(ang) * dist;
-         float tangX = -Mth.sin(ang);
-         float tangY = Mth.cos(ang);
-         float inX = -Mth.cos(ang);
-         float inY = -Mth.sin(ang);
-         float spd = 210.0F + this.nextRand01() * 80.0F;
-         this.meteors[slotIdx].spawn(
-            sx, sy,
-            (tangX * 0.74F + inX * 0.67F) * spd,
-            (tangY * 0.74F + inY * 0.67F) * spd,
-            1.45F + this.nextRand01() * 0.35F,
-            1.28F,
-            (i % 2 == 0) ? 0.50F : 0.92F
-         );
-      }
-   }
-
-   /** Step 8.6 真空衰变·坍缩 0.80s 超新星爆发瞬间：自爆心向全屏 360° 齐射 8 颗高速星白/冰青/星金逃逸流星。 */
-   private void spawnVacuumEscapeMeteors(PinnedGeometry g, float originGuiX, float originGuiY) {
-      float bhR = Math.max(24.0F, g.dualBodyPod() ? g.podOuterRadius() : 34.0F);
-      for (int i = 0; i < 8; i++) {
-         int slotIdx = this.nextMeteorSlot;
-         this.nextMeteorSlot = (this.nextMeteorSlot + 1) % MAX_METEORS;
-         float ang = i * (Mth.TWO_PI / 8.0F) + (this.nextRand01() - 0.5F) * 0.24F;
-         float spd = 430.0F + this.nextRand01() * 165.0F;
-         float startR = bhR * 1.08F;
-         this.meteors[slotIdx].spawn(
-            originGuiX + Mth.cos(ang) * startR,
-            originGuiY + Mth.sin(ang) * startR,
-            Mth.cos(ang) * spd,
-            Mth.sin(ang) * spd,
-            1.25F + this.nextRand01() * 0.38F,
-            1.36F,
-            (i % 3 == 0) ? 0.08F : ((i % 3 == 1) ? 0.50F : 0.92F)
-         );
-      }
-   }
-
-   private int packMeteors() {
-      int out = 0;
-      for (MeteorSlot m : this.meteors) {
-         if (!m.active) {
-            continue;
-         }
-         float fadeIn = Mth.clamp(m.age / 0.08F, 0.0F, 1.0F);
-         float fadeOut = Mth.clamp((m.maxAge - m.age) / 0.24F, 0.0F, 1.0F);
-         float effInten = m.intensity * fadeIn * fadeOut;
-         if (effInten <= 0.005F) {
-            continue;
-         }
-         int base = out * 8;
-         // [0..3]: headX, headY, tailX, tailY
-         // [4..7]: ctrlX, ctrlY, intensity, colorTint
-         this.meteorPackedBuf[base] = m.x;
-         this.meteorPackedBuf[base + 1] = m.y;
-         this.meteorPackedBuf[base + 2] = m.histX[MeteorSlot.HIST - 1];
-         this.meteorPackedBuf[base + 3] = m.histY[MeteorSlot.HIST - 1];
-         this.meteorPackedBuf[base + 4] = m.histX[MeteorSlot.HIST / 2];
-         this.meteorPackedBuf[base + 5] = m.histY[MeteorSlot.HIST / 2];
-         this.meteorPackedBuf[base + 6] = effInten;
-         this.meteorPackedBuf[base + 7] = m.colorTint;
-         out++;
-      }
-      return out;
-   }
-
-   private void clearMeteors() {
-      for (MeteorSlot m : this.meteors) {
-         m.clear();
-      }
-      for (int i = 0; i < this.meteorPackedBuf.length; i++) {
-         this.meteorPackedBuf[i] = 0.0F;
-      }
-   }
-
-   private float nextRand01() {
-      int x = this.meteorRngState;
-      x ^= x << 13;
-      x ^= x >>> 17;
-      x ^= x << 5;
-      this.meteorRngState = x;
-      return (x & 0x7FFFFFFF) / (float)0x7FFFFFFF;
-   }
-
-   private void updateGlassDragRotation(PinnedGeometry g, float mouseX, float mouseY) {
-      long nowNs = System.nanoTime();
-      float dragDt = this.lastDragStepNs == 0L
-         ? 0.016F
-         : Mth.clamp((float)((nowNs - this.lastDragStepNs) * 1.0e-9), 0.004F, 0.08F);
-      this.lastDragStepNs = nowNs;
-
-      float cx = g.mainX() + g.mainW() * 0.5F;
-      float cy = g.mainY() + g.mainH() * 0.5F;
-      float rx0 = this.lastDragMouseX - cx;
-      float ry0 = this.lastDragMouseY - cy;
-      float rx1 = mouseX - cx;
-      float ry1 = mouseY - cy;
-      this.lastDragMouseX = mouseX;
-      this.lastDragMouseY = mouseY;
-
-      float r0 = Mth.sqrt(rx0 * rx0 + ry0 * ry0);
-      float r1 = Mth.sqrt(rx1 * rx1 + ry1 * ry1);
-      float effDelta = 0.0F;
-      if (r0 > 1.0e-3F && r1 > 1.0e-3F) {
-         // GUI 坐标系(+X右,+Y下)中 cross = rx0*ry1 - ry0*rx1 > 0 严格对应屏幕顺时针旋转角
-         float cross = rx0 * ry1 - ry0 * rx1;
-         float dot = rx0 * rx1 + ry0 * ry1;
-         float deltaCwRad = (float)Math.atan2(cross, dot);
-         // 面板中心奇异点平滑抑制（r<=6px 归零，r>=20px 全量响应）
-         float radialWeight = Mth.clamp((Math.min(r0, r1) - 6.0F) / 14.0F, 0.0F, 1.0F);
-         float freezeScale = 1.0F - Mth.clamp(
-            StellarisTooltipShowcaseController.INSTANCE.snapshotState().hexFreezeFactor(),
-            0.0F,
-            0.96F
-         );
-         effDelta = deltaCwRad * radialWeight * freezeScale;
-      }
-
-      if (Math.abs(effDelta) > 1.0e-5F) {
-         // st_tooltip_armillary 主环为 ang - spinOffset（递减=顺时针）；st_liquid_glass 为 R(+starRotRad)（递增=顺时针）
-         this.armSpinOffsetRad = wrapSpinAngle(this.armSpinOffsetRad - effDelta);
-         this.starRotRad = wrapSpinAngle(this.starRotRad + effDelta * 0.72F);
-      }
-
-      float instCwVel = Mth.clamp(effDelta / dragDt, -9.5F, 9.5F);
-      float velSmooth = 1.0F - (float)Math.exp(-dragDt * 18.0);
-      this.armSpinVel += (-instCwVel - this.armSpinVel) * velSmooth;
-      this.starAngularImpulse += (instCwVel * 0.72F - this.starAngularImpulse) * velSmooth;
-   }
-
-   private static float wrapSpinAngle(float rad) {
-      float limit = Mth.TWO_PI * 64.0F;
-      if (rad > limit) {
-         return rad - limit;
-      }
-      if (rad < -limit) {
-         return rad + limit;
-      }
-      return rad;
-   }
-
-   private void advanceStarRotation(float dt, float baseOmega, float freezeFactor) {
-      if (dt <= 0.0F) {
-         return;
-      }
-      float speedScale = 1.0F - Mth.clamp(freezeFactor, 0.0F, 0.96F);
-      if (this.draggingGlass) {
-         this.starRotRad = wrapSpinAngle(this.starRotRad + baseOmega * speedScale * dt);
-         return;
-      }
-      this.starRotRad = wrapSpinAngle(this.starRotRad + (baseOmega + this.starAngularImpulse) * speedScale * dt);
-      if (Math.abs(this.starAngularImpulse) > 0.001F) {
-         this.starAngularImpulse *= (float)Math.exp(-dt * 2.8);
-         if (Math.abs(this.starAngularImpulse) < 0.002F) {
-            this.starAngularImpulse = 0.0F;
-         }
-      }
-   }
-
-   private void advanceArmillarySpin(float dt, float freezeFactor) {
-      if (dt <= 0.0F || this.draggingGlass) {
-         return;
-      }
-      float speedScale = 1.0F - Mth.clamp(freezeFactor, 0.0F, 0.96F);
-      this.armSpinOffsetRad = wrapSpinAngle(this.armSpinOffsetRad + this.armSpinVel * speedScale * dt);
-      if (Math.abs(this.armSpinVel) > 0.001F) {
-         this.armSpinVel *= (float)Math.exp(-dt * 2.6);
-         if (Math.abs(this.armSpinVel) < 0.002F) {
-            this.armSpinVel = 0.0F;
-         }
-      }
-   }
-
-   private void advanceRippleAges(float dt) {
-      if (dt <= 0.0F) {
-         return;
-      }
-      for (int i = 0; i < MAX_RIPPLES; i++) {
-         int base = i * 4;
-         if (this.rippleBuf[base + 3] > 0.005F) {
-            float nextAge = this.rippleBuf[base + 2] + dt;
-            if (nextAge > MAX_RIPPLE_AGE_SEC) {
-               this.rippleBuf[base + 3] = 0.0F;
-               this.rippleBuf[base + 2] = 0.0F;
-            } else {
-               this.rippleBuf[base + 2] = nextAge;
-            }
-         }
-      }
-   }
-
-   private void emitWakeRippleIfMoved(float mouseX, float mouseY) {
-      if (Float.isNaN(this.lastWakeMouseX) || Float.isNaN(this.lastWakeMouseY)) {
-         this.lastWakeMouseX = mouseX;
-         this.lastWakeMouseY = mouseY;
-         return;
-      }
-      float dx = mouseX - this.lastWakeMouseX;
-      float dy = mouseY - this.lastWakeMouseY;
-      float dist = Mth.sqrt(dx * dx + dy * dy);
-      if (dist >= WAKE_STEP_GUI_PX) {
-         float strength = Mth.clamp(0.28F + (dist - WAKE_STEP_GUI_PX) * 0.006F, 0.28F, 0.48F);
-         this.pushRipple(mouseX, mouseY, strength);
-         this.lastWakeMouseX = mouseX;
-         this.lastWakeMouseY = mouseY;
-      }
-   }
 
    public void pushRipple(float guiX, float guiY, float strength) {
-      int slot = this.nextRippleSlot;
-      this.nextRippleSlot = (this.nextRippleSlot + 1) % MAX_RIPPLES;
-      int base = slot * 4;
-      this.rippleBuf[base] = guiX;
-      this.rippleBuf[base + 1] = guiY;
-      this.rippleBuf[base + 2] = 0.0F;
-      this.rippleBuf[base + 3] = Mth.clamp(strength, 0.05F, 1.0F);
-   }
-
-   private void clearRipples() {
-      for (int i = 0; i < this.rippleBuf.length; i++) {
-         this.rippleBuf[i] = 0.0F;
-      }
-      this.nextRippleSlot = 0;
-      this.lastWakeMouseX = Float.NaN;
-      this.lastWakeMouseY = Float.NaN;
-   }
-
-   private boolean isInsideSourceZone(float mx, float my) {
-      return Math.abs(mx - this.sourceAnchorX) <= SOURCE_HALF_EXTENT
-         && Math.abs(my - this.sourceAnchorY) <= SOURCE_HALF_EXTENT;
-   }
-
-   private boolean isInsideGlassBody(PinnedGeometry g, float mx, float my, float pad) {
-      if (mx >= g.mainX() - pad && mx <= g.mainX() + g.mainW() + pad
-         && my >= g.mainY() - pad && my <= g.mainY() + g.mainH() + pad) {
-         return true;
-      }
-      // Step 8.5：锁定态将下方（或贴底时上方）悬浮微玻璃读数条纳入保持区，阅读底栏绝不误解锁
-      if (this.isPinned()) {
-         int barY = computeReadoutBarY(g);
-         if (mx >= g.mainX() - pad && mx <= g.mainX() + g.mainW() + pad
-            && my >= Math.min(g.mainY() + g.mainH(), barY) - 2.0F
-            && my <= Math.max(g.mainY(), barY + READOUT_BAR_HEIGHT) + pad) {
-            return true;
-         }
-      }
-      if (g.dualBodyPod() && g.podOuterRadius() > 1.0F) {
-         float dx = mx - g.podCenterX();
-         float dy = my - g.podCenterY();
-         float r = g.podOuterRadius() + pad;
-         if (dx * dx + dy * dy <= r * r) {
-            return true;
-         }
-         float neckMinX = g.podOnRight() ? (g.mainX() + g.mainW() - 6.0F) : (g.podCenterX() - 4.0F);
-         float neckMaxX = g.podOnRight() ? (g.podCenterX() + 4.0F) : (g.mainX() + 6.0F);
-         float neckMinY = g.podCenterY() - g.podOuterRadius() * 0.72F - pad;
-         float neckMaxY = g.podCenterY() + g.podOuterRadius() * 0.72F + pad;
-         if (mx >= neckMinX && mx <= neckMaxX && my >= neckMinY && my <= neckMaxY) {
-            return true;
-         }
-      }
-      return false;
-   }
-
-   private boolean isInsideBlackHolePod(PinnedGeometry g, float mx, float my) {
-      float radius = g.dualBodyPod() ? g.podOuterRadius() : (g.podInnerRadius() + 4.5F);
-      if (radius <= 2.0F) {
-         return false;
-      }
-      float dx = mx - g.podCenterX();
-      float dy = my - g.podCenterY();
-      return dx * dx + dy * dy <= radius * radius;
-   }
-
-   private boolean isInsideCorridor(PinnedGeometry g, float mx, float my) {
-      float ax = this.sourceAnchorX;
-      float ay = this.sourceAnchorY;
-      float edgeX;
-      float apexX;
-      if (ax < g.mainX()) {
-         edgeX = g.mainX() + 2.0F;
-         apexX = ax - 14.0F;
-      } else if (ax > g.mainX() + g.mainW()) {
-         edgeX = g.mainX() + g.mainW() - 2.0F;
-         apexX = ax + 14.0F;
-      } else {
-         float minY = Math.min(ay - 12.0F, g.mainY() - 8.0F);
-         float maxY = Math.max(ay + 12.0F, g.mainY() + g.mainH() + 8.0F);
-         return mx >= g.mainX() - 12.0F && mx <= g.mainX() + g.mainW() + 12.0F && my >= minY && my <= maxY;
-      }
-
-      float topY = g.mainY() - 12.0F;
-      float botY = g.mainY() + g.mainH() + 12.0F;
-      return pointInTriangle(mx, my, apexX, ay, edgeX, topY, edgeX, botY);
-   }
-
-   private static boolean pointInTriangle(
-      float px, float py,
-      float ax, float ay,
-      float bx, float by,
-      float cx, float cy
-   ) {
-      float d1 = sign2D(px, py, ax, ay, bx, by);
-      float d2 = sign2D(px, py, bx, by, cx, cy);
-      float d3 = sign2D(px, py, cx, cy, ax, ay);
-      boolean hasNeg = (d1 < 0.0F) || (d2 < 0.0F) || (d3 < 0.0F);
-      boolean hasPos = (d1 > 0.0F) || (d2 > 0.0F) || (d3 > 0.0F);
-      return !(hasNeg && hasPos);
-   }
-
-   private static float sign2D(float px, float py, float x1, float y1, float x2, float y2) {
-      return (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
+      StellarisTooltipMeteorSim.pushRipple(this, guiX, guiY, strength);
    }
 }

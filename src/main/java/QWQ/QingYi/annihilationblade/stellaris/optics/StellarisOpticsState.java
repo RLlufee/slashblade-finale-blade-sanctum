@@ -46,6 +46,8 @@ public final class StellarisOpticsState {
    public float holdTintR = 0.92F;
    public float holdTintG = 0.97F;
    public float holdTintB = 1.00F;
+   /** Step 9.1 诊断来源标签（用于记录触发 Hold-Frame 的招式与时机，零行为影响）。 */
+   public String holdSource = "";
 
    // 5. 12fps 动漫级多风格冲击帧请求
    public ImpactFrameSequencer.Preset impactPreset;
@@ -107,6 +109,7 @@ public final class StellarisOpticsState {
       this.holdTintR = 0.92F;
       this.holdTintG = 0.97F;
       this.holdTintB = 1.00F;
+      this.holdSource = "";
 
       this.impactPreset = null;
       this.impactElapsedSeconds = 0.0F;
@@ -237,13 +240,19 @@ public final class StellarisOpticsState {
    }
 
    public void triggerHoldFrame(float initialStrength, float decaySeconds, int tintRgb) {
+      this.triggerHoldFrame(initialStrength, decaySeconds, tintRgb, "UNKNOWN");
+   }
+
+   public void triggerHoldFrame(float initialStrength, float decaySeconds, int tintRgb, String source) {
       if (initialStrength > this.holdInitialStrength) {
          this.captureHoldFrame = true;
-         this.holdInitialStrength = Math.max(0.0F, Math.min(1.0F, initialStrength));
-         this.holdDecaySeconds = Math.max(0.2F, Math.min(3.5F, decaySeconds));
+         this.holdInitialStrength = Math.max(0.0F, Math.min(0.85F, initialStrength));
+         float requestedLifetime = Float.isFinite(decaySeconds) ? decaySeconds : HoldFrame.MAX_DURATION_SEC;
+         this.holdDecaySeconds = Math.max(HoldFrame.MIN_DURATION_SEC, Math.min(HoldFrame.MAX_DURATION_SEC, requestedLifetime));
          this.holdTintR = ((tintRgb >> 16) & 0xFF) / 255.0F;
          this.holdTintG = ((tintRgb >> 8) & 0xFF) / 255.0F;
          this.holdTintB = (tintRgb & 0xFF) / 255.0F;
+         this.holdSource = (source != null && !source.isEmpty()) ? source : "UNKNOWN";
       }
    }
 

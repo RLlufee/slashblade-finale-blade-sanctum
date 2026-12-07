@@ -35,68 +35,68 @@ public final class StarSeaVeilMeshBuilder {
    public static final int MAX_SKEL_VERTS = 24000;
    public static final int MAX_SWORD_VERTS = 16000;
 
-   private static final int MAX_U = 28;
-   private static final int V_SEGS = 5;
-   private static final int DENSE_SAMPLES = 48;
+   static final int MAX_U = 28;
+   static final int V_SEGS = 5;
+   static final int DENSE_SAMPLES = 48;
 
-   private final BufferBuilder volBuilder = new BufferBuilder(1 << 20);
-   private final BufferBuilder skelBuilder = new BufferBuilder(1 << 19);
-   private final BufferBuilder swordBuilder = new BufferBuilder(1 << 19);
+   final BufferBuilder volBuilder = new BufferBuilder(1 << 20);
+   final BufferBuilder skelBuilder = new BufferBuilder(1 << 19);
+   final BufferBuilder swordBuilder = new BufferBuilder(1 << 19);
 
-   @Nullable private VertexBuffer volumeVbo;
-   @Nullable private VertexBuffer skeletonVbo;
-   @Nullable private VertexBuffer swordVbo;
+   @Nullable VertexBuffer volumeVbo;
+   @Nullable VertexBuffer skeletonVbo;
+   @Nullable VertexBuffer swordVbo;
 
-   private boolean building;
-   private int volVerts;
-   private int skelVerts;
-   private int swordVerts;
-   private int uploadedVolVerts;
-   private int uploadedSkelVerts;
-   private int uploadedSwordVerts;
+   boolean building;
+   int volVerts;
+   int skelVerts;
+   int swordVerts;
+   int uploadedVolVerts;
+   int uploadedSkelVerts;
+   int uploadedSwordVerts;
 
    // 预分配零 GC 曲线重采样与曲面放样网格缓冲
-   private final Vector3f[] denseA = allocVecArray(DENSE_SAMPLES + 1);
-   private final Vector3f[] denseB = allocVecArray(DENSE_SAMPLES + 1);
-   private final float[] denseArcA = new float[DENSE_SAMPLES + 1];
-   private final float[] denseArcB = new float[DENSE_SAMPLES + 1];
-   private final Vector3f[] resampA = allocVecArray(MAX_U + 1);
-   private final Vector3f[] resampB = allocVecArray(MAX_U + 1);
+   final Vector3f[] denseA = allocVecArray(DENSE_SAMPLES + 1);
+   final Vector3f[] denseB = allocVecArray(DENSE_SAMPLES + 1);
+   final float[] denseArcA = new float[DENSE_SAMPLES + 1];
+   final float[] denseArcB = new float[DENSE_SAMPLES + 1];
+   final Vector3f[] resampA = allocVecArray(MAX_U + 1);
+   final Vector3f[] resampB = allocVecArray(MAX_U + 1);
 
-   private final Vector3f[][] surfCenter = allocVecGrid(MAX_U + 1, V_SEGS + 1);
-   private final Vector3f[][] surfNormal = allocVecGrid(MAX_U + 1, V_SEGS + 1);
-   private final Vector3f[][] surfNormalTmp = allocVecGrid(MAX_U + 1, V_SEGS + 1);
-   private final Vector3f[][] surfTop = allocVecGrid(MAX_U + 1, V_SEGS + 1);
-   private final Vector3f[][] surfBot = allocVecGrid(MAX_U + 1, V_SEGS + 1);
+   final Vector3f[][] surfCenter = allocVecGrid(MAX_U + 1, V_SEGS + 1);
+   final Vector3f[][] surfNormal = allocVecGrid(MAX_U + 1, V_SEGS + 1);
+   final Vector3f[][] surfNormalTmp = allocVecGrid(MAX_U + 1, V_SEGS + 1);
+   final Vector3f[][] surfTop = allocVecGrid(MAX_U + 1, V_SEGS + 1);
+   final Vector3f[][] surfBot = allocVecGrid(MAX_U + 1, V_SEGS + 1);
 
-   private final Vector3f[] skelSide = allocVecArray(MAX_U + 1);
-   private final Vector3f[] skelSideTmp = allocVecArray(MAX_U + 1);
+   final Vector3f[] skelSide = allocVecArray(MAX_U + 1);
+   final Vector3f[] skelSideTmp = allocVecArray(MAX_U + 1);
 
    // 复用临时向量与四元数
-   private final Vector3f tmpDu = new Vector3f();
-   private final Vector3f tmpDv = new Vector3f();
-   private final Vector3f tmpArchDir = new Vector3f();
-   private final Vector3f tmpOutN = new Vector3f();
-   private final Vector3f tmpE1 = new Vector3f();
-   private final Vector3f tmpE2 = new Vector3f();
-   private final Vector3f tmpCross = new Vector3f();
-   private final Vector3f tmpTan = new Vector3f();
-   private final Vector3f tmpToCam = new Vector3f();
-   private final Vector3f tmpP0 = new Vector3f();
-   private final Vector3f tmpP1 = new Vector3f();
-   private final Vector3f tmpP2 = new Vector3f();
-   private final Vector3f tmpP3 = new Vector3f();
-   private final Vector3f tmpRight = new Vector3f();
-   private final Vector3f tmpUp = new Vector3f();
-   private final Vector3f tmpFwd = new Vector3f();
-   private final Vector3f tmpBase = new Vector3f();
-   private final Vector3f tmpV0 = new Vector3f();
-   private final Vector3f tmpV1 = new Vector3f();
-   private final Vector3f tmpV2 = new Vector3f();
-   private final Vector3f tmpV3 = new Vector3f();
-   private final Quaternionf tmpQuat = new Quaternionf();
+   final Vector3f tmpDu = new Vector3f();
+   final Vector3f tmpDv = new Vector3f();
+   final Vector3f tmpArchDir = new Vector3f();
+   final Vector3f tmpOutN = new Vector3f();
+   final Vector3f tmpE1 = new Vector3f();
+   final Vector3f tmpE2 = new Vector3f();
+   final Vector3f tmpCross = new Vector3f();
+   final Vector3f tmpTan = new Vector3f();
+   final Vector3f tmpToCam = new Vector3f();
+   final Vector3f tmpP0 = new Vector3f();
+   final Vector3f tmpP1 = new Vector3f();
+   final Vector3f tmpP2 = new Vector3f();
+   final Vector3f tmpP3 = new Vector3f();
+   final Vector3f tmpRight = new Vector3f();
+   final Vector3f tmpUp = new Vector3f();
+   final Vector3f tmpFwd = new Vector3f();
+   final Vector3f tmpBase = new Vector3f();
+   final Vector3f tmpV0 = new Vector3f();
+   final Vector3f tmpV1 = new Vector3f();
+   final Vector3f tmpV2 = new Vector3f();
+   final Vector3f tmpV3 = new Vector3f();
+   final Quaternionf tmpQuat = new Quaternionf();
 
-   private static Vector3f[] allocVecArray(int len) {
+   static Vector3f[] allocVecArray(int len) {
       Vector3f[] arr = new Vector3f[len];
       for (int i = 0; i < len; i++) {
          arr[i] = new Vector3f();
@@ -104,7 +104,7 @@ public final class StarSeaVeilMeshBuilder {
       return arr;
    }
 
-   private static Vector3f[][] allocVecGrid(int rows, int cols) {
+   static Vector3f[][] allocVecGrid(int rows, int cols) {
       Vector3f[][] grid = new Vector3f[rows][cols];
       for (int r = 0; r < rows; r++) {
          for (int c = 0; c < cols; c++) {
@@ -239,7 +239,7 @@ public final class StarSeaVeilMeshBuilder {
             }
             float shuttleAmp = lifeFade * (1.0F - Math.max(0.0F, (revealFront - 0.90F) / 0.16F));
             if (shuttleAmp > 0.02F) {
-               this.appendCameraCrossFlareRel(this.tmpV2, (modeId == 0) ? 0.48F : 0.78F, shuttleAmp, 1.45F, panelSeed);
+               StarSeaVeilSwordMeshEmitter.appendCameraCrossFlareRel(this, this.tmpV2, (modeId == 0) ? 0.48F : 0.78F, shuttleAmp, 1.45F, panelSeed);
             }
          }
       }
@@ -450,400 +450,9 @@ public final class StarSeaVeilMeshBuilder {
       this.appendCameraFilament(this.resampA, uSegs, halfWidth * 1.35F, lifeFade, 0.15F, energyScale, seed, 1.25F, 0.0F);
    }
 
-   /** 模式 A 连斩接缝处的全分辨率十字「星结」闪光（style=0.90，针尖核心免膝盖直穿 Bloom 与星芒）。 */
-   public void appendStarKnotFlare(
-      Vec3 cameraPos,
-      Vec3 worldPos,
-      float radius,
-      float strength,
-      float energyScale,
-      float seed
-   ) {
-      if (!this.building || strength <= 0.005F || radius <= 0.02F) {
-         return;
-      }
-      this.tmpV2.set(
-         (float)(worldPos.x - cameraPos.x),
-         (float)(worldPos.y - cameraPos.y),
-         (float)(worldPos.z - cameraPos.z)
-      );
-      this.appendCameraCrossFlareRel(this.tmpV2, radius, strength, energyScale, seed);
-   }
-
-   /** 在相对相机坐标处追加面向相机的双交叉十字星芒片（供连斩星结与织梭星头复用）。 */
-   private void appendCameraCrossFlareRel(Vector3f centerRel, float radius, float strength, float energyScale, float seed) {
-      if (this.skelVerts + 12 > MAX_SKEL_VERTS) {
-         return;
-      }
-      this.tmpToCam.set(-centerRel.x, -centerRel.y, -centerRel.z);
-      float len2 = this.tmpToCam.lengthSquared();
-      if (len2 < 1.0E-6F) {
-         return;
-      }
-      float dist = (float)Math.sqrt(len2);
-      this.tmpToCam.div(dist);
-      Vector3f worldUp = Math.abs(this.tmpToCam.y) > 0.92F ? this.tmpE1.set(1.0F, 0.0F, 0.0F) : this.tmpE1.set(0.0F, 1.0F, 0.0F);
-      worldUp.cross(this.tmpToCam, this.tmpRight);
-      normalizeSafe(this.tmpRight, this.tmpE1.set(1.0F, 0.0F, 0.0F));
-      this.tmpToCam.cross(this.tmpRight, this.tmpUp);
-      normalizeSafe(this.tmpUp, this.tmpE2.set(0.0F, 1.0F, 0.0F));
-
-      float r = Math.max(radius, dist * 0.012F);
-      float cr = clamp01(strength);
-      float cg = 0.90F; // Style D：高对比十字星结 / 织梭核
-      float cb = clamp01(energyScale * 0.5F);
-      float ca = clamp01(seed);
-
-      // 主十字星芒片（正交面）
-      this.tmpP0.set(centerRel).fma(-r, this.tmpRight).fma(-r, this.tmpUp);
-      this.tmpP1.set(centerRel).fma( r, this.tmpRight).fma(-r, this.tmpUp);
-      this.tmpP2.set(centerRel).fma( r, this.tmpRight).fma( r, this.tmpUp);
-      this.tmpP3.set(centerRel).fma(-r, this.tmpRight).fma( r, this.tmpUp);
-      putSkelQuad(this.tmpP0, this.tmpP1, this.tmpP2, this.tmpP3, cr, cg, cb, ca);
-
-      // 45° 对角伴生副星芒片（半径 0.72x，构成 8 芒钻石闪辉）
-      float r2 = r * 0.72F * 0.70710677F;
-      this.tmpE1.set(this.tmpRight).add(this.tmpUp);
-      this.tmpE2.set(this.tmpUp).sub(this.tmpRight);
-      this.tmpP0.set(centerRel).fma(-r2, this.tmpE1).fma(-r2, this.tmpE2);
-      this.tmpP1.set(centerRel).fma( r2, this.tmpE1).fma(-r2, this.tmpE2);
-      this.tmpP2.set(centerRel).fma( r2, this.tmpE1).fma( r2, this.tmpE2);
-      this.tmpP3.set(centerRel).fma(-r2, this.tmpE1).fma( r2, this.tmpE2);
-      putSkelQuad(this.tmpP0, this.tmpP1, this.tmpP2, this.tmpP3, cr * 0.72F, cg, cb, fract01(seed + 0.5F));
-   }
-
-   /** 模式 B 幻影剑命中实体/方块瞬间的 3D 扩张电离冲击环（style=0.70，严格垂直于剑体飞行轴展开）。 */
-   public void appendImpactShockRing(
-      Vec3 cameraPos,
-      Vec3 worldPos,
-      Vec3 axisDir,
-      float progress01,
-      float maxRadius,
-      float energyScale,
-      float seed
-   ) {
-      int segs = 20;
-      if (!this.building || progress01 < 0.0F || progress01 > 1.0F || this.skelVerts + segs * 6 > MAX_SKEL_VERTS) {
-         return;
-      }
-      this.tmpBase.set(
-         (float)(worldPos.x - cameraPos.x),
-         (float)(worldPos.y - cameraPos.y),
-         (float)(worldPos.z - cameraPos.z)
-      );
-      this.tmpFwd.set((float)axisDir.x, (float)axisDir.y, (float)axisDir.z);
-      normalizeSafe(this.tmpFwd, this.tmpE1.set(0.0F, 1.0F, 0.0F));
-      Vector3f refUp = Math.abs(this.tmpFwd.y) > 0.92F ? this.tmpE1.set(1.0F, 0.0F, 0.0F) : this.tmpE1.set(0.0F, 1.0F, 0.0F);
-      refUp.cross(this.tmpFwd, this.tmpRight);
-      normalizeSafe(this.tmpRight, this.tmpE1.set(1.0F, 0.0F, 0.0F));
-      this.tmpFwd.cross(this.tmpRight, this.tmpUp);
-      normalizeSafe(this.tmpUp, this.tmpE2.set(0.0F, 1.0F, 0.0F));
-
-      // 爆发式快速扩径（ease-out cubic），随后边缘收细并平滑衰减
-      float ease = 1.0F - (1.0F - progress01) * (1.0F - progress01) * (1.0F - progress01);
-      float outerR = 0.22F + (maxRadius - 0.22F) * ease;
-      float bandW = Math.max(0.08F, (0.32F - 0.20F * ease) * maxRadius * 0.55F);
-      float innerR = Math.max(0.03F, outerR - bandW);
-      float fade = (1.0F - progress01) * (1.0F - progress01 * 0.45F);
-
-      float cr = clamp01(fade);
-      float cg = 0.70F; // Style C：命中双层电离冲击环
-      float cb = clamp01(energyScale * 0.5F);
-      float ca = clamp01(seed);
-
-      for (int i = 0; i < segs; i++) {
-         float u0 = i / (float)segs;
-         float u1 = (i + 1) / (float)segs;
-         float a0 = u0 * 6.2831853F;
-         float a1 = u1 * 6.2831853F;
-         float c0 = (float)Math.cos(a0), s0 = (float)Math.sin(a0);
-         float c1 = (float)Math.cos(a1), s1 = (float)Math.sin(a1);
-
-         this.tmpP0.set(this.tmpBase).fma(innerR * c0, this.tmpRight).fma(innerR * s0, this.tmpUp);
-         this.tmpP1.set(this.tmpBase).fma(outerR * c0, this.tmpRight).fma(outerR * s0, this.tmpUp);
-         this.tmpP2.set(this.tmpBase).fma(outerR * c1, this.tmpRight).fma(outerR * s1, this.tmpUp);
-         this.tmpP3.set(this.tmpBase).fma(innerR * c1, this.tmpRight).fma(innerR * s1, this.tmpUp);
-
-         putSkelVert(this.tmpP0, cr, cg, cb, ca, u0, 0.0F);
-         putSkelVert(this.tmpP1, cr, cg, cb, ca, u0, 1.0F);
-         putSkelVert(this.tmpP2, cr, cg, cb, ca, u1, 1.0F);
-         putSkelVert(this.tmpP0, cr, cg, cb, ca, u0, 0.0F);
-         putSkelVert(this.tmpP2, cr, cg, cb, ca, u1, 1.0F);
-         putSkelVert(this.tmpP3, cr, cg, cb, ca, u1, 0.0F);
-      }
-      this.skelVerts += segs * 6;
-   }
-
-   /**
-    * 构筑一柄 3D 星渊蓝宝石棱晶幻影剑（8 面钻石切割剑身 + 天文星金双叉立体护手 + 旋转微星环 + 剑芯星核）
-    * 并在飞行态同步于 {@code skeletonVbo} 附加破空光锥与细长星轨尾针。
-    * <p>
-    * 姿态四元数严格对齐 SlashBlade {@code SummonedSwordRenderer}（局部 {@code +Z} 指向剑尖飞行方向）。
-    */
-   public void appendCosmicPrismSword(
-      Vec3 cameraPos,
-      Vec3 worldPos,
-      float yRotDeg,
-      float xRotDeg,
-      float rollDeg,
-      boolean hasHitEntity,
-      float hitEntityYRotDeg,
-      float offsetYawDeg,
-      float stateVal,
-      float alpha,
-      float energyScale,
-      float seed,
-      float timeSec
-   ) {
-      if (!this.building || alpha <= 0.005F) {
-         return;
-      }
-      // 估需顶点数：剑身 20 三角 + 护手双叉 16 三角 + 微环 24 三角 + 星核 8 三角 ≈ 204 顶点
-      if (this.swordVerts + 240 > MAX_SWORD_VERTS) {
-         return;
-      }
-
-      // 精确复刻 SummonedSwordRenderer 旋转顺序（使 +Z 严格指向飞行/穿刺方向）
-      float deg = (float)(Math.PI / 180.0);
-      this.tmpQuat.identity();
-      if (hasHitEntity) {
-         this.tmpQuat.rotateY(-(hitEntityYRotDeg - 90.0F) * deg);
-         this.tmpQuat.rotateY(-offsetYawDeg * deg);
-      } else {
-         this.tmpQuat.rotateY((yRotDeg - 90.0F) * deg);
-      }
-      this.tmpQuat.rotateZ(xRotDeg * deg);
-      this.tmpQuat.rotateX(rollDeg * deg);
-      this.tmpQuat.rotateY(90.0F * deg);
-
-      this.tmpRight.set(1.0F, 0.0F, 0.0F).rotate(this.tmpQuat);
-      this.tmpUp.set(0.0F, 1.0F, 0.0F).rotate(this.tmpQuat);
-      this.tmpFwd.set(0.0F, 0.0F, 1.0F).rotate(this.tmpQuat);
-
-      this.tmpBase.set(
-         (float)(worldPos.x - cameraPos.x),
-         (float)(worldPos.y - cameraPos.y),
-         (float)(worldPos.z - cameraPos.z)
-      );
-      if (hasHitEntity) {
-         // 对齐原版 scale=0.0075 * translate(0, 0, -100) = -0.75m 嵌入退距
-         this.tmpBase.fma(-0.75F, this.tmpFwd);
-      }
-
-      int seedEnc = encode01(seed);
-      int stateEnc = encode01(stateVal);
-      int engEnc = encode01(energyScale * 0.5F);
-      float a = clamp01(alpha);
-
-      // ── 1. 8 面钻石切割星渊蓝宝石棱晶剑身（局部 Z: 剑格 +0.02 → 中脊 +0.58 → 剑尖 +1.28；剑尾 -0.34） ──
-      float zPommel = -0.34F;
-      float zGuard  =  0.02F;
-      float zMid    =  0.56F;
-      float zTip    =  1.28F;
-
-      // 截面宽度 (right) 与脊厚 (up)
-      float wGuard = 0.072F, hGuard = 0.030F;
-      float wMid   = 0.088F, hMid   = 0.036F;
-
-      Vector3f pTip    = swordLocal(0.0F, 0.0F, zTip, new Vector3f());
-      Vector3f pPommel = swordLocal(0.0F, 0.0F, zPommel, new Vector3f());
-
-      Vector3f gR = swordLocal( wGuard,  0.0F,   zGuard, new Vector3f());
-      Vector3f gL = swordLocal(-wGuard,  0.0F,   zGuard, new Vector3f());
-      Vector3f gU = swordLocal( 0.0F,    hGuard, zGuard, new Vector3f());
-      Vector3f gD = swordLocal( 0.0F,   -hGuard, zGuard, new Vector3f());
-
-      Vector3f mR = swordLocal( wMid,  0.0F, zMid, new Vector3f());
-      Vector3f mL = swordLocal(-wMid,  0.0F, zMid, new Vector3f());
-      Vector3f mU = swordLocal( 0.0F,  hMid, zMid, new Vector3f());
-      Vector3f mD = swordLocal( 0.0F, -hMid, zMid, new Vector3f());
-
-      Vector3f bladeCenter = swordLocal(0.0F, 0.0F, 0.48F, new Vector3f());
-
-      // 前段剑尖四面尖锥（mid → tip）
-      emitSwordFacet(mR, mU, pTip, bladeCenter, 0.52F, 0.25F, 0.52F, 0.50F, 1.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(mU, mL, pTip, bladeCenter, 0.52F, 0.50F, 0.52F, 0.75F, 1.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(mL, mD, pTip, bladeCenter, 0.52F, 0.75F, 0.52F, 1.00F, 1.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(mD, mR, pTip, bladeCenter, 0.52F, 0.00F, 0.52F, 0.25F, 1.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-
-      // 中段四棱柱切面（guard → mid）
-      emitSwordQuadFacet(gR, gU, mU, mR, bladeCenter, 0.16F, 0.52F, 0.0F, 0.25F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordQuadFacet(gU, gL, mL, mU, bladeCenter, 0.16F, 0.52F, 0.25F, 0.50F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordQuadFacet(gL, gD, mD, mL, bladeCenter, 0.16F, 0.52F, 0.50F, 0.75F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordQuadFacet(gD, gR, mR, mD, bladeCenter, 0.16F, 0.52F, 0.75F, 1.00F, a, 0, seedEnc, stateEnc, engEnc);
-
-      // 剑尾菱锥（guard → pommel）
-      Vector3f hiltCenter = swordLocal(0.0F, 0.0F, -0.14F, new Vector3f());
-      emitSwordFacet(gU, gR, pPommel, hiltCenter, 0.16F, 0.25F, 0.16F, 0.00F, 0.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(gL, gU, pPommel, hiltCenter, 0.16F, 0.50F, 0.16F, 0.25F, 0.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(gD, gL, pPommel, hiltCenter, 0.16F, 0.75F, 0.16F, 0.50F, 0.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(gR, gD, pPommel, hiltCenter, 0.16F, 1.00F, 0.16F, 0.75F, 0.0F, 0.5F, a, 0, seedEnc, stateEnc, engEnc);
-
-      // ── 2. 天文星金双叉立体护手（左右翼角前掠） ──
-      Vector3f guardCenter = swordLocal(0.0F, 0.0F, zGuard, new Vector3f());
-      for (int side = -1; side <= 1; side += 2) {
-         float sx = side;
-         Vector3f rootF = swordLocal(sx * 0.045F, 0.0F, zGuard + 0.055F, new Vector3f());
-         Vector3f rootB = swordLocal(sx * 0.045F, 0.0F, zGuard - 0.045F, new Vector3f());
-         Vector3f rootU = swordLocal(sx * 0.045F, 0.036F, zGuard + 0.005F, new Vector3f());
-         Vector3f rootD = swordLocal(sx * 0.045F, -0.036F, zGuard + 0.005F, new Vector3f());
-         Vector3f wingTip = swordLocal(sx * 0.265F, 0.0F, zGuard + 0.135F, new Vector3f());
-         emitSwordFacet(rootF, rootU, wingTip, guardCenter, 0.2F, 0.2F, 0.3F, 0.8F, 0.9F, 0.5F, a, 1, seedEnc, stateEnc, engEnc);
-         emitSwordFacet(rootU, rootB, wingTip, guardCenter, 0.2F, 0.2F, 0.3F, 0.8F, 0.9F, 0.5F, a, 1, seedEnc, stateEnc, engEnc);
-         emitSwordFacet(rootB, rootD, wingTip, guardCenter, 0.2F, 0.2F, 0.3F, 0.8F, 0.9F, 0.5F, a, 1, seedEnc, stateEnc, engEnc);
-         emitSwordFacet(rootD, rootF, wingTip, guardCenter, 0.2F, 0.2F, 0.3F, 0.8F, 0.9F, 0.5F, a, 1, seedEnc, stateEnc, engEnc);
-      }
-
-      // ── 3. 剑格旋转天文星金微星环（12 段双面薄星环，绕剑身纵轴自旋） ──
-      int ringSegs = 12;
-      float ringSpin = timeSec * (2.6F + stateVal * 3.8F) + seed * 6.2831853F;
-      float rIn = 0.155F;
-      float rOut = 0.195F;
-      float zRing = zGuard - 0.025F;
-      for (int i = 0; i < ringSegs; i++) {
-         float a0 = ringSpin + (i / (float)ringSegs) * 6.2831853F;
-         float a1 = ringSpin + ((i + 1) / (float)ringSegs) * 6.2831853F;
-         float c0 = (float)Math.cos(a0), s0 = (float)Math.sin(a0);
-         float c1 = (float)Math.cos(a1), s1 = (float)Math.sin(a1);
-         swordLocal(c0 * rIn, s0 * rIn, zRing, this.tmpV0);
-         swordLocal(c0 * rOut, s0 * rOut, zRing, this.tmpV1);
-         swordLocal(c1 * rOut, s1 * rOut, zRing, this.tmpV2);
-         swordLocal(c1 * rIn, s1 * rIn, zRing, this.tmpV3);
-         float u0 = i / (float)ringSegs;
-         float u1 = (i + 1) / (float)ringSegs;
-         emitOrientedQuad(
-            this.swordBuilder,
-            this.tmpV0, this.tmpV1, this.tmpV2, this.tmpV3,
-            u0, 0.0F, u0, 1.0F, u1, 1.0F, u1, 0.0F,
-            this.tmpFwd, 0.5F, 0.5F, 0.5F, a, 1, seedEnc, stateEnc, engEnc
-         );
-         this.tmpOutN.set(this.tmpFwd).negate();
-         emitOrientedQuad(
-            this.swordBuilder,
-            this.tmpV0, this.tmpV3, this.tmpV2, this.tmpV1,
-            u0, 0.0F, u1, 0.0F, u1, 1.0F, u0, 1.0F,
-            this.tmpOutN, 0.5F, 0.5F, 0.5F, a, 1, seedEnc, stateEnc, engEnc
-         );
-         this.swordVerts += 12;
-      }
-
-      // ── 4. 剑格炽白星核（八面菱钻） ──
-      float coreR = 0.056F;
-      Vector3f cF = swordLocal(0.0F, 0.0F, zGuard + coreR * 1.4F, new Vector3f());
-      Vector3f cB = swordLocal(0.0F, 0.0F, zGuard - coreR * 1.4F, new Vector3f());
-      Vector3f cR = swordLocal(coreR, 0.0F, zGuard, new Vector3f());
-      Vector3f cL = swordLocal(-coreR, 0.0F, zGuard, new Vector3f());
-      Vector3f cU = swordLocal(0.0F, coreR, zGuard, new Vector3f());
-      Vector3f cD = swordLocal(0.0F, -coreR, zGuard, new Vector3f());
-      emitSwordFacet(cR, cU, cF, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 1.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cU, cL, cF, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 1.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cL, cD, cF, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 1.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cD, cR, cF, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 1.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cU, cR, cB, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 0.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cL, cU, cB, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 0.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cD, cL, cB, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 0.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-      emitSwordFacet(cR, cD, cB, guardCenter, 0.5F, 0.5F, 0.5F, 0.5F, 0.0F, 0.5F, a, 2, seedEnc, stateEnc, engEnc);
-
-      // ── 5. 飞行态破空锥光与剑尖尾针（全分辨率 skeletonVbo, style = 0.85） ──
-      if (stateVal > 0.25F && stateVal < 0.78F && this.skelVerts + 36 <= MAX_SKEL_VERTS) {
-         // 破空十字光翼（沿剑身两侧交叉两片，任意视角都能看到锐利破空激波锥）
-         float coneBack = -0.78F;
-         float coneFront = 1.48F;
-         float coneHalfW = 0.24F;
-         float cr = a;
-         float cg = 0.50F; // Style B：幻影剑破空光锥
-         float cb = clamp01(energyScale * 0.62F);
-         float ca = clamp01(seed);
-
-         // 平面 1（沿 right）
-         swordLocal(-coneHalfW, 0.0F, coneBack, this.tmpV0);
-         swordLocal( coneHalfW, 0.0F, coneBack, this.tmpV1);
-         swordLocal( coneHalfW * 0.28F, 0.0F, coneFront, this.tmpV2);
-         swordLocal(-coneHalfW * 0.28F, 0.0F, coneFront, this.tmpV3);
-         putSkelQuad(this.tmpV0, this.tmpV1, this.tmpV2, this.tmpV3, cr, cg, cb, ca);
-
-         // 平面 2（沿 up）
-         swordLocal(0.0F, -coneHalfW, coneBack, this.tmpV0);
-         swordLocal(0.0F,  coneHalfW, coneBack, this.tmpV1);
-         swordLocal(0.0F,  coneHalfW * 0.28F, coneFront, this.tmpV2);
-         swordLocal(0.0F, -coneHalfW * 0.28F, coneFront, this.tmpV3);
-         putSkelQuad(this.tmpV0, this.tmpV1, this.tmpV2, this.tmpV3, cr, cg, cb, ca);
-      }
-   }
-
-   private Vector3f swordLocal(float lx, float ly, float lz, Vector3f out) {
-      return out.set(this.tmpBase)
-         .fma(lx, this.tmpRight)
-         .fma(ly, this.tmpUp)
-         .fma(lz, this.tmpFwd);
-   }
-
-   private void emitSwordFacet(
-      Vector3f a, Vector3f b, Vector3f c, Vector3f interiorCenter,
-      float uA, float vA, float uB, float vB, float uC, float vC,
-      float alpha, int partType, int seedEnc, int stateEnc, int engEnc
-   ) {
-      // 计算几何中心朝外方向向量，确保严格朝外 CCW
-      this.tmpOutN.set(a).add(b).add(c).mul(1.0F / 3.0F).sub(interiorCenter);
-      this.tmpE1.set(b).sub(a);
-      this.tmpE2.set(c).sub(a);
-      this.tmpE1.cross(this.tmpE2, this.tmpCross);
-      boolean flip = this.tmpCross.dot(this.tmpOutN) < 0.0F;
-      if (flip) {
-         this.tmpCross.negate();
-      }
-      normalizeSafe(this.tmpCross, this.tmpOutN);
-
-      if (!flip) {
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.0F, alpha, uA, vA, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, b, 0.0F, 1.0F, 0.0F, alpha, uB, vB, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.0F, 0.0F, 1.0F, alpha, uC, vC, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-      } else {
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.0F, alpha, uA, vA, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.0F, 0.0F, 1.0F, alpha, uC, vC, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, b, 0.0F, 1.0F, 0.0F, alpha, uB, vB, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-      }
-      this.swordVerts += 3;
-   }
-
-   private void emitSwordQuadFacet(
-      Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f interiorCenter,
-      float u0, float u1, float v0, float v1,
-      float alpha, int partType, int seedEnc, int stateEnc, int engEnc
-   ) {
-      // 四边形拆为双三角，设置对角边重心权重 = 1.0 避免内部对角线被画成硬棱线，仅保留外侧 4 条宝石刀锋棱线！
-      this.tmpOutN.set(a).add(b).add(c).add(d).mul(0.25F).sub(interiorCenter);
-      this.tmpE1.set(b).sub(a);
-      this.tmpE2.set(c).sub(a);
-      this.tmpE1.cross(this.tmpE2, this.tmpCross);
-      boolean flip = this.tmpCross.dot(this.tmpOutN) < 0.0F;
-      if (flip) {
-         this.tmpCross.negate();
-      }
-      normalizeSafe(this.tmpCross, this.tmpOutN);
-
-      if (!flip) {
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.9F, alpha, u0, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, b, 0.0F, 1.0F, 0.0F, alpha, u0, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.9F, 0.0F, 1.0F, alpha, u1, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.9F, alpha, u0, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.9F, 0.0F, 1.0F, alpha, u1, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, d, 0.0F, 1.0F, 0.0F, alpha, u1, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-      } else {
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.9F, alpha, u0, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.9F, 0.0F, 1.0F, alpha, u1, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, b, 0.0F, 1.0F, 0.0F, alpha, u0, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-
-         putEntityVert(this.swordBuilder, a, 1.0F, 0.0F, 0.9F, alpha, u0, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, d, 0.0F, 1.0F, 0.0F, alpha, u1, v0, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-         putEntityVert(this.swordBuilder, c, 0.9F, 0.0F, 1.0F, alpha, u1, v1, partType, seedEnc, stateEnc, engEnc, this.tmpCross);
-      }
-      this.swordVerts += 6;
-   }
 
    /** 沿已重采样的相对相机曲线挤出面向相机的全分辨率 3 股螺旋骨架光丝（响应织梭前锋截断与烧蚀退场）。 */
-   private void appendCameraFilament(
+   void appendCameraFilament(
       Vector3f[] spineRel,
       int segs,
       float halfWidth,
@@ -954,7 +563,7 @@ public final class StarSeaVeilMeshBuilder {
       this.skelVerts += written;
    }
 
-   private void putSkelQuad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, float cr, float cg, float cb, float ca) {
+   void putSkelQuad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, float cr, float cg, float cb, float ca) {
       putSkelVert(a, cr, cg, cb, ca, 0.0F, 0.0F);
       putSkelVert(b, cr, cg, cb, ca, 0.0F, 1.0F);
       putSkelVert(c, cr, cg, cb, ca, 1.0F, 1.0F);
@@ -964,7 +573,7 @@ public final class StarSeaVeilMeshBuilder {
       this.skelVerts += 6;
    }
 
-   private void putSkelVert(Vector3f p, float r, float g, float b, float a, float u, float v) {
+   void putSkelVert(Vector3f p, float r, float g, float b, float a, float u, float v) {
       this.skelBuilder.vertex(p.x, p.y, p.z).color(r, g, b, a).uv(u, v).endVertex();
    }
 
@@ -982,11 +591,11 @@ public final class StarSeaVeilMeshBuilder {
       return this.hasAnyUploaded();
    }
 
-   private int uploadOne(BufferBuilder builder, int count, boolean isVol) {
+   int uploadOne(BufferBuilder builder, int count, boolean isVol) {
       return uploadOne(builder, count, isVol, false);
    }
 
-   private int uploadOne(BufferBuilder builder, int count, boolean isVol, boolean isSkel) {
+   int uploadOne(BufferBuilder builder, int count, boolean isVol, boolean isSkel) {
       BufferBuilder.RenderedBuffer rb = builder.endOrDiscardIfEmpty();
       if (rb == null || count <= 0) {
          if (rb != null) {
@@ -1078,7 +687,7 @@ public final class StarSeaVeilMeshBuilder {
    }
 
    /** 自动外法线 CCW 绕序校准四边形写入（保障 GL_FRONT 正面剔除下 100% 精准命中远侧背面）。 */
-   private void emitOrientedQuad(
+   void emitOrientedQuad(
       BufferBuilder builder,
       Vector3f a, Vector3f b, Vector3f c, Vector3f d,
       float uA, float vA, float uB, float vB, float uC, float vC, float uD, float vD,
@@ -1109,7 +718,7 @@ public final class StarSeaVeilMeshBuilder {
       }
    }
 
-   private static void putEntityVert(
+   static void putEntityVert(
       BufferBuilder builder,
       Vector3f pos,
       float r, float g, float b, float a,
@@ -1128,7 +737,7 @@ public final class StarSeaVeilMeshBuilder {
    }
 
    /** 向心 Catmull-Rom（α = 0.5）细分 + 累计弧长均匀重采样，返回相对相机坐标点列。 */
-   private static boolean resampleCurve(
+   static boolean resampleCurve(
       List<Vec3> worldPts,
       Vec3 cameraPos,
       int outSegs,
@@ -1177,7 +786,7 @@ public final class StarSeaVeilMeshBuilder {
       return true;
    }
 
-   private static void evalCentripetalCatmullRom(
+   static void evalCentripetalCatmullRom(
       Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u01, Vec3 cameraPos, Vector3f outRel
    ) {
       double d01 = Math.pow(Math.max(1.0E-4, p0.distanceTo(p1)), 0.5);
@@ -1217,7 +826,7 @@ public final class StarSeaVeilMeshBuilder {
       outRel.set((float)(cx - cameraPos.x), (float)(cy - cameraPos.y), (float)(cz - cameraPos.z));
    }
 
-   private static void discardQuiet(BufferBuilder builder) {
+   static void discardQuiet(BufferBuilder builder) {
       if (builder.building()) {
          BufferBuilder.RenderedBuffer stray = builder.endOrDiscardIfEmpty();
          if (stray != null) {
@@ -1226,7 +835,7 @@ public final class StarSeaVeilMeshBuilder {
       }
    }
 
-   private static void normalizeSafe(Vector3f v, Vector3f fallback) {
+   static void normalizeSafe(Vector3f v, Vector3f fallback) {
       float l2 = v.lengthSquared();
       if (l2 > 1.0E-8F) {
          v.mul(1.0F / (float)Math.sqrt(l2));
@@ -1235,23 +844,42 @@ public final class StarSeaVeilMeshBuilder {
       }
    }
 
-   private static int encode01(float v) {
+   static int encode01(float v) {
       return Math.max(0, Math.min(30000, Math.round(clamp01(v) * 30000.0F)));
    }
 
-   private static int encode8(float v) {
+   static int encode8(float v) {
       return Math.max(0, Math.min(255, Math.round(clamp01(v) * 255.0F)));
    }
 
-   private static int encode7(float v) {
+   static int encode7(float v) {
       return Math.max(0, Math.min(127, Math.round(clamp01(v) * 127.0F)));
    }
 
-   private static float clamp01(float v) {
+   static float clamp01(float v) {
       return Math.max(0.0F, Math.min(1.0F, v));
    }
 
-   private static float fract01(float v) {
+   static float fract01(float v) {
       return v - (float)Math.floor(v);
+   }
+
+   public void appendStarKnotFlare(Vec3 cameraPos, Vec3 posWorld, float radius, float strength, float energy01, float phase01) {
+      StarSeaVeilSwordMeshEmitter.appendStarKnotFlare(this, cameraPos, posWorld, radius, strength, energy01, phase01);
+   }
+
+   public void appendImpactShockRing(Vec3 cameraPos, Vec3 centerWorld, Vec3 axisDir, float radius, float thickness, float alpha, float phase01) {
+      StarSeaVeilSwordMeshEmitter.appendImpactShockRing(this, cameraPos, centerWorld, axisDir, radius, thickness, alpha, phase01);
+   }
+
+   public void appendCosmicPrismSword(
+      Vec3 cameraPos, Vec3 worldPos, float yRotDeg, float xRotDeg, float rollDeg,
+      boolean hasHitEntity, float hitEntityYRotDeg, float offsetYawDeg,
+      float stateVal, float alpha, float energyScale, float seed, float timeSec
+   ) {
+      StarSeaVeilSwordMeshEmitter.appendCosmicPrismSword(
+         this, cameraPos, worldPos, yRotDeg, xRotDeg, rollDeg,
+         hasHitEntity, hitEntityYRotDeg, offsetYawDeg, stateVal, alpha, energyScale, seed, timeSec
+      );
    }
 }

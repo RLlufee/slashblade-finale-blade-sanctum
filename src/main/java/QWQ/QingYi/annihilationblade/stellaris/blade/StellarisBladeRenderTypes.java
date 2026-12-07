@@ -99,8 +99,16 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
    private static int savedNoise3dSampler;
    private static boolean noise3dBoundInState;
 
+   private static final float TAU = (float)(Math.PI * 2.0);
    /** 实时挥刀动量（0..1），由 {@link QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager} 写入。 */
    private static volatile float currentSwingMomentum;
+   /** CPU 连续速度积分相位状态（∫ω(t)dt mod 2π，杜绝着色器 StTime*(base+momentum*k) 在长局时跳角度闪烁）。 */
+   private static float lastSpinClockSec = Float.NaN;
+   private static float ringPhaseOuter;
+   private static float ringPhaseCounter;
+   private static float bladePulsePhase;
+   private static float sheathSweepPhase;
+   private static float shellWavePhase;
 
    private static final RenderStateShard.ShaderStateShard BLADE_COSMIC_SHADER =
       new RenderStateShard.ShaderStateShard(() -> StellarisShaders.bladeCosmic);
@@ -147,6 +155,42 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
    public static void clearCaches() {
       BLADE_CACHE.clear();
       SHELL_CACHE.clear();
+      resetContinuousPhases();
+   }
+
+   /** 切换世界或重置管线时清零连续积分时钟，防止跨世界时间跳变导致瞬时相位拉扯。 */
+   public static void resetContinuousPhases() {
+      lastSpinClockSec = Float.NaN;
+   }
+
+   private static float wrapTau(float rad) {
+      float m = rad % TAU;
+      return m < 0.0F ? (m + TAU) : m;
+   }
+
+   /** 每渲染帧按暂停冻结世界时钟仅推进一次连续积分角相位，确保同帧主 Pass、HandEmit 与 3D 队列 100% 同步无撕裂。 */
+   private static void advanceContinuousSpinPhases(float nowSec, float momentum, float sheathPulse) {
+      if (Float.isNaN(lastSpinClockSec)) {
+         lastSpinClockSec = nowSec;
+         return;
+      }
+      if (nowSec == lastSpinClockSec) {
+         return;
+      }
+      float dt = nowSec - lastSpinClockSec;
+      lastSpinClockSec = nowSec;
+      // 72000t 周期回绕或切图跳变直接忽略本步，绝不产生相位突变
+      if (dt <= 0.0F || dt > 0.25F) {
+         return;
+      }
+      float clampedDt = Math.min(dt, 0.05F);
+      float m = Math.max(0.0F, Math.min(1.0F, momentum));
+      float s = Math.max(0.0F, Math.min(1.0F, sheathPulse));
+      ringPhaseOuter = wrapTau(ringPhaseOuter + clampedDt * (0.42F + m * 0.95F));
+      ringPhaseCounter = wrapTau(ringPhaseCounter + clampedDt * (1.10F + m * 1.85F));
+      bladePulsePhase = wrapTau(bladePulsePhase + clampedDt * (3.20F + m * 6.50F));
+      sheathSweepPhase = wrapTau(sheathSweepPhase + clampedDt * (2.40F + s * 3.00F));
+      shellWavePhase = wrapTau(shellWavePhase + clampedDt * (4.20F + m * 5.20F));
    }
 
    private static RenderType createBladeType(BladeKey key) {
@@ -337,13 +381,33 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       }
 
       float phase = StellarisPhaseState.bladePhase();
-      float waveOrSheath = (shaderMode == 2) ? StellarisPhaseState.sheathPulse() : StellarisPhaseState.drawWavePos();
+      float sheathPulse = StellarisPhaseState.sheathPulse();
+      float waveOrSheath = (shaderMode == 2) ? sheathPulse : StellarisPhaseState.drawWavePos();
       boolean hideGuardFp = StellarisConfigSnapshot.current().firstPersonGuardRingMode() == ModConfig.FirstPersonGuardRingMode.HIDDEN;
+      float clampedMomentum = Math.max(0.0F, Math.min(1.0F, momentum));
+
+      float spinOuter;
+      float spinCounter;
+      float spinPulse;
+      float spinSheath;
+      if (isGui) {
+         spinOuter = wrapTau(time * 0.42F);
+         spinCounter = wrapTau(time * 1.10F);
+         spinPulse = wrapTau(time * 3.20F);
+         spinSheath = wrapTau(time * 2.40F);
+      } else {
+         advanceContinuousSpinPhases(time, clampedMomentum, sheathPulse);
+         spinOuter = ringPhaseOuter;
+         spinCounter = ringPhaseCounter;
+         spinPulse = bladePulsePhase;
+         spinSheath = sheathSweepPhase;
+      }
 
       shader.safeGetUniform("StTime").set(time);
       shader.safeGetUniform("BladeConfig").set((float)shaderMode, pomSteps, isGui ? 1.0F : 0.0F, hdrPass ? 1.0F : 0.0F);
-      shader.safeGetUniform("BladeMeta").set(1.00F, Math.max(0.0F, Math.min(1.0F, momentum)), assetsReady ? 1.0F : 0.0F, firstPerson ? 1.0F : 0.0F);
+      shader.safeGetUniform("BladeMeta").set(1.00F, clampedMomentum, assetsReady ? 1.0F : 0.0F, firstPerson ? 1.0F : 0.0F);
       shader.safeGetUniform("BladePhase").set(phase, waveOrSheath, hideGuardFp ? 1.0F : 0.0F, assetsReady ? 1.0F : 0.0F);
+      shader.safeGetUniform("BladeSpin").set(spinOuter, spinCounter, spinPulse, spinSheath);
    }
 
    /** 配置目标刃壳着色器（bladeShell / bladeShellHdr）全部动态 uniform 与动态相变。 */
@@ -354,9 +418,19 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       if (!hdrPass) {
          shader.setSampler("Sampler1", RenderSystem.getShaderTexture(0));
       }
-      shader.safeGetUniform("StTime").set(StellarisClock.renderTimeSeconds());
-      shader.safeGetUniform("ShellParams").set(1.00F, Math.max(0.0F, Math.min(1.0F, momentum)), (float)shellMode, hdrPass ? 1.0F : 0.0F);
+      float time = StellarisClock.renderTimeSeconds();
+      float clampedMomentum = Math.max(0.0F, Math.min(1.0F, momentum));
+      float spinShell;
+      if (shellMode == 1) {
+         spinShell = wrapTau(time * 4.20F);
+      } else {
+         advanceContinuousSpinPhases(time, clampedMomentum, StellarisPhaseState.sheathPulse());
+         spinShell = shellWavePhase;
+      }
+      shader.safeGetUniform("StTime").set(time);
+      shader.safeGetUniform("ShellParams").set(1.00F, clampedMomentum, (float)shellMode, hdrPass ? 1.0F : 0.0F);
       shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), -1.0F, 0.0F, 0.0F);
+      shader.safeGetUniform("BladeSpin").set(spinShell, 0.0F, 0.0F, 0.0F);
    }
 
    public static boolean allowFirstPersonDepthSlice() {

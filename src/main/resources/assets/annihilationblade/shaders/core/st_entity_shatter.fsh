@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 星穹引擎 3D 活体网格双模碎解片元着色器（Step 4.1 公共底座）

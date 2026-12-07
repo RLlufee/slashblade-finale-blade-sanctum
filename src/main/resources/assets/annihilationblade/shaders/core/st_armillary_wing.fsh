@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 背后双轨三轴浑天仪 × 立体多翎极星观测翼 × 双面蓝宝石棱镜星晶 终极着色器（Step 3.6 极繁美学 3.0）

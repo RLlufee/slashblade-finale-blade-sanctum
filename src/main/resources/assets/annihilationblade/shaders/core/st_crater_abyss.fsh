@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 #moj_import <annihilationblade:st_avaritia_cosmic.glsl>
 
 // =================================================================================================

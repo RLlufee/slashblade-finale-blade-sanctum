@@ -416,7 +416,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
          case HOLDFRAME -> {
             if (!this.holdTriggered && this.ageTicks() >= 14) {
                this.holdTriggered = true;
-               optics.triggerHoldFrame(0.68F, 1.55F, 0xD8F8FF);
+               optics.triggerHoldFrame(0.62F, 0.85F, 0xD8F8FF, "DEBUG_SANDBOX");
                optics.addFlash(0xE8FAFF, 0.36F);
                optics.addFovKick(0.12F);
             }

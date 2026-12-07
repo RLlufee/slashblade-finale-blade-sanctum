@@ -106,8 +106,8 @@ public final class StellarisDebugOverlay {
       StellarisRuneCache cache = pipe.targets().runeCache;
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      List<String> lines = new ArrayList<>(28);
-      lines.add("§b§l[Stellaris Engine v4.10 Step 8.6 Debug]");
+      List<String> lines = new ArrayList<>(32);
+      lines.add("§b§l[Stellaris Engine v4.10 Step 9.1 Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",
@@ -253,9 +253,10 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7CloudSuppress: §f%dt§7 | Silence: §f%dt§7 | Hold: §f%.2f",
+         "§7CloudSuppress: §f%dt§7 | Silence: §f%dt§7 | Hold: §f%s %.2f",
          StellarisCloudSuppression.remainingTicks(),
          AudioSilencer.remainingTicks(),
+         pipe.holdFrame().phaseName(),
          pipe.holdFrame().strength()
       ));
       lines.add(String.format(
@@ -281,6 +282,11 @@ public final class StellarisDebugOverlay {
       }
       lines.add(row1.toString());
       lines.add(row2.toString());
+      if (StellarisDiagnosticProfiler.isEnabled()) {
+         lines.add(StellarisDiagnosticProfiler.hudGammaLine());
+         lines.add(StellarisDiagnosticProfiler.hudVeilLine());
+         lines.add(StellarisDiagnosticProfiler.hudHoldResidualLine());
+      }
 
       int maxW = 0;
       for (String line : lines) {

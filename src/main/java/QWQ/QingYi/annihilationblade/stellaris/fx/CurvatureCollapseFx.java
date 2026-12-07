@@ -789,7 +789,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
             // 单次冰青 Hold-Frame（仅主虫洞触发，防群怪叠刷）
             if (!this.holdTriggered && this.impactAllowedForThis && postT <= 1.2F) {
                this.holdTriggered = true;
-               optics.triggerHoldFrame(0.38F * alpha, 0.42F, 0x8EF7FF);
+               optics.triggerHoldFrame(0.36F * alpha, 0.60F, 0x8EF7FF, "CURVATURE_COLLAPSE");
             }
             // D3 合规 2 拍时空晶裂冲击帧（0 ~ 3.5 tick）
             if (this.impactAllowedForThis && postT <= 3.5F) {

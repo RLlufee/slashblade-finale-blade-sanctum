@@ -11,7 +11,6 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.WorldRiftFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodBurstFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDashFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDomainFx;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.client.fx.VacuumDecayFx;
 import QWQ.QingYi.annihilationblade.loli_blade.client.fx.LoliJudgementFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.CosmicDescentFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.JudgementCutFx;
@@ -39,7 +38,7 @@ public final class FxClientDispatcher {
 
    static {
       FACTORIES.put(FxTypes.SPATIAL_FRACTURE, SpatialFractureFx::new);
-      FACTORIES.put(FxTypes.VACUUM_DECAY, VacuumDecayFx::new);
+      // FxTypes.VACUUM_DECAY (2) 为 Step 0.5 过渡旧编号，Step 7 已全量迁至 STELLARIS_VACUUM_COLLAPSE (27)，旧类于 Step 9.2 退役。
       FACTORIES.put(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
       FACTORIES.put(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
       FACTORIES.put(FxTypes.BLOOD_DASH, BloodDashFx::new);

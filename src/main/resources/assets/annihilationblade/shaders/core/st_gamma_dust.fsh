@@ -139,16 +139,16 @@ float evalDustDensity(
         radDir.y * (torusR + rolled.x)
     );
 
-    // 八度 1：大尺度翻卷菜花状积云团块
+    // 八度 1：大尺度翻卷菜花状积云团块（动态分支内严格使用 textureLod 零导数 UB 且省硬件 2×2 导数计算）
     vec3 seedOff = vec3(seed * 9.7, seed * 5.3, seed * 13.1);
-    vec4 nLo = texture(Noise3D, rollPos * 0.145 + vec3(0.0, -StTime * 0.28, 0.0) + seedOff * 0.17);
+    vec4 nLo = textureLod(Noise3D, rollPos * 0.145 + vec3(0.0, -StTime * 0.28, 0.0) + seedOff * 0.17, 0.0);
     float billow = smoothstep(0.22, 0.78, nLo.b * 0.58 + nLo.r * 0.42);
 
-    // 八度 2（高画质/HDR 路径开启）：Curl 旋度撕裂云脊与细节翻滚丝缕
+    // 八度 2（高画质/HDR 路径开启）：数学无损上界门控，确保空区 100% 跳过高频 3D 纹理采样
     float ridge = 0.5;
-    if (detailed) {
+    if (detailed && baseShape * (0.80 + 0.663 * billow) > 0.16) {
         vec3 curlWarp = vec3(nLo.a - 0.5, nLo.g - 0.5, nLo.b - 0.5) * 0.52;
-        vec4 nHi = texture(Noise3D, rollPos * 0.33 + curlWarp + vec3(0.0, -StTime * 0.62, 0.0) + seedOff * 0.31);
+        vec4 nHi = textureLod(Noise3D, rollPos * 0.33 + curlWarp + vec3(0.0, -StTime * 0.62, 0.0) + seedOff * 0.31, 0.0);
         float finePuff = smoothstep(0.24, 0.80, nHi.b * 0.55 + nHi.r * 0.45);
         billow = mix(billow, billow * 0.62 + finePuff * 0.56, 0.65);
         ridge = stSafePow(1.0 - abs(nHi.a * 2.0 - 1.0), 2.2);
@@ -210,13 +210,19 @@ float evalPlumeDensity(
     vec3 seedOff = vec3(seed * 11.3, seed * 4.7, seed * 8.9);
     // 负向 Y 时间偏移令 3D 体积噪声肉眼可见地向天顶缓慢上升翻腾
     vec3 sampleP = vec3(rotXZ.x, localP.y * 0.55, rotXZ.y) * 0.17 + vec3(0.0, -StTime * 0.48, 0.0) + seedOff * 0.15;
-    vec4 nLo = texture(Noise3D, sampleP);
+    vec4 nLo = textureLod(Noise3D, sampleP, 0.0);
     float puff = smoothstep(0.22, 0.78, nLo.b * 0.56 + nLo.r * 0.44);
 
     float spark = 0.35;
     if (detailed) {
+        // 数学无损上界门控：即使 fine=1.0 仍无法跨过 smoothstep(0.14, ...) 时直接跳过高频 3D 采样
+        float puffMax = 0.752 * puff + 0.3596;
+        float radialMaskMax = 1.0 - smoothstep(0.35, 1.38 + (puffMax - 0.5) * 0.55, rNorm);
+        if (radialMaskMax * (0.42 + 0.92 * puffMax) <= 0.14) {
+            return 0.0;
+        }
         vec3 curlW = vec3(nLo.a - 0.5, nLo.g - 0.5, nLo.b - 0.5) * 0.60;
-        vec4 nHi = texture(Noise3D, sampleP * 2.25 + curlW + vec3(0.0, -StTime * 0.82, 0.0) + seedOff * 0.29);
+        vec4 nHi = textureLod(Noise3D, sampleP * 2.25 + curlW + vec3(0.0, -StTime * 0.82, 0.0) + seedOff * 0.29, 0.0);
         float fine = smoothstep(0.24, 0.82, nHi.b * 0.52 + nHi.r * 0.48);
         puff = mix(puff, puff * 0.60 + fine * 0.58, 0.62);
         spark = stSafePow(1.0 - abs(nHi.a * 2.0 - 1.0), 3.6);
@@ -256,6 +262,29 @@ void main() {
     if (!intersectAabb(vec3(0.0), rd, bMin, bMax, tEnter, tExit)) {
         discard;
     }
+
+    // Step 9.3：外圆柱解析相交裁剪（削去 AABB 四角 21.5% 纯空气区域，零步进早退并收窄穿行厚度）
+    vec2 roXZ = -centerRel.xz;
+    float cylA = dot(rd.xz, rd.xz);
+    float cylB = dot(roXZ, rd.xz);
+    float cylC = dot(roXZ, roXZ) - outerR * outerR;
+    if (cylA <= 1.0e-7) {
+        if (cylC > 0.0) {
+            discard;
+        }
+    } else {
+        float cylDisc = cylB * cylB - cylA * cylC;
+        if (cylDisc < 0.0) {
+            discard;
+        }
+        float cylSq = sqrt(cylDisc);
+        float invCylA = 1.0 / cylA;
+        tEnter = max(tEnter, (-cylB - cylSq) * invCylA);
+        tExit = min(tExit, (-cylB + cylSq) * invCylA);
+        if (tExit <= tEnter) {
+            discard;
+        }
+    }
     tEnter = max(0.05, tEnter);
 
     // ── 三重解析终点截断：SceneDepth + ReliefMeta + 解析不透光实心主柱圆柱 ──
@@ -270,7 +299,7 @@ void main() {
     if (ReliefParams.z > 0.5) {
         vec2 safeMax = clamp(ReliefParams.xy, vec2(0.05), vec2(1.0));
         vec2 rUv = clamp(screenUv * safeMax, vec2(0.0005), max(vec2(0.0005), safeMax - vec2(0.0005)));
-        vec4 rMeta = texture(Sampler1, rUv);
+        vec4 rMeta = textureLod(Sampler1, rUv, 0.0);
         if (rMeta.r < 5.0e5) {
             if (tEnter > rMeta.r + 0.08) {
                 reliefVis = stSaturate(rMeta.g);
@@ -306,10 +335,11 @@ void main() {
     // ── 模式 1：Step 5.4 高空扭曲上升电离残云柱（双通道复用，零新增着色器数量） ──
     if (isPlumeMode) {
         if (isBodyPass) {
-            int pSteps = clamp((rawSteps * 2 + 1) / 3, 6, 10);
+            int pMax = clamp((rawSteps * 2 + 1) / 3, 5, 9);
+            int pSteps = clamp(int(ceil(marchLen * 0.85)), 4, pMax);
             float dtP = marchLen / float(pSteps);
             float transP = 1.0;
-            for (int i = 0; i < 10; i++) {
+            for (int i = 0; i < 9; i++) {
                 if (i >= pSteps || transP < 0.16) {
                     break;
                 }
@@ -332,18 +362,19 @@ void main() {
             return;
         }
 
-        float dtH = marchLen / float(rawSteps);
+        int phSteps = clamp(int(ceil(marchLen * 1.20)), 5, rawSteps);
+        float dtH = marchLen / float(phSteps);
         float transH = 1.0;
         vec3 plumeEmit = vec3(0.0);
         for (int i = 0; i < 16; i++) {
-            if (i >= rawSteps || transH < 0.05) {
+            if (i >= phSteps || transH < 0.07) {
                 break;
             }
             float t = tEnter + (float(i) + bn.g) * dtH;
             vec3 localP = rd * t - centerRel;
             float sparkR;
             float coreProx;
-            float dens = evalPlumeDensity(localP, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, true, sparkR, coreProx);
+            float dens = evalPlumeDensity(localP, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, transH > 0.26, sparkR, coreProx);
             if (dens <= 0.006) {
                 continue;
             }
@@ -368,12 +399,13 @@ void main() {
 
     // ── 模式 0 通道 A：Body 深靛烟灰比尔-朗伯消光（白昼下立住厚重物理云浪厚度） ──
     if (isBodyPass) {
-        int bSteps = clamp((rawSteps * 2 + 1) / 3, 6, 10);
+        int bMax = clamp((rawSteps * 2 + 1) / 3, 5, 9);
+        int bSteps = clamp(int(ceil(marchLen * 0.95)), 4, bMax);
         float dt = marchLen / float(bSteps);
         float trans = 1.0;
 
-        for (int i = 0; i < 10; i++) {
-            if (i >= bSteps || trans < 0.08) {
+        for (int i = 0; i < 9; i++) {
+            if (i >= bSteps || trans < 0.12) {
                 break;
             }
             float t = tEnter + (float(i) + bn.r) * dt;
@@ -398,20 +430,21 @@ void main() {
     }
 
     // ── 通道 B：HDR 主柱内壁强照亮 + 1-Tap 方向自阴影 + Beer-Powder 银边翻卷气浪 ──
-    float dt = marchLen / float(rawSteps);
+    int hSteps = clamp(int(ceil(marchLen * 1.40)), 5, rawSteps);
+    float dt = marchLen / float(hSteps);
     float trans = 1.0;
     vec3 accumEmit = vec3(0.0);
     float beamTopLocalY = max(4.0, DustBeamSpan.y - centerRel.y);
 
     for (int i = 0; i < 16; i++) {
-        if (i >= rawSteps || trans < 0.03) {
+        if (i >= hSteps || trans < 0.06) {
             break;
         }
         float t = tEnter + (float(i) + bn.g) * dt;
         vec3 localP = rd * t - centerRel;
         float ridge;
         float innerFace;
-        float dens = evalDustDensity(localP, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, true, ridge, innerFace);
+        float dens = evalDustDensity(localP, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, trans > 0.26, ridge, innerFace);
         if (dens <= 0.006) {
             continue;
         }
@@ -422,11 +455,16 @@ void main() {
         float dBeam = max(length(toBeam), 0.45);
         vec3 lDir = toBeam / dBeam;
 
-        // 2. 1-Tap 沿柱向自阴影采样：内壁直射炽白青，外腹入影深邃紫靛
-        float occR;
-        float occIn;
-        float occDens = evalDustDensity(localP + lDir * 1.15, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, false, occR, occIn);
-        float lightTrans = exp(-occDens * 2.65);
+        // 2. 1-Tap 沿柱向自阴影采样：内壁直射炽白青，外腹入影深邃紫靛（极低穿透或柱灭时解析近似省 1 次 3D 采样）
+        float lightTrans;
+        if (trans > 0.18 && beamPower > 0.04) {
+            float occR;
+            float occIn;
+            float occDens = evalDustDensity(localP + lDir * 1.15, innerR, torusR, outerR, maxH, botRelY, expandProg, seed, false, occR, occIn);
+            lightTrans = exp(-occDens * 2.65);
+        } else {
+            lightTrans = 0.35 + 0.55 * innerFace;
+        }
 
         // 3. Beer-Powder 糖粉银边 + 双瓣 Henyey-Greenstein 前向背光散射
         float powder = 1.0 - exp(-dens * 2.40);

@@ -20,6 +20,7 @@ uniform mat4 ProjMat;
 uniform float StTime;
 uniform vec4 ShellParams;
 uniform vec4 BladePhase; // x=phase(0..1)
+uniform vec4 BladeSpin;  // x=刃壳流光连续积分相位
 
 in vec4 vertexColor;
 in vec2 texCoord0;
@@ -69,7 +70,7 @@ void main() {
     vec3 V = (shellMode == 1) ? vec3(0.0, 0.0, 1.0) : normalize(-vViewPos);
     float ndv = abs(dot(N, V));
 
-    float wave = 0.58 + 0.42 * sin(vObjPos.x * 0.048 + StTime * (4.2 + momentum * 5.2));
+    float wave = 0.58 + 0.42 * sin(vObjPos.x * 0.048 + BladeSpin.x);
     float sharpSurge = stSafePow(0.5 + 0.5 * sin(vObjPos.x * 0.032 + StTime * 6.8), 6.0);
     float vSpark = voronoiSparkle(vObjPos * 0.085 + vec3(StTime * 0.50, -StTime * 0.22, 0.0));
     vec3 irid = stThinFilmIridescence6Band(ndv * 0.72 + 0.16, 430.0 + 135.0 * vSpark, 1.44);

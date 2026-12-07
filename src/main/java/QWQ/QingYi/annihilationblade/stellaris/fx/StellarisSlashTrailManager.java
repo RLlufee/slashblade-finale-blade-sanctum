@@ -101,6 +101,7 @@ public final class StellarisSlashTrailManager {
       @Nullable LiveArc activeArc;
       @Nullable Vec3 prevTip;
       @Nullable Vec3 prevBase;
+      @Nullable Vec3 prevMomentumPos;
       float prevSec;
       float momentum;
    }
@@ -118,6 +119,20 @@ public final class StellarisSlashTrailManager {
    }
 
    public void recordBladeEdgeSample(int stackKey, Vec3 tipWorld, Vec3 baseWorld, boolean firstPerson) {
+      this.recordBladeEdgeSample(stackKey, tipWorld, baseWorld, tipWorld.subtract(baseWorld), firstPerson);
+   }
+
+   /**
+    * 记录实时刀尖/刀根三维轨迹与玩家局部挥刀动量采样点。
+    * <p>
+    * 使用 {@code momentumPos}（第一人称为视角局部刀尖、第三人称为相对刀根方向向量）计算挥刀动量，
+    * 彻底剥离玩家走路、奔跑、坠落与转视角带来的世界位移噪声，防止护手法阵环抖动。
+    */
+   public void recordBladeEdgeSample(int stackKey, Vec3 tipWorld, Vec3 baseWorld, Vec3 momentumPos, boolean firstPerson) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.isPaused()) {
+         return;
+      }
       float now = StellarisClock.renderTimeSeconds();
       StackTracker tr = this.stackTrackers.get(stackKey);
       if (tr == null) {
@@ -128,20 +143,31 @@ public final class StellarisSlashTrailManager {
          this.stackTrackers.put(stackKey, tr);
       }
 
-      if (tr.prevTip != null && tr.prevBase != null) {
+      if (tr.prevTip != null && tr.prevBase != null && tr.prevMomentumPos != null) {
          float dt = now - tr.prevSec;
          if (dt > 0.0005F && dt < 0.20F) {
+            double localMove = momentumPos.distanceTo(tr.prevMomentumPos);
+            double localSpeed = localMove / dt;
             double tipMove = tipWorld.distanceTo(tr.prevTip);
-            double speed = tipMove / dt;
+            double worldSpeed = tipMove / dt;
 
-            float instantMomentum = (float)Math.max(0.0, Math.min(1.0, (speed - 3.2) / 13.0));
-            tr.momentum = tr.momentum * 0.78F + instantMomentum * 0.22F;
+            // 仅由局部挥刀速度驱动 momentum，并使用帧率无关指数平滑消除高/低帧率抖动
+            double baseThresh = firstPerson ? 3.0 : 2.6;
+            double fullSpan = firstPerson ? 12.5 : 11.0;
+            float instantMomentum = (float)Math.max(0.0, Math.min(1.0, (localSpeed - baseThresh) / fullSpan));
+            float smoothAlpha = 1.0F - (float)Math.exp(-dt * 12.0);
+            tr.momentum += (instantMomentum - tr.momentum) * smoothAlpha;
+            if (tr.momentum < 0.002F) {
+               tr.momentum = 0.0F;
+            }
             if (firstPerson) {
                StellarisBladeRenderTypes.setSwingMomentum(tr.momentum);
             }
 
+            // 第一人称改以局部挥刀速度触发刀光，避免单纯疾跑误刷挥砍弧
             double triggerSpeed = firstPerson ? 4.6 : 6.2;
-            if (speed >= triggerSpeed && tipMove >= 0.05 && tipMove <= 5.5) {
+            double effectiveSpeed = firstPerson ? localSpeed : worldSpeed;
+            if (effectiveSpeed >= triggerSpeed && tipMove >= 0.05 && tipMove <= 5.5) {
                if (tr.activeArc == null || tr.activeArc.sealed || (now - tr.activeArc.lastSampleSec) > 0.095F) {
                   tr.activeArc = new LiveArc(now, 0.36F, 0.78F, 0.90F, 0.78F, false, false);
                   tr.activeArc.tips.add(tr.prevTip);
@@ -163,7 +189,7 @@ public final class StellarisSlashTrailManager {
                tr.activeArc.sealed = true;
                tr.activeArc = null;
             }
-         } else {
+         } else if (dt >= 0.20F || dt < -0.05F) {
             tr.momentum *= 0.82F;
             if (tr.activeArc != null) {
                tr.activeArc.sealed = true;
@@ -173,6 +199,7 @@ public final class StellarisSlashTrailManager {
       }
       tr.prevTip = tipWorld;
       tr.prevBase = baseWorld;
+      tr.prevMomentumPos = momentumPos;
       tr.prevSec = now;
    }
 

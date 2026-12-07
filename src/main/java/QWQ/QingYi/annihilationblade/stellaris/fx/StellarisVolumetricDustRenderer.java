@@ -141,6 +141,26 @@ public final class StellarisVolumetricDustRenderer {
       }
 
       Vector3f centerRel = frame.rel(groundCenterWorld);
+
+      // Step 9.3 CPU 背向剔除：体积外接球完全在相机后方时直接跳过 draw call
+      float halfH = Math.max(0.5F, (maxHeight - botRelY) * 0.5F);
+      float boundR = (float)Math.sqrt(2.0 * outerRadius * outerRadius + halfH * halfH) + 0.5F;
+      Vector3f boxCenterView = new Vector3f(centerRel.x, centerRel.y + (botRelY + maxHeight) * 0.5F, centerRel.z);
+      frame.view.transformPosition(boxCenterView);
+      if (boxCenterView.z > boundR) {
+         return false;
+      }
+
+      // 双炮并发且贴脸穿行体积内部时温和收紧 HDR 步数，单发或中远距维持 100% 满配步数
+      int effectiveSteps = dustSteps;
+      if (!bodyPass && GammaBurstFx.lastActiveCount >= 2) {
+         float horizDistSq = centerRel.x * centerRel.x + centerRel.z * centerRel.z;
+         float nearThresh = outerRadius * 1.15F;
+         if (horizDistSq < nearThresh * nearThresh) {
+            effectiveSteps = Math.max(7, Math.round(dustSteps * 0.78F));
+         }
+      }
+
       float coreBotRelY = (float)(coreBotWorldY - frame.camera.y);
       float coreTopRelY = (float)(coreTopWorldY - frame.camera.y);
 
@@ -186,7 +206,7 @@ public final class StellarisVolumetricDustRenderer {
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
       shader.safeGetUniform("DustBoxCenter").set(centerRel.x, centerRel.y, centerRel.z, outerRadius);
       shader.safeGetUniform("DustBoxExtents").set(extentX, extentY, maxHeight, botRelY);
-      shader.safeGetUniform("DustParams").set(bodyPass ? 0.0F : 1.0F, (float)dustSteps, progress, alpha);
+      shader.safeGetUniform("DustParams").set(bodyPass ? 0.0F : 1.0F, (float)effectiveSteps, progress, alpha);
       shader.safeGetUniform("DustLighting").set(
          lightingPower, seed01, StellarisPhaseState.bladePhase(), solidCoreRadius
       );

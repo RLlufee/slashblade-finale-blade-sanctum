@@ -400,7 +400,7 @@
   "config.annihilationblade.stellaris_sa_aftermath_seconds": "SA Aftermath Duration (sec)",
   "config.annihilationblade.stellaris_sa_aftermath_seconds.tooltip": "Independent lingering aftermath duration after Vacuum Decay Collapse detonation — cooling scorch veins, 3D parallax abyss crater, wind-sheared ionized plume, and drifting stardust (default 30s; 0 disables aftermath).",
   "config.annihilationblade.stellaris_sa_cloud_scar_seconds": "SA Sky Cloud Scar Duration (sec)",
-  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "Duration in seconds for the torn Overworld open-sky drifting cloud scar to slowly heal back after Vacuum Decay Collapse (default 75s; 0 ends with the cast).",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "Duration in seconds for the torn Overworld open-sky drifting cloud scar to slowly heal back after Vacuum Decay Collapse (default 0s to avoid screen cloud emission after the crater ends; 0 ends with the cast).",
   "config.annihilationblade.stellaris_sa_cast_banner_enabled": "SA Astronomical Cast Banner",
   "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip": "Displays a minimalist astronomical telemetry title banner on Vacuum Decay Collapse cast and a subtle cooling footnote during aftermath (visible within 192 blocks, respects Screen Effects scale).",
   "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",

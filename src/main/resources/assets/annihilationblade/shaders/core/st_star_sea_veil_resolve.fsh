@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 立体体积星海光幕全分辨率双边升采样 × 像素级 3D 视差深空星海 Resolve 着色器（Step 3.8 震撼版 v2）

@@ -51,35 +51,35 @@ import org.lwjgl.opengl.GL13;
 @OnlyIn(Dist.CLIENT)
 public final class EntropyStackFx extends StellarisEffect {
    public static final int MAX_TARGETS = 48;
-   private static final int MAX_RIBBONS = 24;
+   static final int MAX_RIBBONS = 24;
    /** 单目标无新命中后的保持时长（tick，12 秒）。 */
-   private static final int TARGET_IDLE_TICKS = 240;
+   static final int TARGET_IDLE_TICKS = 240;
    /** 目标死亡/超时后的平滑淡出时长（tick，0.5 秒）。 */
-   private static final int FADE_OUT_TICKS = 10;
+   static final int FADE_OUT_TICKS = 10;
    /** Step 4.2 满层热寂归零：0~6t 锁死纯白 0.00 K 剧烈收紧，6~8t 随心脏爆发外弹碎散。 */
    public static final int ZERO_LOCK_HOLD_TICKS = 6;
-   private static final int ZERO_LOCK_TOTAL_TICKS = 8;
+   static final int ZERO_LOCK_TOTAL_TICKS = 8;
    /** 叠层期间静默预抓拍 3D 活体网格缓存配置（防满层同 tick 处决 discard 竞态）。 */
-   private static final int MAX_PRECAPTURED_MESHES = 48;
-   private static final long MESH_CACHE_TTL_TICKS = 160L;
-   private static final long MESH_REFRESH_INTERVAL_TICKS = 12L;
+   static final int MAX_PRECAPTURED_MESHES = 48;
+   static final long MESH_CACHE_TTL_TICKS = 160L;
+   static final long MESH_REFRESH_INTERVAL_TICKS = 12L;
    /** 温度对数滚动动画时长（秒，0.25s 机械急坠）。 */
-   private static final float TEMP_ROLL_DURATION_SEC = 0.25F;
+   static final float TEMP_ROLL_DURATION_SEC = 0.25F;
    /** 命中瞬间虹吸丝带存续时长（tick）。 */
-   private static final int RIBBON_LIFE_TICKS = 9;
+   static final int RIBBON_LIFE_TICKS = 9;
 
-   private static final Int2ObjectLinkedOpenHashMap<CachedMeshRecord> PRECAPTURED_MESHES = new Int2ObjectLinkedOpenHashMap<>();
+   static final Int2ObjectLinkedOpenHashMap<CachedMeshRecord> PRECAPTURED_MESHES = new Int2ObjectLinkedOpenHashMap<>();
 
-   private final Int2ObjectLinkedOpenHashMap<TargetEntry> targets = new Int2ObjectLinkedOpenHashMap<>();
-   private final List<SiphonRibbon> ribbons = new ArrayList<>();
-   private final List<PendingHitBurst> pendingBursts = new ArrayList<>();
+   final Int2ObjectLinkedOpenHashMap<TargetEntry> targets = new Int2ObjectLinkedOpenHashMap<>();
+   final List<SiphonRibbon> ribbons = new ArrayList<>();
+   final List<PendingHitBurst> pendingBursts = new ArrayList<>();
 
-   private final BufferBuilder builder = new BufferBuilder(131072);
-   @Nullable private VertexBuffer sharedVbo;
-   private boolean building;
-   private int uploadedVerts;
-   private int builtFrameId = Integer.MIN_VALUE;
-   private Vec3 cachedFocus = Vec3.ZERO;
+   final BufferBuilder builder = new BufferBuilder(131072);
+   @Nullable VertexBuffer sharedVbo;
+   boolean building;
+   int uploadedVerts;
+   int builtFrameId = Integer.MIN_VALUE;
+   Vec3 cachedFocus = Vec3.ZERO;
 
    private EntropyStackFx(Vec3 initialFocus) {
       super(120);
@@ -167,7 +167,7 @@ public final class EntropyStackFx extends StellarisEffect {
       return PRECAPTURED_MESHES.size();
    }
 
-   private static void precacheLivingMesh(
+   static void precacheLivingMesh(
       LivingEntity living,
       float width,
       float height,
@@ -246,7 +246,7 @@ public final class EntropyStackFx extends StellarisEffect {
       pool.extendLife(320);
    }
 
-   private void absorbPacket(ClientLevel level, FxEventPacket packet) {
+   void absorbPacket(ClientLevel level, FxEventPacket packet) {
       int packed = packet.intParam();
       int marks = Math.max(1, packed & 0xFF);
       int maxMarks = Math.max(marks, (packed >>> 8) & 0xFF);
@@ -304,7 +304,7 @@ public final class EntropyStackFx extends StellarisEffect {
       this.extendLife(TARGET_IDLE_TICKS + 40);
    }
 
-   private void addSiphonRibbon(Vec3 start, Vec3 end, float entropyRatio, float seed01) {
+   void addSiphonRibbon(Vec3 start, Vec3 end, float entropyRatio, float seed01) {
       if (start.distanceToSqr(end) < 0.04) {
          return;
       }
@@ -585,352 +585,9 @@ public final class EntropyStackFx extends StellarisEffect {
       }
    }
 
-   @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.entropyHudBody;
-      if (shader == null || this.targets.isEmpty()) {
-         return false;
-      }
-      this.ensureFrameBuilt(frame, ctx);
-      if (this.sharedVbo == null || this.uploadedVerts <= 0) {
-         return false;
-      }
 
-      // 读共享 D24 深度但不写 D24（确保实体星晶/浑天仪可正确遮挡后方全息，同时半透柔晕绝不自遮挡）
-      if (ctx.hasGeoDepth()) {
-         RenderSystem.enableDepthTest();
-         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-         RenderSystem.depthMask(false);
-      } else {
-         RenderSystem.disableDepthTest();
-         RenderSystem.depthMask(false);
-      }
-      RenderSystem.disableCull();
-      RenderSystem.enableBlend();
-      RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
 
-      bindHudUniforms(shader, frame, ctx, false);
-      this.sharedVbo.bind();
-      shader.apply();
-      try {
-         this.sharedVbo.draw();
-      } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
-         shader.clear();
-         VertexBuffer.unbind();
-         RenderSystem.disableDepthTest();
-      }
-      return true;
-   }
-
-   @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.entropyHudHdr;
-      if (shader == null || this.targets.isEmpty()) {
-         return false;
-      }
-      this.ensureFrameBuilt(frame, ctx);
-      if (this.sharedVbo == null || this.uploadedVerts <= 0) {
-         return false;
-      }
-
-      if (ctx.hasGeoDepth()) {
-         RenderSystem.enableDepthTest();
-         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-         RenderSystem.depthMask(false);
-      } else {
-         RenderSystem.disableDepthTest();
-         RenderSystem.depthMask(false);
-      }
-      RenderSystem.disableCull();
-      RenderSystem.enableBlend();
-      RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
-
-      bindHudUniforms(shader, frame, ctx, true);
-      this.sharedVbo.bind();
-      shader.apply();
-      try {
-         this.sharedVbo.draw();
-      } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
-         shader.clear();
-         VertexBuffer.unbind();
-         RenderSystem.disableDepthTest();
-      }
-      return true;
-   }
-
-   private static void bindHudUniforms(
-      ShaderInstance shader,
-      FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
-      boolean hdrPass
-   ) {
-      shader.setSampler("Sampler0", ctx.depthTex());
-      shader.setSampler("Sampler1", ctx.hasRelief() ? ctx.reliefMetaTex() : ctx.depthTex());
-      if (shader.MODEL_VIEW_MATRIX != null) {
-         shader.MODEL_VIEW_MATRIX.set(frame.view);
-      }
-      if (shader.PROJECTION_MATRIX != null) {
-         shader.PROJECTION_MATRIX.set(frame.projection);
-      }
-      shader.safeGetUniform("InvProj").set(frame.inverseProjection);
-      shader.safeGetUniform("StTime").set(frame.time);
-      shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
-      shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
-      shader.safeGetUniform("HudParams").set(hdrPass ? 1.0F : 0.0F, 1.0F, hdrPass ? 0.00022F : 0.0F, 0.0F);
-      shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), StellarisPhaseState.relicPulseEnergy(), 0.0F, 0.0F);
-   }
-
-   private void ensureFrameBuilt(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (this.builtFrameId == ctx.frameCounter()) {
-         return;
-      }
-      this.builtFrameId = ctx.frameCounter();
-      this.abortIfBuilding();
-      this.builder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      this.building = true;
-
-      float pt = frame.partialTick;
-      Vector3f camRight = new Vector3f(frame.left).negate();
-      Vector3f camUp = new Vector3f(frame.up);
-      Vector3f panelNormal = new Vector3f(camRight).cross(camUp);
-      if (panelNormal.lengthSquared() > 1.0E-6F) {
-         panelNormal.normalize();
-      } else {
-         panelNormal.set(0.0F, 0.0F, 1.0F);
-      }
-
-      for (TargetEntry e : this.targets.values()) {
-         float fadeIn = e.zeroLocked ? 1.0F : Mth.clamp((e.ageTicks + pt) / 4.0F, 0.0F, 1.0F);
-         float fadeOut;
-         float lockScaleMod = 1.0F;
-         float tremorAmp = 0.0F;
-         if (e.zeroLocked) {
-            float lt = e.zeroLockTicks + pt;
-            if (lt <= ZERO_LOCK_HOLD_TICKS) {
-               float holdP = Mth.clamp(lt / (float)ZERO_LOCK_HOLD_TICKS, 0.0F, 1.0F);
-               // 0~6t 急速收紧陀螺环至 0.72× 并伴高频低温微颤
-               lockScaleMod = Mth.lerp(holdP * holdP, 1.0F, 0.72F);
-               tremorAmp = 0.024F * holdP;
-               fadeOut = 1.0F;
-            } else {
-               float shatterP = Mth.clamp((lt - ZERO_LOCK_HOLD_TICKS) / (float)Math.max(1, ZERO_LOCK_TOTAL_TICKS - ZERO_LOCK_HOLD_TICKS), 0.0F, 1.0F);
-               // 6~8t 与心脏爆裂同步向外炸开碎散消退
-               lockScaleMod = Mth.lerp(shatterP, 0.74F, 1.42F);
-               fadeOut = 1.0F - shatterP;
-            }
-         } else {
-            fadeOut = e.fadingOut ? (1.0F - Mth.clamp((e.fadeTicks + pt) / (float)FADE_OUT_TICKS, 0.0F, 1.0F)) : 1.0F;
-         }
-         float alpha = fadeIn * fadeOut * fadeOut;
-         if (alpha <= 0.004F) {
-            continue;
-         }
-
-         double fx = Mth.lerp(pt, e.prevFeetPos.x, e.feetPos.x);
-         double fy = Mth.lerp(pt, e.prevFeetPos.y, e.feetPos.y);
-         double fz = Mth.lerp(pt, e.prevFeetPos.z, e.feetPos.z);
-
-         float tremorX = tremorAmp > 0.0F ? (float)Math.sin(frame.time * 135.0F + e.seed01 * 17.0F) * tremorAmp : 0.0F;
-         float tremorY = tremorAmp > 0.0F ? (float)Math.cos(frame.time * 162.0F + e.seed01 * 29.0F) * tremorAmp * 0.65F : 0.0F;
-         float tremorZ = tremorAmp > 0.0F ? (float)Math.sin(frame.time * 148.0F + e.seed01 * 43.0F) * tremorAmp : 0.0F;
-
-         float relX = (float)(fx - frame.camera.x) + tremorX;
-         float relY = (float)(fy - frame.camera.y) + tremorY;
-         float relZ = (float)(fz - frame.camera.z) + tremorZ;
-
-         float bodyRadius = Math.max(0.42F, e.width * 0.62F);
-         float centerY = relY + e.height * 0.54F;
-         float camDist = (float)Math.sqrt(relX * relX + centerY * centerY + relZ * relZ);
-         if (camDist > 135.0F) {
-            continue;
-         }
-
-         float ratio = e.zeroLocked ? 1.0F : e.ratio();
-         float hitPulse = Mth.lerp(pt, e.prevHitPulse, e.hitPulse);
-         boolean zeroLocked = e.zeroLocked || e.marks >= e.maxMarks;
-         float isCrit = (zeroLocked || e.marks >= Math.max(1, e.maxMarks - 1)) ? 1.0F : 0.0F;
-         float log10K = zeroLocked ? -2.0F : Mth.lerp(pt, e.prevDisplayLog10K, e.displayLog10K);
-         float spinA = Mth.lerp(pt, e.prevSpinA, e.spinA);
-         float spinB = Mth.lerp(pt, e.prevSpinB, e.spinB);
-
-         // 随熵增收紧陀螺环半径（1.18 → 0.84），满层锁死期再压紧至 0.72×，爆发瞬外弹碎散
-         float tighten = (Mth.lerp(ratio, 1.18F, 0.84F) + hitPulse * 0.08F) * lockScaleMod;
-         float ringRadiusA = (bodyRadius * 1.48F + 0.30F) * tighten * e.visualScale;
-         float ringRadiusB = (bodyRadius * 1.82F + 0.36F) * tighten * e.visualScale;
-         float groundRadius = (bodyRadius * 1.38F + 0.22F) * (e.zeroLocked ? lockScaleMod : 1.0F) * e.visualScale;
-
-         int logPacked = packLog10Kelvin(log10K);
-         int zeroBit = zeroLocked ? 16 : 0;
-         int seedPacked = Mth.clamp(Math.round(e.seed01 * 30000.0F), 0, 30000);
-         int marksPacked = (Math.min(63, e.marks) & 63) | ((Math.min(63, e.maxMarks) & 63) << 6);
-
-         // 1. Part 0: 内倾 3D 陀螺仪 72 刻度收缩环（倾角 +26° + 随 seed 定向偏航）
-         float yawA = e.seed01 * Mth.TWO_PI + frame.time * 0.14F * (1.0F - 0.65F * ratio);
-         emitTiltedPlaneQuad(
-            relX, centerY, relZ,
-            ringRadiusA, ringRadiusA,
-            0.46F, yawA,
-            ratio, hitPulse, isCrit, alpha,
-            0 | zeroBit, logPacked, packAngle(spinA), seedPacked
-         );
-
-         // 2. Part 1: 外倾反旋 3D 轨道游标环（倾角 -24° + 正交偏航）
-         float yawB = yawA + 1.5707964F;
-         emitTiltedPlaneQuad(
-            relX, centerY, relZ,
-            ringRadiusB, ringRadiusB,
-            -0.42F, yawB,
-            ratio, hitPulse, isCrit, alpha * 0.92F,
-            1 | zeroBit, logPacked, packAngle(spinB), seedPacked
-         );
-
-         // 3. Part 3: 脚底低温测距微环（贴地 +0.06m 零穿模）
-         emitHorizontalQuad(
-            relX, relY + 0.06F, relZ,
-            groundRadius,
-            ratio, hitPulse, isCrit, alpha * 0.88F,
-            3 | zeroBit, logPacked, packAngle(spinA * 0.5F), seedPacked
-         );
-
-         // 4. Part 2: 面向相机斜切六边形科学计数法开尔文读数面板（稳锚目标上肩外侧，绝不遮挡面部剪影）
-         float distScale = Mth.clamp(0.36F + camDist * 0.022F, 0.36F, 1.32F) * e.visualScale;
-         float panelHalfH = 0.28F * distScale;
-         float panelHalfW = panelHalfH * 2.50F;
-         float sideOffset = bodyRadius * 1.15F + panelHalfW * 0.72F + 0.12F;
-         float upOffset = e.height * 0.80F + panelHalfH * 0.25F;
-
-         float px = relX + camRight.x * sideOffset + camUp.x * upOffset;
-         float py = relY + upOffset + camRight.y * sideOffset;
-         float pz = relZ + camRight.z * sideOffset + camUp.z * upOffset;
-
-         emitOrientedQuad(
-            px, py, pz,
-            camRight.x * panelHalfW, camRight.y * panelHalfW, camRight.z * panelHalfW,
-            camUp.x * panelHalfH, camUp.y * panelHalfH, camUp.z * panelHalfH,
-            panelNormal.x, panelNormal.y, panelNormal.z,
-            ratio, hitPulse, isCrit, alpha,
-            2 | zeroBit, logPacked, packAngle(spinA), marksPacked
-         );
-      }
-
-      this.building = false;
-      BufferBuilder.RenderedBuffer rendered = this.builder.endOrDiscardIfEmpty();
-      if (rendered == null) {
-         this.uploadedVerts = 0;
-         return;
-      }
-      int count = rendered.drawState().vertexCount();
-      if (count <= 0) {
-         rendered.release();
-         this.uploadedVerts = 0;
-         return;
-      }
-      if (this.sharedVbo == null) {
-         this.sharedVbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-      }
-      this.sharedVbo.bind();
-      // VertexBuffer#upload 内部自带 release()，禁止外部再次 release()
-      this.sharedVbo.upload(rendered);
-      VertexBuffer.unbind();
-      this.uploadedVerts = count;
-   }
-
-   private void emitTiltedPlaneQuad(
-      float cx, float cy, float cz,
-      float halfW, float halfH,
-      float tiltRad, float yawRad,
-      float r, float g, float b, float a,
-      int uv1u, int uv1v, int uv2u, int uv2v
-   ) {
-      float cyaw = (float)Math.cos(yawRad);
-      float syaw = (float)Math.sin(yawRad);
-      float ct = (float)Math.cos(tiltRad);
-      float st = (float)Math.sin(tiltRad);
-
-      // 局部基底：U 沿水平偏航轴，V 绕 U 倾斜 tiltRad，N 与 U/V 正交
-      float ux = cyaw, uy = 0.0F, uz = syaw;
-      float vx = -syaw * ct, vy = st, vz = cyaw * ct;
-      float nx = syaw * st, ny = ct, nz = -cyaw * st;
-
-      emitOrientedQuad(
-         cx, cy, cz,
-         ux * halfW, uy * halfW, uz * halfW,
-         vx * halfH, vy * halfH, vz * halfH,
-         nx, ny, nz,
-         r, g, b, a,
-         uv1u, uv1v, uv2u, uv2v
-      );
-   }
-
-   private void emitHorizontalQuad(
-      float cx, float cy, float cz,
-      float halfR,
-      float r, float g, float b, float a,
-      int uv1u, int uv1v, int uv2u, int uv2v
-   ) {
-      emitOrientedQuad(
-         cx, cy, cz,
-         halfR, 0.0F, 0.0F,
-         0.0F, 0.0F, halfR,
-         0.0F, 1.0F, 0.0F,
-         r, g, b, a,
-         uv1u, uv1v, uv2u, uv2v
-      );
-   }
-
-   private void emitOrientedQuad(
-      float cx, float cy, float cz,
-      float rx, float ry, float rz,
-      float ux, float uy, float uz,
-      float nx, float ny, float nz,
-      float r, float g, float b, float a,
-      int uv1u, int uv1v, int uv2u, int uv2v
-   ) {
-      float x0 = cx - rx - ux, y0 = cy - ry - uy, z0 = cz - rz - uz;
-      float x1 = cx + rx - ux, y1 = cy + ry - uy, z1 = cz + rz - uz;
-      float x2 = cx + rx + ux, y2 = cy + ry + uy, z2 = cz + rz + uz;
-      float x3 = cx - rx + ux, y3 = cy - ry + uy, z3 = cz - rz + uz;
-
-      putVert(x0, y0, z0, r, g, b, a, 0.0F, 0.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-      putVert(x1, y1, z1, r, g, b, a, 1.0F, 0.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-      putVert(x2, y2, z2, r, g, b, a, 1.0F, 1.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-
-      putVert(x0, y0, z0, r, g, b, a, 0.0F, 0.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-      putVert(x2, y2, z2, r, g, b, a, 1.0F, 1.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-      putVert(x3, y3, z3, r, g, b, a, 0.0F, 1.0F, uv1u, uv1v, uv2u, uv2v, nx, ny, nz);
-   }
-
-   private void putVert(
-      float x, float y, float z,
-      float r, float g, float b, float a,
-      float u, float v,
-      int uv1u, int uv1v, int uv2u, int uv2v,
-      float nx, float ny, float nz
-   ) {
-      this.builder
-         .vertex(x, y, z)
-         .color(r, g, b, Mth.clamp(a, 0.0F, 1.0F))
-         .uv(u, v)
-         .overlayCoords(uv1u, uv1v)
-         .uv2(uv2u, uv2v)
-         .normal(nx, ny, nz)
-         .endVertex();
-   }
-
-   private static int packLog10Kelvin(float log10K) {
-      float norm = Mth.clamp((log10K + 2.0F) * 0.1F, 0.0F, 1.0F);
-      return Mth.clamp(Math.round(norm * 30000.0F), 0, 30000);
-   }
-
-   private static int packAngle(float rad) {
-      float turns = rad / Mth.TWO_PI;
-      float frac = turns - (float)Math.floor(turns);
-      return Mth.clamp(Math.round(frac * 30000.0F), 0, 30000);
-   }
-
-   private static float computeTargetLog10Kelvin(int marks, int maxMarks) {
+   static float computeTargetLog10Kelvin(int marks, int maxMarks) {
       if (marks >= maxMarks) {
          return -2.0F; // 锁存 0.00 K
       }
@@ -939,7 +596,7 @@ public final class EntropyStackFx extends StellarisEffect {
       return Mth.lerp((float)Math.pow(ratio, 0.80), 7.0F, 0.48F);
    }
 
-   private static int blendRgb(int c0, int c1, float t) {
+   static int blendRgb(int c0, int c1, float t) {
       float k = Mth.clamp(t, 0.0F, 1.0F);
       int r = Math.round(((c0 >> 16) & 0xFF) * (1.0F - k) + ((c1 >> 16) & 0xFF) * k);
       int g = Math.round(((c0 >> 8) & 0xFF) * (1.0F - k) + ((c1 >> 8) & 0xFF) * k);
@@ -947,7 +604,7 @@ public final class EntropyStackFx extends StellarisEffect {
       return (Mth.clamp(r, 0, 255) << 16) | (Mth.clamp(g, 0, 255) << 8) | Mth.clamp(b, 0, 255);
    }
 
-   private void abortIfBuilding() {
+   void abortIfBuilding() {
       if (this.building && this.builder.building()) {
          BufferBuilder.RenderedBuffer stray = this.builder.endOrDiscardIfEmpty();
          if (stray != null) {
@@ -970,7 +627,7 @@ public final class EntropyStackFx extends StellarisEffect {
       this.pendingBursts.clear();
    }
 
-   private static final class TargetEntry {
+   static final class TargetEntry {
       final int entityId;
       final boolean showcase;
       final Vec3 showcaseOrigin;
@@ -1086,10 +743,10 @@ public final class EntropyStackFx extends StellarisEffect {
       }
    }
 
-   private record CachedMeshRecord(StellarisEntityMeshCapture.CapturedMesh mesh, long gameTime) {
+   record CachedMeshRecord(StellarisEntityMeshCapture.CapturedMesh mesh, long gameTime) {
    }
 
-   private static final class SiphonRibbon {
+   static final class SiphonRibbon {
       final Vec3 start;
       final Vec3 end;
       final float entropyRatio;
@@ -1104,6 +761,19 @@ public final class EntropyStackFx extends StellarisEffect {
       }
    }
 
-   private record PendingHitBurst(Vec3 center, float width, float height, float entropyRatio) {
+   record PendingHitBurst(Vec3 center, float width, float height, float entropyRatio) {
+   }
+
+   int currentAge() { return this.age; }
+   int totalLifetime() { return this.lifetime; }
+
+   @Override
+   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return EntropyHudMeshBuilder.renderCustomBody(this, frame, ctx);
+   }
+
+   @Override
+   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return EntropyHudMeshBuilder.renderCustomHdr(this, frame, ctx);
    }
 }

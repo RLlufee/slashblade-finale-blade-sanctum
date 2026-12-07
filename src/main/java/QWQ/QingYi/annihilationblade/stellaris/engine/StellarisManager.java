@@ -161,6 +161,38 @@ public final class StellarisManager {
       return ACTIVE.size();
    }
 
+   /** Step 9.1 诊断辅助：拼装当前活跃特效摘要（仅诊断模式开启时按需调用，常态零分配）。 */
+   public static String summarizeActiveEffects() {
+      if (ACTIVE.isEmpty()) {
+         return "none";
+      }
+      StringBuilder sb = new StringBuilder(96);
+      int shown = 0;
+      for (StellarisEffect effect : ACTIVE) {
+         if (shown >= 6) {
+            sb.append(",+").append(ACTIVE.size() - shown);
+            break;
+         }
+         if (shown > 0) {
+            sb.append(',');
+         }
+         sb.append(effect.getClass().getSimpleName())
+            .append('(')
+            .append(effect.age)
+            .append('/')
+            .append(effect.isIndefiniteSustained() ? "inf" : effect.lifetime);
+         if (effect.isCancelling()) {
+            sb.append('C');
+         }
+         if (effect.isVisuallyIdle()) {
+            sb.append('I');
+         }
+         sb.append(')');
+         shown++;
+      }
+      return sb.toString();
+   }
+
    public static void clear() {
       for (StellarisEffect effect : ACTIVE) {
          effect.onRemoved();
@@ -185,9 +217,12 @@ public final class StellarisManager {
       QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
       SkyRenderBudget.reset();
+      StellarisPipeline.INSTANCE.holdFrame().reset();
       StellarisPipeline.INSTANCE.resetTemporalHistory();
       StellarisPipeline.INSTANCE.resetRippleSim();
       StellarisPipeline.INSTANCE.resetCloudHistory();
+      StellarisClock.resetRenderTime();
+      QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes.resetContinuousPhases();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();

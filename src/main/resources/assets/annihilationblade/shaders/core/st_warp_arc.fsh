@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 星穹引擎三阶段零重建复用网格刀光着色器（Step 3.6 极繁美学 3.0 · 兼供 Step 4 SE2 宇宙弦切月牙弧）

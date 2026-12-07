@@ -71,9 +71,14 @@ SlashBlade: Finale Blade Sanctum - FX Renderer / 专属特效渲染器
 The dedicated FX renderer (package QWQ.QingYi.annihilationblade.render) was written
 for this mod. Its design was informed by the following projects:
 
-  * ArcaneVortex by Luoee (MIT License)
-      Shader-pack (Iris/Oculus) compatibility strategy: draw custom effects after the
-      shader-pack composite and skip the shadow pass; additive/screen FX blending ideas.
+  * ArcaneVortex by Luoee (All Rights Reserved; embedded sub-library modelloader 1.0.5 is MIT License)
+      Concept and architecture reference only (shader-pack Iris/Oculus compatibility strategy,
+      drawing custom effects after shader-pack composite and skipping the shadow pass; public
+      astrophysics/graphics concepts for the Stellaris Engine such as bob-stabilized lensing,
+      erfInv Gaussian vertical disk sampling, integer-harmonic Keplerian rings, independent
+      Doppler bloom weighting, Embeddium-compatible world capture, single-pass emit/absorb
+      deep-space sky, and separable liquid-glass tooltips). No code, shaders, constants,
+      models, native binaries, or textures were copied.
   * Fantasy Ending by Luoee (MIT License)
       In-level render task dispatching, beam/sphere/trail primitive ideas.
   * UsefulMagic by CooStack (GPL-3.0)
@@ -105,5 +110,54 @@ for this mod. Its design was informed by the following projects:
       reimagined independently in the Stellaris Engine (VacuumCollapseFx,
       StellarisCurvatureShockwaveRenderer, st_curvature_shockwave, st_geometry, and
       st_composite). No code, shaders, models, textures, or audio assets were copied.
+
+#=========================================================================
+
+SlashBlade: Finale Blade Sanctum - Stellaris Engine / 星穹渲染引擎
+(package QWQ.QingYi.annihilationblade.stellaris & infinity_stellaris)
+
+All Stellaris Engine Java classes, OpenGL 3.2 Core shaders, and assets were written
+independently for this mod (licensed under GNU GPL-3.0). Its architecture and visual
+design were informed by the following additional projects:
+
+  * Re-Avaritia (Re-Avaritia-neo-26.1.2) by cnlimiter (MIT License)
+      High-contrast layered starfield, deep-space "window into the cosmos" aesthetic,
+      and circular relic item halo concepts. Rewritten independently in GLSL/Java;
+      no code or textures were copied.
+  * Thaumic Skyfall (thaumicstrike) by one_point_fc (MIT License)
+      OpenGL sampler-object isolation (glBindSampler cleanup), 8-frame ring-buffered
+      GL_TIMESTAMP GPU timing, AFTER_BLOCK_ENTITIES depth capture, Iris hand defer,
+      slope-tolerant bilateral upsampling, triple-occluded refraction, ground-conforming
+      beam termination, and 3D relief distance-field concepts. Rewritten independently.
+  * Apex Arcana (grandsigil) by HanHoYoung (MIT License)
+      Far-Face-Only 3D box volumetric raymarching, world-locked micro-sparkle, shared
+      32-bit integer hashing, non-Voronoi branching fracture patterns, and smooth-corrected
+      clock concepts. Rewritten independently.
+  * StarFantasy SlashBlade (starfantasy_slashblade) by Funits (Code: MIT License; Art: ARR)
+      RenderOverrideEvent 3D/GUI projection separation, pre-gamma alpha thresholding,
+      single-pass dark-core + emissive blending, and wing/orbit panel concepts.
+      Rewritten independently; no art assets were copied.
+  * Super-Tier Magic (super-tier-magic / flametalisman) (MIT License)
+      Dynamic sky-spell rendering budget (SkyRenderBudget) and snapshot-based smooth
+      cancel fade-out concepts. Rewritten independently.
+  * Modern UI by BloCamLimb (GNU LGPL-3.0-or-later; includes Apache-2.0 AOSP-derived
+      attributions per Modern UI NOTICE: Android Code, Copyright (C) 2006 The Android
+      Open Source Project)
+      Client-only high-DPI typography and dynamic glyph atlas architecture concepts
+      (java.awt.Font / Graphics2D / GlyphVector to A8 OpenGL texture atlas) and runtime
+      tooltip compatibility. No binaries were bundled; attributions preserved per LGPL-3.0
+      and Apache-2.0 NOTICE requirements.
+  * Jupiter by IAFEnvoy (GNU LGPL-3.0)
+      Binary runtime dependency for mod configuration containers and UI.
+  * SnowWaifuSpell (GNU GPL-3.0)
+      Concept reference only for immutable configuration snapshots and defensive reflection.
+      No code or assets were copied.
+  * FatePhantasms by AutoMods (All Rights Reserved)
+      Concept reference only for dual-package Iris/Oculus detection, shadow-pass skipping,
+      and 3-ray dynamic terrain fog for high-altitude cinematics. No code, shaders, or
+      assets were copied.
+  * Illusory Essence by dinzeer (No explicit license; treated as ARR)
+      Concept reference only for ribbon lateral-vector smoothing along high-curvature trails.
+      No code, models, or assets were copied.
 
 Thank you to these authors.

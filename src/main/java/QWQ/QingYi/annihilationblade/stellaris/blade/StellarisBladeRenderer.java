@@ -247,6 +247,9 @@ public final class StellarisBladeRenderer {
          BASE_SCRATCH.z = BASE_SCRATCH.z * 1.56F - 0.50F;
       }
 
+      // 第一人称在反转 View 矩阵前保留视角/手部局部刀尖坐标（步行、奔跑、转镜头不产生伪动量抖动）
+      Vec3 tipViewLocal = new Vec3(TIP_SCRATCH.x, TIP_SCRATCH.y, TIP_SCRATCH.z);
+
       Matrix4f capturedView = FxManager.capturedView();
       if (Math.abs(capturedView.determinant()) < 1.0E-5F) {
          return;
@@ -258,7 +261,9 @@ public final class StellarisBladeRenderer {
       Vec3 camPos = FxManager.capturedCameraPos();
       Vec3 tipWorld = new Vec3(camPos.x + TIP_SCRATCH.x, camPos.y + TIP_SCRATCH.y, camPos.z + TIP_SCRATCH.z);
       Vec3 baseWorld = new Vec3(camPos.x + BASE_SCRATCH.x, camPos.y + BASE_SCRATCH.y, camPos.z + BASE_SCRATCH.z);
+      // 第三人称使用相对刀根的矢量（仅响应真实挥刀摆动，剥离角色跑动平移）
+      Vec3 momentumPos = isFirstPerson ? tipViewLocal : tipWorld.subtract(baseWorld);
 
-      StellarisSlashTrailManager.INSTANCE.recordBladeEdgeSample(stackKey, tipWorld, baseWorld, isFirstPerson);
+      StellarisSlashTrailManager.INSTANCE.recordBladeEdgeSample(stackKey, tipWorld, baseWorld, momentumPos, isFirstPerson);
    }
 }

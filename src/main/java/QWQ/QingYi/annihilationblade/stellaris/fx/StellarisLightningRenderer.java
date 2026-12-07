@@ -80,6 +80,11 @@ public final class StellarisLightningRenderer {
 
       float invFocalPx = 2.0F / Math.max(1.0F, ctx.height() * Math.max(0.2F, Math.abs(frame.projection.m11())));
       float phase = StellarisPhaseState.bladePhase();
+      // Step 9.3：新解析圆柱剔除 + 解锁 Lipschitz 步进在 16~32 步内已达满画质，并发贴脸时柔和控步保帧率
+      int baseStepBudget = Math.min(stepBudget, 32);
+      boolean denseBurst = bolts.size() >= 6;
+      Vector3f viewA = new Vector3f();
+      Vector3f viewB = new Vector3f();
 
       RenderSystem.disableDepthTest();
       RenderSystem.depthMask(false);
@@ -123,6 +128,31 @@ public final class StellarisLightningRenderer {
             Vector3f aRel = frame.rel(b.startWorld());
             Vector3f bRel = frame.rel(b.endWorld());
 
+            // CPU 背向剔除：整条闪电包围盒两端均完全在相机后方（眼空间 +Z，含立方体对角线余量 √2×halfW）时直接跳过 draw call
+            frame.view.transformPosition(aRel, viewA);
+            frame.view.transformPosition(bRel, viewB);
+            float cullMargin = b.boxHalfW() * 1.45F + 1.0F;
+            if (viewA.z > cullMargin && viewB.z > cullMargin) {
+               continue;
+            }
+
+            // 计算相机到闪电主轴线段的最近距离，仅在多道并发且极近贴脸（<8m）时温和收紧步数预算
+            int boltSteps = baseStepBudget;
+            if (denseBurst) {
+               float abx = bRel.x - aRel.x;
+               float aby = bRel.y - aRel.y;
+               float abz = bRel.z - aRel.z;
+               float abLenSq = Math.max(abx * abx + aby * aby + abz * abz, 1.0e-4F);
+               float proj = Math.max(0.0F, Math.min(1.0F, -(aRel.x * abx + aRel.y * aby + aRel.z * abz) / abLenSq));
+               float cx = aRel.x + abx * proj;
+               float cy = aRel.y + aby * proj;
+               float cz = aRel.z + abz * proj;
+               float distSq = cx * cx + cy * cy + cz * cz;
+               if (distSq < 64.0F) {
+                  boltSteps = Math.max(18, Math.round(baseStepBudget * 0.75F));
+               }
+            }
+
             float linR = srgbToLinear(((b.rgbTint() >> 16) & 0xFF) / 255.0F);
             float linG = srgbToLinear(((b.rgbTint() >> 8) & 0xFF) / 255.0F);
             float linB = srgbToLinear((b.rgbTint() & 0xFF) / 255.0F);
@@ -144,7 +174,7 @@ public final class StellarisLightningRenderer {
             shader.safeGetUniform("BoltStart").set(aRel.x, aRel.y, aRel.z, b.baseRadius());
             shader.safeGetUniform("BoltEnd").set(bRel.x, bRel.y, bRel.z, b.swayAmp());
             shader.safeGetUniform("BoltBox").set(b.boxHalfW(), 0.85F, invFocalPx, (float)Math.max(0, Math.min(4, b.branchCount())));
-            shader.safeGetUniform("BoltState").set(b.seed(), (float)stepBudget, b.leaderProg(), b.alpha());
+            shader.safeGetUniform("BoltState").set(b.seed(), (float)boltSteps, b.leaderProg(), b.alpha());
             shader.safeGetUniform("BoltColor").set(linR, linG, linB, b.hdrGain());
             shader.safeGetUniform("BeamOccluder").set(occX, occZ, occR, occBotY);
             shader.safeGetUniform("BeamOccluderY").set(occTopY, phase, 0.0F, 0.0F);

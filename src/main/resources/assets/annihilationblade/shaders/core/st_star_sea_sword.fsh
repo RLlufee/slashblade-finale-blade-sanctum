@@ -2,6 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
+#moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
 // 3D 星渊蓝宝石棱晶幻影剑着色器（Step 3.7 · 全族 EntityAbstractSummonedSword 星穹升格）

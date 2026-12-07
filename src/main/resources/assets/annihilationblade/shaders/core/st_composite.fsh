@@ -342,27 +342,29 @@ void main() {
             );
             colorLin = mix(colorLin, aberrated, stSaturate(PostParams.z * 0.85));
         }
-
-        // Hold-Frame 视网膜闪盲残像（含完整 Body/3D浮雕/泛光/星芒/体积光烙印）
-        if (HoldState.a > 0.003) {
-            vec2 hPx = 2.4 / max(OutSize, vec2(1.0));
-            vec3 held = (
-                texture(Sampler1, uv).rgb * 0.36 +
-                texture(Sampler1, clamp(uv + vec2( hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-                texture(Sampler1, clamp(uv + vec2(-hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-                texture(Sampler1, clamp(uv + vec2( hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-                texture(Sampler1, clamp(uv + vec2(-hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16
-            );
-            held = max(stSanitize(held), vec3(0.0));
-            float hLuma = stLuma(held);
-            float mask = smoothstep(0.24, 1.25, hLuma);
-            vec3 chroma = (hLuma > 1.0e-4) ? (held / max(hLuma, 0.35)) : vec3(1.0);
-            vec3 ghostCol = stSaturate3(mix(chroma, HoldState.rgb, 0.35) * (mask * HoldState.a * 0.54));
-            colorLin = vec3(1.0) - (vec3(1.0) - stSaturate3(colorLin)) * (vec3(1.0) - ghostCol);
-        }
     }
 
     vec3 color = stLinearToSrgb(colorLin);
+
+    // Hold-Frame 视网膜闪盲残像（Step 9.3 D12：迁移至 sRGB 感知空间 Screen 混合，彻底根除线性空间 Gamma 2.2 视觉拖尾）
+    float holdStrength = stSaturate(HoldState.a);
+    if (PostMode > 1.5 && holdStrength > 0.0001) {
+        vec2 hPx = 2.4 / max(OutSize, vec2(1.0));
+        vec3 heldLin = (
+            texture(Sampler1, uv).rgb * 0.36 +
+            texture(Sampler1, clamp(uv + vec2( hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
+            texture(Sampler1, clamp(uv + vec2(-hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
+            texture(Sampler1, clamp(uv + vec2( hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
+            texture(Sampler1, clamp(uv + vec2(-hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16
+        );
+        vec3 heldSrgb = stLinearToSrgb(max(stSanitize(heldLin), vec3(0.0)));
+        float hLuma = stLuma(heldSrgb);
+        // 仅高光星环/核芯产生视网膜烙印，低亮背景与普通地形 0% 脏痕残留
+        float mask = smoothstep(0.36, 0.96, hLuma);
+        vec3 chroma = (hLuma > 1.0e-4) ? clamp(heldSrgb / max(hLuma, 0.42), vec3(0.0), vec3(1.15)) : vec3(1.0);
+        vec3 ghostCol = stSaturate3(mix(chroma, HoldState.rgb, 0.35) * (mask * holdStrength * 0.42));
+        color = vec3(1.0) - (vec3(1.0) - stSaturate3(color)) * (vec3(1.0) - ghostCol);
+    }
 
     if (PostParams.y > 0.001) {
         float luma = stLuma(color);

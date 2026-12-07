@@ -35,14 +35,14 @@ import org.joml.Vector3f;
  * <p>
  * 与 184t 实战冷却/锁招完全解耦：仅当 {@link VacuumCollapseFx} 完整经历 134t 终幕爆裂且未被中途打断时，
  * 于 {@code 168t} 无缝交接生成，零重型通道（无黑洞 HEAVY_MRT / 无 WorldCapture / 无 ReliefPass / 无 StarSeaVeil / 无天雷），
- * 用可配置的 <b>30s 主余韵 + 75s 持续漂移云洞伤疤</b> 铸就震慑全局的悠长战后纪念碑：
+ * 用可配置的 <b>30s 主余韵 + 可选持续漂移云洞伤疤</b> 铸就战后纪念碑：
  * <ul>
  *   <li><b>L1 静谧余波（0~4s）</b>：无缝承接 168t 星系盘残雾与冷青余晖，底部浮现极简天文余韵注脚，0.8s 起渐入深空和声循环音；</li>
  *   <li><b>L2 战场冷却与天穹黎明（0~27s）</b>：星图大地率先于 0~7.5s 消退，冷黑曜焦痕与 14+28 非 Voronoi 冷却裂脉持续发光冷却至 27s；
  *       天穹星海于 5~16s 如拂晓般从地平线向天顶缓缓退回原天色；爆心升起轻盈飘逸的上升电离气丝与双向垂直星尘（高空落星灰 × 地表升浮光尘），将天空完整留给深空星海与旋涡星系；</li>
  *   <li><b>L3 3D 视差深渊陨坑三阶段仪式收官（0~30s）</b>：0~18s 满口展示无底深空星海与冷却黑曜断崖 → 18~26s 缓收 →
  *       26~30s 收缩并亮起冰青×星白×星金维度缝合环 → 30.0s 闭合瞬间绽放 8 芒韦布衍射星光并敲响 {@code stellaris_horizon_seal} 利底亚晶钟；</li>
- *   <li><b>L4 主世界露天持续漂移云洞伤疤（0~75s）</b>：9 步 2×2 棋盘低成本体积云洞随高空风慢速漂移，由夜幕风暴眼无缝过渡为自然冷银积云伤疤，
+ *   <li><b>L4 主世界露天持续漂移云洞伤疤（可选，默认关闭）</b>：9 步 2×2 棋盘低成本体积云洞随高空风慢速漂移，由夜幕风暴眼无缝过渡为自然冷银积云伤疤，
  *       于 45~75s 缓慢向内愈合消散。</li>
  * </ul>
  */
@@ -474,14 +474,15 @@ public final class VacuumAftermathFx extends StellarisEffect {
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
       float ar = this.aftRatio(frame.partialTick);
       float gAlpha = this.masterAlpha(frame.partialTick);
-      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 0.96F || !StellarisShaders.vacuumDomainReady()) {
+      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 1.0F || !StellarisShaders.vacuumDomainReady()) {
          return;
       }
 
       // 双时钟地表冷却：星图大地率先于 0~25% (0~7.5s) 丝滑消退，冷黑曜焦痕与 14+28 裂脉持续冷却至 92% (27.6s) 噪声溶解
       float starMapAlpha = this.initialStarMapAlpha * (1.0F - smoothstep(0.0F, 0.25F, ar));
       float scorchCool = Mth.clamp(Mth.lerp(smoothstep(0.0F, 0.88F, ar), this.initialCooling, 1.0F), 0.0F, 1.0F);
-      float scorchAlpha = (1.0F - smoothstep(0.70F, 0.93F, ar));
+      // 痕迹沿陨坑的同一开口曲线收束，避免坑尚未闭合时地表痕迹先消失。
+      float scorchAlpha = this.craterOpenScale(ar);
       float domainAlpha = Math.max(starMapAlpha, scorchAlpha) * gAlpha;
       if (domainAlpha <= 0.004F) {
          return;

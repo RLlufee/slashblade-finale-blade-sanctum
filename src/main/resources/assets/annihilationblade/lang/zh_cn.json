@@ -400,7 +400,7 @@
   "config.annihilationblade.stellaris_sa_aftermath_seconds": "SA 终幕余韵时长（秒）",
   "config.annihilationblade.stellaris_sa_aftermath_seconds.tooltip": "SA「真空衰变·坍缩」终幕爆裂后，地面冷却焦痕、3D 视差星渊陨坑、风切电离烟柱与双向落灰星尘的独立余韵持续秒数（默认 30 秒，0 表示关闭独立余韵）。",
   "config.annihilationblade.stellaris_sa_cloud_scar_seconds": "SA 高空云洞伤疤时长（秒）",
-  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "主世界露天释放 SA 后，高空被撕开的慢速漂移云洞伤疤完全愈合所需的秒数（默认 75 秒，0 表示随主演出结束即刻消散）。",
+  "config.annihilationblade.stellaris_sa_cloud_scar_seconds.tooltip": "主世界露天释放 SA 后，高空被撕开的慢速漂移云洞伤疤完全愈合所需的秒数（默认 0 秒，避免 SA 坑结束后继续产生屏幕云洞发光；0 表示随主演出结束即刻消散）。",
   "config.annihilationblade.stellaris_sa_cast_banner_enabled": "SA 天文幕标与余韵注脚",
   "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip": "开启后，在 SA「真空衰变·坍缩」起手与余韵阶段于屏幕边缘显示极简天文遥测幕标与余辉冷却注脚（192 格内可见，服从原版屏幕特效缩放）。",
   "banner.annihilationblade.vacuum_collapse.subtitle": "S U P E R - T I E R   S L A S H   A R T  ·  V A C U U M   D E C A Y",

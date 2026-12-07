@@ -71,14 +71,30 @@ public final class StellarisClock {
    }
 
    private static final long START_NS = System.nanoTime();
+   /** 上一非暂停世界帧缓存秒数：单人 ESC 暂停时严格冻结，避免 {@code mc.getFrameTime()} 20Hz 回跳导致刀镡环抽搐。 */
+   private static float lastWorldRenderSec;
+   private static boolean hasWorldRenderSec;
 
-   /** 返回全局平滑客户端渲染秒数（世界中跟随游戏时钟并在 ESC 暂停时冻结，界面中回落平滑单调时钟）。 */
+   /** 切换世界或重置渲染管线时清空世界渲染秒数缓存。 */
+   public static void resetRenderTime() {
+      lastWorldRenderSec = 0.0F;
+      hasWorldRenderSec = false;
+   }
+
+   /** 返回全局平滑客户端渲染秒数（世界中跟随游戏时钟并在 ESC 暂停时严格冻结，界面中回落平滑单调时钟）。 */
    public static float renderTimeSeconds() {
       Minecraft mc = Minecraft.getInstance();
       ClientLevel level = mc.level;
       if (level != null) {
-         return ((level.getGameTime() % 72000L) + mc.getFrameTime()) * 0.05F;
+         if (mc.isPaused() && hasWorldRenderSec) {
+            return lastWorldRenderSec;
+         }
+         float pt = mc.isPaused() ? 0.0F : Math.max(0.0F, Math.min(1.0F, mc.getFrameTime()));
+         lastWorldRenderSec = ((level.getGameTime() % 72000L) + pt) * 0.05F;
+         hasWorldRenderSec = true;
+         return lastWorldRenderSec;
       }
+      hasWorldRenderSec = false;
       return (float)((System.nanoTime() - START_NS) / 1.0E9);
    }
 
