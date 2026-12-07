@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.loli_blade;
 
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
+import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -163,7 +164,7 @@ public final class LoliBladeDefinitions {
          state.setColorCode(SUMMONED_SWORD_COLOR);
          ListTag specialEffects = new ListTag();
          specialEffects.add(StringTag.valueOf(LOLI_FACING_EXECUTION));
-         state.setSpecialEffects(specialEffects);
+         SlashBladeStateSupport.setSpecialEffects(state, specialEffects);
          state.setBroken(false);
          stack.getOrCreateTag().put("bladeState", state.serializeNBT());
       });

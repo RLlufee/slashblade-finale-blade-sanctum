@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.blood_prison;
 
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
+import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import java.util.Map;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.init.SBItems;
@@ -68,7 +69,7 @@ public final class BloodPrisonDefinitions {
             state.setModel(ResourceLocation.fromNamespaceAndPath("annihilationblade", "model/blood_prison.obj"));
             state.setTexture(ResourceLocation.fromNamespaceAndPath("annihilationblade", "model/blood_prison.png"));
             state.setColorCode(-57312);
-            state.setSpecialEffects(createSpecialEffects());
+            SlashBladeStateSupport.setSpecialEffects(state, createSpecialEffects());
             CompoundTag bladeState = state.serializeNBT();
             tag.put("bladeState", bladeState);
          });

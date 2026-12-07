@@ -150,8 +150,8 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // SlashBlade: Resharped 1.9.65 (1.20.1 并非最终稳定版，突然的更新给我打了个措手不及)
-    implementation(fg.deobf("curse.maven:slashblade-resharped-1022428:8090912")) {
+    // SlashBlade: Resharped 1.9.67（已同时通过 MethodHandle / NBT 兼容 1.1.18 / 1.9.65 / 1.9.67 等跨版本变更）
+    implementation(fg.deobf("curse.maven:slashblade-resharped-1022428:9864144")) {
         exclude group: 'org.apache.logging.log4j'
     }
     // Jupiter 2.3.3-bugfix is compiled with the same 1.20.1 official names used here;

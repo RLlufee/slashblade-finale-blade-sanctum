@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris;
 
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
+import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import java.util.Map;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.client.renderer.CarryType;
@@ -95,7 +96,7 @@ public final class InfinityStellarisDefinitions {
          state.setModel(BLADE_MODEL);
          state.setTexture(BLADE_TEXTURE);
          state.setColorCode(SUMMONED_SWORD_COLOR);
-         state.setSpecialEffects(createSpecialEffects());
+         SlashBladeStateSupport.setSpecialEffects(state, createSpecialEffects());
          state.setBroken(false);
          tag.put("bladeState", state.serializeNBT());
       });

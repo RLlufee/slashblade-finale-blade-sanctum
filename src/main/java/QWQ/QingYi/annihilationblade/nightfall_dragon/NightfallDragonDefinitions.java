@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon;
 
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
+import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import java.util.Map;
 import java.util.Set;
@@ -185,7 +186,7 @@ public final class NightfallDragonDefinitions {
          state.setModel(BLADE_MODEL);
          state.setTexture(BLADE_TEXTURE);
          state.setColorCode(finalForm ? FINAL_SUMMONED_SWORD_COLOR : awakened ? AWAKENED_SUMMONED_SWORD_COLOR : SEALED_SUMMONED_SWORD_COLOR);
-         state.setSpecialEffects(createSpecialEffects(normalizedForm));
+         SlashBladeStateSupport.setSpecialEffects(state, createSpecialEffects(normalizedForm));
          state.setBroken(false);
          tag.put("bladeState", state.serializeNBT());
       });

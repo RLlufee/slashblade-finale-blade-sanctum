@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade;
 
 import QWQ.QingYi.annihilationblade.registry.ModItems;
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
+import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -127,7 +128,7 @@ public final class AnnihilationBladeDefinitions {
             state.setDefaultBewitched(true);
             state.setCarryType(CarryType.NINJA);
             state.setColorCode(11141375);
-            state.setSpecialEffects(createSpecialEffects());
+            SlashBladeStateSupport.setSpecialEffects(state, createSpecialEffects());
             tag.put("bladeState", state.serializeNBT());
          });
          forceHardcodedRender(stack);
@@ -173,7 +174,7 @@ public final class AnnihilationBladeDefinitions {
       bladeState.put("SpecialEffects", cleaned);
       tag.put("bladeState", bladeState);
       stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> {
-         state.setSpecialEffects(cleaned);
+         SlashBladeStateSupport.setSpecialEffects(state, cleaned);
          tag.put("bladeState", state.serializeNBT());
       });
    }
