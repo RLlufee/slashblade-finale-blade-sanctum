@@ -50,7 +50,7 @@ import org.joml.Vector3f;
  *   <li><b>A5 坠地→过载→真空倒吸→5t 绝对死寂凝滞</b>：蓝青再入激波锥与轨道拖尾 → 1.72× 过载 + 42 枚 3D 黑曜冰晶碎刃倒灌 +
  *       124~129t 内存 PCM 真空倒吸并于 129.0t 精准硬切 → 129~134t 分通道静音 + 粒子时间流速 0.05× 空中凝滞 + 针尖奇点；</li>
  *   <li><b>A6 光速/音速双拍终幕（地震弹节拍）</b>：134t 光速拍瞬发韦布 8 芒星核、100m 对数旋涡星系盘、140m 双极伽马喷流、85m 三轴正交超细浑天环、
- *       54 枚弹射黑曜冰晶、24 活体 3D Voronoi 晶化、&lt;=8m 低贴地冰雾压波与深蓝 3D 视差陨坑 + 2.0s 视网膜残像；
+ *       54 枚弹射黑曜冰晶、24 活体 3D Voronoi 晶化、&lt;=8m 低贴地冰雾压波与深蓝 3D 视差陨坑；
  *       随后按物理距离延迟（施法者 5t，旁观者 160m/s 最多 45t）触发音速拍次低频重力轰鸣 + 3.0s 耳鸣回升 + 5 波源 Verlet 引力波 + trauma² 主震；</li>
  *   <li><b>A7 168t 无缝双周期交接</b>：经历 134t 终幕且未中途打断时，于 168t 将天穹/云洞/焦痕/陨坑零跳变交接至独立 {@link VacuumAftermathFx} 演播 30s 主余韵与 75s 漂移云洞伤疤。</li>
  * </ul>
@@ -234,7 +234,6 @@ public final class VacuumCollapseFx extends StellarisEffect {
    boolean plungeRippleInjected;
    boolean plungeSparksBurst;
    boolean climaxRippleInjected;
-   boolean holdFrameTriggered;
    boolean climaxSparksBurst;
 
    // A7 168t 双生命周期交接标记（一旦交接成功，天穹/云洞/焦痕/陨坑全权交由 VacuumAftermathFx 接管零重绘零跳变）

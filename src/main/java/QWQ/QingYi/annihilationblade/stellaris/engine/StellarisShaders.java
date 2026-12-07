@@ -46,7 +46,6 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance anamorphic;
    @Nullable public static ShaderInstance godRays;
    @Nullable public static ShaderInstance exposure;
-   @Nullable public static ShaderInstance holdCopy;
    @Nullable public static ShaderInstance composite;
    @Nullable public static ShaderInstance particle;
    @Nullable public static ShaderInstance blackHole;
@@ -183,7 +182,6 @@ public final class StellarisShaders {
       register(event, "st_anamorphic", DefaultVertexFormat.POSITION, s -> anamorphic = s);
       register(event, "st_godrays", DefaultVertexFormat.POSITION, s -> godRays = s);
       register(event, "st_exposure", DefaultVertexFormat.POSITION, s -> exposure = s);
-      register(event, "st_hold_copy", DefaultVertexFormat.POSITION, s -> holdCopy = s);
       register(event, "st_composite", DefaultVertexFormat.POSITION, s -> composite = s);
       register(event, "st_particle", DefaultVertexFormat.POSITION_COLOR_TEX, s -> particle = s);
       register(event, "st_capture", DefaultVertexFormat.BLOCK, s -> capture = s);
@@ -659,7 +657,6 @@ public final class StellarisShaders {
       addIfPresent(list, anamorphic);
       addIfPresent(list, godRays);
       addIfPresent(list, exposure);
-      addIfPresent(list, holdCopy);
       addIfPresent(list, composite);
       addIfPresent(list, handComposite);
       addIfPresent(list, starSeaVeilResolveBody);
@@ -710,7 +707,7 @@ public final class StellarisShaders {
    }
 
    public static boolean fullOpticsReady() {
-      return coreReady() && bloomDown != null && bloomUp != null && anamorphic != null && godRays != null && exposure != null && holdCopy != null;
+      return coreReady() && bloomDown != null && bloomUp != null && anamorphic != null && godRays != null && exposure != null;
    }
 
    public static boolean mrtReady() {

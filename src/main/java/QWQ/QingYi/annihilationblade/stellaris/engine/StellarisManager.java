@@ -217,7 +217,6 @@ public final class StellarisManager {
       QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx.resetDiagnostics();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
       SkyRenderBudget.reset();
-      StellarisPipeline.INSTANCE.holdFrame().reset();
       StellarisPipeline.INSTANCE.resetTemporalHistory();
       StellarisPipeline.INSTANCE.resetRippleSim();
       StellarisPipeline.INSTANCE.resetCloudHistory();
@@ -239,7 +238,6 @@ public final class StellarisManager {
          return false;
       }
       if (!PARTICLES.isEmpty()
-         || StellarisPipeline.INSTANCE.holdFrame().active()
          || StellarisPipeline.INSTANCE.isRippleSimActive()
          || QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.isActive()
          || StellarisBladeRenderQueue.hasPending()) {

@@ -7,10 +7,10 @@
 //  1. dFdx/dFdy 屏幕斜坡自适应双边升采样 + 1:1 满分辨率 texelFetch 短路（彻底消除近距斜坡锯齿与远距细柱透墙）；
 //  2. Heavy MRT × 3D 物理浮雕法阵真实前后深度互穿裁切（立体星穹法阵可前后穿插环绕黑洞视界）；
 //  3. Stage 4 SceneEmit 正式汇入纯自发光管线并经由 Troy Sobotka AgX 电影级局部保真色调映射输出；
-//  4. 完整预合成支持（Hold-Frame 残像直接捕获含 Body/浮雕/泛光/星芒/体积光在内的全层视觉烙印）；
+//  4. 完整预合成支持（两趟后处理预合成含 Body/浮雕/泛光/星芒/体积光在内的 HDR 结果供 Mode 2 复用）；
 //  5. 精确 IEC sRGB + 单色蓝噪声三角抖动（守住绝对纯黑黑位、零彩噪）。
 uniform sampler2D Sampler0;  // Mode 0/1: 线性场景 | Mode 2: 预合成线性 HDR 画面
-uniform sampler2D Sampler1;  // Mode 0/1: HDR 几何 + TBO 粒子/丝带 | Mode 2: 半分辨率 Hold-Frame 残像
+uniform sampler2D Sampler1;  // Mode 0/1: HDR 几何 + TBO 粒子/丝带 | Mode 2: 占位/未使用
 uniform sampler2D Sampler2;  // Mode 0/1: Heavy MRT Attachment 0 (世界替换/折射 + alpha)
 uniform sampler2D Sampler3;  // Mode 0/1: Heavy MRT Attachment 1 (NEAREST 深度 + 辅助)
 uniform sampler2D Sampler4;  // Mode 0/1: Heavy MRT Attachment 2 (纯自发光)
@@ -38,7 +38,6 @@ uniform vec4 LayerWeights;      // x=bodyW, y=geoW, z=heavyW, w=detailPreservati
 uniform vec4 ExtraLayerWeights; // x=reliefW, y=sceneEmitW, z=0, w=0
 uniform vec4 OpticsWeights;     // x=bloomStrength, y=streakStrength, z=godRayW, w=autoExposureW
 uniform vec4 StreakTint;        // rgb=星芒冷色偏
-uniform vec4 HoldState;         // rgb=残像色调, a=残像当前强度
 uniform vec4 Flash;             // rgb=爆闪色, a=强度
 uniform vec4 Vignette;          // rgb=暗角色, a=强度
 uniform vec4 PostParams;        // x=worldDimming, y=desaturate, z=aberration, w=zoomBlur
@@ -293,7 +292,7 @@ float samplePerceptualLuma(vec2 uv) {
 void main() {
     vec2 uv = texCoord;
 
-    // 阶段 1：单次预合成输出到闲置 RGBA16F 场景目标，供 Hold-Frame 捕获与阶段 2 多 tap 后处理复用
+    // 阶段 1：单次预合成输出到闲置 RGBA16F 场景目标，供阶段 2 多 tap 后处理复用
     if (PostMode > 0.5 && PostMode < 1.5) {
         fragColor = vec4(stSanitize(evaluatePrimaryComposite(uv)), 1.0);
         return;
@@ -345,26 +344,6 @@ void main() {
     }
 
     vec3 color = stLinearToSrgb(colorLin);
-
-    // Hold-Frame 视网膜闪盲残像（Step 9.3 D12：迁移至 sRGB 感知空间 Screen 混合，彻底根除线性空间 Gamma 2.2 视觉拖尾）
-    float holdStrength = stSaturate(HoldState.a);
-    if (PostMode > 1.5 && holdStrength > 0.0001) {
-        vec2 hPx = 2.4 / max(OutSize, vec2(1.0));
-        vec3 heldLin = (
-            texture(Sampler1, uv).rgb * 0.36 +
-            texture(Sampler1, clamp(uv + vec2( hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-            texture(Sampler1, clamp(uv + vec2(-hPx.x,  hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-            texture(Sampler1, clamp(uv + vec2( hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16 +
-            texture(Sampler1, clamp(uv + vec2(-hPx.x, -hPx.y), vec2(0.001), vec2(0.999))).rgb * 0.16
-        );
-        vec3 heldSrgb = stLinearToSrgb(max(stSanitize(heldLin), vec3(0.0)));
-        float hLuma = stLuma(heldSrgb);
-        // 仅高光星环/核芯产生视网膜烙印，低亮背景与普通地形 0% 脏痕残留
-        float mask = smoothstep(0.36, 0.96, hLuma);
-        vec3 chroma = (hLuma > 1.0e-4) ? clamp(heldSrgb / max(hLuma, 0.42), vec3(0.0), vec3(1.15)) : vec3(1.0);
-        vec3 ghostCol = stSaturate3(mix(chroma, HoldState.rgb, 0.35) * (mask * holdStrength * 0.42));
-        color = vec3(1.0) - (vec3(1.0) - stSaturate3(color)) * (vec3(1.0) - ghostCol);
-    }
 
     if (PostParams.y > 0.001) {
         float luma = stLuma(color);

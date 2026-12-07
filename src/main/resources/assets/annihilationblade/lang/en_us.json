@@ -353,8 +353,6 @@
   "config.annihilationblade.stellaris_impact_frame_intensity.tooltip": "Scales 12fps impact frame blend intensity (0.0 = off, 1.0 = full).",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged": "Full Impact Warning Acknowledged",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged.tooltip": "Indicates acknowledgement of the photosensitive warning for Full polarity-inversion impact frames.",
-  "config.annihilationblade.stellaris_flash_blindness_enabled": "Hold-Frame Flash Blindness",
-  "config.annihilationblade.stellaris_flash_blindness_enabled.tooltip": "Briefly retains a soft-focus retinal afterimage after major bursts.",
   "config.annihilationblade.stellaris_audio_silencing_enabled": "Breath-Beat Audio Silencing",
   "config.annihilationblade.stellaris_audio_silencing_enabled.tooltip": "Enables the 5-tick absolute silence beat right before the SA singularity detonation.",
   "config.annihilationblade.stellaris_sa_cinematic_mode": "SA Star-Leap Cinematic",

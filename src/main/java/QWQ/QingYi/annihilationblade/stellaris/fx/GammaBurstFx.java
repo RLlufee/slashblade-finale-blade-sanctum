@@ -126,7 +126,6 @@ public final class GammaBurstFx extends StellarisEffect {
    final int[] vertScratch = new int[1];
 
    boolean impactBurstEmitted;
-   boolean holdFrameTriggered;
 
    public GammaBurstFx(@Nullable ClientLevel level, GammaBurstPattern.CastSpec spec, @Nullable Runnable followUpShowcase) {
       super(Math.max(24, spec.totalTicks()));

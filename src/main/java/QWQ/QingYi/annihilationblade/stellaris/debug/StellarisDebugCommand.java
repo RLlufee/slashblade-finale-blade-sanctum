@@ -69,7 +69,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"tooltip", "cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "holdframe", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"tooltip", "cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -149,7 +149,7 @@ public final class StellarisDebugCommand {
                .then(Commands.literal("diag")
                   .then(Commands.literal("on").executes(ctx -> {
                      StellarisDiagnosticProfiler.setEnabled(true);
-                     sendMsg("§6[Stellaris Diag] §a已开启细粒度 GPU 子 Pass（伽马/星海光幕）与 HoldFrame/残留诊断日志。");
+                     sendMsg("§6[Stellaris Diag] §a已开启细粒度 GPU 子 Pass（伽马/星海光幕）与残影诊断日志。");
                      sendMsg("§7提示：请配合 §b/stellaris debug overlay on §7实机复现，峰值与异常日志将自动写入 §flogs/latest.log §7（搜索 §e[Stellaris Diag]§7），亦可随时执行 §b/stellaris debug diag dump§7。");
                      return 1;
                   }))
@@ -164,22 +164,9 @@ public final class StellarisDebugCommand {
                      }
                      return 1;
                   }))
-                  .then(Commands.literal("holdframe")
-                     .then(Commands.literal("off").executes(ctx -> {
-                        StellarisPipeline.INSTANCE.holdFrame().setDebugSuppressed(true);
-                        sendMsg("§6[Stellaris Diag] §7已临时关闭 Hold-Frame 视网膜残像。");
-                        return 1;
-                     }))
-                     .then(Commands.literal("config").executes(ctx -> {
-                        StellarisPipeline.INSTANCE.holdFrame().setDebugSuppressed(false);
-                        sendMsg("§6[Stellaris Diag] §aHold-Frame 已恢复使用客户端配置。");
-                        return 1;
-                     }))
-                  )
                   .then(Commands.literal("reset").executes(ctx -> {
                      StellarisDiagnosticProfiler.resetStats();
-                     StellarisPipeline.INSTANCE.holdFrame().resetDiagnosticCounters();
-                     sendMsg("§6[Stellaris Diag] §a已清零子 Pass 峰值统计与 HoldFrame 抓拍计数。");
+                     sendMsg("§6[Stellaris Diag] §a已清零子 Pass 峰值统计。");
                      return 1;
                   }))
                )

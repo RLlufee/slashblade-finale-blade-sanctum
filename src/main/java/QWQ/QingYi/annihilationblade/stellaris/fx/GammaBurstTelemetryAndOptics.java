@@ -438,16 +438,10 @@ final class GammaBurstTelemetryAndOptics {
             optics.addFovKick(0.036F * recoil * recoil * distAtten * cancel);
          }
 
-         // 2c. 极短冷青白爆闪 + 主柱满展瞬间（0.85t）轻度 Hold-Frame 视网膜残像（受 flashBlindnessEnabled 约束）
+         // 2c. 极短冷青白爆闪
          if (sinceIgn < 3.2F && viewFront > 0.05F) {
             float fDecay = 1.0F - GammaBurstFx.clamp01(sinceIgn / 3.2F);
             optics.addFlash(GammaBurstFx.COL_WHITE, 0.36F * fDecay * fDecay * distAtten * viewFront * cancel);
-         }
-         if (!fx.holdFrameTriggered && sinceIgn >= 0.85F && sinceIgn < 2.5F) {
-            fx.holdFrameTriggered = true;
-            if (impactDistAtten > 0.05F && viewFront > 0.25F) {
-               optics.triggerHoldFrame(0.28F * impactDistAtten * viewFront * cancel, 0.60F, GammaBurstFx.COL_CYAN, "GAMMA_IMPACT");
-            }
          }
       }
 

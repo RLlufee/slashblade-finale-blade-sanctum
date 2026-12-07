@@ -353,8 +353,6 @@
   "config.annihilationblade.stellaris_impact_frame_intensity.tooltip": "調節 12fps 衝擊幀混合強度（0.0 = 關閉，1.0 = 全強度）。",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged": "已確認完整衝擊幀光敏提示",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged.tooltip": "標記是否已閱知完整檔極性反轉衝擊幀的光敏風險提示。",
-  "config.annihilationblade.stellaris_flash_blindness_enabled": "視網膜殘像灼燒",
-  "config.annihilationblade.stellaris_flash_blindness_enabled.tooltip": "爆發瞬間短暫保留柔焦視網膜暫留殘像並緩慢衰減。",
   "config.annihilationblade.stellaris_audio_silencing_enabled": "終幕呼吸拍靜音",
   "config.annihilationblade.stellaris_audio_silencing_enabled.tooltip": "SA 奇點坍縮瞬間觸發 5 tick 絕對死寂呼吸拍以放大爆裂反差。",
   "config.annihilationblade.stellaris_sa_cinematic_mode": "SA 星海躍遷導演過場",

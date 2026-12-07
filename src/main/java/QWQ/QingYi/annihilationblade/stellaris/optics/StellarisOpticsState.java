@@ -39,17 +39,7 @@ public final class StellarisOpticsState {
    public float exposureMin = 0.36F;
    public float exposureSlope = 0.55F;
 
-   // 4. Hold-Frame 视网膜闪盲残像触发请求
-   public boolean captureHoldFrame;
-   public float holdInitialStrength;
-   public float holdDecaySeconds = 0.95F;
-   public float holdTintR = 0.92F;
-   public float holdTintG = 0.97F;
-   public float holdTintB = 1.00F;
-   /** Step 9.1 诊断来源标签（用于记录触发 Hold-Frame 的招式与时机，零行为影响）。 */
-   public String holdSource = "";
-
-   // 5. 12fps 动漫级多风格冲击帧请求
+   // 4. 12fps 动漫级多风格冲击帧请求
    public ImpactFrameSequencer.Preset impactPreset;
    public float impactElapsedSeconds;
    public float impactStrength;
@@ -103,14 +93,6 @@ public final class StellarisOpticsState {
       this.exposureMin = 0.36F;
       this.exposureSlope = 0.55F;
 
-      this.captureHoldFrame = false;
-      this.holdInitialStrength = 0.0F;
-      this.holdDecaySeconds = 0.95F;
-      this.holdTintR = 0.92F;
-      this.holdTintG = 0.97F;
-      this.holdTintB = 1.00F;
-      this.holdSource = "";
-
       this.impactPreset = null;
       this.impactElapsedSeconds = 0.0F;
       this.impactStrength = 0.0F;
@@ -144,8 +126,7 @@ public final class StellarisOpticsState {
          || this.vignette > 1.0E-3F
          || this.flash > 1.0E-3F
          || this.erasureFlare > 1.0E-3F
-         || this.impactStrength > 1.0E-3F
-         || this.captureHoldFrame;
+         || this.impactStrength > 1.0E-3F;
    }
 
    public void addBloomMultiplier(float multiplier) {
@@ -236,23 +217,6 @@ public final class StellarisOpticsState {
          this.exposureThreshold = Math.max(0.15F, Math.min(2.0F, threshold));
          this.exposureMin = Math.max(0.20F, Math.min(0.95F, minExposure));
          this.exposureSlope = Math.max(0.10F, Math.min(2.5F, slope));
-      }
-   }
-
-   public void triggerHoldFrame(float initialStrength, float decaySeconds, int tintRgb) {
-      this.triggerHoldFrame(initialStrength, decaySeconds, tintRgb, "UNKNOWN");
-   }
-
-   public void triggerHoldFrame(float initialStrength, float decaySeconds, int tintRgb, String source) {
-      if (initialStrength > this.holdInitialStrength) {
-         this.captureHoldFrame = true;
-         this.holdInitialStrength = Math.max(0.0F, Math.min(0.85F, initialStrength));
-         float requestedLifetime = Float.isFinite(decaySeconds) ? decaySeconds : HoldFrame.MAX_DURATION_SEC;
-         this.holdDecaySeconds = Math.max(HoldFrame.MIN_DURATION_SEC, Math.min(HoldFrame.MAX_DURATION_SEC, requestedLifetime));
-         this.holdTintR = ((tintRgb >> 16) & 0xFF) / 255.0F;
-         this.holdTintG = ((tintRgb >> 8) & 0xFF) / 255.0F;
-         this.holdTintB = (tintRgb & 0xFF) / 255.0F;
-         this.holdSource = (source != null && !source.isEmpty()) ? source : "UNKNOWN";
       }
    }
 

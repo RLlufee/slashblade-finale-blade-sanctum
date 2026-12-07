@@ -353,8 +353,6 @@
   "config.annihilationblade.stellaris_impact_frame_intensity.tooltip": "调节 12fps 冲击帧混合强度（0.0 = 关闭，1.0 = 全强度）。",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged": "已确认完整冲击帧光敏提示",
   "config.annihilationblade.stellaris_full_impact_warning_acknowledged.tooltip": "标记是否已阅知完整档极性反转冲击帧的光敏风险提示。",
-  "config.annihilationblade.stellaris_flash_blindness_enabled": "视网膜残像灼烧",
-  "config.annihilationblade.stellaris_flash_blindness_enabled.tooltip": "爆发瞬间短暂保留柔焦视网膜暂留残像并缓慢衰减。",
   "config.annihilationblade.stellaris_audio_silencing_enabled": "终幕呼吸拍静音",
   "config.annihilationblade.stellaris_audio_silencing_enabled.tooltip": "SA 奇点坍缩瞬间触发 5 tick 绝对死寂呼吸拍以放大爆裂反差。",
   "config.annihilationblade.stellaris_sa_cinematic_mode": "SA 星海跃迁导演过场",

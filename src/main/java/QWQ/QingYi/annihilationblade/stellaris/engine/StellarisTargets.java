@@ -46,9 +46,6 @@ public final class StellarisTargets {
    public final FxTarget exposureA = new FxTarget(FxTarget.Format.RG16F);
    public final FxTarget exposureB = new FxTarget(FxTarget.Format.RG16F);
 
-   /** 半分辨率 Hold-Frame 视网膜闪盲残像持久目标（捕获完整预合成视觉烙印）。 */
-   public final FxTarget holdFrame = new FxTarget(FxTarget.Format.RGBA16F);
-
    /** Step 3+ 通用三阶段空间扭曲偏移缓冲（RG=有符号屏幕 UV 偏移, B=加权刀光距离 arcDist*w, A=扭曲权重；RGBA16F 按需分配）。 */
    public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA16F);
    /** Step 3.7 立体体积星海光幕 2 附件 MRT（0=HDR自发光+累计光学深度, 1=加权入射深度+相变元数据；按需惰性分配）。 */
@@ -201,7 +198,6 @@ public final class StellarisTargets {
       this.godRays.destroy();
       this.exposureA.destroy();
       this.exposureB.destroy();
-      this.holdFrame.destroy();
       this.warpMask.destroy();
       this.veil.destroy();
       this.temporalA.destroy();

@@ -179,9 +179,6 @@ public final class ModConfig {
       public final BooleanEntry fullImpactWarningAcknowledged = boolValue(
          "stellaris_full_impact_warning_acknowledged", false, "config.annihilationblade.stellaris_full_impact_warning_acknowledged.tooltip"
       );
-      public final BooleanEntry flashBlindnessEnabled = boolValue(
-         "stellaris_flash_blindness_enabled", true, "config.annihilationblade.stellaris_flash_blindness_enabled.tooltip"
-      );
       public final BooleanEntry audioSilencingEnabled = boolValue(
          "stellaris_audio_silencing_enabled", true, "config.annihilationblade.stellaris_audio_silencing_enabled.tooltip"
       );

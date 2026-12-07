@@ -286,7 +286,7 @@ final class StellarisDebugTestSpawner {
                "§b[Stellaris] §a已生成 Step 7.5 SA「A5 真空倒吸死寂凝滞 × A6 光音双拍七大星穹奇观 × 168t 独立长余韵交接」慢赏场（半径 %.0fm · 260t / 13s + 30s/75s 余韵 · %s）！",
                rad, envHint
             ));
-            StellarisDebugCommand.sendMsg("§7A5~L4 验收：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + PCM 倒吸于 129t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→134t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波/2.0s 视网膜残像）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→168t 无缝交接 30s/75s 独立长余韵！");
+            StellarisDebugCommand.sendMsg("§7A5~L4 验收：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + PCM 倒吸于 129t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→134t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→168t 无缝交接 30s/75s 独立长余韵！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
@@ -362,7 +362,7 @@ final class StellarisDebugTestSpawner {
          double rad = ModConfig.COMMON.infinityStellaris.gammaThunderburst.radius.getValue();
          GammaBurstFx.spawnShowcase(mc.level, approxTarget, rad);
          StellarisDebugCommand.sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 5.1~5.4 SE3「伽马霆爆」完整天基轨道炮双幕实机验收场！");
-         StellarisDebugCommand.sendMsg("§7第 1 幕（慢赏 48t 预警 + 70t 贯地 + 80t 余韵 = 9.9s）：贯地首拍验 GAMMA_IMPACT 冲击帧 / 10-tap 径向模糊 / Hold-Frame / FOV 冲压；贯地期验白热实心柱、octLod 6 道 3D 体积闪电（近锐远稳/绕柱穿插）与 Far-Face-Only 翻卷电离尘浪（可直步走入）；余韵 4s 请走近炮坑正上方俯视与绕圈——验零方块破坏 3D 视差阶梯黑曜岩壁与无底星海、非 Voronoi 黑体冷却熔裂纹（冰青→电紫→暗绯红）、冷却电路余晖、高空扭曲电离残云柱及维度缝合闭合！");
+         StellarisDebugCommand.sendMsg("§7第 1 幕（慢赏 48t 预警 + 70t 贯地 + 80t 余韵 = 9.9s）：贯地首拍验 GAMMA_IMPACT 冲击帧 / 10-tap 径向模糊 / FOV 冲压；贯地期验白热实心柱、octLod 6 道 3D 体积闪电（近锐远稳/绕柱穿插）与 Far-Face-Only 翻卷电离尘浪（可直步走入）；余韵 4s 请走近炮坑正上方俯视与绕圈——验零方块破坏 3D 视差阶梯黑曜岩壁与无底星海、非 Voronoi 黑体冷却熔裂纹（冰青→电紫→暗绯红）、冷却电路余晖、高空扭曲电离残云柱及维度缝合闭合！");
          StellarisDebugCommand.sendMsg("§7第 2 幕（随后自动续播实战 12t/18t/36t 原速节奏）：检验真实战斗高张力节拍、洞穴/下界/浅水河床适配与余韵自然收尾。");
          return 1;
       }
@@ -531,7 +531,7 @@ final class StellarisDebugTestSpawner {
       try {
          mode = StellarisDebugSandboxEffect.Mode.valueOf(modeArg.toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException ex) {
-         StellarisDebugCommand.sendMsg("§c未知测试模式: " + modeArg + "（可用: vacuum_collapse, vacuum_collapse_a3a4, vacuum_collapse_live, curvature_collapse, curvature, gamma_burst, string_cut, heat_death, entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, holdframe, impact_safe, impact_full, particles, silence, clouds）");
+         StellarisDebugCommand.sendMsg("§c未知测试模式: " + modeArg + "（可用: vacuum_collapse, vacuum_collapse_a3a4, vacuum_collapse_live, curvature_collapse, curvature, gamma_burst, string_cut, heat_death, entropy_stack, shatter, blackhole, presence, slash, veil, optics, relief, scene, bloom, streak, godrays, impact_safe, impact_full, particles, silence, clouds）");
          return 0;
       }
 

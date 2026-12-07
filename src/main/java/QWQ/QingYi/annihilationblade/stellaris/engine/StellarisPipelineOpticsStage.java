@@ -6,7 +6,6 @@ import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
-import QWQ.QingYi.annihilationblade.stellaris.optics.HoldFrame;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -21,7 +20,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * 星穹主帧图光学后处理与 AgX 合成阶段执行器（Step 9.2 自 {@link StellarisPipeline} 拆出）。
  * <p>
  * 负责 Stage 5a（6 级四源合流双频泛光金字塔）、Stage 5b（1/4 分辨率变形水平星芒）、Stage 6（深度+浮雕遮挡耶稣光）、
- * Stage 7（1×1 GPU 异步自动曝光）、Stage 8（两阶段 AgX 电影合成 + Hold-Frame 捕获 + Letterbox），以及满屏三幕导演过场快速通道。
+ * Stage 7（1×1 GPU 异步自动曝光）、Stage 8（两阶段 AgX 电影合成 + Letterbox），以及满屏三幕导演过场快速通道。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisPipelineOpticsStage {
@@ -36,8 +35,6 @@ final class StellarisPipelineOpticsStage {
       StellarisQuality.Spec spec,
       StellarisConfigSnapshot snap,
       StellarisOpticsState optics,
-      HoldFrame holdFrame,
-      boolean captureHoldThisFrame,
       boolean hasCutscene,
       @Nullable StellarisCutsceneController.FrameSnapshot cutsceneSnap,
       RenderTarget main
@@ -99,8 +96,8 @@ final class StellarisPipelineOpticsStage {
          gpuTimer.end(StellarisGpuTimer.Stage.EXPOSURE);
       }
 
-      // 阶段 8：两阶段 AgX 电影合成 + 完整预合成 Hold-Frame 残像捕获
-      this.runComposite(pipe, st, frame, spec, snap, optics, holdFrame, captureHoldThisFrame, hasCutscene, cutsceneSnap, main);
+      // 阶段 8：两阶段 AgX 电影合成
+      this.runComposite(pipe, st, frame, spec, snap, optics, hasCutscene, cutsceneSnap, main);
    }
 
    private void runComposite(
@@ -110,8 +107,6 @@ final class StellarisPipelineOpticsStage {
       StellarisQuality.Spec spec,
       StellarisConfigSnapshot snap,
       StellarisOpticsState optics,
-      HoldFrame holdFrame,
-      boolean captureHoldThisFrame,
       boolean hasCutscene,
       @Nullable StellarisCutsceneController.FrameSnapshot cutsceneSnap,
       RenderTarget main
@@ -121,13 +116,7 @@ final class StellarisPipelineOpticsStage {
       gpuTimer.begin(StellarisGpuTimer.Stage.COMPOSITE);
       ImpactFrameSequencer.ResolvedBeat beat = pipe.impactSequencer().resolve(optics);
       float aberration = optics.aberration * snap.chromaticAberration();
-      ShaderInstance holdCopy = captureHoldThisFrame ? StellarisShaders.holdCopy : null;
-      int holdWidth = Math.max(2, st.width / 2);
-      int holdHeight = Math.max(2, st.height / 2);
-      if (holdFrame.active() && (!targets.holdFrame.ready() || targets.holdFrame.width() != holdWidth || targets.holdFrame.height() != holdHeight)) {
-         holdFrame.discardCapture("TARGET_CHANGED");
-      }
-      boolean needTwoPassPost = holdCopy != null || optics.zoomBlur > 0.001F || aberration > 0.001F || holdFrame.active() || beat.strength() > 0.001F;
+      boolean needTwoPassPost = optics.zoomBlur > 0.001F || aberration > 0.001F || beat.strength() > 0.001F;
 
       ShaderInstance comp = StellarisShaders.composite;
       boolean hasHdrGeo = st.hasHdrGeo();
@@ -181,7 +170,6 @@ final class StellarisPipelineOpticsStage {
          st.exposureTex != 0 ? optics.autoExposureWeight : 0.0F
       );
       comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
-      comp.safeGetUniform("HoldState").set(1.0F, 1.0F, 1.0F, 0.0F);
       float flashStrength = optics.flash * snap.screenFlash();
       comp.safeGetUniform("Flash").set(optics.flashR, optics.flashG, optics.flashB, Math.min(1.0F, flashStrength));
       comp.safeGetUniform("Vignette").set(optics.vignetteR, optics.vignetteG, optics.vignetteB, optics.vignette);
@@ -219,31 +207,14 @@ final class StellarisPipelineOpticsStage {
          comp.safeGetUniform("PostMode").set(1.0F);
          pipe.drawFullscreen(comp, compExtraBinder, null, st.width, st.height);
 
-         if (holdCopy != null) {
-            targets.holdFrame.ensure(holdWidth, holdHeight);
-            targets.holdFrame.bindWrite();
-            RenderSystem.disableBlend();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.setShaderTexture(0, precompTarget.colorTexture());
-            holdCopy.safeGetUniform("TexelSize").set(1.0F / st.width, 1.0F / st.height);
-            pipe.drawFullscreen(holdCopy, null, null, holdWidth, holdHeight);
-            holdFrame.commitCapture(optics);
-         }
-
          main.bindWrite(true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.disableBlend();
          RenderSystem.setShaderTexture(0, precompTarget.colorTexture());
-         boolean useHoldCapture = holdFrame.active() && targets.holdFrame.ready();
-         RenderSystem.setShaderTexture(1, useHoldCapture ? targets.holdFrame.texture() : precompTarget.colorTexture());
+         RenderSystem.setShaderTexture(1, precompTarget.colorTexture());
          RenderSystem.setShaderTexture(11, st.blueNoiseTex);
-         comp.safeGetUniform("HoldState").set(
-            holdFrame.tintR(), holdFrame.tintG(), holdFrame.tintB(), useHoldCapture ? holdFrame.strength() : 0.0F
-         );
          comp.safeGetUniform("PostMode").set(2.0F);
          pipe.drawFullscreen(comp, null, null, st.width, st.height);
       } else {
@@ -270,8 +241,6 @@ final class StellarisPipelineOpticsStage {
       StellarisQuality.Spec spec,
       StellarisConfigSnapshot snap,
       StellarisOpticsState optics,
-      HoldFrame holdFrame,
-      boolean captureHoldThisFrame,
       RenderTarget main
    ) {
       StellarisGpuTimer gpuTimer = pipe.gpuTimer();
@@ -333,13 +302,7 @@ final class StellarisPipelineOpticsStage {
       gpuTimer.begin(StellarisGpuTimer.Stage.COMPOSITE);
       ShaderInstance comp = StellarisShaders.composite;
       float aberration = optics.aberration * snap.chromaticAberration();
-      ShaderInstance holdCopy = captureHoldThisFrame ? StellarisShaders.holdCopy : null;
-      int holdWidth = Math.max(2, st.width / 2);
-      int holdHeight = Math.max(2, st.height / 2);
-      if (holdFrame.active() && (!targets.holdFrame.ready() || targets.holdFrame.width() != holdWidth || targets.holdFrame.height() != holdHeight)) {
-         holdFrame.discardCapture("TARGET_CHANGED");
-      }
-      boolean needTwoPassPost = holdCopy != null || holdFrame.active() || optics.zoomBlur > 0.001F || aberration > 0.001F;
+      boolean needTwoPassPost = optics.zoomBlur > 0.001F || aberration > 0.001F;
       float flashStrength = optics.flash * snap.screenFlash();
 
       RenderSystem.disableDepthTest();
@@ -374,7 +337,6 @@ final class StellarisPipelineOpticsStage {
          0.0F
       );
       comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
-      comp.safeGetUniform("HoldState").set(1.0F, 1.0F, 1.0F, 0.0F);
       comp.safeGetUniform("Flash").set(optics.flashR, optics.flashG, optics.flashB, Math.min(1.0F, flashStrength));
       comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, optics.vignette);
       comp.safeGetUniform("PostParams").set(0.0F, 0.0F, aberration, optics.zoomBlur);
@@ -395,31 +357,14 @@ final class StellarisPipelineOpticsStage {
          comp.safeGetUniform("PostMode").set(1.0F);
          pipe.drawFullscreen(comp, extraBinder, null, st.width, st.height);
 
-         if (holdCopy != null) {
-            targets.holdFrame.ensure(holdWidth, holdHeight);
-            targets.holdFrame.bindWrite();
-            RenderSystem.disableBlend();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.setShaderTexture(0, targets.sceneB.colorTexture());
-            holdCopy.safeGetUniform("TexelSize").set(1.0F / st.width, 1.0F / st.height);
-            pipe.drawFullscreen(holdCopy, null, null, holdWidth, holdHeight);
-            holdFrame.commitCapture(optics);
-         }
-
          main.bindWrite(true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.disableBlend();
          RenderSystem.setShaderTexture(0, targets.sceneB.colorTexture());
-         boolean useHoldCapture = holdFrame.active() && targets.holdFrame.ready();
-         RenderSystem.setShaderTexture(1, useHoldCapture ? targets.holdFrame.texture() : targets.sceneB.colorTexture());
+         RenderSystem.setShaderTexture(1, targets.sceneB.colorTexture());
          RenderSystem.setShaderTexture(11, st.blueNoiseTex);
-         comp.safeGetUniform("HoldState").set(
-            holdFrame.tintR(), holdFrame.tintG(), holdFrame.tintB(), useHoldCapture ? holdFrame.strength() : 0.0F
-         );
          comp.safeGetUniform("PostMode").set(2.0F);
          pipe.drawFullscreen(comp, null, null, st.width, st.height);
       } else {

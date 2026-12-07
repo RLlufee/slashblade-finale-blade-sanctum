@@ -520,7 +520,7 @@ final class VacuumCollapseSceneAndOptics {
          optics.addAberration(aberr);
       }
 
-      // 4. A6 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧 + 2.0s 视网膜烙印
+      // 4. A6 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧
       if (!fx.isCancelling() && allowClimax && climaxAge >= 0.0F) {
          float curRealAge = fx.age(frame.partialTick);
          if (fx.climaxRealAgeStart < 0.0F) {
@@ -532,11 +532,6 @@ final class VacuumCollapseSceneAndOptics {
             if (elapsedSec <= 0.68F) {
                float impEnv = 1.0F - VacuumCollapseEnvironment.smoothstep(0.42F, 0.68F, elapsedSec);
                optics.requestImpactFrame(ImpactFrameSequencer.Preset.VACUUM_CLIMAX, elapsedSec, impEnv * gAlpha);
-            }
-            if (!fx.holdFrameTriggered && realClimaxTicks <= 2.5F) {
-               fx.holdFrameTriggered = true;
-               // Step 9.3 D12：硬上限 0.95s 感知 sRGB 视网膜烙印，彻底杜绝演出结束后长时间滞留挡视野
-               optics.triggerHoldFrame(0.72F * gAlpha, 0.95F, 0xE8FCFF, "VACUUM_CLIMAX");
             }
          }
          // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 宏大丝滑退潮（严守单波零高频闪变！）

@@ -24,7 +24,6 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisGravityFunnelRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisVacuumBubbleRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
-import QWQ.QingYi.annihilationblade.stellaris.optics.HoldFrame;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
@@ -62,7 +61,7 @@ import org.lwjgl.opengl.GL20;
  * <ul>
  *   <li>{@link StellarisPipelineGeometryStage}：Stage 1 / 1b / 2a / 2c+ Veil / 2b Warp / 4.5 TBO 粒子与丝带；</li>
  *   <li>{@link StellarisPipelineSceneStage}：Stage 0b Relief / 2e Sky+CloudHole / 3 Heavy MRT / 4 Scene / 4b Temporal / 4c Ripple / 4d Cutscene；</li>
- *   <li>{@link StellarisPipelineOpticsStage}：Stage 5a Bloom / 5b Streak / 6 God Rays / 7 Exposure / 8 AgX Composite + HoldFrame 及满屏过场快速通道。</li>
+ *   <li>{@link StellarisPipelineOpticsStage}：Stage 5a Bloom / 5b Streak / 6 God Rays / 7 Exposure / 8 AgX Composite 及满屏过场快速通道。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -99,7 +98,6 @@ public final class StellarisPipeline {
    private final StellarisGpuTimer gpuTimer = new StellarisGpuTimer();
    private final StellarisWarmup warmup = new StellarisWarmup();
    private final AutoExposure autoExposure = new AutoExposure();
-   private final HoldFrame holdFrame = new HoldFrame();
    private final ImpactFrameSequencer impactSequencer = new ImpactFrameSequencer();
 
    private final StellarisPipelineFrameState frameState = new StellarisPipelineFrameState();
@@ -137,10 +135,6 @@ public final class StellarisPipeline {
 
    public ImpactFrameSequencer impactSequencer() {
       return this.impactSequencer;
-   }
-
-   public HoldFrame holdFrame() {
-      return this.holdFrame;
    }
 
    public StellarisTargets targets() {
@@ -291,7 +285,6 @@ public final class StellarisPipeline {
       this.lastFailureSummary = "";
       this.targets.runeCache.invalidate();
       this.autoExposure.reset();
-      this.holdFrame.reset();
       this.resetTemporalHistory();
       this.resetRippleSim();
       this.resetCloudHistory();
@@ -319,7 +312,6 @@ public final class StellarisPipeline {
       this.targets.runeCache.invalidate();
       this.quality.resetAdaptive();
       this.autoExposure.reset();
-      this.holdFrame.reset();
       this.resetTemporalHistory();
       this.resetRippleSim();
       this.resetCloudHistory();
@@ -457,7 +449,6 @@ public final class StellarisPipeline {
          }
       }
 
-      boolean captureHoldThisFrame = this.holdFrame.update(optics) && StellarisShaders.holdCopy != null;
       boolean hasParticles = !particles.isEmpty() && (StellarisTboShaders.INSTANCE.isReady() || StellarisShaders.particle != null);
       boolean hasRibbons = !ribbons.isEmpty();
       boolean hasBladeHdr = StellarisBladeRenderQueue.hasPending();
@@ -486,7 +477,6 @@ public final class StellarisPipeline {
       boolean hasSkyPasses = !skyPasses.isEmpty() || hasCloudHoleWork;
       boolean hasHeavyMrt = !heavyPasses.isEmpty();
       boolean hasScenePasses = !scenePasses.isEmpty();
-      boolean hasHoldActive = this.holdFrame.active();
       boolean hasRippleWork = this.sceneStage.hasRippleWork();
       StellarisCutsceneController.FrameSnapshot cutsceneSnap =
          this.cutsceneAllowed() ? StellarisCutsceneController.INSTANCE.latestSnapshot() : null;
@@ -495,7 +485,7 @@ public final class StellarisPipeline {
          CinematicSkyPass.resetDiagnostics();
       }
       if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses
-         && !hasHoldActive && !captureHoldThisFrame && !hasRippleWork && !hasCutscene && !optics.hasScreenPost()) {
+         && !hasRippleWork && !hasCutscene && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -538,8 +528,7 @@ public final class StellarisPipeline {
          // Step 8.2 满屏导演过场快速通道（零世界 GPU 开销直通光学后处理与 AgX 合成）
          if (hasCutscene && cutsceneSnap.opacity() >= 0.995F) {
             if (this.opticsStage.runFullCutsceneFastPath(
-               this, this.frameState, frame, cutsceneSnap, spec, snap, optics,
-               this.holdFrame, captureHoldThisFrame, main
+               this, this.frameState, frame, cutsceneSnap, spec, snap, optics, main
             )) {
                this.gpuTimer.endFrame();
                this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), 0.0F, width, height);
@@ -576,7 +565,7 @@ public final class StellarisPipeline {
 
          if (!this.frameState.drewSceneModulate && !this.frameState.hasBody && !this.frameState.hasHdrGeo()
             && !this.frameState.drewWarp && !hasParticles && !hasRibbons && !this.frameState.reliefRendered
-            && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasHoldActive && !captureHoldThisFrame && !optics.hasScreenPost()) {
+            && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !optics.hasScreenPost()) {
             this.gpuTimer.endFrame();
             return;
          }
@@ -604,10 +593,9 @@ public final class StellarisPipeline {
             );
          }
 
-         // 阶段 5a ~ 8：6 级四源泛光 → 变形星芒 → 耶稣光 → 自动曝光 → 两阶段 AgX 电影合成 + Hold-Frame
+         // 阶段 5a ~ 8：6 级四源泛光 → 变形星芒 → 耶稣光 → 自动曝光 → 两阶段 AgX 电影合成
          this.opticsStage.runOpticsAndComposite(
-            this, this.frameState, frame, spec, snap, optics,
-            this.holdFrame, captureHoldThisFrame, hasCutscene, cutsceneSnap, main
+            this, this.frameState, frame, spec, snap, optics, hasCutscene, cutsceneSnap, main
          );
 
          this.gpuTimer.endFrame();
@@ -621,7 +609,6 @@ public final class StellarisPipeline {
                height,
                effects.size(),
                StellarisManager.summarizeActiveEffects(),
-               this.holdFrame,
                optics,
                this.frameState.hasBody,
                this.frameState.hasEffectHdr,
@@ -850,7 +837,6 @@ public final class StellarisPipeline {
       StellarisDiagnosticProfiler.destroy();
       this.warmup.destroy();
       this.autoExposure.reset();
-      this.holdFrame.reset();
       this.impactSequencer.resetSession();
       this.lastFrameNs = 0L;
       if (this.fullscreenVbo != null) {

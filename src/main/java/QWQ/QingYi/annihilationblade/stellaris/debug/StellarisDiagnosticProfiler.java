@@ -2,7 +2,6 @@ package QWQ.QingYi.annihilationblade.stellaris.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGpuTimer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.HoldFrame;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;
@@ -23,8 +22,7 @@ import org.lwjgl.opengl.GLCapabilities;
  *   <li><b>伽马霆爆 / 星海光幕子 Pass GPU 精确拆解</b>：采用 8 帧环形 Span 池（每帧最多 64 个子区间），允许同一帧多座并发伽马炮累加各自
  *       {@code beamCore / beamFx / dust / plume / lightning / crater / precursor / warp / telemetry} 与光幕
  *       {@code veilVol / resB / resH / ovB / ovH / relight} 的真实 GPU 毫秒数，并将环槽与该帧的相机距离/实例计数一一绑定；</li>
- *   <li><b>Hold-Frame / Temporal / 演出后残留全链路取证</b>：记录每次残像抓拍来源、覆写次数、真实墙钟存活秒数，并在异常状态（活跃特效为 0
- *       但仍有残像、时域历史、HDR 几何或明显 Bloom/Composite 耗时）时立即落盘结构化诊断日志，彻底锁死“演出后残留 5~10s”的真凶。</li>
+ *   <li><b>Temporal / 演出后残留全链路取证</b>：在异常状态（活跃特效为 0 但仍有物理残留、时域历史、HDR 几何或明显 Bloom/Composite 耗时）时立即落盘结构化诊断日志，锁死残留源头。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
@@ -126,8 +124,7 @@ public final class StellarisDiagnosticProfiler {
    private static String peakGammaSummary = "(none)";
    private static String peakVeilSummary = "(none)";
 
-   // 帧尾残留/残像/状态遥测快照（供 HUD 与 dump 指令读取）
-   private static String lastHoldLine = "idle";
+   // 帧尾残留/状态遥测快照（供 HUD 与 dump 指令读取）
    private static String lastResidualLine = "clean";
    private static long lastGpuLogNs;
    private static long lastResidualLogNs;
@@ -143,10 +140,10 @@ public final class StellarisDiagnosticProfiler {
    public static void setEnabled(boolean value) {
       enabled = value;
       if (value) {
-         Annihilationblade.LOGGER.info("[Stellaris Diag] Fine-grained GPU subpass & HoldFrame/Residual profiler ENABLED.");
+         Annihilationblade.LOGGER.info("[Stellaris Diag] Fine-grained GPU subpass & Residual profiler ENABLED.");
       } else {
          activeRing = -1;
-         Annihilationblade.LOGGER.info("[Stellaris Diag] Fine-grained GPU subpass & HoldFrame/Residual profiler DISABLED.");
+         Annihilationblade.LOGGER.info("[Stellaris Diag] Fine-grained GPU subpass & Residual profiler DISABLED.");
       }
    }
 
@@ -162,7 +159,6 @@ public final class StellarisDiagnosticProfiler {
       peakTotalGpuMs = 0.0F;
       peakGammaSummary = "(none)";
       peakVeilSummary = "(none)";
-      lastHoldLine = "idle";
       lastResidualLine = "clean";
       lastAnomalyActive = false;
       lastGpuLogNs = 0L;
@@ -398,51 +394,6 @@ public final class StellarisDiagnosticProfiler {
       }
    }
 
-   /** 记录 Hold-Frame 抓拍事件（由 {@link HoldFrame} 调用，开启态立即写日志）。 */
-   public static void logHoldFrameCapture(
-      String source, boolean overwrite, float prevRaw, float newRaw, float lifetimeSec, float releaseSec,
-      float flashCfg, int totalCaps, int overwrites
-   ) {
-      if (!enabled) {
-         return;
-      }
-      Annihilationblade.LOGGER.info(
-         "[Stellaris Diag][HoldFrame CAPTURE] src={} overwrite={} raw={}(prev={}) lifetime={}s release={}s max={}s flashCfg={} caps={} overwrites={}",
-         source,
-         overwrite,
-         String.format(Locale.ROOT, "%.3f", newRaw),
-         String.format(Locale.ROOT, "%.3f", prevRaw),
-         String.format(Locale.ROOT, "%.2f", lifetimeSec),
-         String.format(Locale.ROOT, "%.2f", releaseSec),
-         String.format(Locale.ROOT, "%.2f", HoldFrame.MAX_DURATION_SEC),
-         String.format(Locale.ROOT, "%.2f", flashCfg),
-         totalCaps,
-         overwrites
-      );
-   }
-
-   /** 记录 Hold-Frame 自然消退或强制重置事件（开启态立即写日志）。 */
-   public static void logHoldFrameEnd(
-      String reason, String source, String phase, float livedSec, float livedWallSec,
-      float lifetimeSec, float releaseSec, float prevRaw
-   ) {
-      if (!enabled) {
-         return;
-      }
-      Annihilationblade.LOGGER.info(
-         "[Stellaris Diag][HoldFrame {}] src={} phase={} lived={}/{}s wall={}s release={}s max={}s prevRaw={}",
-         reason,
-         source,
-         phase,
-         String.format(Locale.ROOT, "%.2f", livedSec),
-         String.format(Locale.ROOT, "%.2f", lifetimeSec),
-         String.format(Locale.ROOT, "%.2f", livedWallSec),
-         String.format(Locale.ROOT, "%.2f", releaseSec),
-         String.format(Locale.ROOT, "%.2f", HoldFrame.MAX_DURATION_SEC),
-         String.format(Locale.ROOT, "%.3f", prevRaw)
-      );
-   }
-
    /** 帧末收束：写入本帧现场元数据、触发异常/尖峰节流日志，并刷新 HUD 诊断摘要。 */
    public static void endFrame(
       StellarisGpuTimer mainTimer,
@@ -453,7 +404,6 @@ public final class StellarisDiagnosticProfiler {
       int height,
       int activeEffects,
       String effectsSummary,
-      HoldFrame holdFrame,
       StellarisOpticsState optics,
       boolean hasBody,
       boolean hasEffectHdr,
@@ -509,23 +459,6 @@ public final class StellarisDiagnosticProfiler {
       if (totalMs > peakTotalGpuMs) {
          peakTotalGpuMs = totalMs;
       }
-
-      boolean holdActive = holdFrame.active();
-      lastHoldLine = holdActive
-         ? String.format(
-            Locale.ROOT,
-            "%s src=%s raw=%.2f eff=%.2f life=%.2f/%.2fs release=%.2fs (cap:%d ov:%d)",
-            holdFrame.phaseName(),
-            holdFrame.lastSource(),
-            holdFrame.rawStrength(),
-            holdFrame.strength(),
-            holdFrame.elapsedLifetimeSeconds(),
-            holdFrame.decaySeconds(),
-            holdFrame.releaseDurationSeconds(),
-            holdFrame.captureCount(),
-            holdFrame.overwriteCount()
-         )
-         : String.format(Locale.ROOT, "IDLE (cap:%d ov:%d)", holdFrame.captureCount(), holdFrame.overwriteCount());
 
       String layerFlags = (hasBody ? "B" : "-")
          + (hasEffectHdr ? "H" : "-")
@@ -604,18 +537,17 @@ public final class StellarisDiagnosticProfiler {
          );
       }
 
-      // 日志通道 B：HoldFrame / Temporal / 异常残留追踪（异常新触发立即记录，其余 0.5s 节流）
-      boolean holdOrResidual = holdActive || temporalRan || residualAnomaly;
+      // 日志通道 B：Temporal / 异常残留追踪（异常新触发立即记录，其余 0.5s 节流）
+      boolean temporalOrResidual = temporalRan || residualAnomaly;
       boolean immediateAnomaly = residualAnomaly && !lastAnomalyActive;
       lastAnomalyActive = residualAnomaly;
-      if (holdOrResidual && (immediateAnomaly || (now - lastResidualLogNs >= LOG_THROTTLE_NS))) {
+      if (temporalOrResidual && (immediateAnomaly || (now - lastResidualLogNs >= LOG_THROTTLE_NS))) {
          lastResidualLogNs = now;
          Annihilationblade.LOGGER.info(
-            "[Stellaris Diag][{}] fx={} [{}] | hold=[{}] | tmp(ran={},hist={},z={}) rip(ran={},cd={}) | layers={} | optics(flash={},erasure={},imp={},dark={},zBlur={},dim={}) | ms(geo={},scn={},tmp={},tbo={},blm={},cmp={})",
-            residualAnomaly ? "RESIDUAL_ANOMALY" : "HOLD_STATE",
+            "[Stellaris Diag][{}] fx={} [{}] | tmp(ran={},hist={},z={}) rip(ran={},cd={}) | layers={} | optics(flash={},erasure={},imp={},dark={},zBlur={},dim={}) | ms(geo={},scn={},tmp={},tbo={},blm={},cmp={})",
+            residualAnomaly ? "RESIDUAL_ANOMALY" : "TEMPORAL_STATE",
             activeEffects,
             effectsSummary,
-            lastHoldLine,
             temporalRan,
             temporalHistoryValid,
             temporalZones,
@@ -688,8 +620,8 @@ public final class StellarisDiagnosticProfiler {
       );
    }
 
-   public static String hudHoldResidualLine() {
-      return "§6[Diag] §7Hold: §f" + lastHoldLine + " §7| §f" + lastResidualLine;
+   public static String hudResidualLine() {
+      return "§6[Diag] §7Res: §f" + lastResidualLine;
    }
 
    /** 生成 `/stellaris debug diag dump` 聊天 + 日志全量摘要。 */
@@ -718,7 +650,6 @@ public final class StellarisDiagnosticProfiler {
             formatGroupLine(false, false)
          ),
          "§7VeilPeakFrame: §b" + peakVeilSummary,
-         "§7HoldState: §f" + lastHoldLine,
          "§7ResidualState: §f" + lastResidualLine
       };
       for (String line : lines) {

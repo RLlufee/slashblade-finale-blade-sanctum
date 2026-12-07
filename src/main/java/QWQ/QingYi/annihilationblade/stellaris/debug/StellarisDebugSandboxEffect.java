@@ -32,7 +32,7 @@ import org.joml.Vector3f;
  *   <li>{@code relief}：3 座嵌套反旋 3D 物理圆管浮雕浑天仪 + 贯穿法阵环孔的等离子光柱 + 万级 TBO 5 形态粒子 + 3D 能量丝带，直观验收真实穿孔前后遮挡；</li>
  *   <li>{@code scene}：双输出 {@code SceneEmit} 苍穹夺夜（Hillaire 暮光 + 3 层银边旋涡云洞 + 13 道有机裂纹 + 0 步进 360° 环绕极光 + 实时地形重打光焦散 + 大地深空裂隙视差窗 + 零 UB 解析遥测）；</li>
  *   <li>{@code particles}：万级 GPU 实例化 TBO 5 形态粒子（星核/棱晶碎钻/六边形散景/速度流线/贴地余烬）+ 3D 双螺旋丝带压测；</li>
- *   <li>{@code bloom / streak / godrays / holdframe / impact_safe / impact_full / silence / clouds}：各子系统独立体检。</li>
+ *   <li>{@code bloom / streak / godrays / impact_safe / impact_full / silence / clouds}：各子系统独立体检。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -44,7 +44,6 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       BLOOM(160),
       STREAK(160),
       GODRAYS(200),
-      HOLDFRAME(90),
       IMPACT_SAFE(50),
       IMPACT_FULL(50),
       PARTICLES(200),
@@ -62,7 +61,6 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
    private final Vec3 center;
    private final float radius;
    private final Random rng = new Random(0x57E11A215L);
-   private boolean holdTriggered;
 
    public StellarisDebugSandboxEffect(Mode mode, Vec3 center) {
       super(mode.durationTicks);
@@ -173,7 +171,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
 
    @Override
    public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
-      if (this.mode != Mode.RELIEF && this.mode != Mode.OPTICS && this.mode != Mode.HOLDFRAME) {
+      if (this.mode != Mode.RELIEF && this.mode != Mode.OPTICS) {
          return;
       }
       float age = this.age(frame.partialTick);
@@ -226,7 +224,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             fadeAlpha
          ));
       } else {
-         // OPTICS / HOLDFRAME：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿！
+         // OPTICS：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿！
          out.add(new StellarisReliefArray(
             this.center,
             new Vector3f(-0.34F, 0.86F, 0.38F),
@@ -292,7 +290,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       Vector3f axisA = new Vector3f(0.22F, 0.94F, 0.25F).normalize();
       Vector3f axisB = new Vector3f(-0.46F, 0.82F, 0.34F).normalize();
 
-      float emitBoost = this.mode == Mode.HOLDFRAME ? 7.5F : (this.mode == Mode.STREAK ? 8.2F : 5.4F);
+      float emitBoost = this.mode == Mode.STREAK ? 8.2F : 5.4F;
       g.begin(FxGeometry.Style.RIBBON, emitBoost * env, 0.25F, 3.6F, 36.0F, 0.35F, 0.35F);
       g.torus(rel, axisA, this.radius * 1.95F, 0.036F, 72, 8, age * 0.030F, 0.11F, 0.96F, 1.00F, 0.95F * env);
       g.end();
@@ -332,7 +330,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
          return;
       }
 
-      if (this.mode != Mode.OPTICS && this.mode != Mode.GODRAYS && this.mode != Mode.STREAK && this.mode != Mode.HOLDFRAME) {
+      if (this.mode != Mode.OPTICS && this.mode != Mode.GODRAYS && this.mode != Mode.STREAK) {
          return;
       }
       if (!StellarisShaders.debugMrtReady()) {
@@ -360,7 +358,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       Vector3f rel = frame.rel(this.center);
       // 末段坍缩时短暂激起一抹霍金蒸发微亮脉冲，随后丝滑归零
       float hawkingPulse = (float)Math.exp(-Math.pow((collapseT - 0.45F) / 0.22F, 2.0)) * 0.42F * collapseRemain;
-      float energy = ((this.mode == Mode.HOLDFRAME ? 1.48F : 1.32F) + hawkingPulse) * fadeEnv;
+      float energy = (1.32F + hawkingPulse) * fadeEnv;
       float tilt = 0.36F + (float)Math.sin(age * 0.035F) * 0.16F;
       float lensStrength = 1.65F;
 
@@ -412,16 +410,6 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
          case GODRAYS -> {
             optics.addGodRaySource(frame, this.center, 1.65F * env, 0.972F, 0xBDFBFF);
             optics.addWorldDimming(0.42F * env);
-         }
-         case HOLDFRAME -> {
-            if (!this.holdTriggered && this.ageTicks() >= 14) {
-               this.holdTriggered = true;
-               optics.triggerHoldFrame(0.62F, 0.85F, 0xD8F8FF, "DEBUG_SANDBOX");
-               optics.addFlash(0xE8FAFF, 0.36F);
-               optics.addFovKick(0.12F);
-            }
-            optics.addAnamorphicStreak(1.15F * env, 1.45F, 0x8EF7FF);
-            optics.enableAutoExposure(0.85F * env, 0.42F, 0.38F, 0.58F);
          }
          case IMPACT_SAFE, IMPACT_FULL -> {
             float elapsedSec = age / 20.0F;

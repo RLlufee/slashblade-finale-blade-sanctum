@@ -253,11 +253,9 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7CloudSuppress: §f%dt§7 | Silence: §f%dt§7 | Hold: §f%s %.2f",
+         "§7CloudSuppress: §f%dt§7 | Silence: §f%dt",
          StellarisCloudSuppression.remainingTicks(),
-         AudioSilencer.remainingTicks(),
-         pipe.holdFrame().phaseName(),
-         pipe.holdFrame().strength()
+         AudioSilencer.remainingTicks()
       ));
       lines.add(String.format(
          Locale.ROOT,
@@ -285,7 +283,7 @@ public final class StellarisDebugOverlay {
       if (StellarisDiagnosticProfiler.isEnabled()) {
          lines.add(StellarisDiagnosticProfiler.hudGammaLine());
          lines.add(StellarisDiagnosticProfiler.hudVeilLine());
-         lines.add(StellarisDiagnosticProfiler.hudHoldResidualLine());
+         lines.add(StellarisDiagnosticProfiler.hudResidualLine());
       }
 
       int maxW = 0;

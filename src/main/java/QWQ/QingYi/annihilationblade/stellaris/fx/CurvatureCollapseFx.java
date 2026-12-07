@@ -91,7 +91,6 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    private Vec3 center;
    private boolean burstParticlesSpawned;
    private boolean rippleImpulseInjected;
-   private boolean holdTriggered;
    private boolean impactAllowedForThis;
 
    private CurvatureCollapseFx(
@@ -786,11 +785,6 @@ public final class CurvatureCollapseFx extends StellarisEffect {
 
          if (this.primaryFx) {
             optics.addFovKick(0.068F * burstFade * burstFade * alpha);
-            // 单次冰青 Hold-Frame（仅主虫洞触发，防群怪叠刷）
-            if (!this.holdTriggered && this.impactAllowedForThis && postT <= 1.2F) {
-               this.holdTriggered = true;
-               optics.triggerHoldFrame(0.36F * alpha, 0.60F, 0x8EF7FF, "CURVATURE_COLLAPSE");
-            }
             // D3 合规 2 拍时空晶裂冲击帧（0 ~ 3.5 tick）
             if (this.impactAllowedForThis && postT <= 3.5F) {
                float impStr = (1.0F - postT / 3.5F) * 0.92F * alpha;
