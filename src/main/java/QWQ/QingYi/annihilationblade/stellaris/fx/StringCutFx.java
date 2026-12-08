@@ -2,24 +2,27 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisClock;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,49 +33,55 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * SE 2「真·物理宇宙弦切（Cosmic String Cut）」完整体客户端特效（Step 4.3 + Step 4.4 合并定案 · {@code FxTypes = 22}）。
+ * SE 2「宇宙弦切 2.0 · 次元裁界（Cosmic String Cut）」跨代重铸客户端总控特效（Step 9.5 · {@code FxTypes = 22}）。
  * <p>
- * 彻底舍弃奇幻发光刀弧与两侧模式 C 光幕，将 100% 视觉纯度倾注于真实天体物理宇宙弦奇观：
+ * 全面打通四幕戏剧节拍与星穹 v4.5 全管线：
  * <ol>
- *   <li><b>贯穿天地极细宇宙弦 + 达朗贝尔尖锐扭结</b>：每个目标胸腹由 2 条按挥刀 {@code roll} 共振的 3D 交叉贯穿天地长弦穿刺
- *       （单挑自动在左右远侧补 2 条倾斜通天边界弦），携 2~3 个高速反弹的尖锐三角折角，折点间绷直如钢丝；</li>
- *   <li><b>全分辨率 Stage 4 双输出 {@code st_string_cut} Pass</b>：单次合批最多 48 条裁剪折线段与 8 枚解析 3D 闭合弦环，
- *       实现景深比例 Gott 无畸变锥形双像、Kaiser–Stebbins 弦两侧冷暖阶跃、尺度 2 强感知负片伪真空裂缝 + 1.5px 纯白奇点芯、
- *       以及全分辨率深度自动捕捉的 3D 地形/实体贯穿交点刺芒；</li>
- *   <li><b>拓扑重连（Intercommutation）与闭合宇宙弦环</b>：到达 {@code bindTicks} 时双弦于交点切断重连为高速弹开的 {@code <  O  >} 分支，
- *       爆发法向空间剪切错位回弹、世界锁定刻面斩痕与 D3 {@code STRING_SNAP} 冲击帧；交点甩出立体扭曲、带精确 {@code C⁰} Cusp 折叠尖点与
- *       准直尖点爆发针芒的闭合宇宙弦环，并向外扩散真·广义相对论四极（{@code + / ×}）纯透明引力波空间折射涟漪；</li>
- *   <li><b>3D 活体双斜切 4 瓣刚体滑移碎裂（{@code STRING_SLICE}）</b>：首拍静默预抓拍目标 3D 活体网格防第 9t 处决竞态，
- *       崩断瞬间沿刚才两道宇宙弦 100% 同源的真实 3D 切面分裂为 4 块刚体，演播「2t 居合炽白/负片切缝停顿 → 错位滑移 → 外缘崩散为切伦科夫星钻」。</li>
+ *   <li><b>第一幕（连斩织界）</b>：5 道交错 3D 次元星海裂幕随挥刀倾角逐拍破空劈开，叠加目标胸腹 3D 天文游标与 Gott 景深双像；</li>
+ *   <li><b>第二幕（贯天主刀 × 临界静默）</b>：主切割平面横贯天地 80m 降临，最后 3t 触发纯冷黑丝绒压暗与吸镜呼吸拍；</li>
+ *   <li><b>第三幕（次元裁界定格 0.00~0.34s）</b>：世界沿 6 个 3D 切割平面分裂错位定格，裂口绽放极夜双层无尽星海虚空（0% 粉紫脏反色），
+ *       同时地形绕坡蜿蜒燃出 3D 切面交线、大地撕开 8 步真视差星海深沟、非 Boss 生物经精确 3D Sutherland–Hodgman 剖分滑移露出真实贴图与实心星海断面；</li>
+ *   <li><b>第四幕（咔哒回弹闭合 × 3D 闭合环 × Verlet 干涉波 × 拉链缝合）</b>：0.34s 空间加速闭合反冲，触发 {@code STRING_SNAP} 冲击帧、
+ *       顺斩向阻尼镜头微倾、GPU 2D Verlet 物理空间涟漪、3D 立体 {@code < O >} 闭合弦环与 Cusp 双极光枪，随后地面深沟与天穹银河隙沿长度拉链式缝合。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
 public final class StringCutFx extends StellarisEffect {
-   /** 崩断后完整收尾窗口：包含拓扑重连弹开（9t）、闭合环坍缩与强四极引力波（26t）以及 4 瓣刚体滑移碎裂（18t）。 */
-   static final int POST_SNAP_TICKS = 28;
-   /** 非 Boss 击杀 4 瓣刚体双斜切滑移时长（tick）。 */
-   static final int SHATTER_KILL_TICKS = 18;
-   /** 存活受击目标全息双斜切残影时长（tick）。 */
-   static final int SHATTER_ECHO_TICKS = 11;
-   /** 视锥近平面安全裁剪深度（m），杜绝端点越过相机背后产生投影翻转拉伸。 */
+   /** 崩断后完整演出窗口（48t = 2.40s：0.34s 错位定格 + 0.18s 咔哒闭合与冲击波 + 1.88s 3D 地裂/天裂拉链愈合）。 */
+   static final int POST_SNAP_TICKS = 48;
+   /** 击杀非 Boss 目标 4 瓣实心断面刚体滑移崩解时长（24t = 1.20s）。 */
+   static final int SHATTER_KILL_TICKS = 24;
+   /** 存活目标「错开定格 → 咔哒合拢」实心断面接管窗（11t = 0.55s，0.48s 即解除原版屏蔽无缝复原）。 */
+   static final int SHATTER_LIVE_TICKS = 11;
+   /** 选项 A 高频连发重型全屏光学智能节流冷却（秒）：3D 几何/实体切裂/地裂 100% 全额，暗帷幕/冲击帧/镜头倾角自动衰减至 30%。 */
+   static final float HEAVY_OPTICS_THROTTLE_SEC = 1.35F;
+   /** 视锥近平面安全裁剪深度（m）。 */
    static final float NEAR_CLIP = 0.12F;
+   /** 皮肤贴图合批池上限（超出自动回退代理全息批，严控显存与 drawcall）。 */
+   static final int MAX_SKIN_BATCHES = 4;
 
    // ─────────────────────────── Stage 4 零 GC 静态合批工作区（仅在渲染线程读写） ───────────────────────────
    static int lastSubmittedSceneFrameSeq = Integer.MIN_VALUE;
    static int lastBatchedSegCount;
    static int lastBatchedLoopCount;
+   static int lastBatchedPlaneCount;
+   static float lastHeavyOpticsSec = -100.0F;
+   static long newestCastSeed;
    static final List<StringCutFx> BATCH_CASTS = new ArrayList<>(8);
+
+   static final float[] BUF_PLANE_ORIGIN_LEN = new float[StringCutPattern.MAX_SEVER_PLANES * 4];
+   static final float[] BUF_PLANE_NORMAL_GAP = new float[StringCutPattern.MAX_SEVER_PLANES * 4];
+   static final float[] BUF_PLANE_TANGENT_SLIP = new float[StringCutPattern.MAX_SEVER_PLANES * 4];
+   static final float[] BUF_PLANE_SCR_LINE = new float[StringCutPattern.MAX_SEVER_PLANES * 4];
+   static final float[] BUF_PLANE_STATE = new float[StringCutPattern.MAX_SEVER_PLANES * 4];
+
    static final float[] BUF_SEG_A = new float[StringCutPattern.MAX_SCREEN_SEGMENTS * 4];
    static final float[] BUF_SEG_B = new float[StringCutPattern.MAX_SCREEN_SEGMENTS * 4];
    static final float[] BUF_SEG_META = new float[StringCutPattern.MAX_SCREEN_SEGMENTS * 4];
-   static final float[] BUF_LOOP_CENTER_RAD = new float[StringCutPattern.MAX_LOOPS * 4];
-   static final float[] BUF_LOOP_BASIS_U = new float[StringCutPattern.MAX_LOOPS * 4];
-   static final float[] BUF_LOOP_BASIS_V = new float[StringCutPattern.MAX_LOOPS * 4];
-   static final float[] BUF_LOOP_STATE = new float[StringCutPattern.MAX_LOOPS * 4];
+
    static final Vec3[] POLY_SCRATCH = new Vec3[5];
    static final Vec3[] RECOIL_LEFT_SCRATCH = new Vec3[3];
    static final Vec3[] RECOIL_RIGHT_SCRATCH = new Vec3[3];
@@ -81,7 +90,42 @@ public final class StringCutFx extends StellarisEffect {
    static final Vector4f TMP_CLIP_A = new Vector4f();
    static final Vector4f TMP_CLIP_B = new Vector4f();
 
-   /** 绑定目标运行时状态（含首拍预抓拍 3D 活体网格、实时位姿跟踪与权威击杀标志）。 */
+   /** 一次性采样的无破坏 3D 视差星海地裂基准描述符。 */
+   static final class GroundScarBase {
+      final Vec3 centerWorld;
+      final Vec3 axisAlong;
+      final Vec3 axisRight;
+      final Vec3 axisUp;
+      final float halfLength;
+      final float baseWidth;
+      final float pitDepth;
+      final float seed01;
+      final boolean isMaster;
+
+      GroundScarBase(
+         Vec3 centerWorld,
+         Vec3 axisAlong,
+         Vec3 axisRight,
+         Vec3 axisUp,
+         float halfLength,
+         float baseWidth,
+         float pitDepth,
+         float seed01,
+         boolean isMaster
+      ) {
+         this.centerWorld = centerWorld;
+         this.axisAlong = axisAlong;
+         this.axisRight = axisRight;
+         this.axisUp = axisUp;
+         this.halfLength = halfLength;
+         this.baseWidth = baseWidth;
+         this.pitDepth = pitDepth;
+         this.seed01 = seed01;
+         this.isMaster = isMaster;
+      }
+   }
+
+   /** 绑定目标运行时状态（含首拍预抓拍真实皮肤贴图、一次性精确 3D 平面剖分结果与权威击杀标记）。 */
    static final class BoundTarget {
       final int entityId;
       final float width;
@@ -89,6 +133,9 @@ public final class StringCutFx extends StellarisEffect {
       final long targetSeed;
       final StringCutPattern.SlicePlaneData slicePlanes;
       @Nullable final StellarisEntityMeshCapture.CapturedMesh capturedMesh;
+      @Nullable final StellarisMeshPlaneSlicer.SlicedMesh slicedMesh;
+      @Nullable final ResourceLocation skinTexture;
+      final boolean isRealTexturedMob;
       final boolean showcaseVirtual;
 
       Vec3 prevFeet;
@@ -119,6 +166,16 @@ public final class StringCutFx extends StellarisEffect {
          this.targetSeed = targetSeed;
          this.slicePlanes = slicePlanes;
          this.capturedMesh = capturedMesh;
+         this.skinTexture = capturedMesh != null ? capturedMesh.textureLocation : null;
+         this.isRealTexturedMob = !showcaseVirtual
+            && capturedMesh != null
+            && !capturedMesh.proxy
+            && capturedMesh.textureLocation != null;
+         if (capturedMesh != null && capturedMesh.triCount > 0) {
+            this.slicedMesh = StellarisMeshPlaneSlicer.slice(capturedMesh, toShatterPlanes(false));
+         } else {
+            this.slicedMesh = null;
+         }
       }
 
       Vec3 interpFeet(float pt) {
@@ -145,58 +202,76 @@ public final class StringCutFx extends StellarisEffect {
 
    final long seed;
    final int bindTicks;
+   final float rollDeg;
    final float visualScale;
    final float bornSec;
+   /** 选项 A 节流系数（1.0 = 完整重型光学冲击，0.30 = 1.35s 内高频连发温和档）。 */
+   final float heavyOpticsScale;
    final Vec3 focusPos;
    final StringCutPattern.StringFieldTopology topology;
    final List<BoundTarget> boundTargets;
    final List<Vec3> cachedGroundPierces;
+   final List<GroundScarBase> groundScars;
    final boolean showcaseMode;
    final boolean spawnFollowupFastShowcase;
    final Vec3 followupOrigin;
    final Vec3 followupLook;
 
-   final StellarisEntityShatterRenderer shatterRenderer = new StellarisEntityShatterRenderer();
-   int builtShatterFrameSeq = Integer.MIN_VALUE;
+   // 专属 3D 渲染器资源池（均在 onRemoved 严格关闭）
+   final StellarisStringRiftRenderer riftRenderer = new StellarisStringRiftRenderer();
+   final StellarisEntityShatterRenderer proxyShatterRenderer = new StellarisEntityShatterRenderer();
+   final Map<ResourceLocation, StellarisEntityShatterRenderer> skinShatterPool = new HashMap<>(MAX_SKIN_BATCHES);
+   int builtGeoFrameSeq = Integer.MIN_VALUE;
+   boolean riftUploadedThisFrame;
    boolean shatterUploadedThisFrame;
 
    boolean detonateSynced;
    int snapTick;
    float snapSec = -1.0F;
    boolean snapParticlesSpawned;
+   boolean closureParticlesSpawned;
    boolean cuspParticlesSpawned;
+   boolean verletImpulseInjected;
+   boolean audioDuckedThisCast;
    boolean followupTriggered;
 
    private StringCutFx(
       long seed,
       int bindTicks,
+      float rollDeg,
       float visualScale,
+      float heavyOpticsScale,
       Vec3 focusPos,
       StringCutPattern.StringFieldTopology topology,
       List<BoundTarget> boundTargets,
       List<Vec3> cachedGroundPierces,
+      List<GroundScarBase> groundScars,
       boolean showcaseMode,
       boolean spawnFollowupFastShowcase,
       Vec3 followupOrigin,
       Vec3 followupLook
    ) {
-      super(bindTicks + POST_SNAP_TICKS + (spawnFollowupFastShowcase ? 10 : 0));
+      super(bindTicks + POST_SNAP_TICKS + (spawnFollowupFastShowcase ? 12 : 0));
       this.seed = seed;
       this.bindTicks = Math.max(2, bindTicks);
+      this.rollDeg = rollDeg;
       this.snapTick = this.bindTicks;
       this.visualScale = Mth.clamp(visualScale, 0.35F, 2.0F);
+      this.heavyOpticsScale = Mth.clamp(heavyOpticsScale, 0.20F, 1.0F);
       this.bornSec = StellarisClock.renderTimeSeconds();
       this.focusPos = focusPos;
       this.topology = topology;
       this.boundTargets = boundTargets;
       this.cachedGroundPierces = cachedGroundPierces;
+      this.groundScars = groundScars;
       this.showcaseMode = showcaseMode;
       this.spawnFollowupFastShowcase = spawnFollowupFastShowcase;
       this.followupOrigin = followupOrigin;
       this.followupLook = followupLook;
+      newestCastSeed = seed;
    }
 
-   // ─────────────────────────── 1. 网络双阶段入口 & 物理奇观双幕实机验收沙盒 ───────────────────────────
+   // ─────────────────────────── 1. 网络双阶段入口 & 双幕实机验收沙盒 ───────────────────────────
 
    public static void handlePacket(ClientLevel level, FxEventPacket packet) {
       if (level == null || packet == null || !packet.hasFinitePayload()) {
@@ -264,7 +339,7 @@ public final class StringCutFx extends StellarisEffect {
 
       StringCutPattern.StringFieldTopology topology = StringCutPattern.buildTopology(axisFrame, anchorInputs, packet.seed(), shiftExt);
 
-      // 首拍静默预抓拍 3D 活体网格（此时目标正被服务端 EntitySuspensionManager 稳固冻结，彻底消除第 9t discard 竞态！）
+      // 首拍静默预抓拍 3D 活体网格（含真实皮肤贴图 UV 与纹理路径）并一次性完成精确 3D Sutherland–Hodgman 平面剖分
       List<BoundTarget> boundList = new ArrayList<>(rawCount);
       for (int i = 0; i < rawCount; i++) {
          LivingEntity living = resolvedEntities.get(i);
@@ -279,8 +354,20 @@ public final class StringCutFx extends StellarisEffect {
       }
 
       List<Vec3> groundPierces = sampleGroundPierces(level, topology, boundList);
+      List<GroundScarBase> groundScars = sampleGroundScars(level, topology, avgCenter, scale);
+
+      // 选项 A：智能节流判定（1.35s 窗口内高频连发仅衰减重型全屏暗帷幕/冲击帧/镜头倾角至 30%，3D 裂幕/地裂/实体切片 100% 满格）
+      float nowSec = StellarisClock.renderTimeSeconds();
+      float heavyScale;
+      if (nowSec - lastHeavyOpticsSec >= HEAVY_OPTICS_THROTTLE_SEC) {
+         heavyScale = 1.0F;
+         lastHeavyOpticsSec = nowSec;
+      } else {
+         heavyScale = 0.30F;
+      }
+
       StringCutFx fx = new StringCutFx(
-         packet.seed(), bindTicks, scale, avgCenter, topology, boundList, groundPierces,
+         packet.seed(), bindTicks, rollDeg, scale, heavyScale, avgCenter, topology, boundList, groundPierces, groundScars,
          false, false, Vec3.ZERO, Vec3.ZERO
       );
       StellarisManager.add(fx);
@@ -300,12 +387,12 @@ public final class StringCutFx extends StellarisEffect {
 
    /**
     * 客户端调试沙盒 {@code /stellaris debug test string_cut}：
-    * 第 1 幕慢赏（48t = 2.4s，5 组纵深错落目标覆盖 7~36m），完整检验贯穿天地宇宙弦、尺度 2 强反色裂缝、
-    * 景深比例无畸变双像、Kaiser–Stebbins 断层、尖锐扭结、3D 地形穿刺火花、拓扑重连甩环、Cusp 爆发、
-    * 四极引力波涟漪与 4 瓣刚体滑移碎裂；随后自动续播第 2 幕实战快节奏（9t = 0.45s，+34° 斜斩）！
+    * 第 1 幕 28t（1.4s）华丽慢赏 → 自动衔接第 2 幕 20t（1.0s）默认实战节奏 +32° 斜斩，
+    * 完整检阅四幕节奏、6 平面 3D 世界劈裂、极夜星海裂腔、无破坏 3D 视差地裂疤痕、3D 闭合弦环、Cusp 双极光枪、
+    * Verlet 空间波纹与真实生物贴图实心切片！
     */
    public static void spawnShowcase(ClientLevel level, Vec3 playerEyeOrigin, Vec3 lookDir) {
-      spawnShowcaseWave(level, playerEyeOrigin, lookDir, 48, -14.0F, true);
+      spawnShowcaseWave(level, playerEyeOrigin, lookDir, 28, -18.0F, true);
    }
 
    static void spawnShowcaseWave(
@@ -321,9 +408,8 @@ public final class StringCutFx extends StellarisEffect {
       Vec3 right = fwd.cross(worldUp).normalize();
       long seed = System.nanoTime() ^ (demoBindTicks * 0x517CC1B727220A95L);
 
-      StringCutPattern.SlashAxisFrame axisFrame = StringCutPattern.buildSlashAxisFrame(origin, fwd, rollDeg, 1.05F, seed);
+      StringCutPattern.SlashAxisFrame axisFrame = StringCutPattern.buildSlashAxisFrame(origin, fwd, rollDeg, 1.08F, seed);
 
-      // 优先锁定前方 36 格内真实存活生物（最多 4 只），缺省补齐立体纵深代理靶与 3D 活体网格示范
       Minecraft mc = Minecraft.getInstance();
       List<LivingEntity> nearby = new ArrayList<>();
       if (mc.player != null) {
@@ -337,7 +423,7 @@ public final class StringCutFx extends StellarisEffect {
          }));
          for (int i = 0; i < raw.size() && nearby.size() < 4; i++) {
             Vec3 to = raw.get(i).position().subtract(origin);
-            if (to.lengthSqr() > 12.0 && to.normalize().dot(fwd) > 0.28) {
+            if (to.lengthSqr() > 9.0 && to.normalize().dot(fwd) > 0.24) {
                nearby.add(raw.get(i));
             }
          }
@@ -364,13 +450,12 @@ public final class StringCutFx extends StellarisEffect {
          idx++;
       }
 
-      // 纵深错落布阵（近 7.5m / 中 11.5m / 15.5m / 22m / 远 36m），直观对比不同景深下的无畸变双像视差
       double[][] presets = {
-         { 7.8, -2.8, -0.4},
-         {11.5,  3.2,  0.3},
-         {15.5, -0.4,  1.2},
-         {22.0,  5.6,  0.5},
-         {36.0, -4.2,  1.6}
+         { 7.5, -2.6, -0.3},
+         {11.5,  3.0,  0.2},
+         {15.5, -0.3,  1.0},
+         {21.5,  5.2,  0.4},
+         {34.0, -4.0,  1.4}
       };
       for (int p = 0; p < presets.length && idx < 5; p++) {
          double[] pr = presets[p];
@@ -397,14 +482,14 @@ public final class StringCutFx extends StellarisEffect {
             ent != null ? ent.getId() : (-1000 - i),
             slotFeet.get(i),
             slotW[i], slotH[i],
-            ent != null, // 沙盒不隐藏真实活生物，仅对虚拟示范靶演播完整不透明 4 瓣碎裂、真实生物叠半透斩裂残影
+            false, // 沙盒中真实生物走存活 0.48s「实心贴图错位 → 咔哒合拢复原」（绝不 discard），虚拟靶走完整击杀崩解
             slotVirtual[i],
             tSeed,
             topology.slicePlanesByInput()[i],
             mesh
          );
          bt.hitConfirmed = true;
-         bt.killed = true;
+         bt.killed = slotVirtual[i];
          boundList.add(bt);
          avgCenter = avgCenter.add(inputs.get(i).centerPos());
       }
@@ -413,14 +498,16 @@ public final class StringCutFx extends StellarisEffect {
       }
 
       List<Vec3> groundPierces = sampleGroundPierces(level, topology, boundList);
+      List<GroundScarBase> groundScars = sampleGroundScars(level, topology, avgCenter, 1.08F);
+      lastHeavyOpticsSec = StellarisClock.renderTimeSeconds();
       StringCutFx fx = new StringCutFx(
-         seed, demoBindTicks, 1.05F, avgCenter, topology, boundList, groundPierces,
+         seed, demoBindTicks, rollDeg, 1.08F, 1.0F, avgCenter, topology, boundList, groundPierces, groundScars,
          true, scheduleFastFollowup, origin, fwd
       );
       StellarisManager.add(fx);
    }
 
-   /** 实例创建时一次性采样各贯穿天地弦下插地表的交点（零每 tick 射线检测开销，供 TBO 切伦科夫火花使用）。 */
+   /** 实例创建时一次性采样各贯穿天地弦下插地表的交点（零每 tick 射线检测开销）。 */
    static List<Vec3> sampleGroundPierces(
       ClientLevel level,
       StringCutPattern.StringFieldTopology topology,
@@ -448,6 +535,100 @@ public final class StringCutFx extends StellarisEffect {
       return result;
    }
 
+   /** 实例创建时沿主/副 3D 切割平面一次性探测地表并构筑至多 4 条无破坏 3D 视差星海地裂斩痕。 */
+   static List<GroundScarBase> sampleGroundScars(
+      ClientLevel level,
+      StringCutPattern.StringFieldTopology topology,
+      Vec3 fallbackFocus,
+      float visualScale
+   ) {
+      List<GroundScarBase> scars = new ArrayList<>(StringCutPattern.MAX_GROUND_SCARS);
+      Entity clipEntity = Minecraft.getInstance().player;
+      if (clipEntity == null) {
+         return scars;
+      }
+      List<StringCutPattern.SeverPlaneSpec> planes = topology.severPlanes();
+      int cap = Math.min(planes.size(), StringCutPattern.MAX_GROUND_SCARS);
+      Vec3 worldUp = new Vec3(0.0, 1.0, 0.0);
+
+      for (int i = 0; i < cap; i++) {
+         StringCutPattern.SeverPlaneSpec plane = planes.get(i);
+         Vec3 probeOrigin = plane.origin();
+         // 沿竖直方向探测切面下方的真实地形高度
+         BlockHitResult centerHit = level.clip(new ClipContext(
+            probeOrigin.add(0.0, 6.0, 0.0),
+            probeOrigin.subtract(0.0, 18.0, 0.0),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, clipEntity
+         ));
+         if (centerHit.getType() != HitResult.Type.BLOCK) {
+            if (i == 0) {
+               // 主切面兜底：尝试从焦点下方探地
+               centerHit = level.clip(new ClipContext(
+                  fallbackFocus.add(0.0, 6.0, 0.0),
+                  fallbackFocus.subtract(0.0, 18.0, 0.0),
+                  ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, clipEntity
+               ));
+            }
+            if (centerHit.getType() != HitResult.Type.BLOCK) {
+               continue;
+            }
+         }
+         Vec3 centerG = centerHit.getLocation();
+
+         // 切面与水平面的交线即为地裂延伸轴（若切面接近水平，改用 slipTangent 水平投影）
+         Vec3 horizAlong = plane.planeNormal().cross(worldUp);
+         if (horizAlong.lengthSqr() < 0.02) {
+            horizAlong = new Vec3(plane.slipTangent().x, 0.0, plane.slipTangent().z);
+         }
+         if (horizAlong.lengthSqr() < 1.0E-4) {
+            horizAlong = new Vec3(1.0, 0.0, 0.0);
+         } else {
+            horizAlong = horizAlong.normalize();
+         }
+
+         // 沿地裂轴正负 ±3.6m 探测坡面高度，使 OBB 自然贴合山坡台阶而不悬空
+         Vec3 pPlus = probeGroundPoint(level, clipEntity, centerG.add(horizAlong.scale(3.6)));
+         Vec3 pMinus = probeGroundPoint(level, clipEntity, centerG.subtract(horizAlong.scale(3.6)));
+         Vec3 axisAlong = horizAlong;
+         if (pPlus != null && pMinus != null) {
+            Vec3 slopeVec = pPlus.subtract(pMinus);
+            if (slopeVec.lengthSqr() > 4.0 && Math.abs(slopeVec.y) < slopeVec.length() * 0.65) {
+               axisAlong = slopeVec.normalize();
+               centerG = new Vec3(centerG.x, (centerG.y * 0.5 + (pPlus.y + pMinus.y) * 0.25), centerG.z);
+            }
+         }
+
+         Vec3 axisRight = worldUp.cross(axisAlong);
+         if (axisRight.lengthSqr() < 1.0E-4) {
+            axisRight = new Vec3(0.0, 0.0, 1.0);
+         } else {
+            axisRight = axisRight.normalize();
+         }
+         Vec3 axisUp = axisAlong.cross(axisRight).normalize();
+         if (axisUp.y < 0.0) {
+            axisUp = axisUp.scale(-1.0);
+            axisRight = axisRight.scale(-1.0);
+         }
+
+         boolean isMaster = plane.isMaster();
+         float halfLen = (isMaster ? 11.4F : (6.8F + 2.4F * plane.seed01())) * visualScale;
+         float baseW = (isMaster ? 0.70F : (0.42F + 0.10F * plane.seed01())) * Mth.clamp(visualScale, 0.78F, 1.35F);
+         float pitDepth = isMaster ? 4.4F : 2.9F;
+         scars.add(new GroundScarBase(centerG, axisAlong, axisRight, axisUp, halfLen, baseW, pitDepth, plane.seed01(), isMaster));
+      }
+      return scars;
+   }
+
+   @Nullable
+   private static Vec3 probeGroundPoint(ClientLevel level, Entity clipEntity, Vec3 around) {
+      BlockHitResult hit = level.clip(new ClipContext(
+         around.add(0.0, 4.5, 0.0),
+         around.subtract(0.0, 6.5, 0.0),
+         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, clipEntity
+      ));
+      return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
+   }
+
    // ─────────────────────────── 2. 调试状态遥测查询 ───────────────────────────
 
    public static int activeCastCount() {
@@ -464,6 +645,10 @@ public final class StringCutFx extends StellarisEffect {
       return lastBatchedLoopCount;
    }
 
+   public static int lastBatchedPlaneCount() {
+      return lastBatchedPlaneCount;
+   }
+
    public static int activeShatterTargetCount() {
       List<StringCutFx> active = new ArrayList<>(4);
       StellarisManager.collectActive(StringCutFx.class, active);
@@ -473,7 +658,7 @@ public final class StringCutFx extends StellarisEffect {
          if (fx.isPostSnap() && fx.age - fx.snapTick <= SHATTER_KILL_TICKS) {
             for (int k = 0; k < fx.boundTargets.size(); k++) {
                BoundTarget bt = fx.boundTargets.get(k);
-               if (bt.capturedMesh != null && (bt.hitConfirmed || fx.showcaseMode)) {
+               if (bt.slicedMesh != null && (bt.hitConfirmed || fx.showcaseMode)) {
                   sum++;
                }
             }
@@ -497,7 +682,7 @@ public final class StringCutFx extends StellarisEffect {
       return sum;
    }
 
-   // ─────────────────────────── 3. 次拍同步、逐 Tick 演化与物理切伦科夫火花 ───────────────────────────
+   // ─────────────────────────── 3. 次拍同步、逐 Tick 演化与生命周期 ───────────────────────────
 
    void applyDetonateSync(ClientLevel level, int[] ids, int[] detMeta) {
       if (this.detonateSynced) {
@@ -521,7 +706,6 @@ public final class StringCutFx extends StellarisEffect {
                   bt.hitConfirmed = hit;
                   bt.killed = killed;
                   bt.preserveDeath = preserve;
-                  // 击杀非 Boss 目标时立刻静默移除客户端实体，杜绝服务端延迟 1t discard 前的红尸侧翻闪烁
                   if (killed && !preserve && !bt.showcaseVirtual && !bt.entityDiscarded) {
                      Entity ent = level.getEntity(eid);
                      if (ent instanceof LivingEntity living && !living.isRemoved()) {
@@ -550,6 +734,10 @@ public final class StringCutFx extends StellarisEffect {
       return t > 0.0F ? (t * 0.05F) : -1.0F;
    }
 
+   boolean isMasterSlipOwner() {
+      return this.seed == newestCastSeed;
+   }
+
    @Override
    public Vec3 focus() {
       return this.focusPos;
@@ -561,17 +749,24 @@ public final class StringCutFx extends StellarisEffect {
    }
 
    @Override
+   public boolean hasSceneModulate() {
+      return this.isPostSnap() && !this.groundScars.isEmpty() && StellarisShaders.stringModulateReady();
+   }
+
+   @Override
    public boolean hasCustomGeometry() {
-      if (!this.isPostSnap()) {
-         return false;
-      }
-      int post = this.age - this.snapTick;
-      return post >= 0 && post <= SHATTER_KILL_TICKS + 1;
+      return StellarisShaders.stringRiftReady()
+         || StellarisShaders.stringScarReady()
+         || (this.isPostSnap() && StellarisShaders.shatterReady());
+   }
+
+   @Override
+   public boolean hasWarpGeometry() {
+      return StellarisShaders.stringRiftWarpReady() && this.riftUploadedThisFrame && this.riftRenderer.hasGeometry();
    }
 
    @Override
    public void tick(ClientLevel level) {
-      // 跟踪仍存活实体的实时位姿（崩断并开始 4 瓣碎裂后锁定斩断瞬间的空间坐标）
       if (!this.isPostSnap()) {
          for (int i = 0; i < this.boundTargets.size(); i++) {
             BoundTarget bt = this.boundTargets.get(i);
@@ -587,11 +782,17 @@ public final class StringCutFx extends StellarisEffect {
          for (int i = 0; i < this.boundTargets.size(); i++) {
             BoundTarget bt = this.boundTargets.get(i);
             bt.prevFeet = bt.currFeet;
+            // 存活目标在合拢恢复前也保持实时贴合真实位置（防止若被击退产生错位）
+            if (!bt.killed && !bt.showcaseVirtual && bt.entityId >= 0) {
+               Entity e = level.getEntity(bt.entityId);
+               if (e instanceof LivingEntity living && !living.isRemoved() && living.isAlive()) {
+                  bt.currFeet = living.position();
+               }
+            }
          }
          if (this.snapSec < 0.0F) {
             this.snapSec = StellarisClock.renderTimeSeconds();
          }
-         // 客户端沙盒或极弱网丢包兜底：到达崩断拍自动将全部目标置为已确认
          if (this.showcaseMode) {
             for (int i = 0; i < this.boundTargets.size(); i++) {
                this.boundTargets.get(i).hitConfirmed = true;
@@ -599,20 +800,27 @@ public final class StringCutFx extends StellarisEffect {
          }
       }
 
-      // 沙盒第 1 幕 4 瓣碎裂与引力波演完后自动衔接第 2 幕 9t 实战斜斩快节奏演示
-      if (this.spawnFollowupFastShowcase && !this.followupTriggered && this.age >= this.snapTick + POST_SNAP_TICKS - 2) {
+      // 沙盒第 1 幕完整演完后自动衔接第 2 幕 20t 默认实战斜斩
+      if (this.spawnFollowupFastShowcase && !this.followupTriggered && this.age >= this.snapTick + POST_SNAP_TICKS - 4) {
          this.followupTriggered = true;
-         spawnShowcaseWave(level, this.followupOrigin, this.followupLook, StringCutPattern.DEFAULT_BIND_TICKS, 34.0F, false);
+         spawnShowcaseWave(level, this.followupOrigin, this.followupLook, StringCutPattern.DEFAULT_BIND_TICKS, 32.0F, false);
       }
    }
 
-
    @Override
    public void onRemoved() {
-      this.shatterRenderer.close();
+      this.riftRenderer.close();
+      this.proxyShatterRenderer.close();
+      for (StellarisEntityShatterRenderer r : this.skinShatterPool.values()) {
+         r.close();
+      }
+      this.skinShatterPool.clear();
+      for (int i = 0; i < this.boundTargets.size(); i++) {
+         StringCutEntitySliceRegistry.unmark(this.boundTargets.get(i).entityId);
+      }
    }
 
-   // ─────────────────────────── 7. 数学辅助 ───────────────────────────
+   // ─────────────────────────── 4. 数学辅助与通道委托 ───────────────────────────
 
    static float smoothstep(float e0, float e1, float x) {
       float t = Mth.clamp((x - e0) / Math.max(1.0E-5F, e1 - e0), 0.0F, 1.0F);
@@ -641,18 +849,38 @@ public final class StringCutFx extends StellarisEffect {
    }
 
    @Override
+   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+      StringCutGeometryBuilder.collectRibbons(this, frame, ribbons);
+   }
+
+   @Override
+   public boolean renderSceneModulate(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return StringCutGeometryBuilder.renderSceneModulate(this, frame, ctx);
+   }
+
+   @Override
+   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return StringCutGeometryBuilder.renderCustomBody(this, frame, ctx);
+   }
+
+   @Override
+   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return StringCutGeometryBuilder.renderCustomHdr(this, frame, ctx);
+   }
+
+   @Override
+   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+      return StringCutGeometryBuilder.renderWarpMask(this, frame, ctx);
+   }
+
+   @Override
    public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
       StringCutPassBuilder.collectPasses(this, frame, quality, out);
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      return StringCutPassBuilder.renderCustomBody(this, frame, ctx);
-   }
-
-   @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      return StringCutPassBuilder.renderCustomHdr(this, frame, ctx);
+   public void collectRippleRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+      StringCutPassBuilder.collectRippleRequests(this, frame, quality, out);
    }
 
    @Override

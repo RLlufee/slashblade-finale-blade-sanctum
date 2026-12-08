@@ -28,12 +28,16 @@ public final class StringCutPattern {
    /** 次拍崩断确认同步事件类型（t = bindTicks，按 seed 匹配并携带各目标真实命中/击杀/Boss 保留标记）。 */
    public static final int KIND_DETONATE_SYNC = 1;
 
-   /** 默认束缚蓄弦时长（tick）。 */
-   public static final int DEFAULT_BIND_TICKS = 9;
-   /** 全屏 st_string_cut Pass 单帧硬上限折线段数（严格控制在 OpenGL 3.2 1024-float Uniform 预算内）。 */
-   public static final int MAX_SCREEN_SEGMENTS = 48;
-   /** 全屏 st_string_cut Pass 单帧硬上限解析 3D 闭合宇宙弦环与四极引力波数量。 */
+   /** 默认束缚蓄弦时长（tick，与 ModConfig 默认 20t 对齐）。 */
+   public static final int DEFAULT_BIND_TICKS = 20;
+   /** 全屏 st_string_cut Pass 单帧最大 3D 世界空间切割平面数（1 主贯天平面 + 最多 5 副连斩平面）。 */
+   public static final int MAX_SEVER_PLANES = 6;
+   /** 全屏 st_string_cut Pass 单帧硬上限折线段数（供局部 Gott 景深双像与扭结弦丝使用）。 */
+   public static final int MAX_SCREEN_SEGMENTS = 24;
+   /** 解析 3D 闭合宇宙弦环与四极引力波最大槽位数。 */
    public static final int MAX_LOOPS = 8;
+   /** 无破坏 3D 视差星海地裂斩痕最大条数。 */
+   public static final int MAX_GROUND_SCARS = 4;
 
    /** 段类型标记（写入 SegMeta.w 整数部）。 */
    public static final int SEG_KIND_PRIMARY = 0;
@@ -215,10 +219,32 @@ public final class StringCutPattern {
    ) {
    }
 
+   /**
+    * 真实 3D 世界空间切割平面描述符（Step 9.5 次元裁界核心）：
+    * <ul>
+    *   <li>{@code isMaster == true}：贯穿整个天穹与山川的主宇宙弦切面，在第三幕将整片世界劈成错位滑移的时空板块并撕开宽阔星海裂缝；</li>
+    *   <li>{@code isMaster == false}：第一幕逐拍凌厉连斩织界（{@code revealNorm ∈ [0.02, 0.54]}）的副切面，
+    *       劈出瞬时局部错位与 3D 星海裂幕，并在第三幕共同将战场切为多面体错位时空板块。</li>
+    * </ul>
+    */
+   public record SeverPlaneSpec(
+      Vec3 origin,
+      Vec3 planeNormal,
+      Vec3 slipTangent,
+      Vec3 spanAxis,
+      float halfLength,
+      float revealNorm,
+      float slipScale,
+      float seed01,
+      boolean isMaster
+   ) {
+   }
+
    /** 完整宇宙弦空间拓扑结果。 */
    public record StringFieldTopology(
       int[] sortedInputIndices,
       List<SkyStringSpec> strings,
+      List<SeverPlaneSpec> severPlanes,
       ReconnectLoopSpec[] loopSpecsByInput,
       SlicePlaneData[] slicePlanesByInput
    ) {
@@ -436,7 +462,91 @@ public final class StringCutPattern {
          }
       }
 
-      return new StringFieldTopology(sortedIndices, strings, loopSpecs, slicePlanes);
+      // 构建 Step 9.5 真实 3D 世界空间切割平面组（Plane 0 = 贯天主切面；Plane 1..5 = 第一幕逐拍连斩副切面）
+      List<SeverPlaneSpec> severPlanes = buildSeverPlanes(frame, inputs, sortedIndices, seed, shiftExtended);
+
+      return new StringFieldTopology(sortedIndices, strings, severPlanes, loopSpecs, slicePlanes);
+   }
+
+   private static List<SeverPlaneSpec> buildSeverPlanes(
+      SlashAxisFrame frame,
+      List<TargetAnchorInput> inputs,
+      int[] sortedIndices,
+      long seed,
+      boolean shiftExtended
+   ) {
+      List<SeverPlaneSpec> planes = new ArrayList<>(MAX_SEVER_PLANES);
+      if (inputs.isEmpty()) {
+         return planes;
+      }
+
+      // 主切面锚定在最关键目标群重心（加权偏向最近主目标），保证玩家视线中心直击主裂口
+      Vec3 primaryPos = inputs.get(sortedIndices[0]).centerPos();
+      Vec3 avgPos = Vec3.ZERO;
+      for (int i = 0; i < inputs.size(); i++) {
+         avgPos = avgPos.add(inputs.get(i).centerPos());
+      }
+      avgPos = avgPos.scale(1.0 / inputs.size());
+      Vec3 masterOrigin = primaryPos.scale(0.62).add(avgPos.scale(0.38));
+
+      Vec3 toMaster = masterOrigin.subtract(frame.origin());
+      Vec3 viewFwd = toMaster.lengthSqr() > 1.0E-4 ? toMaster.normalize() : frame.forward();
+      Vec3 refUp = Math.abs(viewFwd.y) > 0.92 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+      Vec3 viewRight = viewFwd.cross(refUp).normalize();
+      Vec3 viewUp = viewRight.cross(viewFwd).normalize();
+
+      // 主切面严格遵循挥刀 roll 倾角（偏斜 14°~34° 凌厉居合斩角，既壮阔横贯天地又极富动势）
+      double baseRoll = Math.sin(frame.rollRad()) * 0.42 + (hash01(seed, 1103) > 0.5 ? 0.24 : -0.24);
+      double masterAng = Mth.clamp(baseRoll, -0.62, 0.62);
+      Vec3 masterSlip = viewRight.scale(Math.cos(masterAng)).add(viewUp.scale(Math.sin(masterAng))).normalize();
+      // 让主切面法线微向前倾，确保穿过大地与远处山脉时形成宏大蜿蜒的 3D 地貌切线
+      Vec3 masterNormal = masterSlip.cross(viewFwd).normalize();
+      masterNormal = masterNormal.scale(0.95).add(viewFwd.scale((hash01(seed, 1129) - 0.5) * 0.28)).normalize();
+      // 重新正交化滑移切向，严格与法线垂直
+      masterSlip = masterSlip.subtract(masterNormal.scale(masterSlip.dot(masterNormal))).normalize();
+      Vec3 masterSpan = masterNormal.cross(masterSlip).normalize();
+
+      float masterHalfLen = (shiftExtended ? 78.0F : 58.0F) * Mth.clamp(frame.visualScale(), 0.78F, 1.45F);
+      planes.add(new SeverPlaneSpec(
+         masterOrigin, masterNormal, masterSlip, masterSpan,
+         masterHalfLen, 0.58F, 1.0F, (float)hash01(seed, 1151), true
+      ));
+
+      // 5 道第一幕逐拍连斩副切面（角度错落如精密水晶多面体，依次切过各个锁定目标）
+      double[] slashAnglesDeg = { 54.0, -62.0, 112.0, -28.0, 78.0 };
+      int subCount = Math.min(MAX_SEVER_PLANES - 1, Math.max(4, Math.min(5, inputs.size() + 2)));
+      for (int k = 0; k < subCount; k++) {
+         int targetIdx = sortedIndices[k % sortedIndices.length];
+         TargetAnchorInput ti = inputs.get(targetIdx);
+         Vec3 tCenter = ti.centerPos();
+         Vec3 jitter = viewRight.scale((hash01(seed, 1201 + k * 29) - 0.5) * 0.85)
+            .add(viewUp.scale((hash01(seed, 1237 + k * 31) - 0.5) * 0.65));
+         Vec3 pOrigin = (k < inputs.size()) ? tCenter : tCenter.add(jitter);
+
+         double angRad = masterAng + Math.toRadians(slashAnglesDeg[k]) + (hash01(seed, 1277 + k * 37) - 0.5) * 0.24;
+         Vec3 pSlip = viewRight.scale(Math.cos(angRad)).add(viewUp.scale(Math.sin(angRad))).normalize();
+         Vec3 pNorm = pSlip.cross(viewFwd);
+         if (pNorm.lengthSqr() < 1.0E-4) {
+            pNorm = viewUp;
+         } else {
+            pNorm = pNorm.normalize();
+         }
+         double depthTilt = (hash01(seed, 1307 + k * 41) - 0.5) * 0.42;
+         pNorm = pNorm.scale(0.92).add(viewFwd.scale(depthTilt)).normalize();
+         pSlip = pSlip.subtract(pNorm.scale(pSlip.dot(pNorm))).normalize();
+         Vec3 pSpan = pNorm.cross(pSlip).normalize();
+
+         // 逐拍在 0.02 .. 0.46 之间高速劈出，形成爽快的“刷刷刷刷刷 → 主弦贯穹”节奏
+         float revealNorm = 0.02F + k * 0.095F;
+         float halfLen = (24.0F + 16.0F * (float)hash01(seed, 1361 + k * 19)) * Mth.clamp(frame.visualScale(), 0.78F, 1.40F);
+         float slipScale = (0.52F + 0.24F * (float)hash01(seed, 1399 + k * 23)) * ((k & 1) == 0 ? 1.0F : -1.0F);
+         planes.add(new SeverPlaneSpec(
+            pOrigin, pNorm, pSlip, pSpan,
+            halfLen, revealNorm, slipScale, (float)hash01(seed, 1433 + k * 17), false
+         ));
+      }
+
+      return planes;
    }
 
    // ─────────────────────────── 4. 达朗贝尔尖锐扭结（Kink）折线求值 & 拓扑重连弹开求值 ───────────────────────────

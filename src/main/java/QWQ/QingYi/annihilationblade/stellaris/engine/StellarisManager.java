@@ -51,6 +51,7 @@ public final class StellarisManager {
    private static ClientLevel lastLevel;
    private static float shake;
    private static float fovKick;
+   private static float rollKickDeg;
    private static double shakeClockSec;
    private static long lastShakeNs;
    private static boolean shakeRegistered;
@@ -229,8 +230,10 @@ public final class StellarisManager {
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.clear();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.clear();
       QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
       shake = 0.0F;
       fovKick = 0.0F;
+      rollKickDeg = 0.0F;
    }
 
    public static boolean hasWorkToRender(Vec3 cameraPos) {
@@ -325,18 +328,22 @@ public final class StellarisManager {
    public static void renderFrame(FxFrame frame) {
       shake = 0.0F;
       fovKick = 0.0F;
+      rollKickDeg = 0.0F;
       if (!StellarisPipeline.INSTANCE.active()) {
+         QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
          StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
          return;
       }
 
       if (!hasWorkToRender(frame.camera)) {
+         QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
          StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
          StellarisPipeline.INSTANCE.tickWarmupIfIdle();
          return;
       }
 
       renderFrameSeq++;
+      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.prune(renderFrameSeq);
       List<StellarisEffect> visible = new ArrayList<>(ACTIVE.size());
       OPTICS.reset();
       float strongestShake = 0.0F;
@@ -352,6 +359,7 @@ public final class StellarisManager {
       }
       shake = strongestShake;
       fovKick = OPTICS.fovKick;
+      rollKickDeg = OPTICS.rollKickDeg;
 
       StellarisPipeline.INSTANCE.render(frame, visible, OPTICS, PARTICLES, RIBBONS);
    }
@@ -368,8 +376,14 @@ public final class StellarisManager {
       lastShakeNs = now;
 
       float screenScale = (float)Math.max(0.0, Math.min(1.0, mc.options.screenEffectScale().get()));
+      if (mc.isPaused() || screenScale <= 1.0E-4F) {
+         return;
+      }
+      if (Math.abs(rollKickDeg) > 1.0E-4F && StellarisConfigSnapshot.current().stringCutCameraRollEnabled()) {
+         out[2] += rollKickDeg * screenScale;
+      }
       float amount = shake * shake * screenScale;
-      if (amount <= 1.0E-4F || mc.isPaused()) {
+      if (amount <= 1.0E-4F) {
          return;
       }
       double t = shakeClockSec;
@@ -385,6 +399,8 @@ public final class StellarisManager {
    public static void markIdleFrame() {
       shake = 0.0F;
       fovKick = 0.0F;
+      rollKickDeg = 0.0F;
+      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
       StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
    }
 

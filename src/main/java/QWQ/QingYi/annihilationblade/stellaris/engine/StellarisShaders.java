@@ -79,6 +79,12 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance heatDeathCoreBody;
    @Nullable public static ShaderInstance heatDeathCoreHdr;
    @Nullable public static ShaderInstance stringCut;
+   @Nullable public static ShaderInstance stringRiftBody;
+   @Nullable public static ShaderInstance stringRiftHdr;
+   @Nullable public static ShaderInstance stringRiftWarp;
+   @Nullable public static ShaderInstance stringScarBody;
+   @Nullable public static ShaderInstance stringScarHdr;
+   @Nullable public static ShaderInstance stringModulate;
    @Nullable public static ShaderInstance celestialDome;
    @Nullable public static ShaderInstance gammaTelemetry;
    @Nullable public static ShaderInstance gammaPrecursorBody;
@@ -265,6 +271,12 @@ public final class StellarisShaders {
             bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
          }
       });
+      registerNoise3d(event, "st_string_rift_body", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftBody = s);
+      registerNoise3d(event, "st_string_rift_hdr", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftHdr = s);
+      registerNoise3d(event, "st_string_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftWarp = s);
+      registerNoise3d(event, "st_string_scar_body", DefaultVertexFormat.POSITION, s -> stringScarBody = s);
+      registerNoise3d(event, "st_string_scar_hdr", DefaultVertexFormat.POSITION, s -> stringScarHdr = s);
+      registerNoise3d(event, "st_string_modulate", DefaultVertexFormat.POSITION, s -> stringModulate = s);
       register(event, "st_celestial_dome", DefaultVertexFormat.POSITION, s -> {
          celestialDome = s;
          if (s != null) {
@@ -399,18 +411,9 @@ public final class StellarisShaders {
             bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_star_spear_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
-         starSpearWarp = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
-      register(event, "st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> {
-         starSpearBody = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
-      register(event, "st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
-         starSpearHdr = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
+      registerNoise3d(event, "st_star_spear_warp", DefaultVertexFormat.NEW_ENTITY, s -> starSpearWarp = s);
+      registerNoise3d(event, "st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> starSpearBody = s);
+      registerNoise3d(event, "st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> starSpearHdr = s);
       register(event, "st_sky_lut", DefaultVertexFormat.POSITION, s -> skyLut = s);
       register(event, "st_cinematic_s1", DefaultVertexFormat.POSITION, s -> {
          cinematicS1 = s;
@@ -434,22 +437,10 @@ public final class StellarisShaders {
       register(event, "st_tooltip_armillary", DefaultVertexFormat.POSITION, s -> tooltipArmillary = s);
       register(event, "st_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
       register(event, "st_tooltip_slice", DefaultVertexFormat.POSITION, s -> tooltipSlice = s);
-      register(event, "st_tooltip_curvature", DefaultVertexFormat.POSITION, s -> {
-         tooltipCurvature = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
-      register(event, "st_tooltip_entropy", DefaultVertexFormat.POSITION, s -> {
-         tooltipEntropy = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
-      register(event, "st_tooltip_gamma", DefaultVertexFormat.POSITION, s -> {
-         tooltipGamma = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
-      register(event, "st_tooltip_vacuum", DefaultVertexFormat.POSITION, s -> {
-         tooltipVacuum = s;
-         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-      });
+      registerNoise3d(event, "st_tooltip_curvature", DefaultVertexFormat.POSITION, s -> tooltipCurvature = s);
+      registerNoise3d(event, "st_tooltip_entropy", DefaultVertexFormat.POSITION, s -> tooltipEntropy = s);
+      registerNoise3d(event, "st_tooltip_gamma", DefaultVertexFormat.POSITION, s -> tooltipGamma = s);
+      registerNoise3d(event, "st_tooltip_vacuum", DefaultVertexFormat.POSITION, s -> tooltipVacuum = s);
       register(event, "st_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
       register(event, "st_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
       register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
@@ -482,7 +473,7 @@ public final class StellarisShaders {
       StellarisProceduralAssets.INSTANCE.startBackgroundBake();
       StellarisPipeline.INSTANCE.onShadersReloaded();
       if (failures == 0) {
-         Annihilationblade.LOGGER.info("[Stellaris Engine] All 97 core shaders + 2 TBO instanced shaders queued for registration.");
+         Annihilationblade.LOGGER.info("[Stellaris Engine] All core shaders + 2 TBO instanced shaders queued for registration.");
       }
    }
 
@@ -511,6 +502,13 @@ public final class StellarisShaders {
       } finally {
          GL20.glUseProgram(prevProgram);
       }
+   }
+
+   private static void registerNoise3d(RegisterShadersEvent event, String name, VertexFormat format, Consumer<ShaderInstance> sink) {
+      register(event, name, format, s -> {
+         sink.accept(s);
+         bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
    }
 
    private static void register(RegisterShadersEvent event, String name, VertexFormat format, Consumer<ShaderInstance> sink) {
@@ -787,6 +785,22 @@ public final class StellarisShaders {
 
    public static boolean cosmicStringReady() {
       return stringCut != null && hasSceneDualEmit(stringCut);
+   }
+
+   public static boolean stringRiftReady() {
+      return stringRiftBody != null && stringRiftHdr != null;
+   }
+
+   public static boolean stringRiftWarpReady() {
+      return stringRiftWarp != null && warpApply != null;
+   }
+
+   public static boolean stringScarReady() {
+      return stringScarBody != null && stringScarHdr != null;
+   }
+
+   public static boolean stringModulateReady() {
+      return stringModulate != null;
    }
 
    public static boolean celestialDomeReady() {

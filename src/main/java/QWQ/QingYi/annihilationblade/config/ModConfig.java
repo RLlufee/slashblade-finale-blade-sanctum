@@ -266,6 +266,14 @@ public final class ModConfig {
       );
       /** Step 8.3/8.4：悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.65s）。 */
       public final DoubleEntry tooltipStickyChargeSeconds = doubleKey("stellaris_tooltip_sticky_charge_seconds", 0.65, 0.3, 2.5);
+      /** Step 9.5：启用 SE 2「宇宙弦切」真实实体贴图精确 3D 平面切裂与实心无尽星海断面接管（仅作用于非玩家非 Boss 生物）。 */
+      public final BooleanEntry stringCutEntitySliceEnabled = boolValue(
+         "stellaris_string_cut_entity_slice_enabled", true, "config.annihilationblade.stellaris_string_cut_entity_slice_enabled.tooltip"
+      );
+      /** Step 9.5：启用 SE 2「宇宙弦切」崩断瞬间的顺斩向微幅阻尼镜头滚转（±2.2°~3.2°，受原版屏幕特效比例缩放）。 */
+      public final BooleanEntry stringCutCameraRollEnabled = boolValue(
+         "stellaris_string_cut_camera_roll_enabled", true, "config.annihilationblade.stellaris_string_cut_camera_roll_enabled.tooltip"
+      );
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");
@@ -689,8 +697,8 @@ public final class ModConfig {
       private CosmicStringCutConfig() {
          super("infinity_stellaris.cosmic_string_cut", "config.annihilationblade.infinity_stellaris.cosmic_string_cut.title");
          this.enabled = infinitySeEnabled("cosmic_string_cut");
-         this.range = doubleValue("range", 32.0, 6.0, 96.0, "宇宙弦切常态中远程弦网索敌半径（格）。", "Default Cosmic String Cut web range in blocks.");
-         this.shiftRange = doubleValue("shift_range", 64.0, 12.0, 128.0, "潜行（Shift）挥刀时的远距弦网索敌半径（格）。", "Extended Cosmic String Cut range in blocks while sneaking.");
+         this.range = doubleValue("range", 48.0, 6.0, 128.0, "宇宙弦切常态中远程弦网索敌半径（格）。", "Default Cosmic String Cut web range in blocks.");
+         this.shiftRange = doubleValue("shift_range", 64.0, 12.0, 256.0, "潜行（Shift）挥刀时的远距弦网索敌半径（格）。", "Extended Cosmic String Cut range in blocks while sneaking.");
          this.maxTargets = intValue("max_targets", 10, 1, 32, "单次宇宙弦网最多锁定的目标数量。", "Maximum targets bound by a single Cosmic String Cut.");
          this.bindTicks = intValue("bind_ticks", 20, 2, 60, "弦网束缚至拨弦崩断结算的延迟 tick（默认 20 tick）。", "Ticks from string binding to pluck detonation (default 20).");
          this.cooldownTicks = intValue("cooldown_ticks", 14, 0, 120, "宇宙弦切触发冷却（tick）。", "Cosmic String Cut trigger cooldown in ticks.");

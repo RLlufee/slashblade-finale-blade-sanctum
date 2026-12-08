@@ -64,6 +64,8 @@ public final class StellarisOpticsState {
    /** Step 7.6：爆心锚定放射耀斑抹除闪光强度（0..1，经 ExtraLayerWeights.w 直送 st_composite，严格受 screenFlash 调控）。 */
    public float erasureFlare;
    public float fovKick;
+   /** Step 9.5：斩向阻尼微幅镜头滚转角（度，钳位 [-4°, +4°]，由 FxCameraShake 统一应用并受 screenEffectScale 约束）。 */
+   public float rollKickDeg;
 
    // 7. 低分辨率背景/折射重绘区域的乘法高频细节回传强度
    public float detailPreservation = 0.50F;
@@ -114,6 +116,7 @@ public final class StellarisOpticsState {
       this.flashB = 1.00F;
       this.erasureFlare = 0.0F;
       this.fovKick = 0.0F;
+      this.rollKickDeg = 0.0F;
       this.detailPreservation = 0.50F;
    }
 
@@ -333,6 +336,14 @@ public final class StellarisOpticsState {
    public void addFovKick(float kick) {
       if (Math.abs(kick) > Math.abs(this.fovKick)) {
          this.fovKick = Math.max(-0.35F, Math.min(0.35F, kick));
+      }
+   }
+
+   /** 施加顺斩向微幅阻尼镜头滚转倾角（度，严格钳位 [-4.0°, +4.0°]，取绝对值最大者）。 */
+   public void addRollKick(float deg) {
+      float clamped = Math.max(-4.0F, Math.min(4.0F, deg));
+      if (Math.abs(clamped) > Math.abs(this.rollKickDeg)) {
+         this.rollKickDeg = clamped;
       }
    }
 }

@@ -19,7 +19,8 @@
     "StellarisSlashEffectRendererMixin",
     "StellarisSummonedSwordRendererMixin",
     "StellarisGuiItemMixin",
-    "StellarisKeyboardHandlerMixin"
+    "StellarisKeyboardHandlerMixin",
+    "StellarisStringSliceEntityMixin"
   ],
   "server": []
 }

@@ -13,6 +13,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,6 +77,10 @@ public final class StellarisEntityMeshCapture {
       public final int triCount;
       /** 每三角形 9 个浮点：v0.xyz, v1.xyz, v2.xyz（相对脚底）。 */
       public final float[] triPos;
+      /** 每三角形 6 个浮点：原始生物皮肤 UV0（u0, v0, u1, v1, u2, v2；代理体为体表映射 UV）。 */
+      public final float[] triUv;
+      /** 原始生物皮肤贴图路径（非标准渲染器或晶化代理体为 null）。 */
+      @Nullable public final ResourceLocation textureLocation;
       /** 每三角形 3 个浮点：单位几何外法线。 */
       public final float[] triNorm;
       /** 每三角形 9 个浮点：归一化体表坐标 (bx, by, bz) ∈ [-1,1]×[0,1]×[-1,1]。 */
@@ -96,6 +101,8 @@ public final class StellarisEntityMeshCapture {
       CapturedMesh(
          int triCount,
          float[] triPos,
+         float[] triUv,
+         @Nullable ResourceLocation textureLocation,
          float[] triNorm,
          float[] triBodyCoord,
          float[] triCenter,
@@ -109,6 +116,8 @@ public final class StellarisEntityMeshCapture {
       ) {
          this.triCount = triCount;
          this.triPos = triPos;
+         this.triUv = triUv;
+         this.textureLocation = textureLocation;
          this.triNorm = triNorm;
          this.triBodyCoord = triBodyCoord;
          this.triCenter = triCenter;
@@ -192,8 +201,15 @@ public final class StellarisEntityMeshCapture {
             return null;
          }
          float[] rawQuads = collector.copyQuads();
+         float[] rawUvs = collector.copyUvs();
+         ResourceLocation skinTex = null;
+         try {
+            skinTex = ((EntityRenderer<LivingEntity>)livingRenderer).getTextureLocation(entity);
+         } catch (Throwable ignored) {
+            skinTex = null;
+         }
          fitHeightInPlace(rawQuads, entity.getBbHeight());
-         return buildSubdividedMesh(rawQuads, quadCount, Math.max(0.35F, entity.getBbWidth()), Math.max(0.50F, entity.getBbHeight()), entity.yBodyRot, seed, false);
+         return buildSubdividedMesh(rawQuads, rawUvs, quadCount, skinTex, Math.max(0.35F, entity.getBbWidth()), Math.max(0.50F, entity.getBbHeight()), entity.yBodyRot, seed, false);
       } catch (RuntimeException exception) {
          TYPE_FAILURE_COUNTS.merge(entity.getType(), 1, Integer::sum);
          Annihilationblade.LOGGER.debug("[Stellaris Engine] Entity mesh capture fallback for {}: {}", entity.getType(), exception.toString());
@@ -235,7 +251,7 @@ public final class StellarisEntityMeshCapture {
       addOctagonalSpindle(acc, -rad * 0.38F, h * 0.20F, 0.0F, rad * 0.26F, h * 0.20F, rad * 0.26F, 6, cosY, sinY);
       addOctagonalSpindle(acc, rad * 0.38F, h * 0.20F, 0.0F, rad * 0.26F, h * 0.20F, rad * 0.26F, 6, cosY, sinY);
 
-      return finalizeMeshFromTriangles(acc, w, h, bodyYaw, seed, true);
+      return finalizeMeshFromTriangles(acc, null, w, h, bodyYaw, seed, true);
    }
 
    private static void addOctagonalSpindle(
@@ -325,7 +341,9 @@ public final class StellarisEntityMeshCapture {
 
    private static CapturedMesh buildSubdividedMesh(
       float[] rawQuads,
+      float[] rawUvs,
       int quadCount,
+      @Nullable ResourceLocation skinTex,
       float width,
       float height,
       float bodyYaw,
@@ -338,6 +356,7 @@ public final class StellarisEntityMeshCapture {
 
       for (int q = 0; q < quadCount && acc.count < MAX_TRIS; q++) {
          int base = q * 12;
+         int uvBase = q * 8;
          float x0 = rawQuads[base];
          float y0 = rawQuads[base + 1];
          float z0 = rawQuads[base + 2];
@@ -350,6 +369,15 @@ public final class StellarisEntityMeshCapture {
          float x3 = rawQuads[base + 9];
          float y3 = rawQuads[base + 10];
          float z3 = rawQuads[base + 11];
+
+         float tu0 = rawUvs[uvBase];
+         float tv0 = rawUvs[uvBase + 1];
+         float tu1 = rawUvs[uvBase + 2];
+         float tv1 = rawUvs[uvBase + 3];
+         float tu2 = rawUvs[uvBase + 4];
+         float tv2 = rawUvs[uvBase + 5];
+         float tu3 = rawUvs[uvBase + 6];
+         float tv3 = rawUvs[uvBase + 7];
 
          float lenU = Math.max(dist(x0, y0, z0, x1, y1, z1), dist(x3, y3, z3, x2, y2, z2));
          float lenV = Math.max(dist(x0, y0, z0, x3, y3, z3), dist(x1, y1, z1, x2, y2, z2));
@@ -378,36 +406,45 @@ public final class StellarisEntityMeshCapture {
                float ax = bilerp(x0, x1, x3, x2, u0, v0);
                float ay = bilerp(y0, y1, y3, y2, u0, v0);
                float az = bilerp(z0, z1, z3, z2, u0, v0);
+               float au = bilerp(tu0, tu1, tu3, tu2, u0, v0);
+               float av = bilerp(tv0, tv1, tv3, tv2, u0, v0);
 
                float bx = bilerp(x0, x1, x3, x2, u1, v0);
                float by = bilerp(y0, y1, y3, y2, u1, v0);
                float bz = bilerp(z0, z1, z3, z2, u1, v0);
+               float bu = bilerp(tu0, tu1, tu3, tu2, u1, v0);
+               float bv = bilerp(tv0, tv1, tv3, tv2, u1, v0);
 
                float cx = bilerp(x0, x1, x3, x2, u1, v1);
                float cy = bilerp(y0, y1, y3, y2, u1, v1);
                float cz = bilerp(z0, z1, z3, z2, u1, v1);
+               float cu = bilerp(tu0, tu1, tu3, tu2, u1, v1);
+               float cv = bilerp(tv0, tv1, tv3, tv2, u1, v1);
 
                float dx = bilerp(x0, x1, x3, x2, u0, v1);
                float dy = bilerp(y0, y1, y3, y2, u0, v1);
                float dz = bilerp(z0, z1, z3, z2, u0, v1);
+               float du = bilerp(tu0, tu1, tu3, tu2, u0, v1);
+               float dv = bilerp(tv0, tv1, tv3, tv2, u0, v1);
 
                // 交替对角线切分形成有机多面体晶体棱面，而非整齐砖格
                if (((ix + iy + q) & 1) == 0) {
-                  acc.addTriangle(ax, ay, az, bx, by, bz, cx, cy, cz);
-                  acc.addTriangle(ax, ay, az, cx, cy, cz, dx, dy, dz);
+                  acc.addTriangleUv(ax, ay, az, au, av, bx, by, bz, bu, bv, cx, cy, cz, cu, cv);
+                  acc.addTriangleUv(ax, ay, az, au, av, cx, cy, cz, cu, cv, dx, dy, dz, du, dv);
                } else {
-                  acc.addTriangle(ax, ay, az, bx, by, bz, dx, dy, dz);
-                  acc.addTriangle(bx, by, bz, cx, cy, cz, dx, dy, dz);
+                  acc.addTriangleUv(ax, ay, az, au, av, bx, by, bz, bu, bv, dx, dy, dz, du, dv);
+                  acc.addTriangleUv(bx, by, bz, bu, bv, cx, cy, cz, cu, cv, dx, dy, dz, du, dv);
                }
             }
          }
       }
 
-      return finalizeMeshFromTriangles(acc, width, height, bodyYaw, seed, proxy);
+      return finalizeMeshFromTriangles(acc, skinTex, width, height, bodyYaw, seed, proxy);
    }
 
    private static CapturedMesh finalizeMeshFromTriangles(
       TriAccumulator acc,
+      @Nullable ResourceLocation skinTex,
       float fallbackWidth,
       float fallbackHeight,
       float bodyYaw,
@@ -417,11 +454,13 @@ public final class StellarisEntityMeshCapture {
       int triCount = acc.count;
       if (triCount <= 0) {
          return proxy
-            ? new CapturedMesh(0, new float[0], new float[0], new float[0], new float[0], new float[0], new int[0], new int[0], fallbackWidth, fallbackHeight, bodyYaw, true)
+            ? new CapturedMesh(0, new float[0], new float[0], null, new float[0], new float[0], new float[0], new float[0], new int[0], new int[0], fallbackWidth, fallbackHeight, bodyYaw, true)
             : createCrystalProxy(fallbackWidth, fallbackHeight, bodyYaw, seed);
       }
       float[] triPos = new float[triCount * 9];
       System.arraycopy(acc.pos, 0, triPos, 0, triCount * 9);
+      float[] triUv = new float[triCount * 6];
+      System.arraycopy(acc.uv, 0, triUv, 0, triCount * 6);
 
       // 统计真实包围盒用于归一化体表坐标 (bx, by, bz)
       float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
@@ -556,7 +595,7 @@ public final class StellarisEntityMeshCapture {
 
       float finalWidth = Math.max(fallbackWidth, Math.max(maxX - minX, maxZ - minZ));
       float finalHeight = Math.max(fallbackHeight, spanY);
-      return new CapturedMesh(triCount, triPos, triNorm, triBodyCoord, triCenter, cellCenter, cellHash, triHash, finalWidth, finalHeight, bodyYaw, proxy);
+      return new CapturedMesh(triCount, triPos, triUv, skinTex, triNorm, triBodyCoord, triCenter, cellCenter, cellHash, triHash, finalWidth, finalHeight, bodyYaw, proxy);
    }
 
    private static float dist(float x0, float y0, float z0, float x1, float y1, float z1) {
@@ -574,10 +613,13 @@ public final class StellarisEntityMeshCapture {
 
    private static final class TriAccumulator {
       float[] pos;
+      float[] uv;
       int count;
 
       TriAccumulator(int initialCapacity) {
-         this.pos = new float[Math.max(16, initialCapacity) * 9];
+         int cap = Math.max(16, initialCapacity);
+         this.pos = new float[cap * 9];
+         this.uv = new float[cap * 6];
       }
 
       void addTriangle(
@@ -585,14 +627,27 @@ public final class StellarisEntityMeshCapture {
          float x1, float y1, float z1,
          float x2, float y2, float z2
       ) {
+         this.addTriangleUv(x0, y0, z0, 0.0F, 0.0F, x1, y1, z1, 1.0F, 0.0F, x2, y2, z2, 0.5F, 1.0F);
+      }
+
+      void addTriangleUv(
+         float x0, float y0, float z0, float u0, float v0,
+         float x1, float y1, float z1, float u1, float v1,
+         float x2, float y2, float z2, float u2, float v2
+      ) {
          if (this.count >= MAX_TRIS) {
             return;
          }
          int idx = this.count * 9;
+         int uvIdx = this.count * 6;
          if (idx + 9 > this.pos.length) {
-            float[] grown = new float[Math.min(MAX_TRIS * 9, this.pos.length * 2)];
+            int nextTris = Math.min(MAX_TRIS, Math.max(this.count + 1, (this.pos.length / 9) * 2));
+            float[] grown = new float[nextTris * 9];
             System.arraycopy(this.pos, 0, grown, 0, idx);
             this.pos = grown;
+            float[] grownUv = new float[nextTris * 6];
+            System.arraycopy(this.uv, 0, grownUv, 0, uvIdx);
+            this.uv = grownUv;
          }
          this.pos[idx] = x0;
          this.pos[idx + 1] = y0;
@@ -603,17 +658,26 @@ public final class StellarisEntityMeshCapture {
          this.pos[idx + 6] = x2;
          this.pos[idx + 7] = y2;
          this.pos[idx + 8] = z2;
+         this.uv[uvIdx] = u0;
+         this.uv[uvIdx + 1] = v0;
+         this.uv[uvIdx + 2] = u1;
+         this.uv[uvIdx + 3] = v1;
+         this.uv[uvIdx + 4] = u2;
+         this.uv[uvIdx + 5] = v2;
          this.count++;
       }
    }
 
-   /** 零 GL 状态四边形顶点收集器（每 4 顶点构成 1 面）。 */
+   /** 零 GL 状态四边形顶点收集器（每 4 顶点构成 1 面，同步采集原始生物皮肤 UV0）。 */
    private static final class QuadCollector implements VertexConsumer {
       private final float[] data = new float[MAX_RAW_QUADS * 12];
+      private final float[] uvData = new float[MAX_RAW_QUADS * 8];
       private int vertices;
       private float px;
       private float py;
       private float pz;
+      private float pu;
+      private float pv;
 
       int quadCount() {
          return this.vertices / 4;
@@ -626,7 +690,14 @@ public final class StellarisEntityMeshCapture {
          return out;
       }
 
-      private void push(float x, float y, float z) {
+      float[] copyUvs() {
+         int len = this.quadCount() * 8;
+         float[] out = new float[len];
+         System.arraycopy(this.uvData, 0, out, 0, len);
+         return out;
+      }
+
+      private void push(float x, float y, float z, float u, float v) {
          int idx = this.vertices * 3;
          if (idx + 3 > this.data.length) {
             return;
@@ -634,12 +705,15 @@ public final class StellarisEntityMeshCapture {
          this.data[idx] = x;
          this.data[idx + 1] = y;
          this.data[idx + 2] = z;
+         int uvIdx = this.vertices * 2;
+         this.uvData[uvIdx] = u;
+         this.uvData[uvIdx + 1] = v;
          this.vertices++;
       }
 
       @Override
       public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-         this.push(x, y, z);
+         this.push(x, y, z, u, v);
       }
 
       @Override
@@ -657,6 +731,8 @@ public final class StellarisEntityMeshCapture {
 
       @Override
       public VertexConsumer uv(float u, float v) {
+         this.pu = u;
+         this.pv = v;
          return this;
       }
 
@@ -677,7 +753,7 @@ public final class StellarisEntityMeshCapture {
 
       @Override
       public void endVertex() {
-         this.push(this.px, this.py, this.pz);
+         this.push(this.px, this.py, this.pz, this.pu, this.pv);
       }
 
       @Override

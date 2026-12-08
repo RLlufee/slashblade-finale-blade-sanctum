@@ -13,7 +13,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,7 +41,9 @@ import org.lwjgl.opengl.GL13;
 public final class StellarisEntityShatterRenderer {
    public enum ShatterMode {
       FROST_CRACK(0),
-      STRING_SLICE(1);
+      STRING_SLICE(1),
+      STRING_SLICE_CAP(2),
+      STRING_SLICE_SKIN(3);
 
       public final int id;
 
@@ -119,22 +124,17 @@ public final class StellarisEntityShatterRenderer {
          float radDist = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
          float radNorm = Mth.clamp(radDist / maxR, 0.0F, 1.25F);
 
-         // 晶脉蔓延进度（0~0.34 从心脏向外覆盖全身）
          float crackWave = Mth.clamp((p * 2.95F) - radNorm * 0.72F - r0 * 0.14F, 0.0F, 1.0F);
-
-         // 错峰剥离窗口（0.25~0.58 起飞，末期加速零重力漂移升华）
          float peelStart = 0.25F + radNorm * 0.20F + r1 * 0.18F;
          float peelT = Mth.clamp((p - peelStart) / Math.max(0.18F, 1.0F - peelStart), 0.0F, 1.0F);
          float peelEase = peelT * peelT * (3.0F - 2.0F * peelT);
 
-         // 晶胞收缩与升华淡出
          float shardAlpha = overallAlpha * (1.0F - smoothstep(0.58F, 1.0F, peelT));
          if (shardAlpha <= 0.004F) {
             continue;
          }
          float shardScale = 1.0F - 0.52F * smoothstep(0.42F, 1.0F, peelT);
 
-         // 剥离前微颤（低温张力）+ 剥离后沿径向/法向炸散与零重力上浮
          float dirLen = Math.max(0.05F, radDist);
          float outX = dx / dirLen;
          float outY = dy / dirLen;
@@ -151,7 +151,6 @@ public final class StellarisEntityShatterRenderer {
          float dispY = (outY * 0.55F + ny * 0.25F) * burstDist + upDrift + ny * tremor;
          float dispZ = (outZ * 0.70F + nz * 0.30F) * burstDist + nz * tremor;
 
-         // 围绕晶胞中心的 3D 刚体自旋（罗德里格斯公式）
          float spinAngle = peelT * (2.6F + 4.2F * r0) * ((cid & 1) == 0 ? 1.0F : -1.0F);
          float ax = r1 * 2.0F - 1.0F;
          float ay = r2 * 2.0F - 1.0F;
@@ -173,7 +172,6 @@ public final class StellarisEntityShatterRenderer {
 
          int seedPacked = Mth.clamp(Math.round(r0 * 30000.0F), 0, 30000);
          int crackPacked = Mth.clamp(Math.round(crackWave * 30000.0F), 0, 30000);
-         // UV2.y 在 FROST_CRACK 模式编码剥离进度（用于强化碎裂断口高光与星芒）
          int peelPacked = Mth.clamp(Math.round(Math.min(1.0F, peelT * 1.35F) * 30000.0F), 0, 30000);
 
          for (int v = 0; v < 3; v++) {
@@ -211,7 +209,7 @@ public final class StellarisEntityShatterRenderer {
       }
    }
 
-   /** 提交一个 SE 2 {@code STRING_SLICE} 双斜切 4 块刚体滑移崩解实例。 */
+   /** 提交一个 SE 2 {@code STRING_SLICE} 双斜切 4 块刚体滑移崩解实例（自动升级为精确平面剖分 + 实心星海断面）。 */
    public void addStringSlice(
       FxFrame frame,
       StellarisEntityMeshCapture.CapturedMesh mesh,
@@ -224,12 +222,34 @@ public final class StellarisEntityShatterRenderer {
       if (!this.building || mesh == null || mesh.triCount <= 0 || overallAlpha <= 0.003F) {
          return;
       }
-      float p = Mth.clamp(progress, 0.0F, 1.0F);
+      StellarisMeshPlaneSlicer.SlicedMesh sliced = StellarisMeshPlaneSlicer.slice(mesh, planes);
+      float slip = smoothstep(0.08F, 0.48F, Mth.clamp(progress, 0.0F, 1.0F));
+      this.addPreciseStringSlice(frame, sliced, feetWorldPos, planes, slip, progress, energyScale, overallAlpha, false);
+   }
+
+   /**
+    * Step 9.5 终极实心断面精确平面切片提交器：
+    * 基于 {@link StellarisMeshPlaneSlicer.SlicedMesh} 输出激光齐整的 4 瓣刚体外壳（Mode 3 真实生物贴图或 Mode 1 星渊全息壳）
+    * 与朝向切缝的<b>实心无尽星海横截面（Mode 2 Cap）</b>；支持击杀崩散与存活目标「错开定格 → 咔哒合拢」两种曲线。
+    */
+   public void addPreciseStringSlice(
+      FxFrame frame,
+      StellarisMeshPlaneSlicer.SlicedMesh sliced,
+      Vec3 feetWorldPos,
+      SlicePlanes planes,
+      float slipFactor,
+      float dissolveProgress,
+      float energyScale,
+      float overallAlpha,
+      boolean useRealSkin
+   ) {
+      if (!this.building || sliced == null || sliced.shellTriCount <= 0 || overallAlpha <= 0.003F) {
+         return;
+      }
       float ox = (float)(feetWorldPos.x - frame.camera.x);
       float oy = (float)(feetWorldPos.y - frame.camera.y);
       float oz = (float)(feetWorldPos.z - frame.camera.z);
 
-      // 计算两道切面的水平切向滑移基向量
       Vector3f t1 = new Vector3f(planes.n1z(), 0.0F, -planes.n1x());
       if (t1.lengthSquared() < 1.0E-4F) {
          t1.set(1.0F, 0.0F, 0.0F);
@@ -243,93 +263,108 @@ public final class StellarisEntityShatterRenderer {
          t2.normalize();
       }
 
-      // 阶段 1 (0~0.14): 2t 居合炽白切缝停顿；阶段 2 (0.14~0.56): 刚体错位滑移；阶段 3 (0.56~1.0): 熵化碎散
-      float slipT = smoothstep(0.13F, 0.58F, p);
-      float shatterT = smoothstep(0.54F, 1.0F, p);
-      float holoScale = planes.hologramOnly() ? 0.72F : 1.0F;
-      int proxyBit = mesh.proxy ? 16 : 0;
+      float p = Mth.clamp(dissolveProgress, 0.0F, 1.0F);
+      float slip = Mth.clamp(slipFactor, -0.15F, 1.45F);
+      float shatterT = smoothstep(0.52F, 1.0F, p);
+      float holoScale = (planes.hologramOnly() && !useRealSkin) ? 0.78F : 1.0F;
+      int shellModeId = (useRealSkin && sliced.hasSkinTexture) ? ShatterMode.STRING_SLICE_SKIN.id : ShatterMode.STRING_SLICE.id;
+      int progPacked = Mth.clamp(Math.round(p * 30000.0F), 0, 30000);
 
-      for (int t = 0; t < mesh.triCount; t++) {
-         int cBase = t * 3;
-         int pBase = t * 9;
-         float cx = mesh.triCenter[cBase];
-         float cy = mesh.triCenter[cBase + 1];
-         float cz = mesh.triCenter[cBase + 2];
+      // 预计算 4 块刚体的统一大尺度错位向量（保证外壳与实心星海断面 100% 严丝合缝，零撕裂！）
+      float[] qDispX = new float[4];
+      float[] qDispY = new float[4];
+      float[] qDispZ = new float[4];
+      float[] qTilt = new float[4];
+      for (int q = 0; q < 4; q++) {
+         int s1 = ((q & 1) != 0) ? 1 : -1;
+         int s2 = ((q & 2) != 0) ? 1 : -1;
+         float slipAmp = 0.68F * slip;
+         float gapAmp = 0.24F * Math.max(0.0F, slip);
+         qDispX[q] = (t1.x * s1 * 0.78F + t2.x * s2 * 0.50F) * slipAmp + (planes.n1x() * s1 + planes.n2x() * s2) * gapAmp;
+         qDispY[q] = (0.14F * s1 + 0.10F * s2) * slipAmp + (planes.n1y() * s1 + planes.n2y() * s2) * gapAmp;
+         qDispZ[q] = (t1.z * s1 * 0.78F + t2.z * s2 * 0.50F) * slipAmp + (planes.n1z() * s1 + planes.n2z() * s2) * gapAmp;
+         qTilt[q] = slip * 0.14F * (s1 * s2);
+      }
 
-         float dist1 = cx * planes.n1x() + cy * planes.n1y() + cz * planes.n1z() - planes.d1();
-         float dist2 = cx * planes.n2x() + cy * planes.n2y() + cz * planes.n2z() - planes.d2();
-         int s1 = dist1 >= 0.0F ? 1 : -1;
-         int s2 = dist2 >= 0.0F ? 1 : -1;
-         int quadrant = (s1 > 0 ? 1 : 0) | (s2 > 0 ? 2 : 0);
-
-         float minCutDist = Math.min(Math.abs(dist1), Math.abs(dist2));
-         float seamProx = (float)Math.exp(-minCutDist * 14.0F);
-
-         int cid = mesh.cellHash[t];
+      // 1. 输出精确 Sutherland-Hodgman 裁剪外壳
+      for (int t = 0; t < sliced.shellTriCount; t++) {
+         int q = sliced.shellQuad[t] & 3;
+         int s1 = ((q & 1) != 0) ? 1 : -1;
+         int cid = sliced.shellCellHash[t];
          float r0 = StellarisEntityMeshCapture.hashU32Float(cid + 11);
          float r1 = StellarisEntityMeshCapture.hashU32Float(cid + 43);
          float r2 = StellarisEntityMeshCapture.hashU32Float(cid + 97);
+         float seamProx = sliced.shellSeamProx[t];
 
-         // 4 块刚体沿两切面切向与微法向错位滑移
-         float slipAmp = 0.42F * slipT;
-         float gapAmp = 0.14F * slipT;
-         float chunkDispX = (t1.x * s1 * 0.75F + t2.x * s2 * 0.48F) * slipAmp + (planes.n1x() * s1 + planes.n2x() * s2) * gapAmp;
-         float chunkDispY = (0.12F * s1 + 0.08F * s2) * slipAmp + (planes.n1y() * s1 + planes.n2y() * s2) * gapAmp;
-         float chunkDispZ = (t1.z * s1 * 0.75F + t2.z * s2 * 0.48F) * slipAmp + (planes.n1z() * s1 + planes.n2z() * s2) * gapAmp;
-
-         // 后半程由切口向外逐片剥离成星钻
-         float localPeel = Mth.clamp((shatterT * 1.45F) - (1.0F - seamProx) * 0.32F - r0 * 0.25F, 0.0F, 1.0F);
-         float shardAlpha = overallAlpha * holoScale * (1.0F - smoothstep(0.45F, 1.0F, localPeel)) * (1.0F - smoothstep(0.86F, 1.0F, p));
+         float localPeel = Mth.clamp((shatterT * 1.42F) - (1.0F - seamProx) * 0.30F - r0 * 0.24F, 0.0F, 1.0F);
+         float shardAlpha = overallAlpha * holoScale * (1.0F - smoothstep(0.48F, 1.0F, localPeel)) * (1.0F - smoothstep(0.88F, 1.0F, p));
          if (shardAlpha <= 0.004F) {
             continue;
          }
 
-         float ccx = mesh.cellCenter[cBase];
-         float ccy = mesh.cellCenter[cBase + 1];
-         float ccz = mesh.cellCenter[cBase + 2];
-         float nx = mesh.triNorm[cBase];
-         float ny = mesh.triNorm[cBase + 1];
-         float nz = mesh.triNorm[cBase + 2];
+         int cBase = t * 3;
+         int pBase = t * 9;
+         int uvBase = t * 6;
+         float nx = sliced.shellNorm[cBase];
+         float ny = sliced.shellNorm[cBase + 1];
+         float nz = sliced.shellNorm[cBase + 2];
 
-         float burst = localPeel * localPeel * (0.65F + 0.80F * r1);
-         float dispX = chunkDispX + (nx * 0.65F + t1.x * s1 * 0.35F) * burst;
-         float dispY = chunkDispY + (ny * 0.40F + 0.55F * r2) * burst;
-         float dispZ = chunkDispZ + (nz * 0.65F + t1.z * s1 * 0.35F) * burst;
+         // 刚体阶段围绕象限质心整体微倾，崩散阶段才切入晶胞局部飞散自旋
+         float pivotX = localPeel > 0.01F ? sliced.shellCellCenter[cBase] : sliced.quadCenterX[q];
+         float pivotY = localPeel > 0.01F ? sliced.shellCellCenter[cBase + 1] : sliced.quadCenterY[q];
+         float pivotZ = localPeel > 0.01F ? sliced.shellCellCenter[cBase + 2] : sliced.quadCenterZ[q];
 
-         // 刚体微倾 + 后期碎晶自旋
-         float tiltAngle = slipT * 0.16F * (s1 * s2) + localPeel * (3.2F + 2.8F * r0) * s1;
-         float ax = planes.n1x() * 0.55F + (r1 - 0.5F);
-         float ay = 0.65F + (r2 - 0.5F);
-         float az = planes.n1z() * 0.55F + (r0 - 0.5F);
+         float burst = localPeel * localPeel * (0.70F + 0.85F * r1);
+         float dispX = qDispX[q] + (nx * 0.65F + t1.x * s1 * 0.35F) * burst;
+         float dispY = qDispY[q] + (ny * 0.40F + 0.58F * r2) * burst;
+         float dispZ = qDispZ[q] + (nz * 0.65F + t1.z * s1 * 0.35F) * burst;
+
+         float angle = qTilt[q] + localPeel * (3.1F + 2.6F * r0) * s1;
+         float ax = planes.n1x() * 0.55F + (r1 - 0.5F) * localPeel;
+         float ay = 0.72F + (r2 - 0.5F) * localPeel;
+         float az = planes.n1z() * 0.55F + (r0 - 0.5F) * localPeel;
          float aLen = Math.max(1.0E-4F, (float)Math.sqrt(ax * ax + ay * ay + az * az));
-         ax /= aLen;
-         ay /= aLen;
-         az /= aLen;
-         float cosA = (float)Math.cos(tiltAngle);
-         float sinA = (float)Math.sin(tiltAngle);
+         ax /= aLen; ay /= aLen; az /= aLen;
+         float cosA = (float)Math.cos(angle);
+         float sinA = (float)Math.sin(angle);
          float[] rNorm = rotateRodrigues(nx, ny, nz, ax, ay, az, cosA, sinA);
 
-         float shardScale = 1.0F - 0.55F * smoothstep(0.35F, 1.0F, localPeel);
+         float shardScale = 1.0F - 0.54F * smoothstep(0.36F, 1.0F, localPeel);
          int seedPacked = Mth.clamp(Math.round(r0 * 30000.0F), 0, 30000);
-         int progPacked = Mth.clamp(Math.round(p * 30000.0F), 0, 30000);
          int seamPacked = Mth.clamp(Math.round(seamProx * 30000.0F), 0, 30000);
 
          for (int v = 0; v < 3; v++) {
             int vi = pBase + v * 3;
-            float lx = (mesh.triPos[vi] - ccx) * shardScale;
-            float ly = (mesh.triPos[vi + 1] - ccy) * shardScale;
-            float lz = (mesh.triPos[vi + 2] - ccz) * shardScale;
+            float vxRaw = sliced.shellPos[vi];
+            float vyRaw = sliced.shellPos[vi + 1];
+            float vzRaw = sliced.shellPos[vi + 2];
+            // 逐顶点精确写入线性物理切口距离（1.0=在切面上 0m，0.0=距切面 >= 0.40m），片元端精确指数衰减零大面虚胖！
+            float vMinCut = Math.min(
+               Math.abs(vxRaw * planes.n1x() + vyRaw * planes.n1y() + vzRaw * planes.n1z() - planes.d1()),
+               Math.abs(vxRaw * planes.n2x() + vyRaw * planes.n2y() + vzRaw * planes.n2z() - planes.d2())
+            );
+            float linearProx = (shellModeId == ShatterMode.STRING_SLICE_SKIN.id)
+               ? Mth.clamp(1.0F - vMinCut / 0.40F, 0.0F, 1.0F)
+               : (float)Math.exp(-vMinCut * 18.0F);
+            int vSeamPacked = Mth.clamp(Math.round(linearProx * 30000.0F), 0, 30000);
+
+            float lx = (vxRaw - pivotX) * shardScale;
+            float ly = (vyRaw - pivotY) * shardScale;
+            float lz = (vzRaw - pivotZ) * shardScale;
             float[] rv = rotateRodrigues(lx, ly, lz, ax, ay, az, cosA, sinA);
 
-            float wx = ox + ccx + rv[0] + dispX;
-            float wy = oy + ccy + rv[1] + dispY;
-            float wz = oz + ccz + rv[2] + dispZ;
+            float wx = ox + pivotX + rv[0] + dispX;
+            float wy = oy + pivotY + rv[1] + dispY;
+            float wz = oz + pivotZ + rv[2] + dispZ;
 
-            float bx = mesh.triBodyCoord[vi];
-            float by = mesh.triBodyCoord[vi + 1];
-            float bz = mesh.triBodyCoord[vi + 2];
-            int bzQuant = Mth.clamp(Math.round((bz * 0.5F + 0.5F) * 255.0F), 0, 255);
-            int packedFlags = ShatterMode.STRING_SLICE.id | (quadrant << 2) | proxyBit | (bzQuant << 5);
+            float vu = (shellModeId == ShatterMode.STRING_SLICE_SKIN.id)
+               ? sliced.shellUv[uvBase + v * 2]
+               : (sliced.shellBody[vi] * 0.5F + 0.5F);
+            float vv = (shellModeId == ShatterMode.STRING_SLICE_SKIN.id)
+               ? sliced.shellUv[uvBase + v * 2 + 1]
+               : sliced.shellBody[vi + 1];
+            int bzQuant = Mth.clamp(Math.round((sliced.shellBody[vi + 2] * 0.5F + 0.5F) * 255.0F), 0, 255);
+            int packedFlags = shellModeId | (q << 2) | (bzQuant << 5);
 
             emitVertex(
                wx, wy, wz,
@@ -337,14 +372,71 @@ public final class StellarisEntityShatterRenderer {
                v == 1 ? 1.0F : 0.0F,
                v == 2 ? 1.0F : 0.0F,
                shardAlpha * Mth.clamp(energyScale, 0.25F, 1.5F),
-               bx * 0.5F + 0.5F,
-               by,
+               vu, vv,
                packedFlags,
                seedPacked,
                progPacked,
-               seamPacked,
+               vSeamPacked,
                rNorm[0], rNorm[1], rNorm[2]
             );
+         }
+      }
+
+      // 2. 输出实心无尽星海横截面封口（Mode 2 STRING_SLICE_CAP，错位 > 0.02 时显现璀璨宇宙内腔！）
+      float capOpenVis = smoothstep(0.015F, 0.14F, Math.abs(slip)) * (1.0F - smoothstep(0.56F, 0.90F, p));
+      if (capOpenVis > 0.004F && sliced.capTriCount > 0) {
+         float capAlpha = overallAlpha * capOpenVis;
+         for (int t = 0; t < sliced.capTriCount; t++) {
+            int q = sliced.capQuad[t] & 3;
+            int cBase = t * 3;
+            int pBase = t * 9;
+            int uvBase = t * 6;
+            float nx = sliced.capNorm[cBase];
+            float ny = sliced.capNorm[cBase + 1];
+            float nz = sliced.capNorm[cBase + 2];
+
+            float pivotX = sliced.quadCenterX[q];
+            float pivotY = sliced.quadCenterY[q];
+            float pivotZ = sliced.quadCenterZ[q];
+
+            float angle = qTilt[q];
+            float ax = planes.n1x() * 0.55F;
+            float ay = 0.72F;
+            float az = planes.n1z() * 0.55F;
+            float aLen = Math.max(1.0E-4F, (float)Math.sqrt(ax * ax + ay * ay + az * az));
+            ax /= aLen; ay /= aLen; az /= aLen;
+            float cosA = (float)Math.cos(angle);
+            float sinA = (float)Math.sin(angle);
+            float[] rNorm = rotateRodrigues(nx, ny, nz, ax, ay, az, cosA, sinA);
+
+            float r0 = StellarisEntityMeshCapture.hashU32Float(sliced.capCellHash[t] + 37);
+            int seedPacked = Mth.clamp(Math.round(r0 * 30000.0F), 0, 30000);
+            int packedFlags = ShatterMode.STRING_SLICE_CAP.id | (q << 2);
+
+            for (int v = 0; v < 3; v++) {
+               int vi = pBase + v * 3;
+               float lx = sliced.capPos[vi] - pivotX;
+               float ly = sliced.capPos[vi + 1] - pivotY;
+               float lz = sliced.capPos[vi + 2] - pivotZ;
+               float[] rv = rotateRodrigues(lx, ly, lz, ax, ay, az, cosA, sinA);
+
+               emitVertex(
+                  ox + pivotX + rv[0] + qDispX[q],
+                  oy + pivotY + rv[1] + qDispY[q],
+                  oz + pivotZ + rv[2] + qDispZ[q],
+                  v == 0 ? 1.0F : 0.0F,
+                  v == 1 ? 1.0F : 0.0F,
+                  v == 2 ? 1.0F : 0.0F,
+                  capAlpha,
+                  sliced.capPlaneUv[uvBase + v * 2],
+                  sliced.capPlaneUv[uvBase + v * 2 + 1],
+                  packedFlags,
+                  seedPacked,
+                  progPacked,
+                  30000,
+                  rNorm[0], rNorm[1], rNorm[2]
+               );
+            }
          }
       }
    }
@@ -383,10 +475,17 @@ public final class StellarisEntityShatterRenderer {
 
    /** 绘制至 {@code body} 暗部折射晶壳层（写入共享 D24 硬件深度）。 */
    public boolean drawBody(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
+      return this.drawBody(frame, ctx, energyScale, null);
+   }
+
+   /** 绘制至 {@code body}（支持绑定真实生物皮肤主贴图驱动 Mode 3 实景切片）。 */
+   public boolean drawBody(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
       ShaderInstance shader = StellarisShaders.entityShatterBody;
       if (shader == null || !this.hasUploadedGeometry()) {
          return false;
       }
+      int skinGlId = resolveSkinGlId(skinTex);
+      boolean hasSkin = skinGlId > 0;
       boolean useGeoDepth = ctx.hasGeoDepth();
       if (useGeoDepth) {
          RenderSystem.enableDepthTest();
@@ -401,11 +500,12 @@ public final class StellarisEntityShatterRenderer {
       RenderSystem.enableBlend();
       RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
 
-      bindUniforms(shader, frame, ctx, false, energyScale);
+      bindUniforms(shader, frame, ctx, false, energyScale, hasSkin);
       this.vbo.bind();
       shader.apply();
       try {
          StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         StellarisPipeline.bindOptional2D(shader.getId(), "EntitySkinTex", StellarisGlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
          this.vbo.draw();
       } finally {
          StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
@@ -419,10 +519,17 @@ public final class StellarisEntityShatterRenderer {
 
    /** 绘制至 {@code hdrGeo} 线性 HDR 晶脉/棱线/切缝层（继承共享 D24 深度零透穿自遮挡）。 */
    public boolean drawHdr(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
+      return this.drawHdr(frame, ctx, energyScale, null);
+   }
+
+   /** 绘制至 {@code hdrGeo}（支持绑定真实生物皮肤主贴图同步透明剔除与星光切口）。 */
+   public boolean drawHdr(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
       ShaderInstance shader = StellarisShaders.entityShatterHdr;
       if (shader == null || !this.hasUploadedGeometry()) {
          return false;
       }
+      int skinGlId = resolveSkinGlId(skinTex);
+      boolean hasSkin = skinGlId > 0;
       boolean useGeoDepth = ctx.hasGeoDepth();
       if (useGeoDepth) {
          RenderSystem.enableDepthTest();
@@ -436,11 +543,12 @@ public final class StellarisEntityShatterRenderer {
       RenderSystem.enableBlend();
       RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
 
-      bindUniforms(shader, frame, ctx, true, energyScale);
+      bindUniforms(shader, frame, ctx, true, energyScale, hasSkin);
       this.vbo.bind();
       shader.apply();
       try {
          StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         StellarisPipeline.bindOptional2D(shader.getId(), "EntitySkinTex", StellarisGlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
          this.vbo.draw();
       } finally {
          StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
@@ -451,12 +559,25 @@ public final class StellarisEntityShatterRenderer {
       return true;
    }
 
+   private static int resolveSkinGlId(@Nullable ResourceLocation skinTex) {
+      if (skinTex == null) {
+         return 0;
+      }
+      try {
+         AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(skinTex);
+         return tex != null ? tex.getId() : 0;
+      } catch (Throwable ignored) {
+         return 0;
+      }
+   }
+
    private static void bindUniforms(
       ShaderInstance shader,
       FxFrame frame,
       StellarisPipeline.RenderContext ctx,
       boolean hdrPass,
-      float energyScale
+      float energyScale,
+      boolean hasSkin
    ) {
       shader.setSampler("Sampler0", ctx.sceneColorTex());
       shader.setSampler("Sampler1", ctx.depthTex());
@@ -470,6 +591,7 @@ public final class StellarisEntityShatterRenderer {
       }
 
       shader.safeGetUniform("InvProj").set(frame.inverseProjection);
+      shader.safeGetUniform("InvView").set(frame.inverseView);
       shader.safeGetUniform("StTime").set(frame.time);
       shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
@@ -477,7 +599,7 @@ public final class StellarisEntityShatterRenderer {
          hdrPass ? 1.0F : 0.0F,
          Math.max(0.25F, energyScale),
          hdrPass ? 0.00028F : 0.0F,
-         0.0F
+         hasSkin ? 1.0F : 0.0F
       );
       shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), StellarisPhaseState.relicPulseEnergy(), 0.0F, 0.0F);
       float camFx = (float)(frame.camera.x - Math.floor(frame.camera.x / 64.0) * 64.0);

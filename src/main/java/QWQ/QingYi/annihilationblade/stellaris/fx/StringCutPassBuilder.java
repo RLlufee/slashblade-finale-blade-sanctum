@@ -1,60 +1,218 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
+import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import javax.annotation.Nullable;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 /**
- * SE 2「宇宙弦切」全屏折线/弦环视锥裁剪合批、粒子、4 瓣滑移碎裂网格与光学/震屏执行器（Step 9.2 自 {@link StringCutFx} 拆出）。
+ * SE 2「宇宙弦切 2.0 · 次元裁界」四幕运动学曲线、Stage 4 全屏 3D 多板块位移 Pass、
+ * Stage 4c Verlet 物理涟漪、纯深空 TBO 粒子与镜头光学执行器（Step 9.5 跨代重铸）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StringCutPassBuilder {
+   /** 单道 3D 切割平面经四幕运动学求值后的统一帧状态（供 3D 裂幕几何与全屏 3D 板块位移 100% 同步共享）。 */
+   static final class PlaneKinematics {
+      float alpha;
+      float sweepReach;
+      float slipPx;
+      /** >0 为全屏真实裂口半宽；<0 为仅天空保留的裂天银河余韵隙半宽。 */
+      float gapHalfPx;
+      float seamGlow;
+      float tension;
+      float flash;
+      float riftHalfWidthM;
+      float riftOpenNorm;
+   }
+
    private StringCutPassBuilder() {
    }
 
+   // ─────────────────────────── 1. 四幕统一运动学内核（3D 裂幕与全屏板块位移 100% 同源） ───────────────────────────
+
+   static void evalPlaneKinematics(
+      StringCutPattern.SeverPlaneSpec spec,
+      float tau01,
+      float bindDurSec,
+      boolean postSnap,
+      float postSec,
+      float cancelA,
+      boolean ownsMasterSlip,
+      PlaneKinematics out
+   ) {
+      out.alpha = 0.0F;
+      out.sweepReach = 0.0F;
+      out.slipPx = 0.0F;
+      out.gapHalfPx = 0.0F;
+      out.seamGlow = 0.0F;
+      out.tension = 0.0F;
+      out.flash = 0.0F;
+      out.riftHalfWidthM = 0.0F;
+      out.riftOpenNorm = 0.0F;
+
+      if (cancelA <= 0.004F) {
+         return;
+      }
+      boolean isMaster = spec.isMaster();
+      float sign = (spec.seed01() >= 0.5F) ? 1.0F : -1.0F;
+      float masterMul = (isMaster && !ownsMasterSlip) ? 0.35F : 1.0F;
+
+      if (!postSnap) {
+         // ── 第一幕（副切面 0.02..0.54 逐拍连斩）与第二幕（主切面 0.58..1.00 贯天降临） ──
+         float dtSinceReveal = (tau01 - spec.revealNorm()) * bindDurSec;
+         if (dtSinceReveal <= 0.0F) {
+            return;
+         }
+         float sweepDur = isMaster ? 0.135F : 0.085F;
+         float sweep = StringCutFx.smoothstep(0.0F, sweepDur, dtSinceReveal);
+         float burst = (float)Math.exp(-Math.max(0.0F, dtSinceReveal - sweepDur * 0.45F) * (isMaster ? 7.5F : 11.5F));
+         float crit = StringCutFx.smoothstep(0.76F, 1.0F, tau01);
+
+         out.alpha = StringCutFx.smoothstep(0.0F, 0.032F, dtSinceReveal) * cancelA;
+         out.sweepReach = sweep * 1.15F;
+         out.tension = Mth.clamp(0.35F + 0.65F * tau01, 0.0F, 1.0F);
+         out.flash = burst * (isMaster ? 0.85F : 0.65F);
+
+         if (isMaster) {
+            // 主刀在第二幕横贯天地蓄势，轻微错位 10~18px 预告即将到来的次元裁界
+            out.slipPx = sign * (10.0F + 14.0F * burst + 8.0F * crit) * spec.slipScale() * masterMul;
+            out.gapHalfPx = (3.0F + 7.5F * burst + 3.2F * crit) * masterMul;
+            out.seamGlow = 0.85F + 0.55F * burst + 0.40F * crit;
+            out.riftHalfWidthM = 0.18F + 0.24F * burst + 0.14F * crit;
+            out.riftOpenNorm = 0.25F + 0.42F * burst + 0.22F * crit;
+         } else {
+            // 副刀初斩瞬间撕开 16~24px 局部空间错位，0.18s 内绷紧成锋利蓄力星隙
+            out.slipPx = sign * (2.5F + 19.5F * burst) * spec.slipScale();
+            out.gapHalfPx = 1.6F + 6.8F * burst;
+            out.seamGlow = 0.52F + 0.72F * burst + 0.28F * crit;
+            out.riftHalfWidthM = 0.095F + 0.22F * burst;
+            out.riftOpenNorm = 0.14F + 0.54F * burst;
+         }
+         return;
+      }
+
+      // ── 第三幕（0.00..0.34s 终极 Money Shot：多板块大错位 + 宽阔极夜星海裂谷定格） ──
+      float cStart = StringCutGeometryBuilder.CLOSURE_START_SEC;
+      float cEnd = StringCutGeometryBuilder.CLOSURE_END_SEC;
+
+      if (postSec < cStart) {
+         float ripIn = StringCutFx.smoothstep(0.0F, 0.055F, postSec);
+         float impactFlash = (float)Math.exp(-postSec * 14.0F);
+         out.alpha = cancelA;
+         out.sweepReach = 1.20F;
+         out.tension = 1.0F;
+         out.flash = impactFlash;
+
+         if (isMaster) {
+            out.slipPx = sign * Mth.lerp(ripIn, 16.0F, 54.0F) * spec.slipScale() * masterMul;
+            out.gapHalfPx = Mth.lerp(ripIn, 6.0F, 28.0F) * masterMul;
+            out.seamGlow = 1.25F + 0.45F * impactFlash;
+            out.riftHalfWidthM = Mth.lerp(ripIn, 0.26F, 0.78F);
+            out.riftOpenNorm = Mth.lerp(ripIn, 0.42F, 1.00F);
+         } else {
+            out.slipPx = sign * Mth.lerp(ripIn, 6.0F, 22.0F) * spec.slipScale();
+            out.gapHalfPx = Mth.lerp(ripIn, 2.5F, 10.5F);
+            out.seamGlow = 0.92F + 0.35F * impactFlash;
+            out.riftHalfWidthM = Mth.lerp(ripIn, 0.14F, 0.40F);
+            out.riftOpenNorm = Mth.lerp(ripIn, 0.30F, 0.88F);
+         }
+         return;
+      }
+
+      // ── 第四幕 A（0.34..0.54s 咔哒三次加速闭合 + 阻尼反向过冲弹回） ──
+      if (postSec < 0.56F) {
+         float closeT = Mth.clamp((postSec - cStart) / Math.max(0.01F, cEnd - cStart), 0.0F, 1.0F);
+         // 三次缓入高速拍合
+         float shutCurve = 1.0F - closeT * closeT * closeT;
+         // 0.44..0.56s 阻尼反向过冲（-7.8% 机械咔哒锁位质感）
+         float bounce = 0.0F;
+         if (postSec >= cEnd) {
+            float bt = Mth.clamp((postSec - cEnd) / 0.12F, 0.0F, 1.0F);
+            bounce = -(float)Math.sin(bt * Math.PI) * (1.0F - bt * 0.45F) * 0.078F;
+         }
+         float snapGlow = (float)Math.exp(-Math.pow((postSec - cEnd) / 0.048F, 2.0));
+
+         if (isMaster) {
+            out.alpha = cancelA;
+            out.sweepReach = 1.20F;
+            out.slipPx = sign * (54.0F * (shutCurve + bounce)) * spec.slipScale() * masterMul;
+            float groundGap = 28.0F * shutCurve * masterMul;
+            // 一旦地面完全闭合，用负号无缝切换为仅天空保留的裂天银河隙（14px）！
+            out.gapHalfPx = (groundGap > 0.8F) ? groundGap : (-14.5F * masterMul);
+            out.seamGlow = 0.72F + 0.95F * snapGlow;
+            out.tension = 1.0F;
+            out.flash = snapGlow;
+            out.riftHalfWidthM = 0.78F * shutCurve;
+            out.riftOpenNorm = shutCurve;
+         } else {
+            float fade = 1.0F - StringCutFx.smoothstep(cEnd, 0.56F, postSec);
+            out.alpha = fade * cancelA;
+            out.sweepReach = 1.20F;
+            out.slipPx = sign * (22.0F * (shutCurve + bounce)) * spec.slipScale();
+            out.gapHalfPx = 10.5F * shutCurve;
+            out.seamGlow = (0.55F + 0.75F * snapGlow) * fade;
+            out.tension = 1.0F;
+            out.flash = snapGlow * fade;
+            out.riftHalfWidthM = 0.40F * shutCurve;
+            out.riftOpenNorm = shutCurve;
+         }
+         return;
+      }
+
+      // ── 第四幕 B（0.56..2.32s：地面已完全复原，仅主平面在天空保留壮丽的裂天银河余韵隙并缓缓拉链愈合！） ──
+      if (isMaster && postSec < 2.34F) {
+         float healT = StringCutFx.smoothstep(0.62F, 2.30F, postSec);
+         float alpha = (1.0F - StringCutFx.smoothstep(1.95F, 2.34F, postSec)) * cancelA;
+         if (alpha > 0.004F) {
+            out.alpha = alpha;
+            out.sweepReach = Mth.lerp(healT, 1.15F, 0.06F);
+            out.slipPx = 0.0F;
+            // 负值 = 仅作用于天空（isSky），地面零残留！
+            out.gapHalfPx = -Mth.lerp(healT, 14.5F, 1.2F) * masterMul;
+            out.seamGlow = Mth.lerp(healT, 0.78F, 0.14F);
+            out.tension = 0.25F;
+            out.flash = 0.0F;
+            out.riftHalfWidthM = 0.0F;
+            out.riftOpenNorm = 0.0F;
+         }
+      }
+   }
+
+   // ─────────────────────────── 2. 纯深空 TBO 物理粒子（0% 粉紫，蓝青金白星尘） ───────────────────────────
+
    static void emitParticles(StringCutFx fx, ClientLevel level, StellarisParticles particles) {
-      float phase = StellarisPhaseState.bladePhase();
-      int colCherenkov = StringCutFx.blendRgb(0x1CF2FF, 0xA858FF, phase * 0.42F);
-      int colUv = StringCutFx.blendRgb(0x8838FF, 0xFF2882, phase * 0.50F);
-      int colWhite = 0xF5FEFF;
+      // 纯深空四阶色板（严格 0% 粉紫/洋红）
+      int colWhite = 0xF4FDFF;
+      int colCyan = 0x1DF5FF;
+      int colRoyal = 0x2268FF;
+      int colGold = 0xFFD27D;
       int seedInt = (int)(fx.seed ^ (fx.seed >>> 32));
 
-      // 1. 蓄弦期：克制且锋利的蓝白切伦科夫高频火花，仅从目标胸腹穿刺点与地表贯穿交点零星迸射
+      // 1) 蓄弦期（第一/二幕）：目标穿刺点与地表交点零星锐利蓝白切伦科夫飞针火花
       if (!fx.isPostSnap()) {
          float tau = Mth.clamp(fx.currentAge() / (float)Math.max(1, fx.bindTicks), 0.0F, 1.0F);
-         // 目标穿刺点火花（每目标每 tick 仅 1 枚尖锐电光针，绝不糊屏）
          int tCap = Math.min(fx.boundTargets.size(), 6);
          for (int i = 0; i < tCap; i++) {
-            if (((fx.currentAge() + i) & 1) != 0 && tau < 0.72F) {
+            if (((fx.currentAge() + i) & 1) != 0 && tau < 0.70F) {
                continue;
             }
             StringCutFx.BoundTarget bt = fx.boundTargets.get(i);
@@ -64,24 +222,20 @@ final class StringCutPassBuilder {
             float h2 = StellarisEntityMeshCapture.hashU32Float(seedInt + fx.currentAge() * 353 + i * 521);
             float az = h0 * Mth.TWO_PI;
             float vy = (h1 - 0.35F) * 0.24F;
-            float spd = 0.14F + 0.18F * h2 + 0.10F * tau;
+            float spd = 0.15F + 0.20F * h2 + 0.10F * tau;
+            int col = (h0 > 0.62F) ? colWhite : ((h0 > 0.22F) ? colCyan : colGold);
             particles.spawn(
                c.x + (h0 - 0.5) * 0.18, c.y + (h1 - 0.5) * 0.24, c.z + (h2 - 0.5) * 0.18,
                (float)Math.cos(az) * spd, vy, (float)Math.sin(az) * spd,
-               c.x, c.y, c.z,
-               0.0F, 1.0F, 0.0F,
-               0.04F,
-               0.022F + 0.018F * h2,
-               0.92F,
-               (h0 > 0.45F) ? colWhite : colCherenkov,
-               (h0 > 0.45F) ? 5.6F : 3.2F,
+               c.x, c.y, c.z, 0.0F, 1.0F, 0.0F,
+               0.04F, 0.022F + 0.018F * h2, 0.92F,
+               col, (col == colWhite) ? 5.6F : 3.6F,
                4 + (int)(h1 * 4.0F),
                StellarisParticles.Operator.ZERO_G_DRIFT,
                StellarisParticles.Shape.VELOCITY_STREAK
             );
          }
 
-         // 地表 3D 贯穿交点向上飞溅的零星切伦科夫火花
          int gCap = Math.min(fx.cachedGroundPierces.size(), 8);
          for (int g = 0; g < gCap; g++) {
             if ((fx.currentAge() + g) % 3 != 0) {
@@ -94,15 +248,11 @@ final class StringCutPassBuilder {
             particles.spawn(
                gp.x, gp.y + 0.06, gp.z,
                (float)Math.cos(az) * (0.08F + 0.12F * h1),
-               0.14F + 0.18F * h0,
+               0.15F + 0.18F * h0,
                (float)Math.sin(az) * (0.08F + 0.12F * h1),
-               gp.x, gp.y, gp.z,
-               0.0F, 1.0F, 0.0F,
-               0.05F,
-               0.020F + 0.015F * h1,
-               0.88F,
-               colCherenkov,
-               4.2F,
+               gp.x, gp.y, gp.z, 0.0F, 1.0F, 0.0F,
+               0.05F, 0.020F + 0.015F * h1, 0.88F,
+               (h1 > 0.35F) ? colCyan : colGold, 4.2F,
                5 + (int)(h0 * 4.0F),
                StellarisParticles.Operator.ZERO_G_DRIFT,
                StellarisParticles.Shape.VELOCITY_STREAK
@@ -111,18 +261,18 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // 2. t = snapTick：拓扑重连瞬间沿双切面爆发冷锐蓝白/紫外星钻与切伦科夫飞针
+      // 2) 第三幕起点（t = snapTick）：沿双切面与地裂口爆发冷锐星白/冰青/皇家蓝/星金星钻与光针
       if (!fx.snapParticlesSpawned) {
          fx.snapParticlesSpawned = true;
          StellarisQuality.Spec spec = StellarisPipeline.INSTANCE.quality().effectiveSpec();
          int totalBudget = switch (spec.preset()) {
-            case ULTIMATE -> 140;
-            case CINEMATIC -> 108;
-            case BALANCED -> 72;
+            case ULTIMATE -> 160;
+            case CINEMATIC -> 120;
+            case BALANCED -> 76;
             case FALLBACK -> 28;
          };
          int targetsCount = Math.max(1, fx.boundTargets.size());
-         int perTarget = Mth.clamp(totalBudget / targetsCount, 12, 34);
+         int perTarget = Mth.clamp(totalBudget / targetsCount, 14, 36);
 
          for (int t = 0; t < fx.boundTargets.size(); t++) {
             StringCutFx.BoundTarget bt = fx.boundTargets.get(t);
@@ -148,9 +298,14 @@ final class StringCutPassBuilder {
                double ang = h0 * Math.PI * 2.0;
                Vec3 slashDir = uAxis.scale(Math.cos(ang)).add(vAxis.scale(Math.sin(ang))).normalize();
 
-               float speed = (0.14F + 0.30F * h1) * fx.visualScale;
-               int rgb = (k % 5 == 0) ? colWhite : ((k % 3 == 0) ? colUv : colCherenkov);
-               float emit = (k % 5 == 0) ? 7.2F : ((k % 3 == 0) ? 3.8F : 4.8F);
+               float speed = (0.14F + 0.32F * h1) * fx.visualScale;
+               int rgb = switch (k % 5) {
+                  case 0 -> colWhite;
+                  case 1 -> colGold;
+                  case 2 -> colRoyal;
+                  default -> colCyan;
+               };
+               float emit = (k % 5 == 0) ? 7.0F : ((k % 5 == 1) ? 5.2F : 4.6F);
                StellarisParticles.Shape shape = (k % 6 == 0)
                   ? StellarisParticles.Shape.STAR_CORE
                   : ((k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK);
@@ -160,16 +315,13 @@ final class StringCutPassBuilder {
                   c.y + slashDir.y * 0.22 * h2,
                   c.z + slashDir.z * 0.22 * h2,
                   (float)(slashDir.x * speed),
-                  (float)(slashDir.y * speed + 0.03F * h2),
+                  (float)(slashDir.y * speed + 0.035F * h2),
                   (float)(slashDir.z * speed),
-                  c.x, c.y, c.z,
-                  0.0F, 1.0F, 0.0F,
+                  c.x, c.y, c.z, 0.0F, 1.0F, 0.0F,
                   0.06F,
-                  shape == StellarisParticles.Shape.STAR_CORE ? (0.042F + 0.032F * h2) : (0.026F + 0.022F * h2),
-                  0.92F,
-                  rgb,
-                  emit,
-                  9 + (int)(h2 * 10.0F),
+                  shape == StellarisParticles.Shape.STAR_CORE ? (0.044F + 0.032F * h2) : (0.026F + 0.022F * h2),
+                  0.92F, rgb, emit,
+                  10 + (int)(h2 * 11.0F),
                   StellarisParticles.Operator.ZERO_G_DRIFT,
                   shape
                );
@@ -177,10 +329,38 @@ final class StringCutPassBuilder {
          }
       }
 
-      // 3. t = snapTick + 17：闭合宇宙弦环坍缩至 Cusp 湮灭瞬间（0.86s），各环心迸发一束极精悍高频白青闪星
-      if (!fx.cuspParticlesSpawned && fx.currentAge() >= fx.snapTick + 17) {
+      // 3) 第四幕 A（t = snapTick + 7，咔哒闭合瞬间）：沿主切割平面迸射一轮极精悍高频蓝白/星金空间碎片
+      int postTicks = fx.currentAge() - fx.snapTick;
+      if (!fx.closureParticlesSpawned && postTicks >= 7) {
+         fx.closureParticlesSpawned = true;
+         if (!fx.topology.severPlanes().isEmpty()) {
+            StringCutPattern.SeverPlaneSpec mp = fx.topology.severPlanes().get(0);
+            for (int k = 0; k < 28; k++) {
+               float h0 = StellarisEntityMeshCapture.hashU32Float(seedInt + k * 313 + 701);
+               float h1 = StellarisEntityMeshCapture.hashU32Float(seedInt + k * 617 + 919);
+               float h2 = StellarisEntityMeshCapture.hashU32Float(seedInt + k * 907 + 1237);
+               Vec3 p = mp.origin().add(mp.spanAxis().scale((h0 - 0.5) * 18.0));
+               Vec3 vel = mp.planeNormal().scale(((h1 > 0.5F) ? 1.0 : -1.0) * (0.12 + 0.26 * h2))
+                  .add(mp.slipTangent().scale((h0 - 0.5) * 0.22));
+               particles.spawn(
+                  p.x, p.y, p.z,
+                  (float)vel.x, (float)vel.y, (float)vel.z,
+                  p.x, p.y, p.z, 0.0F, 1.0F, 0.0F,
+                  0.05F, 0.028F + 0.022F * h2, 0.94F,
+                  (k % 4 == 0) ? colWhite : ((k % 4 == 1) ? colGold : colCyan),
+                  (k % 4 == 0) ? 7.4F : 4.8F,
+                  8 + (int)(h1 * 8.0F),
+                  StellarisParticles.Operator.ZERO_G_DRIFT,
+                  (k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK
+               );
+            }
+         }
+      }
+
+      // 4) 第四幕 B（t = snapTick + 22，3D 闭合弦环坍缩至 Cusp 湮灭高潮）：环心迸发白青星爆
+      if (!fx.cuspParticlesSpawned && postTicks >= 22) {
          fx.cuspParticlesSpawned = true;
-         int cap = Math.min(fx.boundTargets.size(), StringCutPattern.MAX_LOOPS);
+         int cap = Math.min(fx.boundTargets.size(), 6);
          for (int t = 0; t < cap; t++) {
             StringCutFx.BoundTarget bt = fx.boundTargets.get(t);
             if (!bt.hitConfirmed && !fx.showcaseMode) {
@@ -193,25 +373,41 @@ final class StringCutPassBuilder {
                float az = h0 * Mth.TWO_PI;
                float elev = (h1 - 0.5F) * 1.4F;
                float ce = (float)Math.cos(elev);
-               float spd = 0.24F + 0.22F * h1;
+               float spd = 0.22F + 0.22F * h1;
                particles.spawn(
                   c.x, c.y, c.z,
                   (float)Math.cos(az) * ce * spd,
                   (float)Math.sin(elev) * spd,
                   (float)Math.sin(az) * ce * spd,
-                  c.x, c.y, c.z,
-                  0.0F, 1.0F, 0.0F,
-                  0.04F,
-                  k < 2 ? 0.052F : 0.024F,
-                  0.94F,
-                  k < 3 ? colWhite : colCherenkov,
-                  k < 3 ? 8.2F : 4.4F,
+                  c.x, c.y, c.z, 0.0F, 1.0F, 0.0F,
+                  0.04F, k < 2 ? 0.052F : 0.024F, 0.94F,
+                  k < 3 ? colWhite : (k == 3 ? colGold : colCyan),
+                  k < 3 ? 8.0F : 4.4F,
                   6 + (int)(h0 * 6.0F),
                   StellarisParticles.Operator.ZERO_G_DRIFT,
                   k < 2 ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.VELOCITY_STREAK
                );
             }
          }
+      }
+
+      // 5) 第四幕余韵（10..42t）：地面 3D 星海疤痕缓缓升起极克制的纯深空漂浮微星尘
+      if (postTicks >= 10 && postTicks <= 42 && (postTicks & 1) == 0 && !fx.groundScars.isEmpty()) {
+         StringCutFx.GroundScarBase sc = fx.groundScars.get((postTicks / 2) % fx.groundScars.size());
+         float h0 = StellarisEntityMeshCapture.hashU32Float(seedInt + postTicks * 431 + 17);
+         float h1 = StellarisEntityMeshCapture.hashU32Float(seedInt + postTicks * 719 + 53);
+         float frac = (h0 - 0.5F) * 1.6F * (1.0F - Mth.clamp((postTicks - 10) / 36.0F, 0.0F, 0.92F));
+         Vec3 p = sc.centerWorld.add(sc.axisAlong.scale(sc.halfLength * frac)).add(sc.axisUp.scale(0.08));
+         particles.spawn(
+            p.x, p.y, p.z,
+            (float)((h1 - 0.5) * 0.02), 0.045F + 0.045F * h0, (float)((h0 - 0.5) * 0.02),
+            p.x, p.y, p.z, 0.0F, 1.0F, 0.0F,
+            0.02F, 0.024F + 0.016F * h1, 0.85F,
+            (h1 > 0.35F) ? colCyan : colGold, 4.2F,
+            12 + (int)(h0 * 10.0F),
+            StellarisParticles.Operator.ZERO_G_DRIFT,
+            StellarisParticles.Shape.STAR_CORE
+         );
       }
    }
 
@@ -228,7 +424,7 @@ final class StringCutPassBuilder {
       }
    }
 
-   // ─────────────────────────── 4. Stage 4 全分辨率双输出 st_string_cut 合批 Pass ───────────────────────────
+   // ─────────────────────────── 3. Stage 4 全分辨率双输出 st_string_cut 合批 Pass ───────────────────────────
 
    static void collectPasses(StringCutFx self, FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
       if (!StellarisShaders.cosmicStringReady()) {
@@ -243,41 +439,27 @@ final class StringCutPassBuilder {
       StringCutFx.BATCH_CASTS.clear();
       StellarisManager.collectActive(StringCutFx.class, StringCutFx.BATCH_CASTS);
       if (StringCutFx.BATCH_CASTS.isEmpty()) {
+         StringCutFx.lastBatchedPlaneCount = 0;
          StringCutFx.lastBatchedSegCount = 0;
-         StringCutFx.lastBatchedLoopCount = 0;
          return;
       }
 
+      // 优先让最新施法排在最前占据主切割平面槽位
       Vec3 cam = frame.camera;
       if (StringCutFx.BATCH_CASTS.size() > 1) {
-         StringCutFx.BATCH_CASTS.sort(Comparator.comparingDouble(fx -> fx.focusPos.distanceToSqr(cam)));
+         StringCutFx.BATCH_CASTS.sort(Comparator.comparingDouble((StringCutFx fx) -> fx.isMasterSlipOwner() ? -1.0 : fx.focusPos.distanceToSqr(cam)));
       }
 
       float pt = frame.partialTick;
       float nowSec = StellarisClock.renderTimeSeconds();
       float screenW = Math.max(1.0F, (float)frame.width);
       float screenH = Math.max(1.0F, (float)frame.height);
-      float aspect = screenW / screenH;
-      float projFy = Math.max(0.35F, Math.abs(frame.projection.m11()));
 
-      // 统计全部活跃通天弦总数，动态决定是否启用 4 段高精双扭结模式（<=12 弦用 4 段，>12 弦用 3 段保上限）
-      int totalPreSnapStrings = 0;
-      for (int c = 0; c < StringCutFx.BATCH_CASTS.size(); c++) {
-         StringCutFx fx = StringCutFx.BATCH_CASTS.get(c);
-         if (!fx.isPostSnap()) {
-            totalPreSnapStrings += fx.topology.strings().size();
-         }
-      }
-      boolean highDetailKinks = totalPreSnapStrings <= 12;
-
+      int planeCount = 0;
       int segCount = 0;
-      int loopCount = 0;
-      float globalMinU = 1.0F;
-      float globalMinV = 1.0F;
-      float globalMaxU = 0.0F;
-      float globalMaxV = 0.0F;
-      float maxSnapShear = 0.0F;
+      float maxSnapClosureFlash = 0.0F;
       float[] boundsBox = new float[]{1.0F, 1.0F, 0.0F, 0.0F};
+      PlaneKinematics kin = new PlaneKinematics();
 
       for (int c = 0; c < StringCutFx.BATCH_CASTS.size(); c++) {
          StringCutFx fx = StringCutFx.BATCH_CASTS.get(c);
@@ -287,14 +469,33 @@ final class StringCutPassBuilder {
          }
 
          float ageSec = Math.max(0.0F, nowSec - fx.bornSec);
-         float postSnapSec = fx.postSnapSeconds(pt);
-         boolean postSnap = postSnapSec >= 0.0F;
+         float postSec = fx.postSnapSeconds(pt);
+         boolean postSnap = postSec >= 0.0F;
          float tau01 = Mth.clamp(fx.age(pt) / (float)Math.max(1, fx.bindTicks), 0.0F, 1.0F);
-         // 瞬间裂空入场包络（0~0.045s 干脆利落，绝不拖泥带水）
-         float entryEnv = StringCutFx.smoothstep(0.0F, 0.045F, ageSec);
+         float bindDurSec = Math.max(0.10F, fx.bindTicks * 0.05F);
+         boolean ownsMaster = fx.isMasterSlipOwner();
 
+         if (postSnap) {
+            float clFlash = (float)Math.exp(-Math.pow((postSec - StringCutGeometryBuilder.CLOSURE_END_SEC) / 0.036F, 2.0)) * cancelA;
+            maxSnapClosureFlash = Math.max(maxSnapClosureFlash, clFlash);
+         }
+
+         // ── 阶段 A：打包最多 6 个真实 3D 世界切割平面（主平面贯通全屏 + 副平面多板块切割） ──
+         List<StringCutPattern.SeverPlaneSpec> planes = fx.topology.severPlanes();
+         for (int p = 0; p < planes.size() && planeCount < StringCutPattern.MAX_SEVER_PLANES; p++) {
+            StringCutPattern.SeverPlaneSpec sp = planes.get(p);
+            evalPlaneKinematics(sp, tau01, bindDurSec, postSnap, postSec, cancelA, ownsMaster, kin);
+            if (kin.alpha <= 0.004F) {
+               continue;
+            }
+            if (appendSeverPlane(frame, sp, kin, screenW, screenH, planeCount, boundsBox)) {
+               planeCount++;
+            }
+         }
+
+         // ── 阶段 B：打包最多 24 条 Gott (1985) 景深比例无畸变双像弦段 ──
+         float entryEnv = StringCutFx.smoothstep(0.0F, 0.045F, ageSec);
          if (!postSnap) {
-            // ── 蓄弦阶段：贯穿天地达朗贝尔尖锐扭结折线 ──
             float alpha = entryEnv * cancelA;
             List<StringCutPattern.SkyStringSpec> list = fx.topology.strings();
             for (int s = 0; s < list.size() && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; s++) {
@@ -302,12 +503,12 @@ final class StringCutPassBuilder {
                Vec3 anchor = spec.isBoundary() || spec.targetSlot() >= fx.boundTargets.size()
                   ? spec.fixedAnchor()
                   : fx.boundTargets.get(spec.targetSlot()).interpCenter(pt);
-               int ptCount = StringCutPattern.buildKinkPolyline(spec, anchor, tau01, ageSec, highDetailKinks, StringCutFx.POLY_SCRATCH);
+               int ptCount = StringCutPattern.buildKinkPolyline(spec, anchor, tau01, ageSec, false, StringCutFx.POLY_SCRATCH);
                int kind = spec.isBoundary() ? StringCutPattern.SEG_KIND_BOUNDARY : StringCutPattern.SEG_KIND_PRIMARY;
                float packedMetaW = kind + Mth.clamp(spec.seed01(), 0.001F, 0.999F);
-               for (int p = 0; p + 1 < ptCount && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; p++) {
+               for (int k = 0; k + 1 < ptCount && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; k++) {
                   if (appendClippedSegment(
-                     frame, StringCutFx.POLY_SCRATCH[p], StringCutFx.POLY_SCRATCH[p + 1],
+                     frame, StringCutFx.POLY_SCRATCH[k], StringCutFx.POLY_SCRATCH[k + 1],
                      spec.deficitPx(), alpha, tau01, 0.0F, spec.ksDirSign(), packedMetaW,
                      screenW, screenH, segCount, boundsBox
                   )) {
@@ -315,64 +516,12 @@ final class StringCutPassBuilder {
                   }
                }
             }
-
-            // ── 蓄弦期同步悬浮 1~2 枚立体扭曲「闭合宇宙弦环（Cosmic String Loop）」+ 持续微四极引力波，第一眼即同现两种基础构型！ ──
-            int[] sortedPre = fx.topology.sortedInputIndices();
-            int preLoopLimit = Math.min(sortedPre.length, 2);
-            for (int r = 0; r < preLoopLimit && loopCount < StringCutPattern.MAX_LOOPS; r++) {
-               int inputIdx = sortedPre[r];
-               StringCutFx.BoundTarget bt = fx.boundTargets.get(inputIdx);
-               StringCutPattern.ReconnectLoopSpec lSpec = fx.topology.loopSpecsByInput()[inputIdx];
-               // 悬浮在目标斜上方 +1.5~2.4m 半空，清晰叠在树冠与天空前且不挡生物本体双像
-               float lift = (1.55F + 0.85F * lSpec.seed01()) * fx.visualScale;
-               Vec3 hoverCenter = bt.interpCenter(pt).add(0.0, lift, 0.0);
-               Vector3f rel = frame.rel(hoverCenter);
-
-               float baseR = lSpec.initialRadius() * (0.76F + 0.14F * (float)Math.sin(ageSec * 7.2 + lSpec.seed01() * Mth.TWO_PI));
-               float phi = lSpec.seed01() * Mth.TWO_PI + ageSec * (6.2F + 4.8F * tau01);
-               // 周期性温和 Cusp 尖点微闪与循环外扩的透明四极引力波涟漪
-               float cuspPulse = (float)Math.pow(0.5 + 0.5 * Math.cos(phi * 1.45), 14.0) * (0.35F + 0.45F * tau01) * alpha;
-               float gwCycle = (ageSec * 1.15F + lSpec.seed01()) % 1.0F;
-               float gwR = Mth.lerp(gwCycle, baseR * 0.75F, lSpec.maxGwRadius() * 0.68F);
-               float gwStr = (float)Math.sin(Math.PI * gwCycle) * (0.48F + 0.28F * tau01) * alpha;
-
-               float boundR = Math.max(baseR * 1.75F, gwR * 1.24F) + 0.55F;
-               if (!expandBoundsForSphere(frame, rel, boundR, aspect, projFy, boundsBox)) {
-                  continue;
-               }
-               int base = loopCount * 4;
-               StringCutFx.BUF_LOOP_CENTER_RAD[base] = rel.x;
-               StringCutFx.BUF_LOOP_CENTER_RAD[base + 1] = rel.y;
-               StringCutFx.BUF_LOOP_CENTER_RAD[base + 2] = rel.z;
-               StringCutFx.BUF_LOOP_CENTER_RAD[base + 3] = baseR;
-
-               StringCutFx.BUF_LOOP_BASIS_U[base] = (float)lSpec.basisU().x;
-               StringCutFx.BUF_LOOP_BASIS_U[base + 1] = (float)lSpec.basisU().y;
-               StringCutFx.BUF_LOOP_BASIS_U[base + 2] = (float)lSpec.basisU().z;
-               StringCutFx.BUF_LOOP_BASIS_U[base + 3] = gwR;
-
-               StringCutFx.BUF_LOOP_BASIS_V[base] = (float)lSpec.basisV().x;
-               StringCutFx.BUF_LOOP_BASIS_V[base + 1] = (float)lSpec.basisV().y;
-               StringCutFx.BUF_LOOP_BASIS_V[base + 2] = (float)lSpec.basisV().z;
-               StringCutFx.BUF_LOOP_BASIS_V[base + 3] = phi;
-
-               StringCutFx.BUF_LOOP_STATE[base] = alpha * 0.94F;
-               StringCutFx.BUF_LOOP_STATE[base + 1] = cuspPulse;
-               StringCutFx.BUF_LOOP_STATE[base + 2] = gwStr;
-               StringCutFx.BUF_LOOP_STATE[base + 3] = lSpec.seed01();
-               loopCount++;
-            }
-         } else {
-            // ── 崩断后阶段：< O > 拓扑重连左右弹开分支 + 解析 3D 闭合宇宙弦环 + 四极引力波涟漪 ──
-            float snapFlash = (float)Math.exp(-postSnapSec * 9.2) * cancelA;
-            maxSnapShear = Math.max(maxSnapShear, snapFlash);
-
-            // 1) 重连弹开分支（0 ~ 0.42s 高速向两侧崩裂撤离）
-            float recoilAlpha = (1.0F - StringCutFx.smoothstep(0.14F, 0.44F, postSnapSec)) * cancelA;
-            if (recoilAlpha > 0.005F && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS) {
+         } else if (postSec < 0.48F) {
+            float snapFlash = (float)Math.exp(-postSec * 9.0F) * cancelA;
+            float recoilAlpha = (1.0F - StringCutFx.smoothstep(0.18F, 0.48F, postSec)) * cancelA;
+            if (recoilAlpha > 0.006F && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS) {
                List<StringCutPattern.SkyStringSpec> list = fx.topology.strings();
-               // 成对遍历各目标的 (branch 0, branch 1) 执行真实拓扑交叉拼接 <  O  >
-               int pairCount = fx.boundTargets.size();
+               int pairCount = Math.min(fx.boundTargets.size(), 4);
                for (int t = 0; t < pairCount && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; t++) {
                   int idx0 = t * 2;
                   int idx1 = t * 2 + 1;
@@ -386,14 +535,15 @@ final class StringCutPassBuilder {
                   }
                   StringCutPattern.ReconnectLoopSpec lSpec = fx.topology.loopSpecsByInput()[s0.targetSlot()];
                   Vec3 center = fx.boundTargets.get(s0.targetSlot()).interpCenter(pt);
-                  StringCutPattern.buildIntercommutationBranches(s0, s1, lSpec, center, postSnapSec, StringCutFx.RECOIL_LEFT_SCRATCH, StringCutFx.RECOIL_RIGHT_SCRATCH);
-
-                  float packedL = StringCutPattern.SEG_KIND_PRIMARY + Mth.clamp(s0.seed01(), 0.001F, 0.999F);
-                  float packedR = StringCutPattern.SEG_KIND_PRIMARY + Mth.clamp(s1.seed01(), 0.001F, 0.999F);
+                  StringCutPattern.buildIntercommutationBranches(
+                     s0, s1, lSpec, center, postSec, StringCutFx.RECOIL_LEFT_SCRATCH, StringCutFx.RECOIL_RIGHT_SCRATCH
+                  );
+                  float packedL = StringCutPattern.SEG_KIND_RECOIL + Mth.clamp(s0.seed01(), 0.001F, 0.999F);
+                  float packedR = StringCutPattern.SEG_KIND_RECOIL + Mth.clamp(s1.seed01(), 0.001F, 0.999F);
                   for (int p = 0; p < 2 && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; p++) {
                      if (appendClippedSegment(
                         frame, StringCutFx.RECOIL_LEFT_SCRATCH[p], StringCutFx.RECOIL_LEFT_SCRATCH[p + 1],
-                        s0.deficitPx() * (0.75F + 0.55F * snapFlash), recoilAlpha, 1.0F, snapFlash, s0.ksDirSign(), packedL,
+                        s0.deficitPx() * (0.78F + 0.45F * snapFlash), recoilAlpha, 1.0F, snapFlash, s0.ksDirSign(), packedL,
                         screenW, screenH, segCount, boundsBox
                      )) {
                         segCount++;
@@ -402,129 +552,35 @@ final class StringCutPassBuilder {
                   for (int p = 0; p < 2 && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; p++) {
                      if (appendClippedSegment(
                         frame, StringCutFx.RECOIL_RIGHT_SCRATCH[p], StringCutFx.RECOIL_RIGHT_SCRATCH[p + 1],
-                        s1.deficitPx() * (0.75F + 0.55F * snapFlash), recoilAlpha, 1.0F, snapFlash, s1.ksDirSign(), packedR,
+                        s1.deficitPx() * (0.78F + 0.45F * snapFlash), recoilAlpha, 1.0F, snapFlash, s1.ksDirSign(), packedR,
                         screenW, screenH, segCount, boundsBox
                      )) {
                         segCount++;
                      }
                   }
-               }
-
-               // 单挑远侧边界弦同样柔和弹散淡出
-               for (int s = 0; s < list.size() && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; s++) {
-                  StringCutPattern.SkyStringSpec spec = list.get(s);
-                  if (!spec.isBoundary()) {
-                     continue;
-                  }
-                  int ptCount = StringCutPattern.buildKinkPolyline(spec, spec.fixedAnchor(), 1.0F, ageSec + postSnapSec * 2.5F, false, StringCutFx.POLY_SCRATCH);
-                  float packedB = StringCutPattern.SEG_KIND_BOUNDARY + Mth.clamp(spec.seed01(), 0.001F, 0.999F);
-                  for (int p = 0; p + 1 < ptCount && segCount < StringCutPattern.MAX_SCREEN_SEGMENTS; p++) {
-                     if (appendClippedSegment(
-                        frame, StringCutFx.POLY_SCRATCH[p], StringCutFx.POLY_SCRATCH[p + 1],
-                        spec.deficitPx(), recoilAlpha * 0.85F, 1.0F, snapFlash * 0.65F, spec.ksDirSign(), packedB,
-                        screenW, screenH, segCount, boundsBox
-                     )) {
-                        segCount++;
-                     }
-                  }
-               }
-            }
-
-            // 2) 解析 3D 闭合宇宙弦环（0 ~ 0.96s 剧烈扭曲坍缩 + 2 拍强 Cusp 尖点针芒）+ 强四极透明引力波（0 ~ 1.28s 扩散）
-            if (postSnapSec <= 1.32F && loopCount < StringCutPattern.MAX_LOOPS) {
-               int[] sorted = fx.topology.sortedInputIndices();
-               for (int r = 0; r < sorted.length && loopCount < StringCutPattern.MAX_LOOPS; r++) {
-                  int inputIdx = sorted[r];
-                  StringCutFx.BoundTarget bt = fx.boundTargets.get(inputIdx);
-                  if (!bt.hitConfirmed && !fx.showcaseMode) {
-                     continue;
-                  }
-                  StringCutPattern.ReconnectLoopSpec lSpec = fx.topology.loopSpecsByInput()[inputIdx];
-                  Vec3 center = bt.interpCenter(pt);
-                  Vector3f rel = frame.rel(center);
-
-                  // 环半径演化：0~0.06s 瞬间甩开 → 0.06~0.94s 剧烈加速收缩归零（足够清晰可见、不被瞬间吞没）
-                  float openT = StringCutFx.smoothstep(0.0F, 0.060F, postSnapSec);
-                  float collapseU = Mth.clamp((postSnapSec - 0.05F) / 0.88F, 0.0F, 1.0F);
-                  float curLoopR = collapseU >= 0.999F
-                     ? 0.0F
-                     : lSpec.initialRadius() * Mth.lerp(openT, 0.42F, 1.0F) * (1.0F - (float)Math.pow(collapseU, 1.42));
-                  float loopAlpha = (curLoopR > 0.03F)
-                     ? (openT * (1.0F - StringCutFx.smoothstep(0.86F, 1.0F, collapseU)) * cancelA)
-                     : 0.0F;
-
-                  // 相对论振荡相位随收缩急剧加速
-                  float phi = lSpec.seed01() * Mth.TWO_PI + postSnapSec * 8.2F + collapseU * collapseU * 15.0F;
-
-                  // 两拍准直 Cusp 尖点爆发：甩环初生尖点（0.12s）+ 坍缩湮灭高潮尖点（0.86s）
-                  float cusp1 = (float)Math.exp(-Math.pow((postSnapSec - 0.12F) / 0.060F, 2.0)) * 0.90F;
-                  float cusp2 = (float)Math.exp(-Math.pow((postSnapSec - 0.86F) / 0.075F, 2.0)) * 1.00F;
-                  float cuspFlash = Math.min(1.0F, (cusp1 + cusp2) * cancelA);
-
-                  // 四极（+ / ×）纯透明引力波：0 ~ 1.26s 持续向外传播，让草地与树木清晰拉伸压缩
-                  float gwProg = Mth.clamp(postSnapSec / 1.26F, 0.0F, 1.0F);
-                  float gwR = Mth.lerp((float)Math.pow(gwProg, 0.76), 0.55F, lSpec.maxGwRadius());
-                  float gwStrength = StringCutFx.smoothstep(0.0F, 0.06F, gwProg)
-                     * (1.0F - StringCutFx.smoothstep(0.48F, 1.0F, gwProg))
-                     * cancelA;
-
-                  if (loopAlpha <= 0.004F && cuspFlash <= 0.004F && gwStrength <= 0.004F) {
-                     continue;
-                  }
-
-                  float boundR = Math.max(curLoopR * 1.75F, gwR * 1.24F) + 0.60F;
-                  if (!expandBoundsForSphere(frame, rel, boundR, aspect, projFy, boundsBox)) {
-                     continue;
-                  }
-
-                  int base = loopCount * 4;
-                  StringCutFx.BUF_LOOP_CENTER_RAD[base] = rel.x;
-                  StringCutFx.BUF_LOOP_CENTER_RAD[base + 1] = rel.y;
-                  StringCutFx.BUF_LOOP_CENTER_RAD[base + 2] = rel.z;
-                  StringCutFx.BUF_LOOP_CENTER_RAD[base + 3] = Math.max(curLoopR, cuspFlash > 0.02F ? 0.18F : 0.0F);
-
-                  StringCutFx.BUF_LOOP_BASIS_U[base] = (float)lSpec.basisU().x;
-                  StringCutFx.BUF_LOOP_BASIS_U[base + 1] = (float)lSpec.basisU().y;
-                  StringCutFx.BUF_LOOP_BASIS_U[base + 2] = (float)lSpec.basisU().z;
-                  StringCutFx.BUF_LOOP_BASIS_U[base + 3] = gwR;
-
-                  StringCutFx.BUF_LOOP_BASIS_V[base] = (float)lSpec.basisV().x;
-                  StringCutFx.BUF_LOOP_BASIS_V[base + 1] = (float)lSpec.basisV().y;
-                  StringCutFx.BUF_LOOP_BASIS_V[base + 2] = (float)lSpec.basisV().z;
-                  StringCutFx.BUF_LOOP_BASIS_V[base + 3] = phi;
-
-                  StringCutFx.BUF_LOOP_STATE[base] = loopAlpha;
-                  StringCutFx.BUF_LOOP_STATE[base + 1] = cuspFlash;
-                  StringCutFx.BUF_LOOP_STATE[base + 2] = gwStrength;
-                  StringCutFx.BUF_LOOP_STATE[base + 3] = lSpec.seed01();
-                  loopCount++;
                }
             }
          }
       }
 
+      StringCutFx.lastBatchedPlaneCount = planeCount;
       StringCutFx.lastBatchedSegCount = segCount;
-      StringCutFx.lastBatchedLoopCount = loopCount;
-      if (segCount <= 0 && loopCount <= 0) {
+      if (planeCount <= 0 && segCount <= 0) {
          return;
       }
 
-      globalMinU = Mth.clamp(boundsBox[0], 0.0F, 1.0F);
-      globalMinV = Mth.clamp(boundsBox[1], 0.0F, 1.0F);
-      globalMaxU = Mth.clamp(boundsBox[2], 0.0F, 1.0F);
-      globalMaxV = Mth.clamp(boundsBox[3], 0.0F, 1.0F);
-      if (globalMaxU <= globalMinU + 1.0E-4F || globalMaxV <= globalMinV + 1.0E-4F) {
+      float bMinU = Mth.clamp(boundsBox[0], 0.0F, 1.0F);
+      float bMinV = Mth.clamp(boundsBox[1], 0.0F, 1.0F);
+      float bMaxU = Mth.clamp(boundsBox[2], 0.0F, 1.0F);
+      float bMaxV = Mth.clamp(boundsBox[3], 0.0F, 1.0F);
+      if (bMaxU <= bMinU + 1.0E-4F || bMaxV <= bMinV + 1.0E-4F) {
          return;
       }
 
+      final int finalPlanes = planeCount;
       final int finalSegs = segCount;
-      final int finalLoops = loopCount;
       final float qualityTier = (float)quality.preset().ordinal();
-      final float finalSnapShear = maxSnapShear;
-      final float bMinU = globalMinU;
-      final float bMinV = globalMinV;
-      final float bMaxU = globalMaxU;
-      final float bMaxV = globalMaxV;
+      final float finalClosureFlash = maxSnapClosureFlash;
       final float camFx = (float)(cam.x - Math.floor(cam.x / 64.0) * 64.0);
       final float camFy = (float)(cam.y - Math.floor(cam.y / 64.0) * 64.0);
       final float camFz = (float)(cam.z - Math.floor(cam.z / 64.0) * 64.0);
@@ -536,25 +592,131 @@ final class StringCutPassBuilder {
          shader -> {
             shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(frameSeq & 4095));
             shader.safeGetUniform("BladePhase").set(phase, relic, 0.0F, 0.0F);
-            shader.safeGetUniform("StringMeta").set((float)finalSegs, (float)finalLoops, qualityTier, finalSnapShear);
+            shader.safeGetUniform("StringMeta").set((float)finalPlanes, (float)finalSegs, qualityTier, finalClosureFlash);
             shader.safeGetUniform("ScreenBounds").set(bMinU, bMinV, bMaxU, bMaxV);
          },
          programId -> {
+            StellarisPipeline.uploadVec4Array(programId, "PlaneOriginLen", StringCutFx.BUF_PLANE_ORIGIN_LEN);
+            StellarisPipeline.uploadVec4Array(programId, "PlaneNormalGap", StringCutFx.BUF_PLANE_NORMAL_GAP);
+            StellarisPipeline.uploadVec4Array(programId, "PlaneTangentSlip", StringCutFx.BUF_PLANE_TANGENT_SLIP);
+            StellarisPipeline.uploadVec4Array(programId, "PlaneScrLine", StringCutFx.BUF_PLANE_SCR_LINE);
+            StellarisPipeline.uploadVec4Array(programId, "PlaneState", StringCutFx.BUF_PLANE_STATE);
             StellarisPipeline.uploadVec4Array(programId, "SegA", StringCutFx.BUF_SEG_A);
             StellarisPipeline.uploadVec4Array(programId, "SegB", StringCutFx.BUF_SEG_B);
             StellarisPipeline.uploadVec4Array(programId, "SegMeta", StringCutFx.BUF_SEG_META);
-            StellarisPipeline.uploadVec4Array(programId, "LoopCenterRad", StringCutFx.BUF_LOOP_CENTER_RAD);
-            StellarisPipeline.uploadVec4Array(programId, "LoopBasisU", StringCutFx.BUF_LOOP_BASIS_U);
-            StellarisPipeline.uploadVec4Array(programId, "LoopBasisV", StringCutFx.BUF_LOOP_BASIS_V);
-            StellarisPipeline.uploadVec4Array(programId, "LoopState", StringCutFx.BUF_LOOP_STATE);
          }
       ));
    }
 
-   /**
-    * 对单条 3D 线段执行严格视图空间近平面裁剪（{@code -viewZ >= 0.12m}）、透视投影与屏幕 AABB 剔除，
-    * 并写入 {@code SegA / SegB / SegMeta} 缓冲区（{@code z} 存 {@code 1 / -viewZ} 保证百格长弦零深度漂移）。
-    */
+   /** 将单道 3D 切割平面精确投影至屏幕（带近平面安全裁剪，防切面锚点在相机背后导致投影翻转）并写入数组槽位。 */
+   private static boolean appendSeverPlane(
+      FxFrame frame,
+      StringCutPattern.SeverPlaneSpec sp,
+      PlaneKinematics kin,
+      float screenW,
+      float screenH,
+      int slot,
+      float[] boundsBox
+   ) {
+      // 取沿 spanAxis 对称两端点进行视锥近平面安全裁剪，得到绝对可靠的屏幕锚点与像素空间切向方向
+      double sampleHalf = Math.min(sp.halfLength(), 22.0);
+      Vec3 wA = sp.origin().subtract(sp.spanAxis().scale(sampleHalf));
+      Vec3 wB = sp.origin().add(sp.spanAxis().scale(sampleHalf));
+
+      float ax = (float)(wA.x - frame.camera.x);
+      float ay = (float)(wA.y - frame.camera.y);
+      float az = (float)(wA.z - frame.camera.z);
+      float bx = (float)(wB.x - frame.camera.x);
+      float by = (float)(wB.y - frame.camera.y);
+      float bz = (float)(wB.z - frame.camera.z);
+
+      frame.view.transform(StringCutFx.TMP_VIEW_A.set(ax, ay, az, 1.0F));
+      frame.view.transform(StringCutFx.TMP_VIEW_B.set(bx, by, bz, 1.0F));
+      float vzA = -StringCutFx.TMP_VIEW_A.z;
+      float vzB = -StringCutFx.TMP_VIEW_B.z;
+      if (vzA < StringCutFx.NEAR_CLIP && vzB < StringCutFx.NEAR_CLIP) {
+         return false;
+      }
+      if (vzA < StringCutFx.NEAR_CLIP) {
+         float t = (StringCutFx.NEAR_CLIP - vzA) / Math.max(1.0E-5F, vzB - vzA);
+         ax = Mth.lerp(t, ax, bx);
+         ay = Mth.lerp(t, ay, by);
+         az = Mth.lerp(t, az, bz);
+      } else if (vzB < StringCutFx.NEAR_CLIP) {
+         float t = (StringCutFx.NEAR_CLIP - vzB) / Math.max(1.0E-5F, vzA - vzB);
+         bx = Mth.lerp(t, bx, ax);
+         by = Mth.lerp(t, by, ay);
+         bz = Mth.lerp(t, bz, az);
+      }
+
+      frame.viewProjection.transform(StringCutFx.TMP_CLIP_A.set(ax, ay, az, 1.0F));
+      frame.viewProjection.transform(StringCutFx.TMP_CLIP_B.set(bx, by, bz, 1.0F));
+      if (StringCutFx.TMP_CLIP_A.w <= 1.0E-4F || StringCutFx.TMP_CLIP_B.w <= 1.0E-4F) {
+         return false;
+      }
+
+      float uA = (StringCutFx.TMP_CLIP_A.x / StringCutFx.TMP_CLIP_A.w) * 0.5F + 0.5F;
+      float vA = (StringCutFx.TMP_CLIP_A.y / StringCutFx.TMP_CLIP_A.w) * 0.5F + 0.5F;
+      float uB = (StringCutFx.TMP_CLIP_B.x / StringCutFx.TMP_CLIP_B.w) * 0.5F + 0.5F;
+      float vB = (StringCutFx.TMP_CLIP_B.y / StringCutFx.TMP_CLIP_B.w) * 0.5F + 0.5F;
+
+      float dxPx = (uB - uA) * screenW;
+      float dyPx = (vB - vA) * screenH;
+      float lenPx = (float)Math.hypot(dxPx, dyPx);
+      if (lenPx < 1.5F) {
+         return false;
+      }
+      float dirX = dxPx / lenPx;
+      float dirY = dyPx / lenPx;
+
+      // 锚点取裁剪后直线最接近屏幕中心 (0.5, 0.5) 的垂足，确保无限延伸的贯天切面在任何视角都不偏出屏幕！
+      float midU = 0.5F * (uA + uB);
+      float midV = 0.5F * (vA + vB);
+      float anchorU = midU;
+      float anchorV = midV;
+      if (sp.isMaster()) {
+         float cxPx = (0.5F - uA) * screenW;
+         float cyPx = (0.5F - vA) * screenH;
+         float proj = cxPx * dirX + cyPx * dirY;
+         anchorU = uA + (dirX * proj) / screenW;
+         anchorV = vA + (dirY * proj) / screenH;
+      }
+
+      // 主切面与大幅构造错位需覆盖全屏；其余副切面也安全放宽裁剪盒避免切掉长臂与板块滑移
+      boundsBox[0] = 0.0F;
+      boundsBox[1] = 0.0F;
+      boundsBox[2] = 1.0F;
+      boundsBox[3] = 1.0F;
+
+      Vector3f relO = frame.rel(sp.origin());
+      int base = slot * 4;
+      StringCutFx.BUF_PLANE_ORIGIN_LEN[base] = relO.x;
+      StringCutFx.BUF_PLANE_ORIGIN_LEN[base + 1] = relO.y;
+      StringCutFx.BUF_PLANE_ORIGIN_LEN[base + 2] = relO.z;
+      StringCutFx.BUF_PLANE_ORIGIN_LEN[base + 3] = sp.halfLength();
+
+      StringCutFx.BUF_PLANE_NORMAL_GAP[base] = (float)sp.planeNormal().x;
+      StringCutFx.BUF_PLANE_NORMAL_GAP[base + 1] = (float)sp.planeNormal().y;
+      StringCutFx.BUF_PLANE_NORMAL_GAP[base + 2] = (float)sp.planeNormal().z;
+      StringCutFx.BUF_PLANE_NORMAL_GAP[base + 3] = kin.gapHalfPx;
+
+      StringCutFx.BUF_PLANE_TANGENT_SLIP[base] = (float)sp.slipTangent().x;
+      StringCutFx.BUF_PLANE_TANGENT_SLIP[base + 1] = (float)sp.slipTangent().y;
+      StringCutFx.BUF_PLANE_TANGENT_SLIP[base + 2] = (float)sp.slipTangent().z;
+      StringCutFx.BUF_PLANE_TANGENT_SLIP[base + 3] = kin.slipPx;
+
+      StringCutFx.BUF_PLANE_SCR_LINE[base] = anchorU;
+      StringCutFx.BUF_PLANE_SCR_LINE[base + 1] = anchorV;
+      StringCutFx.BUF_PLANE_SCR_LINE[base + 2] = dirX;
+      StringCutFx.BUF_PLANE_SCR_LINE[base + 3] = dirY;
+
+      StringCutFx.BUF_PLANE_STATE[base] = kin.alpha;
+      StringCutFx.BUF_PLANE_STATE[base + 1] = kin.sweepReach;
+      StringCutFx.BUF_PLANE_STATE[base + 2] = kin.seamGlow;
+      StringCutFx.BUF_PLANE_STATE[base + 3] = (sp.isMaster() ? 1.0F : 0.0F) + Mth.clamp(sp.seed01(), 0.002F, 0.94F);
+      return true;
+   }
+
    private static boolean appendClippedSegment(
       FxFrame frame,
       Vec3 worldA,
@@ -609,12 +771,9 @@ final class StringCutPassBuilder {
       float vA = (StringCutFx.TMP_CLIP_A.y / StringCutFx.TMP_CLIP_A.w) * 0.5F + 0.5F;
       float uB = (StringCutFx.TMP_CLIP_B.x / StringCutFx.TMP_CLIP_B.w) * 0.5F + 0.5F;
       float vB = (StringCutFx.TMP_CLIP_B.y / StringCutFx.TMP_CLIP_B.w) * 0.5F + 0.5F;
-      if (!Float.isFinite(uA) || !Float.isFinite(vA) || !Float.isFinite(uB) || !Float.isFinite(vB)) {
-         return false;
-      }
 
-      float padU = (deficitPx * 1.55F + 24.0F) / screenW;
-      float padV = (deficitPx * 1.55F + 24.0F) / screenH;
+      float padU = (deficitPx * 2.2F + 28.0F) / screenW;
+      float padV = (deficitPx * 2.2F + 28.0F) / screenH;
       float minU = Math.min(uA, uB) - padU;
       float maxU = Math.max(uA, uB) + padU;
       float minV = Math.min(vA, vB) - padV;
@@ -622,6 +781,11 @@ final class StringCutPassBuilder {
       if (maxU < 0.0F || minU > 1.0F || maxV < 0.0F || minV > 1.0F) {
          return false;
       }
+
+      boundsBox[0] = Math.min(boundsBox[0], minU);
+      boundsBox[1] = Math.min(boundsBox[1], minV);
+      boundsBox[2] = Math.max(boundsBox[2], maxU);
+      boundsBox[3] = Math.max(boundsBox[3], maxV);
 
       int base = slot * 4;
       StringCutFx.BUF_SEG_A[base] = uA;
@@ -638,160 +802,160 @@ final class StringCutPassBuilder {
       StringCutFx.BUF_SEG_META[base + 1] = snapFlash;
       StringCutFx.BUF_SEG_META[base + 2] = ksDirSign;
       StringCutFx.BUF_SEG_META[base + 3] = packedMetaW;
-
-      boundsBox[0] = Math.min(boundsBox[0], Math.max(0.0F, minU));
-      boundsBox[1] = Math.min(boundsBox[1], Math.max(0.0F, minV));
-      boundsBox[2] = Math.max(boundsBox[2], Math.min(1.0F, maxU));
-      boundsBox[3] = Math.max(boundsBox[3], Math.min(1.0F, maxV));
       return true;
    }
 
-   /** 为 3D 闭合弦环与四极引力波球面扩张总屏幕包围盒（相机处于波前球内时安全全屏覆盖）。 */
-   private static boolean expandBoundsForSphere(
+   // ─────────────────────────── 4. Stage 4c RIPPLE GPU 2D Verlet 物理空间涟漪 ───────────────────────────
+
+   static void collectRippleRequests(
+      StringCutFx fx,
       FxFrame frame,
-      Vector3f rel,
-      float boundR,
-      float aspect,
-      float projFy,
-      float[] boundsBox
+      StellarisQuality.Spec quality,
+      StellarisRippleRequest out
    ) {
-      float dist = rel.length();
-      if (dist <= boundR * 1.25F) {
-         boundsBox[0] = 0.0F;
-         boundsBox[1] = 0.0F;
-         boundsBox[2] = 1.0F;
-         boundsBox[3] = 1.0F;
-         return true;
-      }
-      frame.viewProjection.transform(StringCutFx.TMP_CLIP_A.set(rel.x, rel.y, rel.z, 1.0F));
-      if (StringCutFx.TMP_CLIP_A.w <= 0.05F) {
-         return false;
-      }
-      float su = (StringCutFx.TMP_CLIP_A.x / StringCutFx.TMP_CLIP_A.w) * 0.5F + 0.5F;
-      float sv = (StringCutFx.TMP_CLIP_A.y / StringCutFx.TMP_CLIP_A.w) * 0.5F + 0.5F;
-      float radV = Math.min(1.5F, (boundR / Math.max(0.25F, StringCutFx.TMP_CLIP_A.w)) * projFy * 0.62F + 0.04F);
-      float radU = radV / Math.max(0.25F, aspect);
-      if (su + radU < 0.0F || su - radU > 1.0F || sv + radV < 0.0F || sv - radV > 1.0F) {
-         return false;
-      }
-      boundsBox[0] = Math.min(boundsBox[0], Math.max(0.0F, su - radU));
-      boundsBox[1] = Math.min(boundsBox[1], Math.max(0.0F, sv - radV));
-      boundsBox[2] = Math.max(boundsBox[2], Math.min(1.0F, su + radU));
-      boundsBox[3] = Math.max(boundsBox[3], Math.min(1.0F, sv + radV));
-      return true;
-   }
-
-   // ─────────────────────────── 5. 崩断后 3D 活体 STRING_SLICE 四瓣刚体滑移碎裂 ───────────────────────────
-
-   private static void ensureShatterUploaded(StringCutFx fx, FxFrame frame) {
-      int frameSeq = StellarisManager.renderFrameSeq();
-      if (fx.builtShatterFrameSeq == frameSeq) {
+      if (!fx.isPostSnap()) {
          return;
       }
-      fx.builtShatterFrameSeq = frameSeq;
-      fx.shatterUploadedThisFrame = false;
-      if (!fx.isPostSnap() || !StellarisShaders.shatterReady()) {
-         return;
-      }
-
       float pt = frame.partialTick;
-      float postTicks = Math.max(0.0F, fx.age(pt) - fx.snapTick);
+      float postSec = fx.postSnapSeconds(pt);
       float cancelA = fx.cancelAlpha(pt);
-      if (postTicks > StringCutFx.SHATTER_KILL_TICKS + 0.5F || cancelA <= 0.004F) {
+      if (postSec < StringCutGeometryBuilder.CLOSURE_START_SEC || cancelA <= 0.01F) {
          return;
       }
 
-      fx.shatterRenderer.beginFrame();
-      boolean anyAdded = false;
-      for (int i = 0; i < fx.boundTargets.size(); i++) {
-         StringCutFx.BoundTarget bt = fx.boundTargets.get(i);
-         if (bt.capturedMesh == null) {
-            continue;
+      // 1) 在咔哒闭合瞬间（0.34s）一次性向 GPU 2D Verlet 波动求解器注入主交点 + 目标交点环形波源脉冲！
+      if (!fx.verletImpulseInjected && quality.verletRippleWidth() > 0) {
+         fx.verletImpulseInjected = true;
+         out.addImpulse(fx.focusPos, 0.055F, 1.25F * fx.heavyOpticsScale + 0.35F, 0.15F);
+         int cap = Math.min(fx.boundTargets.size(), 3);
+         for (int i = 0; i < cap; i++) {
+            StringCutFx.BoundTarget bt = fx.boundTargets.get(i);
+            if (bt.hitConfirmed || fx.showcaseMode) {
+               out.addImpulse(bt.interpCenter(pt), 0.036F, 0.85F, 0.35F + 0.25F * i);
+            }
          }
-         if (!bt.hitConfirmed && !fx.showcaseMode) {
-            continue;
-         }
-         boolean fullKillShatter = (bt.killed && !bt.preserveDeath) || bt.showcaseVirtual;
-         int dur = fullKillShatter ? StringCutFx.SHATTER_KILL_TICKS : StringCutFx.SHATTER_ECHO_TICKS;
-         if (postTicks > dur) {
-            continue;
-         }
-         float progress = Mth.clamp(postTicks / (float)dur, 0.0F, 1.0F);
-         boolean holoOnly = !fullKillShatter;
-         float alpha = (fullKillShatter ? 1.0F : (bt.killed ? 0.78F : 0.62F)) * cancelA;
-         float eScale = fullKillShatter ? 1.18F : 0.92F;
-         fx.shatterRenderer.addStringSlice(
-            frame,
-            bt.capturedMesh,
-            bt.interpFeet(pt),
-            bt.toShatterPlanes(holoOnly),
-            progress,
-            eScale,
-            alpha
-         );
-         anyAdded = true;
+         out.chromaScale = Math.max(out.chromaScale, 0.92F);
+         out.glowScale = Math.max(out.glowScale, 1.05F);
       }
-      fx.shatterUploadedThisFrame = anyAdded && fx.shatterRenderer.finishAndUpload();
+
+      // 2) BALANCED 档（无 Verlet FBO）自动优雅回退至零显存解析引力波环
+      if (quality.verletRippleWidth() <= 0) {
+         float waveSec = postSec - StringCutGeometryBuilder.CLOSURE_START_SEC;
+         if (waveSec >= 0.0F && waveSec <= 1.25F) {
+            float prog = Mth.clamp(waveSec / 1.25F, 0.0F, 1.0F);
+            float radius = Mth.lerp((float)Math.pow(prog, 0.72), 1.2F, 26.0F * fx.visualScale);
+            float strength = StringCutFx.smoothstep(0.0F, 0.07F, prog) * (1.0F - StringCutFx.smoothstep(0.45F, 1.0F, prog)) * cancelA;
+            out.addAnalyticRing(fx.focusPos, radius, strength, prog);
+         }
+      }
    }
 
-   static boolean renderCustomBody(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ensureShatterUploaded(fx, frame);
-      if (!fx.shatterUploadedThisFrame) {
-         return false;
-      }
-      return fx.shatterRenderer.drawBody(frame, ctx, 1.15F);
-   }
-
-   static boolean renderCustomHdr(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ensureShatterUploaded(fx, frame);
-      if (!fx.shatterUploadedThisFrame) {
-         return false;
-      }
-      return fx.shatterRenderer.drawHdr(frame, ctx, 1.15F);
-   }
-
-   // ─────────────────────────── 6. 光学与 D3 STRING_SNAP 冲击帧贡献 ───────────────────────────
+   // ─────────────────────────── 5. 光学、冲击帧、顺斩向镜头微倾与震屏（严格执行选项 A 节流） ───────────────────────────
 
    static void contributeOptics(StringCutFx fx, FxFrame frame, StellarisOpticsState optics) {
-      float postSec = fx.postSnapSeconds(frame.partialTick);
-      if (postSec < 0.0F || postSec > 1.05F) {
-         return;
-      }
-      float dist = (float)frame.camera.distanceTo(fx.focusPos);
-      float distAtten = 1.0F - StringCutFx.smoothstep(22.0F, 80.0F, dist);
-      float cancelA = fx.cancelAlpha(frame.partialTick);
-      if (distAtten <= 0.01F || cancelA <= 0.01F) {
+      float pt = frame.partialTick;
+      float cancelA = fx.cancelAlpha(pt);
+      float dist = (float)fx.focusPos.distanceTo(frame.camera);
+      float distAtten = 1.0F - StringCutFx.smoothstep(24.0F, 88.0F, dist);
+      if (cancelA <= 0.004F || distAtten <= 0.004F) {
          return;
       }
 
-      float snapEnv = (float)Math.exp(-postSec * 8.5) * distAtten * cancelA;
-      float cuspEnv = (float)Math.exp(-Math.pow((postSec - 0.86F) / 0.080F, 2.0)) * distAtten * cancelA;
-      float peakEnv = Math.max(snapEnv, cuspEnv * 0.78F);
+      float postSec = fx.postSnapSeconds(pt);
+      float heavy = fx.heavyOpticsScale;
 
-      // 不再在白昼蓝天铺全屏半调网点（改为 st_string_cut 局部法向剪切错位 + 世界锁刻面斩痕 + 干脆光学色散与微收束）
-      if (peakEnv > 0.02F) {
-         float phase = StellarisPhaseState.bladePhase();
-         int streakRgb = StringCutFx.blendRgb(0xB8F6FF, 0xE8AEFF, phase * 0.45F);
-         // 高阈值（2.35）确保仅奇点白芯与 Cusp 尖点爆发唤起冷冽变形星芒
-         optics.addAnamorphicStreak(0.68F * peakEnv, 2.35F, streakRgb);
-         optics.addAberration(0.22F * snapEnv);
-         float[] focusUv = frame.screenUv(fx.focusPos);
-         if (focusUv != null) {
-            optics.addZoomBlur(0.055F * snapEnv, focusUv);
+      if (postSec < 0.0F) {
+         // 第一/二幕：临界呼吸拍（最后 3~5t）轻压暗白昼杂光 + 微吸镜，凸显极夜无尽星海裂幕
+         float tau = Mth.clamp(fx.age(pt) / (float)Math.max(1, fx.bindTicks), 0.0F, 1.0F);
+         float crit = StringCutFx.smoothstep(0.62F, 1.0F, tau);
+         float lastBeat = StringCutFx.smoothstep(0.82F, 1.0F, tau);
+         float atten = distAtten * cancelA;
+
+         optics.addBloomMultiplier(1.06F + 0.16F * crit * atten);
+         optics.addSelectiveDarkVeil(0.46F * lastBeat * heavy * atten);
+         optics.addFovKick(-0.055F * lastBeat * heavy * atten);
+         optics.addVignette(0x020618, 0.24F * crit * heavy * atten);
+
+         if (lastBeat > 0.35F && !fx.audioDuckedThisCast && heavy > 0.60F && fx.bindTicks >= 12) {
+            fx.audioDuckedThisCast = true;
+            AudioSilencer.requestSilence(3);
          }
-         optics.addVignette(0x040A1E, 0.10F * snapEnv);
-         optics.enableAutoExposure(0.32F * peakEnv, 0.66F, 0.54F, 0.45F);
+         return;
+      }
+
+      float atten = distAtten * cancelA;
+      float cStart = StringCutGeometryBuilder.CLOSURE_START_SEC;
+      float cEnd = StringCutGeometryBuilder.CLOSURE_END_SEC;
+
+      if (postSec < cStart) {
+         // 第三幕（0.00..0.34s Money Shot）：维持冷深黑丝绒压暗衬托星海裂缝，释放纯冰青变形星芒
+         float holdFade = 1.0F - StringCutFx.smoothstep(0.0F, cStart, postSec) * 0.18F;
+         optics.addSelectiveDarkVeil(0.40F * holdFade * heavy * atten);
+         optics.addBloomMultiplier(1.0F + 0.30F * atten);
+         optics.addAnamorphicStreak(0.72F * atten, 1.48F, 0x9DF5FF);
+         optics.addAberration(0.28F * atten);
+         optics.addVignette(0x020618, 0.28F * heavy * atten);
+         optics.enableAutoExposure(0.82F * atten, 0.56F, 0.44F, 0.50F);
+         return;
+      }
+
+      // 第四幕 A（0.34..0.72s 咔哒闭合）：STRING_SNAP 冲击帧 + 顺斩向阻尼镜头微倾 + 爆推 FOV + 径向缩放模糊！
+      float snapAge = postSec - cStart;
+      float snapExp = (float)Math.exp(-snapAge * 6.8F) * atten;
+
+      if (snapAge < 0.28F && heavy > 0.25F) {
+         float impactStr = (1.0F - StringCutFx.smoothstep(0.16F, 0.28F, snapAge)) * 0.80F * heavy * atten;
+         optics.requestImpactFrame(ImpactFrameSequencer.Preset.STRING_SNAP, snapAge, impactStr);
+      }
+
+      // 顺斩向微幅阻尼镜头滚转（±2.65°，0.06s 冲顶 → 0.32s 轻微反向阻尼弹回归零）
+      if (snapAge < 0.42F) {
+         float rollSign = (fx.rollDeg >= 0.0F) ? 1.0F : -1.0F;
+         float attack = StringCutFx.smoothstep(0.0F, 0.045F, snapAge);
+         float damp = (float)Math.exp(-snapAge * 7.8F) * (float)Math.cos(snapAge * 13.5F);
+         optics.addRollKick(rollSign * 2.75F * attack * damp * heavy * atten);
+      }
+
+      if (snapExp > 0.01F) {
+         // 严格纯深空冰青×星金水平星芒（0% 粉紫！）
+         int streakRgb = StringCutFx.blendRgb(0xA8F6FF, 0xFFD98A, Mth.clamp(snapAge * 2.6F, 0.0F, 0.48F));
+         optics.addBloomMultiplier(1.0F + 0.34F * snapExp);
+         optics.addAnamorphicStreak(0.96F * snapExp, 1.38F, streakRgb);
+         optics.addZoomBlur(frame, fx.focusPos, 0.26F * snapExp * heavy);
+         optics.addFovKick(0.082F * snapExp * heavy);
+         optics.addAberration(0.42F * snapExp);
+         optics.enableAutoExposure(0.88F * snapExp, 0.54F, 0.42F, 0.52F);
+      }
+
+      // 闭合后短暂余辉星芒与 Cusp 坍缩点微闪
+      float cuspGlow = (float)Math.exp(-Math.pow((postSec - 1.12F) / 0.11F, 2.0)) * atten;
+      if (cuspGlow > 0.02F) {
+         optics.addAnamorphicStreak(0.54F * cuspGlow, 1.55F, 0xA8F6FF);
+      }
+      if (postSec >= cEnd && fx.audioDuckedThisCast) {
+         // 自然复原，不强制抢占 SA 等其他特效
+         fx.audioDuckedThisCast = false;
       }
    }
 
    static float shake(StringCutFx fx, FxFrame frame) {
       float postSec = fx.postSnapSeconds(frame.partialTick);
-      if (postSec < 0.0F || postSec > 0.30F) {
-         return 0.0F;
+      if (postSec < 0.0F) {
+         // 蓄弦末尾极轻微高频拉弦共振
+         float tau = Mth.clamp(fx.age(frame.partialTick) / (float)Math.max(1, fx.bindTicks), 0.0F, 1.0F);
+         if (tau < 0.72F) {
+            return 0.0F;
+         }
+         float dist = (float)fx.focusPos.distanceTo(frame.camera);
+         float atten = 1.0F - StringCutFx.smoothstep(18.0F, 64.0F, dist);
+         return 0.07F * StringCutFx.smoothstep(0.72F, 1.0F, tau) * atten * fx.heavyOpticsScale;
       }
-      float dist = (float)frame.camera.distanceTo(fx.focusPos);
-      float atten = 1.0F - StringCutFx.smoothstep(14.0F, 56.0F, dist);
-      return (float)Math.exp(-postSec * 12.0) * 0.24F * atten * fx.cancelAlpha(frame.partialTick);
+      float dist = (float)fx.focusPos.distanceTo(frame.camera);
+      float atten = 1.0F - StringCutFx.smoothstep(16.0F, 64.0F, dist);
+      // 两拍干脆震屏：劈裂瞬间（0.00s，0.24F）+ 咔哒闭合瞬间（0.34s，0.44F）
+      float ripShake = (float)Math.exp(-postSec * 14.0F) * 0.24F;
+      float snapAge = postSec - StringCutGeometryBuilder.CLOSURE_START_SEC;
+      float snapShake = (snapAge >= 0.0F) ? ((float)Math.exp(-snapAge * 10.5F) * 0.44F) : 0.0F;
+      return Math.max(ripShake, snapShake) * atten * (0.45F + 0.55F * fx.heavyOpticsScale);
    }
-
 }
