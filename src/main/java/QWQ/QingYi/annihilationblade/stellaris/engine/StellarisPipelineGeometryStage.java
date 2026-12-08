@@ -310,69 +310,98 @@ final class StellarisPipelineGeometryStage {
          }
 
          if (drewVeilVol && StellarisShaders.starSeaVeilResolveBody != null && StellarisShaders.starSeaVeilResolveHdr != null) {
-            float veilUvMaxX = targets.veil.uvMaxX();
-            float veilUvMaxY = targets.veil.uvMaxY();
-            int veilEmitTex = targets.veil.emitTexture();
-            int veilMetaTex = targets.veil.metaTexture();
-            float camFx = (float)(frame.camera.x - Math.floor(frame.camera.x / 64.0) * 64.0);
-            float camFy = (float)(frame.camera.y - Math.floor(frame.camera.y / 64.0) * 64.0);
-            float camFz = (float)(frame.camera.z - Math.floor(frame.camera.z / 64.0) * 64.0);
-
-            // Resolve 1: 按比尔-朗伯定律 1 - exp(-sumTau) 回混极夜深靛吸光托底至 body
-            targets.body.bindWrite();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-            RenderSystem.setShaderTexture(0, veilEmitTex);
-            RenderSystem.setShaderTexture(1, veilMetaTex);
-            RenderSystem.setShaderTexture(2, st.depthTex);
-            RenderSystem.setShaderTexture(3, st.blackbodyTex);
-            ShaderInstance resBody = StellarisShaders.starSeaVeilResolveBody;
-            resBody.safeGetUniform("InvProj").set(frame.inverseProjection);
-            resBody.safeGetUniform("InvView").set(frame.inverseView);
-            resBody.safeGetUniform("StTime").set(frame.time);
-            resBody.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
-            resBody.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
-            resBody.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
-            resBody.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(st.frameCounter & 4095));
-            resBody.safeGetUniform("ResolveParams").set(0.0F, 1.0F, 0.0F, 0.0F);
-            int veilResBodySpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.VEIL_RESOLVE_BODY);
-            try {
-               pipe.drawFullscreen(resBody, null, null, st.width, st.height);
-            } finally {
-               StellarisDiagnosticProfiler.endSub(veilResBodySpan);
+            // Step 9.4：汇聚活跃光幕的保守屏幕空间裁剪矩形，避开屏幕上完全无光幕覆盖的空白像素；任意实例穿行/跨近平面则回退全屏 null
+            boolean veilFullScreen = false;
+            boolean anyScissor = false;
+            float sMinU = 1.0F;
+            float sMinV = 1.0F;
+            float sMaxU = 0.0F;
+            float sMaxV = 0.0F;
+            for (StellarisEffect effect : effects) {
+               if (!effect.hasVolumetricVeil()) {
+                  continue;
+               }
+               StellarisPass.ScreenRect rect = effect.veilResolveScissorRect(frame);
+               if (rect == null) {
+                  veilFullScreen = true;
+                  break;
+               }
+               if (!rect.empty()) {
+                  anyScissor = true;
+                  if (rect.minU() < sMinU) sMinU = rect.minU();
+                  if (rect.minV() < sMinV) sMinV = rect.minV();
+                  if (rect.maxU() > sMaxU) sMaxU = rect.maxU();
+                  if (rect.maxV() > sMaxV) sMaxV = rect.maxV();
+               }
             }
-            st.hasBody = true;
+            boolean skipResolve = !veilFullScreen && !anyScissor;
+            StellarisPass.ScreenRect veilScissor = veilFullScreen ? null : StellarisPass.ScreenRect.ofClamped(sMinU, sMinV, sMaxU, sMaxV);
 
-            // Resolve 2: 全分辨率斜坡双边升采样 + 像素级 3D 视差深空星海 + 保色相软膝盖写入 hdrGeo
-            targets.hdrGeo.bindWrite();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
-            RenderSystem.setShaderTexture(0, veilEmitTex);
-            RenderSystem.setShaderTexture(1, veilMetaTex);
-            RenderSystem.setShaderTexture(2, st.depthTex);
-            RenderSystem.setShaderTexture(3, st.blackbodyTex);
-            ShaderInstance resHdr = StellarisShaders.starSeaVeilResolveHdr;
-            resHdr.safeGetUniform("InvProj").set(frame.inverseProjection);
-            resHdr.safeGetUniform("InvView").set(frame.inverseView);
-            resHdr.safeGetUniform("StTime").set(frame.time);
-            resHdr.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
-            resHdr.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
-            resHdr.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
-            resHdr.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(st.frameCounter & 4095));
-            resHdr.safeGetUniform("ResolveParams").set(1.0F, 1.0F, 0.0F, 0.0F);
-            int veilResHdrSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.VEIL_RESOLVE_HDR);
-            try {
-               pipe.drawFullscreen(resHdr, null, null, st.width, st.height);
-            } finally {
-               StellarisDiagnosticProfiler.endSub(veilResHdrSpan);
+            if (!skipResolve) {
+               float veilUvMaxX = targets.veil.uvMaxX();
+               float veilUvMaxY = targets.veil.uvMaxY();
+               int veilEmitTex = targets.veil.emitTexture();
+               int veilMetaTex = targets.veil.metaTexture();
+               float camFx = (float)(frame.camera.x - Math.floor(frame.camera.x / 64.0) * 64.0);
+               float camFy = (float)(frame.camera.y - Math.floor(frame.camera.y / 64.0) * 64.0);
+               float camFz = (float)(frame.camera.z - Math.floor(frame.camera.z / 64.0) * 64.0);
+
+               // Resolve 1: 按比尔-朗伯定律 1 - exp(-sumTau) 回混极夜墨黑宇宙吸光托底至 body
+               targets.body.bindWrite();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+               RenderSystem.setShaderTexture(0, veilEmitTex);
+               RenderSystem.setShaderTexture(1, veilMetaTex);
+               RenderSystem.setShaderTexture(2, st.depthTex);
+               RenderSystem.setShaderTexture(3, st.blackbodyTex);
+               ShaderInstance resBody = StellarisShaders.starSeaVeilResolveBody;
+               resBody.safeGetUniform("InvProj").set(frame.inverseProjection);
+               resBody.safeGetUniform("InvView").set(frame.inverseView);
+               resBody.safeGetUniform("StTime").set(frame.time);
+               resBody.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
+               resBody.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
+               resBody.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
+               resBody.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(st.frameCounter & 4095));
+               resBody.safeGetUniform("ResolveParams").set(0.0F, 1.0F, 0.0F, 0.0F);
+               int veilResBodySpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.VEIL_RESOLVE_BODY);
+               try {
+                  pipe.drawFullscreen(resBody, null, veilScissor, st.width, st.height);
+               } finally {
+                  StellarisDiagnosticProfiler.endSub(veilResBodySpan);
+               }
+               st.hasBody = true;
+
+               // Resolve 2: 全分辨率斜坡双边升采样 + 重叠防洗白归一化 + 16-tap 3D 视差星海与旋涡星系写入 hdrGeo
+               targets.hdrGeo.bindWrite();
+               RenderSystem.disableDepthTest();
+               RenderSystem.depthMask(false);
+               RenderSystem.disableCull();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+               RenderSystem.setShaderTexture(0, veilEmitTex);
+               RenderSystem.setShaderTexture(1, veilMetaTex);
+               RenderSystem.setShaderTexture(2, st.depthTex);
+               RenderSystem.setShaderTexture(3, st.blackbodyTex);
+               ShaderInstance resHdr = StellarisShaders.starSeaVeilResolveHdr;
+               resHdr.safeGetUniform("InvProj").set(frame.inverseProjection);
+               resHdr.safeGetUniform("InvView").set(frame.inverseView);
+               resHdr.safeGetUniform("StTime").set(frame.time);
+               resHdr.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
+               resHdr.safeGetUniform("VeilActiveSize").set((float)veilActiveW, (float)veilActiveH);
+               resHdr.safeGetUniform("VeilUvMax").set(veilUvMaxX, veilUvMaxY);
+               resHdr.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(st.frameCounter & 4095));
+               resHdr.safeGetUniform("ResolveParams").set(1.0F, 1.0F, 0.0F, 0.0F);
+               int veilResHdrSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.VEIL_RESOLVE_HDR);
+               try {
+                  pipe.drawFullscreen(resHdr, null, veilScissor, st.width, st.height);
+               } finally {
+                  StellarisDiagnosticProfiler.endSub(veilResHdrSpan);
+               }
+               st.hasEffectHdr = true;
             }
-            st.hasEffectHdr = true;
          }
 
          // 全分辨率前景锐度层：星渊蓝宝石棱晶幻影剑 + 全分辨率星白骨架丝与破空锥光

@@ -265,9 +265,9 @@ final class StarSeaVeilSwordMeshEmitter {
          emitSwordFacet(mb, rootD, rootF, wingTip, guardCenter, 0.2F, 0.2F, 0.3F, 0.8F, 0.9F, 0.5F, a, 1, seedEnc, stateEnc, engEnc);
       }
 
-      // ── 3. 剑格旋转天文星金微星环（12 段双面薄星环，绕剑身纵轴自旋） ──
+      // ── 3. 剑格旋转天文星金微星环（12 段双面薄星环，恒速旋转叠加状态偏移防发射相位跳变） ──
       int ringSegs = 12;
-      float ringSpin = timeSec * (2.6F + stateVal * 3.8F) + seed * 6.2831853F;
+      float ringSpin = timeSec * 3.2F + stateVal * 1.15F + seed * 6.2831853F;
       float rIn = 0.155F;
       float rOut = 0.195F;
       float zRing = zGuard - 0.025F;

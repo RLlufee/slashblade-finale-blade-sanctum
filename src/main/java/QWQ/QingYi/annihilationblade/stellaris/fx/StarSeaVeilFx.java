@@ -16,6 +16,7 @@ import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -142,9 +143,14 @@ public final class StarSeaVeilFx extends StellarisEffect {
       shader.safeGetUniform("OutSize").set((float)activeW, (float)activeH);
       shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(ctx.frameCounter() & 4095));
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
-      // VeilParams.z=1 仅在 CINEMATIC/ULTIMATE (veilSteps>=8) 开启第 3 细节八度微纹
-      float detailOctaveOn = ctx.quality().veilSteps() >= 8 ? 1.0F : 0.0F;
-      shader.safeGetUniform("VeilParams").set((float)ctx.quality().veilSteps(), 1.0F, detailOctaveOn, 0.0F);
+      // Step 9.4：多面并发（>=6 面）时自适应下调 1 步保流畅，detailOctaveOn 仅在 ULTIMATE (>=8 步) 激活
+      int activePanels = StarSeaVeilManager.INSTANCE.activePanelCount();
+      int effectiveSteps = ctx.quality().veilSteps();
+      if (activePanels >= 6 && effectiveSteps > 5) {
+         effectiveSteps--;
+      }
+      float detailOctaveOn = (ctx.quality().veilSteps() >= 8 && activePanels <= 8) ? 1.0F : 0.0F;
+      shader.safeGetUniform("VeilParams").set((float)effectiveSteps, 1.0F, detailOctaveOn, 0.0F);
       shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), StellarisPhaseState.relicPulseEnergy(), 0.0F, 0.0F);
 
       vbo.bind();
@@ -163,6 +169,12 @@ public final class StarSeaVeilFx extends StellarisEffect {
          RenderSystem.disableCull();
       }
       return true;
+   }
+
+   @Override
+   @Nullable
+   public StellarisPass.ScreenRect veilResolveScissorRect(FxFrame frame) {
+      return this.meshBuiltThisFrame ? this.meshBuilder.resolveScissorRect() : StellarisPass.ScreenRect.EMPTY;
    }
 
    @Override
@@ -289,12 +301,13 @@ public final class StarSeaVeilFx extends StellarisEffect {
       return drew;
    }
 
-   /** P5a：复用已有 volumeVbo 在 Stage 2b WARP 仅沿轮廓/断面/织梭前锋写入边缘引力透镜折射（0 重复构网）。 */
+   /** P5a：复用已有 volumeVbo 在 Stage 2b WARP 仅沿外廓自由边与织梭前锋写入边缘引力微折射（BALANCED 自动跳过省带宽）。 */
    @Override
    public boolean hasWarpGeometry() {
       return StellarisShaders.starSeaVeilWarp != null
          && StarSeaVeilManager.INSTANCE.activePanelCount() > 0
-         && StellarisConfigSnapshot.current().starSeaVeilEnabled();
+         && StellarisConfigSnapshot.current().starSeaVeilEnabled()
+         && StellarisPipeline.INSTANCE.quality().effectiveSpec().veilSteps() >= 6;
    }
 
    @Override
@@ -379,13 +392,13 @@ public final class StarSeaVeilFx extends StellarisEffect {
       ));
    }
 
-   /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒，仅稀疏星团核/织梭头/骨架针尖/星结拉出横向星芒。 */
+   /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（Step 9.4 净化为纯深空冰青/星金白，0% 粉红）。 */
    @Override
    public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
       float streak = StarSeaVeilManager.INSTANCE.currentOpticsStreakStrength();
       if (streak > 0.01F) {
          float phase = StellarisPhaseState.bladePhase();
-         int tint = (phase > 0.55F) ? 0xFF6BA6 : 0x7AEFFF;
+         int tint = (phase > 0.55F) ? 0xFFE8B0 : 0x7AEFFF;
          optics.addAnamorphicStreak(streak, 2.75F, tint);
       }
    }

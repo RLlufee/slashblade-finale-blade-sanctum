@@ -71,6 +71,7 @@ public final class StarSeaVeilManager {
    final IntOpenHashSet stellarisSwordIds = new IntOpenHashSet(64);
    final Int2ObjectOpenHashMap<StarSeaVeilData.LastSlashStrand> lastSlashByOwner = new Int2ObjectOpenHashMap<>(8);
    final Int2ObjectOpenHashMap<StarSeaVeilData.TrackedSword> lastLaunchedSwordByOwner = new Int2ObjectOpenHashMap<>(8);
+   final Int2ObjectOpenHashMap<StarSeaVeilData.VeilPanel> lastSwordPanelByOwner = new Int2ObjectOpenHashMap<>(8);
    final List<StarSeaVeilData.ShowcaseSword> showcaseSwords = new ArrayList<>(8);
    final List<StarSeaVeilData.StarKnot> starKnots = new ArrayList<>(12);
    final List<StarSeaVeilData.ImpactRing> impactRings = new ArrayList<>(16);
@@ -213,15 +214,17 @@ public final class StarSeaVeilManager {
          }
       }
 
-      // Step 3.8：近战连斩保持克制立体半厚（0.20~0.34m）避免近身糊眼，同时在连斩接缝处点亮「星结」闪光！
-      float halfThick = Mth.clamp(0.20F + (float)(avgSep * 0.055), 0.20F, 0.34F);
-      float archH = Mth.clamp((float)(avgSep * 0.11), 0.12F, 0.62F);
+      // Step 9.4：近战连斩保持克制立体半厚（0.18~0.30m）与高宽带阈值（不误触发远端分叉），同步享受极夜深空星海重铸！
+      float halfThick = Mth.clamp(0.18F + (float)(avgSep * 0.048), 0.18F, 0.30F);
+      float archH = Mth.clamp((float)(avgSep * 0.12), 0.10F, 0.48F);
       float duration = 2.65F + (this.seedCursor % 3) * 0.25F;
       StarSeaVeilData.VeilPanel panel = new StarSeaVeilData.VeilPanel(
          this.nextPanelId++, VeilMode.SLASH_COMBO, railA, railB, null, null, false,
-         now, duration, halfThick, archH, 0.96F, this.nextSeed(), true, false
+         now, duration, halfThick, archH, 0.94F, this.nextSeed(), true, false
       );
       panel.hasStarKnot = true;
+      panel.splitSpanStart = 7.5F;
+      panel.splitSpanHard = 14.0F;
       this.addPanelWithCap(panel, now);
 
       Vec3 knotPos = StarSeaVeilData.samplePolyline(railA, 0.50F);
@@ -306,8 +309,23 @@ public final class StarSeaVeilManager {
          tr.launched = true;
          tr.launchedSec = now;
          tr.trail.clear();
-         // 锚定发射初点，防止极速首帧跳出 3 格导致起点断空
+         // 记录发射瞬间方向向量（供多剑发散角检测与波次链焊接）
+         Vec3 vel = sword.getDeltaMovement();
          Vec3 prev = new Vec3(sword.xo, sword.yo, sword.zo);
+         Vec3 stepDelta = samplePos.subtract(prev);
+         if (vel.lengthSqr() > 1.0E-4) {
+            tr.launchDir = vel.normalize();
+         } else if (stepDelta.lengthSqr() > 1.0E-4) {
+            tr.launchDir = stepDelta.normalize();
+         } else {
+            double yr = Math.toRadians(tr.yRot);
+            double xr = Math.toRadians(tr.xRot);
+            tr.launchDir = new Vec3(Math.sin(yr) * Math.cos(xr), Math.sin(xr), Math.cos(yr) * Math.cos(xr));
+            if (tr.launchDir.lengthSqr() > 1.0E-6) {
+               tr.launchDir = tr.launchDir.normalize();
+            }
+         }
+         // 锚定发射初点，防止极速首帧跳出 3 格导致起点断空
          if (prev.distanceToSqr(samplePos) > 0.04 && prev.distanceToSqr(samplePos) < 64.0) {
             tr.trail.add(prev);
          }
@@ -333,7 +351,10 @@ public final class StarSeaVeilManager {
       }
    }
 
-   /** 当同归属者的第 2 柄飞行幻影剑射出时，自动与前剑实时编织巨幅立体星海银河拱桥。 */
+   /**
+    * Step 9.4 动态混合拓扑：同波连续幻影剑在近中段无缝焊接融为连续立体星海翼幕（彻底消除中间笔直大缝），
+    * 随飞行发散自然撕裂分叉为各剑独立修长星河拖尾；发散夹角过大或超距孤剑自动转为单剑星海尾羽。
+    */
    void tryWeaveSwordVeil(StarSeaVeilData.TrackedSword curr, float now) {
       if (!StellarisConfigSnapshot.current().starSeaVeilEnabled()) {
          return;
@@ -345,16 +366,28 @@ public final class StarSeaVeilManager {
          return;
       }
       float timeGap = now - prev.launchedSec;
-      float maxGap = (curr.family == StarSeaVeilData.SwordFamily.BASIC) ? 2.40F : 1.10F;
+      float maxGap = (curr.family == StarSeaVeilData.SwordFamily.BASIC) ? 2.10F : 1.05F;
       if (timeGap < 0.0F || timeGap > maxGap) {
+         this.lastSwordPanelByOwner.remove(curr.ownerId);
          return;
       }
 
       Vec3 startA = prev.trail.get(0);
       Vec3 startB = curr.trail.get(0);
       double startSep = startA.distanceTo(startB);
-      if (startSep < 0.18 || startSep > 38.0) {
+      double maxStartSep = (curr.family == StarSeaVeilData.SwordFamily.HEAVY_RAIN) ? 9.5 : 14.0;
+      if (startSep < 0.14 || startSep > maxStartSep) {
+         this.lastSwordPanelByOwner.remove(curr.ownerId);
          return;
+      }
+
+      // 飞行方向一致性校验：若两剑发散角 > 65°（cos < 0.42），不强拉畸形跨屏大梯形，改为各自拖曳独立星海尾羽
+      if (prev.launchDir.lengthSqr() > 0.25 && curr.launchDir.lengthSqr() > 0.25) {
+         double dirCos = prev.launchDir.dot(curr.launchDir);
+         if (dirCos < 0.42) {
+            this.lastSwordPanelByOwner.remove(curr.ownerId);
+            return;
+         }
       }
 
       // 暴雨剑雨单波数量极多：交错配对防止相邻全连爆面数
@@ -364,25 +397,46 @@ public final class StarSeaVeilManager {
 
       List<Vec3> railA = new ArrayList<>(prev.trail);
       List<Vec3> railB = new ArrayList<>(curr.trail);
-      boolean revB = railA.size() >= 2 && railB.size() >= 2 && StarSeaVeilData.shouldReverseSecondRail(railA, railB);
-      if (revB) {
-         Collections.reverse(railB);
+      boolean revB = false;
+      if (railA.size() >= 2 && railB.size() >= 2) {
+         // 同向齐射幻影剑禁止反转，仅当真实反向对穿时才反转防蝴蝶结扭结
+         double dirCos = (prev.launchDir.lengthSqr() > 0.25 && curr.launchDir.lengthSqr() > 0.25)
+            ? prev.launchDir.dot(curr.launchDir)
+            : 1.0;
+         if (dirCos < 0.0 && StarSeaVeilData.shouldReverseSecondRail(railA, railB)) {
+            revB = true;
+            Collections.reverse(railB);
+         }
       }
 
-      // Step 3.8：空中幻影剑银河拱桥显著加厚（半厚 0.55~1.00m → 全厚 1.1~2.0m），远观仍具深邃 3D 体积断面
-      float halfThick = (curr.family == StarSeaVeilData.SwordFamily.HEAVY_RAIN)
-         ? 0.36F
-         : Mth.clamp(0.55F + (float)(startSep * 0.032), 0.55F, 1.00F);
-      // 视觉放样层叠加轻柔星穹弧拱偏移（普通/急袭拱起银河拱桥；暴雨垂直瀑布取极小侧弧）
-      float archHeight = (curr.family == StarSeaVeilData.SwordFamily.HEAVY_RAIN)
-         ? 0.26F
-         : Mth.clamp(0.55F + (float)(startSep * 0.16), 0.55F, 2.35F);
-      float duration = (curr.family == StarSeaVeilData.SwordFamily.BASIC) ? 4.8F : 3.7F;
+      boolean compactFamily = curr.family == StarSeaVeilData.SwordFamily.HEAVY_RAIN
+         || curr.family == StarSeaVeilData.SwordFamily.STORM
+         || curr.family == StarSeaVeilData.SwordFamily.SPIRAL;
+      float halfThick = compactFamily
+         ? 0.30F
+         : Mth.clamp(0.40F + (float)(startSep * 0.025), 0.40F, 0.68F);
+      // 仅用于中腹 sin(πu)sin(πv) 轻柔星穹张力鼓包，双轨边界位移恒为 0，确保共享轨 100% 严丝合缝！
+      float archHeight = compactFamily
+         ? 0.22F
+         : Mth.clamp(0.32F + (float)(startSep * 0.075), 0.32F, 0.92F);
+      float duration = (curr.family == StarSeaVeilData.SwordFamily.BASIC) ? 4.4F : 3.5F;
 
       StarSeaVeilData.VeilPanel panel = new StarSeaVeilData.VeilPanel(
          this.nextPanelId++, VeilMode.SUMMONED_SWORD, railA, railB, prev, curr, revB,
-         now, duration, halfThick, archHeight, 1.08F, this.nextSeed(), true, false
+         now, duration, halfThick, archHeight, 1.02F, this.nextSeed(), true, false
       );
+      panel.splitSpanStart = compactFamily ? 3.5F : 4.8F;
+      panel.splitSpanHard = compactFamily ? 6.8F : 9.2F;
+
+      // 共享中剑自动无缝焊接：若上一面光幕的 B 轨正是当前面板的 A 轨（prev），则取消接缝内切裁边并去重中剑骨架
+      StarSeaVeilData.VeilPanel lastPanel = this.lastSwordPanelByOwner.get(curr.ownerId);
+      if (lastPanel != null && !lastPanel.expired(now) && lastPanel.liveSwordB == prev && !lastPanel.reverseB && !revB) {
+         lastPanel.seamB = true;
+         panel.seamA = true;
+         panel.drawRailASkeleton = false;
+      }
+      this.lastSwordPanelByOwner.put(curr.ownerId, panel);
+
       prev.pairedIntoVeil = true;
       curr.pairedIntoVeil = true;
       this.addPanelWithCap(panel, now);
@@ -652,6 +706,7 @@ public final class StarSeaVeilManager {
       this.stellarisSwordIds.clear();
       this.lastSlashByOwner.clear();
       this.lastLaunchedSwordByOwner.clear();
+      this.lastSwordPanelByOwner.clear();
       this.showcaseSwords.clear();
       this.starKnots.clear();
       this.impactRings.clear();

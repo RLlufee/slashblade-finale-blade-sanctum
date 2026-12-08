@@ -68,6 +68,14 @@ final class StarSeaVeilData {
       final boolean emitStars;
       boolean protectedCustom;
       boolean hasStarKnot;
+      // Step 9.4：共享中剑无缝焊接标记 + 骨架去重 + 动态混合远端分叉宽带阈值
+      boolean seamA;
+      boolean seamB;
+      boolean drawRailASkeleton = true;
+      boolean drawRailBSkeleton = true;
+      boolean standaloneRibbon;
+      float splitSpanStart = 5.4F;
+      float splitSpanHard = 9.8F;
       float collapseStartSec = -1.0F;
       float collapseDurationSec = 0.0F;
       float quickFadeStartSec = -1.0F;
@@ -108,11 +116,44 @@ final class StarSeaVeilData {
       }
 
       void syncLiveRails() {
-         if (this.liveSwordA != null && this.liveSwordA.trail.size() >= 2) {
+         if (this.liveSwordA == null && this.liveSwordB == null) {
+            return;
+         }
+         boolean hasA = this.liveSwordA != null && this.liveSwordA.trail.size() >= 2;
+         boolean hasB = this.liveSwordB != null && this.liveSwordB.trail.size() >= 2;
+         if (hasA && hasB) {
+            double lenA = polylineLength(this.liveSwordA.trail);
+            double lenB = polylineLength(this.liveSwordB.trail);
+            double minLen = Math.min(lenA, lenB);
+            // 若两柄幻影剑飞行长度差距悬殊（如一柄撞怪/撞墙提前停止），桥接段平滑截断至 minLen*1.20+1.6m，
+            // 超出部分由长剑自动接续为单剑独立星海尾羽，彻底杜绝畸形斜梯形拉扯。
+            double bridgeCap = Math.max(2.6, minLen * 1.20 + 1.6);
+            if (lenA > bridgeCap + 0.85) {
+               clipPolylineToLength(this.liveSwordA.trail, bridgeCap, this.railA);
+               this.liveSwordA.overflowStartDist = (float)Math.max(0.4, bridgeCap - 0.8);
+               this.liveSwordA.hasOverflowTail = true;
+            } else {
+               this.railA.clear();
+               this.railA.addAll(this.liveSwordA.trail);
+            }
+            if (lenB > bridgeCap + 0.85) {
+               clipPolylineToLength(this.liveSwordB.trail, bridgeCap, this.railB);
+               this.liveSwordB.overflowStartDist = (float)Math.max(0.4, bridgeCap - 0.8);
+               this.liveSwordB.hasOverflowTail = true;
+            } else {
+               this.railB.clear();
+               this.railB.addAll(this.liveSwordB.trail);
+            }
+            if (this.reverseB) {
+               Collections.reverse(this.railB);
+            }
+            return;
+         }
+         if (hasA) {
             this.railA.clear();
             this.railA.addAll(this.liveSwordA.trail);
          }
-         if (this.liveSwordB != null && this.liveSwordB.trail.size() >= 2) {
+         if (hasB) {
             this.railB.clear();
             if (this.reverseB) {
                for (int i = this.liveSwordB.trail.size() - 1; i >= 0; i--) {
@@ -243,6 +284,9 @@ final class StarSeaVeilData {
       boolean launched;
       boolean sealed;
       boolean pairedIntoVeil;
+      boolean hasOverflowTail;
+      float overflowStartDist;
+      Vec3 launchDir = Vec3.ZERO;
       float launchedSec = -1.0F;
       float lastSeenSec;
       float sealedSec = -1.0F;
@@ -443,6 +487,125 @@ final class StarSeaVeilData {
       return pts.get(i0).lerp(pts.get(i0 + 1), s - i0);
    }
 
+   /** 计算三维折线总弧长（m）。 */
+   static double polylineLength(List<Vec3> pts) {
+      int n = pts.size();
+      if (n < 2) {
+         return 0.0;
+      }
+      double sum = 0.0;
+      for (int i = 1; i < n; i++) {
+         sum += pts.get(i - 1).distanceTo(pts.get(i));
+      }
+      return sum;
+   }
+
+   /** 将三维折线按精确弧长截断到 maxLen（m），写入目标列表 dst。 */
+   static void clipPolylineToLength(List<Vec3> src, double maxLen, List<Vec3> dst) {
+      dst.clear();
+      int n = src.size();
+      if (n == 0) {
+         return;
+      }
+      dst.add(src.get(0));
+      if (n == 1 || maxLen <= 1.0E-4) {
+         return;
+      }
+      double acc = 0.0;
+      for (int i = 1; i < n; i++) {
+         Vec3 p0 = src.get(i - 1);
+         Vec3 p1 = src.get(i);
+         double seg = p0.distanceTo(p1);
+         if (acc + seg >= maxLen) {
+            double frac = seg > 1.0E-5 ? Mth.clamp((maxLen - acc) / seg, 0.0, 1.0) : 0.0;
+            dst.add(p0.lerp(p1, frac));
+            return;
+         }
+         dst.add(p1);
+         acc += seg;
+      }
+   }
+
+   /** 截取三维折线自 startLen（m）之后的剩余飞段，供长剑接续独立立体星海尾羽。 */
+   static boolean slicePolylineFromLength(List<Vec3> src, double startLen, List<Vec3> dst) {
+      dst.clear();
+      int n = src.size();
+      if (n < 2) {
+         return false;
+      }
+      double acc = 0.0;
+      boolean started = startLen <= 1.0E-4;
+      if (started) {
+         dst.add(src.get(0));
+      }
+      for (int i = 1; i < n; i++) {
+         Vec3 p0 = src.get(i - 1);
+         Vec3 p1 = src.get(i);
+         double seg = p0.distanceTo(p1);
+         if (!started) {
+            if (acc + seg >= startLen) {
+               double frac = seg > 1.0E-5 ? Mth.clamp((startLen - acc) / seg, 0.0, 1.0) : 0.0;
+               dst.add(p0.lerp(p1, frac));
+               dst.add(p1);
+               started = true;
+            }
+         } else {
+            dst.add(p1);
+         }
+         acc += seg;
+      }
+      return dst.size() >= 2 && polylineLength(dst) > 0.35;
+   }
+
+   /** 为单柄幻影剑（孤剑 / 大夹角发散剑 / 截断后剩余长剑飞段）沿飞行轨迹构造始终面向相机的饱满立体星海彗尾双轨（零扁黑斑马纹）。 */
+   static boolean buildStandaloneRibbonRails(
+      List<Vec3> spine,
+      Vec3 cameraPos,
+      float maxHalfWidth,
+      List<Vec3> outA,
+      List<Vec3> outB
+   ) {
+      outA.clear();
+      outB.clear();
+      int n = spine.size();
+      if (n < 2) {
+         return false;
+      }
+      Vec3 prevSide = null;
+      for (int i = 0; i < n; i++) {
+         Vec3 c = spine.get(i);
+         Vec3 pPrev = spine.get(Math.max(0, i - 1));
+         Vec3 pNext = spine.get(Math.min(n - 1, i + 1));
+         Vec3 tan = pNext.subtract(pPrev);
+         if (tan.lengthSqr() < 1.0E-6) {
+            tan = spine.get(n - 1).subtract(spine.get(0));
+         }
+         if (tan.lengthSqr() < 1.0E-6) {
+            return false;
+         }
+         Vec3 toCam = cameraPos.subtract(c);
+         Vec3 side = tan.cross(toCam);
+         if (side.lengthSqr() < 1.0E-6) {
+            Vec3 refUp = Math.abs(tan.normalize().y) > 0.90 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+            side = tan.cross(refUp);
+         }
+         side = side.normalize();
+         if (prevSide != null && side.dot(prevSide) < 0.0) {
+            side = side.scale(-1.0);
+         }
+         prevSide = side;
+
+         float u = i / (float)(n - 1);
+         // 饱满流畅彗羽包络：中前段厚实璀璨，首尾优雅收尖融入深空星海
+         float swell = (float)Math.pow(Math.sin(Math.PI * u), 0.65);
+         float taper = 0.22F + 0.78F * (1.0F - u * 0.48F);
+         double hw = Math.max(0.10, maxHalfWidth * swell * taper);
+         outA.add(c.add(side.scale(-hw)));
+         outB.add(c.add(side.scale(hw)));
+      }
+      return outA.size() >= 2;
+   }
+
 
    static float hashFloat(int x) {
       int h = x ^ (x >>> 16);
@@ -453,24 +616,24 @@ final class StarSeaVeilData {
       return (h & 0x00FFFFFF) / 16777215.0F;
    }
 
-   /** D8 方案 A 星芒色板（常态冰湖青/星白/梦幻电紫/星金 ↔ 相变态超新星炽紫/多普勒绯红/白热）。 */
+   /** Step 9.4 净化：全域统一纯深空星穹星芒色板（极夜蓝青/皇家深蓝/恒星冷白/克制星金，0% 粉紫绯红）。 */
    static int pickPhaseStarColor(float phase, float rnd) {
       int baseCol;
-      if (rnd < 0.34F) {
-         baseCol = 0x5CEEFF; // 冰湖星青
+      if (rnd < 0.36F) {
+         baseCol = 0x3CEBFF; // 切伦科夫冰青
       } else if (rnd < 0.62F) {
-         baseCol = 0x9E78FF; // 梦幻电紫
-      } else if (rnd < 0.82F) {
-         baseCol = 0xEFFBFF; // 恒星白热
+         baseCol = 0x2674FF; // 深宝石皇家蓝
+      } else if (rnd < 0.84F) {
+         baseCol = 0xEEF9FF; // 恒星冷白
       } else if (rnd < 0.93F) {
-         baseCol = 0xE29BFF; // 星尘微粉
+         baseCol = 0x8AF4FF; // 高能浅冰青
       } else {
-         baseCol = 0xFFD27D; // 天文星金
+         baseCol = 0xFFD47E; // 天文星金
       }
       if (phase <= 0.02F) {
          return baseCol;
       }
-      int surgeCol = (rnd < 0.45F) ? 0xD938FF : ((rnd < 0.80F) ? 0xFF3B5C : 0xFFF0F4);
+      int surgeCol = (rnd < 0.48F) ? 0x6AF6FF : ((rnd < 0.80F) ? 0xF5FCFF : 0xFFE18E);
       int r = Math.round(((baseCol >> 16) & 0xFF) * (1.0F - phase) + ((surgeCol >> 16) & 0xFF) * phase);
       int g = Math.round(((baseCol >> 8) & 0xFF) * (1.0F - phase) + ((surgeCol >> 8) & 0xFF) * phase);
       int b = Math.round((baseCol & 0xFF) * (1.0F - phase) + (surgeCol & 0xFF) * phase);

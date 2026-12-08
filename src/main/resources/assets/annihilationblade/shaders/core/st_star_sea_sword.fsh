@@ -148,11 +148,12 @@ void main() {
     float tirFactor = smoothstep(invIor * 0.72, invIor * 1.05, sinThetaI);
     vec3 prismIrid = stThinFilmIridescence6Band(ndv, 455.0 + 135.0 * sin(StTime * 2.2 + seed * ST_TAU), ior);
 
-    vec3 gemAbsorb = mix(vec3(0.008, 0.028, 0.165), vec3(0.078, 0.015, 0.185), smoothstep(0.2, 0.85, seed));
-    gemAbsorb = mix(gemAbsorb, vec3(0.16, 0.014, 0.105), phase * 0.85);
+    // Step 9.4 净化：纯深空皇家蓝宝石×切伦科夫深靛体吸收（彻底移除紫/洋红残留）
+    vec3 gemAbsorb = mix(vec3(0.006, 0.026, 0.165), vec3(0.016, 0.068, 0.210), smoothstep(0.2, 0.85, seed));
+    gemAbsorb = mix(gemAbsorb, vec3(0.022, 0.115, 0.265), phase * 0.85);
 
     vec3 reflDir = reflect(rayDir, Nw);
-    vec4 n3 = texture(Noise3D, vec3(texCoord0.x * 2.6 - StTime * 0.55, texCoord0.y * 2.2, seed * 4.0 + StTime * 0.18));
+    vec4 n3 = textureLod(Noise3D, vec3(texCoord0.x * 2.6 - StTime * 0.55, texCoord0.y * 2.2, seed * 4.0 + StTime * 0.18), 0.0);
 
     if (!hdrPass) {
         vec2 dispDir = Nv.xy * (0.024 * (1.0 - ndv * 0.35));
@@ -165,7 +166,7 @@ void main() {
         vec3 halfV = normalize(lightDir + viewDir);
         float spec = stSafePow(stSaturate(dot(Nw, halfV)), 84.0) * 0.95;
 
-        vec3 refractFilter = mix(vec3(0.08, 0.20, 0.46), vec3(0.36, 0.08, 0.26), phase * 0.82);
+        vec3 refractFilter = mix(vec3(0.06, 0.20, 0.46), vec3(0.10, 0.34, 0.56), phase * 0.82);
         vec3 bodyCol = refracted * refractFilter * 0.34
             + gemAbsorb * (0.72 + 0.28 * ndv)
             + innerAbyss * (0.42 + 0.55 * tirFactor)

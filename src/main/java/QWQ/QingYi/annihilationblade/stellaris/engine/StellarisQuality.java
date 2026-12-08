@@ -60,15 +60,15 @@ public final class StellarisQuality {
    );
    public static final Spec BALANCED = new Spec(
       ModConfig.StellarisQualityPreset.BALANCED, 64, 10, 0.60F, 0.60F, 256, 64, 1, false, 12, false, 14, 2048, 56, StellarisRuneCache.SIZE_CINEMATIC,
-      6, 0.60F, 0.60F, 6, 8, 24, 8, 8, 4, 1, 0, 2, 12, false, 6.0F
+      5, 0.50F, 0.50F, 5, 8, 24, 8, 8, 4, 1, 0, 2, 12, false, 6.0F
    );
    public static final Spec CINEMATIC = new Spec(
       ModConfig.StellarisQualityPreset.CINEMATIC, 96, 16, 0.60F, 1.00F, 384, 88, 1, true, 24, false, 24, 8192, 84, StellarisRuneCache.SIZE_CINEMATIC,
-      8, 0.75F, 1.00F, 12, 12, 36, 12, 12, 8, 2, 224, 4, 20, true, 8.5F
+      6, 0.58F, 0.72F, 8, 12, 36, 12, 12, 8, 2, 224, 4, 20, true, 8.5F
    );
    public static final Spec ULTIMATE = new Spec(
       ModConfig.StellarisQualityPreset.ULTIMATE, 128, 24, 1.00F, 1.00F, 512, 112, 2, true, 40, true, 32, 16384, 112, StellarisRuneCache.SIZE_ULTIMATE,
-      12, 1.00F, 1.00F, 20, 16, 48, 16, 16, 8, 3, 320, 4, 32, true, 11.5F
+      8, 0.75F, 0.75F, 12, 16, 48, 16, 16, 8, 3, 320, 4, 32, true, 11.5F
    );
 
    private static final float[] SCALE_LADDER = new float[]{0.60F, 0.72F, 0.85F, 1.00F};
@@ -129,7 +129,7 @@ public final class StellarisQuality {
       return Math.max(spec.heavyScaleMin, Math.min(spec.heavyScaleMax, chosen));
    }
 
-   /** 返回本帧立体体积星海光幕的离散动态分辨率缩放比例（BALANCED 0.60 / CINEMATIC 0.75~1.00 / ULTIMATE 1.00）。 */
+   /** 返回本帧立体体积星海光幕体积层的离散动态分辨率缩放比例（BALANCED 0.50 / CINEMATIC 0.58~0.72 / ULTIMATE 0.75；繁星/星系/骨架仍全分辨率）。 */
    public float currentVeilScale() {
       Spec spec = this.effectiveSpec();
       if (spec.veilScaleMin >= spec.veilScaleMax - 1.0E-4F) {

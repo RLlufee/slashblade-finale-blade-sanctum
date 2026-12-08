@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -10,8 +11,10 @@ import javax.annotation.Nullable;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * 立体体积星海光幕 × 全分辨率骨架白丝 × 3D 星渊蓝宝石棱晶幻影剑 三通道动态 VBO 构网器（Step 3.7 · 零 GC 复用）。
@@ -62,6 +65,10 @@ public final class StarSeaVeilMeshBuilder {
    final float[] denseArcB = new float[DENSE_SAMPLES + 1];
    final Vector3f[] resampA = allocVecArray(MAX_U + 1);
    final Vector3f[] resampB = allocVecArray(MAX_U + 1);
+   final Vector3f[] forkRailA = allocVecArray(MAX_U + 1);
+   final Vector3f[] forkRailB = allocVecArray(MAX_U + 1);
+   final float[] spanAt = new float[MAX_U + 1];
+   final float[] splitFactorAt = new float[MAX_U + 1];
 
    final Vector3f[][] surfCenter = allocVecGrid(MAX_U + 1, V_SEGS + 1);
    final Vector3f[][] surfNormal = allocVecGrid(MAX_U + 1, V_SEGS + 1);
@@ -95,6 +102,16 @@ public final class StarSeaVeilMeshBuilder {
    final Vector3f tmpV2 = new Vector3f();
    final Vector3f tmpV3 = new Vector3f();
    final Quaternionf tmpQuat = new Quaternionf();
+   final Vector4f tmpClip = new Vector4f();
+
+   // 本帧体积光幕保守屏幕空间包围盒（用于 Resolve glScissor 避开屏幕空白像素，零 GC）
+   @Nullable Matrix4f frameViewProj;
+   float screenMinU = 1.0F;
+   float screenMinV = 1.0F;
+   float screenMaxU = 0.0F;
+   float screenMaxV = 0.0F;
+   boolean hasProjectedPoint;
+   boolean scissorFullScreen;
 
    static Vector3f[] allocVecArray(int len) {
       Vector3f[] arr = new Vector3f[len];
@@ -115,6 +132,10 @@ public final class StarSeaVeilMeshBuilder {
    }
 
    public void beginFrame() {
+      this.beginFrame(null);
+   }
+
+   public void beginFrame(@Nullable Matrix4f viewProjection) {
       if (this.building) {
          discardQuiet(this.volBuilder);
          discardQuiet(this.skelBuilder);
@@ -128,6 +149,63 @@ public final class StarSeaVeilMeshBuilder {
       this.volVerts = 0;
       this.skelVerts = 0;
       this.swordVerts = 0;
+      this.frameViewProj = viewProjection;
+      this.screenMinU = 1.0F;
+      this.screenMinV = 1.0F;
+      this.screenMaxU = 0.0F;
+      this.screenMaxV = 0.0F;
+      this.hasProjectedPoint = false;
+      this.scissorFullScreen = (viewProjection == null);
+   }
+
+   /** 返回本帧体积光幕保守屏幕裁剪矩形（供 Resolve 阶段 glScissor 跳过全屏空白区；穿行/贴近近平面时自动回退 null 全屏）。 */
+   @Nullable
+   public StellarisPass.ScreenRect resolveScissorRect() {
+      if (this.uploadedVolVerts <= 0) {
+         return StellarisPass.ScreenRect.EMPTY;
+      }
+      if (this.scissorFullScreen || !this.hasProjectedPoint) {
+         return null;
+      }
+      if (this.screenMaxU <= 0.0F || this.screenMinU >= 1.0F || this.screenMaxV <= 0.0F || this.screenMinV >= 1.0F) {
+         return StellarisPass.ScreenRect.EMPTY;
+      }
+      float pad = 0.028F;
+      float u0 = Math.max(0.0F, this.screenMinU - pad);
+      float v0 = Math.max(0.0F, this.screenMinV - pad);
+      float u1 = Math.min(1.0F, this.screenMaxU + pad);
+      float v1 = Math.min(1.0F, this.screenMaxV + pad);
+      if (u1 - u0 >= 0.94F && v1 - v0 >= 0.94F) {
+         return null;
+      }
+      return StellarisPass.ScreenRect.ofClamped(u0, v0, u1, v1);
+   }
+
+   void accumulateScreenPoint(Vector3f relPos) {
+      if (this.scissorFullScreen || this.frameViewProj == null) {
+         return;
+      }
+      this.frameViewProj.transform(this.tmpClip.set(relPos.x, relPos.y, relPos.z, 1.0F));
+      if (this.tmpClip.w <= 0.25F) {
+         this.scissorFullScreen = true;
+         return;
+      }
+      float invW = 1.0F / this.tmpClip.w;
+      float u = this.tmpClip.x * invW * 0.5F + 0.5F;
+      float v = this.tmpClip.y * invW * 0.5F + 0.5F;
+      if (u < this.screenMinU) {
+         this.screenMinU = u;
+      }
+      if (u > this.screenMaxU) {
+         this.screenMaxU = u;
+      }
+      if (v < this.screenMinV) {
+         this.screenMinV = v;
+      }
+      if (v > this.screenMaxV) {
+         this.screenMaxV = v;
+      }
+      this.hasProjectedPoint = true;
    }
 
    /** 按距相机距离返回 3 档光幕放样 U 方向细分段数。 */
@@ -141,15 +219,7 @@ public final class StarSeaVeilMeshBuilder {
       return 10;
    }
 
-   /**
-    * 向本帧合批追加一面封闭 3D 放样立体星海光幕及其全分辨率 3 股螺旋编织边缘骨架丝（Step 3.8 升级：零新顶点格式 8+7 bit 打包时间轴）。
-    *
-    * @param archHeight    视觉放样层额外星穹弧拱隆起高度（m，头尾自动归零不偏移实体锚点）
-    * @param revealFront   诞生织梭前锋进度（0..1.25）
-    * @param dissolveFront 退场噪声烧蚀前锋（0..1）
-    * @param ageCycle      归一化生命周期（0..1）
-    * @param hasStarKnot   是否带连斩接缝星结脉冲
-    */
+   /** 兼容旧签名调用：默认无共享缝、绘制双边流光星链、采用宽容分叉阈值。 */
    public void appendVeilPanel(
       Vec3 cameraPos,
       List<Vec3> railAWorld,
@@ -169,265 +239,52 @@ public final class StarSeaVeilMeshBuilder {
       boolean drawVolume,
       boolean drawSkeleton
    ) {
-      if (!this.building || railAWorld.size() < 2 || railBWorld.size() < 2 || lifeFade <= 0.003F) {
-         return;
-      }
-      int uSegs = Math.max(6, Math.min(MAX_U, uSegsRequested));
-      if (!resampleCurve(railAWorld, cameraPos, uSegs, this.denseA, this.denseArcA, this.resampA)) {
-         return;
-      }
-      if (!resampleCurve(railBWorld, cameraPos, uSegs, this.denseB, this.denseArcB, this.resampB)) {
-         return;
-      }
+      this.appendVeilPanel(
+         cameraPos, railAWorld, railBWorld, uSegsRequested, halfThickness, archHeight,
+         lifeFade, energyScale, collapseWave, revealFront, dissolveFront, ageCycle,
+         hasStarKnot, false, false, true, true, 5.4F, 9.8F, modeId, panelSeed, drawVolume, drawSkeleton
+      );
+   }
 
-      // 计算平均跨距与全局星穹弧拱方向（向上与轨面主法线平滑融合，确保横向/竖向光幕都能优雅拱起）
-      float spanSum = 0.0F;
-      for (int i = 0; i <= uSegs; i++) {
-         spanSum += this.resampA[i].distance(this.resampB[i]);
-      }
-      float avgSpan = spanSum / (float)(uSegs + 1);
-      if (avgSpan < 0.08F) {
-         return;
-      }
-
-      int mid = uSegs / 2;
-      this.resampA[uSegs].sub(this.resampA[0], this.tmpDu);
-      this.resampB[mid].sub(this.resampA[mid], this.tmpDv);
-      this.tmpDu.cross(this.tmpDv, this.tmpArchDir);
-      float archLen = this.tmpArchDir.length();
-      if (archLen > 1.0E-4F) {
-         this.tmpArchDir.div(archLen);
-         if (this.tmpArchDir.y < 0.0F) {
-            this.tmpArchDir.negate();
-         }
-         // 融入柔和的向上星穹拱起倾向，避免水平连射时向地下倒拱
-         this.tmpArchDir.y += 0.45F;
-         this.tmpArchDir.normalize();
-      } else {
-         this.tmpArchDir.set(0.0F, 1.0F, 0.0F);
-      }
-
-      // 为控制轨本身施加主星穹弧拱（84% 由双轨承担，中脊仅 16% 微隆），令双轨星链严丝合缝包裹银河织幕两侧而不脱节！
-      if (Math.abs(archHeight) > 0.005F) {
-         float railArch = archHeight * 0.84F;
-         for (int i = 0; i <= uSegs; i++) {
-            float u = i / (float)uSegs;
-            float env = (float)Math.sin(Math.PI * u);
-            float lift = railArch * env;
-            this.resampA[i].fma(lift, this.tmpArchDir);
-            this.resampB[i].fma(lift, this.tmpArchDir);
-         }
-      }
-
-      // 1. 生成全分辨率 3 股螺旋编织边缘骨架丝 + 活跃织梭前锋星头（同步响应诞生前锋与烧蚀退场）
-      if (drawSkeleton) {
-         // 精致纤细的星轨丝宽度，轻盈勾勒星云银河双轨边界，避免形成粗厚白条抢夺星云主体层次
-         float railHalfW = (modeId == 0) ? 0.052F : 0.068F;
-         this.appendCameraFilament(this.resampA, uSegs, railHalfW, lifeFade, 0.15F, energyScale, panelSeed, revealFront, dissolveFront);
-         this.appendCameraFilament(this.resampB, uSegs, railHalfW, lifeFade, 0.15F, energyScale, fract01(panelSeed + 0.37F), revealFront, dissolveFront);
-         // 诞生 0~0.35s 期间在轨首前沿附着炽亮电离织梭星头
-         if (revealFront > 0.02F && revealFront < 1.06F) {
-            float uHead = clamp01(revealFront);
-            float fIdx = uHead * uSegs;
-            int idx0 = Math.min(uSegs - 1, (int)Math.floor(fIdx));
-            float frac = fIdx - idx0;
-            this.resampA[idx0].lerp(this.resampA[idx0 + 1], frac, this.tmpV0);
-            this.resampB[idx0].lerp(this.resampB[idx0 + 1], frac, this.tmpV1);
-            this.tmpV0.lerp(this.tmpV1, 0.5F, this.tmpV2);
-            if (Math.abs(archHeight) > 0.005F) {
-               this.tmpV2.fma(archHeight * 0.16F * (float)Math.sin(Math.PI * uHead), this.tmpArchDir);
-            }
-            float shuttleAmp = lifeFade * (1.0F - Math.max(0.0F, (revealFront - 0.90F) / 0.16F));
-            if (shuttleAmp > 0.02F) {
-               StarSeaVeilSwordMeshEmitter.appendCameraCrossFlareRel(this, this.tmpV2, (modeId == 0) ? 0.48F : 0.78F, shuttleAmp, 1.45F, panelSeed);
-            }
-         }
-      }
-
-      if (!drawVolume) {
-         return;
-      }
-
-      // 校验顶点数上限（顶面 + 底面 + 4 侧断面）
-      int neededVerts = (uSegs * V_SEGS * 2 + (uSegs * 2 + V_SEGS * 2)) * 6;
-      if (this.volVerts + neededVerts > MAX_VOL_VERTS) {
-         return;
-      }
-
-      // 2. 构建中心放样曲面 S(u, v)（中腹叠加 16% 轻柔星穹张力鼓包，绝不顶穿上轨边界）
-      float crownArch = archHeight * 0.16F;
-      for (int iu = 0; iu <= uSegs; iu++) {
-         float u = iu / (float)uSegs;
-         float uSin = (float)Math.sin(Math.PI * u);
-         for (int iv = 0; iv <= V_SEGS; iv++) {
-            float v = iv / (float)V_SEGS;
-            float vSin = (float)Math.sin(Math.PI * v);
-            this.resampA[iu].lerp(this.resampB[iu], v, this.surfCenter[iu][iv]);
-            if (Math.abs(crownArch) > 0.002F) {
-               this.surfCenter[iu][iv].fma(crownArch * uSin * vSin, this.tmpArchDir);
-            }
-         }
-      }
-
-      // 3. 计算平滑连续曲面法线 N(u, v)（含跨格符号一致性检查 + 邻域平滑）
-      for (int iu = 0; iu <= uSegs; iu++) {
-         int uPrev = Math.max(0, iu - 1);
-         int uNext = Math.min(uSegs, iu + 1);
-         for (int iv = 0; iv <= V_SEGS; iv++) {
-            int vPrev = Math.max(0, iv - 1);
-            int vNext = Math.min(V_SEGS, iv + 1);
-            this.surfCenter[uNext][iv].sub(this.surfCenter[uPrev][iv], this.tmpDu);
-            this.surfCenter[iu][vNext].sub(this.surfCenter[iu][vPrev], this.tmpDv);
-            this.tmpDu.cross(this.tmpDv, this.surfNormal[iu][iv]);
-            float l2 = this.surfNormal[iu][iv].lengthSquared();
-            if (l2 > 1.0E-8F) {
-               this.surfNormal[iu][iv].mul(1.0F / (float)Math.sqrt(l2));
-            } else if (iu > 0) {
-               this.surfNormal[iu][iv].set(this.surfNormal[iu - 1][iv]);
-            } else if (iv > 0) {
-               this.surfNormal[iu][iv].set(this.surfNormal[iu][iv - 1]);
-            } else {
-               this.surfNormal[iu][iv].set(this.tmpArchDir);
-            }
-            if (iv > 0 && this.surfNormal[iu][iv].dot(this.surfNormal[iu][iv - 1]) < 0.0F) {
-               this.surfNormal[iu][iv].negate();
-            } else if (iv == 0 && iu > 0 && this.surfNormal[iu][0].dot(this.surfNormal[iu - 1][0]) < 0.0F) {
-               this.surfNormal[iu][0].negate();
-            }
-         }
-      }
-
-      // 轻度法线平滑防折角尖刺
-      for (int iu = 0; iu <= uSegs; iu++) {
-         for (int iv = 0; iv <= V_SEGS; iv++) {
-            this.surfNormalTmp[iu][iv].set(this.surfNormal[iu][iv]);
-         }
-      }
-      for (int iu = 1; iu < uSegs; iu++) {
-         for (int iv = 0; iv <= V_SEGS; iv++) {
-            Vector3f n = this.surfNormal[iu][iv];
-            n.set(this.surfNormalTmp[iu][iv]).mul(0.50F)
-               .fma(0.25F, this.surfNormalTmp[iu - 1][iv])
-               .fma(0.25F, this.surfNormalTmp[iu + 1][iv]);
-            float l2 = n.lengthSquared();
-            if (l2 > 1.0E-8F) {
-               n.mul(1.0F / (float)Math.sqrt(l2));
-            }
-         }
-      }
-
-      // 4. 沿 ±h(u, v) * N(u, v) 挤出流线纺锤/星翼扁透镜 3D 体积壳：
-      //    中腹保持丰满 1.1~1.8m 立体体积厚度（绕行/穿行沉浸感拉满），向首尾 u=0/1 与两侧 v=0/1 平滑收薄，
-      //    彻底根除钝厚方砖端头与 1m 高塑料侧墙，同时保留极薄闭合拓扑保证 Far-Face-Only 穿行零破面！
-      float safeHalfThick = Math.max(0.08F, Math.min(1.80F, halfThickness));
-      float maxChord = Math.min(11.5F, Math.max(safeHalfThick * 4.8F, Math.min(avgSpan * 0.90F, safeHalfThick * 6.8F)));
-      for (int iu = 0; iu <= uSegs; iu++) {
-         float u = iu / (float)uSegs;
-         float uThickEnv = 0.06F + 0.94F * (float)Math.pow(Math.sin(Math.PI * u), 0.78);
-         for (int iv = 0; iv <= V_SEGS; iv++) {
-            float v = iv / (float)V_SEGS;
-            float vThickEnv = 0.08F + 0.92F * (float)Math.pow(Math.sin(Math.PI * v), 0.72);
-            float h = safeHalfThick * uThickEnv * vThickEnv;
-            Vector3f c = this.surfCenter[iu][iv];
-            Vector3f n = this.surfNormal[iu][iv];
-            this.surfTop[iu][iv].set(c).fma(h, n);
-            this.surfBot[iu][iv].set(c).fma(-h, n);
-         }
-      }
-
-      // Step 3.8 零新增顶点格式 8+7 bit 紧凑打包（严格 <= 32767 正短整型，零符号位溢出）
-      int uv1x = (modeId & 15) | (encode8(panelSeed) << 4) | (hasStarKnot ? (1 << 12) : 0);
-      int uv1y = encode8(safeHalfThick / 1.80F) | (encode7(revealFront / 1.25F) << 8);
-      int uv2x = encode8(avgSpan / 48.0F)       | (encode7(dissolveFront) << 8);
-      int uv2y = encode8(maxChord / 12.0F)      | (encode7(ageCycle) << 8);
-      float cr = clamp01(lifeFade);
-      float cg = clamp01(energyScale * 0.5F);
-      float cb = clamp01(collapseWave);
-
-      // 5a. 顶面 (+N) 与 底面 (-N)
-      for (int iu = 0; iu < uSegs; iu++) {
-         float u0 = iu / (float)uSegs;
-         float u1 = (iu + 1) / (float)uSegs;
-         for (int iv = 0; iv < V_SEGS; iv++) {
-            float v0 = iv / (float)V_SEGS;
-            float v1 = (iv + 1) / (float)V_SEGS;
-
-            // 顶面外法线 = +surfNormal
-            this.tmpOutN.set(this.surfNormal[iu][iv]).add(this.surfNormal[iu + 1][iv])
-               .add(this.surfNormal[iu + 1][iv + 1]).add(this.surfNormal[iu][iv + 1]);
-            normalizeSafe(this.tmpOutN, this.surfNormal[iu][iv]);
-            emitOrientedQuad(
-               this.volBuilder,
-               this.surfTop[iu][iv], this.surfTop[iu + 1][iv], this.surfTop[iu + 1][iv + 1], this.surfTop[iu][iv + 1],
-               u0, v0, u1, v0, u1, v1, u0, v1,
-               this.tmpOutN, cr, cg, cb, 0.0F, uv1x, uv1y, uv2x, uv2y
-            );
-
-            // 底面外法线 = -surfNormal
-            this.tmpOutN.negate();
-            emitOrientedQuad(
-               this.volBuilder,
-               this.surfBot[iu][iv], this.surfBot[iu][iv + 1], this.surfBot[iu + 1][iv + 1], this.surfBot[iu + 1][iv],
-               u0, v0, u0, v1, u1, v1, u1, v0,
-               this.tmpOutN, cr, cg, cb, 0.0F, uv1x, uv1y, uv2x, uv2y
-            );
-            this.volVerts += 12;
-         }
-      }
-
-      // 5b. 侧断面 v = 0 与 v = 1（清晰呈现 3D 截面厚度纵深）
-      for (int iu = 0; iu < uSegs; iu++) {
-         float u0 = iu / (float)uSegs;
-         float u1 = (iu + 1) / (float)uSegs;
-
-         // v = 0 断面外法线指向 surfCenter[iu][0] - surfCenter[iu][1]
-         this.surfCenter[iu][0].sub(this.surfCenter[iu][1], this.tmpOutN);
-         normalizeSafe(this.tmpOutN, this.tmpArchDir);
-         emitOrientedQuad(
-            this.volBuilder,
-            this.surfBot[iu][0], this.surfBot[iu + 1][0], this.surfTop[iu + 1][0], this.surfTop[iu][0],
-            u0, 0.0F, u1, 0.0F, u1, 0.0F, u0, 0.0F,
-            this.tmpOutN, cr, cg, cb, 1.0F, uv1x, uv1y, uv2x, uv2y
-         );
-
-         // v = 1 断面外法线指向 surfCenter[iu][V_SEGS] - surfCenter[iu][V_SEGS - 1]
-         this.surfCenter[iu][V_SEGS].sub(this.surfCenter[iu][V_SEGS - 1], this.tmpOutN);
-         normalizeSafe(this.tmpOutN, this.tmpArchDir);
-         emitOrientedQuad(
-            this.volBuilder,
-            this.surfTop[iu][V_SEGS], this.surfTop[iu + 1][V_SEGS], this.surfBot[iu + 1][V_SEGS], this.surfBot[iu][V_SEGS],
-            u0, 1.0F, u1, 1.0F, u1, 1.0F, u0, 1.0F,
-            this.tmpOutN, cr, cg, cb, 1.0F, uv1x, uv1y, uv2x, uv2y
-         );
-         this.volVerts += 12;
-      }
-
-      // 5c. 首尾端面 u = 0 与 u = uSegs（完全封闭 3D 体积盒）
-      for (int iv = 0; iv < V_SEGS; iv++) {
-         float v0 = iv / (float)V_SEGS;
-         float v1 = (iv + 1) / (float)V_SEGS;
-
-         // u = 0 端面外法线指向 surfCenter[0][iv] - surfCenter[1][iv]
-         this.surfCenter[0][iv].sub(this.surfCenter[1][iv], this.tmpOutN);
-         normalizeSafe(this.tmpOutN, this.tmpArchDir);
-         emitOrientedQuad(
-            this.volBuilder,
-            this.surfTop[0][iv], this.surfTop[0][iv + 1], this.surfBot[0][iv + 1], this.surfBot[0][iv],
-            0.0F, v0, 0.0F, v1, 0.0F, v1, 0.0F, v0,
-            this.tmpOutN, cr, cg, cb, 1.0F, uv1x, uv1y, uv2x, uv2y
-         );
-
-         // u = uSegs 端面外法线指向 surfCenter[uSegs][iv] - surfCenter[uSegs - 1][iv]
-         this.surfCenter[uSegs][iv].sub(this.surfCenter[uSegs - 1][iv], this.tmpOutN);
-         normalizeSafe(this.tmpOutN, this.tmpArchDir);
-         emitOrientedQuad(
-            this.volBuilder,
-            this.surfBot[uSegs][iv], this.surfBot[uSegs][iv + 1], this.surfTop[uSegs][iv + 1], this.surfTop[uSegs][iv],
-            1.0F, v0, 1.0F, v1, 1.0F, v1, 1.0F, v0,
-            this.tmpOutN, cr, cg, cb, 1.0F, uv1x, uv1y, uv2x, uv2y
-         );
-         this.volVerts += 12;
-      }
+   /**
+    * Step 9.4 动态混合拓扑构网：
+    * <ul>
+    *   <li>取消各面板独立抬升双轨，控制轨严格忠于真实剑轨，{@code archHeight} 仅作用于中腹 {@code sin(πu)sin(πv)}，保证共享中剑 100% 严丝合缝；</li>
+    *   <li>利用 {@code UV1.x} bit13/14 传递 {@code seamA/seamB} 无缝焊接位，利用逐顶点 {@code UV2.x} 传递局部发散撕裂因子；</li>
+    *   <li>当远端跨距超过 {@code splitSpanHard} 时，CPU 端自动将超宽远段拆分为紧贴 A/B 轨的两条独立流线星海尾羽，彻底消灭图 2 巨幅硬直梯形并砍掉中间 60%+ 空区域光栅化！</li>
+    * </ul>
+    */
+   public void appendVeilPanel(
+      Vec3 cameraPos,
+      List<Vec3> railAWorld,
+      List<Vec3> railBWorld,
+      int uSegsRequested,
+      float halfThickness,
+      float archHeight,
+      float lifeFade,
+      float energyScale,
+      float collapseWave,
+      float revealFront,
+      float dissolveFront,
+      float ageCycle,
+      boolean hasStarKnot,
+      boolean seamA,
+      boolean seamB,
+      boolean drawRailASkel,
+      boolean drawRailBSkel,
+      float splitSpanStart,
+      float splitSpanHard,
+      int modeId,
+      float panelSeed,
+      boolean drawVolume,
+      boolean drawSkeleton
+   ) {
+      StarSeaVeilVolumeEmitter.appendVeilPanel(
+         this, cameraPos, railAWorld, railBWorld, uSegsRequested, halfThickness, archHeight,
+         lifeFade, energyScale, collapseWave, revealFront, dissolveFront, ageCycle,
+         hasStarKnot, seamA, seamB, drawRailASkel, drawRailBSkel, splitSpanStart, splitSpanHard,
+         modeId, panelSeed, drawVolume, drawSkeleton
+      );
    }
 
    /** 为单条活跃幻影剑轨迹独立追加全分辨率星白飞轨丝（尚未配对成幕的孤剑也同样瑰丽锐利）。 */
@@ -541,11 +398,11 @@ public final class StarSeaVeilMeshBuilder {
          float hw0 = halfWidth * (0.34F + 0.66F * (float)Math.sin(Math.PI * u0));
          float hw1 = halfWidth * (0.34F + 0.66F * (float)Math.sin(Math.PI * u1));
 
-         // 远距轻微角补偿，防止 50 格外的细骨架白丝亚像素消失
+         // 远距柔和角补偿（避免远景退化成 1px 闪烁纯白硬线）
          float dist0 = Math.max(1.0F, spineRel[i].length());
          float dist1 = Math.max(1.0F, spineRel[i + 1].length());
-         hw0 = Math.max(hw0, dist0 * 0.0028F);
-         hw1 = Math.max(hw1, dist1 * 0.0028F);
+         hw0 = Math.max(hw0, dist0 * 0.0046F);
+         hw1 = Math.max(hw1, dist1 * 0.0046F);
 
          this.tmpP0.set(spineRel[i]).fma(-hw0, this.skelSide[i]);
          this.tmpP1.set(spineRel[i]).fma( hw0, this.skelSide[i]);
@@ -686,6 +543,36 @@ public final class StarSeaVeilMeshBuilder {
       }
    }
 
+   /** 自动外法线 CCW 绕序校准四边形写入（支持 4 顶点独立 uv2x 插值局部发散撕裂因子）。 */
+   void emitOrientedQuadSplit(
+      BufferBuilder builder,
+      Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+      float uA, float vA, float uB, float vB, float uC, float vC, float uD, float vD,
+      Vector3f outwardNormal,
+      float r, float g, float bCol, float aCol,
+      int uv1x, int uv1y, int uv2xA, int uv2xB, int uv2xC, int uv2xD, int uv2y
+   ) {
+      this.tmpE1.set(b).sub(a);
+      this.tmpE2.set(c).sub(a);
+      this.tmpE1.cross(this.tmpE2, this.tmpCross);
+      boolean flip = this.tmpCross.dot(outwardNormal) < 0.0F;
+      if (!flip) {
+         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2xA, uv2y, outwardNormal);
+         putEntityVert(builder, b, r, g, bCol, aCol, uB, vB, uv1x, uv1y, uv2xB, uv2y, outwardNormal);
+         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2xC, uv2y, outwardNormal);
+         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2xA, uv2y, outwardNormal);
+         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2xC, uv2y, outwardNormal);
+         putEntityVert(builder, d, r, g, bCol, aCol, uD, vD, uv1x, uv1y, uv2xD, uv2y, outwardNormal);
+      } else {
+         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2xA, uv2y, outwardNormal);
+         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2xC, uv2y, outwardNormal);
+         putEntityVert(builder, b, r, g, bCol, aCol, uB, vB, uv1x, uv1y, uv2xB, uv2y, outwardNormal);
+         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2xA, uv2y, outwardNormal);
+         putEntityVert(builder, d, r, g, bCol, aCol, uD, vD, uv1x, uv1y, uv2xD, uv2y, outwardNormal);
+         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2xC, uv2y, outwardNormal);
+      }
+   }
+
    /** 自动外法线 CCW 绕序校准四边形写入（保障 GL_FRONT 正面剔除下 100% 精准命中远侧背面）。 */
    void emitOrientedQuad(
       BufferBuilder builder,
@@ -695,27 +582,7 @@ public final class StarSeaVeilMeshBuilder {
       float r, float g, float bCol, float aCol,
       int uv1x, int uv1y, int uv2x, int uv2y
    ) {
-      this.tmpE1.set(b).sub(a);
-      this.tmpE2.set(c).sub(a);
-      this.tmpE1.cross(this.tmpE2, this.tmpCross);
-      boolean flip = this.tmpCross.dot(outwardNormal) < 0.0F;
-      if (!flip) {
-         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, b, r, g, bCol, aCol, uB, vB, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-
-         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, d, r, g, bCol, aCol, uD, vD, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-      } else {
-         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, b, r, g, bCol, aCol, uB, vB, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-
-         putEntityVert(builder, a, r, g, bCol, aCol, uA, vA, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, d, r, g, bCol, aCol, uD, vD, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-         putEntityVert(builder, c, r, g, bCol, aCol, uC, vC, uv1x, uv1y, uv2x, uv2y, outwardNormal);
-      }
+      this.emitOrientedQuadSplit(builder, a, b, c, d, uA, vA, uB, vB, uC, vC, uD, vD, outwardNormal, r, g, bCol, aCol, uv1x, uv1y, uv2x, uv2x, uv2x, uv2x, uv2y);
    }
 
    static void putEntityVert(
@@ -858,6 +725,14 @@ public final class StarSeaVeilMeshBuilder {
 
    static float clamp01(float v) {
       return Math.max(0.0F, Math.min(1.0F, v));
+   }
+
+   static float smoothstep01(float edge0, float edge1, float x) {
+      if (edge1 <= edge0 + 1.0E-5F) {
+         return x >= edge1 ? 1.0F : 0.0F;
+      }
+      float t = clamp01((x - edge0) / (edge1 - edge0));
+      return t * t * (3.0F - 2.0F * t);
    }
 
    static float fract01(float v) {

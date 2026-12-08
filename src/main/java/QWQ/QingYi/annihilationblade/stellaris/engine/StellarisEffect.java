@@ -225,6 +225,12 @@ public abstract class StellarisEffect {
       return false;
    }
 
+   /** 可选（Step 9.4）：返回本特效在光幕 Resolve 阶段的保守屏幕裁剪矩形（null 表示全屏执行，EMPTY 表示跳过）。 */
+   @Nullable
+   public StellarisPass.ScreenRect veilResolveScissorRect(FxFrame frame) {
+      return null;
+   }
+
    /** 可选（Step 3.7）：向全分辨率 {@code body}（含 D24 硬件深度）绘制星渊棱晶幻影剑等前景实体层。 */
    public boolean renderVeilOverlayBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
       return false;
