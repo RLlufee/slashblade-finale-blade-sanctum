@@ -125,7 +125,9 @@ public final class StellarisShaders {
    @Nullable public static ShaderInstance starSpearHdr;
    @Nullable public static ShaderInstance skyLut;
    @Nullable public static ShaderInstance cinematicS1;
-   @Nullable public static ShaderInstance cinematicS2S3;
+   @Nullable public static ShaderInstance cinematicS2;
+   @Nullable public static ShaderInstance cinematicSanctum;
+   @Nullable public static ShaderInstance cinematicS3;
    @Nullable public static ShaderInstance liquidGlassBlur;
    @Nullable public static ShaderInstance tooltipBlackHole;
    @Nullable public static ShaderInstance tooltipArmillary;
@@ -415,20 +417,10 @@ public final class StellarisShaders {
       registerNoise3d(event, "st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> starSpearBody = s);
       registerNoise3d(event, "st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> starSpearHdr = s);
       register(event, "st_sky_lut", DefaultVertexFormat.POSITION, s -> skyLut = s);
-      register(event, "st_cinematic_s1", DefaultVertexFormat.POSITION, s -> {
-         cinematicS1 = s;
-         if (s != null) {
-            registerSceneDualEmitIfPresent(s);
-            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-         }
-      });
-      register(event, "st_cinematic_s2s3", DefaultVertexFormat.POSITION, s -> {
-         cinematicS2S3 = s;
-         if (s != null) {
-            registerSceneDualEmitIfPresent(s);
-            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
-         }
-      });
+      registerSceneDualNoise3d(event, "st_cinematic_s1", s -> cinematicS1 = s);
+      registerSceneDualNoise3d(event, "st_cinematic_s2", s -> cinematicS2 = s);
+      registerSceneDualNoise3d(event, "st_cinematic_sanctum", s -> cinematicSanctum = s);
+      registerSceneDualNoise3d(event, "st_cinematic_s3", s -> cinematicS3 = s);
       register(event, "st_liquid_glass_blur", DefaultVertexFormat.POSITION, s -> liquidGlassBlur = s);
       register(event, "st_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
          tooltipBlackHole = s;
@@ -508,6 +500,16 @@ public final class StellarisShaders {
       register(event, name, format, s -> {
          sink.accept(s);
          bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+      });
+   }
+
+   private static void registerSceneDualNoise3d(RegisterShadersEvent event, String name, Consumer<ShaderInstance> sink) {
+      register(event, name, DefaultVertexFormat.POSITION, s -> {
+         sink.accept(s);
+         if (s != null) {
+            registerSceneDualEmitIfPresent(s);
+            bindStaticSamplerUnit(s, "Noise3D", StellarisGlGuard.NOISE3D_UNIT);
+         }
       });
    }
 
@@ -675,7 +677,9 @@ public final class StellarisShaders {
       addIfPresent(list, vacuumAurora);
       addIfPresent(list, skyLut);
       addIfPresent(list, cinematicS1);
-      addIfPresent(list, cinematicS2S3);
+      addIfPresent(list, cinematicS2);
+      addIfPresent(list, cinematicSanctum);
+      addIfPresent(list, cinematicS3);
       addIfPresent(list, liquidGlassBlur);
       addIfPresent(list, tooltipBlackHole);
       addIfPresent(list, tooltipArmillary);
@@ -910,12 +914,24 @@ public final class StellarisShaders {
       return skyLut != null && cinematicS1 != null && hasSceneDualEmit(cinematicS1);
    }
 
-   public static boolean cutsceneS2S3Ready() {
-      return cinematicS2S3 != null && hasSceneDualEmit(cinematicS2S3);
+   public static boolean cutsceneS2Ready() {
+      return cinematicS2 != null && hasSceneDualEmit(cinematicS2);
+   }
+
+   public static boolean cutsceneSanctumReady() {
+      return cinematicSanctum != null && hasSceneDualEmit(cinematicSanctum);
+   }
+
+   public static boolean cutsceneS3Ready() {
+      return cinematicS3 != null && hasSceneDualEmit(cinematicS3);
+   }
+
+   public static boolean cutsceneAnyReady() {
+      return cutsceneS1Ready() || cutsceneS2Ready() || cutsceneSanctumReady() || cutsceneS3Ready();
    }
 
    public static boolean cutsceneFullReady() {
-      return cutsceneS1Ready() && cutsceneS2S3Ready();
+      return cutsceneS1Ready() && cutsceneS2Ready() && cutsceneSanctumReady() && cutsceneS3Ready();
    }
 
    public static boolean liquidGlassReady() {

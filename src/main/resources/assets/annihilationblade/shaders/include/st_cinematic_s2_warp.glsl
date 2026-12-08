@@ -1,4 +1,5 @@
-// S2 导演过场深空银河、光行差星轨与超光速跃迁库（Step 9.2 自 st_cinematic_s2s3.fsh 拆出）
+// S2 导演过场公共深空银河、倾斜螺旋星系、光行差星轨与超光速跃迁库（Step 9.6 史诗扩充版）
+// 注：本库被 st_cinematic_s2 / st_cinematic_sanctum / st_cinematic_s3 共同复用，严禁嵌套 #moj_import。
 
 // ─────────────────────────── 1. 同源纯深空暗尘埃银河 + 倾斜仙女座星系 + 角足迹守恒双层黑体星场 ───────────────────────────
 
@@ -26,7 +27,7 @@ vec3 evalCinematicGalaxy(vec3 dir, vec3 centerDir, vec3 upAxis, float angularRad
     float spiral = ang * 2.0 + logR * armTwist;
     float armA = stSafePow(0.5 + 0.5 * cos(spiral), 3.4);
     float armB = stSafePow(0.5 + 0.5 * cos(spiral + 2.55 + logR * 1.35), 4.8) * 0.48;
-    vec4 gN = texture(Noise3D, vec3(p * 1.42, r * 0.78) + vec3(0.37, 0.61, 0.19));
+    vec4 gN = textureLod(Noise3D, vec3(p * 1.42, r * 0.78) + vec3(0.37, 0.61, 0.19), 0.0);
     float clumps = 0.45 + 1.15 * smoothstep(0.28, 0.82, gN.r * 0.6 + gN.g * 0.4);
     float dustLane = 1.0 - smoothstep(0.42, 0.75, gN.b) * smoothstep(0.16, 0.74, r) * 0.72;
     float discEnv = exp(-r * 2.25) * (1.0 - smoothstep(1.02, 1.65, r));
@@ -49,10 +50,10 @@ vec3 evalPureDeepSpaceS23(vec3 dir, float timeSec, float angFoot, float seed, in
     float wideBand = exp(-lat * lat * 7.5);
 
     vec3 nCoord = vec3(gd.x * 0.52, gd.y * 1.18, gd.z * 0.52) + vec3(0.5 + seed * 0.3, 0.5, 0.5 + timeSec * 0.0008);
-    vec4 nBig = texture(Noise3D, nCoord);
-    vec4 nFine = texture(Noise3D, nCoord * 2.95 + vec3(0.19, 0.37, -0.23) + vec3(nBig.a * 0.06));
-    vec4 nDust = texture(Noise3D, nCoord * 2.40 + vec3(-0.31, 0.21, 0.43));
-    vec4 nDustFine = texture(Noise3D, nCoord * 5.20 + vec3(0.41, -0.17, 0.29));
+    vec4 nBig = textureLod(Noise3D, nCoord, 0.0);
+    vec4 nFine = textureLod(Noise3D, nCoord * 2.95 + vec3(0.19, 0.37, -0.23) + vec3(nBig.a * 0.06), 0.0);
+    vec4 nDust = textureLod(Noise3D, nCoord * 2.40 + vec3(-0.31, 0.21, 0.43), 0.0);
+    vec4 nDustFine = textureLod(Noise3D, nCoord * 5.20 + vec3(0.41, -0.17, 0.29), 0.0);
 
     float cBig = nBig.r * 0.58 + nBig.g * 0.30 + nBig.a * 0.12;
     float cFine = nFine.r * 0.46 + nFine.g * 0.42 + nFine.a * 0.12;
@@ -182,6 +183,82 @@ void evalStarStreakLayer(
     outTail = activeMask * lineWidth * tailProfile;
 }
 
+// 跨星系级 3 座哈勃螺旋星系群相对论掠飞（沿超光速航道左右翼依次高速呼啸掠过）
+void evalWarpGalaxyClusterPassby(
+    vec2 pLensed,
+    float travelPhase,
+    float beta,
+    float seed,
+    int envVariant,
+    out vec3 outGalCol,
+    out vec3 outGalEmit
+) {
+    outGalCol = vec3(0.0);
+    outGalEmit = vec3(0.0);
+    float speedGate = smoothstep(0.18, 0.62, beta);
+    if (speedGate <= 0.004) {
+        return;
+    }
+
+    vec3 coreWarm = (envVariant == 3) ? vec3(0.84, 0.96, 1.00) : ((envVariant == 2) ? vec3(1.00, 0.72, 0.34) : vec3(1.00, 0.88, 0.62));
+    vec3 armCold  = (envVariant == 3) ? vec3(0.16, 0.78, 1.00) : vec3(0.08, 0.58, 1.00);
+    vec3 armRed   = (envVariant == 3) ? vec3(0.28, 0.72, 1.00) : vec3(0.96, 0.68, 0.30);
+
+    for (int i = 0; i < 3; i++) {
+        float fi = float(i);
+        // 每个星系按错开相位在 2.39:1 宽银幕左右黄金两翼高速甩飞（避开上下黑边）
+        float cyc = fract(travelPhase * 0.145 + fi * 0.3333 + seed * 0.21);
+        float zProg = stSafePow(cyc, 1.72);
+        float radOffset = mix(0.24, 1.48, zProg);
+        float azim = (i == 0) ? 0.22 : ((i == 1) ? 2.92 : -0.26);
+        azim += sin(seed * 9.0 + fi * 2.3) * 0.14;
+        vec2 gCenter = vec2(cos(azim), sin(azim) * 0.55) * radOffset;
+
+        vec2 dp = pLensed - gCenter;
+        float gScale = mix(0.085, 0.48, zProg);
+        float maxBound = gScale * 1.95;
+        if (abs(dp.x) > maxBound || abs(dp.y) > maxBound) {
+            continue;
+        }
+
+        // 沿星系相对航道径向做相对论光行差拉长 + 倾斜扁平椭圆盘
+        vec2 radDir = normalize(gCenter + vec2(1.0e-4));
+        vec2 tanDir = vec2(-radDir.y, radDir.x);
+        float tiltAng = (i == 1 ? -0.58 : 0.62) + fi * 0.25;
+        vec2 localP = vec2(dot(dp, radDir) / (1.0 + 0.52 * beta * zProg), dot(dp, tanDir));
+        localP = stRot2(tiltAng) * localP;
+        localP /= max(gScale, 0.01);
+        localP.y *= 2.35;
+
+        float gr = length(localP);
+        if (gr > 1.75) {
+            continue;
+        }
+        float gang = stSafeAtan(localP.y, localP.x);
+        float gLogR = log(max(gr, 0.03));
+        float twistSign = (i == 1) ? -1.0 : 1.0;
+        float spiral = gang * 2.0 + gLogR * (4.8 * twistSign);
+        float armA = stSafePow(0.5 + 0.5 * cos(spiral), 3.2);
+        float armB = stSafePow(0.5 + 0.5 * cos(spiral + 2.45 + gLogR * 1.2), 4.6) * 0.46;
+
+        vec4 gn = textureLod(Noise3D, vec3(localP * 1.15 + vec2(fi * 0.31), gr * 0.62 + 0.17), 0.0);
+        float clumps = 0.48 + 1.08 * smoothstep(0.26, 0.80, gn.r * 0.6 + gn.g * 0.4);
+        float dust = 1.0 - smoothstep(0.44, 0.78, gn.b) * smoothstep(0.18, 0.72, gr) * 0.68;
+
+        float envLife = smoothstep(0.04, 0.24, cyc) * (1.0 - smoothstep(0.76, 0.98, cyc));
+        float discEnv = exp(-gr * 2.05) * (1.0 - smoothstep(1.05, 1.72, gr));
+        float coreGlow = exp(-gr * gr * 30.0) * 2.60 + exp(-gr * 6.5) * 0.55;
+
+        // 越接近外翼，旋臂由切伦科夫冰青平滑多普勒红移向天文星金（零混紫）
+        float wingRed = smoothstep(0.46, 0.92, zProg) * (envVariant == 3 ? 0.15 : 0.78);
+        vec3 armTint = mix(armCold, armRed, wingRed);
+        vec3 gRgb = (coreWarm * coreGlow + armTint * ((armA + armB) * clumps * discEnv * dust * 1.38)) * (envLife * speedGate);
+
+        outGalCol += gRgb * 0.96;
+        outGalEmit += gRgb * (0.40 + 0.42 * coreGlow / (1.0 + coreGlow));
+    }
+}
+
 void evalRelativisticWarp(
     vec2 uv,
     vec3 rd,
@@ -208,16 +285,17 @@ void evalRelativisticWarp(
     float captureRingSub = 0.0;
     float captureShadow = 0.0;
     vec2 pLensed = pScreen;
-    if (capturePull > 0.002) {
-        float thetaE = mix(0.035, 0.29, stSafePow(capturePull, 1.32));
+    if (capturePull > 0.30) {
+        float cPull = smoothstep(0.30, 1.0, capturePull);
+        float thetaE = mix(0.045, 0.29, stSafePow(cPull, 1.25));
         pLensed = stPointMassLens(pScreen, thetaE);
-        // 刀锋级纤细爱因斯坦捕获双环（彻底根除粗白甜甜圈！）
+        // 刀锋级纤细爱因斯坦捕获双环（仅尾段临近 Act IV 圣殿时浮现，根除中段靶心圆！）
         float dMain = abs(lensR - thetaE * 1.03) / 0.0075;
         float dHalo = abs(lensR - thetaE * 1.03) / 0.028;
-        captureRingGlow = (exp(-dMain * dMain) * 1.35 + exp(-dHalo * dHalo) * 0.24) * smoothstep(0.14, 0.92, capturePull);
+        captureRingGlow = (exp(-dMain * dMain) * 1.25 + exp(-dHalo * dHalo) * 0.22) * smoothstep(0.12, 0.92, cPull);
         float dSub = abs(lensR - thetaE * 0.76) / 0.0055;
-        captureRingSub = exp(-dSub * dSub) * 0.72 * smoothstep(0.32, 0.96, capturePull);
-        captureShadow = (1.0 - smoothstep(thetaE * 0.54, thetaE * 0.68, lensR)) * smoothstep(0.20, 0.90, capturePull);
+        captureRingSub = exp(-dSub * dSub) * 0.62 * smoothstep(0.32, 0.96, cPull);
+        captureShadow = (1.0 - smoothstep(thetaE * 0.54, thetaE * 0.68, lensR)) * smoothstep(0.20, 0.90, cPull);
     }
 
     float r = length(pLensed);
@@ -245,15 +323,15 @@ void evalRelativisticWarp(
     float twistA = zLog * 0.30 + timeSec * 0.22;
     vec2 dTwistA = stRot2(twistA) * dir2;
     vec3 cylA = vec3(dTwistA * 0.44 + 0.5, fract((zLog * 0.48 - travelPhase * 0.52) * 0.36 + seed));
-    vec4 nCylA = texture(Noise3D, cylA);
+    vec4 nCylA = textureLod(Noise3D, cylA, 0.0);
 
     float twistB = -zLog * 0.44 - timeSec * 0.35;
     vec2 dTwistB = stRot2(twistB) * dir2;
     vec3 cylB = vec3(dTwistB * 0.96 + 0.5, fract((zLog * 0.98 - travelPhase * 1.08) * 0.42 + 0.37));
-    vec4 nCylB = texture(Noise3D, cylB);
+    vec4 nCylB = textureLod(Noise3D, cylB, 0.0);
 
     vec3 cylFine = vec3(dir2 * 1.72 + 0.5, fract((zLog * 1.72 - travelPhase * 1.72) * 0.46 + 0.71));
-    vec4 nCylFine = texture(Noise3D, cylFine);
+    vec4 nCylFine = textureLod(Noise3D, cylFine, 0.0);
 
     // 拉高对比度：暗尘沟谷彻底压入极夜靛黑，仅丝状磁脊泛起清透深蓝钴青
     float nebCloud = smoothstep(0.32, 0.88, nCylA.r * 0.56 + nCylB.g * 0.44);
@@ -310,25 +388,47 @@ void evalRelativisticWarp(
     float major12 = smoothstep(0.965, 0.999, cos(ang * 12.0));
     float arcGate = smoothstep(0.26, 0.72, sin(ang * 3.0 + ringId * 1.7 + timeSec * 1.4));
     float ringEnv = smoothstep(0.18, 0.36, r) * (1.0 - smoothstep(0.76, 1.18, r)) * (0.28 + 0.72 * safeBeta);
-    vec3 ringFilm = stThinFilmIridescence(fract(r * 1.6 + ringId * 0.37), 520.0);
     vec3 ringCol = mix(cherenkovC * 0.78, vec3(1.00, 0.84, 0.46), major12 * 0.88);
-    ringCol = mix(ringCol, ringFilm, 0.16);
+    // 严格约束在深蓝-冰青-星白区间，避免 3 通道薄膜色散在局部相位泛出微紫
+    vec3 pureFilm = mix(vec3(0.08, 0.76, 1.00), vec3(0.96, 0.99, 1.00), 0.5 + 0.5 * sin(r * 9.5 + ringId * 2.1));
+    ringCol = mix(ringCol, pureFilm, 0.18);
     float metricPower = ringLine * (0.18 + 0.45 * tick144 * arcGate + 1.25 * major12) * ringEnv;
     vec3 metricRgb = ringCol * (metricPower * 0.68);
     vec3 metricEmit = ringCol * (metricPower * 0.82);
 
-    // 极核心保持深邃极夜消失点（显式平方构成超细切伦科夫头灯细环，零实心青盘！）
-    float dHeadRing = (r - 0.14) / 0.036;
-    float headRing = exp(-(dHeadRing * dHeadRing)) * smoothstep(0.30, 0.90, safeBeta) * (1.0 - captureShadow);
-    vec3 headRingCol = mix(cobaltMid, cherenkovC, 0.68) * (headRing * 0.28);
-    float centerDeepHole = 1.0 - 0.84 * (1.0 - smoothstep(0.015, 0.14, r));
+    // 跨星系级 3 座倾斜螺旋星系掠飞 + 宇宙弦纤细丝闪
+    vec3 galPassCol;
+    vec3 galPassEmit;
+    evalWarpGalaxyClusterPassby(pLensed, travelPhase, safeBeta, seed, envVariant, galPassCol, galPassEmit);
 
-    // S2→S3 刀锋级爱因斯坦捕获细环
+    float chordPhase = fract(zLog * 0.62 - travelPhase * 1.18 + sin(ang * 3.0) * 0.08);
+    float dChord = (chordPhase - 0.5) / 0.0075;
+    float chordLine = exp(-(dChord * dChord)) * smoothstep(0.45, 0.92, sin(ang * 5.0 - timeSec * 2.2));
+    float chordEnv = smoothstep(0.28, 0.64, r) * (1.0 - smoothstep(0.92, 1.38, r)) * smoothstep(0.42, 0.88, safeBeta);
+    vec3 chordCol = mix(cherenkovC, starWhite, 0.55) * (chordLine * chordEnv * 0.55);
+
+    // 极核心保持深邃极夜消失点（有机流动切伦科夫头灯微弧，彻底告别呆板正圆靶心！）
+    float dHeadRing = (r - 0.16) / 0.055;
+    float headWave = 0.42 + 0.58 * stSafePow(0.5 + 0.5 * sin(ang * 3.0 - timeSec * 4.2 + zLog * 1.8), 2.0);
+    float headRing = exp(-(dHeadRing * dHeadRing)) * headWave * smoothstep(0.32, 0.90, safeBeta) * (1.0 - captureShadow);
+    vec3 headRingCol = mix(cobaltMid, cherenkovC, 0.62) * (headRing * 0.20);
+    float centerDeepHole = 1.0 - 0.88 * (1.0 - smoothstep(0.012, 0.15, r));
+
+    // S2→Act IV 浑天星穹大圣殿刀锋级捕获双环与外圈微弱圣环前兆
     vec3 captureArcCol = mix(cherenkovC, starWhite, 0.65) * captureRingGlow + vec3(0.42, 0.88, 1.00) * captureRingSub;
     vec3 captureArcEmit = mix(cherenkovC, starWhite, 0.78) * (captureRingGlow * 1.35) + vec3(0.28, 0.85, 1.00) * captureRingSub;
+    if (capturePull > 0.35) {
+        float preR = mix(0.66, 0.44, smoothstep(0.35, 1.0, capturePull));
+        float dPre = (lensR - preR) / 0.0085;
+        float preTick = 0.45 + 0.55 * smoothstep(0.55, 0.95, cos(ang * 48.0 + timeSec * 1.8));
+        float preGlow = exp(-(dPre * dPre)) * preTick * smoothstep(0.35, 0.95, capturePull);
+        vec3 preCol = mix(vec3(0.76, 0.94, 1.00), vec3(1.00, 0.82, 0.42), smoothstep(0.92, 0.995, cos(ang * 12.0 + timeSec * 1.8)));
+        captureArcCol += preCol * (preGlow * 0.52);
+        captureArcEmit += preCol * (preGlow * 0.68);
+    }
 
-    vec3 totalCol = (spaceCol + (tunnelCol + streakCol + metricRgb + headRingCol) * centerDeepHole) * (1.0 - captureShadow) + captureArcCol;
-    vec3 totalEmit = (spaceEmit * 0.68 + (tunnelEmit + streakEmit + metricEmit + headRingCol * 0.65) * centerDeepHole) * (1.0 - captureShadow) + captureArcEmit;
+    vec3 totalCol = (spaceCol + galPassCol + (tunnelCol + streakCol + metricRgb + chordCol + headRingCol) * centerDeepHole) * (1.0 - captureShadow) + captureArcCol;
+    vec3 totalEmit = (spaceEmit * 0.68 + galPassEmit + (tunnelEmit + streakEmit + metricEmit + chordCol * 1.25 + headRingCol * 0.65) * centerDeepHole) * (1.0 - captureShadow) + captureArcEmit;
 
     // S1 → S2 物理径向拉伸溶解（显式平方刀锋曲率波前细环，100% 根除实心白灰圆盘！）
     float s1Blend = stSaturate(CinematicBlend.y);
@@ -342,9 +442,9 @@ void evalRelativisticWarp(
             float fk = float(k) / 5.0;
             float w = 1.0 - fk * 0.55;
             vec2 sUv = clamp(uv - toCenter * stretchAmp * fk, vec2(0.001), vec2(0.999));
-            s1ColSum += max(stSanitize(texture(Sampler3, sUv).rgb), vec3(0.0)) * w;
+            s1ColSum += max(stSanitize(textureLod(Sampler3, sUv, 0.0).rgb), vec3(0.0)) * w;
             if (FrameMeta.z > 0.5) {
-                s1EmitSum += max(stSanitize(texture(PrevSceneEmit, sUv).rgb), vec3(0.0)) * w;
+                s1EmitSum += max(stSanitize(textureLod(PrevSceneEmit, sUv, 0.0).rgb), vec3(0.0)) * w;
             }
             wAcc += w;
         }
@@ -364,5 +464,3 @@ void evalRelativisticWarp(
     outWarpCol = max(stSanitize(totalCol), vec3(0.0));
     outWarpEmit = max(stSanitize(totalEmit), vec3(0.0));
 }
-
-// ─────────────────────────── 3. S3 电影级卡冈图雅翻折史瓦西黑洞（低仰角双拱 + 强多普勒 + 零噪点双极喷流） ───────────────────────────

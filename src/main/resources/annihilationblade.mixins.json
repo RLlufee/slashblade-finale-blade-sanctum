@@ -20,7 +20,10 @@
     "StellarisSummonedSwordRendererMixin",
     "StellarisGuiItemMixin",
     "StellarisKeyboardHandlerMixin",
-    "StellarisStringSliceEntityMixin"
+    "StellarisStringSliceEntityMixin",
+    "StellarisCameraMixin",
+    "StellarisMouseLockMixin",
+    "StellarisPlayerPoseMixin"
   ],
   "server": []
 }

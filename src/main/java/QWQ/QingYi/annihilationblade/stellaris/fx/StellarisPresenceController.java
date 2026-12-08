@@ -162,7 +162,8 @@ public final class StellarisPresenceController {
          return false;
       }
       Minecraft mc = Minecraft.getInstance();
-      boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON;
+      boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON
+         && !StellarisDirectorCamera.INSTANCE.isDetachedActive();
       int localId = mc.player != null ? mc.player.getId() : Integer.MIN_VALUE;
       for (TrackedEntry entry : this.tracked.values()) {
          if (entry.player == null || entry.player.isRemoved()) {
@@ -183,7 +184,9 @@ public final class StellarisPresenceController {
          return false;
       }
       Minecraft mc = Minecraft.getInstance();
-      boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON;
+      boolean directorDetached = StellarisDirectorCamera.INSTANCE.isDetachedActive();
+      boolean snapLocalPresence = directorDetached && StellarisDirectorCamera.INSTANCE.consumePresenceSnapRequest();
+      boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON && !directorDetached;
       int localId = mc.player != null ? mc.player.getId() : Integer.MIN_VALUE;
       float auraAlpha = StellarisConfigSnapshot.current().auraAlpha();
 
@@ -197,6 +200,12 @@ public final class StellarisPresenceController {
             continue;
          }
          boolean hideInFp = isFirstPerson && entry.entityId == localId;
+         if (snapLocalPresence && entry.entityId == localId) {
+            // SA 本尊特写开场首帧瞬间全显浑天仪×六翼×22 星晶，消除第一人称切第三人称的淡入延迟
+            entry.physics.fpFadeSpring.value = 1.0F;
+            entry.physics.fpFadeSpring.vel = 0.0F;
+            entry.physics.deploySpring.value = Math.max(entry.physics.deploySpring.value, 0.96F);
+         }
          entry.physics.updateForPlayer(player, entry.holdingBlade, hideInFp, frame.partialTick);
 
          // 注意：即使本地玩家处于第一人称画面淡出，依然为第三人称光影阴影投射提供物理轮廓！

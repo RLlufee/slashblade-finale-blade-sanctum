@@ -124,7 +124,7 @@ public record StellarisConfigSnapshot(
          clampFloat(s.impactFrameIntensity.getValue(), 0.0F, 1.0F, 1.0F),
          Boolean.TRUE.equals(s.fullImpactWarningAcknowledged.getValue()),
          Boolean.TRUE.equals(s.audioSilencingEnabled.getValue()),
-         s.saCinematicMode.getValue() != null ? s.saCinematicMode.getValue() : ModConfig.SaCinematicMode.COMPACT_2S,
+         s.saCinematicMode.getValue() != null ? s.saCinematicMode.getValue() : ModConfig.SaCinematicMode.EPIC_9S,
          Boolean.TRUE.equals(s.bladeCosmicParallax.getValue()),
          Boolean.TRUE.equals(s.auraEnabled.getValue()),
          clampFloat(s.auraAlpha.getValue(), 0.0F, 1.0F, 1.0F),

@@ -189,8 +189,8 @@ final class VacuumCollapseParticlesAndAudio {
             }
          }
 
-         // 7. A7 168t 无缝交接独立余韵（30s 主余韵 + 75s 漂移云洞伤疤）
-         if (!fx.aftermathHandedOff && st >= 168.0F) {
+         // 7. A7 无缝交接独立余韵（30s 主余韵 + 可选云洞伤疤）
+         if (!fx.aftermathHandedOff && st >= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
             fx.handoffToAftermathIfEligible();
          }
       }
@@ -395,7 +395,7 @@ final class VacuumCollapseParticlesAndAudio {
             level.addParticle(ParticleTypes.END_ROD, fx.groundCenter.x + Math.cos(ang) * r, fx.groundCenter.y + 0.6, fx.groundCenter.z + Math.sin(ang) * r, 0.0, 0.08, 0.0);
          }
       }
-      if (st >= 42.0F && st <= 104.0F && (fx.currentAge() % 2 == 0)) {
+      if (st >= SevenStarPattern.TICK_VOLLEY_START - 2.0F && st <= SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 4.0F && (fx.currentAge() % 2 == 0)) {
          for (int w = 0; w < VacuumCollapseFx.VOLLEY_WAVES; w++) {
             float dt = st - (SevenStarPattern.TICK_VOLLEY_START + w * SevenStarPattern.TICK_VOLLEY_STEP);
             if (dt >= -2.0F && dt <= 6.0F) {
@@ -530,8 +530,8 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 5. A6 134~168t 冲天巨柱高速垂直喷涌火花洪流 + 漫天慢动作升腾冰青星尘（168t 起自然过渡给 VacuumAftermathFx）
-      if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && !fx.aftermathHandedOff && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 168.0F) {
+      // 5. A6 冲天巨柱高速垂直喷涌火花洪流 + 漫天慢动作升腾冰青星尘（交接点自然过渡给 VacuumAftermathFx）
+      if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && !fx.aftermathHandedOff && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
          if (jetEnv > 0.06F && cAge <= 28.0F) {
@@ -555,7 +555,7 @@ final class VacuumCollapseParticlesAndAudio {
             }
          }
 
-         float afterFade = 1.0F - VacuumCollapseEnvironment.smoothstep(156.0F, 168.0F, st);
+         float afterFade = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_AFTERMATH_HANDOFF - 12.0F, SevenStarPattern.TICK_AFTERMATH_HANDOFF, st);
          int floatCount = Math.max(5, Math.round(16 * afterFade * rateScale));
          for (int k = 0; k < floatCount; k++) {
             double ang = VacuumCollapseEnvironment.hash01(fx.seed + fx.currentAge() * 83L, k * 11) * Math.PI * 2.0;
@@ -640,10 +640,12 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 3. A4 尾声 (88~100t)：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
-      if (st >= 88.0F && st <= 101.0F && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
-         float linkIn = VacuumCollapseEnvironment.smoothstep(88.0F, 91.5F, st);
-         float linkOut = 1.0F - VacuumCollapseEnvironment.smoothstep(97.0F, 101.0F, st);
+      // 3. A4 尾声：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
+      float linkStart = SevenStarPattern.TICK_PLUNGE_START - 8.0F;
+      float linkEnd = SevenStarPattern.TICK_PLUNGE_START + 5.0F;
+      if (st >= linkStart && st <= linkEnd && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
+         float linkIn = VacuumCollapseEnvironment.smoothstep(linkStart, linkStart + 3.5F, st);
+         float linkOut = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_PLUNGE_START + 1.0F, linkEnd, st);
          float linkA = linkIn * linkOut * gAlpha;
          if (linkA > 0.02F) {
             Vec3 converge = fx.currentBlackHoleCenter(st);
@@ -654,8 +656,8 @@ final class VacuumCollapseParticlesAndAudio {
                   ribbons.addCurvedRibbon(frame, pA, pB, Vec3.ZERO, 4, 0.16F, VacuumCollapseFx.COL_CYAN, 3.2F, linkA * 0.90F,
                      StellarisRibbons.Style.FLOWING_PULSE, i * 0.13F);
                }
-               // 93~100t 七星齐向黑洞中心射出锐利星白聚焦激光
-               float convStr = VacuumCollapseEnvironment.smoothstep(92.5F, 96.5F, st) * linkOut * gAlpha;
+               // 临坠前七星齐向黑洞中心射出锐利星白聚焦激光
+               float convStr = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_PLUNGE_START - 3.5F, SevenStarPattern.TICK_PLUNGE_START + 0.5F, st) * linkOut * gAlpha;
                if (convStr > 0.02F) {
                   ribbons.addCurvedRibbon(frame, pA, converge, new Vec3(0.0, 2.4, 0.0), 6, 0.20F,
                      (i % 2 == 0) ? VacuumCollapseFx.COL_WHITE : VacuumCollapseFx.COL_CYAN, 3.8F, convStr * 0.95F,
@@ -685,8 +687,8 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 5. A6 (134~167.8t)：6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
-      if (allowClimax && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 167.8F) {
+      // 5. A6：6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
+      if (allowClimax && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.2F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
          if (jetEnv > 0.02F) {

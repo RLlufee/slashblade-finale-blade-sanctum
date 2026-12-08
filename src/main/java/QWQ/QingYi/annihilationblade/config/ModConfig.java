@@ -108,10 +108,11 @@ public final class ModConfig {
       }
    }
 
-   /** SA「真空衰变·坍缩」星海跃迁导演过场模式（D2 定案：默认 B 方案 2.4 s）。 */
+   /** SA「真空衰变·坍缩」导演过场模式（Step 9.6 D2' 定案：默认 9.5s 真 3D + 外太空双栖史诗版）。 */
    public enum SaCinematicMode {
       OFF("config.annihilationblade.stellaris_engine.sa_cinematic.off"),
-      COMPACT_2S("config.annihilationblade.stellaris_engine.sa_cinematic.compact_2s");
+      EPIC_9S("config.annihilationblade.stellaris_engine.sa_cinematic.epic_9s"),
+      SPACE_ONLY_9S("config.annihilationblade.stellaris_engine.sa_cinematic.space_only_9s");
 
       private final String translationKey;
 
@@ -183,7 +184,7 @@ public final class ModConfig {
          "stellaris_audio_silencing_enabled", true, "config.annihilationblade.stellaris_audio_silencing_enabled.tooltip"
       );
       public final EnumEntry<SaCinematicMode> saCinematicMode = enumKey(
-         "stellaris_sa_cinematic_mode", SaCinematicMode.COMPACT_2S, SaCinematicMode::translationKey
+         "stellaris_sa_cinematic_mode", SaCinematicMode.EPIC_9S, SaCinematicMode::translationKey
       );
       public final BooleanEntry bladeCosmicParallax = boolValue(
          "stellaris_blade_cosmic_parallax", true, "config.annihilationblade.stellaris_blade_cosmic_parallax.tooltip"
@@ -765,7 +766,7 @@ public final class ModConfig {
          this.enabled = boolValue("enabled", true, "config.annihilationblade.infinity_stellaris.vacuum_decay.enabled.tooltip");
          this.castRange = doubleValue("cast_range", 160.0, 16.0, 256.0, "真空衰变·坍缩最大视线施法距离（格，与视距对齐避免远距隐身）。", "Maximum cast distance in blocks aligned with render range.");
          this.zoneRadius = doubleValue("zone_radius", 64.0, 16.0, 128.0, "真空衰变·坍缩结界水平半径（格，默认 64）。", "Vacuum Decay Collapse domain horizontal radius in blocks.");
-         this.durationTicks = intValue("duration_ticks", 184, 140, 320, "真空衰变·坍缩总演出与结界时长（tick，默认 184 = 9.2 秒）。", "Total Vacuum Decay Collapse duration in ticks (default 184 = 9.2s).");
+         this.durationTicks = intValue("duration_ticks", 330, 286, 480, "真空衰变·坍缩总演出与结界时长（tick，默认 330 = 16.5 秒，含前段 9.5 秒双栖史诗过场与后段 7.0 秒实景高潮）。", "Total Vacuum Decay Collapse duration in ticks (default 330 = 16.5s, including 9.5s hybrid cinematic and 7.0s live climax).");
          this.cooldownTicks = intValue("cooldown_ticks", 200, 0, 1200, "真空衰变·坍缩施法冷却（tick，默认 200 = 10 秒）。", "Vacuum Decay Collapse cast cooldown in ticks.");
          this.clearDrops = boolValue("clear_drops", false, "config.annihilationblade.infinity_stellaris.vacuum_decay.clear_drops.tooltip");
          this.visualScale = visualScale(1.0);

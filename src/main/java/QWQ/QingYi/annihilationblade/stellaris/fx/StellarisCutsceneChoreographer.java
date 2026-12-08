@@ -12,59 +12,35 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 导演过场三幕一镜到底虚拟镜头编舞器（Step 9.2 自 {@link StellarisCutsceneController} 拆出）。
+ * Step 9.6：四幕深空 + 真 3D 实景双栖导演过场总编导器。
  * <p>
- * 负责维护 S1/S2/S3 全部二阶临界阻尼弹簧组（{@link CritSpring}）、七星星座锚点、三幕目标运镜轨迹求值、
- * 正交摄影机基计算以及每帧不可变 {@link StellarisCutsceneController.FrameSnapshot} 构建。
+ * 负责环境变体识别、SevenStarPattern 星座锚点同步、Act II (S1 破云七星星球与假真空相变泡) 弹簧运镜、
+ * 四幕深空权重交叉调度，并协同 {@link StellarisCutsceneSpaceChoreographer} 产出每帧不可变
+ * {@link StellarisCutsceneController.FrameSnapshot}。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisCutsceneChoreographer {
-   /** 二阶临界阻尼弹簧（ζ = 1 解析精确积分）：任意帧率绝对无条件稳定、零过冲、电影摇臂级丝滑惯性。 */
-   private static final class CritSpring {
-      float value;
-      float velocity;
-
-      void snap(float target) {
-         this.value = target;
-         this.velocity = 0.0F;
-      }
-
-      float step(float target, float omega, float dt) {
-         if (dt <= 1.0E-5F) {
-            return this.value;
-         }
-         float diff = this.value - target;
-         float expTerm = (float)Math.exp(-omega * dt);
-         float coeff = this.velocity + omega * diff;
-         this.value = target + (diff + coeff * dt) * expTerm;
-         this.velocity = (this.velocity - omega * coeff * dt) * expTerm;
-         return this.value;
-      }
-   }
+   // 四幕深空在 spaceU ∈ [0.0, 1.0] 中的时间窗边界（对应实战 44~190t = 7.30s）
+   static final float SPACE_S1_END = 0.192F;       // S1 破云七星与星球假真空泡：0.000 ~ 0.192 (~1.40s)
+   static final float SPACE_S2_END = 0.342F;       // S2 跨星系超光速光行差跃迁：0.178 ~ 0.342 (~1.15s)
+   static final float SPACE_SANCTUM_END = 0.630F;  // Act IV 行星级浑天星穹大圣殿：0.328 ~ 0.630 (~2.15s)
+   // Act V 卡冈图雅超级黑洞 (5A+5B 贴光子球掠飞 & 喷流俯冲)：0.616 ~ 1.000 (~2.80s)
 
    private final float[] starSitesPacked = new float[14];
    private final float[] ringSiteAngles = new float[7];
 
-   // S1 弹簧组
-   private final CritSpring spLogAlt = new CritSpring();
-   private final CritSpring spOffX = new CritSpring();
-   private final CritSpring spOffZ = new CritSpring();
-   private final CritSpring spTgtX = new CritSpring();
-   private final CritSpring spTgtY = new CritSpring();
-   private final CritSpring spTgtZ = new CritSpring();
-   private final CritSpring spRoll = new CritSpring();
-   private final CritSpring spFov = new CritSpring();
-   private final CritSpring spLetterbox = new CritSpring();
+   // Act II (S1) 弹簧组 + Letterbox 弹簧
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spLogAlt = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spOffX = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spOffZ = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spTgtX = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spTgtY = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spTgtZ = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spRoll = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spFov = new StellarisCutsceneSpaceChoreographer.CritSpring();
+   private final StellarisCutsceneSpaceChoreographer.CritSpring spLetterbox = new StellarisCutsceneSpaceChoreographer.CritSpring();
 
-   // S2/S3 弹簧组
-   private final CritSpring spS23Fov = new CritSpring();
-   private final CritSpring spS23Roll = new CritSpring();
-   private final CritSpring spBhCamX = new CritSpring();
-   private final CritSpring spBhCamY = new CritSpring();
-   private final CritSpring spBhCamZ = new CritSpring();
-   private final CritSpring spBhAimX = new CritSpring();
-   private final CritSpring spBhAimY = new CritSpring();
-   private final CritSpring spBhAimZ = new CritSpring();
+   private final StellarisCutsceneSpaceChoreographer spaceChoreographer = new StellarisCutsceneSpaceChoreographer();
 
    StellarisCutsceneChoreographer(long initialSeed) {
       this.rebuildStarSites(initialSeed);
@@ -102,7 +78,7 @@ final class StellarisCutsceneChoreographer {
       };
    }
 
-   /** 依据 SevenStarPattern 确定性星座锚点同步生成 S1 极平面坐标与 S3 天文刻度环 7 枚角位。 */
+   /** 依据 SevenStarPattern 确定性星座锚点同步生成 S1 星球极平面坐标与 Act IV/V 7 枚角位。 */
    void rebuildStarSites(long castSeed) {
       for (int i = 0; i < SevenStarPattern.STAR_COUNT; i++) {
          Vec3 off = SevenStarPattern.starAnchorOffset(castSeed, i, 1.0);
@@ -117,10 +93,11 @@ final class StellarisCutsceneChoreographer {
    void snapAllSprings(
       StellarisCutsceneController.PlayMode mode,
       StellarisCutsceneController.EnvVariant envVariant,
-      float totalU
+      float spaceU
    ) {
+      float s1U = computeS1Local(mode, spaceU);
       float[] p1 = new float[8];
-      evaluateS1TargetPose(mode, envVariant, Mth.clamp(totalU / 0.345F, 0.0F, 1.0F), p1);
+      evaluateS1TargetPose(mode, envVariant, s1U, p1);
       this.spLogAlt.snap(p1[0]);
       this.spOffX.snap(p1[1]);
       this.spOffZ.snap(p1[2]);
@@ -131,32 +108,28 @@ final class StellarisCutsceneChoreographer {
       this.spFov.snap(p1[7]);
       this.spLetterbox.snap(0.0F);
 
-      float[] p23 = new float[8];
-      evaluateS23TargetPose(totalU, null, p23);
-      this.spBhCamX.snap(p23[0]);
-      this.spBhCamY.snap(p23[1]);
-      this.spBhCamZ.snap(p23[2]);
-      this.spBhAimX.snap(p23[3]);
-      this.spBhAimY.snap(p23[4]);
-      this.spBhAimZ.snap(p23[5]);
-      this.spS23Roll.snap(p23[6]);
-      this.spS23Fov.snap(p23[7]);
+      this.spaceChoreographer.snapAll(
+         computeS2Local(mode, spaceU),
+         computeSanctumLocal(mode, spaceU),
+         computeS3Local(mode, spaceU)
+      );
    }
 
    void stepAllSprings(
       StellarisCutsceneController.PlayMode mode,
       StellarisCutsceneController.EnvVariant envVariant,
-      float totalU,
+      float spaceU,
       float targetLetterbox,
       float dt,
       @Nullable VacuumCollapseFx.CinematicAnchor anchor
    ) {
-      float paceScale = mode.slowMotion ? 1.0F : 2.6F;
-      float omegaPos = 7.5F * paceScale;
-      float omegaAim = 6.4F * paceScale;
+      float paceScale = mode.slowMotion ? 1.15F : 1.75F;
+      float omegaPos = 7.4F * paceScale;
+      float omegaAim = 6.5F * paceScale;
 
+      float s1U = computeS1Local(mode, spaceU);
       float[] p1 = new float[8];
-      evaluateS1TargetPose(mode, envVariant, Mth.clamp(totalU / 0.345F, 0.0F, 1.0F), p1);
+      evaluateS1TargetPose(mode, envVariant, s1U, p1);
       this.spLogAlt.step(p1[0], omegaPos, dt);
       this.spOffX.step(p1[1], omegaPos, dt);
       this.spOffZ.step(p1[2], omegaPos, dt);
@@ -164,22 +137,48 @@ final class StellarisCutsceneChoreographer {
       this.spTgtY.step(p1[4], omegaAim, dt);
       this.spTgtZ.step(p1[5], omegaAim, dt);
       this.spRoll.step(p1[6], 5.6F * paceScale, dt);
-      this.spFov.step(p1[7], 6.4F * paceScale, dt);
+      this.spFov.step(p1[7], 6.5F * paceScale, dt);
       this.spLetterbox.step(targetLetterbox, 12.5F, dt);
 
-      float[] p23 = new float[8];
-      evaluateS23TargetPose(totalU, anchor, p23);
-      this.spBhCamX.step(p23[0], omegaPos, dt);
-      this.spBhCamY.step(p23[1], omegaPos, dt);
-      this.spBhCamZ.step(p23[2], omegaPos, dt);
-      this.spBhAimX.step(p23[3], omegaAim, dt);
-      this.spBhAimY.step(p23[4], omegaAim, dt);
-      this.spBhAimZ.step(p23[5], omegaAim, dt);
-      this.spS23Roll.step(p23[6], 5.8F * paceScale, dt);
-      this.spS23Fov.step(p23[7], 7.0F * paceScale, dt);
+      this.spaceChoreographer.stepAll(
+         computeS2Local(mode, spaceU),
+         computeSanctumLocal(mode, spaceU),
+         computeS3Local(mode, spaceU),
+         mode.slowMotion,
+         dt,
+         anchor
+      );
    }
 
-   /** 评估 S1 目标运镜姿态（含尾段 0.76~1.00 曲率拉弓抬头望向深空银河核球）。 */
+   private static float computeS1Local(StellarisCutsceneController.PlayMode mode, float spaceU) {
+      if (mode == StellarisCutsceneController.PlayMode.DEBUG_S1_SLOW) {
+         return Mth.clamp(spaceU, 0.0F, 1.0F);
+      }
+      return Mth.clamp(spaceU / SPACE_S1_END, 0.0F, 1.0F);
+   }
+
+   private static float computeS2Local(StellarisCutsceneController.PlayMode mode, float spaceU) {
+      if (mode == StellarisCutsceneController.PlayMode.DEBUG_S2_SLOW) {
+         return Mth.clamp(spaceU, 0.0F, 1.0F);
+      }
+      return Mth.clamp((spaceU - 0.168F) / (SPACE_S2_END - 0.168F), 0.0F, 1.0F);
+   }
+
+   private static float computeSanctumLocal(StellarisCutsceneController.PlayMode mode, float spaceU) {
+      if (mode == StellarisCutsceneController.PlayMode.DEBUG_SANCTUM_SLOW) {
+         return Mth.clamp(spaceU, 0.0F, 1.0F);
+      }
+      return Mth.clamp((spaceU - 0.318F) / (SPACE_SANCTUM_END - 0.318F), 0.0F, 1.0F);
+   }
+
+   private static float computeS3Local(StellarisCutsceneController.PlayMode mode, float spaceU) {
+      if (mode == StellarisCutsceneController.PlayMode.DEBUG_S3_SLOW) {
+         return Mth.clamp(spaceU, 0.0F, 1.0F);
+      }
+      return Mth.clamp((spaceU - 0.606F) / (1.0F - 0.606F), 0.0F, 1.0F);
+   }
+
+   /** 评估 Act II (S1) 目标运镜姿态（破云→七星依次点亮→星球薄膜假真空相变泡→曲率拉弓抬头）。 */
    private static void evaluateS1TargetPose(
       StellarisCutsceneController.PlayMode mode,
       StellarisCutsceneController.EnvVariant envVariant,
@@ -195,47 +194,47 @@ final class StellarisCutsceneChoreographer {
       float rollDeg;
       float fovDeg;
 
-      if (s1U < 0.26F) {
-         float k = smoothstep(0.0F, 0.26F, s1U);
-         altLog = Mth.lerp(k, (float)Math.log(3.6), (float)Math.log(26.0));
-         offX = Mth.lerp(k, -8.5F, -24.0F);
-         offZ = Mth.lerp(k, 24.0F, 54.0F);
-         tgtX = Mth.lerp(k, 0.0F, 10.0F);
-         tgtY = Mth.lerp(k, 11.0F, 28.0F);
-         tgtZ = Mth.lerp(k, 0.0F, -12.0F);
-         rollDeg = Mth.lerp(k, -1.5F, -5.8F);
-         fovDeg = Mth.lerp(k, 74.0F, 70.0F);
-      } else if (s1U < 0.60F) {
-         float k = smoothstep(0.26F, 0.60F, s1U);
-         altLog = Mth.lerp(k, (float)Math.log(26.0), (float)Math.log(460.0));
-         offX = Mth.lerp(k, -24.0F, -280.0F);
-         offZ = Mth.lerp(k, 54.0F, 640.0F);
-         tgtX = Mth.lerp(k, 10.0F, 140.0F);
-         tgtY = Mth.lerp(k, 28.0F, -95.0F);
-         tgtZ = Mth.lerp(k, -12.0F, -130.0F);
-         rollDeg = Mth.lerp(k, -5.8F, -7.6F);
-         fovDeg = Mth.lerp(k, 70.0F, 60.0F);
-      } else if (s1U < 0.84F || !mode.fullTriAct) {
-         float k = smoothstep(0.60F, mode.fullTriAct ? 0.84F : 1.0F, s1U);
+      if (s1U < 0.24F) {
+         float k = smoothstep(0.0F, 0.24F, s1U);
+         altLog = Mth.lerp(k, (float)Math.log(3.6), (float)Math.log(28.0));
+         offX = Mth.lerp(k, -8.5F, -26.0F);
+         offZ = Mth.lerp(k, 24.0F, 58.0F);
+         tgtX = Mth.lerp(k, 0.0F, 12.0F);
+         tgtY = Mth.lerp(k, 11.0F, 26.0F);
+         tgtZ = Mth.lerp(k, 0.0F, -14.0F);
+         rollDeg = Mth.lerp(k, -2.0F, -5.8F);
+         fovDeg = Mth.lerp(k, 74.0F, 68.0F);
+      } else if (s1U < 0.58F) {
+         float k = smoothstep(0.24F, 0.58F, s1U);
+         altLog = Mth.lerp(k, (float)Math.log(28.0), (float)Math.log(520.0));
+         offX = Mth.lerp(k, -26.0F, -310.0F);
+         offZ = Mth.lerp(k, 58.0F, 720.0F);
+         tgtX = Mth.lerp(k, 12.0F, 150.0F);
+         tgtY = Mth.lerp(k, 26.0F, -110.0F);
+         tgtZ = Mth.lerp(k, -14.0F, -140.0F);
+         rollDeg = Mth.lerp(k, -5.8F, -7.4F);
+         fovDeg = Mth.lerp(k, 68.0F, 58.0F);
+      } else if (s1U < 0.86F || !mode.fullMultiAct) {
+         float k = smoothstep(0.58F, mode.fullMultiAct ? 0.86F : 1.0F, s1U);
          float endBoost = (envVariant == StellarisCutsceneController.EnvVariant.END_VOID) ? 1.24F : 1.0F;
-         altLog = Mth.lerp(k, (float)Math.log(460.0), (float)Math.log(2450.0 * endBoost));
-         offX = Mth.lerp(k, -280.0F, -1080.0F * endBoost);
-         offZ = Mth.lerp(k, 640.0F, 2450.0F * endBoost);
-         tgtX = Mth.lerp(k, 140.0F, 240.0F);
-         tgtY = Mth.lerp(k, -95.0F, -520.0F);
-         tgtZ = Mth.lerp(k, -130.0F, -280.0F);
-         rollDeg = Mth.lerp(k, -7.6F, -4.0F);
-         fovDeg = Mth.lerp(k, 60.0F, envVariant == StellarisCutsceneController.EnvVariant.END_VOID ? 62.0F : 56.0F);
+         altLog = Mth.lerp(k, (float)Math.log(520.0), (float)Math.log(2550.0 * endBoost));
+         offX = Mth.lerp(k, -310.0F, -1120.0F * endBoost);
+         offZ = Mth.lerp(k, 720.0F, 2550.0F * endBoost);
+         tgtX = Mth.lerp(k, 150.0F, 240.0F);
+         tgtY = Mth.lerp(k, -110.0F, -540.0F);
+         tgtZ = Mth.lerp(k, -140.0F, -280.0F);
+         rollDeg = Mth.lerp(k, -7.4F, -3.8F);
+         fovDeg = Mth.lerp(k, 58.0F, envVariant == StellarisCutsceneController.EnvVariant.END_VOID ? 62.0F : 56.0F);
       } else {
-         float k = smoothstep(0.84F, 1.0F, s1U);
+         float k = smoothstep(0.86F, 1.0F, s1U);
          float endBoost = (envVariant == StellarisCutsceneController.EnvVariant.END_VOID) ? 1.24F : 1.0F;
-         altLog = Mth.lerp(k, (float)Math.log(2450.0 * endBoost), (float)Math.log(3200.0 * endBoost));
-         offX = Mth.lerp(k, -1080.0F * endBoost, -1320.0F * endBoost);
-         offZ = Mth.lerp(k, 2450.0F * endBoost, 2860.0F * endBoost);
+         altLog = Mth.lerp(k, (float)Math.log(2550.0 * endBoost), (float)Math.log(3250.0 * endBoost));
+         offX = Mth.lerp(k, -1120.0F * endBoost, -1350.0F * endBoost);
+         offZ = Mth.lerp(k, 2550.0F * endBoost, 2900.0F * endBoost);
          tgtX = Mth.lerp(k, 240.0F, 920.0F);
-         tgtY = Mth.lerp(k, -520.0F, 1850.0F);
+         tgtY = Mth.lerp(k, -540.0F, 1850.0F);
          tgtZ = Mth.lerp(k, -280.0F, -2400.0F);
-         rollDeg = Mth.lerp(k, -4.0F, -12.5F);
+         rollDeg = Mth.lerp(k, -3.8F, -12.5F);
          fovDeg = Mth.lerp(k, envVariant == StellarisCutsceneController.EnvVariant.END_VOID ? 62.0F : 56.0F, 82.0F);
       }
 
@@ -249,119 +248,78 @@ final class StellarisCutsceneChoreographer {
       out[7] = fovDeg;
    }
 
-   /** 评估 S2/S3 目标运镜姿态（S2 极广角滚转穿行 → S3 银河高轨苏醒 → 沿北极双极喷流极速俯冲）。 */
-   private static void evaluateS23TargetPose(
-      float totalU,
-      @Nullable VacuumCollapseFx.CinematicAnchor anchor,
-      float[] out
-   ) {
-      float s2Local = Mth.clamp((totalU - 0.333333F) / 0.333333F, 0.0F, 1.0F);
-      float s3Local = Mth.clamp((totalU - 0.666667F) / 0.333333F, 0.0F, 1.0F);
-
-      float camX;
-      float camY;
-      float camZ;
-      float aimX;
-      float aimY;
-      float aimZ;
-      float rollDeg;
-      float fovDeg;
-
-      if (totalU < 0.667F) {
-         float peak = (float)Math.sin(Mth.clamp(s2Local, 0.0F, 1.0F) * Math.PI);
-         fovDeg = 76.0F + 20.0F * peak - 14.0F * smoothstep(0.75F, 1.0F, s2Local);
-         rollDeg = -12.0F + 26.0F * smoothstep(0.0F, 1.0F, s2Local);
-         camX = -3.2F;
-         camY = 3.5F;
-         camZ = 13.2F;
-         aimX = 0.0F;
-         aimY = 0.12F;
-         aimZ = 0.0F;
-      } else {
-         float diveA = smoothstep(0.0F, 0.48F, s3Local);
-         float diveB = smoothstep(0.42F, 1.0F, s3Local);
-         float dist = (float)Math.exp(Mth.lerp(diveA * 0.42F + diveB * 0.58F, Math.log(11.8), Math.log(4.55)));
-         float azim = Mth.lerp(diveA, -0.28F, -0.04F) + 0.22F * diveB;
-         float elev = Mth.lerp(diveA, 0.065F, 0.115F) + 0.11F * diveB;
-
-         float cosE = Mth.cos(elev);
-         camX = dist * cosE * Mth.sin(azim);
-         camY = dist * Mth.sin(elev);
-         camZ = dist * cosE * Mth.cos(azim);
-
-         float anchorShiftX = 0.06F * diveB;
-         float anchorShiftY = 0.03F + 0.05F * diveB;
-         if (anchor != null) {
-            float yawBias = Mth.clamp((float)(anchor.blackHoleCenter().x - anchor.groundCenter().x) * 0.004F, -0.10F, 0.10F);
-            anchorShiftX += yawBias * diveB;
-         }
-         aimX = anchorShiftX;
-         aimY = anchorShiftY;
-         aimZ = 0.0F;
-         rollDeg = Mth.lerp(diveA, 11.0F, -6.5F) + Mth.lerp(diveB, 0.0F, -12.5F);
-         fovDeg = Mth.lerp(diveA, 56.0F, 62.0F) + 22.0F * diveB * diveB;
-      }
-
-      out[0] = camX;
-      out[1] = camY;
-      out[2] = camZ;
-      out[3] = aimX;
-      out[4] = aimY;
-      out[5] = aimZ;
-      out[6] = rollDeg * ((float)Math.PI / 180.0F);
-      out[7] = fovDeg;
-   }
-
    StellarisCutsceneController.FrameSnapshot buildSnapshot(
       StellarisCutsceneController.PlayMode mode,
       StellarisCutsceneController.EnvVariant envVariant,
       float seed01,
       float elapsedSec,
       float totalU,
-      float opacity,
+      float spaceU,
+      float spaceOpacity,
       float letterbox,
+      StellarisDirectorCamera.Stage directorStage,
       @Nullable VacuumCollapseFx.CinematicAnchor anchor
    ) {
-      float s1Progress = Mth.clamp(totalU / 0.345F, 0.0F, 1.0F);
+      float s1Progress = computeS1Local(mode, spaceU);
+      float s2Local = computeS2Local(mode, spaceU);
+      float sanLocal = computeSanctumLocal(mode, spaceU);
+      float s3Local = computeS3Local(mode, spaceU);
+
       float s1Weight;
-      float s2s3Weight;
       float s2Weight;
+      float sanctumWeight;
       float s3Weight;
 
-      if (mode == StellarisCutsceneController.PlayMode.DEBUG_S1_SLOW || mode == StellarisCutsceneController.PlayMode.DEBUG_S1_FAST) {
-         s1Weight = 1.0F;
-         s2s3Weight = 0.0F;
+      if (mode == StellarisCutsceneController.PlayMode.DEBUG_STAGE_ONLY) {
+         s1Weight = 0.0F;
          s2Weight = 0.0F;
+         sanctumWeight = 0.0F;
+         s3Weight = 0.0F;
+      } else if (mode == StellarisCutsceneController.PlayMode.DEBUG_S1_SLOW) {
+         s1Weight = 1.0F;
+         s2Weight = 0.0F;
+         sanctumWeight = 0.0F;
          s3Weight = 0.0F;
       } else if (mode == StellarisCutsceneController.PlayMode.DEBUG_S2_SLOW) {
          s1Weight = 0.0F;
-         s2s3Weight = 1.0F;
          s2Weight = 1.0F;
+         sanctumWeight = 0.0F;
+         s3Weight = 0.0F;
+      } else if (mode == StellarisCutsceneController.PlayMode.DEBUG_SANCTUM_SLOW) {
+         s1Weight = 0.0F;
+         s2Weight = 0.0F;
+         sanctumWeight = 1.0F;
          s3Weight = 0.0F;
       } else if (mode == StellarisCutsceneController.PlayMode.DEBUG_S3_SLOW) {
          s1Weight = 0.0F;
-         s2s3Weight = 1.0F;
          s2Weight = 0.0F;
+         sanctumWeight = 0.0F;
          s3Weight = 1.0F;
       } else {
-         s1Weight = 1.0F - smoothstep(0.310F, 0.356F, totalU);
-         s2s3Weight = smoothstep(0.308F, 0.346F, totalU);
-         s2Weight = smoothstep(0.308F, 0.340F, totalU) * (1.0F - smoothstep(0.646F, 0.690F, totalU));
-         s3Weight = smoothstep(0.646F, 0.688F, totalU);
+         // 四幕全流程独立权重（相邻两幕仅在 3~5 帧转场窗内短暂交叠）
+         s1Weight = 1.0F - smoothstep(0.168F, SPACE_S1_END, spaceU);
+         s2Weight = smoothstep(0.168F, SPACE_S1_END, spaceU) * (1.0F - smoothstep(0.318F, SPACE_S2_END, spaceU));
+         sanctumWeight = smoothstep(0.318F, SPACE_S2_END, spaceU) * (1.0F - smoothstep(0.604F, SPACE_SANCTUM_END, spaceU));
+         s3Weight = smoothstep(0.604F, SPACE_SANCTUM_END, spaceU);
       }
 
       StellarisCutsceneController.ActPhase actPhase;
-      if (s2s3Weight <= 0.01F) {
-         actPhase = StellarisCutsceneController.ActPhase.S1_ASCENT;
-      } else if (s1Weight > 0.01F) {
-         actPhase = StellarisCutsceneController.ActPhase.S1_S2_LEAP;
-      } else if (s3Weight < 0.50F) {
-         actPhase = StellarisCutsceneController.ActPhase.S2_HYPERLEAP;
+      if (spaceOpacity <= 0.12F && directorStage == StellarisDirectorCamera.Stage.SHOT0_CLOSEUP) {
+         actPhase = StellarisCutsceneController.ActPhase.REAL_CLOSEUP;
+      } else if (spaceOpacity <= 0.45F && (directorStage == StellarisDirectorCamera.Stage.SHOT1A_OVERLOOK
+         || directorStage == StellarisDirectorCamera.Stage.SHOT1B_ASCENT)) {
+         actPhase = StellarisCutsceneController.ActPhase.REAL_ASCENT;
+      } else if (s1Weight >= s2Weight && s1Weight >= sanctumWeight && s1Weight >= s3Weight) {
+         actPhase = StellarisCutsceneController.ActPhase.S1_PLANET_IGNITE;
+      } else if (s2Weight >= sanctumWeight && s2Weight >= s3Weight) {
+         actPhase = StellarisCutsceneController.ActPhase.S2_GALAXY_WARP;
+      } else if (sanctumWeight >= s3Weight) {
+         actPhase = StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM;
       } else {
-         actPhase = StellarisCutsceneController.ActPhase.S3_BH_DESCENT;
+         actPhase = StellarisCutsceneController.ActPhase.S4_BLACKHOLE_DIVE;
       }
 
-      // S1 球面正交基
+      // ── Act II (S1) 球面正交基 ──
       float localY = (float)Math.exp(this.spLogAlt.value);
       float localX = this.spOffX.value;
       float localZ = this.spOffZ.value;
@@ -399,85 +357,48 @@ final class StellarisCutsceneChoreographer {
          : (float)Math.exp(-breakDist * breakDist) * (1.0F - smoothstep(0.42F, 0.58F, s1Progress));
       float pillarSurge = 0.55F + 0.45F * smoothstep(0.08F, 0.85F, s1Progress);
       float speedNorm = smoothstep(0.04F, 0.22F, s1Progress) * (1.0F - smoothstep(0.55F, 0.88F, s1Progress));
-      float warpPull = mode.fullTriAct ? smoothstep(0.255F, 0.340F, totalU) : 0.0F;
+      float warpPull = mode.fullMultiAct ? smoothstep(0.145F, SPACE_S1_END, spaceU) : 0.0F;
 
       float fov1 = Mth.clamp(this.spFov.value, 42.0F, 92.0F);
       float tanHalfFov1 = (float)Math.tan(Math.toRadians(fov1 * 0.5F));
 
-      // S2/S3 虚拟相机与物理参数
-      float s2Local = Mth.clamp((totalU - 0.333333F) / 0.333333F, 0.0F, 1.0F);
-      float s3Local = Mth.clamp((totalU - 0.666667F) / 0.333333F, 0.0F, 1.0F);
-
-      float warpBeta = Mth.clamp(
-         0.20F + 0.74F * (float)Math.sin(Mth.clamp(s2Local * 1.08F, 0.0F, 1.0F) * Math.PI * 0.82F)
-            * (1.0F - 0.52F * smoothstep(0.80F, 1.0F, s2Local)),
-         0.12F, 0.94F
+      // ── Act III / IV / V 深空后三幕参数求值 ──
+      StellarisCutsceneSpaceChoreographer.SpaceEvaluated sp = this.spaceChoreographer.evaluate(
+         s2Local, sanLocal, s3Local, mode.slowMotion,
+         mode == StellarisCutsceneController.PlayMode.DEBUG_S2_SLOW,
+         anchor
       );
-      float warpTravelPhase = s2Local * (mode.slowMotion ? 16.0F : 10.5F);
-      float capturePull = mode == StellarisCutsceneController.PlayMode.DEBUG_S2_SLOW
-         ? smoothstep(0.76F, 1.0F, s2Local) * 0.85F
-         : smoothstep(0.585F, 0.680F, totalU);
 
-      float bhAwaken = smoothstep(0.0F, 0.24F, s3Local);
-      float ringUnlock = smoothstep(0.04F, 0.40F, s3Local);
-      float bhDive = smoothstep(0.20F, 0.98F, s3Local);
-      float jetSurge = 0.52F + 1.10F * smoothstep(0.14F, 0.86F, s3Local);
-      float camDiveBeta = 0.42F * smoothstep(0.32F, 0.96F, s3Local);
-
-      Vector3f bhCamRel = new Vector3f(this.spBhCamX.value, this.spBhCamY.value, this.spBhCamZ.value);
-      Vector3f fwd23 = new Vector3f(
-         this.spBhAimX.value - bhCamRel.x,
-         this.spBhAimY.value - bhCamRel.y,
-         this.spBhAimZ.value - bhCamRel.z
-      );
-      if (fwd23.lengthSquared() < 1.0E-5F) {
-         fwd23.set(0.0F, 0.0F, -1.0F);
-      } else {
-         fwd23.normalize();
-      }
-      Vector3f worldUp = new Vector3f(0.0F, 1.0F, 0.0F);
-      Vector3f refUp23 = Math.abs(fwd23.dot(worldUp)) > 0.96F ? new Vector3f(0.0F, 0.0F, -1.0F) : worldUp;
-      Vector3f right23 = new Vector3f(fwd23).cross(refUp23).normalize();
-      Vector3f up23 = new Vector3f(right23).cross(fwd23).normalize();
-      float cosR23 = Mth.cos(this.spS23Roll.value);
-      float sinR23 = Mth.sin(this.spS23Roll.value);
-      Vector3f rolledRight23 = new Vector3f(right23).mul(cosR23).add(new Vector3f(up23).mul(sinR23)).normalize();
-      Vector3f rolledUp23 = new Vector3f(rolledRight23).cross(fwd23).normalize();
-
-      float fov23 = Mth.clamp(this.spS23Fov.value, 46.0F, 98.0F);
-      float tanHalfFov23 = (float)Math.tan(Math.toRadians(fov23 * 0.5F));
-
-      Vector3f bhAxis = new Vector3f(-0.22F, 0.97F, 0.09F).normalize();
-      if (anchor != null && anchor.blackHoleAxis() != null && anchor.blackHoleAxis().lengthSquared() > 0.01F) {
-         Vector3f liveAx = new Vector3f(anchor.blackHoleAxis()).normalize();
-         bhAxis.lerp(liveAx, 0.50F).normalize();
-      }
-      float ringTiltRad = 0.48F;
-
-      float ignPulse = (mode.fullTriAct) ? (float)Math.exp(-Math.pow((totalU - 0.335F) / 0.032F, 2.0)) : 0.0F;
-      float exitPulse = (mode == StellarisCutsceneController.PlayMode.LIVE_SA
-         || mode == StellarisCutsceneController.PlayMode.DEBUG_FULL_FAST
-         || mode == StellarisCutsceneController.PlayMode.DEBUG_FULL_SLOW)
-         ? smoothstep(0.86F, 0.97F, totalU) * (1.0F - smoothstep(0.975F, 1.0F, totalU))
-         : smoothstep(0.85F, 0.98F, s3Local) * 0.45F;
+      // ── 电影级幕间脉冲、动态径向模糊与色散 ──
+      float ignPulse = mode.fullMultiAct ? gaussPulse(spaceU, 0.180F, 0.022F) : 0.0F;
+      float sanctumEntryPulse = mode.fullMultiAct ? gaussPulse(spaceU, 0.330F, 0.018F) : 0.0F;
+      float bhEntryPulse = mode.fullMultiAct ? gaussPulse(spaceU, 0.618F, 0.020F) : 0.0F;
+      float exitPulse = mode.fullMultiAct
+         ? smoothstep(0.91F, 0.985F, spaceU) * (1.0F - smoothstep(0.988F, 1.0F, spaceU))
+         : smoothstep(0.86F, 0.98F, s3Local) * 0.45F;
 
       float handoffZoomBlur = Mth.clamp(
-         ignPulse * 0.30F
-            + s2Weight * warpBeta * 0.22F
-            + s3Weight * bhDive * bhDive * 0.22F
+         ignPulse * 0.28F
+            + sanctumEntryPulse * 0.22F
+            + bhEntryPulse * 0.20F
+            + s2Weight * sp.warpBeta() * 0.22F
+            + sanctumWeight * sp.sanctumLockPulse() * 0.18F
+            + s3Weight * sp.bhDive() * sp.bhDive() * 0.24F
             + exitPulse * 0.28F,
          0.0F, 0.54F
       );
       float handoffAberration = Mth.clamp(
-         ignPulse * 0.32F
-            + s2Weight * warpBeta * 0.22F
-            + s3Weight * bhDive * 0.20F,
+         ignPulse * 0.30F
+            + sanctumEntryPulse * 0.20F
+            + s2Weight * sp.warpBeta() * 0.22F
+            + sanctumWeight * sp.sanctumLockPulse() * 0.22F
+            + s3Weight * sp.bhDive() * 0.20F,
          0.0F, 0.46F
       );
-      float handoffDarkVeil = (mode == StellarisCutsceneController.PlayMode.LIVE_SA)
+      float handoffDarkVeil = (mode == StellarisCutsceneController.PlayMode.LIVE_SA || mode == StellarisCutsceneController.PlayMode.LIVE_SPACE_ONLY)
          ? Mth.clamp(exitPulse * 0.62F, 0.0F, 0.62F)
          : 0.0F;
-      float handoffFlash = Mth.clamp(exitPulse * 0.68F, 0.0F, 0.72F);
+      float handoffFlash = Mth.clamp(exitPulse * 0.68F + sanctumEntryPulse * 0.32F, 0.0F, 0.72F);
 
       return new StellarisCutsceneController.FrameSnapshot(
          true,
@@ -485,25 +406,45 @@ final class StellarisCutsceneChoreographer {
          actPhase,
          envVariant,
          totalU,
+         spaceU,
          s1Progress,
          s1Weight,
-         s2s3Weight,
          s2Weight,
+         sanctumWeight,
          s3Weight,
-         opacity,
+         spaceOpacity,
          letterbox,
          cloudBreakBurst,
          pillarSurge,
          speedNorm,
          warpPull,
-         warpBeta,
-         warpTravelPhase,
-         capturePull,
-         bhAwaken,
-         bhDive,
-         ringUnlock,
-         jetSurge,
-         camDiveBeta,
+         sp.warpBeta(),
+         sp.warpTravelPhase(),
+         sp.capturePull(),
+         sp.s2Right(),
+         sp.s2Up(),
+         sp.s2Forward(),
+         sp.s2TanHalfFov(),
+         sp.sanctumCamRel(),
+         sp.sanctumAxis(),
+         sp.sanctumRight(),
+         sp.sanctumUp(),
+         sp.sanctumForward(),
+         sp.sanctumTanHalfFov(),
+         sp.sanctumLockProg(),
+         sp.sanctumTearProg(),
+         sp.sanctumLockPulse(),
+         sp.sanctumLaserPower(),
+         sp.sanctumSpinOuter(),
+         sp.sanctumSpinMid(),
+         sp.sanctumSpinInner(),
+         sp.sanctumTiltSpread(),
+         sp.sanctumAnchorSpin(),
+         sp.bhAwaken(),
+         sp.bhDive(),
+         sp.ringUnlock(),
+         sp.jetSurge(),
+         sp.camDiveBeta(),
          handoffFlash,
          handoffDarkVeil,
          handoffZoomBlur,
@@ -517,13 +458,13 @@ final class StellarisCutsceneChoreographer {
          rolledRight1,
          rolledUp1,
          fwd1,
-         rolledRight23,
-         rolledUp23,
-         fwd23,
-         tanHalfFov23,
-         bhCamRel,
-         bhAxis,
-         ringTiltRad,
+         sp.s3Right(),
+         sp.s3Up(),
+         sp.s3Forward(),
+         sp.s3TanHalfFov(),
+         sp.bhCamRel(),
+         sp.bhAxis(),
+         sp.ringTiltRad(),
          sunDir,
          sunIntensity,
          seed01,
@@ -531,6 +472,11 @@ final class StellarisCutsceneChoreographer {
          this.starSitesPacked.clone(),
          this.ringSiteAngles.clone()
       );
+   }
+
+   private static float gaussPulse(float x, float center, float sigma) {
+      float d = (x - center) / Math.max(sigma, 1.0E-4F);
+      return (float)Math.exp(-(d * d));
    }
 
    static float smoothstep(float e0, float e1, float x) {

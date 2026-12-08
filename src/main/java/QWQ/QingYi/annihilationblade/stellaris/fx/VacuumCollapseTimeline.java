@@ -32,55 +32,59 @@ final class VacuumCollapseTimeline {
       }
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
          if (t <= 14.0F) {
-            return 122.0F + (t / 14.0F) * 7.0F;
+            return (SevenStarPattern.TICK_IMPLOSION_START - 2.0F) + (t / 14.0F) * 7.0F;
          }
          if (t <= 24.0F) {
-            return 129.0F + ((t - 14.0F) / 10.0F) * 5.0F;
+            return SevenStarPattern.TICK_SILENCE_START + ((t - 14.0F) / 10.0F) * (SevenStarPattern.TICK_FINAL_RECKONING - SevenStarPattern.TICK_SILENCE_START);
          }
          if (t <= 72.0F) {
-            return 134.0F + ((t - 24.0F) / 48.0F) * 34.0F;
+            return SevenStarPattern.TICK_FINAL_RECKONING + ((t - 24.0F) / 48.0F) * (SevenStarPattern.TICK_AFTERMATH_HANDOFF - SevenStarPattern.TICK_FINAL_RECKONING);
          }
-         return 168.0F + Mth.clamp((t - 72.0F) / 14.0F, 0.0F, 1.0F) * 16.0F;
+         return SevenStarPattern.TICK_AFTERMATH_HANDOFF
+            + Mth.clamp((t - 72.0F) / 14.0F, 0.0F, 1.0F) * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_AFTERMATH_HANDOFF);
       }
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
          if (t <= 136.0F) {
-            return (t / 136.0F) * 42.0F;
+            return (t / 136.0F) * (SevenStarPattern.TICK_A2_END - 2.0F);
          }
          float tail = Mth.clamp((t - 136.0F) / 44.0F, 0.0F, 1.0F);
-         return 160.0F + tail * 24.0F;
+         return SevenStarPattern.TICK_REDRAW_START + tail * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_REDRAW_START);
       }
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7) {
          if (t <= 14.0F) {
-            return 90.0F + (t / 14.0F) * 6.0F;
+            return (SevenStarPattern.TICK_PLUNGE_START - 6.0F) + (t / 14.0F) * 6.0F;
          }
          if (t <= 216.0F) {
-            return 96.0F + ((t - 14.0F) / 202.0F) * 64.0F;
+            return SevenStarPattern.TICK_PLUNGE_START + ((t - 14.0F) / 202.0F) * (SevenStarPattern.TICK_REDRAW_START - SevenStarPattern.TICK_PLUNGE_START);
          }
          float tail = Mth.clamp((t - 216.0F) / 44.0F, 0.0F, 1.0F);
-         return 160.0F + tail * 24.0F;
+         return SevenStarPattern.TICK_REDRAW_START + tail * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_REDRAW_START);
       }
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
-         if (t <= 16.0F) {
-            return 27.0F + (t / 16.0F) * 15.0F;
+         if (t <= 28.0F) {
+            return (SevenStarPattern.TICK_GRAVITY_LIFT - 1.0F) + (t / 28.0F) * (SevenStarPattern.TICK_VOLLEY_START - SevenStarPattern.TICK_GRAVITY_LIFT);
          }
          if (t <= 208.0F) {
-            return 42.0F + ((t - 16.0F) / 192.0F) * 70.0F;
+            return (SevenStarPattern.TICK_VOLLEY_START - 2.0F) + ((t - 28.0F) / 180.0F) * (SevenStarPattern.TICK_PLUNGE_IMPACT - SevenStarPattern.TICK_VOLLEY_START + 2.0F);
          }
          float tail = Mth.clamp((t - 208.0F) / 32.0F, 0.0F, 1.0F);
-         return 160.0F + tail * 24.0F;
+         return SevenStarPattern.TICK_REDRAW_START + tail * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_REDRAW_START);
       }
-      // SLOW_FULL (380t)
+      // SLOW_FULL (460t：涵盖 A1~A3 蓄能、14 波齐射与 A5~A7 慢赏大片)
       if (t <= 64.0F) {
-         return (t / 64.0F) * 40.0F;
+         return (t / 64.0F) * SevenStarPattern.TICK_A2_END;
       }
-      if (t <= 200.0F) {
-         return 40.0F + ((t - 64.0F) / 136.0F) * 56.0F;
+      if (t <= 144.0F) {
+         return SevenStarPattern.TICK_A2_END + ((t - 64.0F) / 80.0F) * (SevenStarPattern.TICK_VOLLEY_START - SevenStarPattern.TICK_A2_END);
       }
-      if (t <= 336.0F) {
-         return 96.0F + ((t - 200.0F) / 136.0F) * 64.0F;
+      if (t <= 280.0F) {
+         return SevenStarPattern.TICK_VOLLEY_START + ((t - 144.0F) / 136.0F) * (SevenStarPattern.TICK_PLUNGE_START - SevenStarPattern.TICK_VOLLEY_START);
       }
-      float tail = Mth.clamp((t - 336.0F) / 44.0F, 0.0F, 1.0F);
-      return 160.0F + tail * 24.0F;
+      if (t <= 416.0F) {
+         return SevenStarPattern.TICK_PLUNGE_START + ((t - 280.0F) / 136.0F) * (SevenStarPattern.TICK_REDRAW_START - SevenStarPattern.TICK_PLUNGE_START);
+      }
+      float tail = Mth.clamp((t - 416.0F) / 44.0F, 0.0F, 1.0F);
+      return SevenStarPattern.TICK_REDRAW_START + tail * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_REDRAW_START);
    }
 
    static Vec3 currentBlackHoleCenter(VacuumCollapseFx fx, float st) {
@@ -124,7 +128,9 @@ final class VacuumCollapseTimeline {
       }
       float birthT = VacuumCollapseEnvironment.smoothstep(26.2F, 37.0F, st);
       float birthEase = 1.0F - (float)Math.pow(1.0F - birthT, 2.6);
-      float radius = baseR * (0.06F + 0.94F * birthEase);
+      // Step 9.6：过场蓄能期（37~190t）黑洞自 70% 稳步膨胀成长至 100% 巨兽满态，旁观者与跳过者全程观感层层递进
+      float preludeGrowth = Mth.lerp(VacuumCollapseEnvironment.smoothstep(37.0F, SevenStarPattern.TICK_VOLLEY_START, st), 0.70F, 1.00F);
+      float radius = baseR * (0.06F + 0.94F * birthEase) * preludeGrowth;
 
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
          float closeT = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.DEFAULT_DURATION - 4.0F, st);
@@ -164,25 +170,28 @@ final class VacuumCollapseTimeline {
    }
 
    static float pinpointSingularityStrength(VacuumCollapseFx fx, float st) {
+      float startTick = SevenStarPattern.TICK_SILENCE_START - 4.0F;
+      float endTick = SevenStarPattern.TICK_FINAL_RECKONING + 1.2F;
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4
          || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2
-         || st < 125.0F || st > 135.2F) {
+         || st < startTick || st > endTick) {
          return 0.0F;
       }
-      float rise = VacuumCollapseEnvironment.smoothstep(125.0F, SevenStarPattern.TICK_SILENCE_START, st);
-      float drop = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_FINAL_RECKONING + 1.2F, st);
+      float rise = VacuumCollapseEnvironment.smoothstep(startTick, SevenStarPattern.TICK_SILENCE_START, st);
+      float drop = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, endTick, st);
       return rise * drop;
    }
 
    static float selectiveDarkVeilStrength(VacuumCollapseFx fx, float st, float gAlpha) {
+      float releaseEnd = SevenStarPattern.TICK_FINAL_RECKONING + 7.5F;
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4
          || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2
-         || st < SevenStarPattern.TICK_CRITICAL_PINCH || st > 142.0F) {
+         || st < SevenStarPattern.TICK_CRITICAL_PINCH || st > releaseEnd + 0.5F) {
          return 0.0F;
       }
       float pre = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_CRITICAL_PINCH, SevenStarPattern.TICK_IMPLOSION_START, st) * 0.28F;
       float imp = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START, st) * 0.64F;
-      float release = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, 141.5F, st);
+      float release = 1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, releaseEnd, st);
       return Mth.clamp((pre + imp) * release * gAlpha, 0.0F, 0.94F);
    }
 
@@ -371,10 +380,21 @@ final class VacuumCollapseTimeline {
    }
 
    static float starWavePulse(float st, int idx) {
-      if (st < SevenStarPattern.TICK_VOLLEY_START - 6.0F || st > SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 8.0F) {
-         return 0.0F;
-      }
       float best = 0.0F;
+      // Step 9.6 蓄能期（44~186t）：7 座星座锚点顺次周期脉动蓄能，与外太空七星点火遥相呼应
+      if (st >= SevenStarPattern.TICK_SPACE_ENTRY && st < SevenStarPattern.TICK_VOLLEY_START) {
+         float preludeTick = SevenStarPattern.TICK_SPACE_ENTRY + 8.0F + idx * 18.0F;
+         float dp = st - preludeTick;
+         if (dp >= -6.0F && dp <= 12.0F) {
+            float p = dp < 0.0F
+               ? VacuumCollapseEnvironment.smoothstep(-6.0F, 0.0F, dp)
+               : (1.0F - VacuumCollapseEnvironment.smoothstep(0.0F, 12.0F, dp));
+            best = Math.max(best, p * 0.72F);
+         }
+      }
+      if (st < SevenStarPattern.TICK_VOLLEY_START - 6.0F || st > SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 8.0F) {
+         return best;
+      }
       for (int round = 0; round < 2; round++) {
          int wave = round * VacuumCollapseFx.STAR_COUNT + idx;
          float peakTick = SevenStarPattern.TICK_VOLLEY_START + wave * SevenStarPattern.TICK_VOLLEY_STEP;

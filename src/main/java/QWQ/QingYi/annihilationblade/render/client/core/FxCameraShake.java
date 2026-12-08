@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.render.client.core;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.Minecraft;
@@ -48,6 +49,10 @@ public final class FxCameraShake {
       if (minecraft.player == null || minecraft.isPaused()) {
          return;
       }
+      boolean directorActive = StellarisDirectorCamera.INSTANCE.isActive();
+      if (directorActive) {
+         event.setRoll(event.getRoll() + StellarisDirectorCamera.INSTANCE.currentRollDeg());
+      }
       float[] offsets = new float[3];
       float partialTick = (float)event.getPartialTick();
       for (Source source : SOURCES) {
@@ -59,16 +64,21 @@ public final class FxCameraShake {
       ModConfig.ClientRenderer config = ModConfig.CLIENT.clientRenderer;
       float multiplier = (float)(double)config.screenShake.getValue();
       float cap = (float)(double)config.screenShakeMax.getValue();
-      event.setYaw(event.getYaw() + clamp(offsets[0] * multiplier, cap));
-      event.setPitch(event.getPitch() + clamp(offsets[1] * multiplier, cap));
-      event.setRoll(event.getRoll() + clamp(offsets[2] * multiplier, cap));
+      float directorDamp = directorActive ? 0.35F : 1.0F;
+      event.setYaw(event.getYaw() + clamp(offsets[0] * multiplier * directorDamp, cap));
+      event.setPitch(event.getPitch() + clamp(offsets[1] * multiplier * directorDamp, cap));
+      event.setRoll(event.getRoll() + clamp(offsets[2] * multiplier * directorDamp, cap));
    }
 
-   /** 视野冲击（FOV 扩张/收缩），力度同样受震动倍率约束。 */
+   /** 视野冲击（FOV 扩张/收缩）与 Step 9.6 电影导演绝对变焦（38° ~ 92°）。 */
    @SubscribeEvent
    public static void onComputeFov(ViewportEvent.ComputeFov event) {
       Minecraft minecraft = Minecraft.getInstance();
       if (minecraft.player == null || minecraft.isPaused()) {
+         return;
+      }
+      if (StellarisDirectorCamera.INSTANCE.isActive() && event.usedConfiguredFov()) {
+         event.setFOV(StellarisDirectorCamera.INSTANCE.resolveMovieFov(event.getFOV()));
          return;
       }
       float screenScale = (float)Math.max(0.0, Math.min(1.0, minecraft.options.screenEffectScale().get()));

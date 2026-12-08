@@ -208,28 +208,69 @@ vec3 evalPlanetSurface(
                            + goldCol * (exp(-dR2 / max(arrayScaleKm * 0.009, 1.0)) * tick12 * 0.85)
                            + whiteCol * (exp(-distCenter / max(arrayScaleKm * 0.030, 1.0)) * 2.15);
 
-            // 7 座星座锚点双圈法阵 + 天文星金×冰青星座连线
+            // 7 座星座锚点双圈法阵 + Step 9.6 按北斗次序逐颗点火与星金连线铺展
             vec2 prevSite = getStarSiteKm(6, arrayScaleKm);
             for (int k = 0; k < 7; k++) {
                 vec2 site = getStarSiteKm(k, arrayScaleKm);
+                float fk = float(k);
+                float starFire = smoothstep(0.14 + fk * 0.072, 0.23 + fk * 0.072, s1Prog);
+                float flashT = smoothstep(0.14 + fk * 0.072, 0.21 + fk * 0.072, s1Prog)
+                             * (1.0 - smoothstep(0.21 + fk * 0.072, 0.34 + fk * 0.072, s1Prog));
                 float ds = length(q - site);
-                float eyeHalo = exp(-ds / max(arrayScaleKm * 0.075, 1.0)) * 0.92
-                              + exp(-abs(ds - arrayScaleKm * 0.105) / max(arrayScaleKm * 0.009, 1.0)) * 0.72;
-                float eyeCore = exp(-ds / max(arrayScaleKm * 0.018, 1.0)) * 2.25;
+                float eyeHalo = exp(-ds / max(arrayScaleKm * 0.078, 1.0)) * (0.28 + 0.85 * starFire)
+                              + exp(-abs(ds - arrayScaleKm * (0.105 + 0.065 * flashT)) / max(arrayScaleKm * 0.009, 1.0)) * (0.22 + 0.95 * starFire + 0.85 * flashT);
+                float eyeCore = exp(-ds / max(arrayScaleKm * 0.019, 1.0)) * (0.30 + 2.45 * starFire + 1.80 * flashT);
                 sigilGlow += cyanCol * eyeHalo + whiteCol * eyeCore;
 
                 float segC = stSegmentDist2D(q, vec2(0.0), site);
                 float segN = stSegmentDist2D(q, prevSite, site);
                 float lineW = max(arrayScaleKm * 0.0048, 1.0);
-                float lRad = exp(-segC / lineW) * 0.38;
-                float lRim = exp(-segN / (lineW * 0.82)) * 0.56;
-                sigilGlow += mix(cyanCol, goldCol, 0.32) * lRad + goldCol * (lRim * 0.72);
+                float lRad = exp(-segC / lineW) * 0.44 * starFire;
+                float prevFire = (k == 0) ? smoothstep(0.56, 0.68, s1Prog) : smoothstep(0.14 + (fk - 1.0) * 0.072, 0.25 + (fk - 1.0) * 0.072, s1Prog);
+                float lRim = exp(-segN / (lineW * 0.82)) * 0.64 * min(starFire, prevFire);
+                sigilGlow += mix(cyanCol, goldCol, 0.32) * lRad + goldCol * (lRim * 0.82);
                 prevSite = site;
             }
 
-            surfRgb += sigilGlow * orbitalArrayVis * 0.62;
-            surfEmit += sigilGlow * orbitalArrayVis * 0.78;
+            surfRgb += sigilGlow * orbitalArrayVis * 0.65;
+            surfEmit += sigilGlow * orbitalArrayVis * 0.82;
         }
+    }
+
+    // 3. Step 9.6：行星尺度 6 波长薄膜伪真空相变泡（s1Prog 0.70~1.00 自星阵中心横扫暗半球，泡内露出深邃星海！）
+    float bubbleProg = smoothstep(0.68, 0.98, s1Prog);
+    if (bubbleProg > 0.002 && pSurf.y > 0.0) {
+        vec3 polePos = vec3(0.0, planetR, 0.0);
+        float chordKm = length(pSurf - polePos);
+        float bubR = mix(arrayScaleKm * 0.25, planetR * 0.72, 1.0 - stSafePow(1.0 - bubbleProg, 2.2));
+        float insideMask = 1.0 - smoothstep(bubR - arrayScaleKm * 0.14, bubR + arrayScaleKm * 0.03, chordKm);
+        float frontDist = abs(chordKm - bubR);
+        float frontCore = exp(-frontDist / max(arrayScaleKm * 0.011, 1.0));
+        float frontHalo = exp(-frontDist / max(arrayScaleKm * 0.052, 1.0));
+        float bubbleFade = smoothstep(0.0, 0.10, bubbleProg) * (1.0 - smoothstep(0.94, 1.0, bubbleProg) * 0.25);
+
+        if (insideMask > 0.002) {
+            // 泡内星球表层被相变吞噬，化为极夜墨蓝星海与璀璨碎星！
+            vec3 cosmicDir = normalize(n * 0.65 + rd * 0.35);
+            vec4 cN = textureLod(Noise3D, cosmicDir * 2.8 + vec3(seed * 1.7, timeSec * 0.04, 0.5), 0.0);
+            float nebF = smoothstep(0.32, 0.84, cN.r * 0.6 + cN.g * 0.4);
+            vec3 voidSea = mix(vec3(0.001, 0.004, 0.018), vec3(0.018, 0.15, 0.52), nebF * 0.72);
+            vec3 microCell = floor(cosmicDir * 64.0);
+            vec3 microLoc = fract(cosmicDir * 64.0) - 0.5;
+            vec3 mRnd = stHash33(microCell + vec3(seed * 19.0));
+            float mStar = step(0.84, mRnd.x) * exp(-dot(microLoc, microLoc) * 180.0) * (1.4 + 2.2 * mRnd.y);
+            vec3 starC = mix(vec3(0.18, 0.90, 1.00), vec3(0.96, 0.99, 1.00), mRnd.z) * mStar;
+            surfRgb = mix(surfRgb, voidSea + starC, insideMask * bubbleFade * 0.90);
+            surfEmit = mix(surfEmit, surfEmit * 0.55 + starC * 1.15, insideMask * bubbleFade * 0.85);
+        }
+        // 纯深空冷钻切伦科夫冰青×皇家蓝×克制星金相变波前（严格零绿偏、零粉紫、刀锋不烧白！）
+        float waveAng = stSafeAtan(pSurf.z, pSurf.x);
+        float phaseWave = 0.5 + 0.5 * sin(waveAng * 8.0 + timeSec * 2.6 + frontDist * 0.02);
+        vec3 pureFront = mix(vec3(0.08, 0.46, 0.98), vec3(0.14, 0.90, 1.00), phaseWave);
+        pureFront = mix(pureFront, vec3(1.00, 0.84, 0.46), (envVariant == 3 ? 0.08 : 0.22) * smoothstep(0.65, 1.0, phaseWave));
+        vec3 frontGlow = (vec3(0.94, 0.99, 1.00) * (frontCore * 1.55) + pureFront * (frontHalo * 0.58)) * bubbleFade;
+        surfRgb += frontGlow * 0.76;
+        surfEmit += frontGlow * 0.98;
     }
 
     outSurfEmit = surfEmit;
@@ -265,10 +306,19 @@ vec3 evalOrbitalStarPillars(
     vec3 astroGold = vec3(1.00, 0.82, 0.46);
 
     for (int i = 0; i < 8; i++) {
+        // Step 9.6：中心主柱先行冲霄，随后 7 座星座光柱按北斗次序逐根射出大气层！
+        float s1ProgNow = stSaturate(CamForward.w);
+        float siteFire = (i == 0)
+            ? smoothstep(0.02, 0.14, s1ProgNow + 0.06)
+            : smoothstep(0.14 + float(i - 1) * 0.072, 0.25 + float(i - 1) * 0.072, s1ProgNow);
+        if (siteFire <= 0.005) {
+            continue;
+        }
         vec2 siteKm = (i == 0) ? vec2(0.0) : getStarSiteKm(i - 1, arrayScaleKm);
         vec3 pBase = projectSiteToPlanetSurface(siteKm, planetR);
         vec3 pDir = normalize(pBase);
-        float hKm = (i == 0) ? (pillarHeightKm * 1.42) : (pillarHeightKm * (0.80 + 0.26 * stHash11(float(i) * 7.13)));
+        float shootLen = mix(0.18, 1.0, 1.0 - stSafePow(1.0 - siteFire, 2.2));
+        float hKm = ((i == 0) ? (pillarHeightKm * 1.48) : (pillarHeightKm * (0.84 + 0.26 * stHash11(float(i) * 7.13)))) * shootLen;
         vec3 pTop = pBase + pDir * hKm;
 
         vec3 closest = raySegmentClosest(ro, rd, pBase, pTop);
@@ -282,7 +332,7 @@ vec3 evalOrbitalStarPillars(
 
         // 由底至顶优雅微收尖，杜绝粗大呆板灯管感
         float taper = mix(1.0, 0.45, uSeg);
-        float rCore = ((i == 0) ? (1.45 * baseRadScale + rayT * 0.0018) : (0.95 * baseRadScale + rayT * 0.0012)) * taper;
+        float rCore = ((i == 0) ? (1.45 * baseRadScale + rayT * 0.0018) : (0.98 * baseRadScale + rayT * 0.0012)) * taper;
         float rHalo = rCore * 4.5;
         float maxCut = rHalo * 4.8;
         if (distKm >= maxCut) {
@@ -297,18 +347,19 @@ vec3 evalOrbitalStarPillars(
         float outerGlow = exp(-distKm / max(rHalo * 1.18, 0.15)) * radialBound;
 
         float topFade = (1.0 - smoothstep(0.55, 1.0, uSeg)) * smoothstep(0.0, 0.02, uSeg + 0.015);
+        float tipBurst = exp(-abs(uSeg - 0.88) * 16.0) * (1.0 - smoothstep(0.65, 1.0, siteFire)) * 1.65;
         float wave = 0.78 + 0.22 * sin(uSeg * 28.0 - timeSec * 14.0 + float(i) * 1.7);
         float flareBase = exp(-uSeg * 9.5) * exp(-distKm / max(rHalo * 1.45, 0.2)) * radialBound;
 
-        float weight = (i == 0) ? (1.32 + 0.45 * pillarSurge) : (0.88 * smoothstep(0.10, 0.44, CamForward.w + 0.08));
-        vec3 cBeam = coreWhite * (core * 3.8)
+        float weight = (i == 0) ? (1.32 + 0.45 * pillarSurge) : (0.95 * siteFire);
+        vec3 cBeam = coreWhite * ((core * 3.8) + core * tipBurst * 2.4)
                    + cyanSheath * (sheath * 1.18 * wave + flareBase * 1.05) * radialBound
                    + royalOuter * (outerGlow * 0.36)
-                   + astroGold * (core * smoothstep(0.88, 0.995, sin(uSeg * 44.0 - timeSec * 18.0)) * 0.42);
+                   + astroGold * (core * smoothstep(0.88, 0.995, sin(uSeg * 44.0 - timeSec * 18.0)) * 0.48);
 
         float gain = topFade * weight * beamPower * radialBound;
-        totalCol += cBeam * (gain * 0.72);
-        totalEmit += cBeam * (gain * 0.82);
+        totalCol += cBeam * (gain * 0.74);
+        totalEmit += cBeam * (gain * 0.86);
     }
 
     outPillarEmit = totalEmit;
@@ -349,10 +400,13 @@ void main() {
     vec3 localUp = ro / rCam;
     float betaH = acos(clamp(planetR / rCam, 0.0, 1.0));
 
-    // 1. 采样 Chapman 球面行星大气 LUT
+    // 1. 采样 Chapman 球面行星大气 LUT（非下界严格钳制红蓝叠色防止地平线微弱紫偏）
     vec2 lutUv = evalSkyLutUv(rd, localUp, sunDir, betaH);
     vec4 atmoLut = stSanitize4(texture(Sampler0, lutUv));
     vec3 atmoScatter = max(atmoLut.rgb, vec3(0.0));
+    if (envVariant != 2) {
+        atmoScatter.r = min(atmoScatter.r, atmoScatter.g * 0.96 + 0.015);
+    }
     float atmoTrans = clamp(atmoLut.a, 0.0, 1.0);
 
     // 2. 与行星实体球求交
@@ -425,6 +479,30 @@ void main() {
     baseCol += pillarCol;
     baseEmit += pillarEmit;
 
+    // 5b. Step 9.6：行星尺度 6 波长薄膜伪真空相变穹壳（球面掠射虹彩轮廓叠加于深空背景前）
+    float vacBubbleP = smoothstep(0.68, 0.98, s1Prog);
+    if (vacBubbleP > 0.005) {
+        vec3 polePos = vec3(0.0, planetR, 0.0);
+        float bubR = mix(arrayScaleKm * 0.25, planetR * 0.72, 1.0 - stSafePow(1.0 - vacBubbleP, 2.2));
+        vec2 hitB = stIntersectSphere(ro, rd, polePos, bubR);
+        if (hitB.y > 0.0 && hitB.x > 0.0 && hitB.x < planetT) {
+            vec3 pB = ro + rd * hitB.x;
+            vec3 nB = normalize(pB - polePos);
+            float ndvB = max(dot(nB, -rd), 0.0);
+            float fresB = stSafePow(1.0 - ndvB, 4.4);
+            vec4 bN = textureLod(Noise3D, nB * 3.4 + vec3(0.0, timeSec * 0.08, seed), 0.0);
+            // 纯深空冷钻蓝青→星白→克制星金水晶穹罩（零绿偏、零粉紫、通透如冰晶气泡）
+            float fWave = 0.5 + 0.5 * sin((1.0 - ndvB) * 14.0 + bN.r * 5.0 + timeSec * 1.2);
+            vec3 pureFilmB = mix(vec3(0.06, 0.44, 0.98), vec3(0.16, 0.92, 1.00), fWave);
+            pureFilmB = mix(pureFilmB, vec3(1.00, 0.84, 0.48), (envVariant == 3 ? 0.06 : 0.24) * smoothstep(0.62, 1.0, bN.g));
+            float shellFade = smoothstep(0.0, 0.12, vacBubbleP) * (1.0 - smoothstep(0.92, 1.0, vacBubbleP) * 0.25);
+            vec3 shellCol = pureFilmB * (fresB * (0.58 + 0.42 * bN.g) * shellFade)
+                          + vec3(0.95, 0.99, 1.00) * (stSafePow(1.0 - ndvB, 11.5) * 1.48 * shellFade);
+            baseCol += shellCol * 0.78;
+            baseEmit += shellCol * 0.96;
+        }
+    }
+
     // 6. 低空 3 八度 Beer-Powder 极夜超级单体破云球壳云海
     float bn = stBlueNoise(Sampler1, gl_FragCoord.xy, FrameMeta.x).r;
     int cloudSteps = clamp(int(FrameMeta.y + 0.5), 12, 28);
@@ -472,7 +550,7 @@ void main() {
         // 严格避开中央星球本体（只在画框外周 sr > 0.36 渐显），保持 S1 极夜深空通透层次
         // 注意：softFil 使用连续色值绝不乘逐扇区随机的 sRnd.z，100% 根除扇形硬块！
         float outerEnv = smoothstep(0.34, 0.84, sr);
-        vec4 wNoise = texture(Noise3D, vec3(sDir * 1.45 + 0.5, fract(sLog * 0.72 - timeSec * 1.1 + seed)));
+        vec4 wNoise = textureLod(Noise3D, vec3(sDir * 1.45 + 0.5, fract(sLog * 0.72 - timeSec * 1.1 + seed)), 0.0);
         float softFil = stSafePow(1.0 - abs(wNoise.b * 2.0 - 1.0), 5.4) * outerEnv * 0.20;
 
         vec3 streakCol = mix(vec3(0.14, 0.86, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(sRnd.z * 0.82));

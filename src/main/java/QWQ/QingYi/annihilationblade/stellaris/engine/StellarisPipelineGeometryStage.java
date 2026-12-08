@@ -7,6 +7,7 @@ import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneStageRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -107,7 +108,7 @@ final class StellarisPipelineGeometryStage {
       }
    }
 
-   /** 阶段 2a：星穹原生线性暗部/折射本体层 + 共享 D24 硬件深度自遮挡 + 自定义高级几何 + 3D 刀身 HDR 泛光队列。 */
+   /** 阶段 2a：星穹原生线性暗部/折射本体层 + 3D 导演舞台几何 + 共享 D24 硬件深度自遮挡 + 自定义高级几何 + 3D 刀身 HDR 泛光队列。 */
    void runGeometry(
       StellarisPipeline pipe,
       StellarisPipelineFrameState st,
@@ -118,14 +119,16 @@ final class StellarisPipelineGeometryStage {
       boolean anyBodyRequested,
       boolean anyCustomGeo,
       boolean anyVeilRequested,
-      boolean hasBladeHdr
+      boolean hasBladeHdr,
+      boolean hasDirectorStage
    ) {
       StellarisGpuTimer gpuTimer = pipe.gpuTimer();
       StellarisTargets targets = pipe.targets();
       gpuTimer.begin(StellarisGpuTimer.Stage.GEOMETRY);
       targets.hdrGeo.ensure(st.width, st.height);
+      boolean needBodyPass = anyBodyRequested || hasDirectorStage;
       boolean hasGeoDepth = false;
-      if (anyBodyRequested || anyCustomGeo || anyVeilRequested) {
+      if (needBodyPass || anyCustomGeo || anyVeilRequested) {
          targets.body.ensure(st.width, st.height);
          hasGeoDepth = targets.ensureGeoDepthShared(st.width, st.height);
       }
@@ -153,7 +156,7 @@ final class StellarisPipelineGeometryStage {
          modelView.mulPoseMatrix(frame.view);
          RenderSystem.applyModelViewMatrix();
 
-         if (anyBodyRequested || anyCustomGeo || anyVeilRequested) {
+         if (needBodyPass || anyCustomGeo || anyVeilRequested) {
             targets.body.clear();
             targets.body.bindWrite();
             RenderSystem.colorMask(true, true, true, true);
@@ -166,7 +169,7 @@ final class StellarisPipelineGeometryStage {
             RenderSystem.disableCull();
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-            if (anyBodyRequested) {
+            if (needBodyPass) {
                FxGeometry bodyGeo = new FxGeometry(frame, true, StellarisShaders.geometry);
                for (StellarisEffect effect : effects) {
                   if (effect.hasBody()) {
@@ -174,6 +177,11 @@ final class StellarisPipelineGeometryStage {
                      bodyGeo.clearOccluder();
                      bodyGeo.clearGeoCenter();
                   }
+               }
+               if (hasDirectorStage) {
+                  StellarisCutsceneStageRenderer.INSTANCE.renderBody(bodyGeo, frame);
+                  bodyGeo.clearOccluder();
+                  bodyGeo.clearGeoCenter();
                }
                if (bodyGeo.drawCalls() > 0) {
                   st.hasBody = true;
@@ -218,6 +226,11 @@ final class StellarisPipelineGeometryStage {
          FxGeometry hdrGeo = new FxGeometry(frame, false, StellarisShaders.geometry);
          for (StellarisEffect effect : effects) {
             effect.renderGeometry(hdrGeo, frame);
+            hdrGeo.clearOccluder();
+            hdrGeo.clearGeoCenter();
+         }
+         if (hasDirectorStage) {
+            StellarisCutsceneStageRenderer.INSTANCE.renderHdr(hdrGeo, frame);
             hdrGeo.clearOccluder();
             hdrGeo.clearGeoCenter();
          }

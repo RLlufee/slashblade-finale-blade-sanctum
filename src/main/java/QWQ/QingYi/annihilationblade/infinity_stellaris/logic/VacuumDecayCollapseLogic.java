@@ -130,7 +130,8 @@ public final class VacuumDecayCollapseLogic {
 
       double castRange = Math.max(16.0, config.castRange.getValue());
       double zoneRadius = Math.max(16.0, config.zoneRadius.getValue());
-      int durationTicks = Math.max(SevenStarPattern.TICK_FINAL_RECKONING + 6, config.durationTicks.getValue());
+      // Step 9.6：兼容旧存档 common.json 残留的 184 配置值，强制保底新权威总轴 330t 避免过场未播完或终幕被腰斩
+      int durationTicks = Math.max(SevenStarPattern.DEFAULT_DURATION, config.durationTicks.getValue());
       boolean clearDrops = config.clearDrops.getValue();
       float visualScale = (float) Mth.clamp(config.visualScale.getValue(), 0.25, 2.0);
       float basePanel = SlashBladeStateSupport.state(saBlade)
@@ -213,6 +214,12 @@ public final class VacuumDecayCollapseLogic {
          executeGravityLift(zone);
       }
 
+      if (zone.age == SevenStarPattern.TICK_PRELUDE_PULSE_1
+         || zone.age == SevenStarPattern.TICK_PRELUDE_PULSE_2
+         || zone.age == SevenStarPattern.TICK_PRELUDE_PULSE_3) {
+         executePreludeTidalPull(zone);
+      }
+
       int waveIndex = SevenStarPattern.volleyWaveIndex(zone.age);
       if (waveIndex >= 0) {
          executeStarVolleyWave(zone, waveIndex);
@@ -256,6 +263,19 @@ public final class VacuumDecayCollapseLogic {
       for (LivingEntity target : findTargets(zone)) {
          Vec3 velocity = target.getDeltaMovement();
          target.setDeltaMovement(velocity.x * 0.25, Math.max(0.42, velocity.y + 0.42), velocity.z * 0.25);
+         target.hasImpulse = true;
+         target.hurtMarked = true;
+      }
+   }
+
+   /** Step 9.6 过场蓄能期（64/104/146t）：温和向心潮汐牵引，阻止敌群逃出结界并维持旁观者实景威压。 */
+   private static void executePreludeTidalPull(AnnihilationZone zone) {
+      Vec3 pullFocus = zone.center.add(0.0, 3.2, 0.0);
+      for (LivingEntity target : findTargets(zone)) {
+         SpecialEffectSupport.pullToward(target, pullFocus, 0.36);
+         Vec3 v = target.getDeltaMovement();
+         target.setDeltaMovement(v.x, Math.max(v.y, 0.22), v.z);
+         target.fallDistance = 0.0F;
          target.hasImpulse = true;
          target.hurtMarked = true;
       }
@@ -467,6 +487,14 @@ public final class VacuumDecayCollapseLogic {
          // A3 史瓦西黑洞撕裂诞生
          level.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.8F, 0.50F);
          level.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.65F);
+      } else if (age == SevenStarPattern.TICK_PRELUDE_PULSE_1
+         || age == SevenStarPattern.TICK_PRELUDE_PULSE_2
+         || age == SevenStarPattern.TICK_PRELUDE_PULSE_3) {
+         // Step 9.6 过场蓄能期：天穹黑洞成长潮汐脉动（仅旁观者与未进过场玩家可闻，施法者处于声画隔离态）
+         float pitch = age == SevenStarPattern.TICK_PRELUDE_PULSE_1 ? 0.58F
+            : (age == SevenStarPattern.TICK_PRELUDE_PULSE_2 ? 0.68F : 0.80F);
+         level.playSound(null, center.x, center.y + 16.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.8F, pitch);
+         level.playSound(null, center.x, center.y + 4.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, pitch + 0.45F);
       } else if (age == SevenStarPattern.TICK_IMPLOSION_START) {
          // Step 7.5：124t 真空倒吸交由客户端 StellarisProceduralAudio 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
          level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.15F, 0.54F);

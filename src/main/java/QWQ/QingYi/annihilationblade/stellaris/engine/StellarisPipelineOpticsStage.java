@@ -227,7 +227,7 @@ final class StellarisPipelineOpticsStage {
          comp.safeGetUniform("PostMode").set(0.0F);
          pipe.drawFullscreen(comp, compExtraBinder, null, st.width, st.height);
       }
-      if (hasCutscene && cutsceneSnap != null && cutsceneSnap.letterboxAmount() > 0.002F) {
+      if (cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F) {
          CinematicSkyPass.renderLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
       }
       gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);

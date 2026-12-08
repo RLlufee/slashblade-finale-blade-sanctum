@@ -1,0 +1,29 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero",
+    "srcalpha": "one",
+    "dstalpha": "zero"
+  },
+  "vertex": "annihilationblade:st_cinematic_s2",
+  "fragment": "annihilationblade:st_cinematic_s2",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler3" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "CamRight", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 0.84] },
+    { "name": "CamUp", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 1.7777] },
+    { "name": "CamForward", "type": "float", "count": 4, "values": [0.0, 0.0, -1.0, 0.5] },
+    { "name": "CinematicState", "type": "float", "count": 4, "values": [1.0, 0.0, 0.37, 0.0] },
+    { "name": "CinematicBlend", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "WarpParams", "type": "float", "count": 4, "values": [1.0, 0.72, 0.0, 0.0] }
+  ]
+}

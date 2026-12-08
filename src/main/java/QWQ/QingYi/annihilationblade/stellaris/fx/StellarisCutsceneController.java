@@ -1,6 +1,5 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx;
 
-import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
@@ -8,38 +7,28 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
+import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.lang.ref.WeakReference;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.NamedGuiOverlay;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Vector3f;
 
 /**
- * SA「真空衰变·坍缩」一镜到底全屏程序化导演过场控制器（Step 9.2 架构解耦版）。
+ * SA「真空衰变·坍缩」9.5s 双栖史诗导演过场总控制器（Step 9.6 顶配重构版）。
  * <p>
- * 负责播放生命周期、实战 SA 锁步挂钩、ESC 平滑跳过、音轨隔离、光学与震屏贡献，以及 HUD 退让/遥测/三射线地形雾事件；
- * 三幕虚拟相机弹簧编舞与快照构建已独立抽离至 {@link StellarisCutsceneChoreographer}。
+ * 统筹前段真 3D 实景导演镜头（{@link StellarisDirectorCamera} + {@link StellarisCutsceneStageRenderer}：
+ * 0~20t 剑主降世特写 → 20~32t 高空斜俯全景 → 32~44t 垂直冲云升维）与中后段四幕独立深空光线追踪
+ * （44~190t：S1 破云七星与星球假真空泡 → S2 跨星系超光速跃迁 → Act IV 行星级浑天星穹大圣殿 → Act V 双镜卡冈图雅黑洞俯冲回场），
+ * 并于 190t 无缝归还玩家自由第一人称操控迎接高潮齐射与终极清算；支持 {@code SPACE_ONLY_9S} 纯太空档位与 ESC 零残留瞬时跳过。
  */
 @OnlyIn(Dist.CLIENT)
-@EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class StellarisCutsceneController {
    public static final StellarisCutsceneController INSTANCE = new StellarisCutsceneController();
 
@@ -47,52 +36,61 @@ public final class StellarisCutsceneController {
    public static final float PLANET_RADIUS_KM = 6360.0F;
    public static final float ATMO_HEIGHT_KM = 100.0F;
 
-   /** 实战契约窗口（与 VacuumCollapseFx storyTick 严格锁定 20 ~ 68t = 2.40s）。 */
-   public static final float LIVE_START_STORY_TICK = 20.0F;
-   public static final float LIVE_END_STORY_TICK = 68.0F;
+   /** 实战双栖过场总窗口（与 SevenStarPattern 严格锁步：0 ~ 190t = 9.50s，44t 破云入太空）。 */
+   public static final float LIVE_START_STORY_TICK = 0.0F;
+   public static final float LIVE_SPACE_START_TICK = (float)SevenStarPattern.TICK_SPACE_ENTRY; // 44t
+   public static final float LIVE_END_STORY_TICK = (float)SevenStarPattern.TICK_CINEMATIC_END; // 190t
    public static final float LIVE_DURATION_TICKS = LIVE_END_STORY_TICK - LIVE_START_STORY_TICK;
 
    /** 调试与实战标准时长（秒）。 */
-   private static final float FULL_FAST_DURATION_SEC = 2.40F;
-   private static final float FULL_SLOW_DURATION_SEC = 10.80F;
-   private static final float S1_FAST_DURATION_SEC = 0.80F;
-   private static final float S1_SLOW_DURATION_SEC = 4.80F;
-   private static final float S2_SLOW_DURATION_SEC = 4.20F;
-   private static final float S3_SLOW_DURATION_SEC = 4.60F;
+   private static final float FULL_LIVE_DURATION_SEC = 9.50F;
+   private static final float FULL_SLOW_DURATION_SEC = 13.50F;
+   private static final float STAGE_ONLY_DURATION_SEC = 3.60F;
+   private static final float S1_SLOW_DURATION_SEC = 5.20F;
+   private static final float S2_SLOW_DURATION_SEC = 4.40F;
+   private static final float SANCTUM_SLOW_DURATION_SEC = 5.60F;
+   private static final float S3_SLOW_DURATION_SEC = 5.60F;
 
-   private static final float FADE_IN_SEC = 0.22F;
-   private static final float FADE_OUT_SEC = 0.34F;
+   private static final float FADE_IN_SEC = 0.24F;
+   private static final float FADE_OUT_SEC = 0.36F;
    private static final float ESC_DEBOUNCE_SEC = 0.10F;
    private static final float SKIP_FADE_SEC = 0.20F;
 
    /** 导演过场运行模式。 */
    public enum PlayMode {
-      IDLE("IDLE", false, false),
-      LIVE_SA("LIVE-2.4S", true, false),
-      DEBUG_FULL_SLOW("FULL-SLOW", true, true),
-      DEBUG_FULL_FAST("FULL-2.4S", true, false),
-      DEBUG_S1_SLOW("S1-SLOW", false, true),
-      DEBUG_S1_FAST("S1-FAST", false, false),
-      DEBUG_S2_SLOW("S2-SLOW", false, true),
-      DEBUG_S3_SLOW("S3-SLOW", false, true);
+      IDLE("IDLE", false, false, false),
+      LIVE_SA("LIVE-9.5S", true, false, true),
+      LIVE_SPACE_ONLY("SPACE-9.5S", true, false, false),
+      DEBUG_FULL_SLOW("FULL-SLOW", true, true, true),
+      DEBUG_FULL_FAST("FULL-9.5S", true, false, true),
+      DEBUG_SPACE_ONLY("SPACE-9.5S", true, false, false),
+      DEBUG_STAGE_ONLY("3D-STAGE", false, false, true),
+      DEBUG_S1_SLOW("S1-SLOW", false, true, false),
+      DEBUG_S2_SLOW("S2-SLOW", false, true, false),
+      DEBUG_SANCTUM_SLOW("SANCTUM", false, true, false),
+      DEBUG_S3_SLOW("S3-SLOW", false, true, false);
 
       public final String tag;
-      public final boolean fullTriAct;
+      public final boolean fullMultiAct;
       public final boolean slowMotion;
+      public final boolean usesDirectorCamera;
 
-      PlayMode(String tag, boolean fullTriAct, boolean slowMotion) {
+      PlayMode(String tag, boolean fullMultiAct, boolean slowMotion, boolean usesDirectorCamera) {
          this.tag = tag;
-         this.fullTriAct = fullTriAct;
+         this.fullMultiAct = fullMultiAct;
          this.slowMotion = slowMotion;
+         this.usesDirectorCamera = usesDirectorCamera;
       }
    }
 
-   /** 三幕当前细分阶段（用于遥测微标与管线分支）。 */
+   /** 5 幕动态演播阶段（用于 2.39:1 黑边精密天文遥测与调试 HUD）。 */
    public enum ActPhase {
-      S1_ASCENT("S1-ORBIT"),
-      S1_S2_LEAP("S1>S2-IGNITE"),
-      S2_HYPERLEAP("S2-HYPER"),
-      S3_BH_DESCENT("S3-BH-DIVE");
+      REAL_CLOSEUP("ACT-I-3D"),
+      REAL_ASCENT("ACT-II-3D"),
+      S1_PLANET_IGNITE("ACT-II-ORBIT"),
+      S2_GALAXY_WARP("ACT-III-WARP"),
+      S3_ARMILLARY_SANCTUM("ACT-IV-SANCTUM"),
+      S4_BLACKHOLE_DIVE("ACT-V-GARGANTUA");
 
       public final String tag;
 
@@ -117,17 +115,18 @@ public final class StellarisCutsceneController {
       }
    }
 
-   /** 每帧向着色器与调试 HUD 发布的不可变三幕导演镜头快照。 */
+   /** 每帧向着色器、管线与调试 HUD 发布的不可变四幕深空 + 实景双栖导演镜头快照。 */
    public record FrameSnapshot(
       boolean active,
       PlayMode mode,
       ActPhase actPhase,
       EnvVariant envVariant,
       float totalProgress,
+      float spaceProgress,
       float s1Progress,
       float s1Weight,
-      float s2s3Weight,
       float s2Weight,
+      float sanctumWeight,
       float s3Weight,
       float opacity,
       float letterboxAmount,
@@ -138,6 +137,25 @@ public final class StellarisCutsceneController {
       float warpBeta,
       float warpTravelPhase,
       float capturePull,
+      Vector3f s2CamRight,
+      Vector3f s2CamUp,
+      Vector3f s2CamForward,
+      float s2TanHalfFov,
+      Vector3f sanctumCamRel,
+      Vector3f sanctumAxis,
+      Vector3f sanctumCamRight,
+      Vector3f sanctumCamUp,
+      Vector3f sanctumCamForward,
+      float sanctumTanHalfFov,
+      float sanctumLockProg,
+      float sanctumTearProg,
+      float sanctumLockPulse,
+      float sanctumLaserPower,
+      float sanctumSpinOuter,
+      float sanctumSpinMid,
+      float sanctumSpinInner,
+      float sanctumTiltSpread,
+      float sanctumAnchorSpin,
       float bhAwaken,
       float bhDive,
       float ringUnlock,
@@ -156,10 +174,10 @@ public final class StellarisCutsceneController {
       Vector3f camRight,
       Vector3f camUp,
       Vector3f camForward,
-      Vector3f s23CamRight,
-      Vector3f s23CamUp,
-      Vector3f s23CamForward,
-      float s23TanHalfFov,
+      Vector3f s3CamRight,
+      Vector3f s3CamUp,
+      Vector3f s3CamForward,
+      float s3TanHalfFov,
       Vector3f bhCamRel,
       Vector3f bhAxis,
       float ringTiltRad,
@@ -200,7 +218,7 @@ public final class StellarisCutsceneController {
    private StellarisCutsceneController() {
    }
 
-   /** 供 `/stellaris debug test cutscene full|slow|fast` 启动完整三幕一镜到底演练。 */
+   /** 供 `/stellaris debug test cutscene full|slow|fast` 启动完整 9.5s / 13.5s 双栖五幕演练。 */
    public boolean startDebugFull(boolean slowMotion, @Nullable EnvVariant forcedEnv, long castSeed) {
       if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
          return false;
@@ -208,61 +226,132 @@ public final class StellarisCutsceneController {
       this.releaseRuntimeBindings(false);
       this.mode = slowMotion ? PlayMode.DEBUG_FULL_SLOW : PlayMode.DEBUG_FULL_FAST;
       this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
-      this.beginPlaybackCore(castSeed, slowMotion ? FULL_SLOW_DURATION_SEC : FULL_FAST_DURATION_SEC, 0.0F, true, slowMotion);
+      this.initDirectorSessionForLocalPlayer(this.envVariant, castSeed);
+      this.beginPlaybackCore(castSeed, slowMotion ? FULL_SLOW_DURATION_SEC : FULL_LIVE_DURATION_SEC, 0.0F, true, slowMotion, 0.0F);
       return true;
    }
 
-   /** 供 `/stellaris debug test cutscene s1` 启动 S1 破云七星星球单幕审片。 */
-   public boolean startDebugS1(boolean slowMotion, @Nullable EnvVariant forcedEnv, long castSeed) {
+   /** 供 `/stellaris debug test cutscene spaceonly` 启动 9.5s 纯深空四幕演练（零 3D 镜头接管）。 */
+   public boolean startDebugSpaceOnly(@Nullable EnvVariant forcedEnv, long castSeed) {
+      if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
+         return false;
+      }
+      this.releaseRuntimeBindings(false);
+      this.mode = PlayMode.DEBUG_SPACE_ONLY;
+      this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
+      this.beginPlaybackCore(castSeed, FULL_LIVE_DURATION_SEC, 0.0F, true, false, 0.05F);
+      return true;
+   }
+
+   /** 供 `/stellaris debug test cutscene stage` 启动 3.6s 独立真 3D 实景导演镜头 + 舞台几何审片。 */
+   public boolean startDebugStage(long castSeed) {
+      if (!StellarisPipeline.INSTANCE.active()) {
+         return false;
+      }
+      this.releaseRuntimeBindings(false);
+      this.mode = PlayMode.DEBUG_STAGE_ONLY;
+      this.envVariant = detectCurrentEnvironment();
+      this.initDirectorSessionForLocalPlayer(this.envVariant, castSeed);
+      this.beginPlaybackCore(castSeed, STAGE_ONLY_DURATION_SEC, 0.0F, false, false, 0.0F);
+      return true;
+   }
+
+   /** 供 `/stellaris debug test cutscene s1` 启动 Act II S1 破云七星与星球假真空泡单幕慢赏。 */
+   public boolean startDebugS1(@Nullable EnvVariant forcedEnv, long castSeed) {
       if (!StellarisShaders.cutsceneS1Ready() || !StellarisPipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
-      this.mode = slowMotion ? PlayMode.DEBUG_S1_SLOW : PlayMode.DEBUG_S1_FAST;
+      this.mode = PlayMode.DEBUG_S1_SLOW;
       this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
-      this.beginPlaybackCore(castSeed, slowMotion ? S1_SLOW_DURATION_SEC : S1_FAST_DURATION_SEC, 0.0F, false, false);
+      this.beginPlaybackCore(castSeed, S1_SLOW_DURATION_SEC, 0.0F, false, false, 0.05F);
       return true;
    }
 
-   /** 供 `/stellaris debug test cutscene s2` 启动 S2 超光速光行差跃迁单幕审片。 */
+   /** 供 `/stellaris debug test cutscene s2` 启动 Act III 跨星系超光速光行差跃迁单幕慢赏。 */
    public boolean startDebugS2(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneS2S3Ready() || !StellarisPipeline.INSTANCE.active()) {
+      if (!StellarisShaders.cutsceneS2Ready() || !StellarisPipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
       this.mode = PlayMode.DEBUG_S2_SLOW;
       this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
-      this.beginPlaybackCore(castSeed, S2_SLOW_DURATION_SEC, 0.34F, false, false);
+      this.beginPlaybackCore(castSeed, S2_SLOW_DURATION_SEC, 0.0F, false, false, 0.05F);
       return true;
    }
 
-   /** 供 `/stellaris debug test cutscene s3` 启动 S3 银河边缘黑洞俯冲单幕审片。 */
+   /** 供 `/stellaris debug test cutscene sanctum` 启动 Act IV 行星级浑天星穹大圣殿单幕慢赏。 */
+   public boolean startDebugSanctum(@Nullable EnvVariant forcedEnv, long castSeed) {
+      if (!StellarisShaders.cutsceneSanctumReady() || !StellarisPipeline.INSTANCE.active()) {
+         return false;
+      }
+      this.releaseRuntimeBindings(false);
+      this.mode = PlayMode.DEBUG_SANCTUM_SLOW;
+      this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
+      this.beginPlaybackCore(castSeed, SANCTUM_SLOW_DURATION_SEC, 0.0F, false, false, 0.05F);
+      return true;
+   }
+
+   /** 供 `/stellaris debug test cutscene s3` 启动 Act V 卡冈图雅黑洞贴光子球掠飞单幕慢赏。 */
    public boolean startDebugS3(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneS2S3Ready() || !StellarisPipeline.INSTANCE.active()) {
+      if (!StellarisShaders.cutsceneS3Ready() || !StellarisPipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
       this.mode = PlayMode.DEBUG_S3_SLOW;
       this.envVariant = forcedEnv != null ? forcedEnv : detectCurrentEnvironment();
-      this.beginPlaybackCore(castSeed, S3_SLOW_DURATION_SEC, 0.68F, false, false);
+      this.beginPlaybackCore(castSeed, S3_SLOW_DURATION_SEC, 0.0F, false, false, 0.05F);
       return true;
    }
 
-   /** 实战自动挂钩本地施法者 SA（storyTick 20 ~ 68t）。 */
-   private void startLiveForSa(VacuumCollapseFx sa, float initialStoryTick) {
+   private void initDirectorSessionForLocalPlayer(EnvVariant env, long castSeed) {
+      Minecraft mc = Minecraft.getInstance();
+      Player player = mc.player;
+      int casterId = player != null ? player.getId() : -1;
+      Vec3 center = player != null ? player.position() : Vec3.ZERO;
+      boolean enclosed = env == EnvVariant.CAVE_ENCLOSED || env == EnvVariant.NETHER_CAVERN;
+      float clearance = enclosed ? 18.0F : 128.0F;
+      float cloudBaseRelY = enclosed ? 24.0F : 64.0F;
+      StellarisDirectorCamera.INSTANCE.beginSession(casterId, center, 64.0F, clearance, cloudBaseRelY, enclosed, castSeed);
+   }
+
+   /** 实战自动挂钩本地施法者 SA（storyTick 0 ~ 190t = 9.50s）。 */
+   private void startLiveForSa(VacuumCollapseFx sa, float initialStoryTick, ModConfig.SaCinematicMode cfgMode) {
       this.releaseRuntimeBindings(false);
       this.boundSaRef = new WeakReference<>(sa);
       this.lastConsumedSaRef = new WeakReference<>(sa);
       this.cachedSaLocked = true;
-      this.mode = PlayMode.LIVE_SA;
+      boolean spaceOnly = cfgMode == ModConfig.SaCinematicMode.SPACE_ONLY_9S;
+      this.mode = spaceOnly ? PlayMode.LIVE_SPACE_ONLY : PlayMode.LIVE_SA;
       this.envVariant = StellarisCutsceneChoreographer.mapEnvKind(sa.environmentKind());
       VacuumCollapseFx.CinematicAnchor anchor = sa.snapshotCinematicAnchor(0.0F);
-      float initU = Mth.clamp((initialStoryTick - LIVE_START_STORY_TICK) / LIVE_DURATION_TICKS, 0.0F, 0.25F);
-      this.beginPlaybackCore(anchor.seed(), FULL_FAST_DURATION_SEC, initU, true, false);
-      this.elapsedSec = initU * FULL_FAST_DURATION_SEC;
+      if (!spaceOnly) {
+         boolean enclosed = anchor.environmentKind() == VacuumCollapseFx.EnvironmentKind.CAVE_ENCLOSED
+            || anchor.environmentKind() == VacuumCollapseFx.EnvironmentKind.NETHER_CAVERN;
+         StellarisDirectorCamera.INSTANCE.beginSession(
+            anchor.casterId(),
+            anchor.groundCenter(),
+            anchor.zoneRadius(),
+            anchor.ceilingClearance(),
+            anchor.cloudBaseRelY(),
+            enclosed,
+            anchor.seed()
+         );
+      }
+      float initU = Mth.clamp((initialStoryTick - LIVE_START_STORY_TICK) / LIVE_DURATION_TICKS, 0.0F, 0.12F);
+      float initSpaceU = spaceOnly ? initU : 0.0F;
+      this.beginPlaybackCore(anchor.seed(), FULL_LIVE_DURATION_SEC, initSpaceU, true, false, spaceOnly ? 0.05F : 0.0F);
+      this.elapsedSec = initU * FULL_LIVE_DURATION_SEC;
    }
 
-   private void beginPlaybackCore(long castSeed, float durSec, float initialTotalU, boolean withScoreAndIso, boolean slowScore) {
+   private void beginPlaybackCore(
+      long castSeed,
+      float durSec,
+      float initialSpaceU,
+      boolean withScoreAndIso,
+      boolean slowScore,
+      float initialOpacity
+   ) {
       this.seed = castSeed;
       this.seed01 = (float)(Math.abs(castSeed ^ (castSeed >>> 23)) % 10000L) / 10000.0F;
       this.durationSec = Math.max(0.4F, durSec);
@@ -272,11 +361,11 @@ public final class StellarisCutsceneController {
       this.postHandoffFogRemainingSec = 0.0F;
       this.lastFrameNs = System.nanoTime();
       this.choreographer.rebuildStarSites(castSeed);
-      this.choreographer.snapAllSprings(this.mode, this.envVariant, initialTotalU);
-      this.cachedOpacity = 0.05F;
-      this.cachedLetterbox = 0.0F;
+      this.choreographer.snapAllSprings(this.mode, this.envVariant, initialSpaceU);
+      this.cachedOpacity = initialOpacity;
+      this.cachedLetterbox = 0.05F;
       this.cachedAltKm = 2.2F;
-      this.cachedFogWeight = 0.45F;
+      this.cachedFogWeight = initialOpacity > 0.01F ? 0.40F : 0.0F;
 
       if (withScoreAndIso) {
          AudioSilencer.setCutsceneIsolation(true);
@@ -285,7 +374,8 @@ public final class StellarisCutsceneController {
       }
 
       this.latestSnapshot = this.choreographer.buildSnapshot(
-         this.mode, this.envVariant, this.seed01, this.elapsedSec, initialTotalU, 0.05F, 0.0F, null
+         this.mode, this.envVariant, this.seed01, this.elapsedSec, 0.0F, initialSpaceU,
+         initialOpacity, 0.05F, StellarisDirectorCamera.INSTANCE.stage(), null
       );
    }
 
@@ -304,6 +394,8 @@ public final class StellarisCutsceneController {
       if (this.mode == PlayMode.IDLE || this.skipping) {
          return;
       }
+      // 立即解除 3D 导演镜头与鼠标锁定，确保按 ESC 后 0ms 瞬时归还操控手感！
+      StellarisDirectorCamera.INSTANCE.deactivate();
       this.skipping = true;
       this.skipFadeRemainingSec = SKIP_FADE_SEC;
       this.postHandoffFogRemainingSec = 0.35F;
@@ -335,6 +427,7 @@ public final class StellarisCutsceneController {
    }
 
    private void releaseRuntimeBindings(boolean hardAudioStop) {
+      StellarisDirectorCamera.INSTANCE.deactivate();
       VacuumCollapseFx bound = this.boundSaRef.get();
       if (bound != null) {
          bound.setCinematicSuppression(0.0F);
@@ -380,7 +473,7 @@ public final class StellarisCutsceneController {
    }
 
    public boolean isSaLocked() {
-      return this.cachedSaLocked && this.mode == PlayMode.LIVE_SA;
+      return this.cachedSaLocked && (this.mode == PlayMode.LIVE_SA || this.mode == PlayMode.LIVE_SPACE_ONLY);
    }
 
    @Nullable
@@ -389,11 +482,12 @@ public final class StellarisCutsceneController {
    }
 
    public boolean shouldHideFirstPersonHand() {
-      return this.mode != PlayMode.IDLE && this.cachedOpacity > 0.30F;
+      return this.mode != PlayMode.IDLE && (this.cachedOpacity > 0.30F || StellarisDirectorCamera.INSTANCE.isDetachedActive());
    }
 
    public boolean shouldSuppressHud() {
-      return this.mode != PlayMode.IDLE && this.cachedOpacity > 0.14F;
+      return this.mode != PlayMode.IDLE
+         && (this.cachedOpacity > 0.14F || this.cachedLetterbox > 0.14F || StellarisDirectorCamera.INSTANCE.isActive());
    }
 
    @Nullable
@@ -434,9 +528,11 @@ public final class StellarisCutsceneController {
 
       VacuumCollapseFx.CinematicAnchor liveAnchor = null;
       float totalU;
-      float opacity;
+      float spaceU;
+      float spaceOpacity;
+      float targetLetterbox;
 
-      if (this.mode == PlayMode.LIVE_SA) {
+      if (this.mode == PlayMode.LIVE_SA || this.mode == PlayMode.LIVE_SPACE_ONLY) {
          VacuumCollapseFx bound = this.boundSaRef.get();
          if (bound == null || bound.finished() || bound.isCancelling()) {
             this.finishPlayback(true);
@@ -452,11 +548,15 @@ public final class StellarisCutsceneController {
                   return null;
                }
             }
-            totalU = Mth.clamp((st - LIVE_START_STORY_TICK) / LIVE_DURATION_TICKS, 0.0F, 1.0F);
             float skipRatio = Mth.clamp(this.skipFadeRemainingSec / SKIP_FADE_SEC, 0.0F, 1.0F);
-            opacity = skipRatio;
-            bound.setCinematicSuppression(skipRatio);
-            this.cachedFogWeight = Math.max(0.35F, skipRatio * 0.85F);
+            totalU = Mth.clamp((st - LIVE_START_STORY_TICK) / LIVE_DURATION_TICKS, 0.0F, 1.0F);
+            spaceU = this.mode == PlayMode.LIVE_SPACE_ONLY
+               ? totalU
+               : Mth.clamp((st - LIVE_SPACE_START_TICK) / Math.max(1.0F, LIVE_END_STORY_TICK - LIVE_SPACE_START_TICK), 0.0F, 1.0F);
+            spaceOpacity = (this.mode == PlayMode.LIVE_SPACE_ONLY || st >= 40.0F) ? skipRatio : 0.0F;
+            targetLetterbox = skipRatio;
+            bound.setCinematicSuppression(spaceOpacity);
+            this.cachedFogWeight = Math.max(0.30F, spaceOpacity * 0.85F);
          } else {
             if (st >= LIVE_END_STORY_TICK) {
                this.postHandoffFogRemainingSec = 0.36F;
@@ -464,23 +564,41 @@ public final class StellarisCutsceneController {
                return null;
             }
             totalU = Mth.clamp((st - LIVE_START_STORY_TICK) / LIVE_DURATION_TICKS, 0.0F, 1.0F);
-            float inAlpha = StellarisCutsceneChoreographer.smoothstep(LIVE_START_STORY_TICK, LIVE_START_STORY_TICK + 2.5F, st);
-            float outAlpha = 1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 4.0F, LIVE_END_STORY_TICK, st);
-            opacity = Mth.clamp(inAlpha * outAlpha, 0.0F, 1.0F);
+            if (this.mode == PlayMode.LIVE_SPACE_ONLY) {
+               spaceU = totalU;
+               float inA = StellarisCutsceneChoreographer.smoothstep(0.0F, 4.0F, st);
+               float outA = 1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 8.0F, LIVE_END_STORY_TICK, st);
+               spaceOpacity = Mth.clamp(inA * outA, 0.0F, 1.0F);
+               targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.0F, 5.0F, st)
+                  * (1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 6.0F, LIVE_END_STORY_TICK, st));
+               bound.setCinematicSuppression(spaceOpacity);
+               this.cachedFogWeight = Mth.clamp((1.0F - spaceOpacity) * 0.72F, 0.0F, 1.0F);
+            } else {
+               // 双栖实战编排：0~44t 真 3D 实景导演机位 → 44~182t 四幕深空光追 → 182~190t 喷流回场归还眼位
+               spaceU = Mth.clamp((st - 40.0F) / Math.max(1.0F, LIVE_END_STORY_TICK - 40.0F), 0.0F, 1.0F);
+               float enterSpace = StellarisCutsceneChoreographer.smoothstep(40.0F, 44.0F, st);
+               float exitSpace = 1.0F - StellarisCutsceneChoreographer.smoothstep(182.0F, LIVE_END_STORY_TICK, st);
+               spaceOpacity = Mth.clamp(enterSpace * exitSpace, 0.0F, 1.0F);
+               targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.0F, 4.5F, st)
+                  * (1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 6.0F, LIVE_END_STORY_TICK, st));
 
-            float suppIn = StellarisCutsceneChoreographer.smoothstep(LIVE_START_STORY_TICK, LIVE_START_STORY_TICK + 2.2F, st);
-            float suppOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 3.8F, LIVE_END_STORY_TICK - 0.4F, st);
-            bound.setCinematicSuppression(Mth.clamp(suppIn * suppOut, 0.0F, 1.0F));
+               // 仅在真正进入外太空光追后压低实景叠加，0~40t 让实景 A1/A2 特效在真 3D 导演镜头下 100% 绽放！
+               float suppIn = StellarisCutsceneChoreographer.smoothstep(40.2F, 43.8F, st);
+               float suppOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(181.5F, 188.5F, st);
+               bound.setCinematicSuppression(Mth.clamp(suppIn * suppOut, 0.0F, 1.0F));
 
-            if (st >= LIVE_END_STORY_TICK - 1.8F && this.audioIsolatedByCutscene) {
+               this.driveHybridDirectorCamera(st, LIVE_END_STORY_TICK);
+
+               float fogBreak = StellarisCutsceneChoreographer.smoothstep(38.0F, 42.0F, st)
+                  * (1.0F - StellarisCutsceneChoreographer.smoothstep(43.5F, 46.0F, st));
+               float fogExit = StellarisCutsceneChoreographer.smoothstep(180.0F, 186.0F, st);
+               this.cachedFogWeight = Mth.clamp(Math.max(fogBreak, fogExit), 0.0F, 1.0F);
+            }
+
+            if (st >= LIVE_END_STORY_TICK - 3.5F && this.audioIsolatedByCutscene) {
                AudioSilencer.setCutsceneIsolation(false);
                this.audioIsolatedByCutscene = false;
             }
-
-            float fogEntry = StellarisCutsceneChoreographer.smoothstep(LIVE_START_STORY_TICK - 0.5F, LIVE_START_STORY_TICK + 1.5F, st)
-               * (1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_START_STORY_TICK + 2.2F, LIVE_START_STORY_TICK + 4.0F, st));
-            float fogExit = StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 5.5F, LIVE_END_STORY_TICK - 2.0F, st);
-            this.cachedFogWeight = Mth.clamp(Math.max(fogEntry, fogExit), 0.0F, 1.0F);
          }
       } else {
          if (!paused) {
@@ -496,35 +614,95 @@ public final class StellarisCutsceneController {
             }
          }
          float rawU = Mth.clamp(this.elapsedSec / Math.max(this.durationSec, 0.1F), 0.0F, 1.0F);
-         totalU = switch (this.mode) {
-            case DEBUG_S1_SLOW, DEBUG_S1_FAST -> rawU * 0.333333F;
-            case DEBUG_S2_SLOW -> 0.340F + rawU * 0.320F;
-            case DEBUG_S3_SLOW -> 0.672F + rawU * 0.328F;
-            default -> rawU;
-         };
-         float fadeInDur = Math.min(FADE_IN_SEC, this.durationSec * 0.18F);
-         float fadeOutDur = Math.min(FADE_OUT_SEC, this.durationSec * 0.20F);
-         float inAlpha = StellarisCutsceneChoreographer.smoothstep(0.0F, fadeInDur, this.elapsedSec);
-         float outAlpha = 1.0F - StellarisCutsceneChoreographer.smoothstep(Math.max(fadeInDur, this.durationSec - fadeOutDur), this.durationSec, this.elapsedSec);
-         opacity = Mth.clamp(inAlpha * outAlpha, 0.0F, 1.0F);
-         if (this.skipping) {
-            opacity *= Mth.clamp(this.skipFadeRemainingSec / SKIP_FADE_SEC, 0.0F, 1.0F);
+         totalU = rawU;
+         float skipMul = this.skipping ? Mth.clamp(this.skipFadeRemainingSec / SKIP_FADE_SEC, 0.0F, 1.0F) : 1.0F;
+
+         if (this.mode == PlayMode.DEBUG_STAGE_ONLY) {
+            spaceU = 0.0F;
+            spaceOpacity = 0.0F;
+            float lbIn = StellarisCutsceneChoreographer.smoothstep(0.0F, 0.08F, rawU);
+            float lbOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(0.90F, 1.0F, rawU);
+            targetLetterbox = Mth.clamp(lbIn * lbOut * skipMul, 0.0F, 1.0F);
+            if (!this.skipping) {
+               this.driveStageOnlyDirectorCamera(rawU);
+            }
+            this.cachedFogWeight = 0.0F;
+         } else if (this.mode == PlayMode.DEBUG_FULL_FAST || this.mode == PlayMode.DEBUG_FULL_SLOW) {
+            // 调试双栖五幕：将 rawU 映射到等效 0 ~ 190t 拍点，完整复用实战双栖机位编排！
+            float virtTick = rawU * LIVE_END_STORY_TICK;
+            spaceU = Mth.clamp((virtTick - 40.0F) / Math.max(1.0F, LIVE_END_STORY_TICK - 40.0F), 0.0F, 1.0F);
+            float enterSpace = StellarisCutsceneChoreographer.smoothstep(40.0F, 44.0F, virtTick);
+            float exitSpace = 1.0F - StellarisCutsceneChoreographer.smoothstep(182.0F, LIVE_END_STORY_TICK, virtTick);
+            spaceOpacity = Mth.clamp(enterSpace * exitSpace * skipMul, 0.0F, 1.0F);
+            float lbIn = StellarisCutsceneChoreographer.smoothstep(0.0F, 4.5F, virtTick);
+            float lbOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 6.0F, LIVE_END_STORY_TICK, virtTick);
+            targetLetterbox = Mth.clamp(lbIn * lbOut * skipMul, 0.0F, 1.0F);
+            if (!this.skipping) {
+               this.driveHybridDirectorCamera(virtTick, LIVE_END_STORY_TICK);
+            }
+            this.cachedFogWeight = (1.0F - spaceOpacity) * StellarisCutsceneChoreographer.smoothstep(0.02F, 0.25F, spaceOpacity) * 0.65F;
+         } else {
+            // 纯深空单幕/四幕演练
+            spaceU = rawU;
+            float fadeInDur = Math.min(FADE_IN_SEC, this.durationSec * 0.16F);
+            float fadeOutDur = Math.min(FADE_OUT_SEC, this.durationSec * 0.18F);
+            float inA = StellarisCutsceneChoreographer.smoothstep(0.0F, fadeInDur, this.elapsedSec);
+            float outA = 1.0F - StellarisCutsceneChoreographer.smoothstep(Math.max(fadeInDur, this.durationSec - fadeOutDur), this.durationSec, this.elapsedSec);
+            spaceOpacity = Mth.clamp(inA * outA * skipMul, 0.0F, 1.0F);
+            targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.02F, 0.24F, spaceOpacity);
+            this.cachedFogWeight = (1.0F - spaceOpacity) * StellarisCutsceneChoreographer.smoothstep(0.02F, 0.25F, spaceOpacity) * 0.65F;
          }
-         this.cachedFogWeight = (1.0F - opacity) * StellarisCutsceneChoreographer.smoothstep(0.02F, 0.25F, opacity) * 0.65F;
       }
 
-      float targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.02F, 0.26F, opacity);
-      this.choreographer.stepAllSprings(this.mode, this.envVariant, totalU, targetLetterbox, dt, liveAnchor);
+      this.choreographer.stepAllSprings(this.mode, this.envVariant, spaceU, targetLetterbox, dt, liveAnchor);
 
       float letterbox = this.choreographer.letterboxValue();
       FrameSnapshot snap = this.choreographer.buildSnapshot(
-         this.mode, this.envVariant, this.seed01, this.elapsedSec, totalU, opacity, letterbox, liveAnchor
+         this.mode, this.envVariant, this.seed01, this.elapsedSec, totalU, spaceU,
+         spaceOpacity, letterbox, StellarisDirectorCamera.INSTANCE.stage(), liveAnchor
       );
-      this.cachedOpacity = opacity;
+      this.cachedOpacity = spaceOpacity;
       this.cachedLetterbox = letterbox;
       this.cachedAltKm = snap.camRadialAltKm();
       this.latestSnapshot = snap;
       return snap;
+   }
+
+   /** 按等效故事刻 (0 ~ 190t) 推进双栖真 3D 实景导演机位，44 ~ 182t 纯太空期自动彻底关闭节省开销。 */
+   private void driveHybridDirectorCamera(float st, float endTick) {
+      if (st < 20.0F) {
+         float p = Mth.clamp(st / 20.0F, 0.0F, 1.0F);
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT0_CLOSEUP, p, 1.0F, 1.0F, true);
+      } else if (st < 32.0F) {
+         float p = Mth.clamp((st - 20.0F) / 12.0F, 0.0F, 1.0F);
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT1A_OVERLOOK, p, 0.40F * (1.0F - p), 1.0F, true);
+      } else if (st < 44.0F) {
+         float p = Mth.clamp((st - 32.0F) / 12.0F, 0.0F, 1.0F);
+         float fxA = 1.0F - StellarisCutsceneChoreographer.smoothstep(40.0F, 44.0F, st);
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT1B_ASCENT, p, 0.0F, fxA, true);
+      } else if (st < 182.0F) {
+         if (StellarisDirectorCamera.INSTANCE.isActive()) {
+            StellarisDirectorCamera.INSTANCE.deactivate();
+         }
+      } else {
+         float p = Mth.clamp((st - 182.0F) / Math.max(1.0F, endTick - 182.0F), 0.0F, 1.0F);
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.REENTRY_RETURN, p, 0.0F, 0.0F, false);
+      }
+   }
+
+   private void driveStageOnlyDirectorCamera(float rawU) {
+      if (rawU < 0.36F) {
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT0_CLOSEUP, rawU / 0.36F, 1.0F, 1.0F, true);
+      } else if (rawU < 0.60F) {
+         float p = (rawU - 0.36F) / 0.24F;
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT1A_OVERLOOK, p, 0.45F * (1.0F - p), 1.0F, true);
+      } else if (rawU < 0.84F) {
+         float p = (rawU - 0.60F) / 0.24F;
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.SHOT1B_ASCENT, p, 0.0F, 1.0F - 0.35F * p, true);
+      } else {
+         float p = (rawU - 0.84F) / 0.16F;
+         StellarisDirectorCamera.INSTANCE.updateState(StellarisDirectorCamera.Stage.REENTRY_RETURN, p, 0.0F, 0.0F, false);
+      }
    }
 
    private void finishPlayback(boolean hardAudioStop) {
@@ -547,7 +725,8 @@ public final class StellarisCutsceneController {
          return;
       }
       StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
-      if (cfg.saCinematicMode() == ModConfig.SaCinematicMode.OFF) {
+      ModConfig.SaCinematicMode cfgMode = cfg.saCinematicMode();
+      if (cfgMode == ModConfig.SaCinematicMode.OFF) {
          return;
       }
       if (StellarisPipeline.INSTANCE.quality().effectiveSpec().preset() == ModConfig.StellarisQualityPreset.FALLBACK) {
@@ -558,14 +737,14 @@ public final class StellarisCutsceneController {
          return;
       }
       float st = activeSa.snapshotCinematicAnchor(partialTick).storyTick();
-      if (st >= LIVE_START_STORY_TICK - 0.35F && st <= LIVE_START_STORY_TICK + 10.0F) {
-         this.startLiveForSa(activeSa, st);
+      if (st >= LIVE_START_STORY_TICK && st <= 14.0F) {
+         this.startLiveForSa(activeSa, st, cfgMode);
       }
    }
 
    public void tick(ClientLevel level, boolean paused) {
       if (level == null) {
-         if (this.mode != PlayMode.IDLE || this.postHandoffFogRemainingSec > 0.0F) {
+         if (this.mode != PlayMode.IDLE || this.postHandoffFogRemainingSec > 0.0F || StellarisDirectorCamera.INSTANCE.isActive()) {
             this.clear();
          }
          return;
@@ -581,20 +760,37 @@ public final class StellarisCutsceneController {
 
    public void contributeOptics(StellarisOpticsState optics) {
       FrameSnapshot snap = this.latestSnapshot;
-      if (snap == null || !snap.active() || snap.opacity() <= 0.005F) {
+      if (snap == null || !snap.active()) {
+         return;
+      }
+      // 真 3D 实景冲云阶段：增加轻微径向冲刺模糊与切伦科夫变形星芒，无缝强化升维张力
+      if (StellarisDirectorCamera.INSTANCE.isActive()) {
+         StellarisDirectorCamera.Stage stg = StellarisDirectorCamera.INSTANCE.stage();
+         float p = StellarisDirectorCamera.INSTANCE.stageProgress();
+         if (stg == StellarisDirectorCamera.Stage.SHOT1B_ASCENT) {
+            optics.addZoomBlur(0.16F * p * p, new float[]{0.5F, 0.5F});
+            optics.addAnamorphicStreak(0.32F * p, 1.55F, 0x7AE8FF);
+         } else if (stg == StellarisDirectorCamera.Stage.SHOT0_CLOSEUP) {
+            optics.addAnamorphicStreak(0.18F, 1.75F, 0x8CEAFF);
+         }
+      }
+
+      if (snap.opacity() <= 0.005F) {
          return;
       }
       float op = snap.opacity();
       float bloomBoost = 1.06F
          + 0.14F * snap.cloudBreakBurst()
          + 0.16F * snap.s2Weight() * snap.warpBeta()
+         + 0.18F * snap.sanctumWeight() * (0.35F + 0.65F * snap.sanctumLaserPower() + 0.45F * snap.sanctumLockPulse())
          + 0.14F * snap.s3Weight() * (0.4F + 0.6F * snap.bhDive());
       optics.addBloomMultiplier(bloomBoost);
 
       float s1Streak = (0.26F + 0.52F * snap.cloudBreakBurst() + 0.35F * snap.warpPull()) * snap.s1Weight();
       float s2Streak = (0.38F + 0.52F * snap.warpBeta() + 0.45F * snap.capturePull()) * snap.s2Weight();
+      float sanStreak = (0.36F + 0.58F * snap.sanctumLaserPower() + 0.65F * snap.sanctumLockPulse()) * snap.sanctumWeight();
       float s3Streak = (0.42F + 0.48F * snap.bhAwaken() + 0.55F * snap.bhDive()) * snap.s3Weight();
-      float streak = (s1Streak + s2Streak + s3Streak) * Math.max(op, 0.35F);
+      float streak = (s1Streak + s2Streak + sanStreak + s3Streak) * Math.max(op, 0.35F);
       optics.addAnamorphicStreak(streak, 1.62F, 0x7AE8FF);
 
       if (snap.handoffZoomBlur() > 0.005F) {
@@ -616,10 +812,15 @@ public final class StellarisCutsceneController {
       if (snap == null || !snap.active()) {
          return 0.0F;
       }
+      float realShake = 0.0F;
+      if (StellarisDirectorCamera.INSTANCE.isActive() && StellarisDirectorCamera.INSTANCE.stage() == StellarisDirectorCamera.Stage.SHOT1B_ASCENT) {
+         realShake = 0.16F * StellarisDirectorCamera.INSTANCE.stageProgress();
+      }
       float s1Shake = (0.08F * snap.speedNorm() + 0.24F * snap.cloudBreakBurst() + 0.14F * snap.warpPull()) * snap.s1Weight();
       float s2Shake = (0.12F * snap.warpBeta() + 0.16F * snap.capturePull()) * snap.s2Weight();
+      float sanShake = (0.08F * snap.sanctumLaserPower() + 0.22F * snap.sanctumLockPulse()) * snap.sanctumWeight();
       float s3Shake = (0.10F * snap.bhAwaken() + 0.24F * snap.bhDive()) * snap.s3Weight();
-      return (s1Shake + s2Shake + s3Shake) * snap.opacity();
+      return Math.max(realShake, (s1Shake + s2Shake + sanShake + s3Shake) * snap.opacity());
    }
 
    public String statusTag() {
@@ -640,153 +841,8 @@ public final class StellarisCutsceneController {
       return StellarisCutsceneChoreographer.detectCurrentEnvironment();
    }
 
-   // ═══════════════════════════════════════════════════════════════════════════════
-   // Forge 客户端事件：HUD 退让 + 三幕动态遥测微标/ESC 提示 + 三射线动态地形雾
-   // ═══════════════════════════════════════════════════════════════════════════════
-
-   @SubscribeEvent(priority = EventPriority.HIGH)
-   public static void onRenderGuiOverlayPre(RenderGuiOverlayEvent.Pre event) {
-      if (!INSTANCE.shouldSuppressHud()) {
-         return;
-      }
-      NamedGuiOverlay overlay = event.getOverlay();
-      ResourceLocation id = overlay.id();
-      if (id.equals(VanillaGuiOverlay.CROSSHAIR.id())
-         || id.equals(VanillaGuiOverlay.HOTBAR.id())
-         || id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id())
-         || id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id())
-         || id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())
-         || id.equals(VanillaGuiOverlay.AIR_LEVEL.id())
-         || id.equals(VanillaGuiOverlay.MOUNT_HEALTH.id())
-         || id.equals(VanillaGuiOverlay.JUMP_BAR.id())
-         || id.equals(VanillaGuiOverlay.EXPERIENCE_BAR.id())
-         || id.equals(VanillaGuiOverlay.ITEM_NAME.id())
-         || id.equals(VanillaGuiOverlay.POTION_ICONS.id())
-         || id.equals(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())
-         || id.equals(VanillaGuiOverlay.VIGNETTE.id())
-         || id.equals(VanillaGuiOverlay.SPYGLASS.id())
-         || id.equals(VanillaGuiOverlay.HELMET.id())
-         || id.equals(VanillaGuiOverlay.FROSTBITE.id())
-         || id.equals(VanillaGuiOverlay.PORTAL.id())) {
-         event.setCanceled(true);
-      }
-   }
-
-   @SubscribeEvent
-   public static void onRenderGuiPost(RenderGuiEvent.Post event) {
-      FrameSnapshot snap = INSTANCE.latestSnapshot;
-      if (snap == null || !snap.active() || snap.opacity() <= 0.12F) {
-         return;
-      }
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.level == null || mc.options.hideGui) {
-         return;
-      }
-      float screenScale = (float)Mth.clamp(mc.options.screenEffectScale().get(), 0.0, 1.0);
-      if (screenScale <= 0.02F) {
-         return;
-      }
-
-      GuiGraphics g = event.getGuiGraphics();
-      Font font = mc.font;
-      int sw = event.getWindow().getGuiScaledWidth();
-      int sh = event.getWindow().getGuiScaledHeight();
-
-      int barGuiH = computeLetterboxGuiHeight(sw, sh, snap.letterboxAmount());
-      float textAlpha = Mth.clamp(
-         snap.opacity() * StellarisCutsceneChoreographer.smoothstep(0.02F, 0.16F, snap.totalProgress() + 0.06F),
-         0.0F, 1.0F
-      );
-      int alphaByte = Math.round(textAlpha * 212.0F);
-      if (alphaByte < 8) {
-         return;
-      }
-
-      Component skipHint = Component.translatable("hud.annihilationblade.cutscene.skip_hint");
-      int hintW = font.width(skipHint);
-      int hintX = sw - hintW - 14;
-      int hintY = barGuiH >= 14 ? (sh - barGuiH / 2 - 4) : (sh - 16);
-      g.drawString(font, skipHint, hintX, hintY, (alphaByte << 24) | 0xA8DCF8, false);
-
-      if (barGuiH >= 14 && StellarisConfigSnapshot.current().saCastBannerEnabled()) {
-         String tele = switch (snap.actPhase()) {
-            case S1_ASCENT -> String.format(
-               Locale.ROOT, "STELLARIS // ALT %04.0f KM  |  %s  |  SEVEN-STAR ORBIT",
-               snap.camRadialAltKm(), snap.envVariant().tag
-            );
-            case S1_S2_LEAP -> String.format(
-               Locale.ROOT, "STELLARIS // WARP IGNITION  |  β %.2fc  |  LORENTZ CONE LOCK",
-               snap.warpBeta()
-            );
-            case S2_HYPERLEAP -> {
-               float b = Mth.clamp(snap.warpBeta(), 0.05F, 0.94F);
-               float gamma = (float)(1.0 / Math.sqrt(Math.max(0.05, 1.0 - b * b)));
-               yield String.format(
-                  Locale.ROOT, "STELLARIS // β %.2fc  γ %.2f  |  RELATIVISTIC ABERRATION LEAP",
-                  b, gamma
-               );
-            }
-            case S3_BH_DESCENT -> {
-               float rRs = Math.max(1.5F, snap.bhCamRel().length() / 0.285F);
-               yield String.format(
-                  Locale.ROOT, "STELLARIS // r %.1f Rs  |  SCHWARZSCHILD JET DESCENT",
-                  rRs
-               );
-            }
-         };
-         int teleAlpha = Math.round(textAlpha * 168.0F);
-         if (teleAlpha >= 8) {
-            int teleY = Math.max(4, barGuiH / 2 - 4);
-            g.drawString(font, tele, 14, teleY, (teleAlpha << 24) | 0x7AD8FF, false);
-         }
-      }
-   }
-
-   @SubscribeEvent
-   public static void onRenderFog(ViewportEvent.RenderFog event) {
-      float fogW = INSTANCE.cachedFogWeight;
-      if (fogW <= 0.01F || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) {
-         return;
-      }
-      if (event.getCamera().getFluidInCamera() != FogType.NONE) {
-         return;
-      }
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.level == null) {
-         return;
-      }
-      float loadedRadius = Math.max(48.0F, mc.options.getEffectiveRenderDistance() * 16.0F);
-      float yawRad = (float)Math.toRadians(event.getCamera().getYRot());
-      float minRaySpan = loadedRadius;
-      float[] offsets = new float[]{0.0F, -0.5585F, 0.5585F};
-      for (float angOff : offsets) {
-         float a = yawRad + angOff;
-         float dirFactor = Math.max(Math.abs(Mth.sin(a)), Math.abs(Mth.cos(a)));
-         float gridSpan = loadedRadius / Math.max(dirFactor, 0.7071F) * 0.78F;
-         if (gridSpan < minRaySpan) {
-            minRaySpan = gridSpan;
-         }
-      }
-      float targetFar = Mth.clamp(minRaySpan * 0.84F, 44.0F, Math.max(48.0F, event.getFarPlaneDistance()));
-      float blendedFar = Mth.lerp(fogW * 0.82F, event.getFarPlaneDistance(), targetFar);
-      float blendedNear = Math.min(event.getNearPlaneDistance(), blendedFar * 0.42F);
-      if (blendedFar < event.getFarPlaneDistance() - 0.5F) {
-         event.setNearPlaneDistance(blendedNear);
-         event.setFarPlaneDistance(blendedFar);
-         event.setCanceled(true);
-      }
-   }
-
-   @SubscribeEvent
-   public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
-      float fogW = INSTANCE.cachedFogWeight;
-      if (fogW <= 0.01F || event.getCamera().getFluidInCamera() != FogType.NONE) {
-         return;
-      }
-      float tint = fogW * 0.72F;
-      event.setRed(Mth.lerp(tint, event.getRed(), 0.022F));
-      event.setGreen(Mth.lerp(tint, event.getGreen(), 0.062F));
-      event.setBlue(Mth.lerp(tint, event.getBlue(), 0.165F));
+   float currentFogWeight() {
+      return this.cachedFogWeight;
    }
 
    public static int computeLetterboxPixelHeight(int pixelWidth, int pixelHeight, float letterboxAmount) {
@@ -800,9 +856,5 @@ public final class StellarisCutsceneController {
          return 0;
       }
       return Math.min(pixelHeight / 3, Math.round(rawBar * Mth.clamp(letterboxAmount, 0.0F, 1.0F)));
-   }
-
-   private static int computeLetterboxGuiHeight(int guiWidth, int guiHeight, float letterboxAmount) {
-      return computeLetterboxPixelHeight(guiWidth, guiHeight, letterboxAmount);
    }
 }

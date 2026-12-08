@@ -4,49 +4,67 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与时间轴契约。
+ * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与 330t（16.50s）时间轴契约（Step 9.6 双栖史诗重构版）。
  * <p>
- * 服务端波次判定与客户端渲染共用同一 {@code seed} 与时间常数，确保：
+ * 服务端波次判定与客户端双栖过场/实景渲染共用同一 {@code seed} 与权威拍点常量，确保：
  * <ul>
- *   <li>44~96 tick 共精确 14 波（每 4 tick 一波，七星各两轮），100 tick 干净过渡到临界捏压，不再多打第 15 波；</li>
- *   <li>每波星矢落点与七座高空星座锚点 100% 确定性对齐（兼顾 Step 0.5 过渡视觉与 Step 7 星穹引擎终极演出）；</li>
- *   <li>通过 {@link #packIntParam} 在既有 {@code FxEventPacket.intParam} 中无损编码雷暴密度、视觉倍率与终幕清算拍点。</li>
+ *   <li>0~190 tick（9.50s）为前段双栖史诗过场与实景天穹黑洞蓄能期（0~44t 真 3D 实景多机位 + 44~190t 四幕外太空光追，
+ *       64/104/146t 服务端温和潮汐聚敌防散失，176t 提前预热 6 面世界捕获图集）；</li>
+ *   <li>190~242 tick 共精确 14 波（每 4 tick 一波，七星各两轮），246t 临界捏压，262t 坠地重压与 1.72× 过载，
+ *       270t 内爆真空倒吸，275~280t 5t 绝对死寂（276t 广播 3D 活体预抓拍），280t 抹除式超新星热寂清算，
+ *       306t 现实重绘，314t 无缝交接 30s 独立余韵，330t 总轴收官；</li>
+ *   <li>保持 {@code FxEventPacket} 与 {@code PROTOCOL_VERSION = "17"} 100% 零协议破坏。</li>
  * </ul>
  */
 public final class SevenStarPattern {
    public static final int STAR_COUNT = 7;
    public static final int VOLLEY_WAVES = 14;
 
+   /** A1 夺夜星穹刻蚀与 Shot 0 本尊特写窗口 [0, 20]。 */
+   public static final int TICK_A1_END = 20;
+   /** A2 6 波长薄膜真空泡与球壳 Beer-Powder 体积云洞开天窗口 [14, 44]。 */
+   public static final int TICK_A2_START = 14;
+   public static final int TICK_A2_END = 44;
+   /** 第 28 tick：天穹巨型黑洞苏醒诞生与首次潮汐引力抬升。 */
    public static final int TICK_GRAVITY_LIFT = 28;
-   public static final int TICK_VOLLEY_START = 44;
+   /** 第 44 tick：Shot 1b 垂直冲破云洞无缝切入外太空 4 幕光追奇观起点。 */
+   public static final int TICK_SPACE_ENTRY = 44;
+   /** 过场蓄能期（44~190t）服务端三次温和引力脉冲与星座蓄能共鸣拍点（保护旁观者/跳过者实景节奏不冷场）。 */
+   public static final int TICK_PRELUDE_PULSE_1 = 64;
+   public static final int TICK_PRELUDE_PULSE_2 = 104;
+   public static final int TICK_PRELUDE_PULSE_3 = 146;
+   /** 第 176 tick（过场落回前 14t）：提前激活 6 面 WorldCapture 立方图集预热，保证 190t 回场零黑屏。 */
+   public static final int TICK_CAPTURE_PREWARM = 176;
+   /** 第 190 tick（9.50s）：双栖史诗过场落回玩家自由视角，同毫秒引爆第 0 波巨型星矢！ */
+   public static final int TICK_CINEMATIC_END = 190;
+
+   /** 齐射起点（190t 起每 4 tick 一波，共 14 波：190, 194, ..., 242）。 */
+   public static final int TICK_VOLLEY_START = 190;
    public static final int TICK_VOLLEY_STEP = 4;
-   /** 齐射结束上界（开区间）：44, 48, ..., 96 共 14 波。 */
+   /** 齐射结束上界（开区间）：246t。 */
    public static final int TICK_VOLLEY_END_EXCLUSIVE = TICK_VOLLEY_START + VOLLEY_WAVES * TICK_VOLLEY_STEP;
-   /** 第 96 tick（第 14 波星矢落定瞬间）：天穹黑洞脱轨加速坠向地面中心。 */
-   public static final int TICK_PLUNGE_START = 96;
-   /** 第 100 tick：视界临界捏压，剥离增益并将敌群强力扯向黑洞坠落点中心悬停。 */
-   public static final int TICK_CRITICAL_PINCH = 100;
-   /** 第 116 tick：黑洞轰然坠地，触发地表马赫气浪与二次强向心压榨，进入过载暴涨期。 */
-   public static final int TICK_PLUNGE_IMPACT = 116;
-   /** 第 124 tick：黑洞由过载 1.72× 极速内爆坍缩为针尖奇点。 */
-   public static final int TICK_IMPLOSION_START = 124;
-   /** 第 129 tick：5 tick 绝对死寂呼吸拍起点（零雷、零震、针尖白热奇点悬停）。 */
-   public static final int TICK_SILENCE_START = 129;
-   /** 第 130 tick（死寂拍首帧后 1 tick）：服务端广播最多 24 名待清算活体目标 IDs 供客户端静默 3D 活体预抓拍。 */
+   /** 第 242 tick（第 14 波星矢落定瞬间）：天穹黑洞脱轨加速坠向地面中心。 */
+   public static final int TICK_PLUNGE_START = 242;
+   /** 第 246 tick：视界临界捏压，剥离增益并将敌群强力扯向黑洞坠落点中心悬停。 */
+   public static final int TICK_CRITICAL_PINCH = 246;
+   /** 第 262 tick：黑洞轰然坠地，触发地表马赫气浪与二次强向心压榨，进入 1.72× 过载暴涨期。 */
+   public static final int TICK_PLUNGE_IMPACT = 262;
+   /** 第 270 tick：黑洞由过载 1.72× 极速内爆坍缩为针尖奇点（启动真空倒吸音）。 */
+   public static final int TICK_IMPLOSION_START = 270;
+   /** 第 275 tick：5 tick 绝对死寂呼吸拍起点（零雷、零震、针尖白热奇点悬停与 0.05× 粒子凝滞）。 */
+   public static final int TICK_SILENCE_START = 275;
+   /** 第 276 tick（死寂拍首帧后 1 tick）：服务端广播最多 24 名待清算活体目标 IDs 供客户端静默 3D 活体预抓拍。 */
    public static final int TICK_SHATTER_PRECAPTURE = TICK_SILENCE_START + 1;
-   /** 第 134 tick：超新星真空坍缩大爆炸与全场热寂同步清算。 */
-   public static final int TICK_FINAL_RECKONING = 134;
-   public static final int DEFAULT_DURATION = 184;
+   /** 第 280 tick：超新星真空坍缩大爆炸与全场热寂同步清算。 */
+   public static final int TICK_FINAL_RECKONING = 280;
+   /** A7 回退模式现实重绘波窗口 [306, 330]。 */
+   public static final int TICK_REDRAW_START = 306;
+   /** 第 314 tick：无缝交接天穹/云洞/焦痕/陨坑至独立 30s 余韵 VacuumAftermathFx。 */
+   public static final int TICK_AFTERMATH_HANDOFF = 314;
+   /** 双端 SA 权威总时长：330 tick = 16.50 秒。 */
+   public static final int DEFAULT_DURATION = 330;
    /** 终幕统一 3D 活体晶化瓦解单次同步目标上限（远低于 FxEventPacket.MAX_ENTITIES = 256）。 */
    public static final int MAX_SHATTER_VICTIMS = 24;
-
-   /** A1 夺夜星穹刻蚀窗口 [0, 20]。 */
-   public static final int TICK_A1_END = 20;
-   /** A2 6 波长薄膜真空泡与球壳 Beer-Powder 体积云洞开天窗口 [14, 40]。 */
-   public static final int TICK_A2_START = 14;
-   public static final int TICK_A2_END = 40;
-   /** A7 现实重绘波擦回世界窗口 [160, 184]。 */
-   public static final int TICK_REDRAW_START = 160;
 
    private SevenStarPattern() {
    }

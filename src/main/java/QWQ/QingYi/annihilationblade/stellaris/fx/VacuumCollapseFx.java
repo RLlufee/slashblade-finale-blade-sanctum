@@ -59,7 +59,7 @@ import org.joml.Vector3f;
 public final class VacuumCollapseFx extends StellarisEffect {
    public enum ShowcaseMode {
       LIVE(SevenStarPattern.DEFAULT_DURATION),
-      SLOW_FULL(380),
+      SLOW_FULL(460),
       FAST_A1A2(180),
       FAST_A3A4(240),
       FAST_A5A7(260),
@@ -86,7 +86,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
-   /** Step 8 预留：2.4s「星海跃迁」导演过场（client tick 20~68）实时锚点与回场契约快照。 */
+   /** Step 9.6：9.5s 双栖史诗导演过场实时锚点、施法者定位与回场契约快照。 */
    public record CinematicAnchor(
       Vec3 groundCenter,
       Vec3 zenithSingularity,
@@ -99,7 +99,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
       float bladePhase,
       EnvironmentKind environmentKind,
       float ceilingClearance,
-      float handoffBlend
+      float handoffBlend,
+      int casterId,
+      Vec3 casterOrigin,
+      Vec3 casterBackDir,
+      float cloudBaseRelY
    ) {
    }
 
@@ -607,7 +611,11 @@ public final class VacuumCollapseFx extends StellarisEffect {
          StellarisPhaseState.bladePhase(),
          this.environmentKind,
          this.ceilingClearance,
-         1.0F - this.cinematicSuppression
+         1.0F - this.cinematicSuppression,
+         this.casterId,
+         this.cachedCasterOrigin,
+         this.cachedCasterBackDir,
+         this.cloudBaseRelY()
       );
    }
 

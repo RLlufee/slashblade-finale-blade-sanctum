@@ -21,7 +21,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * 星穹引擎零版权纯内存程序化 PCM 音效调度入口（Step 9.2 架构拆解版）。
  * <p>
  * 波形合成委托给 {@link StellarisPcmSynthesizer}，流式 OpenAL 播放器委托给 {@link StellarisMemoryAudioStream}；
- * 本类仅负责异步预烘焙调度、外部播放 API 与句柄生命周期管理（Step 9.6 将进一步支持替换为外部 {@code .ogg} 资产）。
+ * 本类仅负责异步预烘焙调度、外部播放 API 与句柄生命周期管理（Step 9.8 将进一步支持替换为外部 {@code .ogg} 资产）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisProceduralAudio {
@@ -105,8 +105,8 @@ public final class StellarisProceduralAudio {
             clipBoom = StellarisPcmSynthesizer.bakeGraviticBoom();
             clipDrone = StellarisPcmSynthesizer.bakeAftermathDrone();
             clipSeal = StellarisPcmSynthesizer.bakeHorizonSeal();
-            clipCutsceneLive = StellarisPcmSynthesizer.bakeCutsceneScore(2.40F, 0.20F);
-            clipCutsceneSlow = StellarisPcmSynthesizer.bakeCutsceneScore(10.80F, 0.35F);
+            clipCutsceneLive = StellarisPcmSynthesizer.bakeCutsceneScore(9.50F, 0.24F);
+            clipCutsceneSlow = StellarisPcmSynthesizer.bakeCutsceneScore(13.50F, 0.35F);
             bakedReady = true;
          } catch (Throwable error) {
             bakeFailed = true;

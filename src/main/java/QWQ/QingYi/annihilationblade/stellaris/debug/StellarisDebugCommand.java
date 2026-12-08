@@ -28,6 +28,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
@@ -87,7 +88,7 @@ public final class StellarisDebugCommand {
       }
       if ("cutscene".equalsIgnoreCase(mode)) {
          return SharedSuggestionProvider.suggest(
-            new String[]{"full", "slow", "fast", "s1", "s2", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
+            new String[]{"full", "slow", "fast", "spaceonly", "stage", "s1", "s2", "sanctum", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
             builder
          );
       }
@@ -315,11 +316,15 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 8.2 Shaders(86+2): SkyLut=%s §7/ S1=%s §7/ S2S3=%s §7| Cutscene: §b%s §7(Lut:%d Cld:%d BH:%dst SA:%s Iso:%s)",
+         "§7Step 9.6 Shaders(99+2): SkyLut=%s §7/ S1=%s §7/ S2=%s §7/ SN=%s §7/ S3=%s §7| Cutscene: §b%s §7(Cam:%s Sh:%s L:%d C:%d BH:%d SA:%s Iso:%s)",
          StellarisShaders.skyLut != null ? "§aOK" : "§cNO",
          StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS2S3Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
+         StellarisDirectorCamera.INSTANCE.stage().tag,
+         CinematicSkyPass.lastActiveShaderTag(),
          CinematicSkyPass.lastLutSteps(),
          CinematicSkyPass.lastCloudSteps(),
          CinematicSkyPass.lastBhSteps(),

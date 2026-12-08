@@ -41,7 +41,7 @@ final class VacuumCollapseSceneAndOptics {
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
          return null;
       }
-      if (fx.isCinematicFullySuppressed() && st < 58.0F) {
+      if (fx.isCinematicFullySuppressed() && st < SevenStarPattern.TICK_CAPTURE_PREWARM) {
          return null;
       }
       boolean expired = (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4)
@@ -50,7 +50,7 @@ final class VacuumCollapseSceneAndOptics {
       if (gAlpha <= 0.01F || st < 23.0F || expired) {
          return null;
       }
-      float bhR = Math.max(3.0F, fx.currentBlackHoleRadius(Math.min(Math.max(st, 36.0F), 123.0F)));
+      float bhR = Math.max(3.0F, fx.currentBlackHoleRadius(Math.min(Math.max(st, 36.0F), SevenStarPattern.TICK_IMPLOSION_START - 1.0F)));
       float capR = Math.min((float)quality.captureRadius(), Math.max(72.0F, bhR * 18.0F));
       return new StellarisWorldCapture.Request(fx.currentBlackHoleCenter(st), capR, quality.captureEntities());
    }
@@ -75,8 +75,12 @@ final class VacuumCollapseSceneAndOptics {
       float starReveal = VacuumCollapseEnvironment.smoothstep(3.8F, 20.0F, st);
       float nuc = VacuumCollapseEnvironment.nucleationPulse(st);
       float bhBirthPulse = (st >= 26.0F && st <= 38.0F) ? (float)Math.exp(-Math.pow((st - 29.0F) / 3.4F, 2.0)) : 0.0F;
+      float preludePulse = (float)Math.exp(-Math.pow((st - SevenStarPattern.TICK_PRELUDE_PULSE_1) / 5.5F, 2.0)) * 0.35F
+         + (float)Math.exp(-Math.pow((st - SevenStarPattern.TICK_PRELUDE_PULSE_2) / 5.5F, 2.0)) * 0.42F
+         + (float)Math.exp(-Math.pow((st - SevenStarPattern.TICK_PRELUDE_PULSE_3) / 5.5F, 2.0)) * 0.50F;
       float surge = Mth.clamp(
-         0.32F * (1.0F - VacuumCollapseEnvironment.smoothstep(6.0F, 22.0F, st)) + 0.90F * nuc + 0.62F * bhBirthPulse + 0.22F * VacuumCollapseEnvironment.smoothstep(42.0F, 56.0F, st),
+         0.32F * (1.0F - VacuumCollapseEnvironment.smoothstep(6.0F, 22.0F, st)) + 0.90F * nuc + 0.62F * bhBirthPulse
+            + preludePulse + 0.22F * VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_VOLLEY_START - 2.0F, SevenStarPattern.TICK_VOLLEY_START + 12.0F, st),
          0.0F, 1.0F
       );
 
@@ -289,9 +293,9 @@ final class VacuumCollapseSceneAndOptics {
          float etchAlpha = VacuumCollapseEnvironment.smoothstep(0.5F, 5.5F, st)
             * (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_REDRAW_START + 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
             * etchImplode;
-         // 星图大地在 A2~A6 保持清爽低噪，于 134~168t 缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
+         // 星图大地在 A2~A6 保持清爽低噪，于清算至交接期缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
          float bpPostFade = (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING)
-            ? Mth.lerp(VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, 168.0F, st), 0.90F, 0.68F)
+            ? Mth.lerp(VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_AFTERMATH_HANDOFF, st), 0.90F, 0.68F)
             : 0.90F;
          float blueprintStr = VacuumCollapseEnvironment.smoothstep(13.0F, 32.0F, st) * bpPostFade;
          float refractStr = fx.bubbleAlpha(st, 1.0F) * (0.86F + 0.14F * nuc);
@@ -437,7 +441,7 @@ final class VacuumCollapseSceneAndOptics {
          ? (float)Math.exp(-Math.pow((st - 29.5F) / 3.0F, 2.0)) : 0.0F;
       float redrawFade = fx.usesFallbackRedraw()
          ? (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_REDRAW_START, SevenStarPattern.TICK_REDRAW_START + 22.0F, st))
-         : (fx.aftermathHandedOff ? (1.0F - VacuumCollapseEnvironment.smoothstep(168.0F, 180.0F, st)) : 1.0F);
+         : (fx.aftermathHandedOff ? (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_AFTERMATH_HANDOFF, SevenStarPattern.TICK_AFTERMATH_HANDOFF + 12.0F, st)) : 1.0F);
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
       Vec3 groundCore = fx.groundCenter.add(0.0, 3.0, 0.0);
 
@@ -452,7 +456,7 @@ final class VacuumCollapseSceneAndOptics {
          }
       }
 
-      float plungeImpactPulse = (allowClimax && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= 123.0F)
+      float plungeImpactPulse = (allowClimax && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 7.0F)
          ? (float)Math.exp(-(st - SevenStarPattern.TICK_PLUNGE_IMPACT) * 0.42F) : 0.0F;
       float singStr = allowClimax ? fx.pinpointSingularityStrength(st) : 0.0F;
       float rawDarkVeil = allowClimax ? fx.selectiveDarkVeilStrength(st, gAlpha) : 0.0F;

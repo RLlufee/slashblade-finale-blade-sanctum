@@ -65,8 +65,8 @@ void evalCineDiskPoint(
 
     float hLocal = dot(p, ringNormal) / max(evalCineDiskScaleHeight(r, innerR, outerR), 1.0e-3);
     float zVol = hLocal * 0.14 + timeSec * 0.032;
-    float curl0 = texture(Noise3D, vec3(uv0.x, uv0.y, zVol)).a;
-    float curl1 = texture(Noise3D, vec3(uv1.x, uv1.y, zVol)).a;
+    float curl0 = textureLod(Noise3D, vec3(uv0.x, uv0.y, zVol), 0.0).a;
+    float curl1 = textureLod(Noise3D, vec3(uv1.x, uv1.y, zVol), 0.0).a;
     float curl3d = mix(curl0, curl1, bandBlend);
 
     // 极高对比度螺旋等离子磁丝（雕刻出深邃暗尘沟谷 × 炽热液态光河，彻底消灭灰白团雾感！）
@@ -110,13 +110,13 @@ void evalCineDiskPoint(
         vec3 physBb = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         vec3 deepCobalt = vec3(0.015, 0.140, 0.660);
         vec3 brightCyan = vec3(0.120, 0.900, 1.000);
-        vec3 astroGold  = vec3(1.000, 0.720, 0.260);
-        vec3 deepBronze = vec3(0.760, 0.340, 0.080);
+        vec3 astroGold  = vec3(1.000, 0.750, 0.300);
+        vec3 deepBronze = vec3(0.840, 0.400, 0.110);
         vec3 stellarBlue = mix(deepCobalt, brightCyan, stSaturate(ntTemp * 0.78 + filaments * 0.46));
-        vec3 warmWing = mix(deepBronze, astroGold, stSaturate(filaments * 0.85 + hotKnots * 0.60));
+        vec3 warmWing = mix(deepBronze, astroGold, stSaturate(filaments * 0.90 + hotKnots * 0.65));
         // 迎面蓝移侧鲜明切伦科夫冰青，背离红移侧深邃天文星金暖光，消除平淡灰白色！
-        float blueMix = smoothstep(0.86, 1.55, gDoppler) * (0.62 + 0.30 * ntTemp);
-        float goldMix = smoothstep(1.06, 0.54, gDoppler) * (0.48 + 0.38 * smoothstep(0.18, 0.82, filaments + hotKnots * 0.5));
+        float blueMix = smoothstep(0.86, 1.55, gDoppler) * (0.64 + 0.30 * ntTemp);
+        float goldMix = smoothstep(1.08, 0.52, gDoppler) * (0.56 + 0.38 * smoothstep(0.16, 0.80, filaments + hotKnots * 0.5));
         bbCol = mix(physBb, stellarBlue, blueMix);
         bbCol = mix(bbCol, warmWing, goldMix);
         bbCol = mix(bbCol, vec3(0.97, 0.99, 1.00), smoothstep(1.38, 2.28, gTotal) * (0.46 + 0.44 * filaments));
@@ -125,10 +125,10 @@ void evalCineDiskPoint(
     float density = radialEnv * (0.20 + 1.90 * structure);
     float tau = density * stepWeight * 2.25;
     // 电影平衡相对论多普勒聚束指数 g^2.18：迎面侧流光炽耀、赤道前景带扎实浑厚真实遮挡背后光子环、背离双拱星金层次分明！
-    float dopplerPower = stSafePow(gTotal, 2.18);
-    float rawRadiant = density * dopplerPower * (0.30 + 1.98 * filaments + 1.02 * hotKnots) * energy * stepWeight;
+    float dopplerPower = stSafePow(gTotal, 2.12);
+    float rawRadiant = density * dopplerPower * (0.34 + 2.15 * filaments + 1.12 * hotKnots) * energy * stepWeight;
 
-    outMainCol = bbCol * (rawRadiant * 0.68);
+    outMainCol = bbCol * (rawRadiant * 0.78);
     float hotHighlight = smoothstep(0.28, 0.88, ntTemp * 0.52 + filaments * 0.48 + hotKnots * 0.38);
     outSymEmit = bbCol * (rawRadiant * (0.38 + 0.94 * hotHighlight));
     outOpticalDepth = tau;
@@ -215,7 +215,7 @@ void integrateCineDiskSegment(
         if (q >= subN || diskTrans <= 0.015) {
             break;
         }
-        float uq = (float(q) + fract(blueJitter + float(q) * 0.61803399)) * invSub;
+        float uq = (float(q) + mix(0.22, 0.78, fract(blueJitter + float(q) * 0.61803399))) * invSub;
         float tPos;
         float sampleWeight;
 
@@ -480,7 +480,7 @@ void evalDiveBipolarJet(
                 float machKnot = 0.72 + 0.28 * sin(ah * 3.8 - poleSign * timeSec * 11.0);
 
                 vec3 nPos = p * 0.24 - axis * (poleSign * timeSec * (0.65 + 0.75 * diveAmt));
-                vec4 n3 = texture(Noise3D, nPos);
+                vec4 n3 = textureLod(Noise3D, nPos, 0.0);
 
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.24, 1.0e-4));
                 float sheathProf = exp(-(r * r) / max(coneR * coneR * 1.32, 1.0e-4));

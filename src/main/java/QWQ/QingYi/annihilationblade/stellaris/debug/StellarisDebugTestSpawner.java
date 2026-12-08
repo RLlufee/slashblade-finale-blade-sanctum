@@ -125,10 +125,10 @@ final class StellarisDebugTestSpawner {
             StellarisManager.add(fx);
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已启动 Step 8.2 端到端实战联调（0~20t 实景铺场 → 20~68t 自动接管 2.4s 全三幕导演过场 + 58t 捕获预热 → 68t 无缝落回 A3/A4 实景 · Env=%s）！",
+               "§b[Stellaris] §a已启动 Step 9.6 端到端 16.5s 双栖实战联调（0~44t 真 3D 导演特写/俯瞰/冲云 → 44~190t 四幕深空光追 + 176t 捕获预热 → 190t 无缝回场自由操控高潮齐射与 280t 终极清算 · Env=%s）！",
                fx.environmentKind().tag
             ));
-            StellarisDebugCommand.sendMsg("§7提示：过场期间按 ESC 可随时零爆音跳过（不弹暂停菜单）；若配置 stellaris_sa_cinematic_mode=OFF 则自动跳过过场直播实景。");
+            StellarisDebugCommand.sendMsg("§7提示：过场期间按 ESC 可随时 0ms 归还视角与零爆音跳过；配置 stellaris_sa_cinematic_mode 可切换 EPIC_9S / SPACE_ONLY_9S / OFF。");
             return 1;
          }
          StellarisCutsceneController.EnvVariant env = switch (sub) {
@@ -141,33 +141,42 @@ final class StellarisDebugTestSpawner {
          long castSeed = (mc.level != null ? mc.level.getGameTime() : System.nanoTime()) ^ (player.getUUID().getLeastSignificantBits());
          boolean started;
          String label;
-         if ("s1".equals(sub)) {
-            started = StellarisCutsceneController.INSTANCE.startDebugS1(true, null, castSeed);
-            label = "S1 破云七星星球单幕慢赏 (4.8s)";
+         if ("stage".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugStage(castSeed);
+            label = "Act I/II 真 3D 导演机位×剑主特写×3D 舞台几何独立审片 (3.6s)";
+         } else if ("spaceonly".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugSpaceOnly(env, castSeed);
+            label = "纯深空四幕 9.5s 演练（零 3D 镜头接管）";
+         } else if ("s1".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugS1(null, castSeed);
+            label = "Act II S1 破云七星点燃×星球薄膜假真空相变泡慢赏 (5.2s)";
          } else if ("s2".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugS2(null, castSeed);
-            label = "S2 超光速相对论光行差跃迁单幕慢赏 (4.2s)";
+            label = "Act III S2 跨星系三螺旋星系掠飞×超光速光行差跃迁慢赏 (4.4s)";
+         } else if ("sanctum".equals(sub)) {
+            started = StellarisCutsceneController.INSTANCE.startDebugSanctum(null, castSeed);
+            label = "Act IV 行星级深空浑天星穹大圣殿×七星聚焦激光×奇点撕裂慢赏 (5.6s)";
          } else if ("s3".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugS3(null, castSeed);
-            label = "S3 银河黑洞×外置刻度环×双极喷流俯冲单幕慢赏 (4.6s)";
+            label = "Act V 卡冈图雅黑洞 5A 广角×5B 贴光子球掠飞与双极喷流俯冲慢赏 (5.6s)";
          } else if ("fast".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(false, env, castSeed);
-            label = "全三幕一镜到底实战原速 (2.4s + PCM 电影音轨)";
+            label = "全五幕双栖实战原速 (9.5s：真 3D 前段 + 四幕深空 + PCM 音轨)";
          } else {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(true, env, castSeed);
-            label = "全三幕一镜到底高规格慢赏 (10.8s + PCM 慢赏音轨)";
+            label = "全五幕双栖高规格慢赏 (13.5s：真 3D 前段 + 四幕深空 + PCM 慢赏音轨)";
          }
          if (!started) {
-            StellarisDebugCommand.sendMsg("§c[Stellaris] Step 8.2 导演过场启动失败（请用 /stellaris debug status 检查引擎与 st_sky_lut/st_cinematic_s1/st_cinematic_s2s3 状态）。");
+            StellarisDebugCommand.sendMsg("§c[Stellaris] Step 9.6 导演过场启动失败（请用 /stellaris debug status 检查引擎与 S1/S2/Sanctum/S3 着色器状态）。");
             return 0;
          }
          StellarisDebugCommand.sendMsg(String.format(
             Locale.ROOT,
-            "§b[Stellaris] §a已启动 Step 8.2 导演过场（模式=§f%s§a，维度变体=§e%s§a，按 §fESC §a零爆音平滑跳过，按 F1 可截无字 2.39:1 壁纸）！",
+            "§b[Stellaris] §a已启动 Step 9.6 双栖史诗导演过场（模式=§f%s§a，维度变体=§e%s§a，按 §fESC §a零爆音瞬时跳过，按 F1 可截无字 2.39:1 壁纸）！",
             label,
             StellarisCutsceneController.INSTANCE.envVariant().tag
          ));
-         StellarisDebugCommand.sendMsg("§7验收提示：可用 cutscene full|fast|s1|s2|s3|live|overworld|cave|nether|end|stop 逐项审片。");
+         StellarisDebugCommand.sendMsg("§7验收提示：可用 cutscene full|fast|spaceonly|stage|s1|s2|sanctum|s3|live|overworld|cave|nether|end|stop 逐项审片。");
          return 1;
       }
       if ("vacuum_collapse".equalsIgnoreCase(modeArg)
@@ -305,10 +314,10 @@ final class StellarisDebugTestSpawner {
          } else {
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 7.5 SA「真空衰变·坍缩」184t 原速实战 + 30s/75s 余韵全景场（半径 %.0fm · 9.2s 实战 + 余韵 · %s）！",
+               "§b[Stellaris] §a已生成 Step 9.6 SA「真空衰变·坍缩」330t 原速实战 + 30s/75s 余韵全景场（半径 %.0fm · 16.5s 实战 + 余韵 · %s）！",
                rad, envHint
             ));
-            StellarisDebugCommand.sendMsg("§7验收提示：全七幕 184t 原速声画同步 + 168t 自动无缝交接独立长余韵；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
+            StellarisDebugCommand.sendMsg("§7验收提示：全 330t 原速双栖声画同步（0~190t 过场 + 190~330t 回场高潮与 280t 终极清算 + 314t 独立余韵交接）；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
          }
          return 1;
       }

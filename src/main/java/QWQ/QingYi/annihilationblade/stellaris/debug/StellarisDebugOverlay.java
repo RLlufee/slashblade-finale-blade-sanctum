@@ -26,6 +26,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
@@ -164,15 +165,16 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step8.2(86+2): S1=%s§7/S23=%s §7| Cut: §b%s §7(L:%d C:%d BH:%d SA:%s Iso:%s) Deg:%s",
+         "§7Step9.6(99+2): S1=%s§7/S2=%s§7/SN=%s§7/S3=%s | Cut: §b%s §7(Cam:%s Sh:%s BH:%d SA:%s) Deg:%s",
          StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS2S3Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
+         StellarisShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
-         CinematicSkyPass.lastLutSteps(),
-         CinematicSkyPass.lastCloudSteps(),
+         StellarisDirectorCamera.INSTANCE.stage().tag,
+         CinematicSkyPass.lastActiveShaderTag(),
          CinematicSkyPass.lastBhSteps(),
          StellarisCutsceneController.INSTANCE.isSaLocked() ? "§eON" : "§7--",
-         AudioSilencer.isCutsceneIsolated() ? "§dON" : "§7--",
          pipe.isCutsceneDegraded() ? "§eYES" : "§aNO"
       ));
       lines.add(String.format(

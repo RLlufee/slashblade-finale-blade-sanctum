@@ -148,15 +148,16 @@ final class VacuumCollapseEnvironment {
 
    static String actLabelFor(float st) {
       if (st < 12.0F) return "A1:夺夜星图";
-      if (st < 28.0F) return "A2:清透真空泡";
-      if (st < 44.0F) return "A3:巨型黑洞诞生";
-      if (st < 90.0F) return "A4:满域星矢天雷";
-      if (st < 96.0F) return "A4:七星连线收敛";
-      if (st < 116.0F) return "A5a:黑洞再入坠地";
-      if (st < 124.0F) return "A5b:1.72x过载倒灌";
-      if (st < 129.0F) return "A5b:真空倒吸内爆";
-      if (st < 134.0F) return "A5c:5t死寂凝滞";
-      if (st < 168.0F) return "A6:光声双拍终幕";
+      if (st < SevenStarPattern.TICK_GRAVITY_LIFT) return "A2:清透真空泡";
+      if (st < SevenStarPattern.TICK_SPACE_ENTRY) return "A3:巨型黑洞诞生";
+      if (st < SevenStarPattern.TICK_VOLLEY_START) return "A3b:天穹黑洞蓄能";
+      if (st < SevenStarPattern.TICK_PLUNGE_START - 6.0F) return "A4:满域星矢天雷";
+      if (st < SevenStarPattern.TICK_PLUNGE_START) return "A4:七星连线收敛";
+      if (st < SevenStarPattern.TICK_PLUNGE_IMPACT) return "A5a:黑洞再入坠地";
+      if (st < SevenStarPattern.TICK_IMPLOSION_START) return "A5b:1.72x过载倒灌";
+      if (st < SevenStarPattern.TICK_SILENCE_START) return "A5b:真空倒吸内爆";
+      if (st < SevenStarPattern.TICK_FINAL_RECKONING) return "A5c:5t死寂凝滞";
+      if (st < SevenStarPattern.TICK_AFTERMATH_HANDOFF) return "A6:光声双拍终幕";
       return "A7:余韵无缝交接";
    }
 

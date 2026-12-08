@@ -113,10 +113,16 @@ public final class StellarisWarmup {
                } else if (shader == StellarisShaders.cinematicS1) {
                   shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
                   shader.safeGetUniform("SkyPlanetParams").set(2.5F, 6360.0F, 100.0F, 0.0F);
-               } else if (shader == StellarisShaders.cinematicS2S3) {
+               } else if (shader == StellarisShaders.cinematicS2) {
                   shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
-                  shader.safeGetUniform("WarpParams").set(0.0F, 0.0F, 0.0F, 0.0F);
-                  shader.safeGetUniform("BhPose").set(0.0F, 4.0F, 12.0F, 0.0F);
+                  shader.safeGetUniform("WarpParams").set(1.0F, 0.5F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.cinematicSanctum) {
+                  shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
+                  shader.safeGetUniform("SanctumPose").set(0.0F, 2.2F, 10.6F, 1.0F);
+                  shader.safeGetUniform("SanctumMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+               } else if (shader == StellarisShaders.cinematicS3) {
+                  shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
+                  shader.safeGetUniform("BhPose").set(0.0F, 2.0F, 12.0F, 1.0F);
                } else if (shader == StellarisShaders.liquidGlassBlur) {
                   shader.safeGetUniform("BlurDir").set(0.002F, 0.0F, 0.0F, 1.0F);
                   shader.safeGetUniform("UvBounds").set(0.01F, 0.01F, 0.99F, 0.99F);

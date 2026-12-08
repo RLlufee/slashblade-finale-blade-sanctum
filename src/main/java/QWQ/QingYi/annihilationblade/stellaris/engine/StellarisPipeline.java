@@ -20,6 +20,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureCageRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisGravityFunnelRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisVacuumBubbleRenderer;
@@ -205,7 +206,7 @@ public final class StellarisPipeline {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       return !this.cutsceneDegraded
          && snap.rendererEnabled()
-         && (StellarisShaders.cutsceneS1Ready() || StellarisShaders.cutsceneS2S3Ready());
+         && StellarisShaders.cutsceneAnyReady();
    }
 
    public void resetCloudHistory() {
@@ -481,11 +482,13 @@ public final class StellarisPipeline {
       StellarisCutsceneController.FrameSnapshot cutsceneSnap =
          this.cutsceneAllowed() ? StellarisCutsceneController.INSTANCE.latestSnapshot() : null;
       boolean hasCutscene = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.opacity() > 0.002F;
+      boolean hasLetterbox = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F;
+      boolean hasDirectorStage = StellarisDirectorCamera.INSTANCE.isActive() && StellarisDirectorCamera.INSTANCE.stageFxAlpha() > 0.01F;
       if (!hasCutscene) {
          CinematicSkyPass.resetDiagnostics();
       }
       if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses
-         && !hasRippleWork && !hasCutscene && !optics.hasScreenPost()) {
+         && !hasRippleWork && !hasCutscene && !hasLetterbox && !hasDirectorStage && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -551,10 +554,10 @@ public final class StellarisPipeline {
             this.geometryStage.runModulate(this, this.frameState, frame, modelView, spec, effects);
          }
 
-         // 阶段 2a & 2c+ & 2b：原生几何 / 共享 D24 / 刀身队列 → MRT-2 星海光幕 → 复用网格空间扭曲
+         // 阶段 2a & 2c+ & 2b：原生几何 / 3D 导演舞台 / 共享 D24 / 刀身队列 → MRT-2 星海光幕 → 复用网格空间扭曲
          this.geometryStage.runGeometry(
             this, this.frameState, frame, modelView, spec, effects,
-            anyBodyRequested, anyCustomGeo, anyVeilRequested, hasBladeHdr
+            anyBodyRequested, anyCustomGeo, anyVeilRequested, hasBladeHdr, hasDirectorStage
          );
          if (anyVeilRequested && this.veilPassesAllowed(spec)) {
             this.geometryStage.runVeil(this, this.frameState, frame, modelView, spec, effects);
@@ -565,7 +568,7 @@ public final class StellarisPipeline {
 
          if (!this.frameState.drewSceneModulate && !this.frameState.hasBody && !this.frameState.hasHdrGeo()
             && !this.frameState.drewWarp && !hasParticles && !hasRibbons && !this.frameState.reliefRendered
-            && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !optics.hasScreenPost()) {
+            && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses && !hasCutscene && !hasLetterbox && !optics.hasScreenPost()) {
             this.gpuTimer.endFrame();
             return;
          }

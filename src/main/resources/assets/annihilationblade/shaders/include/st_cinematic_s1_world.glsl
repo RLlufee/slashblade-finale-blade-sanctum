@@ -343,8 +343,9 @@ vec4 traceBreakCloudDeck(
         float tA = t0 + span * prevF;
         float tB = t0 + span * nextF;
         float ds = max(tB - tA, 0.04);
-        // 温和小幅抖动（0.35..0.65）：既彻底消除分层环带，又绝不产生粗颗粒蓝噪声麻点！
-        float t = mix(tA, tB, 0.35 + 0.30 * bn);
+        // 黄金比例低差异步间抖动：彻底抹平陡峭云洞壁同心分层波纹，无颗粒麻点
+        float jitterI = fract(bn + float(i) * 0.61803399);
+        float t = mix(tA, tB, 0.08 + 0.84 * jitterI);
         prevF = nextF;
 
         vec3 p = ro + rd * t;

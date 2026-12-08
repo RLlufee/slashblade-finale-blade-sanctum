@@ -110,8 +110,8 @@ final class VacuumCollapseCustomPass {
       }
       Vec3 core = fx.groundCenter.add(0.0, 2.2, 0.0);
 
-      // ─── 1. A5a 116t 黑洞轰然坠地重击：压爆沸腾扁球 + 先导贴地切割刃 + 经典时空压波壳 ───
-      if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= 126.5F) {
+      // ─── 1. A5a 黑洞轰然坠地重击：压爆沸腾扁球 + 先导贴地切割刃 + 经典时空压波壳 ───
+      if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 10.5F) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 10.5F, 0.0F, 1.0F);
          float ease = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
          float alpha = VacuumCollapseEnvironment.smoothstep(0.0F, 0.08F, p) * (1.0F - VacuumCollapseEnvironment.smoothstep(0.45F, 1.0F, p)) * gAlpha * 0.85F;
@@ -147,8 +147,8 @@ final class VacuumCollapseCustomPass {
          }
       }
 
-      // ─── 2. A6 134t 抹除式宇宙大爆炸（DE CoreEffect + 3×LeadingWave + 5×BlastWave + 3×WhiteoutVeil） ───
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 167.5F) {
+      // ─── 2. A6 抹除式宇宙大爆炸（DE CoreEffect + 3×LeadingWave + 5×BlastWave + 3×WhiteoutVeil） ───
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.5F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          boolean highDetail = SkyRenderBudget.current().concurrentLoad() <= 1.65F
             && StellarisPipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.BALANCED;
@@ -261,7 +261,7 @@ final class VacuumCollapseCustomPass {
       }
       float st = fx.storyTick(frame.partialTick);
       float gAlpha = fx.globalAlpha(frame.partialTick);
-      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING - 0.5F || st > 165.0F) {
+      if (gAlpha <= 0.005F || st < SevenStarPattern.TICK_FINAL_RECKONING - 0.5F || st > SevenStarPattern.TICK_FINAL_RECKONING + 31.0F) {
          return;
       }
       float prog = Mth.clamp((st - SevenStarPattern.TICK_FINAL_RECKONING) / 28.0F, 0.0F, 1.0F);
@@ -408,7 +408,7 @@ final class VacuumCollapseCustomPass {
             }
          }
 
-         if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 162.0F && gAlpha > 0.03F) {
+         if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_FINAL_RECKONING + 28.0F && gAlpha > 0.03F) {
             float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
             float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha) * (1.0F - VacuumCollapseEnvironment.smoothstep(20.0F, 28.0F, cAge));
             if (jetEnv > 0.03F) {

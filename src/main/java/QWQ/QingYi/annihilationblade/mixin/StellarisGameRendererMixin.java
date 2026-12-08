@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.mixin;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -42,6 +43,13 @@ public abstract class StellarisGameRendererMixin {
    @Shadow protected abstract double getFov(Camera camera, float partialTick, boolean useFovSetting);
    @Shadow protected abstract void bobHurt(PoseStack poseStack, float partialTick);
    @Shadow protected abstract void bobView(PoseStack poseStack, float partialTick);
+
+   @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+   private void annihilationblade$suppressBobViewDuringDirectorCutscene(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+      if (StellarisDirectorCamera.INSTANCE.isActive()) {
+         ci.cancel();
+      }
+   }
 
    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
    private void annihilationblade$renderDeferredHandAfterStellaris(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {

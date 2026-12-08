@@ -52,8 +52,8 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // 2. A6 (134~168t) 毁灭级实心冲天巨柱极夜暗核 + 爆心喷发基座暗壳 + 54 枚弹射烧蚀 3D 黑曜冰晶暗体
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 168.0F) {
+      // 2. A6 毁灭级实心冲天巨柱极夜暗核 + 爆心喷发基座暗壳 + 54 枚弹射烧蚀 3D 黑曜冰晶暗体
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
          if (jetEnv > 0.01F) {
@@ -134,7 +134,7 @@ final class VacuumCollapseGeometryPass {
 
       // ─── 2. A4：满域斐波那契天雷落点锐利冰青激波环 ───
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
-         && st >= SevenStarPattern.TICK_VOLLEY_START && st <= 104.0F) {
+         && st >= SevenStarPattern.TICK_VOLLEY_START && st <= SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 4.0F) {
          int ambBudget = fx.effectiveAmbientStrikeBudget(StellarisPipeline.INSTANCE.quality().effectiveSpec());
          boolean opened = false;
          for (int i = 0; i < ambBudget; i++) {
@@ -228,8 +228,8 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // ─── 5. A6 (134~168t)：DE 抹除式大爆炸 × 毁灭级五层冲天伽马巨柱 × 星系深渊降临 ───
-      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= 172.0F) {
+      // ─── 5. A6：DE 抹除式大爆炸 × 毁灭级五层冲天伽马巨柱 × 星系深渊降临 ───
+      if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF + 4.0F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          Vector3f coreRel = frame.rel(fx.groundCenter.add(0.0, 3.6, 0.0));
 
@@ -539,7 +539,7 @@ final class VacuumCollapseGeometryPass {
    private static boolean renderClimaxBeamWarp(VacuumCollapseFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
       float st = fx.storyTick(frame.partialTick);
       float gAlpha = fx.globalAlpha(frame.partialTick);
-      if (st < SevenStarPattern.TICK_FINAL_RECKONING || st > 168.0F || gAlpha <= 0.01F) {
+      if (st < SevenStarPattern.TICK_FINAL_RECKONING || st > SevenStarPattern.TICK_AFTERMATH_HANDOFF || gAlpha <= 0.01F) {
          return false;
       }
       float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;

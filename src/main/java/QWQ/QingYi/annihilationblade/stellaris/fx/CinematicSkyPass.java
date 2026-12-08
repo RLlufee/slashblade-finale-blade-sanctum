@@ -16,16 +16,17 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 星穹引擎 Step 8.2：全三幕一镜到底导演过场多 Pass 线性 HDR 渲染通道
- * （Chapman 物理大气 LUT → S1 破云七星星球 → S2 超光速光行差跃迁 → S3 银河黑洞喷流俯冲 + 2.39:1 纯黑边）。
+ * 星穹引擎 Step 9.6：四幕独立深空导演过场多 Pass 线性 HDR 渲染通道
+ * （Chapman 大气 LUT → Act II S1 破云七星与假真空泡 → Act III S2 跨星系超光速跃迁
+ * → Act IV 行星级浑天星穹大圣殿 → Act V 双镜卡冈图雅超级黑洞 + 2.39:1 纯黑 Letterbox）。
  * <p>
  * 严格遵循零活动 FBO 自采样铁律：
  * <ul>
- *   <li><b>纯 S1 阶段</b>：{@code st_sky_lut → st_cinematic_s1 → outScene}；</li>
- *   <li><b>S1 → S2 物理径向拉伸溶解期</b>：{@code st_sky_lut → st_cinematic_s1 → scratchScene → st_cinematic_s2s3 → outScene}；</li>
- *   <li><b>纯 S2 / S3 阶段</b>：自动跳过大气与云海 Pass，单 Pass 直出 {@code st_cinematic_s2s3 → outScene}（复用 {@code DiskNoiseTex}），
- *       并在回场交叉期融合实景 {@code prevSceneTex / prevEmitTex}；</li>
- *   <li><b>2.39:1 纯黑 Letterbox</b>：在 {@code st_composite} 收尾主目标后以 2 次零开销 {@code glScissor + glClear} 绘制，杜绝 Bloom/缩放模糊污染。</li>
+ *   <li>任意单幕独播：直接全屏写入 {@code outScene}（{@code outColor + outEmit} 双附件）；</li>
+ *   <li>任意相邻两幕交叠转场（{@code S1→S2}、{@code S2→Sanctum}、{@code Sanctum→S3}）：
+ *       先将前一幕渲染至独立的 {@code scratchScene}，再作为只读纹理喂给后一幕渲染至 {@code outScene}，严禁读写同一 FBO；</li>
+ *   <li>入太空（40~44t）与回实景（182~190t）交叉期：直接采样只读的实景 {@code prevSceneTex / prevEmitTex} 融合输出；</li>
+ *   <li>2.39:1 纯黑 Letterbox：由 {@link #renderLetterboxBars} 在最终合成后用 2 次零开销 {@code glScissor + glClear} 裁出锐利纯黑边。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -37,6 +38,7 @@ public final class CinematicSkyPass {
    private static int lastCloudSteps;
    private static int lastLutSteps;
    private static int lastBhSteps;
+   private static String lastActiveShaderTag = "--";
 
    private CinematicSkyPass() {
    }
@@ -46,6 +48,7 @@ public final class CinematicSkyPass {
       lastCloudSteps = 0;
       lastLutSteps = 0;
       lastBhSteps = 0;
+      lastActiveShaderTag = "--";
    }
 
    public static boolean lastRendered() {
@@ -64,10 +67,14 @@ public final class CinematicSkyPass {
       return lastBhSteps;
    }
 
+   public static String lastActiveShaderTag() {
+      return lastActiveShaderTag;
+   }
+
    /**
-    * 统一执行 Step 8.2 全三幕导演过场渲染，输出双附件（{@code outColor + outEmit}）至 {@code outScene}。
+    * 统一执行 Step 9.6 四幕独立深空导演过场渲染，输出双附件（{@code outColor + outEmit}）至 {@code outScene}。
     *
-    * @param scratchScene S1→S2 一镜到底拉伸溶解期使用的闲置场景缓冲（不可与 {@code outScene} 相同，确保零自采样）
+    * @param scratchScene 幕间转场期使用的独立闲置场景缓冲（必须与 {@code outScene} 不同，确保零自采样）
     */
    public static boolean renderCutscene(
       StellarisPipeline pipeline,
@@ -88,16 +95,69 @@ public final class CinematicSkyPass {
       int frameCounter,
       StellarisQuality.Spec spec
    ) {
-      if (snap == null || !snap.active()) {
+      if (snap == null || !snap.active() || snap.opacity() <= 0.002F) {
          lastRendered = false;
          return false;
       }
 
       boolean needS1 = snap.s1Weight() > 0.002F;
-      boolean needS23 = snap.s2s3Weight() > 0.002F;
+      boolean needS2 = snap.s2Weight() > 0.002F;
+      boolean needSanctum = snap.sanctumWeight() > 0.002F;
+      boolean needS3 = snap.s3Weight() > 0.002F;
+      boolean canPingPong = scratchScene != null && scratchScene != outScene;
 
-      if (needS1 && !needS23) {
+      // 1. S1 → S2 径向拉伸溶解转场
+      if (needS1 && needS2) {
+         if (canPingPong && StellarisShaders.cutsceneS1Ready() && StellarisShaders.cutsceneS2Ready()) {
+            lastBhSteps = 0;
+            if (!renderS1Internal(pipeline, snap, skyLutTarget, scratchScene, prevSceneTex, prevEmitTex, hasPrevEmit, false,
+               blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter, spec)) {
+               return false;
+            }
+            lastActiveShaderTag = "S1>S2";
+            return renderS2Internal(pipeline, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), true,
+               1.0F, snap.s1Weight(), blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter);
+         }
+         needS2 = false;
+      }
+
+      // 2. S2 → Act IV 浑天圣殿星闪溶解转场
+      if (needS2 && needSanctum) {
+         lastLutSteps = 0;
+         lastCloudSteps = 0;
          lastBhSteps = 0;
+         if (canPingPong && StellarisShaders.cutsceneS2Ready() && StellarisShaders.cutsceneSanctumReady()) {
+            if (!renderS2Internal(pipeline, snap, scratchScene, 0, 0, false, 0.0F, 0.0F,
+               blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter)) {
+               return false;
+            }
+            lastActiveShaderTag = "S2>SN";
+            return renderSanctumInternal(pipeline, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), true,
+               1.0F, snap.s2Weight(), blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter);
+         }
+         needS2 = false;
+      }
+
+      // 3. Act IV 浑天圣殿 → Act V 卡冈图雅黑洞同心引力溶解转场
+      if (needSanctum && needS3) {
+         lastLutSteps = 0;
+         lastCloudSteps = 0;
+         if (canPingPong && StellarisShaders.cutsceneSanctumReady() && StellarisShaders.cutsceneS3Ready()) {
+            if (!renderSanctumInternal(pipeline, snap, scratchScene, 0, 0, false, 0.0F, 0.0F,
+               blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter)) {
+               return false;
+            }
+            lastActiveShaderTag = "SN>S3";
+            return renderS3Internal(pipeline, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), true,
+               1.0F, snap.sanctumWeight(), blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex, width, height, frameCounter, spec);
+         }
+         needSanctum = false;
+      }
+
+      // 4. 单幕直出派发
+      if (needS1) {
+         lastBhSteps = 0;
+         lastActiveShaderTag = "S1";
          return renderS1Internal(
             pipeline, snap, skyLutTarget, outScene,
             prevSceneTex, prevEmitTex, hasPrevEmit, crossfadeWorld,
@@ -105,44 +165,47 @@ public final class CinematicSkyPass {
             width, height, frameCounter, spec
          );
       }
-
-      if (needS1 && needS23) {
-         // S1 → S2 一镜到底拉伸溶解期：先将 S1 写入独立 scratchScene，再喂给 st_cinematic_s2s3 执行物理拉伸融合
-         if (scratchScene == null || scratchScene == outScene || !StellarisShaders.cutsceneFullReady()) {
-            lastBhSteps = 0;
-            return renderS1Internal(
-               pipeline, snap, skyLutTarget, outScene,
-               prevSceneTex, prevEmitTex, hasPrevEmit, crossfadeWorld,
-               blueNoiseTex, blackbodyTex, noise3dTex,
-               width, height, frameCounter, spec
-            );
-         }
-         boolean s1Ok = renderS1Internal(
-            pipeline, snap, skyLutTarget, scratchScene,
-            prevSceneTex, prevEmitTex, hasPrevEmit, false,
-            blueNoiseTex, blackbodyTex, noise3dTex,
-            width, height, frameCounter, spec
-         );
-         if (!s1Ok) {
-            return false;
-         }
-         return renderS2S3Internal(
+      if (needS2) {
+         lastLutSteps = 0;
+         lastCloudSteps = 0;
+         lastBhSteps = 0;
+         lastActiveShaderTag = "S2";
+         return renderS2Internal(
             pipeline, snap, outScene,
-            scratchScene.colorTexture(), scratchScene.emitTexture(), true, 1.0F,
+            prevSceneTex, prevEmitTex, hasPrevEmit,
+            0.0F, 0.0F,
+            blueNoiseTex, blackbodyTex, noise3dTex,
+            width, height, frameCounter
+         );
+      }
+      if (needSanctum) {
+         lastLutSteps = 0;
+         lastCloudSteps = 0;
+         lastBhSteps = 0;
+         lastActiveShaderTag = "SANCTUM";
+         return renderSanctumInternal(
+            pipeline, snap, outScene,
+            prevSceneTex, prevEmitTex, hasPrevEmit,
+            0.0F, 0.0F,
+            blueNoiseTex, blackbodyTex, noise3dTex,
+            width, height, frameCounter
+         );
+      }
+      if (needS3) {
+         lastLutSteps = 0;
+         lastCloudSteps = 0;
+         lastActiveShaderTag = "S3";
+         return renderS3Internal(
+            pipeline, snap, outScene,
+            prevSceneTex, prevEmitTex, hasPrevEmit,
+            crossfadeWorld ? 2.0F : 0.0F, 0.0F,
             blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex,
             width, height, frameCounter, spec
          );
       }
 
-      // 纯 S2 / S3 阶段：跳过大气与云海 Pass，直接单 Pass 运行 st_cinematic_s2s3
-      lastLutSteps = 0;
-      lastCloudSteps = 0;
-      return renderS2S3Internal(
-         pipeline, snap, outScene,
-         prevSceneTex, prevEmitTex, hasPrevEmit, crossfadeWorld ? 2.0F : 0.0F,
-         blueNoiseTex, blackbodyTex, noise3dTex, diskNoiseTex,
-         width, height, frameCounter, spec
-      );
+      lastRendered = false;
+      return false;
    }
 
    private static boolean renderS1Internal(
@@ -200,26 +263,18 @@ public final class CinematicSkyPass {
       // Pass 1：256×192 RGBA16F Chapman 物理球面大气 Sky-View LUT
       skyLutTarget.ensure(SKY_LUT_WIDTH, SKY_LUT_HEIGHT);
       skyLutTarget.bindWrite();
-      RenderSystem.disableDepthTest();
-      RenderSystem.depthMask(false);
-      RenderSystem.disableCull();
-      RenderSystem.disableBlend();
+      prepareFullscreenState();
 
       lutShader.safeGetUniform("OutSize").set((float)SKY_LUT_WIDTH, (float)SKY_LUT_HEIGHT);
-      lutShader.safeGetUniform("SkyPlanetParams").set(
-         snap.camRadialAltKm(), planetR, atmoH, (float)snap.envVariant().code
-      );
+      lutShader.safeGetUniform("SkyPlanetParams").set(snap.camRadialAltKm(), planetR, atmoH, (float)snap.envVariant().code);
       lutShader.safeGetUniform("SkySunDir").set(sunLocalH, sunLocalY, 0.0F, snap.sunIntensity());
       lutShader.safeGetUniform("SkyAtmosphereStyle").set(0.68F, (float)lutSteps, bladePhase, snap.timeSec());
       pipeline.drawFullscreen(lutShader, null, null, SKY_LUT_WIDTH, SKY_LUT_HEIGHT);
 
-      // Pass 2：全分辨率 S1 破云俯瞰七星星球（双输出 outColor + outEmit）
+      // Pass 2：全分辨率 S1 破云七星与星球假真空相变泡（双输出 outColor + outEmit）
       outScene.ensure(width, height);
       outScene.bindWriteDual();
-      RenderSystem.disableDepthTest();
-      RenderSystem.depthMask(false);
-      RenderSystem.disableCull();
-      RenderSystem.disableBlend();
+      prepareFullscreenState();
 
       int safeSceneTex = crossfadeWorld && prevSceneTex > 0 ? prevSceneTex : blueNoiseTex;
       RenderSystem.setShaderTexture(0, skyLutTarget.texture());
@@ -235,9 +290,7 @@ public final class CinematicSkyPass {
          (crossfadeWorld && hasPrevEmit && prevEmitTex > 0) ? 1.0F : 0.0F,
          bladePhase
       );
-      s1Shader.safeGetUniform("SkyPlanetParams").set(
-         snap.camRadialAltKm(), planetR, atmoH, (float)snap.envVariant().code
-      );
+      s1Shader.safeGetUniform("SkyPlanetParams").set(snap.camRadialAltKm(), planetR, atmoH, (float)snap.envVariant().code);
       s1Shader.safeGetUniform("SkySunDir").set(sunWorld.x, sunWorld.y, sunWorld.z, snap.sunIntensity());
       s1Shader.safeGetUniform("CamPosLocalKm").set(snap.camLocalXKm(), snap.camLocalYKm(), snap.camLocalZKm(), snap.warpPull());
       s1Shader.safeGetUniform("CamRight").set(snap.camRight().x, snap.camRight().y, snap.camRight().z, snap.tanHalfFov());
@@ -272,7 +325,7 @@ public final class CinematicSkyPass {
       return true;
    }
 
-   private static boolean renderS2S3Internal(
+   private static boolean renderS2Internal(
       StellarisPipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
       StellarisSceneTarget outScene,
@@ -280,6 +333,135 @@ public final class CinematicSkyPass {
       int srcEmitTex,
       boolean hasSrcEmit,
       float blendMode,
+      float prevWeight,
+      int blueNoiseTex,
+      int blackbodyTex,
+      int noise3dTex,
+      int width,
+      int height,
+      int frameCounter
+   ) {
+      ShaderInstance s2Shader = StellarisShaders.cinematicS2;
+      if (s2Shader == null) {
+         lastRendered = false;
+         return false;
+      }
+
+      outScene.ensure(width, height);
+      outScene.bindWriteDual();
+      prepareFullscreenState();
+
+      int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
+      RenderSystem.setShaderTexture(0, blueNoiseTex);
+      RenderSystem.setShaderTexture(1, blackbodyTex);
+      RenderSystem.setShaderTexture(3, safeSrcTex);
+
+      float aspect = (float)width / Math.max(1.0F, (float)height);
+      s2Shader.safeGetUniform("OutSize").set((float)width, (float)height);
+      s2Shader.safeGetUniform("FrameMeta").set(
+         (float)(frameCounter & 4095),
+         0.0F,
+         (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? 1.0F : 0.0F,
+         0.0F
+      );
+      s2Shader.safeGetUniform("CamRight").set(snap.s2CamRight().x, snap.s2CamRight().y, snap.s2CamRight().z, snap.s2TanHalfFov());
+      s2Shader.safeGetUniform("CamUp").set(snap.s2CamUp().x, snap.s2CamUp().y, snap.s2CamUp().z, aspect);
+      s2Shader.safeGetUniform("CamForward").set(snap.s2CamForward().x, snap.s2CamForward().y, snap.s2CamForward().z, snap.totalProgress());
+      s2Shader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
+      s2Shader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
+      s2Shader.safeGetUniform("WarpParams").set(1.0F, snap.warpBeta(), snap.warpTravelPhase(), snap.capturePull());
+
+      final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
+      pipeline.drawFullscreen(s2Shader, programId -> {
+         StellarisPipeline.bindNoise3D(programId, noise3dTex);
+         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
+      }, null, width, height);
+
+      lastRendered = true;
+      return true;
+   }
+
+   private static boolean renderSanctumInternal(
+      StellarisPipeline pipeline,
+      StellarisCutsceneController.FrameSnapshot snap,
+      StellarisSceneTarget outScene,
+      int srcTex,
+      int srcEmitTex,
+      boolean hasSrcEmit,
+      float blendMode,
+      float prevWeight,
+      int blueNoiseTex,
+      int blackbodyTex,
+      int noise3dTex,
+      int width,
+      int height,
+      int frameCounter
+   ) {
+      ShaderInstance sanShader = StellarisShaders.cinematicSanctum;
+      if (sanShader == null) {
+         lastRendered = false;
+         return false;
+      }
+
+      outScene.ensure(width, height);
+      outScene.bindWriteDual();
+      prepareFullscreenState();
+
+      int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
+      RenderSystem.setShaderTexture(0, blueNoiseTex);
+      RenderSystem.setShaderTexture(1, blackbodyTex);
+      RenderSystem.setShaderTexture(3, safeSrcTex);
+
+      float aspect = (float)width / Math.max(1.0F, (float)height);
+      sanShader.safeGetUniform("OutSize").set((float)width, (float)height);
+      sanShader.safeGetUniform("FrameMeta").set(
+         (float)(frameCounter & 4095),
+         0.0F,
+         (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? 1.0F : 0.0F,
+         0.0F
+      );
+      sanShader.safeGetUniform("CamRight").set(snap.sanctumCamRight().x, snap.sanctumCamRight().y, snap.sanctumCamRight().z, snap.sanctumTanHalfFov());
+      sanShader.safeGetUniform("CamUp").set(snap.sanctumCamUp().x, snap.sanctumCamUp().y, snap.sanctumCamUp().z, aspect);
+      sanShader.safeGetUniform("CamForward").set(snap.sanctumCamForward().x, snap.sanctumCamForward().y, snap.sanctumCamForward().z, snap.totalProgress());
+      sanShader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
+      sanShader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
+      sanShader.safeGetUniform("SanctumPose").set(snap.sanctumCamRel().x, snap.sanctumCamRel().y, snap.sanctumCamRel().z, 1.0F);
+      sanShader.safeGetUniform("SanctumAxis").set(snap.sanctumAxis().x, snap.sanctumAxis().y, snap.sanctumAxis().z, 0.0F);
+      sanShader.safeGetUniform("SanctumMeta").set(
+         snap.sanctumLockProg(),
+         snap.sanctumTearProg(),
+         snap.sanctumLockPulse(),
+         snap.sanctumLaserPower()
+      );
+      sanShader.safeGetUniform("SanctumAngles").set(
+         snap.sanctumSpinOuter(),
+         snap.sanctumSpinMid(),
+         snap.sanctumSpinInner(),
+         snap.sanctumTiltSpread()
+      );
+      float[] ang = snap.ringSiteAngles();
+      sanShader.safeGetUniform("RingSitesA").set(ang[0], ang[1], ang[2], ang[3]);
+      sanShader.safeGetUniform("RingSitesB").set(ang[4], ang[5], ang[6], snap.sanctumAnchorSpin());
+
+      final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
+      pipeline.drawFullscreen(sanShader, programId -> {
+         StellarisPipeline.bindNoise3D(programId, noise3dTex);
+         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
+      }, null, width, height);
+
+      lastRendered = true;
+      return true;
+   }
+
+   private static boolean renderS3Internal(
+      StellarisPipeline pipeline,
+      StellarisCutsceneController.FrameSnapshot snap,
+      StellarisSceneTarget outScene,
+      int srcTex,
+      int srcEmitTex,
+      boolean hasSrcEmit,
+      float blendMode,
+      float prevWeight,
       int blueNoiseTex,
       int blackbodyTex,
       int noise3dTex,
@@ -289,8 +471,8 @@ public final class CinematicSkyPass {
       int frameCounter,
       StellarisQuality.Spec spec
    ) {
-      ShaderInstance s23Shader = StellarisShaders.cinematicS2S3;
-      if (s23Shader == null) {
+      ShaderInstance s3Shader = StellarisShaders.cinematicS3;
+      if (s3Shader == null) {
          lastRendered = false;
          return false;
       }
@@ -305,14 +487,11 @@ public final class CinematicSkyPass {
          case CINEMATIC -> 16;
          default -> 12;
       };
-      lastBhSteps = snap.s3Weight() > 0.002F ? bhSteps : 0;
+      lastBhSteps = bhSteps;
 
       outScene.ensure(width, height);
       outScene.bindWriteDual();
-      RenderSystem.disableDepthTest();
-      RenderSystem.depthMask(false);
-      RenderSystem.disableCull();
-      RenderSystem.disableBlend();
+      prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
       int safeDiskTex = diskNoiseTex > 0 ? diskNoiseTex : blueNoiseTex;
@@ -322,66 +501,41 @@ public final class CinematicSkyPass {
       RenderSystem.setShaderTexture(3, safeSrcTex);
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
-      float bladePhase = StellarisPhaseState.bladePhase();
-      s23Shader.safeGetUniform("OutSize").set((float)width, (float)height);
-      s23Shader.safeGetUniform("FrameMeta").set(
+      s3Shader.safeGetUniform("OutSize").set((float)width, (float)height);
+      s3Shader.safeGetUniform("FrameMeta").set(
          (float)(frameCounter & 4095),
          (float)bhSteps,
          (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? 1.0F : 0.0F,
          (float)diskSub
       );
-      s23Shader.safeGetUniform("CamRight").set(snap.s23CamRight().x, snap.s23CamRight().y, snap.s23CamRight().z, snap.s23TanHalfFov());
-      s23Shader.safeGetUniform("CamUp").set(snap.s23CamUp().x, snap.s23CamUp().y, snap.s23CamUp().z, aspect);
-      s23Shader.safeGetUniform("CamForward").set(snap.s23CamForward().x, snap.s23CamForward().y, snap.s23CamForward().z, snap.totalProgress());
-      s23Shader.safeGetUniform("CinematicState").set(
-         snap.opacity(),
-         (float)snap.envVariant().code,
-         snap.seed01(),
-         snap.timeSec()
-      );
-      s23Shader.safeGetUniform("CinematicBlend").set(
-         blendMode,
-         snap.s1Weight(),
-         bladePhase,
-         snap.handoffFlash()
-      );
-      s23Shader.safeGetUniform("WarpParams").set(
-         snap.s2Weight(),
-         snap.warpBeta(),
-         snap.warpTravelPhase(),
-         snap.capturePull()
-      );
-      s23Shader.safeGetUniform("BhPose").set(
-         snap.bhCamRel().x,
-         snap.bhCamRel().y,
-         snap.bhCamRel().z,
-         snap.s3Weight()
-      );
-      s23Shader.safeGetUniform("BhAxis").set(
-         snap.bhAxis().x,
-         snap.bhAxis().y,
-         snap.bhAxis().z,
-         snap.ringTiltRad()
-      );
-      s23Shader.safeGetUniform("BhDiveMeta").set(
-         snap.bhAwaken(),
-         snap.bhDive(),
-         snap.ringUnlock(),
-         snap.jetSurge()
-      );
+      s3Shader.safeGetUniform("CamRight").set(snap.s3CamRight().x, snap.s3CamRight().y, snap.s3CamRight().z, snap.s3TanHalfFov());
+      s3Shader.safeGetUniform("CamUp").set(snap.s3CamUp().x, snap.s3CamUp().y, snap.s3CamUp().z, aspect);
+      s3Shader.safeGetUniform("CamForward").set(snap.s3CamForward().x, snap.s3CamForward().y, snap.s3CamForward().z, snap.totalProgress());
+      s3Shader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
+      s3Shader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
+      s3Shader.safeGetUniform("BhPose").set(snap.bhCamRel().x, snap.bhCamRel().y, snap.bhCamRel().z, 1.0F);
+      s3Shader.safeGetUniform("BhAxis").set(snap.bhAxis().x, snap.bhAxis().y, snap.bhAxis().z, snap.ringTiltRad());
+      s3Shader.safeGetUniform("BhDiveMeta").set(snap.bhAwaken(), snap.bhDive(), snap.ringUnlock(), snap.jetSurge());
 
       float[] ang = snap.ringSiteAngles();
-      s23Shader.safeGetUniform("RingSitesA").set(ang[0], ang[1], ang[2], ang[3]);
-      s23Shader.safeGetUniform("RingSitesB").set(ang[4], ang[5], ang[6], snap.camDiveBeta());
+      s3Shader.safeGetUniform("RingSitesA").set(ang[0], ang[1], ang[2], ang[3]);
+      s3Shader.safeGetUniform("RingSitesB").set(ang[4], ang[5], ang[6], snap.camDiveBeta());
 
       final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
-      pipeline.drawFullscreen(s23Shader, programId -> {
+      pipeline.drawFullscreen(s3Shader, programId -> {
          StellarisPipeline.bindNoise3D(programId, noise3dTex);
          StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
       }, null, width, height);
 
       lastRendered = true;
       return true;
+   }
+
+   private static void prepareFullscreenState() {
+      RenderSystem.disableDepthTest();
+      RenderSystem.depthMask(false);
+      RenderSystem.disableCull();
+      RenderSystem.disableBlend();
    }
 
    /**
@@ -395,10 +549,8 @@ public final class CinematicSkyPass {
       }
       GL11.glEnable(GL11.GL_SCISSOR_TEST);
       GL11.glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
-      // 底部电影黑边
       GL11.glScissor(0, 0, width, barPx);
       GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-      // 顶部电影黑边
       GL11.glScissor(0, Math.max(0, height - barPx), width, barPx);
       GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
       GL11.glDisable(GL11.GL_SCISSOR_TEST);
