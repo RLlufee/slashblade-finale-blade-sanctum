@@ -18,7 +18,7 @@ out vec4 outEmit;
 // 星穹电影管线 Step 10.0：Act V 卡冈图雅超级黑洞终极电影重铸版
 //   1. 彻底修复正中心黑点 Bug（captured 径向坠落支精确裁剪 [innerR, outerR] 分段积分，前景吸积盘 100% 完整无洞！）；
 //   2. 1024×1024 无损 MHD 丝状吸积盘 + 暗尘埃吸收/发射辐射传输 + 强多普勒蓝青/熔金反差 + 独立 Alpha 多普勒光晕金字塔；
-//   3. 3072×1536 实拍银河全景引力透镜弯折 + 3D 浑天仪圣殿潮汐残骸碎片带 + 高准直马赫激波双极喷流；
+//   3. 3072×1536 实拍银河全景引力透镜弯折 + 死去异宇宙 (Universe-β) 暖金星骸潮汐带与真真空相变残光弧 + 高准直马赫激波双极喷流；
 //   4. 严格纯线性 HDR 契约：outColor.a = 穿隙体积光遮挡掩码（黑洞视界阴影 a=0），outEmit.a = 多普勒超额光晕。
 // =================================================================================================
 
@@ -298,9 +298,9 @@ void evalCinematicBlackHoleV2(
         }
     }
 
-    // ── 3. 3D 浑天仪圣殿潮汐撕裂金属碎片带（衔接 Act IV，零锯齿！） ──
+    // ── 3. 死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧（衔接 Act IV 大挤压，零锯齿！） ──
     vec3 debrisCol, debrisEmit;
-    evalTidalArmillaryDebris(
+    evalUniverseBetaTidalDebris(
         relCam, rayDir, ringNormal, ringU, ringV, BhAxis.w,
         ringUnlock, timeSec, basePixAng, captured, bestHitT, diskTrans, envVariant,
         debrisCol, debrisEmit
@@ -376,7 +376,7 @@ void main() {
     vec3 exposedCol = max(stSanitize(bCol), vec3(0.0)) * vExposure;
     vec3 exposedEmit = max(stSanitize(bEmit), vec3(0.0)) * mix(1.0, vExposure, 0.55);
 
-    // Mode 1: Act IV 浑天圣殿 → Act V 黑洞同心引力爆发交接
+    // Mode 1: Act IV 异宇宙 AdS 大挤压 → Act V 卡冈图雅黑洞同心引力爆发交接
     float prevBlend = stSaturate(CinematicBlend.y);
     if (CinematicBlend.x > 0.5 && CinematicBlend.x < 1.5 && prevBlend > 0.002) {
         vec2 toC = uv - vec2(0.5);

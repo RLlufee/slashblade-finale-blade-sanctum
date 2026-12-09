@@ -96,8 +96,8 @@ final class StellarisCutsceneSpaceChoreographer {
       )
    };
 
-   static final float S2_STATION_SPAN = 0.18F;
-   static final float S2_TOUR_END = S2_STATION_SPAN * S2_LANDMARKS.length; // 0.90F
+   static final float S2_STATION_SPAN = 0.165F;
+   static final float S2_TOUR_END = S2_STATION_SPAN * S2_LANDMARKS.length; // 0.825F（尾段 17.5% ≈ 1.48s 专供球形虫洞显现与高速穿喉）
 
    /** Act III 冲刺-骤刹-慢推巡礼运动学快照。 */
    record S2Kinematics(
@@ -128,7 +128,11 @@ final class StellarisCutsceneSpaceChoreographer {
       Vector3f s2Up,
       Vector3f s2Forward,
       float s2TanHalfFov,
-      // Act IV (超高精 SDF 浑天星穹大圣殿 4A/4B/4C)
+      // Act IV (Step 9.6d 跨宇宙真空衰变 × 新物理法则空间 × AdS 大挤压 4A/4B/4C/4D)
+      // 语义映射：sanctumLockProg=nucleationProg, sanctumTearProg=bubbleExpandProg, sanctumLockPulse=breachPulse,
+      //          sanctumLaserPower=newLawMix, sanctumImplosion=bigCrunchImplosion,
+      //          sanctumSpinOuter=bigCrunchProg, sanctumSpinMid=universePhase, sanctumSpinInner=highDimPhase,
+      //          sanctumTiltSpread=decayShotFloat(0..3), sanctumAnchorSpin=wormholeExitFlash
       Vector3f sanctumCamRel,
       Vector3f sanctumAxis,
       Vector3f sanctumRight,
@@ -146,6 +150,8 @@ final class StellarisCutsceneSpaceChoreographer {
       float sanctumTiltSpread,
       float sanctumAnchorSpin,
       int sanctumShot,
+      float vacuumBubbleRadius,
+      float vacuumWarningAlpha,
       // Act V (卡冈图雅超级黑洞 5A/5B/5C)
       Vector3f bhCamRel,
       Vector3f bhAxis,
@@ -192,13 +198,16 @@ final class StellarisCutsceneSpaceChoreographer {
    private int lastS3Shot = -1;
 
    static int resolveSanctumShot(float sanLocal) {
-      if (sanLocal < 0.28F) {
-         return 0; // Shot 4A: 贴近外环钛银装甲桁架的极近低掠仰拍
+      if (sanLocal < 0.200F) {
+         return 0; // Shot 4A: 冲出虫洞，初临斯皮策赤红异宇宙 (Universe-β) × 巨行星与红巨星宏景
       }
-      if (sanLocal < 0.56F) {
-         return 1; // Shot 4B: 侧仰中景，7 座 3D 蓝宝石棱镜塔齐射激光与 24fps 电弧
+      if (sanLocal < 0.415F) {
+         return 1; // Shot 4B: 极黑猩红高危警报 × 星际裂隙量子成核 → 日食钻戒破核击穿
       }
-      return 2;    // Shot 4C: 黄金分割非对称广角宏景 → 机械锁入 → 内爆静默 → 12fps 冲击帧！
+      if (sanLocal < 0.785F) {
+         return 2; // Shot 4C: 泡壁斜劈腰斩巨行星与冰环 → 3D 晶裂星骸瓦解 → 红星熄灭 → 正面撞穿相机入泡！
+      }
+      return 3;    // Shot 4D: 硬切宇宙级宏观尺度 · 赤红银河 AdS 大挤压 × 0.26s 吸光针尖 × 12fps 冲击帧！
    }
 
    static int resolveS3Shot(float s3Local) {
@@ -313,13 +322,15 @@ final class StellarisCutsceneSpaceChoreographer {
       boolean isDebugS2Only,
       @Nullable VacuumCollapseFx.CinematicAnchor anchor
    ) {
-      // ── Act III: 五大 NASA/JWST/Hubble 深空奇观「冲刺 → 骤刹慢推特写 → 再冲刺」自由 3D 巡礼 ──
+      // ── Act III: 五大 NASA/JWST/Hubble 深空奇观巡礼 + 尾段 1.48s 《星际穿越》物理球形虫洞显现与高速穿喉 ──
       S2Kinematics s2k = evalS2Showcase(s2Local, seed01);
       float warpBeta = s2k.warpBeta();
       float warpTravelPhase = s2k.travelPhase();
-      float capturePull = isDebugS2Only
-         ? smoothstep(0.90F, 1.00F, s2Local) * 0.92F
-         : smoothstep(0.90F, 0.996F, s2Local);
+      float wormholeEnd = isDebugS2Only ? 1.00F : 0.996F;
+      float capturePull = Mth.clamp((s2Local - S2_TOUR_END) / Math.max(wormholeEnd - S2_TOUR_END, 1.0E-4F), 0.0F, 1.0F);
+      if (isDebugS2Only) {
+         capturePull *= 0.98F;
+      }
 
       float yaw = this.spS2Yaw.value;
       float pitch = this.spS2Pitch.value;
@@ -334,26 +345,54 @@ final class StellarisCutsceneSpaceChoreographer {
       Vector3f s2Up = new Vector3f(s2Right).cross(s2Fwd).normalize();
       float s2TanHalfFov = (float)Math.tan(Math.toRadians(Mth.clamp(this.spS2Fov.value, 44.0F, 92.0F) * 0.5F));
 
-      // ── Act IV: 超高精 SDF 浑天星穹大圣殿（4A 近掠桁架 → 4B 棱镜电弧 → 4C 宏景锁入 + 内爆吸光 + 12fps 冲击帧） ──
+      // ── Act IV (Step 9.6e): 斯皮策赤红异宇宙 × 3D 巨行星/红巨星活吞腰斩 × 相机穿壁 × AdS 大挤压 ──
       int sanShot = resolveSanctumShot(sanLocal);
-      float sanctumLockProg = smoothstep(0.02F, 0.64F, sanLocal);
-      float lockEase = 1.0F - (float)Math.pow(1.0F - sanctumLockProg, 2.8);
-      float sanctumTiltSpread = 1.0F - lockEase;
+      float nucleationProg = smoothstep(0.085F, 0.395F, sanLocal);
+      float dBreach = (sanLocal - 0.396F) / 0.026F;
+      float breachPulse = (float)Math.exp(-(dBreach * dBreach)) * smoothstep(0.358F, 0.394F, sanLocal);
+      float bubbleExpandProg = smoothstep(0.382F, 0.785F, sanLocal);
+      float bigCrunchProg = smoothstep(0.785F, 0.922F, sanLocal);
+      float bigCrunchImplosion = smoothstep(0.838F, 0.910F, sanLocal) * (1.0F - smoothstep(0.914F, 0.968F, sanLocal));
+      float newLawMix = smoothstep(0.415F, 0.560F, sanLocal) * (1.0F - 0.14F * bigCrunchImplosion);
 
-      float dLock = (sanLocal - 0.64F) / 0.055F;
-      float sanctumLockPulse = (float)Math.exp(-(dLock * dLock)) * smoothstep(0.55F, 0.64F, sanLocal);
-      float sanctumLaserPower = smoothstep(0.24F, 0.56F, sanLocal) * (1.0F - 0.20F * smoothstep(0.92F, 1.0F, sanLocal));
-      // 0.76..0.90 真空吸光内爆蓄力（暗化外光、尖核极度压缩），0.90 炸裂撕开奇点视界！
-      float sanctumImplosion = smoothstep(0.75F, 0.895F, sanLocal) * (1.0F - smoothstep(0.905F, 0.96F, sanLocal));
-      float sanctumTearProg = smoothstep(0.60F, 0.96F, sanLocal);
+      // 真真空泡物理半径：
+      //   - 4B 破核 → 4C 活吞与穿壁 (0.380..0.785)：从 0.22 迅猛扩张至 8.85（贯穿红星 2.1..4.3、巨行星 2.8..6.7、于 ~0.695 正面撞穿相机 camDist ≈ 7.0！）
+      //   - 4D 硬切宇宙级宏观尺度 (0.785..1.000)：宏观泡半径由 4.65 随 AdS 大挤压向心折叠回 0.14 针尖奇点！
+      float vacuumBubbleRadius;
+      if (sanLocal < 0.380F) {
+         vacuumBubbleRadius = 0.0F;
+      } else if (sanShot < 3) {
+         float expCurve = (float)Math.pow(bubbleExpandProg, 1.12);
+         vacuumBubbleRadius = Mth.lerp(expCurve, 0.22F, 8.85F);
+      } else {
+         float crunchFold = 1.0F - 0.968F * (float)Math.pow(bigCrunchProg, 1.48);
+         vacuumBubbleRadius = 4.65F * Math.max(0.032F, crunchFold);
+      }
+      // 中央极黑猩红高危科普警报窗口：0.088..0.122 展开 → 稳驻横跨 4A 尾段至 4B 蓄势 → 0.358..0.384 破核前瞬间干脆撤离！
+      float vacuumWarningAlpha = smoothstep(0.088F, 0.122F, sanLocal) * (1.0F - smoothstep(0.358F, 0.384F, sanLocal));
 
-      float spinRamp = (1.0F - 0.86F * lockEase);
-      float sanctumSpinOuter = sanLocal * 0.95F;
-      float sanctumSpinMid = -sanLocal * (3.2F * spinRamp + 0.30F);
-      float sanctumSpinInner = sanLocal * (4.8F * spinRamp + 0.42F);
-      float sanctumAnchorSpin = sanLocal * 0.38F;
+      float universePhase = sanLocal * 0.42F;
+      float highDimPhase = sanLocal * 1.85F;
+      float decayShotFloat = (float)sanShot;
 
       Vector3f sanctumCamRel = new Vector3f(this.spSanCamX.value, this.spSanCamY.value, this.spSanCamZ.value);
+      // 相机正面穿壁物理锁步脉冲（仅在 Shot 4C 泡壁跨越相机机身 |camDist - bubbleR| < 0.85 时爆发高能横扫光学冲击！）
+      float camDist = sanctumCamRel.length();
+      float dCamWall = (camDist - vacuumBubbleRadius) / 0.46F;
+      float wallBreachPulse = (sanShot == 2 && vacuumBubbleRadius > 4.2F)
+         ? (float)Math.exp(-(dCamWall * dCamWall))
+         : 0.0F;
+
+      float sanctumLockProg = nucleationProg;
+      float sanctumTearProg = bubbleExpandProg;
+      float sanctumLockPulse = breachPulse;
+      float sanctumLaserPower = newLawMix;
+      float sanctumImplosion = bigCrunchImplosion;
+      float sanctumSpinOuter = bigCrunchProg;
+      float sanctumSpinMid = universePhase;
+      float sanctumSpinInner = highDimPhase;
+      float sanctumTiltSpread = decayShotFloat;
+      float sanctumAnchorSpin = wallBreachPulse;
       Vector3f sanFwd = new Vector3f(
          this.spSanAimX.value - sanctumCamRel.x,
          this.spSanAimY.value - sanctumCamRel.y,
@@ -417,6 +456,7 @@ final class StellarisCutsceneSpaceChoreographer {
          sanctumCamRel, sanctumAxis, sanctumRight, sanctumUp, sanFwd, sanctumTanHalfFov,
          sanctumLockProg, sanctumTearProg, sanctumLockPulse, sanctumLaserPower, sanctumImplosion,
          sanctumSpinOuter, sanctumSpinMid, sanctumSpinInner, sanctumTiltSpread, sanctumAnchorSpin, sanShot,
+         vacuumBubbleRadius, vacuumWarningAlpha,
          bhCamRel, bhAxis, 0.38F,
          s3Right, s3Up, s3Fwd, s3TanHalfFov,
          bhAwaken, bhDive, ringUnlock, jetSurge, camDiveBeta, s3Shot
@@ -444,12 +484,38 @@ final class StellarisCutsceneSpaceChoreographer {
    static S2Kinematics evalS2Showcase(float s2Local, float seed01) {
       float s = Mth.clamp(s2Local, 0.0F, 1.0F);
       if (s >= S2_TOUR_END) {
+         // 尾段 1.48s：脱离 IC 5201 制动 → 清澈凝视《星际穿越》球形虫洞双爱因斯坦环与球内异宇宙 → 高速扎穿虫洞喉道
          float k = Mth.clamp((s - S2_TOUR_END) / Math.max(1.0F - S2_TOUR_END, 1.0E-4F), 0.0F, 1.0F);
-         float travel = Mth.lerp(k, 45.0F, 52.8F);
-         float beta = Mth.lerp(smoothstep(0.18F, 1.0F, k), 0.88F, 0.44F);
-         float rollDeg = Mth.lerp(k, 6.5F, -4.2F);
-         float fovDeg = Mth.lerp(k, 82.0F, 64.0F);
-         return new S2Kinematics(travel, beta, 0.0F, 0.0F, 0.0F, rollDeg * ((float)Math.PI / 180.0F), fovDeg, -1, 0.0F, 0.0F);
+         float travel;
+         float beta;
+         float focusBoost;
+         float fovDeg;
+         float rollDeg;
+         if (k < 0.35F) {
+            float u = k / 0.35F;
+            float easeOut = 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
+            travel = Mth.lerp(easeOut, 45.0F, 48.2F);
+            beta = Mth.lerp(smoothstep(0.0F, 0.95F, u), 0.84F, 0.12F);
+            focusBoost = smoothstep(0.15F, 1.0F, u) * 0.88F;
+            fovDeg = Mth.lerp(easeOut, 78.0F, 50.0F);
+            rollDeg = Mth.lerp(easeOut, 6.2F, -3.4F);
+         } else if (k < 0.72F) {
+            float u = (k - 0.35F) / 0.37F;
+            travel = Mth.lerp(u, 48.2F, 50.0F);
+            beta = Mth.lerp(u, 0.12F, 0.10F);
+            focusBoost = 0.88F;
+            fovDeg = Mth.lerp(u, 50.0F, 47.0F);
+            rollDeg = Mth.lerp(u, -3.4F, 1.4F);
+         } else {
+            float u = (k - 0.72F) / 0.28F;
+            float dive = u * u * u;
+            travel = Mth.lerp(dive, 50.0F, 55.6F);
+            beta = Mth.lerp(smoothstep(0.05F, 1.0F, u), 0.10F, 0.84F);
+            focusBoost = 0.88F * (1.0F - smoothstep(0.0F, 0.65F, u));
+            fovDeg = Mth.lerp(dive, 47.0F, 86.0F);
+            rollDeg = Mth.lerp(dive, 1.4F, -8.5F);
+         }
+         return new S2Kinematics(travel, beta, focusBoost, 0.0F, 0.0F, rollDeg * ((float)Math.PI / 180.0F), fovDeg, -1, 0.0F, 0.0F);
       }
 
       int idx = Mth.clamp((int)(s / S2_STATION_SPAN), 0, S2_LANDMARKS.length - 1);
@@ -515,62 +581,67 @@ final class StellarisCutsceneSpaceChoreographer {
    }
 
    /**
-    * Act IV 浑天星穹大圣殿 3 机位硬切运镜：
+    * Act IV 跨宇宙真空衰变 × 新物理法则空间 × AdS 大挤压 4 机位硬切运镜：
     * <ul>
-    *   <li>Shot 4A (0.00..0.28): 贴近外环钛银装甲桁架、磁力卡钳与微光观测窗的极近低掠滑翔特写；</li>
-    *   <li>Shot 4B (0.28..0.56): 硬切侧仰中景，饱览 7 座 3D 蓝宝石棱镜塔依次亮起并射出激光与 24fps 电弧；</li>
-    *   <li>Shot 4C (0.56..1.00): 硬切黄金分割非对称广角宏景，见证机械锁入、穿隙体积光万丈与奇点内爆！</li>
+    *   <li>Shot 4A (0.00..0.20): 冲出虫洞喉道，广角仰望璀璨暖金异宇宙 (Universe-β)；</li>
+    *   <li>Shot 4B (0.20..0.45): 硬切中近稳镜聚焦中心量子成核点，承托中央深红高危警报与伪真空势垒击穿；</li>
+    *   <li>Shot 4C (0.45..0.76): 硬切侧前方大广角贴壁掠飞，黄金分割呈现真真空泡壁光速吞噬星海与泡内高维法则空间；</li>
+    *   <li>Shot 4D (0.76..1.00): 硬切终局对称宏景，见证 AdS 大挤压曲率折叠、吸光静默与 12fps 冲击帧诞生卡冈图雅黑洞！</li>
     * </ul>
     */
    private static float[] evalSanctumTarget(float sanLocal, int shot) {
       float camX, camY, camZ, aimX, aimY, aimZ, rollDeg, fovDeg;
       if (shot == 0) {
-         // Shot 4A：贴外环边缘近场掠飞（离外环装甲仅 ~2.0 单位！尽显倒角桁架、软阴影与观测窗巨物感！）
-         float k = smoothstep(0.0F, 0.28F, sanLocal);
-         float dist = Mth.lerp(k, 7.15F, 6.25F);
-         float azim = Mth.lerp(k, -0.72F, -0.34F);
-         float elev = Mth.lerp(k, 0.14F, 0.23F);
-         float cosE = Mth.cos(elev);
-         camX = dist * cosE * Mth.sin(azim);
-         camY = dist * Mth.sin(elev);
-         camZ = dist * cosE * Mth.cos(azim);
-         aimX = Mth.lerp(k, -1.65F, -0.85F);
-         aimY = Mth.lerp(k, 0.15F, 0.05F);
-         aimZ = Mth.lerp(k, 0.90F, 0.35F);
-         rollDeg = Mth.lerp(k, -14.0F, -7.5F);
-         fovDeg = Mth.lerp(k, 48.0F, 52.0F);
+         // Shot 4A (0.000..0.200)：穿出虫洞初临斯皮策赤红异宇宙，左侧雄踞气态巨行星与碎冰星环，右侧悬燃熔岩红巨星！
+         float k = smoothstep(0.0F, 0.200F, sanLocal);
+         camX = Mth.lerp(k, 0.42F, 0.06F);
+         camY = Mth.lerp(k, 0.36F, 0.24F);
+         camZ = Mth.lerp(k, 10.45F, 9.35F);
+         aimX = Mth.lerp(k, -0.64F, -0.44F);
+         aimY = Mth.lerp(k, 0.06F, 0.02F);
+         aimZ = Mth.lerp(k, 1.95F, 1.65F);
+         rollDeg = Mth.lerp(k, -3.4F, -1.2F);
+         fovDeg = Mth.lerp(k, 59.0F, 54.0F);
       } else if (shot == 1) {
-         // Shot 4B：高位斜俯中景（外环弧线优雅落于画幅下方，3D 蓝宝石棱镜塔、星金聚焦爪与 24fps 电弧零遮挡尽收眼底！）
-         float k = smoothstep(0.28F, 0.56F, sanLocal);
-         float dist = Mth.lerp(k, 8.65F, 7.80F);
-         float azim = Mth.lerp(k, 0.54F, 0.24F);
-         float elev = Mth.lerp(k, 0.42F, 0.30F);
-         float cosE = Mth.cos(elev);
-         camX = dist * cosE * Mth.sin(azim);
-         camY = dist * Mth.sin(elev);
-         camZ = dist * cosE * Mth.cos(azim);
-         aimX = Mth.lerp(k, 0.35F, 0.08F);
-         aimY = Mth.lerp(k, -0.18F, -0.06F);
+         // Shot 4B (0.200..0.415)：中近稳镜聚焦巨行星与红巨星之间的深空裂隙，承托中央极黑猩红警报与日食钻戒破核！
+         float k = smoothstep(0.200F, 0.415F, sanLocal);
+         camX = Mth.lerp(k, 0.10F, 0.00F);
+         camY = Mth.lerp(k, 0.16F, 0.08F);
+         camZ = Mth.lerp(k, 8.75F, 7.95F);
+         aimX = 0.0F;
+         aimY = 0.0F;
          aimZ = 0.0F;
-         rollDeg = Mth.lerp(k, 9.5F, 4.2F);
-         fovDeg = Mth.lerp(k, 52.0F, 56.0F);
+         rollDeg = Mth.lerp(k, 1.4F, 0.0F);
+         fovDeg = Mth.lerp(k, 51.0F, 47.0F);
+      } else if (shot == 2) {
+         // Shot 4C (0.415..0.785)：斜壁贴掠观看泡壁腰斩气态巨行星与红巨星熄灭 → 于 ~0.695 正面被泡壁撞穿 → 入泡回望漫天行星晶骸与极夜深渊！
+         float k = smoothstep(0.415F, 0.785F, sanLocal);
+         float afterBreach = smoothstep(0.685F, 0.785F, sanLocal);
+         camX = Mth.lerp(k, -0.88F, -1.30F);
+         camY = Mth.lerp(k, 0.42F, 0.22F);
+         camZ = Mth.lerp(k, 8.15F, 6.68F);
+         // 穿壁前聚焦行星与红星的惨烈吞噬战线；穿壁入泡后微微向左回望正在彻底化作漫天晶骸消散的巨行星遗迹！
+         aimX = Mth.lerp(k, -0.96F, -1.22F) - 0.88F * afterBreach;
+         aimY = Mth.lerp(k, -0.02F, -0.06F) - 0.06F * afterBreach;
+         aimZ = Mth.lerp(k, 1.35F, 1.55F) + 0.65F * afterBreach;
+         rollDeg = Mth.lerp(k, -4.6F, -2.2F);
+         fovDeg = Mth.lerp(k, 57.5F, 68.5F);
       } else {
-         // Shot 4C：黄金分割非对称广角史诗宏景 → 锁入微推进 → 内爆瞬间轻微拉焦压迫感！
-         float k = smoothstep(0.56F, 1.00F, sanLocal);
-         float imp = smoothstep(0.75F, 0.90F, sanLocal);
-         float dist = Mth.lerp(k, 11.80F, 9.45F) - 0.85F * imp;
-         float azim = Mth.lerp(k, -0.26F, 0.04F);
-         float elev = Mth.lerp(k, 0.25F, 0.14F);
+         // Shot 4D (0.785..1.000)：硬切跃升宇宙级宏观尺度，赤红银河 AdS 大挤压漩涡 → 0.26s 绝对吸光静默针尖 → 12fps 冲击帧！
+         float k = smoothstep(0.785F, 1.000F, sanLocal);
+         float imp = smoothstep(0.838F, 0.912F, sanLocal);
+         float dist = Mth.lerp(k, 11.20F, 7.90F) - 0.75F * imp;
+         float azim = Mth.lerp(k, -0.14F, 0.01F);
+         float elev = Mth.lerp(k, 0.11F, 0.045F);
          float cosE = Mth.cos(elev);
          camX = dist * cosE * Mth.sin(azim);
          camY = dist * Mth.sin(elev);
          camZ = dist * cosE * Mth.cos(azim);
-         // 黄金分割构图偏移（主体略偏右三分线，留白深空银河与右侧穿隙光束，内爆时收回正中！）
-         aimX = Mth.lerp(k, -0.52F, -0.08F) * (1.0F - 0.75F * imp);
-         aimY = Mth.lerp(k, 0.16F, 0.02F);
+         aimX = Mth.lerp(k, -0.18F, 0.0F) * (1.0F - 0.85F * imp);
+         aimY = Mth.lerp(k, 0.05F, 0.0F);
          aimZ = 0.0F;
-         rollDeg = Mth.lerp(k, -6.8F, 2.2F);
-         fovDeg = Mth.lerp(k, 58.0F, 54.0F) + 9.0F * imp * imp;
+         rollDeg = Mth.lerp(k, 4.2F, -1.6F);
+         fovDeg = Mth.lerp(k, 57.0F, 54.0F) + 10.5F * imp * imp;
       }
       return new float[]{camX, camY, camZ, aimX, aimY, aimZ, rollDeg * ((float)Math.PI / 180.0F), fovDeg};
    }

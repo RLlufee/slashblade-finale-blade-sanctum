@@ -1,8 +1,9 @@
 // =================================================================================================
-// 星穹电影管线 Step 10.0（Round 2 终极精修）：Act V 卡冈图雅超级黑洞 — 电影级辐射传输吸积盘、精雕浑天仪残骸弧与马赫双极喷流库
+// 星穹电影管线 Step 9.6d (V6)：Act V 卡冈图雅超级黑洞 — 电影级辐射传输吸积盘、死去异宇宙星骸潮汐带与马赫双极喷流库
 //   1. 统一连续解析高斯分层积分（彻底消除旧版 Erf 分支切换导致的同心步长波纹！）；
 //   2. 1024×1024 无损 MHD 丝状吸积盘 + 真实暗尘埃吸收/发射辐射传输 + 震撼《星际穿越》级金青多普勒反差（迎面切伦科夫炽青白 × 赤道熔金暗尘 × 背离深铜赤）；
-//   3. 丝滑无噪点浑天仪潮汐残骸微光弧与精巧金属碎片（绝无虚线锯齿，不抢黑洞本体主视觉！）；
+//   3. 衔接 Act IV AdS 大挤压：以“死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧 × 恒星余烬星团碎芒”
+//      全面替代旧版机械浑天仪铁块（0% 硬边金属块、0% 锯齿虚线、优雅衬托卡冈图雅本体！）；
 //   4. 高准直马赫激波菱形结双极相对论喷流。
 // =================================================================================================
 
@@ -261,9 +262,9 @@ void integrateCineDiskSegmentV2(
     }
 }
 
-// ─────────────────────────── 2. 克制精雕的浑天仪潮汐残骸光弧（零虚线锯齿、优雅衬托卡冈图雅！） ───────────────────────────
+// ─────────────────────────── 2. 死去异宇宙 (Universe-β) 有机偏心潮汐星骸尘流 × 幽微相变残雾（0% 塑料圈、0% 呼啦圈！） ───────────────────────────
 
-void evalTidalArmillaryDebris(
+void evalUniverseBetaTidalDebris(
     vec3 relCam,
     vec3 rd,
     vec3 diskNormal,
@@ -293,11 +294,11 @@ void evalTidalArmillaryDebris(
     vec3 rU = normalize(cross(rV, rNormal));
 
     float denom = dot(rd, rNormal);
-    if (abs(denom) < 0.04) {
+    if (abs(denom) < 0.05) {
         return;
     }
     float tHit = -dot(relCam, rNormal) / denom;
-    if (tHit <= 0.35) {
+    if (tHit <= 0.45) {
         return;
     }
 
@@ -305,7 +306,14 @@ void evalTidalArmillaryDebris(
     float x = dot(pHit, rU);
     float y = dot(pHit, rV);
     float r = sqrt(x * x + y * y);
-    if (r < 3.55 || r > 5.35) {
+    if (r < 3.40 || r > 6.10) {
+        return;
+    }
+
+    // 彻底避免前景细丝横穿卡冈图雅光子环与明亮吸积盘核心：靠近中心投影区平滑让位给主角黑洞！
+    float camImpact = length(cross(relCam, rd));
+    float centerYield = smoothstep(1.95, 3.25, camImpact);
+    if (centerYield <= 0.005) {
         return;
     }
 
@@ -313,7 +321,7 @@ void evalTidalArmillaryDebris(
     if (captured && tHit > occludeHitT) {
         occVis = 0.0;
     } else if (tHit > occludeHitT) {
-        occVis = 0.08 + 0.92 * diskTrans;
+        occVis = 0.06 + 0.94 * diskTrans;
     }
     if (occVis <= 0.01) {
         return;
@@ -321,71 +329,74 @@ void evalTidalArmillaryDebris(
 
     float ang = stSafeAtan(y, x);
     float graze = max(abs(denom), 0.18);
-    float pxW = clamp(tHit * angFoot / graze, 0.008, 0.055);
+    float pxW = clamp(tHit * angFoot / graze, 0.008, 0.060);
 
-    vec3 goldHot   = (envVariant == 3) ? vec3(0.54, 0.88, 1.00) : vec3(1.00, 0.72, 0.30);
-    vec3 emberCol  = (envVariant == 3) ? vec3(0.16, 0.56, 0.96) : vec3(0.88, 0.36, 0.10);
-    vec3 cyanSpark = vec3(0.28, 0.88, 1.00);
+    vec3 goldHot   = (envVariant == 3) ? vec3(0.56, 0.90, 1.00) : vec3(1.05, 0.56, 0.22);
+    vec3 amberDust = (envVariant == 3) ? vec3(0.14, 0.52, 0.96) : vec3(0.76, 0.16, 0.06); // 呼应死去斯皮策赤红异宇宙深赤铜余烬！
+    vec3 phaseCyan = vec3(0.14, 0.84, 1.00);
+    vec3 deepBlue  = vec3(0.03, 0.22, 0.82);
+    vec3 starW     = vec3(0.98, 0.99, 1.00);
 
-    vec3 accCol = vec3(0.0);
-    vec3 accEmit = vec3(0.0);
+    // 偏心非对称潮汐拖尾轨迹（打破圆规同心呼啦圈！半径随方位角自然偏心拉伸，如真实被撕碎的残余银河悬臂！）
+    float aSpin = ang - timeSec * 0.14;
+    float eccCenter = 4.45 + 0.42 * sin(aSpin + 0.65) + 0.18 * cos(aSpin * 2.0 - 0.90);
+    float dr = r - eccCenter;
+    float radialClampFeather = smoothstep(3.40, 3.98, r) * (1.0 - smoothstep(5.45, 6.10, r));
+    float wideEnv = exp(-(dr * dr) / (0.64 * 0.64)) * radialClampFeather;
 
-    // 2 条极柔顺解析潮汐尘埃薄纱 + 精巧离散熔金残片（彻底删除高频纹理采样虚线，永不产生点状锯齿！）
-    for (int band = 0; band < 2; band++) {
-        float fb = float(band);
-        float bandR = (band == 0) ? 4.05 : 4.72;
-        float spinRate = (band == 0) ? 0.22 : 0.13;
-        float aRot = ang - timeSec * spinRate + fb * 1.85;
+    // 两段非对称断裂潮汐尾（360° 绝不闭合！呈现被黑洞扯断的两缕宏伟残骸云尾）
+    float tailWingA = stSafePow(0.5 + 0.5 * cos(aSpin - 0.55), 2.4);
+    float tailWingB = stSafePow(0.5 + 0.5 * cos(aSpin + 2.55), 3.2) * 0.75;
+    float wingMask = max(tailWingA, tailWingB);
 
-        float dr = r - bandR;
-        float wBand = max(0.075, pxW * 2.2);
-        float bandEnv = exp(-(dr * dr) / (wBand * wBand));
-        if (bandEnv < 0.005) {
-            continue;
-        }
+    // 螺旋剪切 3D 体积尘埃纤维（自然破碎星云质感，0% 人工硬圈线条！）
+    float swirlAng = aSpin + log(max(r / 3.4, 1.0)) * 2.8;
+    vec3 dustCoordA = vec3(cos(swirlAng) * 1.9, sin(swirlAng) * 1.9, (r - 3.4) * 0.85 - timeSec * 0.08);
+    vec3 dustCoordB = vec3(cos(swirlAng) * 3.8 + 0.31, sin(swirlAng) * 3.8 - 0.23, (r - 3.4) * 1.65 + 0.42);
+    float nDustA = textureLod(Noise3D, dustCoordA, 0.0).r;
+    float nDustB = textureLod(Noise3D, dustCoordB, 0.0).g;
+    float dustFilament = smoothstep(0.32, 0.86, nDustA * 0.60 + nDustB * 0.40);
+    float fineDust     = smoothstep(0.54, 0.92, nDustB) * dustFilament;
 
-        // 柔和低频解析潮汐星屑带（100% 连续无锯齿）
-        float wisp = (0.35 + 0.65 * smoothstep(0.10, 0.90, sin(aRot * 2.0 + fb * 1.4) * 0.5 + 0.5))
-                   * (0.55 + 0.45 * sin(aRot * 5.0 - dr * 8.0 + fb * 2.7));
-        vec3 streamCol = mix(emberCol, goldHot, 0.45 + 0.35 * sin(aRot * 3.0)) * (bandEnv * wisp * 0.22);
-        accCol += streamCol;
+    // 1) 死去异宇宙 (Universe-β) 宽柔暖金星骸尘云潮汐带（极度克制柔散，自然融入宇宙深空！）
+    vec3 dustCol = mix(amberDust, goldHot, 0.35 + 0.55 * nDustA) * (wideEnv * wingMask * dustFilament * 0.24)
+                 + mix(goldHot, starW, 0.40) * (wideEnv * wingMask * fineDust * 0.22);
 
-        // 精巧细碎的浑天圣殿残片与炽热火花点（收紧体积 55%，精致克制不抢黑洞主角！）
-        float count = (band == 0) ? 26.0 : 32.0;
-        float secF = fract(aRot * (1.0 / ST_TAU)) * count;
-        float secId = floor(secF);
-        float secLoc = fract(secF) - 0.5;
-        vec3 rnd = stHash33(vec3(secId, fb * 17.3, 5.1));
-        if (rnd.x > 0.62) {
-            float drOff = (rnd.y - 0.5) * 0.14;
-            float shardR = dr - drOff;
-            float shardLen = mix(0.045, 0.14, rnd.z);
-            float shardThick = max(mix(0.012, 0.026, rnd.y), pxW * 1.05);
+    // 2) 极幽微的真真空相变冰青残雾（沿星骸内侧被潮汐拉淡消散，绝不画亮青硬线圆环！）
+    float drPhase = r - (eccCenter - 0.34);
+    float phaseMistEnv = exp(-(drPhase * drPhase) / (0.28 * 0.28)) * wingMask * smoothstep(0.46, 0.90, nDustB);
+    vec3 phaseMistCol = mix(deepBlue, phaseCyan, 0.52 * nDustA + 0.25) * (phaseMistEnv * 0.16);
 
-            float dBodyX = max(abs(secLoc) - shardLen * 0.5, 0.0) * (ST_TAU * bandR / count);
-            float dBodyY = max(abs(shardR) - shardThick * 0.5, 0.0);
-            float dShard = sqrt(dBodyX * dBodyX + dBodyY * dBodyY);
+    // 3) 稀疏闪烁的被撕裂恒星余烬点与极细潮汐微尘（星点化而非硬块/粗线，零锯齿！）
+    vec3 emberCol = vec3(0.0);
+    vec3 emberEmit = vec3(0.0);
+    float count = 42.0;
+    float secF = fract(aSpin * (1.0 / ST_TAU)) * count;
+    float secId = floor(secF);
+    float secLoc = fract(secF) - 0.5;
+    vec3 rnd = stHash33(vec3(secId, 17.3, 5.7));
+    if (rnd.x > 0.54 && wingMask > 0.16) {
+        float targetR = eccCenter + (rnd.y - 0.5) * 0.82;
+        float eDr = r - targetR;
+        float arcDist = secLoc * (ST_TAU * targetR / count);
+        float coreSig = max(mix(0.008, 0.017, rnd.z), pxW * 0.92);
+        float starDot = exp(-(arcDist * arcDist) / (coreSig * coreSig * 1.8)
+                            - (eDr * eDr) / (coreSig * coreSig * 1.0));
+        float tailArc = -secLoc;
+        float tailWisp = smoothstep(-0.01, 0.02, tailArc) * exp(-max(tailArc, 0.0) / mix(0.08, 0.22, rnd.z))
+                       * exp(-(eDr * eDr) / max(coreSig * coreSig * 2.2, 1.0e-4));
 
-            float bodyMask = 1.0 - smoothstep(0.0, max(pxW * 1.15, 0.012), dShard);
-            float hotRim = exp(-(dShard * dShard) / max(pxW * pxW * 3.2 + 0.0004, 1.0e-4)) * (1.0 - bodyMask * 0.50);
-
-            float trailX = -secLoc;
-            float trailMask = smoothstep(-0.01, 0.03, trailX) * (1.0 - smoothstep(0.03, 0.32, trailX))
-                            * exp(-(shardR * shardR) / max(shardThick * shardThick * 1.4, 1.0e-4));
-
-            vec3 metalLit = mix(vec3(0.10, 0.12, 0.18), goldHot * 0.42, step(0.52, rnd.z));
-            vec3 rimTint = mix(goldHot, cyanSpark, step(0.80, rnd.z));
-            vec3 shardCol = metalLit * bodyMask * 0.65 + rimTint * (hotRim * 0.92 + trailMask * 0.44);
-            accCol += shardCol;
-            accEmit += rimTint * (hotRim * 0.65 + trailMask * 0.25);
-        }
+        vec3 tint = (rnd.z > 0.80) ? phaseCyan : mix(amberDust, goldHot, 0.50 + 0.50 * rnd.y);
+        vec3 coreTint = mix(tint, starW, 0.65);
+        float wStar = wingMask * (0.45 + 0.55 * nDustA);
+        emberCol  = (coreTint * (starDot * 0.82) + tint * (tailWisp * 0.22)) * wStar;
+        emberEmit = (coreTint * (starDot * 0.65) + tint * (tailWisp * 0.14)) * wStar;
     }
 
-    // 掠射角度平滑淡出防止边缘叠压过曝
-    float grazeFade = smoothstep(0.04, 0.18, abs(denom));
-    float env = unlock * occVis * grazeFade;
-    outDebrisCol = accCol * env;
-    outDebrisEmit = accEmit * env;
+    float grazeFade = smoothstep(0.05, 0.20, abs(denom));
+    float env = unlock * occVis * grazeFade * centerYield;
+    outDebrisCol  = (dustCol + phaseMistCol + emberCol) * env;
+    outDebrisEmit = (dustCol * 0.30 + phaseMistCol * 0.45 + emberEmit) * env;
 }
 
 // ─────────────────────────── 3. 紧致高准直双股螺旋 MHD 相对论双极喷流（耀眼马赫激波菱形结！） ───────────────────────────

@@ -48,12 +48,13 @@ vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float ang
     vec3 delta = loc - jitter;
     float dist = length(delta);
 
-    // 真实视角度直径：每颗恒星在屏幕上保持亚像素刀锋锐度，彻底消除白斑颗粒！
-    float pixCell = max(angFoot * gridScale, 0.012);
+    // 真实视角度直径：每颗恒星在屏幕上保持亚像素刀锋锐度，且严格钳位半径 < 0.18 永绝立方格方形裁切！
+    float pixCell = clamp(angFoot * gridScale, 0.012, 0.16);
     float mag = stSafePow(1.0 - rnd.x / max(densityCut, 1.0e-4), 2.4);
-    float radius = mix(0.018, 0.068, mag) + pixCell * 0.42;
-    float core = exp(-(dist * dist) / max(radius * radius * 0.28, 1.0e-5));
-    float halo = exp(-dist / max(radius * 1.15, 1.0e-4)) * 0.16;
+    float radius = min(mix(0.016, 0.056, mag) + pixCell * 0.36, 0.175);
+    float cellEdgeFade = smoothstep(0.49, 0.28, max(abs(delta.x), max(abs(delta.y), abs(delta.z))));
+    float core = exp(-(dist * dist) / max(radius * radius * 0.26, 1.0e-5)) * cellEdgeFade;
+    float halo = exp(-dist / max(radius * 1.05, 1.0e-4)) * 0.14 * cellEdgeFade;
 
     // 黑体色温分布：蓝白 O/B 星、纯白 A 星、暖金 G/K 星与极少数赤橙 M 星
     float tempU = clamp(0.16 + 0.80 * stSafePow(rnd.y, 0.82), 0.04, 0.98);
@@ -100,13 +101,14 @@ vec3 stSampleDeepFieldGalaxies(vec3 d, float angFoot) {
     p = stRot2(rnd.y * ST_PI) * p;
     float aspect = mix(1.8, 3.8, rnd.z);
     p.y *= aspect;
-    float r = length(p) / max(0.055 + angFoot * 3.0, 0.055);
+    float r = length(p) / max(0.055 + min(angFoot * 2.2, 0.035), 0.055);
     if (r > 2.2) {
         return vec3(0.0);
     }
+    float cellEdgeFade = smoothstep(0.49, 0.24, max(abs(loc.x), max(abs(loc.y), abs(loc.z))));
     float bulge = exp(-r * r * 6.5) * 0.42 + exp(-r * 2.4) * 0.18;
     vec3 tint = mix(vec3(0.95, 0.76, 0.48), vec3(0.62, 0.84, 1.00), step(0.58, rnd.z));
-    return tint * (bulge * smoothstep(2.2, 0.4, r) * 0.52);
+    return tint * (bulge * smoothstep(2.2, 0.4, r) * cellEdgeFade * 0.52);
 }
 
 // 统一实拍 360° 银河深空采样器（NASA/Hubble/Spitzer 全景底图 + 3 层精锐黑体星场 + 极深场微星系）
@@ -452,39 +454,10 @@ void evalRelativisticWarpV2(
     vec3 streakCol, streakEmit;
     evalCrispWarpField(pScreen, angFoot, travelPhase * 0.42, safeBeta, seed, bbLut, streakCol, streakEmit);
 
-    // 4. 尾段脱离跃迁（capturePull > 0.25）：前方黑暗宇宙浮现冷冽神秘的浑天大圣殿背光暗剪影 + 刀锋变形横芒！
+    // 4. 尾段虫洞交接（原浑天大圣殿暗剪影已于 Step 9.6d 退役，由 st_cinematic_wormhole.glsl 接管精确球形虫洞光追）
     float godRayMask = 1.0;
     vec3 totalCol = skyCol + cardsCol + streakCol;
     vec3 totalEmit = skyEmit + cardsEmit + streakEmit;
-
-    if (capturePull > 0.22) {
-        float cPull = smoothstep(0.22, 1.0, capturePull);
-        vec2 sCenter = vec2(0.05, -0.02);
-        vec2 q = pScreen - sCenter;
-        float qr = length(q);
-        float ringR = mix(0.10, 0.32, stSafePow(cPull, 1.35));
-        float ringThick = ringR * 0.12;
-        vec2 qTilt = stRot2(-0.34) * q;
-        float ellR = length(vec2(qTilt.x, qTilt.y * 2.25));
-        float ringSil = 1.0 - smoothstep(ringThick * 0.55, ringThick * 1.15, abs(ellR - ringR));
-        float innerRing = 1.0 - smoothstep(ringThick * 0.40, ringThick * 0.85, abs(length(vec2(qTilt.x * 1.45, qTilt.y)) - ringR * 0.58));
-        float silhouette = max(ringSil, innerRing) * smoothstep(0.12, 0.72, cPull);
-
-        // 巨构暗剪影沉稳遮黑背后星空，极细冷银蓝边缘微光（彻底告别粗黄卡通椭圆！）
-        totalCol *= (1.0 - silhouette * 0.94);
-        totalEmit *= (1.0 - silhouette * 0.96);
-        godRayMask *= (1.0 - silhouette * 0.95);
-
-        float dRim = (abs(ellR - ringR) - ringThick * 0.92) / max(ringR * 0.018, 0.0025);
-        float rimGlow = exp(-(dRim * dRim)) * smoothstep(0.24, 0.90, cPull) * (0.45 + 0.55 * smoothstep(-0.3, 0.6, qTilt.x));
-        float pinCore = exp(-(qr * qr) / max(ringR * ringR * 0.012, 1.0e-5)) * cPull * cPull;
-        float horizGlint = exp(-abs(q.y) / max(0.0035 + 0.0022 * cPull, 0.0025) - abs(q.x) * (3.6 - 1.8 * cPull)) * stSafePow(cPull, 1.5);
-
-        vec3 glintCol = mix(vec3(0.26, 0.86, 1.00), vec3(0.98, 0.99, 1.00), 0.72) * (pinCore * 4.2 + horizGlint * 1.85)
-                      + vec3(0.42, 0.74, 0.98) * (rimGlow * 0.36);
-        totalCol += glintCol;
-        totalEmit += glintCol * 0.85;
-    }
 
     // 5. S1 → S2 极速径向切入拉伸融合（仅在 3~5 帧交叠窗内激活）
     float s1Blend = stSaturate(CinematicBlend.y);

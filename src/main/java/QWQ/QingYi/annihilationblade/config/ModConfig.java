@@ -766,7 +766,7 @@ public final class ModConfig {
          this.enabled = boolValue("enabled", true, "config.annihilationblade.infinity_stellaris.vacuum_decay.enabled.tooltip");
          this.castRange = doubleValue("cast_range", 160.0, 16.0, 256.0, "真空衰变·坍缩最大视线施法距离（格，与视距对齐避免远距隐身）。", "Maximum cast distance in blocks aligned with render range.");
          this.zoneRadius = doubleValue("zone_radius", 64.0, 16.0, 128.0, "真空衰变·坍缩结界水平半径（格，默认 64）。", "Vacuum Decay Collapse domain horizontal radius in blocks.");
-         this.durationTicks = intValue("duration_ticks", 330, 286, 480, "真空衰变·坍缩总演出与结界时长（tick，默认 330 = 16.5 秒，含前段 9.5 秒双栖史诗过场与后段 7.0 秒实景高潮）。", "Total Vacuum Decay Collapse duration in ticks (default 330 = 16.5s, including 9.5s hybrid cinematic and 7.0s live climax).");
+         this.durationTicks = intValue("duration_ticks", 560, 480, 760, "真空衰变·坍缩总演出与结界时长（tick，默认 560 = 28.0 秒，含前段 21.0 秒跨宇宙真空衰变双栖电影过场与后段 7.0 秒实景高潮）。", "Total Vacuum Decay Collapse duration in ticks (default 560 = 28.0s, including 21.0s hybrid cinematic and 7.0s live climax).");
          this.cooldownTicks = intValue("cooldown_ticks", 200, 0, 1200, "真空衰变·坍缩施法冷却（tick，默认 200 = 10 秒）。", "Vacuum Decay Collapse cast cooldown in ticks.");
          this.clearDrops = boolValue("clear_drops", false, "config.annihilationblade.infinity_stellaris.vacuum_decay.clear_drops.tooltip");
          this.visualScale = visualScale(1.0);

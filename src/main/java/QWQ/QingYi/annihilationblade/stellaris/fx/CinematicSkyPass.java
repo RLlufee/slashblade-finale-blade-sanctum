@@ -429,28 +429,36 @@ public final class CinematicSkyPass {
       sanShader.safeGetUniform("OutSize").set((float)width, (float)height);
       sanShader.safeGetUniform("FrameMeta").set(
          (float)(frameCounter & 4095),
-         0.0F,
+         snap.vacuumWarningAlpha(),
          (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? 1.0F : 0.0F,
-         0.0F
+         snap.wallBreachPulse()
       );
       sanShader.safeGetUniform("CamRight").set(snap.sanctumCamRight().x, snap.sanctumCamRight().y, snap.sanctumCamRight().z, snap.sanctumTanHalfFov());
       sanShader.safeGetUniform("CamUp").set(snap.sanctumCamUp().x, snap.sanctumCamUp().y, snap.sanctumCamUp().z, aspect);
       sanShader.safeGetUniform("CamForward").set(snap.sanctumCamForward().x, snap.sanctumCamForward().y, snap.sanctumCamForward().z, snap.totalProgress());
       sanShader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
       sanShader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
-      sanShader.safeGetUniform("SanctumPose").set(snap.sanctumCamRel().x, snap.sanctumCamRel().y, snap.sanctumCamRel().z, 1.0F);
+      // Step 9.6d 统一物理契约：SanctumPose.w = vacuumBubbleRadius, SanctumAxis.w = bigCrunchImplosion,
+      // SanctumMeta = (nucleationProg, bubbleExpandProg, breachPulse, newLawMix),
+      // SanctumAngles = (bigCrunchProg, universePhase, highDimPhase, decayShotFloat)
+      sanShader.safeGetUniform("SanctumPose").set(
+         snap.sanctumCamRel().x,
+         snap.sanctumCamRel().y,
+         snap.sanctumCamRel().z,
+         snap.vacuumBubbleRadius()
+      );
       sanShader.safeGetUniform("SanctumAxis").set(snap.sanctumAxis().x, snap.sanctumAxis().y, snap.sanctumAxis().z, snap.sanctumImplosion());
       sanShader.safeGetUniform("SanctumMeta").set(
-         snap.sanctumLockProg(),
-         snap.sanctumTearProg(),
-         snap.sanctumLockPulse(),
-         snap.sanctumLaserPower()
+         snap.nucleationProg(),
+         snap.bubbleExpandProg(),
+         snap.breachPulse(),
+         snap.newLawMix()
       );
       sanShader.safeGetUniform("SanctumAngles").set(
-         snap.sanctumSpinOuter(),
-         snap.sanctumSpinMid(),
-         snap.sanctumSpinInner(),
-         snap.sanctumTiltSpread()
+         snap.bigCrunchProg(),
+         snap.universePhase(),
+         snap.highDimPhase(),
+         snap.decayShotFloat()
       );
       float[] ang = snap.ringSiteAngles();
       sanShader.safeGetUniform("RingSitesA").set(ang[0], ang[1], ang[2], ang[3]);

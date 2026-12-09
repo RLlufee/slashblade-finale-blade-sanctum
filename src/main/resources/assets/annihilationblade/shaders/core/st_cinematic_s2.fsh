@@ -15,11 +15,11 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹电影管线 Step 10.0：Act III 跨星系相对论光行差跃迁（实拍天文影像 + 真 3D 视差地标掠飞版）
-//   - 彻底废除旧版 2D 噪声青雾球、2D 靶心圆环与粗块速度线；
+// 星穹电影管线 Step 9.6d (V2)：Act III 五大真实深空奇观巡礼 × 尾段《星际穿越》Morris–Thorne 物理球形虫洞
 //   - 3072×1536 NASA/Hubble/Spitzer 实拍 360° 银河全景 + 3 层精锐黑体星场 + 哈勃极深场微星系；
-//   - 真 3D 透视高速掠飞：JWST 船底座宇宙悬崖、哈勃神秘山星云尘柱、M51 涡状星系、NGC 300 螺旋星系；
-//   - 0.8px 稀疏超锐相对论星虹流束 + 尾段脱跃浑天大圣殿背光巨构剪影与水平变形冷光。
+//   - 真 3D 透视五站特写巡礼：宇宙悬崖 NGC 3324、神秘山尘柱 HH 901/902、M51、NGC 4242、IC 5201；
+//   - 尾段精确 64 步 RK4 物理球形虫洞：双层爱因斯坦环折射本宇宙银河，球心直透璀璨暖金异宇宙 (Universe-β)，
+//     镜头减速凝视后高速扎穿虫洞喉道无缝切入 Act IV 异宇宙真空衰变！
 // =================================================================================================
 
 uniform sampler2D Sampler0;      // 64×64 Void-and-Cluster 蓝噪声
@@ -47,6 +47,7 @@ in vec2 texCoord;
 flat in float vExposure;
 
 #moj_import <annihilationblade:st_cinematic_s2_warp.glsl>
+#moj_import <annihilationblade:st_cinematic_wormhole.glsl>
 
 void main() {
     vec2 uv = texCoord;
@@ -77,12 +78,39 @@ void main() {
     vec3 wCol;
     vec3 wEmit;
     float godRayMask;
-    evalRelativisticWarpV2(
-        uv, rd, right, up, fwd, angFoot,
-        WarpParams.x, WarpParams.y, WarpParams.z, WarpParams.w, timeSec, seed, envVariant,
-        Sampler1, Sampler2, Sampler4, Sampler5, Sampler6, Sampler7, Sampler8,
-        wCol, wEmit, godRayMask
-    );
+    float wormholeProg = stSaturate(WarpParams.w);
+
+    if (wormholeProg >= 0.16) {
+        // 尾段虫洞显现完成：100% 切入精确 64 步 RK4 物理球形虫洞与穿喉光追（彻底关闭僵硬 2D 白棍速度线！）
+        evalInterstellarWormhole(
+            rd, right, up, fwd, angFoot,
+            wormholeProg, WarpParams.y, timeSec, seed, envVariant,
+            Sampler1, Sampler2, Noise3D,
+            wCol, wEmit, godRayMask
+        );
+    } else {
+        evalRelativisticWarpV2(
+            uv, rd, right, up, fwd, angFoot,
+            WarpParams.x, WarpParams.y, WarpParams.z, wormholeProg, timeSec, seed, envVariant,
+            Sampler1, Sampler2, Sampler4, Sampler5, Sampler6, Sampler7, Sampler8,
+            wCol, wEmit, godRayMask
+        );
+        if (wormholeProg > 0.002) {
+            // 0.002..0.16 丝滑过渡入球形虫洞引力场，零帧跳变
+            vec3 whCol, whEmit;
+            float whMask;
+            evalInterstellarWormhole(
+                rd, right, up, fwd, angFoot,
+                wormholeProg, WarpParams.y, timeSec, seed, envVariant,
+                Sampler1, Sampler2, Noise3D,
+                whCol, whEmit, whMask
+            );
+            float mixW = smoothstep(0.002, 0.16, wormholeProg);
+            wCol = mix(wCol, whCol, mixW);
+            wEmit = mix(wEmit, whEmit, mixW);
+            godRayMask = mix(godRayMask, whMask, mixW);
+        }
+    }
 
     vec3 exposedCol = max(stSanitize(wCol), vec3(0.0)) * vExposure;
     vec3 exposedEmit = max(stSanitize(wEmit), vec3(0.0)) * mix(1.0, vExposure, 0.55);

@@ -88,7 +88,7 @@ public final class StellarisDebugCommand {
       }
       if ("cutscene".equalsIgnoreCase(mode)) {
          return SharedSuggestionProvider.suggest(
-            new String[]{"full", "slow", "fast", "spaceonly", "stage", "s1", "s2", "sanctum", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
+            new String[]{"full", "slow", "fast", "spaceonly", "stage", "s1", "s2", "decay", "sanctum", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
             builder
          );
       }

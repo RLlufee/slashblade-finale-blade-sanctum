@@ -23,11 +23,11 @@ import org.joml.Vector3f;
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisCutsceneChoreographer {
-   // 四幕深空在 spaceU ∈ [0.0, 1.0] 中的时间窗边界（对应实战 44~360t = 15.80s 深空总窗）
-   static final float SPACE_S1_END = 0.118F;       // Act II S1 破云七星与星球假真空泡：0.000 ~ 0.118 (~1.86s)
-   static final float SPACE_S2_END = 0.612F;       // Act III S2 五大真实深空奇观特写巡礼：0.118 ~ 0.612 (~7.80s，每站 ~1.40s)
-   static final float SPACE_SANCTUM_END = 0.802F;  // Act IV 超高精 SDF 浑天仪大圣殿 3 机位硬切 + 内爆冲击帧：0.612 ~ 0.802 (~3.00s)
-   // Act V 卡冈图雅黑洞 3 拍 (5A 宏景 / 5B 贴光子球掠飞 / 5C 12fps 水墨冲云回场)：0.802 ~ 1.000 (~3.14s)
+   // 四幕深空在 spaceU ∈ [0.0, 1.0] 中的时间窗边界（对应实战 44~420t = 18.80s 深空总窗，全片 21.00s，双端 560t 零改动）
+   static final float SPACE_S1_END = 0.100F;       // Act II S1 破云七星与星球假真空泡：0.000 ~ 0.100 (~1.88s)
+   static final float SPACE_S2_END = 0.507F;       // Act III S2 五大真实深空奇观巡礼 + 尾段球形虫洞跃迁：0.100 ~ 0.507 (~7.65s)
+   static final float SPACE_SANCTUM_END = 0.832F;  // Act IV Step 9.6e 赤红异宇宙星体活吞 × 相机穿壁 × AdS 大挤压：0.507 ~ 0.832 (~6.11s)
+   // Act V 卡冈图雅黑洞 3 拍 (5A 宏景与赤铜星骸 / 5B 贴光子球掠飞 / 5C 12fps 水墨冲云回场)：0.832 ~ 1.000 (~3.16s)
 
    private final float[] starSitesPacked = new float[14];
    private final float[] ringSiteAngles = new float[7];
@@ -366,36 +366,39 @@ final class StellarisCutsceneChoreographer {
          ? smoothstep(0.945F, 0.990F, spaceU) * (1.0F - smoothstep(0.992F, 1.0F, spaceU))
          : smoothstep(0.88F, 0.98F, s3Local) * 0.45F;
 
-      float s2SprintDrive = smoothstep(0.20F, 0.85F, sp.warpBeta());
+      float s2SprintDrive = smoothstep(0.22F, 0.85F, sp.warpBeta()) * (1.0F - smoothstep(0.91F, 0.99F, sp.capturePull()) * 0.85F);
+      // 穿喉冲刺模糊集中在 0.74..0.93 喉道穿越峰值，0.94..1.00 穿出进入异宇宙瞬间骤然恢复 4K 刀锋清澈！
+      float wormholePlunge = smoothstep(0.73F, 0.87F, sp.capturePull()) * (1.0F - smoothstep(0.92F, 0.99F, sp.capturePull()));
+      float wallBreach = sp.sanctumAnchorSpin();
       float handoffZoomBlur = Mth.clamp(
-         ignPulse * 0.26F
-            + sanctumCutPulse * 0.18F
+         ignPulse * 0.24F
+            + sanctumCutPulse * 0.22F
             + bhCutPulse * 0.22F
-            + s2Weight * s2SprintDrive * 0.18F
-            + sanctumWeight * (sp.sanctumLockPulse() * 0.16F + sp.sanctumImplosion() * 0.20F)
+            + s2Weight * (s2SprintDrive * 0.16F + wormholePlunge * 0.22F)
+            + sanctumWeight * (sp.sanctumLockPulse() * 0.14F + wallBreach * 0.24F + sp.sanctumImplosion() * 0.24F)
             + s3Weight * sp.bhDive() * sp.bhDive() * 0.22F
             + exitPulse * 0.28F,
-         0.0F, 0.48F
+         0.0F, 0.46F
       );
       float handoffAberration = Mth.clamp(
-         ignPulse * 0.26F
+         ignPulse * 0.24F
             + sanctumCutPulse * 0.18F
-            + s2Weight * s2SprintDrive * 0.18F
-            + sanctumWeight * (sp.sanctumLockPulse() * 0.22F + sp.sanctumImplosion() * 0.24F)
+            + s2Weight * (s2SprintDrive * 0.16F + wormholePlunge * 0.20F)
+            + sanctumWeight * (sp.sanctumLockPulse() * 0.18F + wallBreach * 0.34F + sp.sanctumImplosion() * 0.22F)
             + s3Weight * sp.bhDive() * 0.18F,
          0.0F, 0.44F
       );
       float handoffDarkVeil = (mode == StellarisCutsceneController.PlayMode.LIVE_SA || mode == StellarisCutsceneController.PlayMode.LIVE_SPACE_ONLY)
          ? Mth.clamp(exitPulse * 0.52F, 0.0F, 0.52F)
          : 0.0F;
-      float handoffFlash = Mth.clamp(exitPulse * 0.55F + bhCutPulse * 0.35F, 0.0F, 0.65F);
+      float handoffFlash = Mth.clamp(exitPulse * 0.55F + bhCutPulse * 0.35F + sanctumWeight * wallBreach * 0.20F, 0.0F, 0.65F);
 
       int activeShotId = switch (actPhase) {
          case REAL_CLOSEUP -> 10;
          case REAL_ASCENT -> 11;
          case S1_PLANET_IGNITE -> 20;
          case S2_GALAXY_WARP -> (sp.s2LandmarkIdx() >= 0 ? 31 + sp.s2LandmarkIdx() : 30);
-         case S3_ARMILLARY_SANCTUM -> 40 + sp.sanctumShot(); // 40=4A, 41=4B, 42=4C
+         case S3_ARMILLARY_SANCTUM -> 40 + sp.sanctumShot(); // 40=4A, 41=4B, 42=4C, 43=4D
          case S4_BLACKHOLE_DIVE -> 50 + sp.s3Shot();         // 50=5A, 51=5B, 52=5C
       };
 
@@ -493,7 +496,9 @@ final class StellarisCutsceneChoreographer {
          hudTags,
          sp.s2FocusBoost(),
          Math.max(1.0F, totalDurationSec),
-         landmarkDossier
+         landmarkDossier,
+         sp.vacuumBubbleRadius(),
+         sp.vacuumWarningAlpha()
       );
    }
 
@@ -528,36 +533,40 @@ final class StellarisCutsceneChoreographer {
       float impTear = 0.0F;
 
       if (sanW >= s1W && sanW >= s2W && sanW >= s3W) {
-         // ── Act IV 浑天仪大圣殿：穿隙体积光从奇点核心直穿 48 组 3D 镂空桁架！ ──
+         // ── Act IV 异宇宙真空衰变 × 新物理法则空间 × AdS 大挤压：彻底压除旧泛雾白条，守住深空锐度与奇点压迫！ ──
          Vector3f toCore = new Vector3f(-sp.sanctumCamRel().x, -sp.sanctumCamRel().y, -sp.sanctumCamRel().z);
          float[] uvCore = projectToScreenUv(toCore, sp.sanctumRight(), sp.sanctumUp(), sp.sanctumForward(), sp.sanctumTanHalfFov(), aspect);
          if (uvCore != null) {
-            ray0U = Mth.clamp(uvCore[0], 0.05F, 0.95F);
-            ray0V = Mth.clamp(uvCore[1], 0.05F, 0.95F);
+            ray0U = Mth.clamp(uvCore[0], 0.08F, 0.92F);
+            ray0V = Mth.clamp(uvCore[1], 0.08F, 0.92F);
             centerU = ray0U;
             centerV = ray0V;
          }
-         exposure = 1.12F - 0.12F * sp.sanctumImplosion();
+         float wallBreach = sp.sanctumAnchorSpin();
+         exposure = 1.08F + 0.03F * wallBreach - 0.10F * sp.sanctumImplosion();
          punchy = 0.16F;
-         bloomW = 0.62F + 0.22F * sp.sanctumLaserPower();
-         streakW = 0.52F + 0.35F * sp.sanctumImplosion();
-         ghostW = 0.32F;
-         ray0Str = (0.42F + 0.88F * sp.sanctumLaserPower() + 0.72F * sp.sanctumLockPulse() + 1.15F * sp.sanctumImplosion());
-         ray1Str = 0.22F * (1.0F - 0.75F * sp.sanctumImplosion());
-         rayThresh = 0.62F;
+         bloomW = 0.56F + 0.16F * sp.sanctumLockPulse() + 0.18F * wallBreach + 0.20F * sp.sanctumImplosion();
+         streakW = 0.24F + 0.46F * sp.sanctumLockPulse() + 0.52F * wallBreach + 0.50F * sp.sanctumImplosion();
+         ghostW = 0.20F + 0.10F * wallBreach + 0.12F * sp.sanctumImplosion();
+         // 4B 破核与 4C 泡壁吞噬期严控关闭 Godrays 径向细线，靠物理 Bloom + 变形镜头横芒保住极锐深空；仅 4D 奇点内爆针尖施放中心光束！
+         ray0Str = 0.56F * sp.sanctumImplosion();
+         ray0Dec = 0.948F;
+         ray0Reach = 0.72F;
+         ray1Str = 0.0F;
+         rayThresh = 0.74F;
 
-         // 高潮拍点：内爆静默完毕 → 0.26s 3 拍 12fps 日式作画级冲击帧炸裂（Mode 1 → Mode 3 斜斩 → Mode 2 负片金闪）！
-         if (sanLocal >= 0.900F && sanLocal <= 0.996F) {
-            float sub = Mth.clamp((sanLocal - 0.900F) / 0.096F, 0.0F, 1.0F);
+         // Shot 4D 高潮拍点：AdS 大挤压吸光静默完毕 → 3 拍 12fps 日式作画级冲击帧炸裂（切伦科夫青 → 深绯红斜斩 → 负片炽白金闪）！
+         if (sanLocal >= 0.912F && sanLocal <= 0.996F) {
+            float sub = Mth.clamp((sanLocal - 0.912F) / 0.084F, 0.0F, 1.0F);
             impStr = smoothstep(0.0F, 0.08F, sub) * (1.0F - smoothstep(0.92F, 1.0F, sub) * 0.25F);
             if (sub < 0.34F) {
                impMode = 1;
-               impR = 0.16F; impG = 0.88F; impB = 1.00F;
-               impTear = 0.012F;
+               impR = 0.14F; impG = 0.88F; impB = 1.00F;
+               impTear = 0.014F;
             } else if (sub < 0.70F) {
                impMode = 3;
-               impR = 0.32F; impG = 0.94F; impB = 1.00F;
-               impTear = 0.022F;
+               impR = 0.96F; impG = 0.18F; impB = 0.12F;
+               impTear = 0.024F;
             } else {
                impMode = 2;
                impR = 1.00F; impG = 0.78F; impB = 0.34F;
@@ -613,10 +622,10 @@ final class StellarisCutsceneChoreographer {
          bloomW = Mth.lerp(fb, 0.56F, 0.42F);
          streakW = Mth.lerp(fb, 0.44F, 0.16F) + 0.30F * sp.capturePull();
          ghostW = Mth.lerp(fb, 0.22F, 0.10F);
-         ray0U = 0.53F; ray0V = 0.49F;
-         ray0Str = 0.58F * sp.capturePull();
-         ray0R = 0.56F; ray0G = 0.92F; ray0B = 1.00F;
-         rayThresh = 0.42F;
+         ray0U = 0.52F; ray0V = 0.50F;
+         ray0Str = 0.24F * smoothstep(0.58F, 1.0F, sp.capturePull());
+         ray0R = 0.56F; ray0G = 0.90F; ray0B = 1.00F;
+         rayThresh = 0.52F;
       } else {
          // ── Act II S1 轨道星球与七星光柱 ──
          Vector3f toPole = new Vector3f(-s1CamX, 180.0F - s1CamY, -s1CamZ);
@@ -676,52 +685,7 @@ final class StellarisCutsceneChoreographer {
             }
          }
       } else if (actPhase == StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM) {
-         // 1. 中心奇点锁定框
-         Vector3f toCore = new Vector3f(-sp.sanctumCamRel().x, -sp.sanctumCamRel().y, -sp.sanctumCamRel().z);
-         float[] uvCore = projectToScreenUv(toCore, sp.sanctumRight(), sp.sanctumUp(), sp.sanctumForward(), sp.sanctumTanHalfFov(), aspect);
-         if (uvCore != null && uvCore[0] > 0.08F && uvCore[0] < 0.92F && uvCore[1] > 0.16F && uvCore[1] < 0.84F) {
-            boolean imploding = sp.sanctumImplosion() > 0.15F;
-            String title = imploding ? "SINGULARITY // IMPLOSION" : "ARMILLARY CORE";
-            String sub = imploding
-               ? String.format(Locale.ROOT, "CRITICAL %.0f%%", sp.sanctumImplosion() * 100.0F)
-               : String.format(Locale.ROOT, "SYNC %03.0f%%  |  7/7 PRISM", sp.sanctumLockProg() * 100.0F);
-            int rgb = imploding ? 0xFFD266 : 0x6EEBFF;
-            float boxR = Mth.lerp(sp.sanctumImplosion(), 26.0F, 15.0F);
-            tags.add(new StellarisCutsceneController.HudTag(title, sub, uvCore[0], uvCore[1], 0.92F, boxR, rgb, sp.sanctumLockProg() > 0.62F));
-         }
-         // 2. Shot 4B 期间额外锁定 1 座最靠近镜头的 3D 蓝宝石棱镜塔！
-         if (sp.sanctumShot() == 1 && ringSiteAngles != null && ringSiteAngles.length >= 7) {
-            Vector3f bN = new Vector3f(sp.sanctumAxis()).normalize();
-            Vector3f ref = Math.abs(bN.y) > 0.92F ? new Vector3f(1.0F, 0.0F, 0.0F) : new Vector3f(0.0F, 1.0F, 0.0F);
-            Vector3f bU = new Vector3f(ref).cross(bN).normalize();
-            Vector3f bV = new Vector3f(bN).cross(bU).normalize();
-            int bestIdx = -1;
-            float bestDist = 999.0F;
-            float[] bestUv = null;
-            for (int i = 0; i < 7; i++) {
-               float ang = ringSiteAngles[i] + sp.sanctumAnchorSpin();
-               float yOff = 0.24F * Mth.sin(i * 2.13F + elapsedSec * 0.72F);
-               Vector3f pW = new Vector3f(bU).mul(Mth.cos(ang) * 3.88F)
-                  .add(new Vector3f(bN).mul(yOff))
-                  .add(new Vector3f(bV).mul(Mth.sin(ang) * 3.88F));
-               Vector3f rel = new Vector3f(pW).sub(sp.sanctumCamRel());
-               float[] uv = projectToScreenUv(rel, sp.sanctumRight(), sp.sanctumUp(), sp.sanctumForward(), sp.sanctumTanHalfFov(), aspect);
-               if (uv != null && uv[0] > 0.14F && uv[0] < 0.86F && uv[1] > 0.20F && uv[1] < 0.80F) {
-                  float d = rel.length();
-                  if (d < bestDist) {
-                     bestDist = d;
-                     bestIdx = i;
-                     bestUv = uv;
-                  }
-               }
-            }
-            if (bestIdx >= 0 && bestUv != null) {
-               tags.add(new StellarisCutsceneController.HudTag(
-                  "PRISM-0" + (bestIdx + 1), "LASER LOCK // ONLINE",
-                  bestUv[0], bestUv[1], 0.84F, 15.0F, 0x8AF4FF, true
-               ));
-            }
-         }
+         // Step 9.6d: 彻底移除旧 ARMILLARY CORE / PRISM-0X 中心遮挡标签，保留纯净画幅（中央深红真空坍缩警报于 Step V5 专责渲染）
       } else if (actPhase == StellarisCutsceneController.ActPhase.S4_BLACKHOLE_DIVE && s3Local < 0.86F) {
          Vector3f toBh = new Vector3f(-sp.bhCamRel().x, -sp.bhCamRel().y, -sp.bhCamRel().z);
          float[] uvBh = projectToScreenUv(toBh, sp.s3Right(), sp.s3Up(), sp.s3Forward(), sp.s3TanHalfFov(), aspect);

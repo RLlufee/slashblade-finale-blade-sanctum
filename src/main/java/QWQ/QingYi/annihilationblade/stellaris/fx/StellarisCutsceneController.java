@@ -45,12 +45,12 @@ public final class StellarisCutsceneController {
    public static final float LIVE_DURATION_TICKS = LIVE_END_STORY_TICK - LIVE_START_STORY_TICK;
 
    /** 调试与实战标准时长（秒）。 */
-   public static final float FULL_LIVE_DURATION_SEC = 18.00F;
-   private static final float FULL_SLOW_DURATION_SEC = 23.00F;
+   public static final float FULL_LIVE_DURATION_SEC = 21.00F;
+   private static final float FULL_SLOW_DURATION_SEC = 26.00F;
    private static final float STAGE_ONLY_DURATION_SEC = 3.60F;
    private static final float S1_SLOW_DURATION_SEC = 5.40F;
-   private static final float S2_SLOW_DURATION_SEC = 13.50F;
-   private static final float SANCTUM_SLOW_DURATION_SEC = 6.80F;
+   private static final float S2_SLOW_DURATION_SEC = 14.50F;
+   private static final float SANCTUM_SLOW_DURATION_SEC = 11.50F;
    private static final float S3_SLOW_DURATION_SEC = 6.80F;
 
    private static final float FADE_IN_SEC = 0.24F;
@@ -61,15 +61,15 @@ public final class StellarisCutsceneController {
    /** 导演过场运行模式。 */
    public enum PlayMode {
       IDLE("IDLE", false, false, false),
-      LIVE_SA("LIVE-18S", true, false, true),
-      LIVE_SPACE_ONLY("SPACE-18S", true, false, false),
+      LIVE_SA("LIVE-21S", true, false, true),
+      LIVE_SPACE_ONLY("SPACE-21S", true, false, false),
       DEBUG_FULL_SLOW("FULL-SLOW", true, true, true),
-      DEBUG_FULL_FAST("FULL-18S", true, false, true),
-      DEBUG_SPACE_ONLY("SPACE-18S", true, false, false),
+      DEBUG_FULL_FAST("FULL-21S", true, false, true),
+      DEBUG_SPACE_ONLY("SPACE-21S", true, false, false),
       DEBUG_STAGE_ONLY("3D-STAGE", false, false, true),
       DEBUG_S1_SLOW("S1-SLOW", false, true, false),
       DEBUG_S2_SLOW("S2-SLOW", false, true, false),
-      DEBUG_SANCTUM_SLOW("SANCTUM", false, true, false),
+      DEBUG_SANCTUM_SLOW("DECAY", false, true, false),
       DEBUG_S3_SLOW("S3-SLOW", false, true, false);
 
       public final String tag;
@@ -91,7 +91,7 @@ public final class StellarisCutsceneController {
       REAL_ASCENT("ACT-II-3D"),
       S1_PLANET_IGNITE("ACT-II-ORBIT"),
       S2_GALAXY_WARP("ACT-III-WARP"),
-      S3_ARMILLARY_SANCTUM("ACT-IV-SANCTUM"),
+      S3_ARMILLARY_SANCTUM("ACT-IV-DECAY"),
       S4_BLACKHOLE_DIVE("ACT-V-GARGANTUA");
 
       public final String tag;
@@ -274,8 +274,20 @@ public final class StellarisCutsceneController {
       List<HudTag> hudTags,
       float s2FocusBoost,
       float totalDurationSec,
-      @Nullable LandmarkDossier landmarkDossier
+      @Nullable LandmarkDossier landmarkDossier,
+      float vacuumBubbleRadius,
+      float vacuumWarningAlpha
    ) {
+      public float wormholeProg() { return this.capturePull; }
+      public float nucleationProg() { return this.sanctumLockProg; }
+      public float bubbleExpandProg() { return this.sanctumTearProg; }
+      public float breachPulse() { return this.sanctumLockPulse; }
+      public float newLawMix() { return this.sanctumLaserPower; }
+      public float bigCrunchProg() { return this.sanctumSpinOuter; }
+      public float universePhase() { return this.sanctumSpinMid; }
+      public float highDimPhase() { return this.sanctumSpinInner; }
+      public float decayShotFloat() { return this.sanctumTiltSpread; }
+      public float wallBreachPulse() { return this.sanctumAnchorSpin; }
    }
 
    private PlayMode mode = PlayMode.IDLE;
@@ -368,7 +380,11 @@ public final class StellarisCutsceneController {
       return true;
    }
 
-   /** 供 `/stellaris debug test cutscene sanctum` 启动 Act IV 行星级浑天星穹大圣殿单幕慢赏。 */
+   /** 供 `/stellaris debug test cutscene decay|sanctum` 启动 Act IV 异宇宙真空衰变与 AdS 大挤压单幕慢赏。 */
+   public boolean startDebugDecay(@Nullable EnvVariant forcedEnv, long castSeed) {
+      return this.startDebugSanctum(forcedEnv, castSeed);
+   }
+
    public boolean startDebugSanctum(@Nullable EnvVariant forcedEnv, long castSeed) {
       if (!StellarisShaders.cutsceneSanctumReady() || !StellarisPipeline.INSTANCE.active()) {
          return false;
@@ -873,13 +889,13 @@ public final class StellarisCutsceneController {
       float bloomBoost = 1.06F
          + 0.14F * snap.cloudBreakBurst()
          + 0.16F * snap.s2Weight() * snap.warpBeta()
-         + 0.18F * snap.sanctumWeight() * (0.35F + 0.65F * snap.sanctumLaserPower() + 0.45F * snap.sanctumLockPulse())
+         + 0.16F * snap.sanctumWeight() * (0.22F + 0.55F * snap.breachPulse() + 0.48F * snap.sanctumImplosion())
          + 0.14F * snap.s3Weight() * (0.4F + 0.6F * snap.bhDive());
       optics.addBloomMultiplier(bloomBoost);
 
       float s1Streak = (0.26F + 0.52F * snap.cloudBreakBurst() + 0.35F * snap.warpPull()) * snap.s1Weight();
       float s2Streak = (Mth.lerp(snap.s2FocusBoost(), 0.38F, 0.14F) + 0.52F * snap.warpBeta() + 0.45F * snap.capturePull()) * snap.s2Weight();
-      float sanStreak = (0.36F + 0.58F * snap.sanctumLaserPower() + 0.65F * snap.sanctumLockPulse()) * snap.sanctumWeight();
+      float sanStreak = (0.22F + 0.58F * snap.breachPulse() + 0.62F * snap.sanctumImplosion()) * snap.sanctumWeight();
       float s3Streak = (0.42F + 0.48F * snap.bhAwaken() + 0.55F * snap.bhDive()) * snap.s3Weight();
       float streak = (s1Streak + s2Streak + sanStreak + s3Streak) * Math.max(op, 0.35F);
       optics.addAnamorphicStreak(streak, 1.62F, 0x7AE8FF);
@@ -909,7 +925,7 @@ public final class StellarisCutsceneController {
       }
       float s1Shake = (0.08F * snap.speedNorm() + 0.24F * snap.cloudBreakBurst() + 0.14F * snap.warpPull()) * snap.s1Weight();
       float s2Shake = ((0.12F * snap.warpBeta() + 0.16F * snap.capturePull()) * (1.0F - 0.88F * snap.s2FocusBoost())) * snap.s2Weight();
-      float sanShake = (0.08F * snap.sanctumLaserPower() + 0.22F * snap.sanctumLockPulse()) * snap.sanctumWeight();
+      float sanShake = (0.18F * snap.breachPulse() + 0.14F * snap.bigCrunchProg() + 0.16F * snap.sanctumImplosion()) * snap.sanctumWeight();
       float s3Shake = (0.10F * snap.bhAwaken() + 0.24F * snap.bhDive()) * snap.s3Weight();
       return Math.max(realShake, (s1Shake + s2Shake + sanShake + s3Shake) * snap.opacity());
    }
