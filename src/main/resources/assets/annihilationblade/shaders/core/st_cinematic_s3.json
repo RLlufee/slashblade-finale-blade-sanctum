@@ -15,7 +15,9 @@
     { "name": "Sampler0" },
     { "name": "Sampler1" },
     { "name": "Sampler2" },
-    { "name": "Sampler3" }
+    { "name": "Sampler3" },
+    { "name": "Sampler4" },
+    { "name": "Sampler5" }
   ],
   "uniforms": [
     { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
@@ -26,7 +28,7 @@
     { "name": "CinematicState", "type": "float", "count": 4, "values": [1.0, 0.0, 0.37, 0.0] },
     { "name": "CinematicBlend", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "BhPose", "type": "float", "count": 4, "values": [0.0, 1.3, 12.0, 1.0] },
-    { "name": "BhAxis", "type": "float", "count": 4, "values": [0.20, 0.94, 0.26, 0.42] },
+    { "name": "BhAxis", "type": "float", "count": 4, "values": [-0.22, 0.97, 0.09, 0.42] },
     { "name": "BhDiveMeta", "type": "float", "count": 4, "values": [0.8, 0.0, 1.0, 0.5] },
     { "name": "RingSitesA", "type": "float", "count": 4, "values": [0.0, 0.9, 1.8, 2.7] },
     { "name": "RingSitesB", "type": "float", "count": 4, "values": [3.6, 4.5, 5.4, 0.0] }

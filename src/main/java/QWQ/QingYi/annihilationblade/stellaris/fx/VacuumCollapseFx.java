@@ -59,7 +59,7 @@ import org.joml.Vector3f;
 public final class VacuumCollapseFx extends StellarisEffect {
    public enum ShowcaseMode {
       LIVE(SevenStarPattern.DEFAULT_DURATION),
-      SLOW_FULL(460),
+      SLOW_FULL(580),
       FAST_A1A2(180),
       FAST_A3A4(240),
       FAST_A5A7(260),

@@ -52,6 +52,7 @@ final class StellarisPipelineOpticsStage {
             pipe, st.width, st.height,
             hasHdrGeo, st.heavyRendered, st.reliefRendered, st.hasSceneEmit,
             st.heavyUvMaxX, st.heavyUvMaxY, st.reliefUvMaxX, st.reliefUvMaxY,
+            st.heavyRendered ? pipe.targets().heavyMrt.emissiveTexture() : st.currentEmitTex,
             st.reliefColorTex, st.currentEmitTex
          );
          st.bloomTex = bloomResult[0];
@@ -233,7 +234,7 @@ final class StellarisPipelineOpticsStage {
       gpuTimer.end(StellarisGpuTimer.Stage.COMPOSITE);
    }
 
-   /** Step 8.2 满屏三幕导演过场零世界开销快速通道。 */
+   /** Step 10.0 满屏电影导演过场零世界开销独立 HDR 光学管线（主画面 → 穿隙体积光 → 双频 Bloom/星芒 → 纯正 AgX 电影合成 + 12fps 冲击帧）。 */
    boolean runFullCutsceneFastPath(
       StellarisPipeline pipe,
       StellarisPipelineFrameState st,
@@ -246,6 +247,8 @@ final class StellarisPipelineOpticsStage {
    ) {
       StellarisGpuTimer gpuTimer = pipe.gpuTimer();
       StellarisTargets targets = pipe.targets();
+      StellarisCinemaTextures.INSTANCE.ensureAllUploaded();
+
       gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
       boolean rendered = false;
       try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_full")) {
@@ -270,25 +273,59 @@ final class StellarisPipelineOpticsStage {
          return false;
       }
 
+      StellarisCutsceneController.CinemaPost post = cutsceneSnap.cinemaPost() != null
+         ? cutsceneSnap.cinemaPost()
+         : StellarisCutsceneController.CinemaPost.DEFAULT;
+
       int sceneTex = targets.sceneA.colorTexture();
       int emitTex = targets.sceneA.emitTexture();
 
-      float bloomStrength = snap.bloomEnabled() ? (snap.bloomStrength() * optics.bloomMultiplier) : 0.0F;
+      // 阶段 C1：专属线性 HDR 穿隙径向体积光（严格乒乓 sceneA → sceneB，零自采样）
+      if ((post.ray0Strength() > 0.002F || post.ray1Strength() > 0.002F) && StellarisShaders.cinematicGodRays != null) {
+         gpuTimer.begin(StellarisGpuTimer.Stage.GOD_RAYS);
+         int raySteps = switch (spec.preset()) {
+            case ULTIMATE -> 48;
+            case CINEMATIC -> 40;
+            default -> 28;
+         };
+         targets.sceneB.ensure(st.width, st.height);
+         targets.sceneB.bindWriteSingle();
+         RenderSystem.disableDepthTest();
+         RenderSystem.depthMask(false);
+         RenderSystem.disableCull();
+         RenderSystem.disableBlend();
+         RenderSystem.setShaderTexture(0, sceneTex);
+         RenderSystem.setShaderTexture(1, st.blueNoiseTex);
+         ShaderInstance gr = StellarisShaders.cinematicGodRays;
+         gr.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
+         gr.safeGetUniform("FrameMeta").set((float)(st.frameCounter & 4095), (float)raySteps, post.rayThreshold(), cutsceneSnap.timeSec());
+         gr.safeGetUniform("RayLight0").set(post.ray0U(), post.ray0V(), post.ray0Strength(), post.ray0Decay());
+         gr.safeGetUniform("RayTint0").set(post.ray0R(), post.ray0G(), post.ray0B(), post.ray0Reach());
+         gr.safeGetUniform("RayLight1").set(post.ray1U(), post.ray1V(), post.ray1Strength(), post.ray1Decay());
+         gr.safeGetUniform("RayTint1").set(post.ray1R(), post.ray1G(), post.ray1B(), post.ray1Reach());
+         pipe.drawFullscreen(gr, null, null, st.width, st.height);
+         sceneTex = targets.sceneB.colorTexture();
+         gpuTimer.end(StellarisGpuTimer.Stage.GOD_RAYS);
+      }
+
+      // 阶段 C2：6 级物理双频 Bloom（将 emitTex 经 HeavyEmit 槽喂入以同步启用 Alpha 通道多普勒聚束光晕金字塔）
+      float bloomStrength = snap.bloomEnabled() ? (snap.bloomStrength() * optics.bloomMultiplier * post.bloomWeight()) : 0.0F;
       int bloomTex = 0;
       if (bloomStrength > 0.001F && StellarisShaders.bloomDown != null && StellarisShaders.bloomUp != null) {
          gpuTimer.begin(StellarisGpuTimer.Stage.BLOOM);
          int[] bloomResult = this.runBloomPyramid(
             pipe, st.width, st.height,
-            false, false, false, true,
+            false, true, false, false,
             1.0F, 1.0F, 1.0F, 1.0F,
-            emitTex, emitTex
+            emitTex, emitTex, emitTex
          );
          bloomTex = bloomResult[0];
          gpuTimer.end(StellarisGpuTimer.Stage.BLOOM);
       }
 
+      // 阶段 C3：1/4 分辨率变形水平星芒（仅从超高能 BrightEmit 提取）
       int streakTex = 0;
-      float effectiveStreak = snap.anamorphicStreaks() ? optics.streakStrength : 0.0F;
+      float effectiveStreak = snap.anamorphicStreaks() ? (optics.streakStrength * post.streakWeight()) : 0.0F;
       if (effectiveStreak > 0.001F && StellarisShaders.anamorphic != null) {
          gpuTimer.begin(StellarisGpuTimer.Stage.STREAK);
          streakTex = this.runAnamorphicStreak(
@@ -300,78 +337,107 @@ final class StellarisPipelineOpticsStage {
          gpuTimer.end(StellarisGpuTimer.Stage.STREAK);
       }
 
+      // 阶段 C4：纯正 AgX Punchy 电影级终极合成（零双重能量叠加、零白昼抬灰、含镜头鬼影与 12fps 冲击帧/水墨转场）
       gpuTimer.begin(StellarisGpuTimer.Stage.COMPOSITE);
-      ShaderInstance comp = StellarisShaders.composite;
       float aberration = optics.aberration * snap.chromaticAberration();
-      boolean needTwoPassPost = optics.zoomBlur > 0.001F || aberration > 0.001F;
-      float flashStrength = optics.flash * snap.screenFlash();
+      float flashStrength = Math.max(optics.flash, cutsceneSnap.handoffFlash()) * snap.screenFlash();
 
-      RenderSystem.disableDepthTest();
-      RenderSystem.depthMask(false);
-      RenderSystem.disableCull();
-      RenderSystem.disableBlend();
-
-      RenderSystem.setShaderTexture(0, sceneTex);
-      RenderSystem.setShaderTexture(1, sceneTex);
-      RenderSystem.setShaderTexture(2, sceneTex);
-      RenderSystem.setShaderTexture(3, sceneTex);
-      RenderSystem.setShaderTexture(4, sceneTex);
-      RenderSystem.setShaderTexture(5, bloomTex != 0 ? bloomTex : sceneTex);
-      RenderSystem.setShaderTexture(6, streakTex != 0 ? streakTex : sceneTex);
-      RenderSystem.setShaderTexture(7, sceneTex);
-      RenderSystem.setShaderTexture(8, sceneTex);
-      RenderSystem.setShaderTexture(9, sceneTex);
-      RenderSystem.setShaderTexture(10, st.depthTex);
-      RenderSystem.setShaderTexture(11, st.blueNoiseTex);
-
-      pipe.setCommonUniforms(comp, frame, st.width, st.height, spec);
-      comp.safeGetUniform("HeavySize").set((float)st.width, (float)st.height);
-      comp.safeGetUniform("HeavyUvMax").set(1.0F, 1.0F);
-      comp.safeGetUniform("ReliefSize").set((float)st.width, (float)st.height);
-      comp.safeGetUniform("ReliefUvMax").set(1.0F, 1.0F);
-      comp.safeGetUniform("LayerWeights").set(0.0F, 0.0F, 0.0F, 0.0F);
-      comp.safeGetUniform("ExtraLayerWeights").set(0.0F, 1.0F, optics.selectiveDarkVeil, 0.0F);
-      comp.safeGetUniform("OpticsWeights").set(
-         bloomTex != 0 ? bloomStrength : 0.0F,
-         streakTex != 0 ? effectiveStreak : 0.0F,
-         0.0F,
-         0.0F
-      );
-      comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
-      comp.safeGetUniform("Flash").set(optics.flashR, optics.flashG, optics.flashB, Math.min(1.0F, flashStrength));
-      comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, optics.vignette);
-      comp.safeGetUniform("PostParams").set(0.0F, 0.0F, aberration, optics.zoomBlur);
-      comp.safeGetUniform("Center").set(optics.centerU, optics.centerV);
-      comp.safeGetUniform("ImpactMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
-      comp.safeGetUniform("ImpactFg").set(1.0F, 1.0F, 1.0F, 0.0F);
-      comp.safeGetUniform("ImpactBg").set(0.0F, 0.0F, 0.0F, 0.0F);
-
-      IntConsumer extraBinder = programId -> {
-         StellarisPipeline.bindOptional2D(programId, "SceneEmitTex", StellarisGlGuard.SCENE_EMIT_UNIT, emitTex);
-         StellarisPipeline.bindOptional2D(programId, "ReliefColorTex", StellarisGlGuard.RELIEF_COLOR_UNIT, sceneTex);
-         StellarisPipeline.bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, st.depthTex);
-      };
-
-      if (needTwoPassPost) {
-         targets.sceneB.ensure(st.width, st.height);
-         targets.sceneB.bindWriteSingle();
-         comp.safeGetUniform("PostMode").set(1.0F);
-         pipe.drawFullscreen(comp, extraBinder, null, st.width, st.height);
-
+      if (StellarisShaders.cinematicComposite != null) {
+         ShaderInstance cComp = StellarisShaders.cinematicComposite;
          main.bindWrite(true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.disableBlend();
-         RenderSystem.setShaderTexture(0, targets.sceneB.colorTexture());
-         RenderSystem.setShaderTexture(1, targets.sceneB.colorTexture());
-         RenderSystem.setShaderTexture(11, st.blueNoiseTex);
-         comp.safeGetUniform("PostMode").set(2.0F);
-         pipe.drawFullscreen(comp, null, null, st.width, st.height);
+
+         RenderSystem.setShaderTexture(0, sceneTex);
+         RenderSystem.setShaderTexture(1, bloomTex != 0 ? bloomTex : st.blueNoiseTex);
+         RenderSystem.setShaderTexture(2, streakTex != 0 ? streakTex : st.blueNoiseTex);
+         RenderSystem.setShaderTexture(3, st.blueNoiseTex);
+
+         cComp.safeGetUniform("OutSize").set((float)st.width, (float)st.height);
+         cComp.safeGetUniform("FrameMeta").set(
+            (float)(st.frameCounter & 4095),
+            cutsceneSnap.timeSec(),
+            post.filmGrain(),
+            post.exposure()
+         );
+         cComp.safeGetUniform("OpticsWeights").set(
+            bloomTex != 0 ? bloomStrength : 0.0F,
+            streakTex != 0 ? effectiveStreak : 0.0F,
+            bloomTex != 0 ? post.lensGhostWeight() : 0.0F,
+            Math.max(post.vignetteWeight(), optics.vignette)
+         );
+         cComp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
+         cComp.safeGetUniform("PostParams").set(
+            optics.zoomBlur,
+            aberration,
+            post.desaturate(),
+            post.punchyContrast()
+         );
+         cComp.safeGetUniform("Center").set(post.centerU(), post.centerV());
+         cComp.safeGetUniform("Flash").set(
+            optics.flashR > 0.01F ? optics.flashR : 0.94F,
+            optics.flashG > 0.01F ? optics.flashG : 0.98F,
+            optics.flashB > 0.01F ? optics.flashB : 1.00F,
+            Math.min(1.35F, flashStrength)
+         );
+         cComp.safeGetUniform("ImpactMeta").set(
+            post.impactStrength(),
+            (float)post.impactMode(),
+            cutsceneSnap.totalProgress(),
+            post.impactInkProgress()
+         );
+         cComp.safeGetUniform("ImpactAccent").set(
+            post.impactAccentR(),
+            post.impactAccentG(),
+            post.impactAccentB(),
+            post.impactTear()
+         );
+         pipe.drawFullscreen(cComp, null, null, st.width, st.height);
       } else {
+         // 兜底兼容：若 cinematicComposite 未加载，平滑退回标准合成器
+         ShaderInstance comp = StellarisShaders.composite;
          main.bindWrite(true);
+         RenderSystem.disableDepthTest();
+         RenderSystem.depthMask(false);
+         RenderSystem.disableCull();
+         RenderSystem.disableBlend();
+         RenderSystem.setShaderTexture(0, sceneTex);
+         RenderSystem.setShaderTexture(1, sceneTex);
+         RenderSystem.setShaderTexture(2, sceneTex);
+         RenderSystem.setShaderTexture(3, sceneTex);
+         RenderSystem.setShaderTexture(4, sceneTex);
+         RenderSystem.setShaderTexture(5, bloomTex != 0 ? bloomTex : sceneTex);
+         RenderSystem.setShaderTexture(6, streakTex != 0 ? streakTex : sceneTex);
+         RenderSystem.setShaderTexture(7, sceneTex);
+         RenderSystem.setShaderTexture(8, sceneTex);
+         RenderSystem.setShaderTexture(9, sceneTex);
+         RenderSystem.setShaderTexture(10, st.depthTex);
+         RenderSystem.setShaderTexture(11, st.blueNoiseTex);
+         pipe.setCommonUniforms(comp, frame, st.width, st.height, spec);
+         comp.safeGetUniform("HeavySize").set((float)st.width, (float)st.height);
+         comp.safeGetUniform("HeavyUvMax").set(1.0F, 1.0F);
+         comp.safeGetUniform("ReliefSize").set((float)st.width, (float)st.height);
+         comp.safeGetUniform("ReliefUvMax").set(1.0F, 1.0F);
+         comp.safeGetUniform("LayerWeights").set(0.0F, 0.0F, 0.0F, 0.0F);
+         comp.safeGetUniform("ExtraLayerWeights").set(0.0F, 0.0F, optics.selectiveDarkVeil, 0.0F);
+         comp.safeGetUniform("OpticsWeights").set(
+            bloomTex != 0 ? bloomStrength : 0.0F,
+            streakTex != 0 ? effectiveStreak : 0.0F,
+            0.0F,
+            0.0F
+         );
+         comp.safeGetUniform("StreakTint").set(optics.streakTintR, optics.streakTintG, optics.streakTintB, 1.0F);
+         comp.safeGetUniform("Flash").set(optics.flashR, optics.flashG, optics.flashB, Math.min(1.0F, flashStrength));
+         comp.safeGetUniform("Vignette").set(0.01F, 0.02F, 0.06F, optics.vignette);
+         comp.safeGetUniform("PostParams").set(0.0F, 0.0F, aberration, optics.zoomBlur);
+         comp.safeGetUniform("Center").set(post.centerU(), post.centerV());
+         comp.safeGetUniform("ImpactMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+         comp.safeGetUniform("ImpactFg").set(1.0F, 1.0F, 1.0F, 0.0F);
+         comp.safeGetUniform("ImpactBg").set(0.0F, 0.0F, 0.0F, 0.0F);
          comp.safeGetUniform("PostMode").set(0.0F);
-         pipe.drawFullscreen(comp, extraBinder, null, st.width, st.height);
+         pipe.drawFullscreen(comp, null, null, st.width, st.height);
       }
 
       CinematicSkyPass.renderLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
@@ -385,7 +451,7 @@ final class StellarisPipelineOpticsStage {
       int width, int height,
       boolean hasHdrGeo, boolean hasHeavyMrt, boolean hasRelief, boolean hasSceneEmit,
       float heavyUvMaxX, float heavyUvMaxY, float reliefUvMaxX, float reliefUvMaxY,
-      int reliefColorTex, int sceneEmitTex
+      int heavyEmitTex, int reliefColorTex, int sceneEmitTex
    ) {
       StellarisTargets targets = pipe.targets();
       ShaderInstance down = StellarisShaders.bloomDown;
@@ -394,10 +460,10 @@ final class StellarisPipelineOpticsStage {
       int srcW = width;
       int srcH = height;
       int safeFallback = hasHdrGeo ? targets.hdrGeo.texture()
-         : (hasHeavyMrt ? targets.heavyMrt.emissiveTexture()
+         : (hasHeavyMrt ? heavyEmitTex
          : (hasRelief ? reliefColorTex : sceneEmitTex));
       int srcTex = hasHdrGeo ? targets.hdrGeo.texture() : safeFallback;
-      int heavyEmissiveTex = hasHeavyMrt ? targets.heavyMrt.emissiveTexture() : safeFallback;
+      int heavyEmissiveTex = hasHeavyMrt ? heavyEmitTex : safeFallback;
       int reliefTex = hasRelief ? reliefColorTex : safeFallback;
       int emitTex = hasSceneEmit ? sceneEmitTex : safeFallback;
       RenderSystem.disableBlend();

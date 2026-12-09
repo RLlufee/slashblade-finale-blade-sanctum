@@ -28,6 +28,7 @@ uniform sampler2D Sampler0;      // 256×192 RGBA16F Chapman Sky-View LUT
 uniform sampler2D Sampler1;      // 64×64 Void-and-Cluster 蓝噪声
 uniform sampler2D Sampler2;      // 256×1 普朗克×CIE 黑体 LUT
 uniform sampler2D Sampler3;      // 淡入/淡出交叉期当前世界线性 HDR 场景
+uniform sampler2D Sampler4;      // 3072×1536 实拍 360° 银河全景 (milky_way_pano.jpg)
 uniform sampler3D Noise3D;       // GL_TEXTURE12: 64³ 体积 Curl 噪声
 uniform sampler2D PrevSceneEmit; // GL_TEXTURE13: 交叉期原世界纯自发光累积
 
@@ -78,7 +79,7 @@ vec3 evalPlanetSurface(
 
     // 多尺度球面地形：兼顾平流层 140km 与轨道 2450km 双尺度锐度（永不平滑糊面！）
     vec3 sc = n * 3.8 + vec3(seed * 2.7, 0.35, -seed * 1.9);
-    vec4 tBig = texture(Noise3D, sc * 0.35 + vec3(0.5));
+    vec4 tBig = textureLod(Noise3D, sc * 0.35 + vec3(0.5), 0.0);
     float detailFbm = stFbm3(sc * 2.8 + vec3(tBig.r * 0.95, -tBig.g * 0.85, tBig.b * 0.75));
     float fineRidge = stFbm3(sc * 8.5 + vec3(detailFbm * 1.35));
     float microRelief = stFbm3(sc * 22.0 + vec3(fineRidge * 1.1));
@@ -149,7 +150,7 @@ vec3 evalPlanetSurface(
 
         // 四尺度行星气旋云带：在平流层(140km)自动融进中尺度云街细节(n*92)，高轨(2450km)平滑淡出防摩尔纹！
         vec3 cBase = n * 5.2 + vec3(timeSec * 0.0025, 0.0, -timeSec * 0.0016);
-        vec4 cMacro = texture(Noise3D, cBase * 0.34 + vec3(0.5));
+        vec4 cMacro = textureLod(Noise3D, cBase * 0.34 + vec3(0.5), 0.0);
         vec3 cWarp = vec3(cMacro.a * 1.55 - 0.75, -cMacro.r * 1.25 + 0.55, cMacro.g * 1.35 - 0.65);
         float cSwirl = stFbm3(cBase * 2.4 + cWarp);
         float cStreets = stFbm3(n * 26.0 + cWarp * 1.8);
@@ -250,18 +251,12 @@ vec3 evalPlanetSurface(
         float bubbleFade = smoothstep(0.0, 0.10, bubbleProg) * (1.0 - smoothstep(0.94, 1.0, bubbleProg) * 0.25);
 
         if (insideMask > 0.002) {
-            // 泡内星球表层被相变吞噬，化为极夜墨蓝星海与璀璨碎星！
-            vec3 cosmicDir = normalize(n * 0.65 + rd * 0.35);
-            vec4 cN = textureLod(Noise3D, cosmicDir * 2.8 + vec3(seed * 1.7, timeSec * 0.04, 0.5), 0.0);
-            float nebF = smoothstep(0.32, 0.84, cN.r * 0.6 + cN.g * 0.4);
-            vec3 voidSea = mix(vec3(0.001, 0.004, 0.018), vec3(0.018, 0.15, 0.52), nebF * 0.72);
-            vec3 microCell = floor(cosmicDir * 64.0);
-            vec3 microLoc = fract(cosmicDir * 64.0) - 0.5;
-            vec3 mRnd = stHash33(microCell + vec3(seed * 19.0));
-            float mStar = step(0.84, mRnd.x) * exp(-dot(microLoc, microLoc) * 180.0) * (1.4 + 2.2 * mRnd.y);
-            vec3 starC = mix(vec3(0.18, 0.90, 1.00), vec3(0.96, 0.99, 1.00), mRnd.z) * mStar;
-            surfRgb = mix(surfRgb, voidSea + starC, insideMask * bubbleFade * 0.90);
-            surfEmit = mix(surfEmit, surfEmit * 0.55 + starC * 1.15, insideMask * bubbleFade * 0.85);
+            // 泡内星球表层被伪真空相变剥蚀，直接透出真实 3072×1536 NASA/Hubble 深空银河全景！
+            vec3 cosmicDir = normalize(n * 0.55 + rd * 0.45);
+            vec3 bubEmit = vec3(0.0);
+            vec3 voidSea = evalPureDeepSpace(cosmicDir, timeSec, 0.0014, seed, bubEmit) * 1.15;
+            surfRgb = mix(surfRgb, voidSea, insideMask * bubbleFade * 0.94);
+            surfEmit = mix(surfEmit, surfEmit * 0.55 + bubEmit * 0.90, insideMask * bubbleFade * 0.85);
         }
         // 纯深空冷钻切伦科夫冰青×皇家蓝×克制星金相变波前（严格零绿偏、零粉紫、刀锋不烧白！）
         float waveAng = stSafeAtan(pSurf.z, pSurf.x);
@@ -369,18 +364,6 @@ vec3 evalOrbitalStarPillars(
 void main() {
     vec2 uv = texCoord;
     float opacity = stSaturate(CinematicState.x);
-    if (opacity <= 0.002) {
-        outColor = stSanitize4(texture(Sampler3, uv));
-        outEmit = (FrameMeta.z > 0.5) ? stSanitize4(texture(PrevSceneEmit, uv)) : vec4(0.0);
-        return;
-    }
-
-    float planetR = max(SkyPlanetParams.y, 1000.0);
-    float atmoH = max(SkyPlanetParams.z, 20.0);
-    int envVariant = int(CinematicState.y + 0.5);
-    float seed = CinematicState.z;
-    float timeSec = CinematicState.w;
-    float s1Prog = stSaturate(CamForward.w);
 
     float tanHalfFov = max(CamRight.w, 0.20);
     float aspect = max(CamUp.w, 0.50);
@@ -391,7 +374,20 @@ void main() {
     vec3 up = normalize(CamUp.xyz);
     vec3 rd = normalize(fwd + right * (ndc.x * aspect * tanHalfFov) + up * (ndc.y * tanHalfFov));
 
-    float angFoot = max(length(dFdx(rd)) + length(dFdy(rd)), 0.00075);
+    float angFoot = max(length(dFdx(rd)) + length(dFdy(rd)), 0.00055);
+
+    if (opacity <= 0.002) {
+        outColor = stSanitize4(textureLod(Sampler3, uv, 0.0));
+        outEmit = (FrameMeta.z > 0.5) ? stSanitize4(textureLod(PrevSceneEmit, uv, 0.0)) : vec4(0.0);
+        return;
+    }
+
+    float planetR = max(SkyPlanetParams.y, 1000.0);
+    float atmoH = max(SkyPlanetParams.z, 20.0);
+    int envVariant = int(CinematicState.y + 0.5);
+    float seed = CinematicState.z;
+    float timeSec = CinematicState.w;
+    float s1Prog = stSaturate(CamForward.w);
 
     vec3 sunDir = normalize(SkySunDir.xyz);
     vec3 ro = vec3(CamPosLocalKm.x, planetR + CamPosLocalKm.y, CamPosLocalKm.z);
@@ -402,7 +398,7 @@ void main() {
 
     // 1. 采样 Chapman 球面行星大气 LUT（非下界严格钳制红蓝叠色防止地平线微弱紫偏）
     vec2 lutUv = evalSkyLutUv(rd, localUp, sunDir, betaH);
-    vec4 atmoLut = stSanitize4(texture(Sampler0, lutUv));
+    vec4 atmoLut = stSanitize4(textureLod(Sampler0, lutUv, 0.0));
     vec3 atmoScatter = max(atmoLut.rgb, vec3(0.0));
     if (envVariant != 2) {
         atmoScatter.r = min(atmoScatter.r, atmoScatter.g * 0.96 + 0.015);
@@ -576,16 +572,22 @@ void main() {
     float vig = 1.0 - smoothstep(0.30, 0.88, dot(vigP, vigP) * 1.38) * 0.26;
     exposedCol *= vig;
 
-    // 10. 淡入/淡出交叉融合
+    // 10. 淡入/淡出交叉融合（世界融合期与标准 st_composite rawWorld+rawEmit 能量守恒对齐）
     if (CinematicBlend.x > 0.5 && opacity < 0.999) {
-        vec3 worldCol = max(stSanitize(texture(Sampler3, uv).rgb), vec3(0.0));
-        vec3 worldEmit = (FrameMeta.z > 0.5) ? max(stSanitize(texture(PrevSceneEmit, uv).rgb), vec3(0.0)) : vec4(0.0).rgb;
-        float dip = sin(opacity * ST_PI) * 0.38;
+        vec3 worldCol = max(stSanitize(textureLod(Sampler3, uv, 0.0).rgb), vec3(0.0));
+        vec3 worldEmit = (FrameMeta.z > 0.5) ? max(stSanitize(textureLod(PrevSceneEmit, uv, 0.0).rgb), vec3(0.0)) : vec3(0.0);
+        float dip = sin(opacity * ST_PI) * 0.34;
         vec3 blendedWorld = worldCol * (1.0 - dip);
-        exposedCol = mix(blendedWorld, exposedCol, opacity);
+        vec3 splitBase = max(exposedCol - exposedEmit * 0.82, vec3(0.0));
+        exposedCol = mix(blendedWorld, splitBase, opacity);
         exposedEmit = mix(worldEmit * (1.0 - dip), exposedEmit, opacity);
+        outColor = vec4(max(stSanitize(exposedCol), vec3(0.0)), 1.0);
+        outEmit = vec4(max(stSanitize(exposedEmit), vec3(0.0)), 1.0);
+        return;
     }
 
-    outColor = vec4(max(stSanitize(exposedCol), vec3(0.0)), 1.0);
-    outEmit = vec4(max(stSanitize(exposedEmit), vec3(0.0)), 1.0);
+    // 纯线性 HDR 契约：outColor.a = 穿隙体积光透光掩码（行星实体遮挡太阳/星柱体积光，天空与光柱放行！）
+    float godRayMask = hitsPlanet ? smoothstep(0.45, 1.80, stLuma(pillarCol)) : 1.0;
+    outColor = vec4(max(stSanitize(exposedCol), vec3(0.0)), stSaturate(godRayMask));
+    outEmit = vec4(max(stSanitize(exposedEmit), vec3(0.0)), 0.0);
 }

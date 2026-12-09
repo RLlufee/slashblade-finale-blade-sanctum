@@ -14,7 +14,13 @@
   "samplers": [
     { "name": "Sampler0" },
     { "name": "Sampler1" },
-    { "name": "Sampler3" }
+    { "name": "Sampler2" },
+    { "name": "Sampler3" },
+    { "name": "Sampler4" },
+    { "name": "Sampler5" },
+    { "name": "Sampler6" },
+    { "name": "Sampler7" },
+    { "name": "Sampler8" }
   ],
   "uniforms": [
     { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },

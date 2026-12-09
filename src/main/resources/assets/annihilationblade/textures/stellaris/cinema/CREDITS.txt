@@ -1,0 +1,22 @@
+Stellaris Cinema Astronomical Textures — Credits & Sources
+========================================================
+All source imagery is derived from public-domain / openly licensed NASA, ESA, STScI,
+Hubble Space Telescope, James Webb Space Telescope (JWST), and Spitzer Space Telescope archives
+provided by the mod author.
+
+Processed & seamlessly composited textures in this directory:
+- milky_way_pano.jpg  : Seamless 360-deg equirectangular deep-space panorama composited from
+                        Hubble Galactic Center starfield (GSFC_20171208_Archive_e000390),
+                        Hubble Centaurus A dust lane (GSFC_20171208_Archive_e001893),
+                        Spitzer Galactic Center (PIA03654), JWST Carina Nebula, Hubble Mystic
+                        Mountain (e002076), Tarantula Nebula (e002020), Horsehead Nebula (e001518),
+                        and distant Hubble galaxies (e000150, PIA04230, merging galaxies, e001053).
+- galaxy_m51.jpg      : Hubble M51 Whirlpool Galaxy core & spiral arms (PIA04230).
+- galaxy_ngc300.jpg   : Hubble NGC 4242 spiral galaxy in Canes Venatici (GSFC_20171208_Archive_e000017).
+- galaxy_barred.jpg   : Hubble IC 5201 barred spiral galaxy in Grus (GSFC_20171208_Archive_e000150).
+- nebula_cliffs.jpg   : JWST NIRCam Cosmic Cliffs in Carina Nebula (carina_nebula).
+- nebula_pillar.jpg   : Hubble Carina Nebula Mystic Mountain pillar (GSFC_20171208_Archive_e002076).
+- nebula_horsehead.jpg: Hubble infrared Horsehead Nebula (GSFC_20171208_Archive_e001518).
+- disk_mhd_detail.jpg : Seamless 2D toroidal MHD plasma & dark-dust filament map extracted from
+                        Hubble Centaurus A dust filaments (e001893), Tarantula Nebula (e002020),
+                        and Carina Nebula gas structures (0203048).

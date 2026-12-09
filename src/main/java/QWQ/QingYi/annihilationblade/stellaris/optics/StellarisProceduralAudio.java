@@ -105,8 +105,8 @@ public final class StellarisProceduralAudio {
             clipBoom = StellarisPcmSynthesizer.bakeGraviticBoom();
             clipDrone = StellarisPcmSynthesizer.bakeAftermathDrone();
             clipSeal = StellarisPcmSynthesizer.bakeHorizonSeal();
-            clipCutsceneLive = StellarisPcmSynthesizer.bakeCutsceneScore(9.50F, 0.24F);
-            clipCutsceneSlow = StellarisPcmSynthesizer.bakeCutsceneScore(13.50F, 0.35F);
+            clipCutsceneLive = StellarisPcmSynthesizer.bakeCutsceneScore(18.00F, 0.28F);
+            clipCutsceneSlow = StellarisPcmSynthesizer.bakeCutsceneScore(23.00F, 0.36F);
             bakedReady = true;
          } catch (Throwable error) {
             bakeFailed = true;
@@ -247,8 +247,8 @@ public final class StellarisProceduralAudio {
       if (clip == null) {
          try {
             clip = slowMotion
-               ? StellarisPcmSynthesizer.bakeCutsceneScore(10.80F, 0.35F)
-               : StellarisPcmSynthesizer.bakeCutsceneScore(2.40F, 0.20F);
+               ? StellarisPcmSynthesizer.bakeCutsceneScore(23.00F, 0.36F)
+               : StellarisPcmSynthesizer.bakeCutsceneScore(18.00F, 0.28F);
             if (slowMotion) {
                clipCutsceneSlow = clip;
             } else {

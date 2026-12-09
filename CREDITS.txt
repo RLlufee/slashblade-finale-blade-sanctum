@@ -159,5 +159,12 @@ design were informed by the following additional projects:
   * Illusory Essence by dinzeer (No explicit license; treated as ARR)
       Concept reference only for ribbon lateral-vector smoothing along high-curvature trails.
       No code, models, or assets were copied.
+  * Real Astronomical Imagery Assets (textures/stellaris/cinema/*.jpg)
+      Public-domain / authorized deep-space photographs from NASA, ESA, CSA, STScI, ESO,
+      and Spitzer/Hubble/JWST programs (Milky Way 360 panorama, M51 Whirlpool Galaxy,
+      NGC 4242, IC 5201 barred spiral galaxy, Cosmic Cliffs NGC 3324, Mystic Mountain
+      HH 901/902, Horsehead Nebula),
+      downsampled, dark-floor calibrated, and cleaned for non-commercial mod cinematics.
+      See assets/annihilationblade/textures/stellaris/cinema/CREDITS.txt for details.
 
 Thank you to these authors.

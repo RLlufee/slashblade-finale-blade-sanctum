@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
+import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisCinemaTextures;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
@@ -277,10 +278,12 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSceneTex = crossfadeWorld && prevSceneTex > 0 ? prevSceneTex : blueNoiseTex;
+      int panoTex = StellarisCinemaTextures.INSTANCE.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex);
       RenderSystem.setShaderTexture(0, skyLutTarget.texture());
       RenderSystem.setShaderTexture(1, blueNoiseTex);
       RenderSystem.setShaderTexture(2, blackbodyTex);
       RenderSystem.setShaderTexture(3, safeSceneTex);
+      RenderSystem.setShaderTexture(4, panoTex);
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       s1Shader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -352,9 +355,16 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
+      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
+      RenderSystem.setShaderTexture(2, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
       RenderSystem.setShaderTexture(3, safeSrcTex);
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
+      RenderSystem.setShaderTexture(5, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_PILLAR, blueNoiseTex));
+      RenderSystem.setShaderTexture(6, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_M51, blueNoiseTex));
+      RenderSystem.setShaderTexture(7, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_NGC300, blueNoiseTex));
+      RenderSystem.setShaderTexture(8, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_BARRED, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       s2Shader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -369,7 +379,7 @@ public final class CinematicSkyPass {
       s2Shader.safeGetUniform("CamForward").set(snap.s2CamForward().x, snap.s2CamForward().y, snap.s2CamForward().z, snap.totalProgress());
       s2Shader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
       s2Shader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
-      s2Shader.safeGetUniform("WarpParams").set(1.0F, snap.warpBeta(), snap.warpTravelPhase(), snap.capturePull());
+      s2Shader.safeGetUniform("WarpParams").set(snap.s2FocusBoost(), snap.warpBeta(), snap.warpTravelPhase(), snap.capturePull());
 
       final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
       pipeline.drawFullscreen(s2Shader, programId -> {
@@ -408,9 +418,12 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
+      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
+      RenderSystem.setShaderTexture(2, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
       RenderSystem.setShaderTexture(3, safeSrcTex);
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       sanShader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -426,7 +439,7 @@ public final class CinematicSkyPass {
       sanShader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
       sanShader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
       sanShader.safeGetUniform("SanctumPose").set(snap.sanctumCamRel().x, snap.sanctumCamRel().y, snap.sanctumCamRel().z, 1.0F);
-      sanShader.safeGetUniform("SanctumAxis").set(snap.sanctumAxis().x, snap.sanctumAxis().y, snap.sanctumAxis().z, 0.0F);
+      sanShader.safeGetUniform("SanctumAxis").set(snap.sanctumAxis().x, snap.sanctumAxis().y, snap.sanctumAxis().z, snap.sanctumImplosion());
       sanShader.safeGetUniform("SanctumMeta").set(
          snap.sanctumLockProg(),
          snap.sanctumTearProg(),
@@ -494,11 +507,17 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
-      int safeDiskTex = diskNoiseTex > 0 ? diskNoiseTex : blueNoiseTex;
+      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
+      int safeDiskTex = ct.textureOrFallback(
+         StellarisCinemaTextures.Asset.DISK_MHD_DETAIL,
+         diskNoiseTex > 0 ? diskNoiseTex : blueNoiseTex
+      );
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
       RenderSystem.setShaderTexture(2, safeDiskTex);
       RenderSystem.setShaderTexture(3, safeSrcTex);
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
+      RenderSystem.setShaderTexture(5, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_HORSEHEAD, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       s3Shader.safeGetUniform("OutSize").set((float)width, (float)height);

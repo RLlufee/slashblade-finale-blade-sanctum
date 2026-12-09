@@ -880,6 +880,7 @@ final class StellarisPipelineSceneStage {
    ) {
       StellarisGpuTimer gpuTimer = pipe.gpuTimer();
       StellarisTargets targets = pipe.targets();
+      StellarisCinemaTextures.INSTANCE.ensureAllUploaded();
       gpuTimer.begin(StellarisGpuTimer.Stage.CUTSCENE);
       try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("cutscene_crossfade")) {
          targets.sceneB.ensure(st.width, st.height);

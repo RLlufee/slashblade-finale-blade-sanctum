@@ -1,0 +1,26 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero",
+    "srcalpha": "one",
+    "dstalpha": "zero"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_cinematic_godrays",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 40.0, 1.0, 0.0] },
+    { "name": "RayLight0", "type": "float", "count": 4, "values": [0.5, 0.5, 0.0, 0.96] },
+    { "name": "RayTint0", "type": "float", "count": 4, "values": [0.55, 0.88, 1.0, 0.85] },
+    { "name": "RayLight1", "type": "float", "count": 4, "values": [0.5, 0.5, 0.0, 0.94] },
+    { "name": "RayTint1", "type": "float", "count": 4, "values": [1.0, 0.82, 0.52, 0.70] }
+  ]
+}

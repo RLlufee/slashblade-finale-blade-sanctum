@@ -275,168 +275,232 @@ final class StellarisPcmSynthesizer {
    }
 
    /**
-    * 5. Step 8.2 SA 导演过场专属三幕电影交响 PCM 音轨（支持实战原速与慢赏双规格参数化合成）。
+    * 5. Step 10.0 SA 12.0s / 16.0s 终极五幕硬切电影交响 PCM 音轨（含机械锁环、0.38s 真空内爆死寂、冲击帧瞬态斩音与卡冈图雅低音重锤）。
     */
    static float[] synthesizeCutsceneScoreSamples(float activeSec, float tailSec) {
-      float safeActive = Math.max(0.9F, activeSec);
-      float safeTail = Math.max(0.12F, tailSec);
+      float safeActive = Math.max(1.2F, activeSec);
+      float safeTail = Math.max(0.15F, tailSec);
       float totalSec = safeActive + safeTail;
       int totalSamples = Math.max(2048, (int)(SAMPLE_RATE * totalSec));
       float[] buf = new float[totalSamples];
 
       long rng = 0x3C6EF372FE94F82BL;
-      // S1 风切滤波状态
       float s1BpLow = 0.0F;
       float s1BpBand = 0.0F;
       float s1Lp = 0.0F;
       double phS1Sub = 0.0;
       double phS1Charge = 0.0;
 
-      // S2 超光速深空共鸣与星流滤波状态
       double phS2Snap = 0.0;
       double[] phS2Chord = new double[5];
       double[] s2BaseFreqs = new double[]{55.0, 82.5, 110.0, 165.0, 247.5};
       float s2BpLow = 0.0F;
       float s2BpBand = 0.0F;
 
-      // S3 黑洞苏醒重锤号角、刻度环锁扣与喷流俯冲啸叫状态
+      double phSanPulse = 0.0;
+      double phSanRiser = 0.0;
+      double phSlash = 0.0;
+
       double[] phS3Brass = new double[4];
-      double[] s3BrassFreqs = new double[]{36.71, 55.00, 73.42, 110.00};
+      double[] s3BrassFreqs = new double[]{32.70, 49.00, 65.41, 98.00}; // C1 宏伟深渊管风琴铜管重锤
       double phS3Dive = 0.0;
       float s3JetLow = 0.0F;
       float s3JetBand = 0.0F;
       float s3JetLp = 0.0F;
 
       double[] s1BellFreqs = new double[]{220.0, 329.63, 493.88, 622.25, 880.0};
-      double[] s3LockFreqs = new double[]{987.77, 1318.51, 1760.00};
+      double[] sanClankFreqs = new double[]{148.0, 392.0, 830.6, 1480.0};
 
       for (int i = 0; i < totalSamples; i++) {
          float t = i / SAMPLE_RATE;
          float u = t / safeActive;
          float white = nextWhiteNoise(rng = advanceRng(rng));
-
          float sample = 0.0F;
 
-         // S1 [0.000 .. 0.345]：破云风切低通收敛 → 高轨晶钟 → 曲率拉弓
-         if (u < 0.36F) {
-            float s1 = Mth.clamp(u / 0.333333F, 0.0F, 1.0F);
-            float actEnv = smoothstep(0.0F, 0.03F, s1) * (1.0F - smoothstep(0.95F, 1.04F, u / 0.333333F));
+         // ── Act I + Act II (u: 0.000 ~ 0.230)：实景升维冲云 → 轨道七星晶钟 → 曲率拉弓 ──
+         if (u < 0.240F) {
+            float s1 = Mth.clamp(u / 0.226F, 0.0F, 1.0F);
+            float actEnv = smoothstep(0.0F, 0.025F, s1) * (1.0F - smoothstep(0.94F, 1.05F, u / 0.226F));
 
-            float windDrop = 1.0F - smoothstep(0.18F, 0.68F, s1);
-            float windCut = 110.0F + 2240.0F * windDrop * windDrop;
+            float windDrop = 1.0F - smoothstep(0.28F, 0.72F, s1);
+            float windCut = 120.0F + 2180.0F * windDrop * windDrop;
             float wf = Math.min(0.45F, 2.0F * (float)Math.sin(Math.PI * windCut / SAMPLE_RATE));
             s1BpLow += wf * s1BpBand;
-            float whp = white - s1BpLow - 0.52F * s1BpBand;
+            float whp = white - s1BpLow - 0.50F * s1BpBand;
             s1BpBand += wf * whp;
-            s1Lp += 0.024F * (white - s1Lp);
-            float windAmp = smoothstep(0.0F, 0.08F, s1) * (1.0F - smoothstep(0.32F, 0.72F, s1));
-            float windSig = (s1BpBand * 0.44F + s1Lp * 0.48F) * windAmp;
+            s1Lp += 0.022F * (white - s1Lp);
+            float windAmp = smoothstep(0.04F, 0.16F, s1) * (1.0F - smoothstep(0.45F, 0.78F, s1));
+            float windSig = (s1BpBand * 0.42F + s1Lp * 0.46F) * windAmp;
 
-            double subFreq = 48.0 + 24.0 * s1;
+            double subFreq = 46.0 + 26.0 * s1;
             phS1Sub += (2.0 * Math.PI * subFreq) / SAMPLE_RATE;
-            float subSig = (float)Math.sin(phS1Sub) * 0.32F * (1.0F - smoothstep(0.55F, 0.92F, s1));
+            float subSig = (float)Math.sin(phS1Sub) * 0.32F * (1.0F - smoothstep(0.62F, 0.94F, s1));
 
-            float bellEnv = smoothstep(0.30F, 0.52F, s1) * (1.0F - smoothstep(0.84F, 1.0F, s1));
+            float bellEnv = smoothstep(0.38F, 0.56F, s1) * (1.0F - smoothstep(0.86F, 1.0F, s1));
             float bellSum = 0.0F;
             if (bellEnv > 0.001F) {
-               float bt = Math.max(0.0F, t - safeActive * 0.10F);
+               float bt = Math.max(0.0F, t - safeActive * 0.13F);
                for (int k = 0; k < s1BellFreqs.length; k++) {
-                  float bDecay = (float)Math.exp(-bt * (0.9 + k * 0.25));
-                  bellSum += (float)Math.sin(2.0 * Math.PI * s1BellFreqs[k] * bt) * (0.12F / (1.0F + k * 0.35F)) * (0.45F + 0.55F * bDecay);
+                  float bDecay = (float)Math.exp(-bt * (0.75 + k * 0.22));
+                  bellSum += (float)Math.sin(2.0 * Math.PI * s1BellFreqs[k] * bt) * (0.11F / (1.0F + k * 0.35F)) * (0.45F + 0.55F * bDecay);
                }
             }
 
-            float chU = smoothstep(0.70F, 1.0F, s1);
-            double chFreq = 62.0 + 133.0 * chU * chU;
+            float chU = smoothstep(0.72F, 1.0F, s1);
+            double chFreq = 64.0 + 146.0 * chU * chU;
             phS1Charge += (2.0 * Math.PI * chFreq) / SAMPLE_RATE;
-            float chSig = ((float)Math.sin(phS1Charge) * 0.65F + (float)Math.sin(phS1Charge * 2.005) * 0.35F)
-               * (chU * chU) * 0.46F;
+            float chSig = ((float)Math.sin(phS1Charge) * 0.65F + (float)Math.sin(phS1Charge * 2.005) * 0.35F) * (chU * chU) * 0.44F;
 
-            sample += (windSig * 0.92F + subSig + bellSum * bellEnv * 0.85F + chSig) * actEnv;
+            sample += (windSig * 0.88F + subSig + bellSum * bellEnv * 0.84F + chSig) * actEnv;
          }
 
-         // S2 [0.333 .. 0.680]：黄金真空静谧呼吸 → 切伦科夫点火 → 超光速深空共鸣 → 引力急刹
-         if (u >= 0.330F && u < 0.700F) {
-            float s2 = Mth.clamp((u - 0.333333F) / 0.333333F, 0.0F, 1.0F);
-            float snapT = Math.max(0.0F, (s2 - 0.055F) * (safeActive * 0.333333F));
+         // ── Act III (u: 0.224 ~ 0.662)：五大深空奇观巡礼（冲刺呼啸 → 骤刹定焦星晶微鸣与空灵星海和弦 → 再跃迁） ──
+         if (u >= 0.220F && u < 0.672F) {
+            float s2 = Mth.clamp((u - 0.224F) / 0.436F, 0.0F, 1.0F);
+            float s2Dur = safeActive * 0.436F;
+            float snapT = Math.max(0.0F, (s2 - 0.005F) * s2Dur);
             float snapSig = 0.0F;
-            if (s2 >= 0.055F && snapT < 0.35F) {
-               double snapF = 240.0 + 1680.0 * Math.exp(-snapT * 32.0);
+            if (s2 >= 0.005F && snapT < 0.32F) {
+               double snapF = 220.0 + 1720.0 * Math.exp(-snapT * 30.0);
                phS2Snap += (2.0 * Math.PI * snapF) / SAMPLE_RATE;
-               float snapAtk = smoothstep(0.0F, 0.003F, snapT);
-               snapSig = ((float)Math.sin(phS2Snap) * 0.62F + (float)Math.sin(phS2Snap * 0.25) * 0.58F)
-                  * snapAtk * (float)Math.exp(-snapT * 14.0) * 0.85F;
+               float snapAtk = smoothstep(0.0F, 0.0025F, snapT);
+               snapSig = ((float)Math.sin(phS2Snap) * 0.60F + (float)Math.sin(phS2Snap * 0.25) * 0.56F)
+                  * snapAtk * (float)Math.exp(-snapT * 13.0) * 0.80F;
             }
 
-            float warpEnv = smoothstep(0.07F, 0.20F, s2) * (1.0F - smoothstep(0.92F, 1.02F, (u - 0.333333F) / 0.333333F));
-            float brakeDrop = smoothstep(0.82F, 1.0F, s2);
-            double pitchMul = (1.0 + 0.28 * s2) * (1.0 - 0.36 * brakeDrop * brakeDrop);
+            // 5 站冲刺/特写呼吸包络（每站占 0.18，0.15~0.85 为宁静特写凝视，首尾为星流呼啸与定焦清脆星晶微音！）
+            float sprintAmp = 1.0F;
+            float stationChime = 0.0F;
+            if (s2 < 0.90F) {
+               int stIdx = Math.min(4, (int)(s2 / 0.18F));
+               float stU = (s2 - stIdx * 0.18F) / 0.18F;
+               float focusEnv = smoothstep(0.10F, 0.20F, stU) * (1.0F - smoothstep(0.80F, 0.90F, stU));
+               sprintAmp = 1.0F - 0.78F * focusEnv;
+               // 每站定焦瞬间（stU = 0.14）轻奏一枚清澈利底亚星晶和音（音高随宇宙尺度层层抬升！）
+               float ct = (stU - 0.13F) * (s2Dur * 0.18F);
+               if (ct > 0.0F && ct < 0.65F) {
+                  double chimeBase = s1BellFreqs[stIdx % s1BellFreqs.length] * 1.5;
+                  float cEnv = smoothstep(0.0F, 0.006F, ct) * (float)Math.exp(-ct * 4.8);
+                  stationChime = ((float)Math.sin(2.0 * Math.PI * chimeBase * ct) * 0.58F
+                     + (float)Math.sin(2.0 * Math.PI * chimeBase * 1.498 * ct) * 0.28F) * cEnv * 0.28F;
+               }
+            }
+
+            float warpEnv = smoothstep(0.015F, 0.06F, s2) * (1.0F - smoothstep(0.94F, 1.02F, (u - 0.224F) / 0.436F));
+            float brakeDrop = smoothstep(0.90F, 1.0F, s2);
+            double pitchMul = (1.0 + 0.12 * s2 + 0.10 * sprintAmp) * (1.0 - 0.34 * brakeDrop * brakeDrop);
             float chordSum = 0.0F;
             for (int k = 0; k < s2BaseFreqs.length; k++) {
-               phS2Chord[k] += (2.0 * Math.PI * s2BaseFreqs[k] * pitchMul * (1.0 + 0.004 * k)) / SAMPLE_RATE;
-               float amp = (k == 0) ? 0.30F : ((k == 1) ? 0.22F : (0.14F / (float)k));
-               float pulse = 0.78F + 0.22F * (float)Math.sin(t * (7.0 + k * 2.3));
+               phS2Chord[k] += (2.0 * Math.PI * s2BaseFreqs[k] * pitchMul * (1.0 + 0.003 * k)) / SAMPLE_RATE;
+               float amp = (k == 0) ? 0.28F : ((k == 1) ? 0.20F : (0.13F / (float)k));
+               float pulse = 0.84F + 0.16F * (float)Math.sin(t * (3.2 + k * 1.1));
                chordSum += (float)Math.sin(phS2Chord[k]) * amp * pulse;
             }
-
-            float starCut = (920.0F + 2150.0F * (float)Math.sin(s2 * Math.PI)) * (1.0F - 0.65F * brakeDrop);
-            float sf = Math.min(0.45F, 2.0F * (float)Math.sin(Math.PI * Math.max(180.0F, starCut) / SAMPLE_RATE));
+            float starCut = (520.0F + 2050.0F * sprintAmp) * (1.0F - 0.55F * brakeDrop);
+            float sf = Math.min(0.45F, 2.0F * (float)Math.sin(Math.PI * Math.max(160.0F, starCut) / SAMPLE_RATE));
             s2BpLow += sf * s2BpBand;
-            float shp = white - s2BpLow - 0.32F * s2BpBand;
+            float shp = white - s2BpLow - 0.30F * s2BpBand;
             s2BpBand += sf * shp;
-
-            float vacHum = (float)Math.sin(2.0 * Math.PI * 41.2 * t) * 0.14F * smoothstep(0.0F, 0.04F, s2) * (1.0F - brakeDrop * 0.5F);
-
-            sample += snapSig + vacHum + (chordSum * 0.92F + s2BpBand * 0.26F) * warpEnv;
+            sample += snapSig + (chordSum * (0.76F + 0.16F * sprintAmp) + s2BpBand * (0.06F + 0.22F * sprintAmp) + stationChime) * warpEnv;
          }
 
-         // S3 [0.655 .. 1.000 + tail]：黑洞苏醒深渊号角 + 刻度环锁扣 → 沿双极喷流俯冲引力啸叫
-         if (u >= 0.650F) {
-            float s3Raw = (u - 0.666667F) / 0.333333F;
+         // ── Act IV (u: 0.658 ~ 0.828)：浑天仪圣殿巨构低吼 + 机械锁环撞击 + 0.38s 真空吸光内爆静默 + 冲击帧斩音！ ──
+         if (u >= 0.654F && u < 0.838F) {
+            float san = Mth.clamp((u - 0.658F) / 0.170F, 0.0F, 1.0F);
+            // 0.76 ~ 0.90 真空吸光静默深谷：全场音墙急降 84%，只剩令人窒息的极低频心悸 + 尖锐倒吸！
+            float hushDip = smoothstep(0.74F, 0.80F, san) * (1.0F - smoothstep(0.895F, 0.925F, san));
+            float hushGain = 1.0F - 0.84F * hushDip;
+
+            float sanEnv = smoothstep(0.0F, 0.04F, san) * (1.0F - smoothstep(0.95F, 1.04F, (u - 0.658F) / 0.170F));
+            double pulseF = 41.20 * (1.0 + 0.16 * san);
+            phSanPulse += (2.0 * Math.PI * pulseF) / SAMPLE_RATE;
+            float mechDrone = ((float)Math.sin(phSanPulse) * 0.48F + (float)Math.sin(phSanPulse * 1.50) * 0.22F
+               + (float)Math.sin(phSanPulse * 3.01) * 0.12F) * hushGain;
+
+            // 3 次重金属机械锁环撞击拍点（Shot 4B 切镜、64% 锁入瞬间、74% 聚焦合拢）
+            float clankSum = 0.0F;
+            float sanDur = safeActive * 0.170F;
+            float[] clankPoints = new float[]{0.28F, 0.63F, 0.74F};
+            for (int c = 0; c < clankPoints.length; c++) {
+               float ct = (san - clankPoints[c]) * sanDur;
+               if (ct > 0.0F && ct < 0.48F) {
+                  float atk = smoothstep(0.0F, 0.002F, ct);
+                  float dec = (float)Math.exp(-ct * (9.5 + c * 2.0));
+                  float subThump = (float)Math.sin(2.0 * Math.PI * (68.0 - 22.0 * ct) * ct) * 0.55F * (float)Math.exp(-ct * 14.0);
+                  float metal = 0.0F;
+                  for (int m = 0; m < sanClankFreqs.length; m++) {
+                     metal += (float)Math.sin(2.0 * Math.PI * sanClankFreqs[m] * (1.0 + c * 0.12) * ct) * (0.16F / (1.0F + m * 0.45F));
+                  }
+                  clankSum += (subThump + metal * (float)Math.exp(-ct * 18.0)) * atk * dec * 0.75F;
+               }
+            }
+
+            // 内爆倒吸高张力尖鸣（0.76 ~ 0.90 逆向高频拉升，直指冲击帧斩爆！）
+            float impU = Mth.clamp((san - 0.75F) / 0.15F, 0.0F, 1.0F);
+            float riserSig = 0.0F;
+            if (san >= 0.75F && san < 0.92F) {
+               double rFreq = 180.0 + 1420.0 * impU * impU * impU;
+               phSanRiser += (2.0 * Math.PI * rFreq) / SAMPLE_RATE;
+               riserSig = (float)Math.sin(phSanRiser) * (0.06F + 0.34F * impU * impU) * (1.0F - smoothstep(0.895F, 0.915F, san));
+            }
+
+            // 12fps 动漫冲击帧斩裂瞬间瞬态（san = 0.905，极锐刀锋击穿爆鸣！）
+            float slashSig = 0.0F;
+            float slT = (san - 0.902F) * sanDur;
+            if (slT > 0.0F && slT < 0.34F) {
+               double slF = 110.0 + 2400.0 * Math.exp(-slT * 42.0);
+               phSlash += (2.0 * Math.PI * slF) / SAMPLE_RATE;
+               slashSig = ((float)Math.sin(phSlash) * 0.65F + white * 0.55F * (float)Math.exp(-slT * 26.0))
+                  * smoothstep(0.0F, 0.0015F, slT) * (float)Math.exp(-slT * 11.0) * 1.15F;
+            }
+
+            sample += (mechDrone * 0.85F + clankSum + riserSig + slashSig) * sanEnv;
+         }
+
+         // ── Act V (u: 0.822 ~ 1.000 + tail)：卡冈图雅低音铜管重锤 BWAAAM → 光子球掠飞 → 双极喷流冲云回场！ ──
+         if (u >= 0.820F) {
+            float s3Raw = (u - 0.826F) / 0.174F;
             float s3 = Mth.clamp(s3Raw, 0.0F, 1.0F);
             float tailFade = (t <= safeActive) ? 1.0F : (1.0F - smoothstep(safeActive, totalSec, t));
 
-            float hornEnv = smoothstep(0.650F, 0.705F, u) * (0.65F + 0.35F * (1.0F - s3 * 0.35F));
+            float hornEnv = smoothstep(0.820F, 0.840F, u) * (0.76F + 0.24F * (1.0F - s3 * 0.30F));
             float hornSum = 0.0F;
             for (int k = 0; k < s3BrassFreqs.length; k++) {
-               double f = s3BrassFreqs[k] * (1.0 - 0.08 * s3 * s3);
+               double f = s3BrassFreqs[k] * (1.0 - 0.06 * s3 * s3);
                phS3Brass[k] += (2.0 * Math.PI * f) / SAMPLE_RATE;
-               float w = (k == 0) ? 0.42F : ((k == 1) ? 0.32F : ((k == 2) ? 0.20F : 0.11F));
+               float w = (k == 0) ? 0.46F : ((k == 1) ? 0.34F : ((k == 2) ? 0.22F : 0.12F));
                hornSum += (float)Math.sin(phS3Brass[k]) * w;
             }
-            float hornSat = (float)Math.tanh(hornSum * 1.45F) * hornEnv * 0.85F;
+            float hornSat = (float)Math.tanh(hornSum * 1.65F) * hornEnv * 0.94F;
 
-            float lockSum = 0.0F;
-            float s3Sec = safeActive * 0.333333F;
-            for (int k = 0; k < s3LockFreqs.length; k++) {
-               float lt = (s3Raw - (0.05F + k * 0.095F)) * s3Sec;
-               if (lt > 0.0F && lt < 0.45F) {
-                  float lAtk = smoothstep(0.0F, 0.003F, lt);
-                  float lDec = (float)Math.exp(-lt * (11.0 + k * 2.5));
-                  lockSum += ((float)Math.sin(2.0 * Math.PI * s3LockFreqs[k] * lt)
-                     + 0.35F * (float)Math.sin(2.0 * Math.PI * s3LockFreqs[k] * 2.414 * lt))
-                     * lAtk * lDec * 0.22F;
-               }
+            // Shot 5B 贴光子球硬切拍点低频撞击（s3 = 0.48）
+            float cut5bT = (s3Raw - 0.48F) * (safeActive * 0.174F);
+            float cut5bBoom = 0.0F;
+            if (cut5bT > 0.0F && cut5bT < 0.35F) {
+               cut5bBoom = (float)Math.sin(2.0 * Math.PI * (58.0 + 180.0 * Math.exp(-cut5bT * 24.0)) * cut5bT)
+                  * smoothstep(0.0F, 0.002F, cut5bT) * (float)Math.exp(-cut5bT * 10.5) * 0.68F;
             }
 
-            float diveEnv = smoothstep(0.24F, 0.88F, s3);
-            double diveFreq = 44.0 + 112.0 * Math.pow(1.0 - s3, 1.55);
+            float diveEnv = smoothstep(0.38F, 0.92F, s3);
+            double diveFreq = 42.0 + 128.0 * Math.pow(1.0 - s3, 1.45);
             phS3Dive += (2.0 * Math.PI * diveFreq) / SAMPLE_RATE;
-            float diveTone = (float)Math.sin(phS3Dive) * diveEnv * 0.46F;
+            float diveTone = (float)Math.sin(phS3Dive) * diveEnv * 0.48F;
 
-            float jetCut = 200.0F + 1550.0F * (diveEnv * diveEnv);
-            float jf = Math.min(0.45F, 2.0F * (float)Math.sin(Math.PI * jetCut / SAMPLE_RATE));
+            // 尾段水墨冲云回场爆破气浪（s3 > 0.85）
+            float inkWhoosh = smoothstep(0.84F, 0.98F, s3);
+            float jetCut = 220.0F + 1950.0F * (diveEnv * diveEnv + inkWhoosh * 0.65F);
+            float jf = Math.min(0.45F, 2.0F * (float)Math.sin(Math.PI * Math.min(4800.0F, jetCut) / SAMPLE_RATE));
             s3JetLow += jf * s3JetBand;
-            float jhp = white - s3JetLow - 0.45F * s3JetBand;
+            float jhp = white - s3JetLow - 0.42F * s3JetBand;
             s3JetBand += jf * jhp;
             s3JetLp += 0.018F * (white - s3JetLp);
-            float jetNoise = (s3JetBand * 0.50F + s3JetLp * 0.42F) * (0.20F + 0.80F * diveEnv);
+            float jetNoise = (s3JetBand * 0.54F + s3JetLp * 0.44F) * (0.22F + 0.86F * diveEnv + 0.45F * inkWhoosh);
 
-            sample += (hornSat + lockSum + diveTone + jetNoise * 0.82F) * tailFade;
+            sample += (hornSat + cut5bBoom + diveTone + jetNoise * 0.85F) * tailFade;
          }
 
          float masterIn = smoothstep(0.0F, 0.012F, t);
-         float masterOut = 1.0F - smoothstep(totalSec - 0.025F, totalSec, t);
+         float masterOut = 1.0F - smoothstep(totalSec - 0.028F, totalSec, t);
          buf[i] = (float)Math.tanh(sample * 1.18F) * masterIn * masterOut;
       }
       return buf;

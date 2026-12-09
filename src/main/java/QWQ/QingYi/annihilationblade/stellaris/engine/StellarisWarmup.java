@@ -123,6 +123,17 @@ public final class StellarisWarmup {
                } else if (shader == StellarisShaders.cinematicS3) {
                   shader.safeGetUniform("CinematicState").set(0.0F, 0.0F, 0.37F, 0.0F);
                   shader.safeGetUniform("BhPose").set(0.0F, 2.0F, 12.0F, 1.0F);
+               } else if (shader == StellarisShaders.cinematicGodRays) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("FrameMeta").set(0.0F, 24.0F, 0.38F, 0.0F);
+                  shader.safeGetUniform("RayLight0").set(0.5F, 0.5F, 0.0F, 0.96F);
+                  shader.safeGetUniform("RayLight1").set(0.5F, 0.5F, 0.0F, 0.94F);
+               } else if (shader == StellarisShaders.cinematicComposite) {
+                  shader.safeGetUniform("OutSize").set(1.0F, 1.0F);
+                  shader.safeGetUniform("FrameMeta").set(0.0F, 0.0F, 0.014F, 1.0F);
+                  shader.safeGetUniform("OpticsWeights").set(0.0F, 0.0F, 0.0F, 0.0F);
+                  shader.safeGetUniform("PostParams").set(0.0F, 0.0F, 0.0F, 0.10F);
+                  shader.safeGetUniform("ImpactMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
                } else if (shader == StellarisShaders.liquidGlassBlur) {
                   shader.safeGetUniform("BlurDir").set(0.002F, 0.0F, 0.0F, 1.0F);
                   shader.safeGetUniform("UvBounds").set(0.01F, 0.01F, 0.99F, 0.99F);

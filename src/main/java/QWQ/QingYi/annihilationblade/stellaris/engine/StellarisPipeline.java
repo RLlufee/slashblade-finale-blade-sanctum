@@ -292,6 +292,8 @@ public final class StellarisPipeline {
       this.warmup.reset();
       StellarisWorldCapture.INSTANCE.resetDiagnostics();
       StellarisProceduralAssets.INSTANCE.resetFailure();
+      StellarisCinemaTextures.INSTANCE.destroyGpu();
+      StellarisCinemaTextures.INSTANCE.startBackgroundPreload();
       StellarisBladeShellCache.INSTANCE.clear();
       StellarisBladeRenderTypes.clearCaches();
       StellarisBladeRenderQueue.clearVboCache();
@@ -823,6 +825,7 @@ public final class StellarisPipeline {
    public void release() {
       this.targets.destroyAll();
       StellarisWorldCapture.INSTANCE.destroy();
+      StellarisCinemaTextures.INSTANCE.destroyGpu();
       StellarisTboShaders.INSTANCE.destroyGlObjects();
       StellarisBladeShellCache.INSTANCE.clear();
       StellarisBladeRenderTypes.clearCaches();

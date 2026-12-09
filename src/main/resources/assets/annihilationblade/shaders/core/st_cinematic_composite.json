@@ -1,0 +1,31 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero",
+    "srcalpha": "one",
+    "dstalpha": "zero"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:st_cinematic_composite",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.016, 1.0] },
+    { "name": "OpticsWeights", "type": "float", "count": 4, "values": [0.42, 0.36, 0.16, 0.28] },
+    { "name": "StreakTint", "type": "float", "count": 4, "values": [0.68, 0.92, 1.0, 1.0] },
+    { "name": "PostParams", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.08] },
+    { "name": "Center", "type": "float", "count": 2, "values": [0.5, 0.5] },
+    { "name": "Flash", "type": "float", "count": 4, "values": [0.95, 0.98, 1.0, 0.0] },
+    { "name": "ImpactMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "ImpactAccent", "type": "float", "count": 4, "values": [0.22, 0.88, 1.0, 0.0] }
+  ]
+}

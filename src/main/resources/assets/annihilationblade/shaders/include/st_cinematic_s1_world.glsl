@@ -94,60 +94,36 @@ vec3 evalSharpSpiralGalaxy(vec3 dir, vec3 centerDir, vec3 upAxis, float angularR
     return (coreCol * core + disc) * (1.0 - smoothstep(1.25, 1.65, r));
 }
 
-// 纯深空蓝青金白 3D 体积暗尘埃银河 + 双层璀璨黑体星场 + 稀疏 4 芒呼吸主星 + 远景高精螺旋星系
+// 实拍 3072×1536 NASA/Hubble/Spitzer 银河全景 + 精锐双层黑体星场 + 稀疏 4 芒超巨星（Step 10.0 电影升级版）
 vec3 evalPureDeepSpace(vec3 dir, float timeSec, float angFoot, float seed, out vec3 outStarEmit) {
     vec3 d = normalize(dir);
-    vec3 gUp = normalize(vec3(0.42, 0.72, -0.55));
-    vec3 gFwd;
-    vec3 gRight;
-    stSafeOrthoBasis(gUp, gFwd, gRight);
+    const mat3 galTilt = mat3(
+         0.858, -0.352,  0.374,
+         0.405,  0.902, -0.148,
+        -0.285,  0.278,  0.917
+    );
+    vec3 gd = normalize(galTilt * d);
 
-    vec3 gd = vec3(dot(d, gFwd), dot(d, gUp), dot(d, gRight));
-    float lat = gd.y;
-    float coreBand = exp(-lat * lat * 28.0);
-    float wideBand = exp(-lat * lat * 7.5);
+    float u = fract(stSafeAtan(gd.z, gd.x) * (1.0 / ST_TAU) + 0.5);
+    float v = clamp(acos(clamp(gd.y, -1.0, 1.0)) * (1.0 / ST_PI), 0.0015, 0.9985);
+    float cosLat = max(sqrt(max(1.0 - gd.y * gd.y, 0.0)), 0.14);
+    float panoLod = clamp(log2(max((angFoot * (1.0 / ST_TAU)) * 3072.0 / cosLat, 1.0)), 0.0, 6.0);
+    vec3 panoLin = stSrgbToLinear(stSaturate3(stSanitize(textureLod(Sampler4, vec2(u, v), panoLod).rgb)));
+    panoLin = pow(max(panoLin, vec3(0.0)), vec3(1.16)) * 1.15;
 
-    vec3 nCoord = vec3(gd.x * 0.48, gd.y * 1.15, gd.z * 0.48) + vec3(0.5 + seed * 0.3, 0.5, 0.5 + timeSec * 0.0010);
-    vec4 nBig = texture(Noise3D, nCoord);
-    vec4 nFine = texture(Noise3D, nCoord * 2.95 + vec3(0.19, 0.37, -0.23) + vec3(nBig.a * 0.06));
-    vec4 nDust = texture(Noise3D, nCoord * 2.35 + vec3(-0.31, 0.21, 0.43));
-    vec4 nDustFine = texture(Noise3D, nCoord * 5.20 + vec3(0.41, -0.17, 0.29));
+    vec3 abyssBase = vec3(0.00028, 0.00058, 0.00165);
 
-    float cBig = nBig.r * 0.58 + nBig.g * 0.30 + nBig.a * 0.12;
-    float cFine = nFine.r * 0.46 + nFine.g * 0.42 + nFine.a * 0.12;
-    float fil = stSafePow(1.0 - abs(cFine * 2.0 - 1.0), 4.2);
-
-    vec3 coreDir = normalize(vec3(0.68, 0.04, -0.73));
-    float coreBulge = exp(-(1.0 - max(dot(gd, coreDir), 0.0)) * 5.4) * coreBand;
-
-    // 丝绒极夜暗尘埃裂谷（大幅压暗背景灰雾，让深空呈天鹅绒深黑蓝）
-    float dustMask = nDust.r * 0.45 + nDust.g * 0.30 + nDustFine.r * 0.25;
-    float dustTau = coreBand * smoothstep(0.32, 0.68, dustMask) * 4.4;
-    float dustTrans = exp(-dustTau);
-
-    vec3 abyssBase = vec3(0.00035, 0.0012, 0.0055);
-    vec3 royalBlue = vec3(0.012, 0.095, 0.360);
-    vec3 cherenkov = vec3(0.032, 0.360, 0.580);
-    vec3 starGold  = vec3(0.840, 0.660, 0.380);
-
-    vec3 nebCol = mix(royalBlue, cherenkov, smoothstep(0.32, 0.78, cFine));
-    nebCol = mix(nebCol, starGold, coreBulge * 0.42);
-    float nebDens = wideBand * (0.05 + 0.52 * smoothstep(0.34, 0.85, cBig))
-                  + coreBand * (cFine * 0.52 + fil * 0.58)
-                  + coreBulge * 0.68;
-    vec3 milkyWay = nebCol * (nebDens * 0.34 * (0.10 + 0.90 * dustTrans));
-
-    // 双旋转层哈勃级高锐度黑体星场（丰富 1px 针尖微星 + 明暗星等层次）
+    // 双旋转层高锐度黑体星场（亚像素针尖真星）
     vec3 dRot = mat3(0.80, -0.42, 0.43, 0.48, 0.88, -0.02, -0.36, 0.22, 0.90) * d;
-    vec3 stars = stStarfieldLut(d, timeSec, angFoot * 0.76, Sampler2) * (0.20 + 0.80 * dustTrans) * 1.55
-               + stStarfieldLut(dRot, timeSec * 0.8, angFoot * 0.65, Sampler2) * (0.16 + 0.84 * dustTrans) * 0.72;
+    vec3 stars = stStarfieldLut(d, timeSec, angFoot * 0.72, Sampler2) * 1.45
+               + stStarfieldLut(dRot, timeSec * 0.8, angFoot * 0.62, Sampler2) * 0.72;
 
     // 稀疏宝石亮主星（含精致 4 芒衍射）
     vec3 heroCell = floor(d * 20.0);
     vec3 heroLoc = fract(d * 20.0) - 0.5;
     vec3 hRnd = stHash33(heroCell);
     vec3 heroStar = vec3(0.0);
-    if (hRnd.x < 0.13) {
+    if (hRnd.x < 0.12) {
         vec3 off = (hRnd - 0.5) * 0.44;
         vec3 delta = heroLoc - off;
         float dist = length(delta);
@@ -156,25 +132,16 @@ vec3 evalPureDeepSpace(vec3 dir, float timeSec, float angFoot, float seed, out v
         vec3 hB;
         stSafeOrthoBasis(d, hT, hB);
         vec2 pr = vec2(dot(delta, hT), dot(delta, hB));
-        float sp = (exp(-abs(pr.y) * 110.0 - abs(pr.x) * 16.0) + exp(-abs(pr.x) * 110.0 - abs(pr.y) * 16.0)) * 0.42 * max(1.0 - dist * 2.6, 0.0);
-        float breath = 0.68 + 0.32 * sin(timeSec * (1.8 + hRnd.y * 2.4) + hRnd.z * ST_TAU);
-        vec3 hCol = mix(vec3(0.58, 0.92, 1.00), vec3(1.00, 0.90, 0.68), smoothstep(0.68, 0.95, hRnd.z));
-        heroStar = hCol * ((core * 4.2 + sp * 1.4) * breath * (0.30 + 0.70 * dustTrans));
+        float sp = (exp(-abs(pr.y) * 115.0 - abs(pr.x) * 16.0) + exp(-abs(pr.x) * 115.0 - abs(pr.y) * 16.0)) * 0.42 * max(1.0 - dist * 2.6, 0.0);
+        float breath = 0.72 + 0.28 * sin(timeSec * (1.8 + hRnd.y * 2.4) + hRnd.z * ST_TAU);
+        vec3 hCol = mix(vec3(0.60, 0.92, 1.00), vec3(1.00, 0.88, 0.66), smoothstep(0.64, 0.95, hRnd.z));
+        heroStar = hCol * ((core * 3.8 + sp * 1.25) * breath);
     }
 
-    // 2 座精巧仙女座级倾斜螺旋星系（收紧尺度与位置，优雅点缀星球左上/右上深空）
-    vec3 g1 = evalSharpSpiralGalaxy(
-        d, normalize(vec3(-0.24, -0.30, -0.92)), vec3(0.45, 0.85, 0.26),
-        0.056, 4.8, vec3(0.98, 0.90, 0.74), vec3(0.14, 0.62, 1.00)
-    );
-    vec3 g2 = evalSharpSpiralGalaxy(
-        d, normalize(vec3(0.58, -0.26, -0.77)), vec3(-0.38, 0.84, 0.38),
-        0.042, -4.4, vec3(0.90, 0.97, 1.00), vec3(0.10, 0.52, 0.96)
-    );
-
-    vec3 totalSpace = abyssBase + milkyWay + stars + heroStar + (g1 + g2) * 0.72;
+    vec3 totalSpace = abyssBase + panoLin + stars + heroStar;
     float sLuma = stLuma(stars + heroStar);
-    outStarEmit = (stars + heroStar) * smoothstep(0.52, 1.85, sLuma) * 0.95 + (g1 + g2) * 0.26;
+    outStarEmit = (stars + heroStar) * smoothstep(0.56, 1.85, sLuma) * 0.82
+                + panoLin * smoothstep(0.62, 1.55, stLuma(panoLin)) * 0.35;
     return totalSpace;
 }
 
@@ -230,7 +197,7 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     outEyeWall = stSaturate(eyeWall * 1.40);
 
     // 高低错落的连绵积雨云峰包络（远景云海自然起伏，眼壁边缘微微昂扬却绝不隆成孤丘！）
-    float towerMod = 0.50 + 0.50 * texture(Noise3D, vec3(pRelKm.x * 0.032, 0.25, pRelKm.z * 0.032)).r;
+    float towerMod = 0.50 + 0.50 * textureLod(Noise3D, vec3(pRelKm.x * 0.032, 0.25, pRelKm.z * 0.032), 0.0).r;
     float maxH = clamp((0.64 + eyeWall * 0.20) * (0.72 + 0.42 * towerMod), 0.44, 1.0);
     float hScaled = clamp(hNorm / maxH, 0.0, 1.0);
     float vertProfile = smoothstep(0.0, 0.15, hScaled) * stSafePow(max(1.0 - hScaled, 0.0), 0.78);
@@ -244,8 +211,8 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     vec2 pRot = stRot2(swirl) * pRelKm.xz;
     vec3 uvw = vec3(pRot.x * 0.044, hNorm * 0.82, pRot.y * 0.044)
         + vec3(timeSec * 0.014 + seed * 0.4, -timeSec * 0.007, timeSec * 0.010);
-    vec4 nC = texture(Noise3D, uvw);
-    vec4 nMid = texture(Noise3D, uvw * 2.35 + vec3(0.31, -0.19, 0.47));
+    vec4 nC = textureLod(Noise3D, uvw, 0.0);
+    vec4 nMid = textureLod(Noise3D, uvw * 2.35 + vec3(0.31, -0.19, 0.47), 0.0);
     float billow = nC.r * 0.48 + nC.b * 0.22 + (1.0 - abs(nMid.g * 2.0 - 1.0)) * 0.30;
     float coverage = mix(0.62, 0.88, eyeWall);
     float dCoarse = (smoothstep(1.0 - coverage, 1.0 - coverage + 0.28, billow) * eyeClear * vertProfile * (1.0 + eyeWall * 0.72))
