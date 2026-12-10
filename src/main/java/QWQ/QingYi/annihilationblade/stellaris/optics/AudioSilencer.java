@@ -31,6 +31,7 @@ public final class AudioSilencer {
    private static final int DUCK_RAMP_TICKS = 2;
    private static final int DEFAULT_RESTORE_TICKS = 3;
    private static final float TINNITUS_FLOOR_GAIN = 0.12F;
+   private static final float BLACKHOLE_INTERIOR_WORLD_GAIN = 0.16F;
 
    /** 仅压制外界环境、音乐与生物杂音通道，永不压制 MASTER 与 PLAYERS（技能音轨与程序化 PCM 音轨保持 100% 穿透力）。 */
    private static final SoundSource[] DUCKED_CHANNELS = new SoundSource[]{
@@ -51,6 +52,7 @@ public final class AudioSilencer {
    private static int tinnitusRampRemainingTicks;
    private static boolean cutsceneIsolated;
    private static int cutsceneDuckElapsedTicks;
+   private static float blackHoleInteriorMix;
    private static float currentWorldGain = 1.0F;
    private static boolean channelsModifiedByStellaris;
 
@@ -141,6 +143,17 @@ public final class AudioSilencer {
       }
    }
 
+   /**
+    * Step 9.8：接入 D5 黑洞事件视界潜入时的外界 7 路环境柔和压低（最低压至 16%，不拦截玩家/模组音效，离开即自动平滑恢复）。
+    */
+   public static void setBlackHoleInteriorMix(float mix01) {
+      float clamped = Math.max(0.0F, Math.min(1.0F, mix01));
+      if (clamped < 0.005F) {
+         clamped = 0.0F;
+      }
+      blackHoleInteriorMix = clamped;
+   }
+
    public static boolean isCutsceneIsolated() {
       return cutsceneIsolated && channelsModifiedByStellaris;
    }
@@ -167,7 +180,7 @@ public final class AudioSilencer {
       Minecraft mc = Minecraft.getInstance();
       boolean configOn = StellarisConfigSnapshot.current().audioSilencingEnabled();
       if (mc.level == null || mc.isPaused() || !configOn) {
-         if (channelsModifiedByStellaris || cutsceneIsolated || remainingTicks > 0 || restoreRemainingTicks > 0 || tinnitusRampRemainingTicks > 0) {
+         if (channelsModifiedByStellaris || cutsceneIsolated || remainingTicks > 0 || restoreRemainingTicks > 0 || tinnitusRampRemainingTicks > 0 || blackHoleInteriorMix > 0.0F) {
             restoreNow();
          }
          return;
@@ -218,11 +231,20 @@ public final class AudioSilencer {
       if (restoreRemainingTicks > 0) {
          restoreRemainingTicks--;
          if (restoreRemainingTicks <= 0) {
-            restoreNow();
+            if (blackHoleInteriorMix > 0.005F) {
+               channelsModifiedByStellaris = true;
+               applyWorldChannelsGain(1.0F - (1.0F - BLACKHOLE_INTERIOR_WORLD_GAIN) * blackHoleInteriorMix);
+            } else {
+               restoreNow();
+            }
          } else {
             float progress = 1.0F - (float)restoreRemainingTicks / (float)DEFAULT_RESTORE_TICKS;
-            applyWorldChannelsGain(0.45F + 0.55F * progress);
+            float target = 1.0F - (1.0F - BLACKHOLE_INTERIOR_WORLD_GAIN) * blackHoleInteriorMix;
+            applyWorldChannelsGain((0.45F + 0.55F * progress) * target);
          }
+      } else if (blackHoleInteriorMix > 0.005F) {
+         channelsModifiedByStellaris = true;
+         applyWorldChannelsGain(1.0F - (1.0F - BLACKHOLE_INTERIOR_WORLD_GAIN) * blackHoleInteriorMix);
       } else if (channelsModifiedByStellaris) {
          restoreNow();
       }
@@ -255,6 +277,7 @@ public final class AudioSilencer {
       tinnitusRampRemainingTicks = 0;
       cutsceneIsolated = false;
       cutsceneDuckElapsedTicks = 0;
+      blackHoleInteriorMix = 0.0F;
       currentWorldGain = 1.0F;
       if (!channelsModifiedByStellaris) {
          return;

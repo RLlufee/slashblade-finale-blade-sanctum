@@ -201,7 +201,7 @@ void main() {
 
         vec3 thinFilm = stThinFilmIridescence6Band(ndv, 345.0 + 130.0 * ringId01 + 42.0 * sin(u * ST_TAU * 3.0 + StTime), 1.48);
         vec3 baseMetal = mix(vec3(0.032, 0.058, 0.118), vec3(0.185, 0.138, 0.085), metalTint * 0.58);
-        baseMetal = mix(baseMetal, baseMetal * vec3(1.16, 0.78, 1.06), phase * 0.35);
+        baseMetal = mix(baseMetal, baseMetal * vec3(0.86, 1.04, 1.18), phase * 0.35);
 
         if (!hdrPass) {
             vec3 metalCol = stAnisoBrushedMetal(Nw, viewDir, Tw, lightDir, baseMetal, thinFilm, 0.14, 0.44, 0.44) * 0.78;

@@ -157,9 +157,9 @@ void main() {
             );
             vec3 refEmit = (WormholeMeta.y > 0.5) ? stSanitize(texture(PrevSceneEmit, uvG).rgb) : vec3(0.0);
 
-            // 倒像微幅引力红/蓝移染色（内像偏极夜电紫，外环偏切伦科夫冷青）
+            // 倒像微幅引力谱移染色（内像偏深空皇家蓝，高相变升压向切伦科夫冰青过渡，0% 粉紫）
             float insideEinstein = 1.0 - smoothstep(einsteinR * 0.82, einsteinR * 1.08, theta);
-            vec3 innerTint = mix(vec3(0.76, 0.82, 1.24), vec3(1.18, 0.72, 1.10), phase);
+            vec3 innerTint = mix(vec3(0.74, 0.88, 1.24), vec3(0.84, 1.06, 1.22), phase);
             refCol *= mix(vec3(1.0), innerTint, insideEinstein * 0.48);
 
             curColor = mix(curColor, refCol, validRefract);
@@ -179,7 +179,7 @@ void main() {
             curColor = mix(curColor, abyssVoid, coreMask * 0.96);
             curEmit *= (1.0 - coreMask * 0.92);
 
-            // ── 通量守恒三重爱因斯坦环（冷白主芯 + 切伦科夫冰青 + 极光紫/星金外晕，写进 outEmit 触发 Bloom） ──
+            // ── 通量守恒三重爱因斯坦环（冷白主芯 + 切伦科夫冰青 + 皇家深蓝/星金外晕，写进 outEmit 触发 Bloom） ──
             float wCore0 = max(einsteinR * 0.036, pxUv * 0.75);
             float wCore = max(wCore0, 1.35 * pxUv);
             float fluxCore = wCore0 / max(wCore, 1.0e-5);
@@ -198,14 +198,14 @@ void main() {
             // 沿环高速旋进的双峰引力星芒调制
             float azimPulse = 0.78 + 0.22 * cos(angle * 2.0 - StTime * (5.5 + 8.0 * pinch) + seed * 6.283);
             vec3 colCyan = mix(vec3(0.16, 0.92, 1.00), vec3(0.42, 0.96, 1.00), phase * 0.50);
-            vec3 colViolet = mix(vec3(0.16, 0.34, 0.98), vec3(0.28, 0.38, 0.98), phase * 0.55);
+            vec3 colDeepBlue = mix(vec3(0.14, 0.38, 0.98), vec3(0.22, 0.52, 1.00), phase * 0.55);
             vec3 colGold = vec3(0.98, 0.84, 0.48);
             vec3 ringTint = mix(colCyan, colGold, pinch * pinch * 0.72);
 
             vec3 ringLight = (
-                vec3(1.0, 0.98, 1.0) * (ringCore * (2.6 + 4.2 * pinch))
+                vec3(0.95, 0.99, 1.0) * (ringCore * (2.6 + 4.2 * pinch))
                 + ringTint * (ringHalo * (1.25 + 1.85 * pinch) + subRing * 1.95)
-                + colViolet * (swirlStreak * (1.1 + 1.4 * pinch))
+                + colDeepBlue * (swirlStreak * (1.1 + 1.4 * pinch))
             ) * azimPulse * lensStrength;
 
             // 捏缩最后 1.5 tick 奇点针尖白点爆闪（预告 t=6t 崩断！）

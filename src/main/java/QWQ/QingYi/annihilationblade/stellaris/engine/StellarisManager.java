@@ -11,6 +11,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
+import QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
@@ -225,6 +226,7 @@ public final class StellarisManager {
       QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes.resetContinuousPhases();
       StellarisCloudSuppression.clear();
       StellarisWorldCapture.INSTANCE.destroy();
+      BlackHoleInteriorAudio.clear();
       AudioSilencer.restoreNow();
       QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.stopAllLoops();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.clear();
@@ -261,6 +263,7 @@ public final class StellarisManager {
          lastLevel = level;
          clear();
       }
+      BlackHoleInteriorAudio.tick(level, paused);
       AudioSilencer.tick();
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.tick(paused);
       QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.tick(level, paused);

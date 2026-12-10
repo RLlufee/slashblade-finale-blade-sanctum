@@ -9,6 +9,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisReliefArray;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
@@ -283,6 +284,8 @@ public final class BlackHoleFx extends StellarisEffect {
       }
 
       float dynamicR = this.baseRadius * radiusScale;
+      // Step 9.8：上报 D5 黑洞事件视界潜入声景距离（与 st_blackhole.fsh 的 rs = 0.285*R 完全同源）
+      BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(this.center), dynamicR, fadeEnv);
       // 8 角点投影紧致 Scissor（覆盖极向相对论喷流 5.8R + 透镜包络护边，w <= 0.001 自动回退全屏）
       StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, this.center, dynamicR * 6.05F);
       if (rect != null && rect.empty()) {

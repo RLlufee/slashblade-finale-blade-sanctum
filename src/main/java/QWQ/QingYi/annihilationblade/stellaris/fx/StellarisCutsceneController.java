@@ -6,7 +6,6 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -23,12 +22,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * SA「真空衰变·坍缩」9.5s 双栖史诗导演过场总控制器（Step 9.6 顶配重构版）。
+ * SA「真空衰变·坍缩」23.0s 跨宇宙五幕双栖史诗导演过场总控制器（Step 9.6f 定型 · Step 9.8 外部 .ogg 多轨混音版）。
  * <p>
  * 统筹前段真 3D 实景导演镜头（{@link StellarisDirectorCamera} + {@link StellarisCutsceneStageRenderer}：
  * 0~20t 剑主降世特写 → 20~32t 高空斜俯全景 → 32~44t 垂直冲云升维）与中后段四幕独立深空光线追踪
- * （44~190t：S1 破云七星与星球假真空泡 → S2 跨星系超光速跃迁 → Act IV 行星级浑天星穹大圣殿 → Act V 双镜卡冈图雅黑洞俯冲回场），
- * 并于 190t 无缝归还玩家自由第一人称操控迎接高潮齐射与终极清算；支持 {@code SPACE_ONLY_9S} 纯太空档位与 ESC 零残留瞬时跳过。
+ * （44~460t：S1 破云七星与星球假真空泡 → S2 五大 NASA 天体巡礼与物理球形虫洞 → Act IV 斯皮策赤红异宇宙真空衰变与 3D 星系漏斗 AdS 塌陷 →
+ * Act V 卡冈图雅黑洞纯物理创生与 5C 水墨冲云回场），并于 460t（23.00s）无缝归还玩家自由操控迎接高潮齐射与终极清算；
+ * 支持 {@code SPACE_ONLY_9S} 纯太空档位（保留配置枚举名向后兼容）与 ESC 零残留瞬时跳过。
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisCutsceneController {
@@ -38,10 +38,10 @@ public final class StellarisCutsceneController {
    public static final float PLANET_RADIUS_KM = 6360.0F;
    public static final float ATMO_HEIGHT_KM = 100.0F;
 
-   /** 实战双栖过场总窗口（与 SevenStarPattern 严格锁步：0 ~ 240t = 12.00s，44t 破云入太空）。 */
+   /** 实战双栖过场总窗口（与 SevenStarPattern 严格锁步：0 ~ 460t = 23.00s，44t 破云入太空）。 */
    public static final float LIVE_START_STORY_TICK = 0.0F;
    public static final float LIVE_SPACE_START_TICK = (float)SevenStarPattern.TICK_SPACE_ENTRY; // 44t
-   public static final float LIVE_END_STORY_TICK = (float)SevenStarPattern.TICK_CINEMATIC_END; // 240t
+   public static final float LIVE_END_STORY_TICK = (float)SevenStarPattern.TICK_CINEMATIC_END; // 460t
    public static final float LIVE_DURATION_TICKS = LIVE_END_STORY_TICK - LIVE_START_STORY_TICK;
 
    /** 调试与实战标准时长（秒）。 */
@@ -305,7 +305,7 @@ public final class StellarisCutsceneController {
    private WeakReference<VacuumCollapseFx> boundSaRef = new WeakReference<>(null);
    private WeakReference<VacuumCollapseFx> lastConsumedSaRef = new WeakReference<>(null);
    private boolean audioIsolatedByCutscene;
-   @Nullable private StellarisProceduralAudio.Handle scoreAudioHandle;
+   private final StellarisCutsceneAudioDirector audioDirector = new StellarisCutsceneAudioDirector();
    private float postHandoffFogRemainingSec;
 
    private final StellarisCutsceneChoreographer choreographer = new StellarisCutsceneChoreographer(this.seed);
@@ -320,7 +320,7 @@ public final class StellarisCutsceneController {
    private StellarisCutsceneController() {
    }
 
-   /** 供 `/stellaris debug test cutscene full|slow|fast` 启动完整 9.5s / 13.5s 双栖五幕演练。 */
+   /** 供 `/stellaris debug test cutscene full|slow|fast` 启动完整 23.0s / 28.0s 双栖五幕演练。 */
    public boolean startDebugFull(boolean slowMotion, @Nullable EnvVariant forcedEnv, long castSeed) {
       if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
          return false;
@@ -333,7 +333,7 @@ public final class StellarisCutsceneController {
       return true;
    }
 
-   /** 供 `/stellaris debug test cutscene spaceonly` 启动 9.5s 纯深空四幕演练（零 3D 镜头接管）。 */
+   /** 供 `/stellaris debug test cutscene spaceonly` 启动 23.0s 纯深空四幕演练（零 3D 镜头接管）。 */
    public boolean startDebugSpaceOnly(@Nullable EnvVariant forcedEnv, long castSeed) {
       if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
          return false;
@@ -421,7 +421,7 @@ public final class StellarisCutsceneController {
       StellarisDirectorCamera.INSTANCE.beginSession(casterId, center, 64.0F, clearance, cloudBaseRelY, enclosed, castSeed);
    }
 
-   /** 实战自动挂钩本地施法者 SA（storyTick 0 ~ 190t = 9.50s）。 */
+   /** 实战自动挂钩本地施法者 SA（storyTick 0 ~ 460t = 23.00s）。 */
    private void startLiveForSa(VacuumCollapseFx sa, float initialStoryTick, ModConfig.SaCinematicMode cfgMode) {
       this.releaseRuntimeBindings(false);
       this.boundSaRef = new WeakReference<>(sa);
@@ -476,8 +476,8 @@ public final class StellarisCutsceneController {
       if (withScoreAndIso) {
          AudioSilencer.setCutsceneIsolation(true);
          this.audioIsolatedByCutscene = true;
-         this.scoreAudioHandle = StellarisProceduralAudio.playCutsceneScore(slowScore, 1.0F);
       }
+      this.audioDirector.start(withScoreAndIso, slowScore);
 
       this.latestSnapshot = this.choreographer.buildSnapshot(
          this.mode, this.envVariant, this.seed01, this.elapsedSec, this.durationSec, 0.0F, initialSpaceU,
@@ -505,10 +505,7 @@ public final class StellarisCutsceneController {
       this.skipping = true;
       this.skipFadeRemainingSec = SKIP_FADE_SEC;
       this.postHandoffFogRemainingSec = 0.35F;
-      if (this.scoreAudioHandle != null) {
-         this.scoreAudioHandle.fadeOutAndStop(0.18F);
-         this.scoreAudioHandle = null;
-      }
+      this.audioDirector.fadeOutAll(0.18F);
       if (this.audioIsolatedByCutscene) {
          AudioSilencer.setCutsceneIsolation(false);
          this.audioIsolatedByCutscene = false;
@@ -540,14 +537,7 @@ public final class StellarisCutsceneController {
       }
       this.boundSaRef = new WeakReference<>(null);
       this.cachedSaLocked = false;
-      if (this.scoreAudioHandle != null) {
-         if (hardAudioStop) {
-            this.scoreAudioHandle.stopNow();
-         } else {
-            this.scoreAudioHandle.fadeOutAndStop(0.16F);
-         }
-         this.scoreAudioHandle = null;
-      }
+      this.audioDirector.stopAll(hardAudioStop);
       if (this.audioIsolatedByCutscene) {
          AudioSilencer.setCutsceneIsolation(false);
          this.audioIsolatedByCutscene = false;
@@ -680,7 +670,7 @@ public final class StellarisCutsceneController {
                bound.setCinematicSuppression(spaceOpacity);
                this.cachedFogWeight = Mth.clamp((1.0F - spaceOpacity) * 0.72F, 0.0F, 1.0F);
             } else {
-               // 双栖实战编排：0~44t 真 3D 实景导演机位 → 44~232t 四幕深空光追 → 232~240t 12fps 水墨冲云回场归还眼位
+               // 双栖实战编排：0~44t 真 3D 实景导演机位 → 44~452t 四幕深空光追 → 452~460t 12fps 水墨冲云回场归还眼位
                float exitStart = LIVE_END_STORY_TICK - 8.0F;
                spaceU = Mth.clamp((st - 40.0F) / Math.max(1.0F, LIVE_END_STORY_TICK - 40.0F), 0.0F, 1.0F);
                float enterSpace = StellarisCutsceneChoreographer.smoothstep(40.0F, 44.0F, st);
@@ -735,7 +725,7 @@ public final class StellarisCutsceneController {
             }
             this.cachedFogWeight = 0.0F;
          } else if (this.mode == PlayMode.DEBUG_FULL_FAST || this.mode == PlayMode.DEBUG_FULL_SLOW) {
-            // 调试双栖五幕：将 rawU 映射到等效 0 ~ 240t 拍点，完整复用实战双栖机位编排！
+            // 调试双栖五幕：将 rawU 映射到等效 0 ~ 460t 拍点，完整复用实战双栖机位编排！
             float virtTick = rawU * LIVE_END_STORY_TICK;
             float exitStart = LIVE_END_STORY_TICK - 8.0F;
             spaceU = Mth.clamp((virtTick - 40.0F) / Math.max(1.0F, LIVE_END_STORY_TICK - 40.0F), 0.0F, 1.0F);
@@ -773,10 +763,14 @@ public final class StellarisCutsceneController {
       this.cachedLetterbox = letterbox;
       this.cachedAltKm = snap.camRadialAltKm();
       this.latestSnapshot = snap;
+      if (!paused) {
+         float skipRatio = this.skipping ? Mth.clamp(this.skipFadeRemainingSec / SKIP_FADE_SEC, 0.0F, 1.0F) : 1.0F;
+         this.audioDirector.update(snap, this.skipping, skipRatio);
+      }
       return snap;
    }
 
-   /** 按等效故事刻 (0 ~ 240t) 推进双栖真 3D 实景导演机位，44 ~ 232t 纯太空期自动彻底关闭节省开销。 */
+   /** 按等效故事刻 (0 ~ 460t) 推进双栖真 3D 实景导演机位，44 ~ 452t 纯太空期自动彻底关闭节省开销。 */
    private void driveHybridDirectorCamera(float st, float endTick) {
       float reentryStart = endTick - 8.0F;
       if (st < 20.0F) {

@@ -376,12 +376,13 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SA Aftermath & Audio: Aft=§b%d§7(§b%s§7 rem=%.1fs) | CloudScar=%s §7| PcmAudio=§a%s §7| WorldGain=§b%.0f%% §7(Tin=%dt) | Cfg(Aft=%.0fs Scar=%.0fs Banner=%s)",
+         "§7SA Aftermath & Audio: Aft=§b%d§7(§b%s§7 rem=%.1fs) | CloudScar=%s §7| OggAudio=§a%s §7| BHIn=%s §7| WorldGain=§b%.0f%% §7(Tin=%dt) | Cfg(Aft=%.0fs Scar=%.0fs Banner=%s)",
          VacuumAftermathFx.activeCount(),
          VacuumAftermathFx.lastStageTag(),
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
          StellarisProceduralAudio.statusTag(),
+         QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks(),
          snap.saAftermathSeconds(),

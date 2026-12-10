@@ -21,13 +21,24 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 原生流式可控 {@link SoundInstance} 与纯内存 {@link AudioStream} 实现（Step 9.2 自 {@link StellarisProceduralAudio} 拆出）。
+ * 原生流式可控 {@link SoundInstance} 与外部 {@code .ogg} 解码缓冲 {@link AudioStream} 实现（Step 9.8 外部音频版）。
  * <p>
- * 支持按世界距离手动平滑衰减、循环包络动态调控、0 帧硬停以及 44.1kHz 逐采样余弦无爆音淡出。
+ * 完整保留并强化四项 OpenAL 电影级控制能力：
+ * <ul>
+ *   <li>突破原版 16 格硬静音墙，支持最远 360 格物理距离平滑衰减；</li>
+ *   <li>支持无缝循环播放与 20Hz 动态包络调控（过场 0.27s 真空死寂压音、余韵与 D5 黑洞视界氛围渐入渐出）；</li>
+ *   <li>支持 0 帧硬停（SA 545t 真空倒吸刀切截断）；</li>
+ *   <li><b>双级无爆音淡出（Step 9.8 修复 4s 流式预缓冲延迟）</b>：ESC 跳过时同步在 20Hz {@code AL_GAIN} 与 44.1kHz 采样流两端施加半周期余弦淡出，0~50ms 瞬时响应且零咔哒爆音。</li>
+ * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisMemoryAudioStream {
    private StellarisMemoryAudioStream() {
+   }
+
+   static float smoothstep(float edge0, float edge1, float x) {
+      float t = Mth.clamp((x - edge0) / Math.max(edge1 - edge0, 1.0E-5F), 0.0F, 1.0F);
+      return t * t * (3.0F - 2.0F * t);
    }
 
    static float distanceGain(double dist, double halfDist, double maxDist) {
@@ -35,13 +46,13 @@ final class StellarisMemoryAudioStream {
          return 0.0F;
       }
       float rolloff = (float)(1.0 / (1.0 + (dist / Math.max(8.0, halfDist))));
-      float edgeFade = 1.0F - StellarisPcmSynthesizer.smoothstep((float)(maxDist * 0.72), (float)maxDist, (float)dist);
+      float edgeFade = 1.0F - smoothstep((float)(maxDist * 0.72), (float)maxDist, (float)dist);
       return Mth.clamp(rolloff * edgeFade, 0.0F, 1.0F);
    }
 
-   /** 绑定至内存 {@link StellarisPcmSynthesizer.PcmClip} 的流式可控音效实例。 */
+   /** 绑定至外部 {@code .ogg} 解码切片 {@link StellarisOggAudioLoader.AudioClip} 的流式可控音效实例。 */
    static final class ControllableStreamInstance extends AbstractTickableSoundInstance {
-      private final StellarisPcmSynthesizer.PcmClip clip;
+      private final StellarisOggAudioLoader.AudioClip clip;
       private final Vec3 worldPos;
       private final float baseGain;
       private final double halfDist;
@@ -53,12 +64,14 @@ final class StellarisMemoryAudioStream {
       private volatile boolean hardStopRequested;
       private volatile boolean fadeOutRequested;
       private volatile float fadeOutSec;
+      private int fadeOutTickTotal;
+      private int fadeOutTickElapsed;
       @Nullable private volatile MemoryPcmAudioStream activeStream;
       private int ageTicks;
 
       ControllableStreamInstance(
          SoundEvent event,
-         StellarisPcmSynthesizer.PcmClip clip,
+         StellarisOggAudioLoader.AudioClip clip,
          Vec3 worldPos,
          float baseGain,
          boolean looping,
@@ -90,8 +103,12 @@ final class StellarisMemoryAudioStream {
                ? distanceGain(mcInit.player.position().distanceTo(worldPos), halfDist, maxDist)
                : 1.0F);
          this.volume = Math.max(0.001F, baseGain * initDistScale);
-         int clipTicks = Math.max(20, (int)Math.ceil((clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize())) / clip.format().getSampleRate() * 20.0) + 12);
-         this.maxAgeTicks = looping ? (20 * 120) : clipTicks;
+         int clipTicks = Math.max(
+            20,
+            (int)Math.ceil((clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize())) / clip.format().getSampleRate() * 20.0) + 12
+         );
+         // 循环音按需常驻（最高 10 分钟保护，防止极端场景孤儿流泄漏）
+         this.maxAgeTicks = looping ? (20 * 600) : clipTicks;
       }
 
       void setEnvelope(float gain01) {
@@ -99,9 +116,13 @@ final class StellarisMemoryAudioStream {
       }
 
       void requestSmoothFadeOut(float fadeSec) {
-         float clamped = Math.max(0.02F, Math.min(1.0F, fadeSec));
-         this.fadeOutSec = clamped;
-         this.fadeOutRequested = true;
+         float clamped = Math.max(0.04F, Math.min(1.5F, fadeSec));
+         if (!this.fadeOutRequested) {
+            this.fadeOutSec = clamped;
+            this.fadeOutTickTotal = Math.max(2, Math.round(clamped * 20.0F));
+            this.fadeOutTickElapsed = 0;
+            this.fadeOutRequested = true;
+         }
          MemoryPcmAudioStream stream = this.activeStream;
          if (stream != null) {
             stream.requestSmoothFadeOut(clamped);
@@ -133,10 +154,28 @@ final class StellarisMemoryAudioStream {
             this.requestHardStop();
             return;
          }
+
+         float fadeMul = 1.0F;
+         if (this.fadeOutRequested) {
+            this.fadeOutTickElapsed++;
+            if (this.fadeOutTickElapsed >= this.fadeOutTickTotal) {
+               this.requestHardStop();
+               try {
+                  if (mc.getSoundManager() != null) {
+                     mc.getSoundManager().stop(this);
+                  }
+               } catch (Throwable ignored) {
+               }
+               return;
+            }
+            float u = (float)this.fadeOutTickElapsed / (float)Math.max(1, this.fadeOutTickTotal);
+            fadeMul = 0.5F * (1.0F + (float)Math.cos(Math.PI * u));
+         }
+
          float distScale = this.headless
             ? 1.0F
             : distanceGain(mc.player.position().distanceTo(this.worldPos), this.halfDist, this.maxDist);
-         this.volume = Math.max(0.0F, this.baseGain * this.envelope * distScale);
+         this.volume = Math.max(0.0F, this.baseGain * this.envelope * distScale * fadeMul);
       }
 
       @Override
@@ -150,7 +189,7 @@ final class StellarisMemoryAudioStream {
       }
    }
 
-   /** 基于字节数组的零外部文件流式 {@link AudioStream}（支持 44.1kHz 逐采样余弦平滑淡出，0 爆音截断）。 */
+   /** 基于已解码 .ogg 字节数组的流式 {@link AudioStream}（支持单/立体声无缝循环与逐采样余弦淡出）。 */
    static final class MemoryPcmAudioStream implements AudioStream {
       private final byte[] data;
       private final AudioFormat format;
@@ -161,14 +200,14 @@ final class StellarisMemoryAudioStream {
       private volatile int fadeTotalFrames;
       private int fadeProcessedFrames;
 
-      MemoryPcmAudioStream(StellarisPcmSynthesizer.PcmClip clip, boolean looping) {
+      MemoryPcmAudioStream(StellarisOggAudioLoader.AudioClip clip, boolean looping) {
          this.data = clip.pcmBytes();
          this.format = clip.format();
          this.looping = looping;
       }
 
       void requestSmoothFadeOut(float fadeSec) {
-         int frames = Math.max(64, Math.round(this.format.getSampleRate() * Math.max(0.02F, fadeSec)));
+         int frames = Math.max(64, Math.round(this.format.getSampleRate() * Math.max(0.04F, fadeSec)));
          if (this.fadeTotalFrames <= 0) {
             this.fadeTotalFrames = frames;
          }
@@ -228,7 +267,6 @@ final class StellarisMemoryAudioStream {
             }
          }
 
-         // 若收到逐采样平滑淡出指令，按 16-bit Signed LE 采样点施加半周期余弦窗精确归零（零爆音）
          if (fadeTot > 0 && this.format.getSampleSizeInBits() == 16 && !this.format.isBigEndian()) {
             int bytesLen = out.position();
             int framesInChunk = bytesLen / frameAlign;

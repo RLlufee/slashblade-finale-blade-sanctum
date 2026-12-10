@@ -302,6 +302,7 @@ public final class StellarisPipeline {
       LiquidGlassTooltipPass.INSTANCE.clearDegraded();
       StellarisStickyTooltipController.INSTANCE.reset();
       ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
+      QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.onResourceReload();
    }
 
    public void resetDiagnostics() {

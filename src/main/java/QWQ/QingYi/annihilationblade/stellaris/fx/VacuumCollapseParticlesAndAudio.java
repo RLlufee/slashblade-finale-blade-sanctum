@@ -122,9 +122,11 @@ final class VacuumCollapseParticlesAndAudio {
             burstPlungeImpactSparks(fx, StellarisManager.particles(), gAlpha);
          }
 
-         if (!fx.inhaleAudioStarted && st >= SevenStarPattern.TICK_IMPLOSION_START && st < SevenStarPattern.TICK_SILENCE_START) {
+         // Step 9.8：外部 vacuum_inhale.ogg 为 1.30s (26t) 指数加速真空倒吸，提前 26t（519t）起播以在 545t 抵达吸气巅峰瞬间刀切死寂
+         float inhaleStartTick = SevenStarPattern.TICK_SILENCE_START - 26.0F;
+         if (!fx.inhaleAudioStarted && st >= inhaleStartTick && st < SevenStarPattern.TICK_SILENCE_START) {
             fx.inhaleAudioStarted = true;
-            fx.inhaleAudioHandle = StellarisProceduralAudio.playVacuumInhale(fx.groundCenter.add(0.0, 3.0, 0.0), 1.0F);
+            fx.inhaleAudioHandle = StellarisProceduralAudio.playVacuumInhale(fx.groundCenter.add(0.0, 3.0, 0.0), 1.05F);
          }
 
          if (st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {

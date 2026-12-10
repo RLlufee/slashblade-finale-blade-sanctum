@@ -217,12 +217,13 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Aft: §b%d§7(%s %.1fs) | Scar:%s §7| Pcm:§a%s §7| WldGain:§b%.0f%%§7(T:%dt)",
+         "§7Aft: §b%d§7(%s %.1fs) | Scar:%s §7| Ogg:§a%s §7| BHIn:%s §7| WldGain:§b%.0f%%§7(T:%dt)",
          VacuumAftermathFx.activeCount(),
          VacuumAftermathFx.lastStageTag(),
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
          StellarisProceduralAudio.statusTag(),
+         QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks()
       ));

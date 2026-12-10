@@ -8,7 +8,7 @@
   "stellaris_vacuum_inhale": {
     "sounds": [
       {
-        "name": "minecraft:block/end_portal/endportal",
+        "name": "annihilationblade:stellaris/vacuum_inhale",
         "stream": true
       }
     ]
@@ -16,7 +16,7 @@
   "stellaris_gravitic_boom": {
     "sounds": [
       {
-        "name": "minecraft:block/end_portal/endportal",
+        "name": "annihilationblade:stellaris/gravitic_boom",
         "stream": true
       }
     ]
@@ -24,7 +24,7 @@
   "stellaris_aftermath_drone": {
     "sounds": [
       {
-        "name": "minecraft:block/end_portal/endportal",
+        "name": "annihilationblade:stellaris/aftermath_drone",
         "stream": true
       }
     ]
@@ -32,7 +32,7 @@
   "stellaris_horizon_seal": {
     "sounds": [
       {
-        "name": "minecraft:block/end_portal/endportal",
+        "name": "annihilationblade:stellaris/horizon_seal",
         "stream": true
       }
     ]
@@ -40,7 +40,39 @@
   "stellaris_cutscene_score": {
     "sounds": [
       {
-        "name": "minecraft:block/end_portal/endportal",
+        "name": "annihilationblade:stellaris/cutscene_score",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_warp": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_warp",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_breach": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_breach",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_blackhole_enter": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/blackhole_enter",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_blackhole_interior_drone": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/blackhole_interior_drone",
         "stream": true
       }
     ]

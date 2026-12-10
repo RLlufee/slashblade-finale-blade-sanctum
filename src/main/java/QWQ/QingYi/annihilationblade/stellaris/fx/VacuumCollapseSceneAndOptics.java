@@ -13,6 +13,7 @@ import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
@@ -215,6 +216,8 @@ final class VacuumCollapseSceneAndOptics {
       float bhR = fx.currentBlackHoleRadius(st);
       if (StellarisShaders.blackHoleReady() && bhFade > 0.003F && bhR > 0.08F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
+         // Step 9.8：上报 SA 巨型黑洞事件视界潜入声景距离（与 st_blackhole.fsh 同源）
+         BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(bhCenter), bhR, bhFade);
          StellarisPass.ScreenRect bhRect = StellarisPass.projectSphereRect(frame, bhCenter, bhR * 6.05F);
          if (bhRect == null || !bhRect.empty()) {
             BlackHoleFx.solveBobOffset(frame.viewProjection, fx.bobScratch);
