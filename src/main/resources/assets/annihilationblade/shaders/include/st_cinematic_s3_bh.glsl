@@ -23,7 +23,7 @@ void evalCineDiskPointV2(
     float outerR,
     float energy,
     float timeSec,
-    float bladePhase,
+    float birthProg,
     int envVariant,
     float stepDs,
     out vec3 outMainCol,
@@ -39,10 +39,18 @@ void evalCineDiskPointV2(
     float px = dot(p, ringU);
     float py = dot(p, ringV);
     float r = sqrt(px * px + py * py);
-    if (r <= innerR * 0.88 || r >= outerR) {
+    float ang = stSafeAtan(py, px);
+
+    // 创生期吸积盘螺旋前沿由内向外高速甩开（非均匀圆盘淡入，而是炽热物质螺旋缠绕席卷成盘！）
+    float diskGrow = smoothstep(0.03, 0.58, birthProg);
+    float diskGrowEase = 1.0 - stSafePow(1.0 - diskGrow, 2.5);
+    float spiralFront = 1.0 - 0.16 * (1.0 - diskGrow) * (0.5 + 0.5 * cos(ang * 2.0 - timeSec * 4.5));
+    float activeOuterR = mix(innerR * 1.48, outerR, diskGrowEase) * spiralFront;
+    if (r <= innerR * 0.88 || r >= activeOuterR) {
         return;
     }
 
+    // 严禁将离散 stepDs 混入 scaleH 造成分段厚度跳变；改用纯解析厚度 + 下文物理步长奈奎斯特 LOD 滤波！
     float scaleH = evalCineDiskScaleHeight(r, innerR, outerR);
     float hLocal = dot(p, ringNormal) / max(scaleH, 1.0e-3);
     float vertG = exp(-(hLocal * hLocal));
@@ -50,10 +58,9 @@ void evalCineDiskPointV2(
         return;
     }
 
-    float uNorm = stSaturate((r - innerR) / max(outerR - innerR, 1.0e-3));
-    float ang = stSafeAtan(py, px);
+    float uNorm = stSaturate((r - innerR) / max(activeOuterR - innerR, 1.0e-3));
 
-    // 1. 3600s 公共周期开普勒整数谐波差动旋转 + 强对数螺旋缠绕（零圆规感、零周期重复！）
+    // 1. 3600s 公共周期开普勒整数谐波差动旋转 + 诞生期高速自旋衰减 (Spin-Down Surge)
     const float T_BASE = 3600.0;
     float logR = log(max(r / innerR, 1.0)) * 2.15;
     float band0 = floor(logR);
@@ -64,49 +71,61 @@ void evalCineDiskPointV2(
     float rRep1 = innerR * exp((band1 + 0.5) / 2.15);
     float harm0 = max(1.0, floor(820.0 * stSafePow(innerR / max(rRep0, innerR), 1.5) + 0.5));
     float harm1 = max(1.0, floor(820.0 * stSafePow(innerR / max(rRep1, innerR), 1.5) + 0.5));
-    float shift0 = fract(harm0 * (timeSec / T_BASE)) * ST_TAU;
-    float shift1 = fract(harm1 * (timeSec / T_BASE)) * ST_TAU;
+    float spinSurge = (1.0 - birthProg) * (1.0 - birthProg) * 3.2;
+    float shift0 = fract(harm0 * (timeSec / T_BASE)) * ST_TAU + spinSurge;
+    float shift1 = fract(harm1 * (timeSec / T_BASE)) * ST_TAU + spinSurge;
 
-    float spiralTwist = log(max(r / innerR, 1.0)) * 1.95;
-    // 引入角向有机域扭曲打破 r=const 同心波纹，将平行带自然揉碎为湍动螺旋等离子光河！
+    float spiralTwist = log(max(r / innerR, 1.0)) * mix(2.75, 1.95, diskGrowEase);
     float radPerturb = 0.065 * sin(ang * 3.0 - logR * 1.6 + timeSec * 0.25)
                      + 0.038 * cos(ang * 5.0 + logR * 2.4 - timeSec * 0.18);
     vec2 uv0 = vec2(fract((ang - shift0) * (1.0 / ST_TAU) + spiralTwist), fract(logR * 0.42 + band0 * 0.31 + radPerturb));
     vec2 uv1 = vec2(fract((ang - shift1) * (1.0 / ST_TAU) + spiralTwist), fract(logR * 0.42 + band1 * 0.31 + radPerturb));
 
-    // 严控 1024² 无损纹理 LOD 上限 1.75，并平滑抑制掠射极高频锯齿
-    float cosGraze = max(abs(dot(rayDir, ringNormal)), 0.16);
-    float diskLod = clamp(log2(max(r * 0.24, 0.20) / cosGraze) * 0.65, 0.25, 1.85);
+    // 物理步长奈奎斯特抗混叠 LOD：按每步在盘面螺旋 UV 上的真实径向行程自适应拉升 LOD，彻底抹除前景沙砾噪点与灯芯绒波纹！
+    float cosGraze = max(abs(dot(rayDir, ringNormal)), 0.12);
+    float sinGraze = sqrt(max(1.0 - cosGraze * cosGraze, 0.0));
+    float uvTravelPerStep = (stepDs * sinGraze * 3.1) / max(r, innerR);
+    float nyquistLod = log2(max(uvTravelPerStep * 42.0, 1.0));
+    float baseLod = log2(max(r * 0.30, 0.25) / cosGraze) * 0.72 + 0.35;
+    float diskLod = clamp(max(baseLod, 0.72 + nyquistLod * 0.92), 0.72, 3.35);
+    float fineWeight = 1.0 - smoothstep(1.30, 2.80, diskLod) * 0.62;
 
     vec3 m0 = textureLod(Sampler2, uv0, diskLod).rgb;
     vec3 m1 = textureLod(Sampler2, uv1, diskLod).rgb;
     vec3 mhdCoarse = mix(m0, m1, bandBlend);
 
-    // 二阶强域扭曲高频等离子流丝（强化径向 V 轴剪切扰动，彻底消灭任何同心纹！）
     vec2 warpOff = vec2((mhdCoarse.r - 0.5) * 0.11, (mhdCoarse.g - 0.5) * 0.14);
     vec2 uvFine0 = fract(uv0 * vec2(1.5, 2.0) + warpOff + vec2(0.17, 0.31));
     vec2 uvFine1 = fract(uv1 * vec2(1.5, 2.0) + warpOff + vec2(0.17, 0.31));
-    vec3 mhdFine = mix(textureLod(Sampler2, uvFine0, max(diskLod - 0.15, 0.2)).rgb,
-                       textureLod(Sampler2, uvFine1, max(diskLod - 0.15, 0.2)).rgb, bandBlend);
+    float fineLod = clamp(diskLod + 0.22, 0.85, 3.60);
+    vec3 mhdFine = mix(textureLod(Sampler2, uvFine0, fineLod).rgb,
+                       textureLod(Sampler2, uvFine1, fineLod).rgb, bandBlend);
 
-    float plasmaFil = clamp(mhdCoarse.r * 0.52 + mhdFine.r * 0.48, 0.0, 1.0);
-    float dustDark  = clamp(mhdCoarse.g * 0.54 + mhdFine.g * 0.46, 0.0, 1.0);
-    float shockHot  = clamp(mhdCoarse.b * 0.46 + mhdFine.b * 0.54, 0.0, 1.0);
+    float wFine = 0.44 * fineWeight;
+    float plasmaFil = clamp(mix(mhdCoarse.r, mhdFine.r, wFine), 0.0, 1.0);
+    float dustDark  = clamp(mix(mhdCoarse.g, mhdFine.g, wFine), 0.0, 1.0);
+    float shockHot  = clamp(mix(mhdCoarse.b, mhdFine.b, wFine * 1.08), 0.0, 1.0);
 
-    float filSharp = smoothstep(0.10, 0.88, plasmaFil) * (0.46 + 0.94 * stSafePow(shockHot, 1.30));
-    float dustBand = smoothstep(0.30, 0.78, dustDark) * smoothstep(0.06, 0.44, uNorm) * (1.0 - 0.32 * shockHot);
+    float filSharp = stSafePow(smoothstep(0.14, 0.88, plasmaFil), 1.24) * (0.40 + 1.08 * stSafePow(shockHot, 1.35));
+    float dustBand = smoothstep(0.24, 0.74, dustDark) * smoothstep(0.04, 0.36, uNorm) * (1.0 - 0.28 * shockHot);
 
     float ntTemp = stNovikovThorneTemp(r, innerR);
     float innerSoft = smoothstep(innerR * 0.88, innerR * 1.14, r);
-    float outerSoft = 1.0 - smoothstep(0.36, 1.0, uNorm);
-    float radialEnv = innerSoft * stSafePow(outerSoft, 1.45);
+    float outerSoft = 1.0 - smoothstep(0.32, 1.0, uNorm);
+    // 创生期吸积盘由奇点爆发渐强点亮，且最外沿带炽热撕裂锋面！
+    float frontIgnition = exp(-pow((uNorm - 0.86) / 0.14, 2.0)) * (1.0 - diskGrowEase) * smoothstep(0.03, 0.16, birthProg);
+    float birthDiskVis = smoothstep(0.025, 0.18, birthProg);
+    float radialEnv = innerSoft * (stSafePow(outerSoft, 1.42) + frontIgnition * 0.55) * birthDiskVis;
 
-    // 2. 强相对论多普勒聚束 + 引力红移（迎面左翼炽烈冰青星白，前景中央辉煌象牙暖金，背离右翼深熔金赤铜！）
+    // 2. 强相对论多普勒聚束 + 引力红移（迎面电光冰青星白 × 前景高饱和熔金暗尘峡谷 × 背离深赤铜！）
     float betaMag = clamp(sqrt(0.60 * rs / max(r - rs * 0.92, rs * 0.40)), 0.14, 0.68);
     vec3 tangDir = normalize(-sin(ang) * ringU + cos(ang) * ringV);
     float gDoppler = stDopplerFactor(tangDir * betaMag, -rayDir);
     float gGrav = stGravitationalRedshift(r, rs);
     float gTotal = clamp(gDoppler * gGrav, 0.24, 3.30);
+
+    // 跨宇宙色温热演化：诞生前 ~0.8s 携带刚吞噬进来的赤红异宇宙高温余烬，随后彻底点燃为卡冈图雅经典金青双拱！
+    float crimsonEmber = (1.0 - smoothstep(0.16, 0.64, birthProg)) * smoothstep(0.03, 0.12, birthProg);
 
     vec3 colEmit;
     if (envVariant == 3) {
@@ -121,38 +140,40 @@ void evalCineDiskPointV2(
         colEmit = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         colEmit = mix(colEmit, vec3(0.24, 0.90, 1.00), smoothstep(1.38, 2.30, gDoppler) * ntTemp * 0.55);
     } else {
-        // 电影终极卡冈图雅色板（AgX 饱和度甜点区：高饱和熔金琥珀赤铜 × 迎面电光切伦科夫冰青星白，绝不漂白发米灰！）
-        float baseK = mix(1700.0, 12500.0, stSafePow(ntTemp, 0.78)) + shockHot * 3400.0 * ntTemp;
+        // 深化 AgX 高饱和甜点区：彻底压去干涩浅米灰/卡其色，拉满《星际穿越》炽熔琥珀金 × 深邃黑曜尘峡 × 电光冰青宝石级反差！
+        float baseK = mix(1550.0, 12600.0, stSafePow(ntTemp, 0.78)) + shockHot * 3600.0 * ntTemp;
         vec3 physBb = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
-        vec3 goldenCore   = mix(vec3(0.95, 0.42, 0.08), vec3(1.00, 0.76, 0.30), stSaturate(ntTemp * 0.65 + shockHot * 0.48));
-        vec3 approachCyan = mix(vec3(0.10, 0.72, 1.00), vec3(0.86, 0.96, 1.00), stSaturate(ntTemp * 0.58 + shockHot * 0.40));
-        vec3 recedeCopper = mix(vec3(0.62, 0.14, 0.025), vec3(0.98, 0.52, 0.12), stSaturate(filSharp * 0.80 + shockHot * 0.44));
+        vec3 goldenCore   = mix(vec3(0.95, 0.26, 0.022), vec3(1.16, 0.60, 0.10), stSaturate(ntTemp * 0.62 + shockHot * 0.48));
+        vec3 approachCyan = mix(vec3(0.05, 0.68, 1.00),  vec3(0.82, 0.96, 1.00), stSaturate(ntTemp * 0.56 + shockHot * 0.44));
+        vec3 recedeCopper = mix(vec3(0.50, 0.065, 0.008), vec3(0.98, 0.28, 0.032), stSaturate(filSharp * 0.78 + shockHot * 0.44));
+        vec3 betaCrimson  = mix(vec3(0.96, 0.12, 0.025), vec3(1.45, 0.42, 0.09), stSaturate(shockHot * 0.68 + frontIgnition));
 
-        colEmit = mix(physBb, goldenCore, 0.62);
-        float blueMix = smoothstep(1.08, 1.78, gDoppler) * (0.62 + 0.32 * ntTemp);
-        float warmMix = smoothstep(1.06, 0.54, gDoppler) * (0.72 + 0.24 * (1.0 - ntTemp * 0.35));
+        colEmit = mix(physBb, goldenCore, 0.74);
+        float blueMix = smoothstep(1.06, 1.76, gDoppler) * (0.68 + 0.30 * ntTemp);
+        float warmMix = smoothstep(1.06, 0.52, gDoppler) * (0.78 + 0.20 * (1.0 - ntTemp * 0.35));
         colEmit = mix(colEmit, approachCyan, blueMix);
         colEmit = mix(colEmit, recedeCopper, warmMix);
-        colEmit = mix(colEmit, vec3(0.98, 0.99, 1.00), smoothstep(1.65, 2.55, gTotal) * smoothstep(0.45, 0.88, shockHot) * 0.52);
+        colEmit = mix(colEmit, betaCrimson, crimsonEmber * (0.48 + 0.40 * uNorm) * (1.0 - blueMix * 0.65));
+        colEmit = mix(colEmit, vec3(0.98, 0.99, 1.00), smoothstep(1.66, 2.58, gTotal) * smoothstep(0.48, 0.88, shockHot) * 0.52);
     }
 
-    // 3. 精准校准在 AgX 最高色度甜点区的物理辐射传输（HDR 0.8..5.5：既炽亮璀璨，又保留浓烈熔金暗铜与冰青层次！）
+    // 3. 精准校准物理辐射传输（深化黑曜暗尘峡谷吸收，雕出清晰凌厉的暗纹丝流与炽亮光河！）
     float wStep = vertG * stepDs;
-    float gasDens = radialEnv * (0.24 + 1.65 * filSharp);
-    float dustAbsorb = radialEnv * dustBand * 1.45;
-    float totalTau = (gasDens * 2.25 + dustAbsorb * 4.60) * wStep;
+    float gasDens = radialEnv * (0.12 + 1.92 * filSharp);
+    float dustAbsorb = radialEnv * dustBand * 2.25;
+    float totalTau = (gasDens * 2.20 + dustAbsorb * 5.80) * wStep;
 
-    float dopplerBeam = stSafePow(gTotal, 2.45);
-    float emitKeep = 1.0 - dustBand * 0.76;
-    float rawRadiant = gasDens * emitKeep * dopplerBeam * (0.48 + 2.05 * filSharp + 1.55 * shockHot * shockHot) * energy * 2.35 * wStep;
+    float dopplerBeam = stSafePow(gTotal, 2.48);
+    float emitKeep = 1.0 - dustBand * 0.88;
+    float surgeBoost = 1.0 + 0.45 * frontIgnition + 0.25 * crimsonEmber;
+    float rawRadiant = gasDens * emitKeep * dopplerBeam * (0.44 + 2.18 * filSharp + 1.66 * shockHot * shockHot) * energy * surgeBoost * 2.38 * wStep;
 
-    // 暗尘埃吸收带保留极深焦褐微芒，真实在前景亮金河中雕出暗纹峡谷！
-    vec3 dustWarm = vec3(0.14, 0.035, 0.008) * (dustAbsorb * 0.42 * energy * wStep * stSafePow(gTotal, 1.0));
+    vec3 dustWarm = vec3(0.11, 0.024, 0.005) * (dustAbsorb * 0.36 * energy * wStep * stSafePow(gTotal, 1.0));
 
     outMainCol = colEmit * rawRadiant + dustWarm;
-    float hotGate = smoothstep(0.32, 0.88, ntTemp * 0.52 + shockHot * 0.52 + max(gDoppler - 1.05, 0.0) * 0.42);
-    outBrightEmit = colEmit * (rawRadiant * (0.22 + 0.72 * hotGate));
-    outDopplerExcess = max(gDoppler - 1.16, 0.0) * rawRadiant * (0.52 + 0.65 * ntTemp);
+    float hotGate = smoothstep(0.30, 0.86, ntTemp * 0.52 + shockHot * 0.52 + max(gDoppler - 1.05, 0.0) * 0.42 + frontIgnition * 0.45);
+    outBrightEmit = colEmit * (rawRadiant * (0.24 + 0.72 * hotGate));
+    outDopplerExcess = max(gDoppler - 1.15, 0.0) * rawRadiant * (0.55 + 0.65 * ntTemp);
     outOpticalDepth = totalTau;
 }
 
@@ -168,7 +189,7 @@ void integrateCineDiskSegmentV2(
     float outerR,
     float energy,
     float timeSec,
-    float bladePhase,
+    float birthProg,
     int envVariant,
     float blueJitter,
     int maxSubSamples,
@@ -181,7 +202,7 @@ void integrateCineDiskSegmentV2(
     inout float bestHitT,
     vec3 relCam
 ) {
-    if (diskTrans <= 0.012) {
+    if (diskTrans <= 0.012 || birthProg <= 0.022) {
         return;
     }
     vec3 pMid = 0.5 * (pPrev + pCur);
@@ -223,18 +244,18 @@ void integrateCineDiskSegmentV2(
         return;
     }
 
-    // 统一连续弧长分层积分（无分支切换，彻底消灭旧版圆环状步进波纹与下缘噪点！）
-    int capSub = clamp(maxSubSamples, 8, 16);
-    int subN = clamp(int(ceil(segLen / 0.036)), 5, capSub);
+    // 丝绸抗噪升级：配合加密 Binet 分段，收紧目标步长至 0.018 并压低分层抖动至 0.10，全盘无沙砾无波纹！
+    int capSub = clamp(maxSubSamples, 10, 20);
+    int subN = clamp(int(ceil(segLen / 0.018)), 8, capSub);
     float invSub = 1.0 / float(subN);
     float ds = segLen * invSub;
 
-    for (int q = 0; q < 16; q++) {
+    for (int q = 0; q < 20; q++) {
         if (q >= subN || diskTrans <= 0.012) {
             break;
         }
         float stratJit = fract(blueJitter + float(q) * 0.61803399) - 0.5;
-        float uq = (float(q) + 0.5 + stratJit * 0.42) * invSub;
+        float uq = (float(q) + 0.5 + stratJit * 0.10) * invSub;
         vec3 pq = mix(pA, pB, uq);
 
         vec3 mainCol;
@@ -243,7 +264,7 @@ void integrateCineDiskSegmentV2(
         float tau;
         evalCineDiskPointV2(
             pq, rayDir, ringU, ringV, ringNormal,
-            rs, innerR, outerR, energy, timeSec, bladePhase, envVariant, ds,
+            rs, innerR, outerR, energy, timeSec, birthProg, envVariant, ds,
             mainCol, brightEmit, dopExc, tau
         );
         if (tau > 1.0e-5) {
@@ -399,7 +420,7 @@ void evalUniverseBetaTidalDebris(
     outDebrisEmit = (dustCol * 0.30 + phaseMistCol * 0.45 + emberEmit) * env;
 }
 
-// ─────────────────────────── 3. 紧致高准直双股螺旋 MHD 相对论双极喷流（耀眼马赫激波菱形结！） ───────────────────────────
+// ─────────────────────────── 3. Blandford–Znajek 双极相对论喷流破极贯通 × 马赫弓形激波头！ ───────────────────────────
 
 void evalDiveBipolarJetV2(
     vec3 relCam,
@@ -409,6 +430,7 @@ void evalDiveBipolarJetV2(
     vec3 ringV,
     float jetStrength,
     float diveAmt,
+    float birthProg,
     float timeSec,
     float blueJitter,
     bool captured,
@@ -419,9 +441,18 @@ void evalDiveBipolarJetV2(
 ) {
     outJetCol = vec3(0.0);
     outJetEmit = vec3(0.0);
-    if (jetStrength <= 0.01) {
+    if (jetStrength <= 0.01 || birthProg <= 0.04) {
         return;
     }
+
+    // 破极两段式相对论加速：
+    //   - birthProg 0.08..0.24：磁层南北极冠蓄能蓝白辉冠；
+    //   - birthProg 0.24..0.56：尖端携天体物理抛物面马赫弓形激波伞，以清晰震撼速度从 0.82 穿刺至 4.85 划破整块 2.39:1 宽银幕！
+    //   - birthProg 0.56..0.76：突破天幕边界疾射至 14.5 形成类星体永恒双极巨柱！
+    float breakoutU = smoothstep(0.24, 0.76, birthProg);
+    float activeJetLen = mix(0.82, 4.85, smoothstep(0.0, 0.62, breakoutU))
+                       + mix(0.0, 9.65, stSafePow(smoothstep(0.46, 1.0, breakoutU), 1.55));
+    float headActive = smoothstep(0.01, 0.10, breakoutU) * (1.0 - smoothstep(0.80, 0.96, breakoutU));
 
     float rdA = dot(rd, axis);
     float roA = dot(relCam, axis);
@@ -430,7 +461,7 @@ void evalDiveBipolarJetV2(
 
     float a = dot(rdPerp, rdPerp);
     float b = dot(roPerp, rdPerp);
-    float cylR = 1.60;
+    float cylR = mix(1.65, 2.25, headActive);
     float c = dot(roPerp, roPerp) - cylR * cylR;
 
     float t0;
@@ -440,7 +471,7 @@ void evalDiveBipolarJetV2(
             return;
         }
         t0 = 0.05;
-        t1 = 15.0;
+        t1 = activeJetLen + 1.5;
     } else {
         float disc = b * b - a * c;
         if (disc <= 0.0) {
@@ -451,8 +482,8 @@ void evalDiveBipolarJetV2(
         t1 = (-b + sq) / a;
     }
 
-    float jetLen = 14.5;
-    vec2 spHit = stIntersectSphere(relCam, rd, vec3(0.0), jetLen);
+    float boundR = min(15.2, activeJetLen + 1.65);
+    vec2 spHit = stIntersectSphere(relCam, rd, vec3(0.0), boundR);
     if (spHit.y <= 0.0) {
         return;
     }
@@ -465,50 +496,75 @@ void evalDiveBipolarJetV2(
         return;
     }
 
-    const int JSTEPS = 28;
+    const int JSTEPS = 36;
     float dt = (t1 - t0) / float(JSTEPS);
-    float t = t0 + dt * (0.28 + 0.44 * blueJitter);
+    float t = t0 + dt * (0.34 + 0.32 * blueJitter);
 
     vec3 farCol    = (envVariant == 3) ? vec3(0.16, 0.48, 1.00) : vec3(0.08, 0.34, 0.98);
     vec3 nearCol   = vec3(0.20, 0.92, 1.00);
     vec3 coreWhite = vec3(0.98, 0.995, 1.00);
+    vec3 shockGold = (envVariant == 3) ? vec3(0.32, 0.85, 1.00) : vec3(1.32, 0.48, 0.14);
 
+    float jetStart = mix(0.62, 0.88, breakoutU);
+    float fullLen = 14.5;
     vec3 accCol = vec3(0.0);
     vec3 accEmit = vec3(0.0);
     for (int i = 0; i < JSTEPS; i++) {
         vec3 p = relCam + rd * t;
         float h = dot(p, axis);
         float ah = abs(h);
-        if (ah > 0.88 && ah < jetLen) {
+        if (ah > jetStart && ah < activeJetLen + 1.15) {
             vec3 radial = p - axis * h;
             float r = length(radial);
-            float hNorm = stSaturate((ah - 0.88) / (jetLen - 0.88));
-            float coneR = mix(0.12, 0.96, stSafePow(hNorm, 0.82));
-            if (r < coneR * 2.15) {
+            float hNorm = stSaturate((ah - jetStart) / max(fullLen - jetStart, 1.0));
+            float coneR = mix(0.11, 0.96, stSafePow(hNorm, 0.82));
+            // 穿刺前锋平滑截断包络 + 高准直天体物理中空抛物面马赫弓形激波伞（对标 M87/HH211 实拍，绝非宽胖模糊圆锥！）
+            float tipMask = 1.0 - smoothstep(activeJetLen - 0.38, activeJetLen + 0.06, ah);
+            float dHead = ah - activeJetLen;
+            float bowFlare = max(coneR * 1.65, 0.38);
+            // 1) 针尖级终极马赫工作面炽核 (Pin-sharp Terminal Mach Diamond)
+            float headHotspot = exp(-(dHead * dHead) / 0.015 - (r * r) / max(coneR * coneR * 0.24, 0.006)) * headActive;
+            // 2) 极薄刀锋中空抛物面弓形激波壳（与中央高准直喷流柱之间留出暗腔反差，锐利如超音速弹道激波！）
+            float bowSurface = dHead + (r * r) / max(bowFlare * 0.40, 0.14);
+            float bowShell = exp(-(bowSurface * bowSurface) / max(0.014 * (1.0 + hNorm * 1.2), 0.008))
+                           * smoothstep(-1.15, -0.02, dHead) * (1.0 - smoothstep(0.02, 0.14, dHead))
+                           * smoothstep(coneR * 0.16, coneR * 0.42, r)
+                           * exp(-(r * r) / max(bowFlare * bowFlare * 1.15, 0.08)) * headActive;
+            float bowShock = headHotspot * 1.50 + bowShell * 1.10;
+
+            if (r < max(coneR * 2.25, bowFlare * 2.10) && (tipMask > 0.004 || bowShock > 0.008)) {
                 float ang = stSafeAtan(dot(radial, ringV), dot(radial, ringU));
                 float poleSign = (h >= 0.0) ? 1.0 : -1.0;
 
-                float helixPhase = ang * 2.0 - poleSign * ah * 2.35 + timeSec * (5.6 + 4.4 * diveAmt);
+                float helixPhase = ang * 2.0 - poleSign * ah * 2.35 + timeSec * (5.8 + 4.4 * diveAmt + 4.0 * headActive);
                 float helixStrand = 0.28 + 0.72 * stSafePow(0.5 + 0.5 * cos(helixPhase), 3.2);
-                float machWave = stSafePow(0.5 + 0.5 * cos(ah * 4.2 - poleSign * timeSec * 12.5), 3.6);
-                float machDiamond = 0.65 + 1.85 * machWave * exp(-(r * r) / max(coneR * coneR * 0.22, 1.0e-4));
+                float machWave = stSafePow(0.5 + 0.5 * cos(ah * 4.2 - poleSign * timeSec * 13.5), 3.6);
+                float machDiamond = 0.65 + 1.95 * machWave * exp(-(r * r) / max(coneR * coneR * 0.22, 1.0e-4));
 
                 vec3 nPos = p * 0.26 - axis * (poleSign * timeSec * (0.72 + 0.80 * diveAmt));
                 vec4 n3 = textureLod(Noise3D, nPos, 0.0);
 
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.16, 1.0e-4));
-                float sheathProf = exp(-(r * r) / max(coneR * coneR * 1.15, 1.0e-4));
-                float longEnv = smoothstep(0.0, 0.12, hNorm) * stSafePow(1.0 - hNorm, 1.18);
+                float sheathProf = exp(-(r * r) / max(coneR * coneR * 0.88, 1.0e-4));
+                float longEnv = smoothstep(0.0, 0.10, hNorm) * stSafePow(1.0 - hNorm, 1.15) * tipMask;
+                // 破极前磁层极冠蓄能辉冠（南北极率先点燃冰青电弧）
+                float polarCap = (1.0 - breakoutU) * smoothstep(0.06, 0.24, birthProg)
+                               * exp(-(ah - 0.84) * (ah - 0.84) / 0.14) * coreProf;
 
                 vec3 jetDir = axis * poleSign;
                 float gJet = stDopplerFactor(jetDir * 0.52, -rd);
                 vec3 jCol = mix(farCol, nearCol, stSaturate((gJet - 0.56) * 0.98));
-                jCol = mix(jCol, coreWhite, stSaturate(coreProf * 0.84 + machWave * coreProf * 0.40));
+                // 弓形激波外唇撞击死去异宇宙残骸激发赤金边缘微晕，轴心保持切伦科夫炽白冰青！
+                float bowLipMix = smoothstep(coneR * 0.50, bowFlare * 1.12, r) * bowShell * (1.0 - smoothstep(0.55, 0.88, birthProg));
+                jCol = mix(jCol, shockGold, stSaturate(bowLipMix * 0.82));
+                jCol = mix(jCol, coreWhite, stSaturate(coreProf * 0.84 + machWave * coreProf * 0.40 + headHotspot * 0.90 + bowShell * 0.35));
 
-                float dens = (coreProf * 2.60 * machDiamond + sheathProf * 0.58) * longEnv * helixStrand * (0.48 + 0.52 * n3.a) * dt;
-                vec3 contrib = jCol * (dens * jetStrength * stSafePow(gJet, 1.48) * 1.35);
+                float bowTurb = 0.68 + 0.52 * n3.a;
+                float bodyDens = (coreProf * 2.95 * machDiamond + sheathProf * 0.38) * longEnv * helixStrand * (0.48 + 0.52 * n3.a);
+                float totalDens = (bodyDens + polarCap * 1.65 + (headHotspot * 5.80 + bowShell * 3.10) * bowTurb) * dt;
+                vec3 contrib = jCol * (totalDens * jetStrength * stSafePow(gJet, 1.48) * 1.38);
                 accCol += contrib;
-                accEmit += contrib * (0.68 + 0.58 * coreProf);
+                accEmit += contrib * (0.70 + 0.58 * stSaturate(coreProf + bowShock));
             }
         }
         t += dt;

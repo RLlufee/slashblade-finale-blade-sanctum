@@ -45,13 +45,13 @@ public final class StellarisCutsceneController {
    public static final float LIVE_DURATION_TICKS = LIVE_END_STORY_TICK - LIVE_START_STORY_TICK;
 
    /** 调试与实战标准时长（秒）。 */
-   public static final float FULL_LIVE_DURATION_SEC = 21.00F;
-   private static final float FULL_SLOW_DURATION_SEC = 26.00F;
+   public static final float FULL_LIVE_DURATION_SEC = 23.00F;
+   private static final float FULL_SLOW_DURATION_SEC = 28.00F;
    private static final float STAGE_ONLY_DURATION_SEC = 3.60F;
    private static final float S1_SLOW_DURATION_SEC = 5.40F;
    private static final float S2_SLOW_DURATION_SEC = 14.50F;
-   private static final float SANCTUM_SLOW_DURATION_SEC = 11.50F;
-   private static final float S3_SLOW_DURATION_SEC = 6.80F;
+   private static final float SANCTUM_SLOW_DURATION_SEC = 12.50F;
+   private static final float S3_SLOW_DURATION_SEC = 8.50F;
 
    private static final float FADE_IN_SEC = 0.24F;
    private static final float FADE_OUT_SEC = 0.36F;
@@ -61,11 +61,11 @@ public final class StellarisCutsceneController {
    /** 导演过场运行模式。 */
    public enum PlayMode {
       IDLE("IDLE", false, false, false),
-      LIVE_SA("LIVE-21S", true, false, true),
-      LIVE_SPACE_ONLY("SPACE-21S", true, false, false),
+      LIVE_SA("LIVE-23S", true, false, true),
+      LIVE_SPACE_ONLY("SPACE-23S", true, false, false),
       DEBUG_FULL_SLOW("FULL-SLOW", true, true, true),
-      DEBUG_FULL_FAST("FULL-21S", true, false, true),
-      DEBUG_SPACE_ONLY("SPACE-21S", true, false, false),
+      DEBUG_FULL_FAST("FULL-23S", true, false, true),
+      DEBUG_SPACE_ONLY("SPACE-23S", true, false, false),
       DEBUG_STAGE_ONLY("3D-STAGE", false, false, true),
       DEBUG_S1_SLOW("S1-SLOW", false, true, false),
       DEBUG_S2_SLOW("S2-SLOW", false, true, false),
@@ -276,7 +276,9 @@ public final class StellarisCutsceneController {
       float totalDurationSec,
       @Nullable LandmarkDossier landmarkDossier,
       float vacuumBubbleRadius,
-      float vacuumWarningAlpha
+      float vacuumWarningAlpha,
+      float bhBirthProg,
+      float bhShockPulse
    ) {
       public float wormholeProg() { return this.capturePull; }
       public float nucleationProg() { return this.sanctumLockProg; }
@@ -886,17 +888,18 @@ public final class StellarisCutsceneController {
          return;
       }
       float op = snap.opacity();
+      float san4bBreach = snap.decayShotFloat() < 2.5F ? snap.breachPulse() : 0.0F;
       float bloomBoost = 1.06F
          + 0.14F * snap.cloudBreakBurst()
          + 0.16F * snap.s2Weight() * snap.warpBeta()
-         + 0.16F * snap.sanctumWeight() * (0.22F + 0.55F * snap.breachPulse() + 0.48F * snap.sanctumImplosion())
-         + 0.14F * snap.s3Weight() * (0.4F + 0.6F * snap.bhDive());
+         + 0.16F * snap.sanctumWeight() * (0.22F + 0.55F * san4bBreach + 0.48F * snap.sanctumImplosion())
+         + 0.18F * snap.s3Weight() * (0.40F + 0.70F * snap.bhShockPulse() + 0.55F * snap.bhDive());
       optics.addBloomMultiplier(bloomBoost);
 
       float s1Streak = (0.26F + 0.52F * snap.cloudBreakBurst() + 0.35F * snap.warpPull()) * snap.s1Weight();
       float s2Streak = (Mth.lerp(snap.s2FocusBoost(), 0.38F, 0.14F) + 0.52F * snap.warpBeta() + 0.45F * snap.capturePull()) * snap.s2Weight();
-      float sanStreak = (0.22F + 0.58F * snap.breachPulse() + 0.62F * snap.sanctumImplosion()) * snap.sanctumWeight();
-      float s3Streak = (0.42F + 0.48F * snap.bhAwaken() + 0.55F * snap.bhDive()) * snap.s3Weight();
+      float sanStreak = (0.22F + 0.58F * san4bBreach + 0.44F * snap.sanctumImplosion()) * snap.sanctumWeight();
+      float s3Streak = (0.40F + 0.42F * snap.bhAwaken() + 0.72F * snap.bhShockPulse() + 0.55F * snap.bhDive()) * snap.s3Weight();
       float streak = (s1Streak + s2Streak + sanStreak + s3Streak) * Math.max(op, 0.35F);
       optics.addAnamorphicStreak(streak, 1.62F, 0x7AE8FF);
 
@@ -925,8 +928,10 @@ public final class StellarisCutsceneController {
       }
       float s1Shake = (0.08F * snap.speedNorm() + 0.24F * snap.cloudBreakBurst() + 0.14F * snap.warpPull()) * snap.s1Weight();
       float s2Shake = ((0.12F * snap.warpBeta() + 0.16F * snap.capturePull()) * (1.0F - 0.88F * snap.s2FocusBoost())) * snap.s2Weight();
-      float sanShake = (0.18F * snap.breachPulse() + 0.14F * snap.bigCrunchProg() + 0.16F * snap.sanctumImplosion()) * snap.sanctumWeight();
-      float s3Shake = (0.10F * snap.bhAwaken() + 0.24F * snap.bhDive()) * snap.s3Weight();
+      float san4bBreach = snap.decayShotFloat() < 2.5F ? snap.breachPulse() : 0.0F;
+      float crunchHushMute = snap.decayShotFloat() >= 2.5F ? (1.0F - StellarisCutsceneChoreographer.smoothstep(0.88F, 0.93F, snap.bigCrunchProg())) : 1.0F;
+      float sanShake = (0.18F * san4bBreach + (0.18F * snap.bigCrunchProg() + 0.22F * snap.sanctumImplosion()) * crunchHushMute) * snap.sanctumWeight();
+      float s3Shake = (0.46F * snap.bhShockPulse() + 0.08F * snap.bhAwaken() + 0.24F * snap.bhDive()) * snap.s3Weight();
       return Math.max(realShake, (s1Shake + s2Shake + sanShake + s3Shake) * snap.opacity());
    }
 

@@ -54,6 +54,7 @@ flat in float vExposure;
 #moj_import <annihilationblade:st_cinematic_beta_cosmos.glsl>
 #moj_import <annihilationblade:st_cinematic_sanctum_lib.glsl>
 #moj_import <annihilationblade:st_cinematic_vacuum_law.glsl>
+#moj_import <annihilationblade:st_cinematic_big_crunch.glsl>
 
 void main() {
     vec2 uv = texCoord;
@@ -98,7 +99,25 @@ void main() {
     float warningAlpha    = stSaturate(FrameMeta.y);
     float wallBreachPulse = stSaturate(FrameMeta.w);
 
-    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 狂暴膨胀，4D 大挤压放行塌缩至奇点针尖！
+    // ── Shot 4D (Step 9.6f): 独立宇宙级宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
+    if (decayShotFloat >= 2.5) {
+        vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, FrameMeta.x);
+        vec3 crunchCol, crunchEmit;
+        float crunchRayMask;
+        evalCosmicBigCrunchShot4D(
+            relCam, rd, right, up, fwd, angFoot,
+            bubbleR, bigCrunchProg, breachPulse, universePhase, highDimPhase, timeSec, seed, envVariant, bn,
+            Sampler2, Sampler4, Sampler1, Noise3D,
+            crunchCol, crunchEmit, crunchRayMask
+        );
+        vec3 exposedCol = max(stSanitize(crunchCol), vec3(0.0)) * vExposure;
+        vec3 exposedEmit = max(stSanitize(crunchEmit), vec3(0.0)) * mix(1.0, vExposure, 0.55);
+        outColor = vec4(exposedCol, stSaturate(crunchRayMask));
+        outEmit = vec4(exposedEmit, 0.0);
+        return;
+    }
+
+    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 狂暴膨胀！
     float seedEmbryoR = mix(0.0, 0.28, stSafePow(nucleationProg, 1.55)) * smoothstep(0.05, 0.20, nucleationProg)
                       * (1.0 - smoothstep(0.05, 0.35, bigCrunchProg));
     float unifiedBubbleR = max(bubbleR, seedEmbryoR);
@@ -209,19 +228,7 @@ void main() {
     baseCol = baseCol * (1.0 - coreDarken * 0.98) + nucCol;
     baseEmit = baseEmit * (1.0 - coreDarken * 0.98) + nucEmit;
 
-    // ── 5. Shot 4D 宇宙级赤红银河 AdS 大挤压坍缩 × 0.26s 绝对吸光静默针尖奇点 ──
-    if (bigCrunchProg > 0.005 || implosion > 0.005) {
-        vec3 crunchCol, crunchEmit;
-        float crunchRayMask;
-        evalAdSBigCrunchFx(
-            relCam, rd, right, up, fwd, angFoot,
-            unifiedBubbleR, bigCrunchProg, implosion, timeSec, envVariant, outerCol, Noise3D,
-            crunchCol, crunchEmit, crunchRayMask
-        );
-        baseCol += crunchCol;
-        baseEmit += crunchEmit;
-        godRayMask = max(godRayMask, crunchRayMask);
-    }
+    // ── 5. 保留扩展钩子（Shot 4D 已在顶层走独立 st_cinematic_big_crunch.glsl 管线） ──
 
     // ── 5B. 中央深红高危警报期智能背景柔暗聚焦（仅在 4A 尾 → 4B 破核前激活，确保血红星海背景上警报字刀锋锐利！） ──
     if (warningAlpha > 0.01) {

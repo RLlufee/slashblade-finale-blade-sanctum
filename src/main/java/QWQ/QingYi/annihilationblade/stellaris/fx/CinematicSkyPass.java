@@ -540,7 +540,7 @@ public final class CinematicSkyPass {
       s3Shader.safeGetUniform("CamForward").set(snap.s3CamForward().x, snap.s3CamForward().y, snap.s3CamForward().z, snap.totalProgress());
       s3Shader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
       s3Shader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
-      s3Shader.safeGetUniform("BhPose").set(snap.bhCamRel().x, snap.bhCamRel().y, snap.bhCamRel().z, 1.0F);
+      s3Shader.safeGetUniform("BhPose").set(snap.bhCamRel().x, snap.bhCamRel().y, snap.bhCamRel().z, snap.bhBirthProg());
       s3Shader.safeGetUniform("BhAxis").set(snap.bhAxis().x, snap.bhAxis().y, snap.bhAxis().z, snap.ringTiltRad());
       s3Shader.safeGetUniform("BhDiveMeta").set(snap.bhAwaken(), snap.bhDive(), snap.ringUnlock(), snap.jetSurge());
 

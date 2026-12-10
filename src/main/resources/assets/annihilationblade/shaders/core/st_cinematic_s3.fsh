@@ -38,7 +38,7 @@ uniform vec4 CamUp;          // xyz=虚拟相机上基, w=aspect
 uniform vec4 CamForward;     // xyz=虚拟相机前基, w=totalProgress(0..1)
 uniform vec4 CinematicState; // x=opacity(0..1), y=envVariant(0..3), z=seed01, w=timeSec
 uniform vec4 CinematicBlend; // x=blendMode(0=独立, 1=Sanctum→S3, 2=S3→实景回场), y=prevBlend(0..1), z=bladePhase, w=handoffFlash
-uniform vec4 BhPose;         // xyz=虚拟相机相对黑洞中心位置, w=unused(1.0)
+uniform vec4 BhPose;         // xyz=虚拟相机相对黑洞中心位置, w=bhBirthProg(0..1 黑洞物理创生进度)
 uniform vec4 BhAxis;         // xyz=黑洞吸积盘法向/喷流主轴(归一化), w=ringTiltRad
 uniform vec4 BhDiveMeta;     // x=bhAwaken(0..1), y=bhDive(0..1), z=ringUnlock(0..1), w=jetSurge(0..1)
 uniform vec4 RingSitesA;     // 星座 0..3 角位(rad)
@@ -66,9 +66,14 @@ void evalCinematicBlackHoleV2(
 ) {
     vec3 relCam = BhPose.xyz;
     float camDist = max(length(relCam), 0.35);
-    float rs = 0.285;
-    float innerR = rs * 2.12;  // 0.604 顺行 Kerr 逼近 ISCO，贴紧光子球零空洞断层
-    float outerR = 3.55;       // 宽宏电影级卡冈图雅吸积盘
+    float birthProg = stSaturate(BhPose.w);
+
+    // ── Step 9.6f：广义相对论准正规模振铃破壳 (Quasinormal Mode Ringdown) ──
+    // birthProg = 0 时 rs = 0.034 (b_c ≈ 0.088 像素级对齐 4D 吞光黑核！)，随后 0.18s 轰然胀开微超调再阻尼锁死至 0.285！
+    float ringdown = 1.0 - exp(-10.5 * birthProg) * cos(15.5 * birthProg);
+    float rs = 0.285 * clamp(0.12 + 0.88 * ringdown, 0.12, 1.10);
+    float innerR = rs * 2.12;  // 顺行 Kerr 逼近 ISCO，贴紧动态光子球零断层
+    float outerR = 3.55;       // 完整稳态卡冈图雅吸积盘外径（内部由 birthProg 螺旋展开）
     float lensR = 9.20;
 
     vec3 ringNormal = normalize(length(BhAxis.xyz) > 1.0e-4 ? BhAxis.xyz : vec3(-0.22, 0.97, 0.09));
@@ -82,7 +87,30 @@ void evalCinematicBlackHoleV2(
     float jetSurge = max(BhDiveMeta.w, 0.0);
     float camDiveBeta = clamp(RingSitesB.w, 0.0, 0.48);
 
-    float energy = (0.58 + 0.92 * bhAwaken + 0.36 * bhDive);
+    // 诞生前 0.25s 施加轻微能量过冲，随后沉稳进入宏伟卡冈图雅基态
+    float birthPop = exp(-pow((birthProg - 0.12) / 0.10, 2.0)) * smoothstep(0.0, 0.04, birthProg);
+    float energy = (0.68 + 0.82 * bhAwaken + 0.36 * bhDive + 0.38 * birthPop);
+
+    // ── 3D 球形引力波时空激波环 (Transparent Quadrupole Gravitational Wavefront, birthProg: 0.00..0.48) ──
+    // Kerr 黑洞 l=2,m=2 准正规模四极椭圆曲率波：90% 透明时空弯折 + 棱镜色散 + 焦散放大，绝无玻璃球硬边或塑料环！
+    float gwTime = stSaturate(birthProg / 0.48);
+    float gwStrength = smoothstep(0.008, 0.055, birthProg) * (1.0 - smoothstep(0.28, 0.48, birthProg));
+    float gwImpactR = mix(0.14, camDist * 1.68, stSafePow(gwTime, 1.08));
+    vec3 toCenterDir = -relCam / camDist;
+    float cosToCenter = dot(rdRaw, toCenterDir);
+    vec3 perpGw = rdRaw - toCenterDir * cosToCenter;
+    float sinToCenter = length(perpGw);
+    vec3 tangGw = (sinToCenter > 1.0e-5) ? (perpGw / sinToCenter) : vec3(1.0, 0.0, 0.0);
+    float rawImpactGw = camDist * sinToCenter;
+    float gwAzim = stSafeAtan(dot(tangGw, ringV), dot(tangGw, ringU));
+    float gwQuad = 0.72 + 0.28 * cos(gwAzim * 2.0 - 0.65); // 真实引力波 h+ 四极偏振幅度调制
+    float gwRadiusLocal = gwImpactR * (1.0 + 0.055 * cos(gwAzim * 2.0 - 0.55) + 0.024 * sin(gwAzim * 3.0 + 0.45));
+    float gwBandW = max(mix(0.18, 0.94, gwTime), dbPixel * 4.5);
+    float gwSigned = (rawImpactGw - gwRadiusLocal) / gwBandW;
+    float gwEnv = (cosToCenter > 0.05 && gwStrength > 0.003)
+        ? exp(-(gwSigned * gwSigned) * 1.05) * gwStrength * gwQuad : 0.0;
+    // 强双极四极时空偏折（波前外侧向外推弯、尾迹向内凹陷，将背后银河恒星狠狠拉成透明爱因斯坦弧！）
+    float gwDeflAngle = (-gwSigned) * gwEnv * mix(0.48, 0.24, gwTime);
 
     vec3 rayStart = relCam;
     vec3 rayDir = rdRaw;
@@ -131,7 +159,7 @@ void evalCinematicBlackHoleV2(
         captured = !orb.valid;
 
         int cfgSteps = clamp(int(FrameMeta.y + 0.5), 64, 112);
-        int diskSubBudget = clamp(int(FrameMeta.w + 0.5), 10, 16);
+        int diskSubBudget = clamp(int(FrameMeta.w + 0.5), 12, 20);
         float nearRefine = mix(0.74, 1.0, smoothstep(3.2, 7.2, r0));
         float baseDphi = ((cfgSteps >= 104) ? 0.054 : ((cfgSteps >= 88) ? 0.068 : 0.086)) * nearRefine;
 
@@ -149,14 +177,14 @@ void evalCinematicBlackHoleV2(
                 float rHi = min(rPlunge0, outerR * 1.02);
                 float rLo = max(rs * 1.02, innerR * 0.88);
                 if (rHi > rLo + 0.01) {
-                    const int C_SUBS = 4;
+                    const int C_SUBS = 8;
                     vec3 pStep0 = unitFromBh * rHi;
                     for (int cs = 1; cs <= C_SUBS; cs++) {
                         float rNext = mix(rHi, rLo, float(cs) / float(C_SUBS));
                         vec3 pStep1 = unitFromBh * rNext;
                         integrateCineDiskSegmentV2(
                             pStep0, pStep1, rayDir, ringU, ringV, ringNormal,
-                            rs, innerR, outerR, energy, timeSec, bladePhase, envVariant, bn.g, diskSubBudget, true,
+                            rs, innerR, outerR, energy, timeSec, birthProg, envVariant, bn.g, diskSubBudget, true,
                             diskMainCol, diskBrightEmit, diskDoppler, diskTrans, frontDiskTrans, bestHitT, relCam
                         );
                         pStep0 = pStep1;
@@ -170,7 +198,7 @@ void evalCinematicBlackHoleV2(
         } else {
             vec3 pPrev = stBinetPos(orb, max(u, 1.0e-5), phi);
             minRadiusVisited = min(minRadiusVisited, length(pPrev));
-            float firstJitter = 0.88 + 0.24 * bn.r;
+            float firstJitter = 0.94 + 0.12 * bn.r;
             bool ended = false;
             int stepsDone = 0;
 
@@ -179,8 +207,13 @@ void evalCinematicBlackHoleV2(
                     break;
                 }
                 stepsDone++;
-                float duLimit = (0.30 * max(u, 1.0 / lensR) + 0.04 / rs) / max(abs(du), 1.0e-4);
-                float dphi = min(stBinetAdaptiveDphi(u, rs, baseDphi), max(0.012, duLimit)) * (step == 0 ? firstJitter : 1.0);
+                // 吸积盘区内自动加密 Binet 径向步长 ~2.2×，根治前景低掠射沙砾噪点与灯芯绒步进波纹！
+                float inDiskZone = smoothstep(1.0 / (outerR * 1.40), 1.0 / (outerR * 1.05), u);
+                float duCoeff = mix(0.28, 0.13, inDiskZone);
+                float duFloor = mix(0.036, 0.016, inDiskZone) / rs;
+                float duLimit = (duCoeff * max(u, 1.0 / lensR) + duFloor) / max(abs(du), 1.0e-4);
+                float minDphi = mix(0.012, 0.0028, inDiskZone);
+                float dphi = min(stBinetAdaptiveDphi(u, rs, baseDphi), max(minDphi, duLimit)) * (step == 0 ? firstJitter : 1.0);
                 float uPrev = u;
                 float duPrev = du;
                 float phiPrev = phi;
@@ -195,7 +228,7 @@ void evalCinematicBlackHoleV2(
                     vec3 capSegDir = stBinetDir(orb, max(0.5 * (uPrev + uHorizon), 1.0e-5), 0.5 * (duPrev + du), 0.5 * (phiPrev + phi));
                     integrateCineDiskSegmentV2(
                         pPrev, capPos, capSegDir, ringU, ringV, ringNormal,
-                        rs, innerR, outerR, energy, timeSec, bladePhase, envVariant, bn.g, diskSubBudget, true,
+                        rs, innerR, outerR, energy, timeSec, birthProg, envVariant, bn.g, diskSubBudget, true,
                         diskMainCol, diskBrightEmit, diskDoppler, diskTrans, frontDiskTrans, bestHitT, relCam
                     );
                     bestHitT = min(bestHitT, max(0.20, length(capPos - relCam)));
@@ -210,7 +243,7 @@ void evalCinematicBlackHoleV2(
                 bool inwardLeg = (duPrev > 0.0) || (du > 0.0);
                 integrateCineDiskSegmentV2(
                     pPrev, pCur, segDir, ringU, ringV, ringNormal,
-                    rs, innerR, outerR, energy, timeSec, bladePhase, envVariant, bn.g, diskSubBudget, inwardLeg,
+                    rs, innerR, outerR, energy, timeSec, birthProg, envVariant, bn.g, diskSubBudget, inwardLeg,
                     diskMainCol, diskBrightEmit, diskDoppler, diskTrans, frontDiskTrans, bestHitT, relCam
                 );
 
@@ -240,33 +273,66 @@ void evalCinematicBlackHoleV2(
         }
     }
 
-    // ── 1. 4K 实拍银河全景引力透镜弯折（告别 64³ 褐泥斑块！） ──
+    // ── 1. 4K 实拍银河全景引力透镜弯折 × 3D 引力波时空激波环剪切 × Universe-β 赤红余晖退火 ──
     vec3 bgCol = vec3(0.0);
     vec3 bgEmit = vec3(0.0);
     float bcShadow = 2.59807621 * rs;
     float shadowMask = 1.0; // 1 = 非视界阴影可透光, 0 = 绝对漆黑视界阴影
     if (!captured) {
-        float lensStretch = 1.0 + totalPhiTurned * 0.65;
+        // 对逃逸背景射线施加 3D 引力波四极剪切折射（波前扫过整片银河时将背后恒星狠狠推弯再弹回！）
+        vec3 gwExitDir = exitDir;
+        if (abs(gwDeflAngle) > 1.0e-4) {
+            gwExitDir = normalize(exitDir * cos(gwDeflAngle) + tangGw * sin(gwDeflAngle));
+        }
+        float lensStretch = 1.0 + totalPhiTurned * 0.65 + gwEnv * 4.8;
         vec3 spEmit = vec3(0.0);
-        vec3 spCol = stSampleRealMilkyWaySky(Sampler4, Sampler1, exitDir, clamp(basePixAng * lensStretch, basePixAng, 0.10), timeSec, seed, envVariant, spEmit);
+        vec3 spCol = stSampleRealMilkyWaySky(Sampler4, Sampler1, gwExitDir, clamp(basePixAng * lensStretch, basePixAng, 0.12), timeSec, seed, envVariant, spEmit);
+
+        // 引力波激波锋面物理 RGB 棱镜色散 + 焦散星光放大（透明曲率波横扫星空的高级物理视觉！）
+        if (gwEnv > 0.04) {
+            vec3 dumR, dumB;
+            float dispAng = 0.022 * gwEnv;
+            vec3 dirR = normalize(gwExitDir + tangGw * dispAng);
+            vec3 dirB = normalize(gwExitDir - tangGw * dispAng);
+            vec3 cR = stSampleRealMilkyWaySky(Sampler4, Sampler1, dirR, clamp(basePixAng * lensStretch * 1.12, basePixAng, 0.12), timeSec, seed, envVariant, dumR);
+            vec3 cB = stSampleRealMilkyWaySky(Sampler4, Sampler1, dirB, clamp(basePixAng * lensStretch * 1.12, basePixAng, 0.12), timeSec, seed, envVariant, dumB);
+            spCol = mix(spCol, vec3(cR.r * 1.15, spCol.g, cB.b * 1.18), stSaturate(gwEnv * 0.78));
+            float gwCaustic = exp(-pow((gwSigned + 0.15) / 0.48, 2.0)) * gwEnv;
+            float bgLumaRaw = stLuma(spCol);
+            spCol *= (1.0 + gwCaustic * (0.85 + 1.45 * smoothstep(0.02, 0.35, bgLumaRaw)));
+        }
+
         // 远景右侧添一抹极淡哈勃红外马头星云余晖，拉升太空胶片纵深
-        float hhDot = dot(exitDir, normalize(vec3(-0.52, 0.24, -0.82)));
+        float hhDot = dot(gwExitDir, normalize(vec3(-0.52, 0.24, -0.82)));
         if (hhDot > 0.60) {
             vec3 hR, hU;
             stSafeOrthoBasis(normalize(vec3(-0.52, 0.24, -0.82)), hR, hU);
-            vec2 hUv = vec2(dot(exitDir, hR), dot(exitDir, hU)) * 1.35 + 0.5;
+            vec2 hUv = vec2(dot(gwExitDir, hR), dot(gwExitDir, hU)) * 1.35 + 0.5;
             if (hUv.x > 0.01 && hUv.x < 0.99 && hUv.y > 0.01 && hUv.y < 0.99) {
                 float hf = (1.0 - smoothstep(0.28, 0.50, length(hUv - 0.5))) * 0.30;
                 vec3 hhLin = stSrgbToLinear(stSaturate3(stSanitize(textureLod(Sampler5, hUv, 1.4).rgb)));
                 spCol += pow(max(hhLin, vec3(0.0)), vec3(1.22)) * hf;
             }
         }
+        // 死去异宇宙 (Universe-β) 赤红余晖退火：刚诞生前 ~0.9s 背景星河残存血红熔金余烬，随引力波远去沉入极夜冷空！
+        float betaAfterglow = (1.0 - smoothstep(0.14, 0.68, birthProg)) * smoothstep(0.012, 0.10, birthProg);
+        if (betaAfterglow > 0.005 && envVariant != 3) {
+            float mwL = stLuma(spCol);
+            vec3 crimsonWash = vec3(1.55, 0.24, 0.06) * (mwL * 1.48 + 0.006);
+            spCol = mix(spCol, spCol * vec3(1.40, 0.54, 0.30) + crimsonWash * 0.44, betaAfterglow * 0.74);
+        }
         if (abs(obsDopplerG - 1.0) > 0.02) {
             spCol = mix(spCol, stRelativisticDopplerRgb(spCol, obsDopplerG), 0.42);
         }
+        // 第 0 帧承接 4D 吞光绝对死寂（0.012）；随后外围深空先以 0.20 幽暗星辰铺底，透明四极引力波所过之处将其推弯点燃至 1.0（绝不显玻璃球硬边！）
+        float preWaveCosmos = mix(0.012, 0.22, smoothstep(0.020, 0.095, birthProg));
+        float skyAmbientWake = smoothstep(0.14, 0.42, birthProg);
+        float gwBehindMask = smoothstep(gwRadiusLocal + gwBandW * 1.45, gwRadiusLocal - gwBandW * 1.15, rawImpactGw);
+        float wakeVis = mix(preWaveCosmos, 1.0, max(skyAmbientWake, gwBehindMask * smoothstep(0.010, 0.060, birthProg)));
+
         float aaW = max(1.15 * dbPixel, 0.014 * rs);
         float edgeAA = enteredLens ? (1.0 - smoothstep(bcShadow - 0.15 * aaW, bcShadow + aaW, impactB)) : 0.0;
-        float vis = (1.0 - edgeAA * 0.96) * (0.04 + 0.96 * diskTrans) * 0.44;
+        float vis = (1.0 - edgeAA * 0.96) * (0.04 + 0.96 * diskTrans) * 0.44 * wakeVis;
         bgCol = spCol * vis;
         bgEmit = spEmit * (vis * 0.70);
         shadowMask = 1.0 - edgeAA;
@@ -274,7 +340,28 @@ void evalCinematicBlackHoleV2(
         shadowMask = 0.0;
     }
 
-    // ── 2. 通量守恒双层极细光子亚环（n=1 / n=2 锋利边缘，纯白金-冰青物理黑体！） ──
+    // ── 1B. 引力波锋面极克制异步碎裂电离薄纱（10% 细丝点缀，绝不画粗亮青呼啦圈！） ──
+    vec3 gwCol = vec3(0.0);
+    vec3 gwEmit = vec3(0.0);
+    if (gwEnv > 0.008 && !captured) {
+        float nGwA = textureLod(Noise3D, vec3(cos(gwAzim) * 2.2, sin(gwAzim) * 2.2, gwTime * 2.4 - timeSec * 0.35), 0.0).r;
+        float nGwB = textureLod(Noise3D, vec3(cos(gwAzim) * 5.2 + 0.37, sin(gwAzim) * 5.2 - 0.19, gwTime * 4.2 + 0.5), 0.0).g;
+        float wispBreakup = stSafePow(smoothstep(0.28, 0.88, nGwA * 0.58 + nGwB * 0.42), 1.55);
+        float razorW = max(dbPixel * 1.35, gwBandW * 0.075);
+        float dGwRazor = (rawImpactGw - gwRadiusLocal) / razorW;
+        float razorWave = exp(-(dGwRazor * dGwRazor) * 1.45) * (0.12 + 0.88 * wispBreakup);
+        // 激波尾迹极淡赤金余烬微雾（承接死去异宇宙被撕碎的真空尘埃）
+        float wakeSmear = exp(-pow((rawImpactGw - (gwRadiusLocal - gwBandW * 0.42)) / max(gwBandW * 0.52, 0.05), 2.0))
+                        * smoothstep(0.38, 0.88, nGwA) * (1.0 - gwTime * 0.65);
+        vec3 gwIce   = vec3(0.18, 0.78, 1.00);
+        vec3 gwEmber = (envVariant == 3) ? vec3(0.24, 0.66, 1.00) : vec3(1.18, 0.34, 0.08);
+        vec3 gwTint  = mix(gwIce, gwEmber, stSaturate((1.0 - gwTime) * 0.55 + 0.35 * sin(gwAzim * 2.0 + 0.8)));
+        float occGw  = 0.14 + 0.86 * diskTrans;
+        gwCol  = (gwTint * (razorWave * 0.32) + gwEmber * (wakeSmear * 0.16)) * (gwEnv * occGw);
+        gwEmit = gwCol * 0.48;
+    }
+
+    // ── 2. 通量守恒双层极细光子亚环（第 0 帧亚像素级继承 4D 吞光非对称微月牙，随后准正规模轰然点亮！） ──
     vec3 photonRingCol = vec3(0.0);
     float prDoppler = 0.0;
     if (enteredLens) {
@@ -283,22 +370,24 @@ void evalCinematicBlackHoleV2(
         vec3 rOffset = rdRaw * dot(toCenter, rdRaw) - toCenter;
         vec3 sideVec = normalize(cross(ringNormal, normalize(toCenter + vec3(1.0e-4))));
         float asymSign = dot(normalize(rOffset + vec3(1.0e-4)), sideVec);
-        float dopplerAsym = mix(0.48, 2.08, stSaturate(0.5 + 0.5 * asymSign));
+        float darkSideMin = mix(0.12, 0.48, smoothstep(0.0, 0.065, birthProg));
+        float dopplerAsym = mix(darkSideMin, 2.08, stSaturate(0.5 + 0.5 * asymSign));
 
-        float nearBoost = mix(1.0, 1.38, smoothstep(6.2, 2.4, camDist));
+        float birthRingScale = mix(0.42, 1.0, smoothstep(0.0, 0.065, birthProg));
+        float nearBoost = mix(1.0, 1.38, smoothstep(6.2, 2.4, camDist)) * (1.0 + 0.72 * birthPop) * birthRingScale;
         float prGlow = stPhotonRingFluxConserved(impactB, dbPixel, rs, dwellGate, dopplerAsym) * frontDiskTrans * frontDiskTrans * nearBoost;
         if (prGlow > 0.002) {
             vec3 bbRing = stSampleBlackbodyLut(Sampler1, mix(4600.0, 24000.0, stSaturate(0.5 + 0.5 * asymSign)));
             vec3 rimTint = mix(vec3(1.00, 0.80, 0.44), vec3(0.55, 0.92, 1.00), stSaturate(0.5 + 0.5 * asymSign));
-            photonRingCol = mix(bbRing, rimTint, 0.25) * (prGlow * energy * 0.85);
-            prDoppler = prGlow * max(asymSign, 0.0) * 0.72;
+            photonRingCol = mix(bbRing, rimTint, 0.25) * (prGlow * energy * 0.88);
+            prDoppler = prGlow * max(asymSign, 0.0) * 0.75;
             if (prGlow > 0.08) {
                 bestHitT = min(bestHitT, max(0.25, camDist - rs * 1.8));
             }
         }
     }
 
-    // ── 3. 死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧（衔接 Act IV 大挤压，零锯齿！） ──
+    // ── 3. 死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧 ──
     vec3 debrisCol, debrisEmit;
     evalUniverseBetaTidalDebris(
         relCam, rayDir, ringNormal, ringU, ringV, BhAxis.w,
@@ -306,11 +395,11 @@ void evalCinematicBlackHoleV2(
         debrisCol, debrisEmit
     );
 
-    // ── 4. 紧致高准直马赫激波双极 MHD 喷流 ──
+    // ── 4. Blandford–Znajek 双极相对论喷流破极贯通 × 马赫弓形激波头 ──
     vec3 jetCol, jetEmit;
     evalDiveBipolarJetV2(
         relCam, rayDir, ringNormal, ringU, ringV,
-        jetSurge * (0.48 + 0.52 * bhAwaken), bhDive, timeSec, bn.b,
+        jetSurge * (0.48 + 0.52 * bhAwaken), bhDive, birthProg, timeSec, bn.b,
         captured, bestHitT, envVariant,
         jetCol, jetEmit
     );
@@ -327,12 +416,11 @@ void evalCinematicBlackHoleV2(
         }
     }
 
-    outBhCol = bgCol + diskMainCol + photonRingCol + debrisCol + jetCol + diveStreaks;
-    outBhEmit = bgEmit + diskBrightEmit + photonRingCol * 0.95 + debrisEmit + jetEmit + diveStreaks * 0.85;
+    outBhCol = bgCol + gwCol + diskMainCol + photonRingCol + debrisCol + jetCol + diveStreaks;
+    outBhEmit = bgEmit + gwEmit + diskBrightEmit + photonRingCol * 0.95 + debrisEmit + jetEmit + diveStreaks * 0.85;
     outDopplerHalo = clamp(diskDoppler + prDoppler, 0.0, 18.0);
-    // 严格仅让吸积盘核心与光子环放行温和体积光，彻底禁止外围碎片带拖出角落长条光带！
-    float coreRadiant = stLuma(diskMainCol + photonRingCol);
-    float diskCoreMask = smoothstep(0.65, 2.40, coreRadiant) * (1.0 - smoothstep(2.2, 4.2, impactB));
+    float coreRadiant = stLuma(diskMainCol + photonRingCol + gwCol * 0.65);
+    float diskCoreMask = smoothstep(0.60, 2.35, coreRadiant) * (1.0 - smoothstep(2.2, 4.4, impactB));
     outGodRayMask = stSaturate(diskCoreMask);
 }
 

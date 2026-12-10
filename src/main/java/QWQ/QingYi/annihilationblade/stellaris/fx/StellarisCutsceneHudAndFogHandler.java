@@ -571,17 +571,18 @@ public final class StellarisCutsceneHudAndFogHandler {
 
       if (snap.actPhase() == StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM && snap.shotId() == 40) {
          float sanLocal = resolveSanctumLocal(snap);
-         // 仅在刚穿出虫洞的 4A 初段 [0.00..0.105] 极简快闪，中央深红警报入场前彻底收束零重叠！
-         localP = Mth.clamp(sanLocal / 0.105F, 0.0F, 1.0F);
+         // 仅在刚穿出虫洞的 4A 初段 [0.00..0.092] 极简快闪，中央深红警报入场前彻底收束零重叠！
+         localP = Mth.clamp(sanLocal / 0.092F, 0.0F, 1.0F);
          mainKey = "hud.annihilationblade.cutscene.title.sanctum";
          subText = "UNIVERSE-β // METASTABLE VACUUM";
          accent = 0xFFCC72;
       } else if (snap.actPhase() == StellarisCutsceneController.ActPhase.S4_BLACKHOLE_DIVE && snap.shotId() == 50) {
          float s3Local = (snap.mode() == StellarisCutsceneController.PlayMode.DEBUG_S3_SLOW)
             ? Mth.clamp(snap.spaceProgress(), 0.0F, 1.0F)
-            : Mth.clamp((snap.spaceProgress() - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.004F))
-               / Math.max(1.0F - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.004F), 0.01F), 0.0F, 1.0F);
-         localP = Mth.clamp(s3Local / 0.34F, 0.0F, 1.0F);
+            : Mth.clamp((snap.spaceProgress() - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.0012F))
+               / Math.max(1.0F - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.0012F), 0.01F), 0.0F, 1.0F);
+         // 5A 创生爆发期 (0.00..0.30) 保持裸屏震撼，0.30..0.56 威严定格期再浮现标题牌！
+         localP = Mth.clamp((s3Local - 0.30F) / 0.26F, 0.0F, 1.0F);
          mainKey = "hud.annihilationblade.cutscene.title.gargantua";
          subText = "SINGULARITY // EVENT HORIZON";
          accent = 0xFFCC72;
@@ -741,14 +742,31 @@ public final class StellarisCutsceneHudAndFogHandler {
                      : String.format(Locale.ROOT, "UPLINK // STELLARIS-00  >  TRUE VACUUM FRONT  |  v = 1.000c  |  STELLAR ERASURE %03d%%", pct);
                }
                default -> {
-                  int pct = Math.round(Mth.clamp(snap.bigCrunchProg(), 0.0F, 1.0F) * 100.0F);
+                  float cp = Mth.clamp(snap.bigCrunchProg(), 0.0F, 1.0F);
+                  if (cp < 0.18F) {
+                     yield compact
+                        ? "COSMIC PULLBACK  |  MACRO SCALE"
+                        : "UPLINK // STELLARIS-00  >  COSMIC PULLBACK  |  EXITING VACUUM INTERIOR  ->  GALACTIC SCALE";
+                  }
+                  if (cp >= 0.89F) {
+                     yield compact
+                        ? "ESCAPE v > c  |  HORIZON LOCK"
+                        : "ALERT // STELLARIS-00  >  CRITICAL DENSITY  |  ESCAPE v > c  |  EVENT HORIZON LOCK";
+                  }
+                  int pct = Math.round(cp * 100.0F);
                   yield compact
-                     ? String.format(Locale.ROOT, "AdS BIG CRUNCH  |  COLLAPSE %03d%%", pct)
-                     : String.format(Locale.ROOT, "UPLINK // STELLARIS-00  >  AdS BIG CRUNCH  |  UNIVERSE-β COLLAPSE %03d%%  ->  SINGULARITY", pct);
+                     ? String.format(Locale.ROOT, "AdS BIG CRUNCH  |  IMPLOSION %03d%%", pct)
+                     : String.format(Locale.ROOT, "UPLINK // STELLARIS-00  >  AdS BIG CRUNCH  |  UNIVERSE-β GALACTIC IMPLOSION %03d%%", pct);
                }
             };
          }
          case S4_BLACKHOLE_DIVE -> {
+            if (snap.shotId() == 50 && snap.bhBirthProg() < 0.72F) {
+               int pct = Math.round(Mth.clamp(snap.bhBirthProg(), 0.0F, 1.0F) * 100.0F);
+               yield compact
+                  ? String.format(Locale.ROOT, "HORIZON GENESIS  |  GW %03d%%", pct)
+                  : String.format(Locale.ROOT, "UPLINK // STELLARIS-00  >  SINGULARITY IGNITION  |  RINGDOWN & GW FRONT %03d%%", pct);
+            }
             float rRs = Math.max(1.5F, snap.bhCamRel().length() / 0.285F);
             char cam = (char)('A' + Math.max(0, Math.min(2, snap.shotId() - 50)));
             yield compact
@@ -793,7 +811,13 @@ public final class StellarisCutsceneHudAndFogHandler {
                                 : String.format(Locale.ROOT, "SCALE 10^%.1f KM  [PLANETARY DECOHERENCE FRONT]", km);
                }
                default -> {
-                  double ly = Math.max(0.0, 9.8 * (1.0 - Mth.clamp(snap.bigCrunchProg(), 0.0F, 1.0F)));
+                  float cp = Mth.clamp(snap.bigCrunchProg(), 0.0F, 1.0F);
+                  if (cp < 0.18F) {
+                     double ly = 9.8 * (cp / 0.18F);
+                     yield compact ? String.format(Locale.ROOT, "10^%.1f LY [PULLBACK]", ly)
+                                   : String.format(Locale.ROOT, "SCALE 10^8 KM -> 10^%.1f LY  [GALACTIC ZOOM-OUT]", ly);
+                  }
+                  double ly = Math.max(0.0, 9.8 * (1.0 - Mth.clamp((cp - 0.18F) / 0.74F, 0.0F, 1.0F)));
                   yield compact ? String.format(Locale.ROOT, "10^%.1f LY -> 0 [AdS CRUNCH]", ly)
                                 : String.format(Locale.ROOT, "SCALE 10^%.1f LY -> 0  [AdS GRAVITATIONAL COLLAPSE]", ly);
                }

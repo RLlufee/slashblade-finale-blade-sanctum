@@ -146,7 +146,7 @@ final class StellarisDebugTestSpawner {
             label = "Act I/II 真 3D 导演机位×剑主特写×3D 舞台几何独立审片 (3.6s)";
          } else if ("spaceonly".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugSpaceOnly(env, castSeed);
-            label = "纯深空四幕 21.0s 演练（零 3D 镜头接管）";
+            label = "纯深空四幕 23.0s 演练（零 3D 镜头接管）";
          } else if ("s1".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugS1(null, castSeed);
             label = "Act II S1 破云七星点燃×星球薄膜假真空相变泡慢赏 (5.4s)";
@@ -155,16 +155,16 @@ final class StellarisDebugTestSpawner {
             label = "Act III S2 五大真实天体巡礼×尾段球形虫洞跃迁慢赏 (14.5s)";
          } else if ("decay".equals(sub) || "sanctum".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugDecay(null, castSeed);
-            label = "Act IV 异宇宙真空衰变×新物理法则空间×AdS 大挤压 4 拍慢赏 (9.0s)";
+            label = "Act IV 异宇宙真空衰变×3D 星系漏斗 AdS 大挤压×吞光死寂慢赏 (12.5s)";
          } else if ("s3".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugS3(null, castSeed);
-            label = "Act V 卡冈图雅黑洞 5A 广角×5B 贴光子球掠飞与双极喷流俯冲慢赏 (6.8s)";
+            label = "Act V 卡冈图雅黑洞视界破壳创生×引力波环×喷流破极×掠飞慢赏 (8.5s)";
          } else if ("fast".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(false, env, castSeed);
-            label = "全五幕双栖实战原速 (21.0s：真 3D 前段 + 四幕深空 + PCM 音轨)";
+            label = "全五幕双栖实战原速 (23.0s：真 3D 前段 + 四幕深空 + PCM 音轨)";
          } else {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(true, env, castSeed);
-            label = "全五幕双栖高规格慢赏 (26.0s：真 3D 前段 + 四幕深空 + PCM 慢赏音轨)";
+            label = "全五幕双栖高规格慢赏 (28.0s：真 3D 前段 + 四幕深空 + PCM 慢赏音轨)";
          }
          if (!started) {
             StellarisDebugCommand.sendMsg("§c[Stellaris] Step 9.6 导演过场启动失败（请用 /stellaris debug status 检查引擎与 S1/S2/Sanctum/S3 着色器状态）。");
