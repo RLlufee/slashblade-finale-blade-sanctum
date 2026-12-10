@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;

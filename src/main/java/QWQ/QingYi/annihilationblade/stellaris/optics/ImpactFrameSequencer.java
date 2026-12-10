@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.optics;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;

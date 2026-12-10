@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;

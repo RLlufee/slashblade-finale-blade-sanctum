@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;

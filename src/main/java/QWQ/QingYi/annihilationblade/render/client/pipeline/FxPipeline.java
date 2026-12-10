@@ -28,7 +28,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;

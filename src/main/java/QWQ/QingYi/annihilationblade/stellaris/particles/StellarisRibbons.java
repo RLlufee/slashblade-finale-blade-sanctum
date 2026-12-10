@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.particles;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

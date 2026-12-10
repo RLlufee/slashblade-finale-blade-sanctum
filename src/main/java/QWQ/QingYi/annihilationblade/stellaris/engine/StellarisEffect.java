@@ -13,6 +13,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
 /**
  * 星穹引擎（Stellaris Engine）客户端特效实例基类（Step 1.6 升级版）。
  * <p>

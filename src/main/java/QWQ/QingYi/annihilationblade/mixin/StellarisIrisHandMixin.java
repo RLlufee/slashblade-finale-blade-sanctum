@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandCompat;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;

@@ -2,7 +2,7 @@ package QWQ.QingYi.annihilationblade.infinity_stellaris.client;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.registry.ModEntities;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxyLayer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxyLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;

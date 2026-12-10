@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -20,6 +20,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GLCapabilities;
 
+import QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst.GammaBurstFx;
 /**
  * 星穹引擎可复用 Far-Face-Only 双通道翻卷电离尘浪渲染器（Step 5.3 · 供 SE 3 与 Step 7 SA A6 复用）。
  * <p>

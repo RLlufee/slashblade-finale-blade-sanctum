@@ -26,6 +26,12 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL33;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisHandTarget;
 /**
  * 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 管线（Step 3.6）。
  * <p>

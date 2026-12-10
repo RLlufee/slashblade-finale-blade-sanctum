@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.modern_ui;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRenderFence;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;

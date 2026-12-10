@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.particles;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.BufferedReader;
 import java.io.IOException;

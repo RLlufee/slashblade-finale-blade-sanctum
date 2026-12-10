@@ -2,7 +2,7 @@ package QWQ.QingYi.annihilationblade.render.client.core;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.Minecraft;

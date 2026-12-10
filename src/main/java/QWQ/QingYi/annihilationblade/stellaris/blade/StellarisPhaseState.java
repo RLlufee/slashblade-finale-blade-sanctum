@@ -2,9 +2,9 @@ package QWQ.QingYi.annihilationblade.stellaris.blade;
 
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.fx.presence.StellarisPresenceController;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank;
 import mods.flammpfeil.slashblade.capability.concentrationrank.IConcentrationRank;

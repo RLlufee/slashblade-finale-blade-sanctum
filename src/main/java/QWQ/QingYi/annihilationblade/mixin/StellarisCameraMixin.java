@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;

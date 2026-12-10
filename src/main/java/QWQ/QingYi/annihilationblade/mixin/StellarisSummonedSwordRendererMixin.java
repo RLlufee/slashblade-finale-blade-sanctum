@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SummonedSwordRenderer;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;

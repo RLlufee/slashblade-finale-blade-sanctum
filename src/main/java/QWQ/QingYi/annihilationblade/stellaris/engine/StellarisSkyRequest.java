@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.engine;
 
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCloudHolePass;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;

@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisCloudSuppression;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import org.joml.Matrix4f;

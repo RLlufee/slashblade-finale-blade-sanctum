@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

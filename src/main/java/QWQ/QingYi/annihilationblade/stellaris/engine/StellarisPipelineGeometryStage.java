@@ -7,7 +7,7 @@ import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneStageRenderer;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneStageRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -24,6 +24,11 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisTargets;
 /**
  * 星穹主帧图几何与前段阶段执行器（Step 9.2 自 {@link StellarisPipeline} 拆出）。
  * <p>

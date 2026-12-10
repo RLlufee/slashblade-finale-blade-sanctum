@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.optics;
 
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisTargets;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisTargets;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 

@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.infinity_stellaris.client;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisStickyTooltipController;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisTooltipCompat;
 import java.util.List;

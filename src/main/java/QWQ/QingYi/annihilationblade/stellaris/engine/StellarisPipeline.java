@@ -12,19 +12,19 @@ import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeShellCache;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisGuiHaloRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureCageRenderer;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureDomainFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst.GammaBurstFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCloudHolePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.StellarisCurvatureCageRenderer;
+import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.StellarisCurvatureGhostRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRenderer;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisGravityFunnelRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisLightningRenderer;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisVacuumBubbleRenderer;
+import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.StellarisVacuumBubbleRenderer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
@@ -56,6 +56,19 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisCinemaTextures;
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisWarmup;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisTargets;
 /**
  * 星穹渲染引擎（Stellaris Engine）主帧图管线顶层编排器（Step 9.2 架构分层解耦版）。
  * <p>
@@ -302,7 +315,7 @@ public final class StellarisPipeline {
       LiquidGlassTooltipPass.INSTANCE.clearDegraded();
       StellarisStickyTooltipController.INSTANCE.reset();
       ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
-      QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.onResourceReload();
+      QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio.onResourceReload();
    }
 
    public void resetDiagnostics() {
@@ -795,7 +808,7 @@ public final class StellarisPipeline {
       }
    }
 
-   void drawWarmupDummy(ShaderInstance shader, int dummy2dTex) {
+   public void drawWarmupDummy(ShaderInstance shader, int dummy2dTex) {
       int diskTex = StellarisProceduralAssets.INSTANCE.ready() ? StellarisProceduralAssets.INSTANCE.diskNoiseTexture() : dummy2dTex;
       int wingTex = StellarisProceduralAssets.INSTANCE.ready() ? StellarisProceduralAssets.INSTANCE.wingAtlasTexture() : dummy2dTex;
       this.drawFullscreen(shader, programId -> {

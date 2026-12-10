@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisClock;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
 /**
  * 无尽星空三阶段立体刀光与挥砍弧管理器（Step 3.5）：
  * <ol>

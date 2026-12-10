@@ -6,12 +6,12 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.entropy.EntropyStackFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.stellaris.fx.presence.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
-import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio;
+import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
@@ -28,6 +28,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
 /**
  * 星穹引擎（Stellaris Engine）客户端调度中心（Step 1.6 升级版）。
  * <p>
@@ -211,13 +216,13 @@ public final class StellarisManager {
       StarSeaVeilManager.INSTANCE.clear();
       EntropyStackFx.clearMeshCache();
       CelestialNebulaDomePass.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureGhostRenderer.clearCache();
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCloudHolePass.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst.GammaBurstFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureDomainFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureCollapseFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumCollapseFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumAftermathFx.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.curvature.StellarisCurvatureGhostRenderer.clearCache();
       SkyRenderBudget.reset();
       StellarisPipeline.INSTANCE.resetTemporalHistory();
       StellarisPipeline.INSTANCE.resetRippleSim();
@@ -228,11 +233,11 @@ public final class StellarisManager {
       StellarisWorldCapture.INSTANCE.destroy();
       BlackHoleInteriorAudio.clear();
       AudioSilencer.restoreNow();
-      QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio.stopAllLoops();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.clear();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.clear();
-      QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass.resetDiagnostics();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
+      QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio.stopAllLoops();
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCastBanner.clear();
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.clear();
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass.resetDiagnostics();
+      QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry.clear();
       shake = 0.0F;
       fovKick = 0.0F;
       rollKickDeg = 0.0F;
@@ -244,7 +249,7 @@ public final class StellarisManager {
       }
       if (!PARTICLES.isEmpty()
          || StellarisPipeline.INSTANCE.isRippleSimActive()
-         || QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.isActive()
+         || QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.isActive()
          || StellarisBladeRenderQueue.hasPending()) {
          return true;
       }
@@ -265,8 +270,8 @@ public final class StellarisManager {
       }
       BlackHoleInteriorAudio.tick(level, paused);
       AudioSilencer.tick();
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCastBanner.tick(paused);
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.tick(level, paused);
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCastBanner.tick(paused);
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.tick(level, paused);
       if (level == null || paused) {
          return;
       }
@@ -333,26 +338,26 @@ public final class StellarisManager {
       fovKick = 0.0F;
       rollKickDeg = 0.0F;
       if (!StellarisPipeline.INSTANCE.active()) {
-         QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
+         QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry.clear();
          StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
          return;
       }
 
       if (!hasWorkToRender(frame.camera)) {
-         QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
+         QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry.clear();
          StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
          StellarisPipeline.INSTANCE.tickWarmupIfIdle();
          return;
       }
 
       renderFrameSeq++;
-      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.prune(renderFrameSeq);
+      QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry.prune(renderFrameSeq);
       List<StellarisEffect> visible = new ArrayList<>(ACTIVE.size());
       OPTICS.reset();
       float strongestShake = 0.0F;
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.advanceRenderFrame(frame.partialTick);
-      QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.contributeOptics(OPTICS);
-      strongestShake = Math.max(strongestShake, QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController.INSTANCE.shakeStrength());
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.advanceRenderFrame(frame.partialTick);
+      QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.contributeOptics(OPTICS);
+      strongestShake = Math.max(strongestShake, QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController.INSTANCE.shakeStrength());
       for (StellarisEffect effect : ACTIVE) {
          if (effect.focus().distanceTo(frame.camera) <= effect.cullDistance()) {
             visible.add(effect);
@@ -403,7 +408,7 @@ public final class StellarisManager {
       shake = 0.0F;
       fovKick = 0.0F;
       rollKickDeg = 0.0F;
-      QWQ.QingYi.annihilationblade.stellaris.fx.StringCutEntitySliceRegistry.clear();
+      QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry.clear();
       StellarisPipeline.INSTANCE.gpuTimer().recordIdleFrame();
    }
 

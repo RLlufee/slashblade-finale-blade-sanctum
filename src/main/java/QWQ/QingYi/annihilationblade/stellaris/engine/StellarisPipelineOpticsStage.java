@@ -4,8 +4,8 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
 import QWQ.QingYi.annihilationblade.stellaris.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
@@ -17,6 +17,15 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisCinemaTextures;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisSceneTarget;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisTargets;
 /**
  * 星穹主帧图光学后处理与 AgX 合成阶段执行器（Step 9.2 自 {@link StellarisPipeline} 拆出）。
  * <p>

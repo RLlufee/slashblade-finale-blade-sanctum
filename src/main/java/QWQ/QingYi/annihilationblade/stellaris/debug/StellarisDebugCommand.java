@@ -4,39 +4,39 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisGpuTimer;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
 import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRuneCache;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisShadowProxy;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisWorldCapture;
-import QWQ.QingYi.annihilationblade.stellaris.fx.BlackHoleFx;
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisRuneCache;
+import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
+import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CinematicSkyPass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureCollapseFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.CurvatureDomainFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyHeatDeathFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.EntropyStackFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.GammaBurstFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.PresenceFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StarSeaVeilManager;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCloudHolePass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCutsceneController;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureDomainFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.entropy.EntropyHeatDeathFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.entropy.EntropyStackFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst.GammaBurstFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.presence.PresenceFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCloudHolePass;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisPresenceController;
+import QWQ.QingYi.annihilationblade.stellaris.fx.presence.StellarisPresenceController;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StringCutFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumAftermathFx;
-import QWQ.QingYi.annihilationblade.stellaris.fx.VacuumCollapseFx;
-import QWQ.QingYi.annihilationblade.stellaris.optics.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisProceduralAudio;
+import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumAftermathFx;
+import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumCollapseFx;
+import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import com.mojang.brigadier.CommandDispatcher;
@@ -382,7 +382,7 @@ public final class StellarisDebugCommand {
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
          StellarisProceduralAudio.statusTag(),
-         QWQ.QingYi.annihilationblade.stellaris.optics.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
+         QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks(),
          snap.saAftermathSeconds(),
