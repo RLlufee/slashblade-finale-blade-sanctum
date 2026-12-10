@@ -275,6 +275,10 @@ public final class ModConfig {
       public final BooleanEntry stringCutCameraRollEnabled = boolValue(
          "stellaris_string_cut_camera_roll_enabled", true, "config.annihilationblade.stellaris_string_cut_camera_roll_enabled.tooltip"
       );
+      /** Step 9.7：在 CINEMATIC / ULTIMATE 档启用黑洞事件视界潜入内部奇观彩蛋（装有 Modern UI 且启用文本引擎时额外呈现 3D 潮汐拉伸铭文）。 */
+      public final BooleanEntry blackHoleInteriorEnabled = boolValue(
+         "stellaris_blackhole_interior_enabled", true, "config.annihilationblade.stellaris_blackhole_interior_enabled.tooltip"
+      );
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");

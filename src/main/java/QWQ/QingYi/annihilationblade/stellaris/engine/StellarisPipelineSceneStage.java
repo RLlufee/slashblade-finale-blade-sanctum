@@ -1,6 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
@@ -441,6 +443,15 @@ final class StellarisPipelineSceneStage {
       StellarisTargets targets = pipe.targets();
       gpuTimer.begin(StellarisGpuTimer.Stage.HEAVY_MRT);
       try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("heavy_mrt")) {
+         // Step 9.7 D5 黑洞视界潜入奇观彩蛋：在绑定 Heavy MRT FBO 之前按需懒烘 Modern UI 3D 铭文图集，彻底与 MRT-3 FBO 状态隔离
+         final boolean interiorTierOk = spec.preset() == ModConfig.StellarisQualityPreset.CINEMATIC
+            || spec.preset() == ModConfig.StellarisQualityPreset.ULTIMATE;
+         final boolean finalInteriorAllowed = interiorTierOk && StellarisConfigSnapshot.current().blackHoleInteriorEnabled();
+         final float finalInteriorTier = spec.preset() == ModConfig.StellarisQualityPreset.ULTIMATE ? 2.0F : (interiorTierOk ? 1.0F : 0.0F);
+         final int bakedInscriptionTex = finalInteriorAllowed ? ModernUiInscriptionAtlas.INSTANCE.ensureBakedTexture(true) : 0;
+         final boolean finalHasInscription = bakedInscriptionTex != 0;
+         final int finalInscriptionTex = finalHasInscription ? bakedInscriptionTex : st.blueNoiseTex;
+
          int allocW = Math.max(2, Math.round(st.width * spec.heavyScaleMax()));
          int allocH = Math.max(2, Math.round(st.height * spec.heavyScaleMax()));
          targets.heavyMrt.ensureAllocated(allocW, allocH);
@@ -484,12 +495,20 @@ final class StellarisPipelineSceneStage {
             pass.uniforms().accept(shader);
             IntConsumer combinedExtra = programId -> {
                StellarisPipeline.bindNoise3D(programId, st.noise3dTex);
+               StellarisPipeline.bindOptional2D(programId, "InscriptionTex", StellarisGlGuard.INSCRIPTION_ATLAS_UNIT, finalInscriptionTex);
                StellarisPipeline.bindOptional2D(programId, "DiskNoiseTex", StellarisGlGuard.DISK_NOISE_UNIT, st.diskNoiseTex);
                StellarisPipeline.bindOptional2D(programId, "ReliefMetaTex", StellarisGlGuard.RELIEF_META_UNIT, finalReliefMeta);
                StellarisPipeline.bindOptional2D(programId, "WorldCaptureTex", StellarisGlGuard.WORLD_CAPTURE_UNIT, finalCaptureTex);
                StellarisPipeline.setOptionalVec4(programId, "ReliefParams", finalReliefMaxX, finalReliefMaxY, finalHasRelief ? 1.0F : 0.0F, 0.0F);
                StellarisPipeline.setOptionalVec4(programId, "CaptureCenter", captureRel.x, captureRel.y, captureRel.z, captureRadius);
                StellarisPipeline.setOptionalVec4(programId, "CaptureMeta", captureFaceSize, bhBladePhase, finalHasCapture ? 1.0F : 0.0F, bhNightOverride);
+               StellarisPipeline.setOptionalVec4(
+                  programId, "InteriorMeta",
+                  finalInteriorAllowed ? 1.0F : 0.0F,
+                  finalHasInscription ? 1.0F : 0.0F,
+                  finalInteriorTier,
+                  0.0F
+               );
                if (pass.extraGlBinder() != null) {
                   pass.extraGlBinder().accept(programId);
                }

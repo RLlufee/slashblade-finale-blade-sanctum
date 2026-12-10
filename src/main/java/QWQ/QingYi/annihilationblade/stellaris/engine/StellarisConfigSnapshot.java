@@ -54,7 +54,8 @@ public record StellarisConfigSnapshot(
    boolean tooltipStickyPinEnabled,
    float tooltipStickyChargeSeconds,
    boolean stringCutEntitySliceEnabled,
-   boolean stringCutCameraRollEnabled
+   boolean stringCutCameraRollEnabled,
+   boolean blackHoleInteriorEnabled
 ) {
    /** 判断当前视觉风格与开关组合是否应启用物理液态玻璃底板。 */
    public boolean usesLiquidGlassTooltip() {
@@ -150,7 +151,8 @@ public record StellarisConfigSnapshot(
          Boolean.TRUE.equals(s.tooltipStickyPinEnabled.getValue()),
          clampFloat(s.tooltipStickyChargeSeconds.getValue(), 0.3F, 2.5F, 0.65F),
          Boolean.TRUE.equals(s.stringCutEntitySliceEnabled.getValue()),
-         Boolean.TRUE.equals(s.stringCutCameraRollEnabled.getValue())
+         Boolean.TRUE.equals(s.stringCutCameraRollEnabled.getValue()),
+         Boolean.TRUE.equals(s.blackHoleInteriorEnabled.getValue())
       );
    }
 

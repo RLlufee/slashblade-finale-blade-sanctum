@@ -1,9 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.ui;
 
-import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
+import QWQ.QingYi.annihilationblade.modern_ui.ModernUiCompat;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -13,31 +12,20 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.ModList;
 
 /**
- * 掌中观测终端生态兼容桥接层（Step 8.3）：
+ * 掌中观测终端生态兼容桥接层（Step 9.7 重构：Modern UI 兼容已独立收归 {@link ModernUiCompat}）。
  * <ol>
- *   <li><b>Modern UI 共存退让</b>：检测已加载 {@code modernui} 时通过反射临时关闭 {@code TooltipRenderer.sTooltip}，
- *       并在 {@code AutoCloseable.close()} / {@code finally} 中严格还原原值，避免双层重影边框与状态污染；</li>
- *   <li><b>JEI / EMI 200ms 栈桥接</b>：部分 JEI/EMI 悬浮分支会先派发带真实 {@link ItemStack} 的
+ *   <li><b>Modern UI 共存退让</b>：委托 {@link ModernUiCompat#suppressTooltip()} 临时关闭并还原
+ *       {@code TooltipRenderer.sTooltip}；</li>
+ *   <li><b>JEI / EMI 220ms 栈桥接</b>：部分 JEI/EMI 悬浮分支会先派发带真实 {@link ItemStack} 的
  *       {@code RenderTooltipEvent.GatherComponents}，再以 {@code ItemStack.EMPTY} 调用 {@code RenderTooltipEvent.Pre}；
- *       本类以 200ms 短期快照 + 坐标邻近 + 标题核验三重条件安全桥接，确保零漏判且绝不误伤其他物品。</li>
+ *       本类以 220ms 短期快照 + 坐标邻近 + 标题核验三重条件安全桥接，确保零漏判且绝不误伤其他物品。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisTooltipCompat {
-   private static final String[] MODERN_UI_TOOLTIP_CLASSES = new String[]{
-      "icyllis.modernui.mc.TooltipRenderer",
-      "icyllis.modernui.mc.forge.TooltipRenderer",
-      "icyllis.modernui.forge.TooltipRenderer"
-   };
    private static final long JEI_BRIDGE_TTL_MS = 220L;
-
-   private static boolean modernUiProbed;
-   @Nullable private static Field modernUiTooltipField;
-   private static int suppressDepth;
-   private static boolean shouldRestoreModernUi;
 
    // JEI / EMI GatherComponents -> Pre 轻量桥接缓存
    private static ItemStack recentBladeStack = ItemStack.EMPTY;
@@ -49,20 +37,17 @@ public final class StellarisTooltipCompat {
    private StellarisTooltipCompat() {
    }
 
-   /** 可重入 Modern UI 临时退让守卫，必须置于 try-with-resources 中保证 finally 必还原。 */
+   /** 委托 {@link ModernUiCompat#suppressTooltip()} 的可重入守卫包装。 */
    public static final class Guard implements AutoCloseable {
-      private boolean closed;
+      private final ModernUiCompat.Guard delegate;
 
       private Guard() {
-         beginModernUiSuppression();
+         this.delegate = ModernUiCompat.suppressTooltip();
       }
 
       @Override
       public void close() {
-         if (!this.closed) {
-            this.closed = true;
-            endModernUiSuppression();
-         }
+         this.delegate.close();
       }
    }
 
@@ -71,7 +56,7 @@ public final class StellarisTooltipCompat {
    }
 
    public static boolean isModernUiDetected() {
-      return resolveModernUiField() != null;
+      return ModernUiCompat.isTooltipDetected();
    }
 
    /** 在 {@code RenderTooltipEvent.GatherComponents} 阶段记录无尽星空悬停快照，覆盖 JEI/EMI 空栈分支。 */
@@ -124,85 +109,7 @@ public final class StellarisTooltipCompat {
    }
 
    public static String statusSummary() {
-      return isModernUiDetected() ? "ModernUI=guarded" : "ModernUI=none";
-   }
-
-   private static void beginModernUiSuppression() {
-      if (suppressDepth++ > 0) {
-         return;
-      }
-      shouldRestoreModernUi = false;
-      Field field = resolveModernUiField();
-      if (field == null) {
-         return;
-      }
-      try {
-         if (field.getBoolean(null)) {
-            field.setBoolean(null, false);
-            shouldRestoreModernUi = true;
-         }
-      } catch (Throwable throwable) {
-         disableModernUiCompat("temporarily disable Modern UI tooltip", throwable);
-      }
-   }
-
-   private static void endModernUiSuppression() {
-      if (suppressDepth <= 0) {
-         suppressDepth = 0;
-         return;
-      }
-      if (--suppressDepth > 0) {
-         return;
-      }
-      if (shouldRestoreModernUi) {
-         shouldRestoreModernUi = false;
-         Field field = modernUiTooltipField;
-         if (field != null) {
-            try {
-               field.setBoolean(null, true);
-            } catch (Throwable throwable) {
-               disableModernUiCompat("restore Modern UI tooltip", throwable);
-            }
-         }
-      }
-   }
-
-   @Nullable
-   private static Field resolveModernUiField() {
-      if (modernUiProbed) {
-         return modernUiTooltipField;
-      }
-      modernUiProbed = true;
-      try {
-         if (!ModList.get().isLoaded("modernui")) {
-            return null;
-         }
-      } catch (Throwable ignored) {
-      }
-
-      ClassLoader loader = StellarisTooltipCompat.class.getClassLoader();
-      for (String className : MODERN_UI_TOOLTIP_CLASSES) {
-         try {
-            Class<?> clazz = Class.forName(className, false, loader);
-            Field field = clazz.getDeclaredField("sTooltip");
-            if (field.getType() == boolean.class
-               && Modifier.isStatic(field.getModifiers())
-               && !Modifier.isFinal(field.getModifiers())) {
-               field.setAccessible(true);
-               modernUiTooltipField = field;
-               Annihilationblade.LOGGER.info("[Stellaris UI] Detected Modern UI ({}); tooltip coexistence guard armed.", className);
-               return field;
-            }
-         } catch (Throwable ignored) {
-         }
-      }
-      return null;
-   }
-
-   private static void disableModernUiCompat(String action, Throwable throwable) {
-      Annihilationblade.LOGGER.warn("[Stellaris UI] Failed to {}; disabling Modern UI tooltip guard: {}", action, throwable.toString());
-      modernUiTooltipField = null;
-      shouldRestoreModernUi = false;
+      return ModernUiCompat.statusSummary();
    }
 
    @Nullable

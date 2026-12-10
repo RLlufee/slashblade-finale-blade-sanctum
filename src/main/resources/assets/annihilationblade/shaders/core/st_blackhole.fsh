@@ -32,6 +32,7 @@ uniform sampler3D Noise3D;         // GL_TEXTURE12: 64³ 3D 体积与无散度 C
 uniform sampler2D DiskNoiseTex;    // GL_TEXTURE13: 256² 带完整硬件 Mipmap 4 通道吸积盘脊噪声
 uniform sampler2D ReliefMetaTex;   // GL_TEXTURE14: 3D 物理浮雕法阵 RGBA32F ReliefMeta
 uniform sampler2D WorldCaptureTex; // GL_TEXTURE15: 3×2 RGBA16F 世界捕获图集（Alpha=真实线性命中距离）
+uniform sampler2D InscriptionTex;  // GL_TEXTURE11: Step 9.7 Modern UI 双向兼容 3D 铭文 SDF+法线图集（可选）
 
 uniform mat4 InvProj;
 uniform mat4 InvView;
@@ -49,11 +50,13 @@ uniform vec4 CamVel;        // xyz=相机局部速度方向(归一化), w=抵近
 uniform vec4 ReliefParams;  // xy=reliefUvMax, z=hasRelief(>0.5), w=0
 uniform vec4 CaptureCenter; // xyz=世界捕获中心(相对当前相机), w=捕获有效半径
 uniform vec4 CaptureMeta;   // x=faceSize(256/384/512), y=bladePhase(0..1), z=hasCapture(>0.5), w=nightOverride(0..1)
+uniform vec4 InteriorMeta;  // x=interiorEnabled(0/1), y=hasModernUiInscription(0/1), z=qualityTier(1=CINEMATIC,2=ULTIMATE), w=0
 
 in vec2 texCoord;
 
 
 #moj_import <annihilationblade:st_blackhole_fields.glsl>
+#moj_import <annihilationblade:st_blackhole_interior.glsl>
 
 
 void main() {
@@ -97,6 +100,29 @@ void main() {
     vec3 exitDir = rdRaw;
     vec3 escPosRel = rayOrigin;
     bool activePixel = (fadeEnv > 0.001 && R > 0.06);
+
+    // ── Step 9.7 D5 黑洞事件视界潜入奇观（r0 <= 1.14 * rs 平滑穿越；>= 1.14 * rs 保持外部黑洞 100% 零开销） ──
+    float rhoInterior = camDistCenter / max(rs, 1.0e-4);
+    float interiorMix = (activePixel && InteriorMeta.x > 0.5)
+        ? smoothstep(1.14, 0.94, rhoInterior)
+        : 0.0;
+    if (interiorMix >= 0.999) {
+        vec3 inRgb;
+        vec3 inEmit;
+        float inDoppler;
+        float inHitT;
+        stRenderBlackHoleInterior(
+            relCamRaw, rdRaw, ringU, ringV, ringNormal,
+            rs, energy, fadeEnv, StTime, basePixAng,
+            stSaturate(CaptureMeta.w), stSaturate(CaptureMeta.y), bn,
+            inRgb, inEmit, inDoppler, inHitT
+        );
+        outColor = vec4(inRgb, stSaturate(fadeEnv * 1.4));
+        outAux = vec4(inHitT, 1.0 - stSaturate(fadeEnv * 1.4), 2.0, 0.0);
+        outEmissive = vec4(inEmit, inDoppler);
+        return;
+    }
+
     bool captured = false;
     bool hitForegroundTerrain = false;
     bool enteredLens = false;
@@ -566,6 +592,34 @@ void main() {
 
     // 透射率严格解耦 outColor.a：事件视界=0、致密吸积盘按 diskCover 衰减，折射背景透明区保持 1.0 不吞没浮雕/粒子
     float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate((1.0 - diskCover) * (1.0 - horizonEdgeAA * horizonFade));
+
+    // ── Step 9.7 视界边缘平滑穿越过渡带（rho ∈ [0.94, 1.14]）：光锥倾倒闪环 + 外部/内部丝滑衔接 ──
+    if (interiorMix > 0.001) {
+        vec3 inRgb;
+        vec3 inEmit;
+        float inDoppler;
+        float inHitT;
+        stRenderBlackHoleInterior(
+            relCamRaw, rdRaw, ringU, ringV, ringNormal,
+            rs, energy, fadeEnv, StTime, basePixAng,
+            stSaturate(CaptureMeta.w), stSaturate(CaptureMeta.y), bn,
+            inRgb, inEmit, inDoppler, inHitT
+        );
+        float crossPulse = exp(-pow((rhoInterior - 1.015) / 0.068, 2.0)) * fadeEnv;
+        vec3 upCross = (camDistCenter > 1.0e-3) ? (relCamRaw / camDistCenter) : ringNormal;
+        float rimAng = 1.0 - abs(dot(rdRaw, upCross));
+        // 仅沿光锥倾倒赤道环带绽放高对比切伦科夫冰青×星金弧光，中心保持 100% 清透零白雾
+        float edgeRing = pow(rimAng, 6.0);
+        vec3 crossRing = mix(vec3(0.20, 0.86, 1.18), vec3(1.12, 0.82, 0.36), edgeRing * 0.45)
+            * crossPulse * edgeRing * 0.85;
+
+        worldLayerRgb = mix(worldLayerRgb, inRgb, interiorMix) + crossRing * 0.25;
+        worldLayerAlpha = mix(worldLayerAlpha, stSaturate(fadeEnv * 1.4), interiorMix);
+        totalSymEmit = mix(totalSymEmit, inEmit, interiorMix) + crossRing * 0.62;
+        totalDoppler = mix(totalDoppler, inDoppler, interiorMix) + crossPulse * edgeRing * 0.65;
+        bestHitT = mix(bestHitT, inHitT, interiorMix);
+        auxTransmittance = mix(auxTransmittance, 1.0 - stSaturate(fadeEnv * 1.4), interiorMix);
+    }
 
     outColor = vec4(stSanitize(worldLayerRgb), stSaturate(worldLayerAlpha));
     outAux = vec4(bestHitT, auxTransmittance, hitKind, detailMask);

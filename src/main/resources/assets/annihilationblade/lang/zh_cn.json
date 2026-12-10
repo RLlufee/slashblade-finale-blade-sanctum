@@ -486,5 +486,9 @@
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.piercing": "回路 · 高能切伦科夫锋束无阻洞穿重重护盾",
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.unbreaking": "回路 · 强核力晶格加固确保刀身万劫不磨",
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.mending": "回路 · 汲取游离星尘经验自动弥合微观裂隙",
-  "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.thorns": "回路 · 反演来袭冲击波向攻击者反射星芒反噬"
+  "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.thorns": "回路 · 反演来袭冲击波向攻击者反射星芒反噬",
+  "config.annihilationblade.stellaris_blackhole_interior_enabled": "黑洞视界潜入内部奇观（彩蛋）",
+  "config.annihilationblade.stellaris_blackhole_interior_enabled.tooltip": "在 CINEMATIC / ULTIMATE 画质档下，穿越史瓦西黑洞事件视界后呈现相对论后视逃逸锥、高维终焉圣殿与 4D 超立方奇观；整合包安装并启用 Modern UI 文本引擎时将额外浮现 3D 潮汐拉伸圣典铭文。",
+  "stellaris.annihilationblade.blackhole.inscription.primary": "群星归寂 · 终焉视界",
+  "stellaris.annihilationblade.blackhole.inscription.secondary": "越此界者 · 时空皆为终焉所裁"
 }

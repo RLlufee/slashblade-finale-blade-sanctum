@@ -486,5 +486,9 @@
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.piercing": "Circuit · Focused Cherenkov beams pierce all shields",
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.unbreaking": "Circuit · Strong-force lattice resists all wear",
   "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.mending": "Circuit · Harvests stray starlight to seal fractures",
-  "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.thorns": "Circuit · Reflects incoming kinetic shockwaves back"
+  "item.annihilationblade.infinity_stellaris.tooltip.note.enchant.thorns": "Circuit · Reflects incoming kinetic shockwaves back",
+  "config.annihilationblade.stellaris_blackhole_interior_enabled": "Black Hole Event Horizon Interior (Easter Egg)",
+  "config.annihilationblade.stellaris_blackhole_interior_enabled.tooltip": "On CINEMATIC / ULTIMATE presets, crossing a Schwarzschild event horizon reveals the relativistic escape-cone sky, higher-dimensional Terminus sanctum, and 4D tesseract; when Modern UI's text engine is active, 3D tidally stretched sacred inscriptions also manifest inside.",
+  "stellaris.annihilationblade.blackhole.inscription.primary": "EVENT HORIZON · REQUIEM OF STARS",
+  "stellaris.annihilationblade.blackhole.inscription.secondary": "BEYOND THIS BOUND · TIME FALLS TO TERMINUS"
 }

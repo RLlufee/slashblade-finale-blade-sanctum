@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.stellaris.engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
@@ -300,6 +301,7 @@ public final class StellarisPipeline {
       StellarisHandPostPass.INSTANCE.onShadersReloaded();
       LiquidGlassTooltipPass.INSTANCE.clearDegraded();
       StellarisStickyTooltipController.INSTANCE.reset();
+      ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
    }
 
    public void resetDiagnostics() {
@@ -833,6 +835,7 @@ public final class StellarisPipeline {
       StellarisBladeRenderQueue.beginWorldFrame();
       StellarisHandPostPass.INSTANCE.release();
       LiquidGlassTooltipPass.INSTANCE.release();
+      ModernUiInscriptionAtlas.INSTANCE.destroy();
       StellarisGuiHaloRenderer.destroy();
       StellarisLightningRenderer.destroy();
       CurvatureDomainFx.destroySharedBuffers();

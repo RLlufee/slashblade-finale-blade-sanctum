@@ -34,6 +34,8 @@ import org.lwjgl.opengl.GLCapabilities;
 public final class StellarisGlGuard {
    /** 覆盖 OpenGL 3.2 Core 最低保证的 16 个片元纹理单元（0..11 Mojang + 12..15 星穹高槽位）。 */
    public static final int TRACKED_TEXTURE_UNITS = 16;
+   /** Step 9.7 Modern UI 双向兼容黑洞视界内部 3D 铭文 SDF+法线图集绑定单元 GL_TEXTURE11（仅 Heavy MRT 黑洞 Pass 按需绑定）。 */
+   public static final int INSCRIPTION_ATLAS_UNIT = 11;
    /** 3D 体积噪声固定纹理单元 GL_TEXTURE12（用于 Heavy MRT / Scene Pass）。 */
    public static final int NOISE3D_UNIT = 12;
    /** Stage 4 SceneEmit 2D 纹理绑定单元 GL_TEXTURE12（用于 Composite Pass）。 */
