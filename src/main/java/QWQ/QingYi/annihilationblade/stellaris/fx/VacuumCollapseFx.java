@@ -86,7 +86,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       }
    }
 
-   /** Step 9.6：9.5s 双栖史诗导演过场实时锚点、施法者定位与回场契约快照。 */
+   /** Step 9.6：23.0s 跨宇宙五幕双栖史诗导演过场实时锚点、施法者定位与回场契约快照。 */
    public record CinematicAnchor(
       Vec3 groundCenter,
       Vec3 zenithSingularity,

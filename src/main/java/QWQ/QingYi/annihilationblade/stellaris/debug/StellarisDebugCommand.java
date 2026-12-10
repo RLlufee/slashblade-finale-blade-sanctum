@@ -253,7 +253,7 @@ public final class StellarisDebugCommand {
       StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.10 (Step 9.1 Diag) ==========");
+      sendMsg("§b§l========== Stellaris Engine v4.19 (3.0.0 Release) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -308,7 +308,7 @@ public final class StellarisDebugCommand {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 8.6 UI(97+2): §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
+         "§7Tooltip UI: §b%s §7| Cfg(Glass=%s BH=%s) | Preview=%s",
          LiquidGlassTooltipPass.INSTANCE.statusSummary(),
          snap.tooltipLiquidGlassEnabled() ? "§aON" : "§7OFF",
          snap.tooltipBlackHolePreviewEnabled() ? "§aON" : "§7OFF",
@@ -316,7 +316,7 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 9.6 Shaders(99+2): SkyLut=%s §7/ S1=%s §7/ S2=%s §7/ SN=%s §7/ S3=%s §7| Cutscene: §b%s §7(Cam:%s Sh:%s L:%d C:%d BH:%d SA:%s Iso:%s)",
+         "§7Cutscene Shaders(106+2): SkyLut=%s §7/ S1=%s §7/ S2=%s §7/ SN=%s §7/ S3=%s §7| Cutscene: §b%s §7(Cam:%s Sh:%s L:%d C:%d BH:%d SA:%s Iso:%s)",
          StellarisShaders.skyLut != null ? "§aOK" : "§cNO",
          StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
          StellarisShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
@@ -333,7 +333,7 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Step 7.5 Shaders(85+2): Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
+         "§7SA Core Shaders: Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
          StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",

@@ -108,7 +108,7 @@ public final class ModConfig {
       }
    }
 
-   /** SA「真空衰变·坍缩」导演过场模式（Step 9.6 D2' 定案：默认 9.5s 真 3D + 外太空双栖史诗版）。 */
+   /** SA「真空衰变·坍缩」导演过场模式（D2'' 定案：默认 23.0s 真 3D + 跨宇宙五幕双栖史诗版；保留枚举名兼容旧配置）。 */
    public enum SaCinematicMode {
       OFF("config.annihilationblade.stellaris_engine.sa_cinematic.off"),
       EPIC_9S("config.annihilationblade.stellaris_engine.sa_cinematic.epic_9s"),
@@ -223,7 +223,7 @@ public final class ModConfig {
       public final BooleanEntry guiRelicHaloEnabled = boolValue(
          "stellaris_gui_relic_halo_enabled", true, "config.annihilationblade.stellaris_gui_relic_halo_enabled.tooltip"
       );
-      /** 启用刀身/护手/浑天仪/六翼/星晶/刀光随连段、SA 蓄力与大招平滑跃迁至超新星炽紫×绯红的连续动态相变。 */
+      /** 启用刀身/护手/浑天仪/六翼/星晶/刀光随连段、SA 蓄力与大招平滑跃迁至高能深空蓝青炽白×天文星金升压共振态的连续动态相变。 */
       public final BooleanEntry dynamicPhaseShiftEnabled = boolValue(
          "stellaris_dynamic_phase_shift_enabled", true, "config.annihilationblade.stellaris_dynamic_phase_shift_enabled.tooltip"
       );

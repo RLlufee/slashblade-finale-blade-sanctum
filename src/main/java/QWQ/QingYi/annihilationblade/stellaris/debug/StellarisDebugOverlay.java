@@ -108,7 +108,7 @@ public final class StellarisDebugOverlay {
       StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(32);
-      lines.add("§b§l[Stellaris Engine v4.10 Step 9.1 Debug]");
+      lines.add("§b§l[Stellaris Engine v4.19 (3.0.0) Debug]");
       lines.add(String.format(
          Locale.ROOT,
          "§7Preset: §f%s§7 (cfg=%s, drop=%d) | Scale: §b%.2fx §7| Veil: §b%.2fx§7(%dst)",

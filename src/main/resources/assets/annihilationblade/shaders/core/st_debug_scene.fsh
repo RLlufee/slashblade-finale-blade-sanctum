@@ -113,8 +113,8 @@ void main() {
             vec3(0.2, 1.0, 0.1),
             0.14,
             5.6,
-            vec3(0.88, 0.82, 1.00),
-            vec3(0.52, 0.26, 1.00)
+            vec3(0.88, 0.94, 1.00),
+            vec3(0.18, 0.56, 1.00)
         );
         int auroraLayers = clamp(int(FrameMeta.z + 0.5), 8, 24);
         vec3 skyAurora = stAuroraCurtainsJittered(rd, StTime, auroraLayers, bn.r);

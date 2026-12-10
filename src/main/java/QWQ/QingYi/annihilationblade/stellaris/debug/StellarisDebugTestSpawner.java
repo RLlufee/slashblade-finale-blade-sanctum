@@ -295,7 +295,7 @@ final class StellarisDebugTestSpawner {
                "§b[Stellaris] §a已生成 Step 7.5 SA「A5 真空倒吸死寂凝滞 × A6 光音双拍七大星穹奇观 × 168t 独立长余韵交接」慢赏场（半径 %.0fm · 260t / 13s + 30s/75s 余韵 · %s）！",
                rad, envHint
             ));
-            StellarisDebugCommand.sendMsg("§7A5~L4 验收：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + PCM 倒吸于 129t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→134t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→168t 无缝交接 30s/75s 独立长余韵！");
+            StellarisDebugCommand.sendMsg("§7A5~L4 验收：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + OGG 倒吸于 545t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→550t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→584t 无缝交接 30s 独立长余韵！");
          } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4) {
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
@@ -314,10 +314,10 @@ final class StellarisDebugTestSpawner {
          } else {
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
-               "§b[Stellaris] §a已生成 Step 9.6 SA「真空衰变·坍缩」330t 原速实战 + 30s/75s 余韵全景场（半径 %.0fm · 16.5s 实战 + 余韵 · %s）！",
+               "§b[Stellaris] §a已生成 3.0.0 SA「真空衰变·坍缩」600t 原速实战 + 30s 余韵全景场（半径 %.0fm · 30.0s 实战 + 余韵 · %s）！",
                rad, envHint
             ));
-            StellarisDebugCommand.sendMsg("§7验收提示：全 330t 原速双栖声画同步（0~190t 过场 + 190~330t 回场高潮与 280t 终极清算 + 314t 独立余韵交接）；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
+            StellarisDebugCommand.sendMsg("§7验收提示：全 600t 原速双栖声画同步（0~460t 23.0s 跨宇宙五幕过场 + 460~600t 7.0s 回场高潮与 550t 终极清算 + 584t 独立余韵交接）；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
          }
          return 1;
       }

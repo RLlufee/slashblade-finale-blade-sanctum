@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
  *   <li>任意单幕独播：直接全屏写入 {@code outScene}（{@code outColor + outEmit} 双附件）；</li>
  *   <li>任意相邻两幕交叠转场（{@code S1→S2}、{@code S2→Sanctum}、{@code Sanctum→S3}）：
  *       先将前一幕渲染至独立的 {@code scratchScene}，再作为只读纹理喂给后一幕渲染至 {@code outScene}，严禁读写同一 FBO；</li>
- *   <li>入太空（40~44t）与回实景（182~190t）交叉期：直接采样只读的实景 {@code prevSceneTex / prevEmitTex} 融合输出；</li>
+ *   <li>入太空（40~44t）与回实景（452~460t）交叉期：直接采样只读的实景 {@code prevSceneTex / prevEmitTex} 融合输出；</li>
  *   <li>2.39:1 纯黑 Letterbox：由 {@link #renderLetterboxBars} 在最终合成后用 2 次零开销 {@code glScissor + glClear} 裁出锐利纯黑边。</li>
  * </ul>
  */

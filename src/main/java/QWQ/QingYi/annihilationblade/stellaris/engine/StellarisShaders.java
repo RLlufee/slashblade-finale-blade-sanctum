@@ -624,11 +624,11 @@ public final class StellarisShaders {
       return false;
    }
 
-   /** 反射触发 Mojang {@code ShaderInstance#updateLocations()}（兼容官方名与 1.20.1 SRG 名 {@code m_173355_}）。 */
+   /** 反射触发 Mojang {@code ShaderInstance#updateLocations()}（兼容官方名与 1.20.1 SRG 名 {@code m_173366_}）。 */
    private static boolean refreshShaderLocations(ShaderInstance shader) {
       if (!updateLocationsLookedUp) {
          updateLocationsLookedUp = true;
-         for (String name : new String[]{"updateLocations", "m_173355_"}) {
+         for (String name : new String[]{"updateLocations", "m_173366_"}) {
             try {
                Method m = ShaderInstance.class.getDeclaredMethod(name);
                m.setAccessible(true);

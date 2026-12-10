@@ -354,7 +354,7 @@ public final class StellarisDirectorCamera {
             fovDeg = Mth.lerp(accel, 74.0F, 92.0F);
          }
          case REENTRY_RETURN -> {
-            // 182~190t：随外太空 S3 喷流俯冲平滑落回玩家真实眼位（0 跳变归还自由视角！）
+            // 452~460t：随外太空 S3 喷流俯冲平滑落回玩家真实眼位（0 跳变归还自由视角！）
             float t = smoothstep(0.0F, 1.0F, p);
             float easeOut = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
             float yawRad = (float)Math.toRadians(vanillaYawDeg);

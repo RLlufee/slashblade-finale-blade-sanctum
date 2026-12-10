@@ -128,7 +128,7 @@ final class VacuumCollapseTimeline {
       }
       float birthT = VacuumCollapseEnvironment.smoothstep(26.2F, 37.0F, st);
       float birthEase = 1.0F - (float)Math.pow(1.0F - birthT, 2.6);
-      // Step 9.6：过场蓄能期（37~190t）黑洞自 70% 稳步膨胀成长至 100% 巨兽满态，旁观者与跳过者全程观感层层递进
+      // Step 9.6：过场蓄能期（37~460t）黑洞自 70% 稳步膨胀成长至 100% 巨兽满态，旁观者与跳过者全程观感层层递进
       float preludeGrowth = Mth.lerp(VacuumCollapseEnvironment.smoothstep(37.0F, SevenStarPattern.TICK_VOLLEY_START, st), 0.70F, 1.00F);
       float radius = baseR * (0.06F + 0.94F * birthEase) * preludeGrowth;
 
