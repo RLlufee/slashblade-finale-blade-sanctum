@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.mixin;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.star_sea.StarSeaVeilManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SummonedSwordRenderer;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;

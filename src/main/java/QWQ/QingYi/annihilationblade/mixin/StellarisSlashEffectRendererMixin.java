@@ -4,7 +4,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisIte
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisSlashTrailManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SlashEffectRenderer;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;

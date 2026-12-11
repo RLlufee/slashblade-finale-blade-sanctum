@@ -9,7 +9,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.entity.GammaThunderboltEn
 import QWQ.QingYi.annihilationblade.registry.ModEntities;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import QWQ.QingYi.annihilationblade.render.FxEvents;
-import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.pattern.GammaBurstPattern;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

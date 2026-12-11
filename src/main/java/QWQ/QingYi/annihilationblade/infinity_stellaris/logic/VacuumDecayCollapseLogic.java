@@ -13,7 +13,7 @@ import QWQ.QingYi.annihilationblade.registry.ModSlashArts;
 import QWQ.QingYi.annihilationblade.render.FxSustained;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.pattern.SevenStarPattern;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;

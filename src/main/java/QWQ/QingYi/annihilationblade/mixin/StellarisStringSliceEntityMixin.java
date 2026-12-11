@@ -4,7 +4,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.string_cut.StringCutEntitySliceRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;

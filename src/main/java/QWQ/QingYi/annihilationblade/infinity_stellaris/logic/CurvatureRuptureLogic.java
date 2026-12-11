@@ -12,7 +12,7 @@ import QWQ.QingYi.annihilationblade.render.FxEvents;
 import QWQ.QingYi.annihilationblade.render.FxSustained;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.stellaris.pattern.CurvaturePattern;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.pattern.CurvaturePattern;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;

@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisGuiHaloRenderer;
+import QWQ.QingYi.annihilationblade.infinity_stellaris.render.blade.StellarisGuiHaloRenderer;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.LivingEntity;
