@@ -1,0 +1,28 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:ab_tooltip_blackhole",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "BhCenterScale", "type": "float", "count": 4, "values": [960.0, 540.0, 360.0, 0.0] },
+    { "name": "PanelRect", "type": "float", "count": 4, "values": [960.0, 540.0, 270.0, 232.0] },
+    { "name": "OrbitCam", "type": "float", "count": 4, "values": [0.08, 0.145, 12.6, 0.18] },
+    { "name": "StateMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 1.0] },
+    { "name": "QualityMeta", "type": "float", "count": 4, "values": [112.0, 1.0, 0.0, 0.0] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [960.0, 540.0, 0.7071, 0.7071] }
+  ]
+}

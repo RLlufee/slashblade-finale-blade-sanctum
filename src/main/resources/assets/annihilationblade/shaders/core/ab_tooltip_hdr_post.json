@@ -1,0 +1,24 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:ab_tooltip_hdr_post",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "TexelSize", "type": "float", "count": 2, "values": [0.001, 0.001] },
+    { "name": "PostMeta", "type": "float", "count": 4, "values": [3.0, 0.0, 0.0, 1.0] },
+    { "name": "CompMeta", "type": "float", "count": 4, "values": [0.26, 0.14, 0.0, 1.02] }
+  ]
+}

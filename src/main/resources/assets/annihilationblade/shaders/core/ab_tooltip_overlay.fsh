@@ -32,18 +32,18 @@ void main() {
     vec2 rel = pPx - LawOrigin.xy;
     vec3 addCol = vec3(0.0);
 
-    // 1. 变形水平星芒（仅在爆点瞬间极克制闪现）
+    // 1. 变形水平星芒（统一锚定 annihilation_blade.png 冰青/电光蓝紫/极克制洋红色板）
     float flarePeak = 0.0;
-    vec3 flareCol = vec3(0.25, 0.90, 1.00);
+    vec3 flareCol = vec3(0.18, 0.90, 1.00);
     if (lawType == 1) {
         flarePeak = exp(-abs(prog - 0.38) * 18.0);
-        flareCol = mix(vec3(1.00, 0.78, 0.34), vec3(0.94, 0.32, 0.86), 0.38);
+        flareCol = mix(vec3(0.20, 0.90, 1.00), vec3(0.92, 0.22, 0.82), 0.36);
     } else if (lawType == 2) {
         flarePeak = exp(-abs(prog - 0.76) * 24.0);
-        flareCol = vec3(0.32, 0.94, 1.00);
+        flareCol = vec3(0.28, 0.94, 1.00);
     } else if (lawType == 5) {
         flarePeak = exp(-abs(prog - 0.56) * 22.0);
-        flareCol = vec3(1.00, 0.80, 0.36);
+        flareCol = mix(vec3(0.32, 0.24, 1.00), vec3(0.24, 0.92, 1.00), 0.55);
     } else if (lawType == 7) {
         // 虚无权域 CRT 归零瞬点（100% 纯白变形星芒，0% 杂色）
         flarePeak = exp(-abs(prog - 0.76) * 26.0) * 1.25;

@@ -185,27 +185,39 @@ public final class TerminusTooltipEvents {
       }
 
       boolean pinnedPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.PINNED
-         || mode == TerminusLiquidGlassPass.DebugPreviewMode.ART
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
          || dbgLaw != TerminusTooltipShowcaseController.LawType.NONE;
+      float tSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
+      float orbitYaw = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
+         ? (0.92F + tSec * 0.22F)
+         : (mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP ? -0.22F : TerminusStickyTooltipController.DEFAULT_ORBIT_YAW);
+      float orbitPitch = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
+         ? 0.62F
+         : (mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP ? 0.11F : TerminusStickyTooltipController.DEFAULT_ORBIT_PITCH);
+      float camDist = mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
+         ? 8.4F
+         : (mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT ? 13.4F : TerminusStickyTooltipController.DEFAULT_CAM_DIST);
+      boolean pureGaze = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
+
       TerminusStickyTooltipController.FrameInteraction inter = new TerminusStickyTooltipController.FrameInteraction(
          pinnedPreview ? 1.0F : 0.42F,
          pinnedPreview,
          0.0F,
-         pinnedPreview ? 1.0F : 0.55F,
-         pinnedPreview ? 0.92F : 0.0F,
-         0.0F,
-         mode == TerminusLiquidGlassPass.DebugPreviewMode.ART ? 1.0F : 0.0F,
-         1.0F,
-         0.0F,
+         orbitYaw,
+         orbitPitch,
+         camDist,
+         TerminusStickyTooltipController.DEFAULT_ROLL_RAD,
+         pureGaze ? 0.0F : 1.0F,
+         pureGaze ? 0.0F : 1.0F,
+         pureGaze,
+         false,
          mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F,
          0.0F,
          mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT,
          1.0F,
-         sc,
-         new float[TerminusStickyTooltipController.MAX_RIPPLES * 4],
-         0,
-         new float[TerminusStickyTooltipController.MAX_SHARDS * TerminusStickyTooltipController.SHARD_STRIDE],
-         0
+         sc
       );
       TerminusTooltipRenderer.renderWithLayout(
          event.getGuiGraphics(), mc.font, debugPreviewStack, List.of(debugPreviewStack.getHoverName()),

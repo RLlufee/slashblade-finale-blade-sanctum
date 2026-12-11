@@ -24,10 +24,10 @@ public final class TerminusTooltipShowcaseController {
    private static final int MAX_HIT_ENTRIES = 64;
    private static final float CAST_DEBOUNCE_SEC = 0.14F;
 
-   public static final int RGB_VOID_PURPLE = 0x9E3DFF;
-   public static final int RGB_RIFT_MAGENTA = 0xF048DC;
-   public static final int RGB_SPACE_CYAN = 0x40E5FF;
-   public static final int RGB_CAUSAL_GOLD = 0xFFB845;
+   public static final int RGB_VOID_PURPLE = 0x6E3BFF;
+   public static final int RGB_RIFT_MAGENTA = 0xE838C8;
+   public static final int RGB_SPACE_CYAN = 0x38E8FF;
+   public static final int RGB_STAR_BLUE = 0x2878FF;
    public static final int RGB_PORCELAIN = 0xF5FAFF;
 
    public enum HitKind {
@@ -36,18 +36,18 @@ public final class TerminusTooltipShowcaseController {
       STAT,
       SE,
       ENCHANT,
-      POD,
-      BLUEPRINT_TOGGLE
+      BLUEPRINT_TOGGLE,
+      GAZE_TOGGLE
    }
 
-   /** 1 SA + 6 SE（+ 通用共鸣）微缩法则演示类型，shaderCode 直接映射至 ab_tooltip_law_post / ab_tooltip_overlay。 */
+   /** 1 SA + 6 SE 微缩法则演示类型，shaderCode 直接映射至 ab_tooltip_blackhole / ab_tooltip_law_post / ab_tooltip_overlay。 */
    public enum LawType {
       NONE(0, 0.0F, "", RGB_SPACE_CYAN),
       SPATIAL_FRACTURE(1, 2.60F, "spatial_fracture", RGB_RIFT_MAGENTA),
       DANKONG(2, 1.95F, "dankong", RGB_SPACE_CYAN),
       WORLD_RIFT(3, 2.25F, "world_rift", RGB_VOID_PURPLE),
-      CAUSALITY_COLLAPSE(4, 2.30F, "causality_collapse", RGB_CAUSAL_GOLD),
-      TERMINUS_ECHO(5, 2.15F, "terminus_echo", RGB_CAUSAL_GOLD),
+      CAUSALITY_COLLAPSE(4, 2.30F, "causality_collapse", RGB_STAR_BLUE),
+      TERMINUS_ECHO(5, 2.15F, "terminus_echo", RGB_SPACE_CYAN),
       PHANTOM_JUDGEMENT(6, 2.35F, "phantom_judgement", RGB_VOID_PURPLE),
       VOID_DOMINION(7, 2.75F, "void_dominion", RGB_PORCELAIN);
 
@@ -131,11 +131,11 @@ public final class TerminusTooltipShowcaseController {
          this.y = cy;
          this.w = radius;
          this.h = radius;
-         this.kind = HitKind.POD;
+         this.kind = HitKind.GAZE_TOGGLE;
          this.id = id;
          this.label = label;
          this.accentRgb = accentRgb;
-         this.noteKey = "item.annihilationblade.terminus.tooltip.pod.hint";
+         this.noteKey = "item.annihilationblade.terminus.tooltip.rift.hint";
          this.effectId = null;
          this.lawType = LawType.NONE;
       }
@@ -243,8 +243,8 @@ public final class TerminusTooltipShowcaseController {
       if (this.hitCount >= MAX_HIT_ENTRIES) {
          return;
       }
-      String label = Component.translatable("item.annihilationblade.terminus.tooltip.pod.label").getString();
-      this.hitPool[this.hitCount++].setCircle(cx, cy, radius, "terminus_pod", label, RGB_CAUSAL_GOLD);
+      String label = Component.translatable("item.annihilationblade.terminus.tooltip.rift.label").getString();
+      this.hitPool[this.hitCount++].setCircle(cx, cy, radius, "terminus_gaze", label, RGB_SPACE_CYAN);
    }
 
    public void tick(float dtSec, float mouseGuiX, float mouseGuiY, @Nullable StageCallback cb) {

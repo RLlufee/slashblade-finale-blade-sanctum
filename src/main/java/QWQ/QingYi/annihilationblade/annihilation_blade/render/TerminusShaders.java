@@ -21,25 +21,22 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 
 /**
- * 湮灭之刃 3.0 专属着色器注册与 MRT 校验中心（Step T0.4）。
+ * 湮灭之刃 3.0 专属着色器注册与热重载中心。
  * <p>
- * 独立于 {@link EngineShaders} 管理全部 {@code ab_*} 着色器，避免通用引擎类持续膨胀；
- * 直接复用 {@link EngineShaders} 经真机 RTX 4060 与混淆 SRG（{@code m_173366_}）验证通过的双输出 MRT 与
- * 静态采样器槽位绑定设施。
- * <p>
- * Step T0 建立完整骨架与热重载监听总线，后续 Step T1 ~ Step T5.5 按阶段逐步挂载
- * Tooltip 液态玻璃/空间棱镜、刀体/破碎镜界常驻奇观、6 SE 空间/蓝图覆写、以及 SA 五幕过场着色器。
+ * 独立管理全部 {@code ab_*} 着色器：
+ * <ul>
+ *   <li>{@code ab_tooltip_blackhole}：3D RK4 零测地线实时史瓦西黑洞 × 弯曲银河星空 × 360° 外环抱星渊裂隙环（线性 HDR）；</li>
+ *   <li>{@code ab_tooltip_hdr_post}：RGBA16F 高阈值可分离多级 Bloom + 水平变形电影星芒 + AgX 电影合成；</li>
+ *   <li>{@code ab_tooltip_law_post} & {@code ab_tooltip_overlay}：1 SA + 6 SE 全屏微缩空间法则后处理与顶层星芒。</li>
+ * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, bus = Bus.MOD, value = Dist.CLIENT)
 public final class TerminusShaders {
    private static final List<Consumer<ResourceProvider>> RELOAD_LISTENERS = new CopyOnWriteArrayList<>();
 
-   // Step T1：掌中终焉档案终端（物理液态玻璃 + 破碎空间棱镜 + 因果六芒阵 + 1 SA / 6 SE 全屏微缩法则演示）
-   @Nullable public static ShaderInstance tooltipTheater;
-   @Nullable public static ShaderInstance tooltipSeal;
-   @Nullable public static ShaderInstance tooltipPrism;
-   @Nullable public static ShaderInstance liquidGlass;
+   @Nullable public static ShaderInstance tooltipBlackHole;
+   @Nullable public static ShaderInstance tooltipHdrPost;
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
@@ -49,7 +46,7 @@ public final class TerminusShaders {
    private TerminusShaders() {
    }
 
-   /** 注册资源重载监听器（供 Tooltip 原画纹理、蓝图 3D 铭文图集与自定义离屏目标重置使用）。 */
+   /** 注册资源重载监听器（供纹理资产与离屏目标重置使用）。 */
    public static void registerReloadListener(@Nullable Consumer<ResourceProvider> listener) {
       if (listener != null && !RELOAD_LISTENERS.contains(listener)) {
          RELOAD_LISTENERS.add(listener);
@@ -61,11 +58,9 @@ public final class TerminusShaders {
       loadedCount = 0;
       failures = 0;
 
-      // Step T1 掌中终焉档案终端 6 组专属着色器
-      register(event, "ab_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
-      register(event, "ab_tooltip_seal", DefaultVertexFormat.POSITION, s -> tooltipSeal = s);
-      registerNoise3d(event, "ab_tooltip_prism", DefaultVertexFormat.POSITION, s -> tooltipPrism = s);
-      register(event, "ab_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
+      // 湮灭之刃零测地线电影级 HDR Tooltip 4 组专属着色器
+      register(event, "ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> tooltipBlackHole = s);
+      register(event, "ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
       register(event, "ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
 
@@ -76,16 +71,8 @@ public final class TerminusShaders {
       TerminusRenderModule.INSTANCE.onTerminusShadersReloaded();
    }
 
-   public static boolean tooltipGlassReady() {
-      return liquidGlass != null && EngineShaders.liquidGlassBlur != null;
-   }
-
-   public static boolean tooltipPrismReady() {
-      return tooltipPrism != null;
-   }
-
-   public static boolean tooltipTheaterReady() {
-      return tooltipTheater != null && tooltipSeal != null;
+   public static boolean tooltipBlackHoleReady() {
+      return tooltipBlackHole != null && tooltipHdrPost != null;
    }
 
    public static boolean tooltipLawPostReady() {
@@ -111,7 +98,7 @@ public final class TerminusShaders {
       }
    }
 
-   /** 注册使用 64³ {@code Noise3D}（GL_TEXTURE12）的几何/空间着色器。 */
+   /** 注册使用 64³ {@code Noise3D}（GL_TEXTURE12）的几何/空间着色器（供后续 T2~T5 复用）。 */
    static void registerNoise3d(RegisterShadersEvent event, String name, VertexFormat format, Consumer<ShaderInstance> sink) {
       register(event, name, format, shader -> {
          sink.accept(shader);

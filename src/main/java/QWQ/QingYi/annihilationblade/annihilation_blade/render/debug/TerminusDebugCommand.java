@@ -24,7 +24,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TOOLTIP_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{
-         "default", "blueprint", "pinned", "art", "classic",
+         "default", "blueprint", "pinned", "orbit", "closeup", "classic",
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
@@ -84,7 +84,8 @@ public final class TerminusDebugCommand {
          case "default" -> TerminusLiquidGlassPass.DebugPreviewMode.DEFAULT;
          case "blueprint", "bp" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT;
          case "pinned", "on" -> TerminusLiquidGlassPass.DebugPreviewMode.PINNED;
-         case "art" -> TerminusLiquidGlassPass.DebugPreviewMode.ART;
+         case "orbit", "gaze" -> TerminusLiquidGlassPass.DebugPreviewMode.ORBIT;
+         case "closeup", "zoom" -> TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
          case "classic" -> TerminusLiquidGlassPass.DebugPreviewMode.CLASSIC;
          case "law_sa", "sa" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_SA;
          case "law_dankong", "dankong" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_DANKONG;
