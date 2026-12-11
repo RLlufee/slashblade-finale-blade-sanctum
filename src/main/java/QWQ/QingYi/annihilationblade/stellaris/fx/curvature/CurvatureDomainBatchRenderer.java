@@ -4,17 +4,17 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisTemporalRequest;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.TemporalRequest;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.CurvaturePattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -62,8 +62,8 @@ final class CurvatureDomainBatchRenderer {
    private CurvatureDomainBatchRenderer() {
    }
 
-   static boolean renderSceneModulate(CurvatureDomainFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.curvatureCaustic;
+   static boolean renderSceneModulate(CurvatureDomainFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.curvatureCaustic;
       if (shader == null || ctx.quality().curvatureDetailTier() <= 0) {
          return false;
       }
@@ -80,7 +80,7 @@ final class CurvatureDomainBatchRenderer {
       ClientLevel level = Minecraft.getInstance().level;
       Vec3 center = fx.resolveCenter(level, frame.partialTick);
       float activeR = fx.radius * expand;
-      StellarisPass.ScreenRect visRect = StellarisPass.projectSphereRect(frame, center, activeR * 1.15F);
+      EnginePass.ScreenRect visRect = EnginePass.projectSphereRect(frame, center, activeR * 1.15F);
       if (visRect != null && visRect.empty()) {
          return false;
       }
@@ -151,12 +151,12 @@ final class CurvatureDomainBatchRenderer {
          RenderSystem.enableBlend();
          GL14.glBlendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
          int programId = shader.getId();
-         StellarisPipeline.bindNoise3D(programId, ctx.noise3dTex());
-         StellarisPipeline.uploadVec4Array(programId, "WellPosRad", CurvatureDomainFx.BUF_CAUSTIC_POS_RAD);
-         StellarisPipeline.uploadVec4Array(programId, "WellState", CurvatureDomainFx.BUF_CAUSTIC_STATE);
+         EnginePipeline.bindNoise3D(programId, ctx.noise3dTex());
+         EnginePipeline.uploadVec4Array(programId, "WellPosRad", CurvatureDomainFx.BUF_CAUSTIC_POS_RAD);
+         EnginePipeline.uploadVec4Array(programId, "WellState", CurvatureDomainFx.BUF_CAUSTIC_STATE);
          cubeVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {
@@ -171,8 +171,8 @@ final class CurvatureDomainBatchRenderer {
    // ───────────────────────────── Stage 2a GEOMETRY：全场景单帧合批（3D 漏斗 / 双交叉囚笼 / 层 A 量子重影 / 赤道环） ─────────────────────────────
 
 
-   static boolean renderCustomBody(CurvatureDomainFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      int seq = StellarisManager.renderFrameSeq();
+   static boolean renderCustomBody(CurvatureDomainFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.lastCustomBodyFrame == seq) {
          return false;
       }
@@ -183,7 +183,7 @@ final class CurvatureDomainBatchRenderer {
       prepareCustomBatch(frame, ctx.quality());
       boolean drew = false;
       // ① 64×64 真 3D 爱因斯坦重力漏斗（写共享 D24，实现深邃漏斗壁前后硬件真自遮挡）
-      if (!CurvatureDomainFx.FUNNEL_DESCS.isEmpty() && StellarisShaders.curvatureFunnelReady()) {
+      if (!CurvatureDomainFx.FUNNEL_DESCS.isEmpty() && EngineShaders.curvatureFunnelReady()) {
          int n = StellarisGravityFunnelRenderer.renderFunnels(frame, ctx, CurvatureDomainFx.FUNNEL_DESCS, true);
          CurvatureDomainFx.lastFunnelCount = n;
          drew |= (n > 0);
@@ -191,7 +191,7 @@ final class CurvatureDomainBatchRenderer {
          CurvatureDomainFx.lastFunnelCount = 0;
       }
       // ② 双交叉倾斜自旋 3D 约束环 × 锁扣（同帧构建单 VBO 并写共享 D24）
-      if (!CurvatureDomainFx.CAGE_DESCS.isEmpty() && StellarisShaders.curvatureCageReady()) {
+      if (!CurvatureDomainFx.CAGE_DESCS.isEmpty() && EngineShaders.curvatureCageReady()) {
          int n = StellarisCurvatureCageRenderer.renderCages(frame, ctx, CurvatureDomainFx.CAGE_DESCS, true);
          CurvatureDomainFx.lastCageCount = n;
          drew |= (n > 0);
@@ -203,8 +203,8 @@ final class CurvatureDomainBatchRenderer {
       return drew;
    }
 
-   static boolean renderCustomHdr(CurvatureDomainFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      int seq = StellarisManager.renderFrameSeq();
+   static boolean renderCustomHdr(CurvatureDomainFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.lastCustomHdrFrame == seq) {
          return false;
       }
@@ -215,15 +215,15 @@ final class CurvatureDomainBatchRenderer {
       prepareCustomBatch(frame, ctx.quality());
       boolean drew = false;
       // ① 64×64 真 3D 重力漏斗 HDR 弯曲时空网格与喉底漩涡（GL_LEQUAL 读共享 D24 自遮挡）
-      if (!CurvatureDomainFx.FUNNEL_DESCS.isEmpty() && StellarisShaders.curvatureFunnelReady()) {
+      if (!CurvatureDomainFx.FUNNEL_DESCS.isEmpty() && EngineShaders.curvatureFunnelReady()) {
          drew |= (StellarisGravityFunnelRenderer.renderFunnels(frame, ctx, CurvatureDomainFx.FUNNEL_DESCS, false) > 0);
       }
       // ② 双交叉倾斜自旋 3D 约束环 HDR 充能弧与 6 谱薄膜（复用同帧 VBO，GL_LEQUAL 读共享 D24）
-      if (!CurvatureDomainFx.CAGE_DESCS.isEmpty() && StellarisShaders.curvatureCageReady()) {
+      if (!CurvatureDomainFx.CAGE_DESCS.isEmpty() && EngineShaders.curvatureCageReady()) {
          drew |= (StellarisCurvatureCageRenderer.renderCages(frame, ctx, CurvatureDomainFx.CAGE_DESCS, false) > 0);
       }
       // ③ 层 A · 真 3D 活体/晶化量子时间相移重影（前导冷青蓝移 + 滞后多普勒红移双切片）
-      if (!CurvatureDomainFx.GHOST_DESCS.isEmpty() && StellarisShaders.curvatureGhostReady()) {
+      if (!CurvatureDomainFx.GHOST_DESCS.isEmpty() && EngineShaders.curvatureGhostReady()) {
          int n = StellarisCurvatureGhostRenderer.renderGhosts(frame, ctx, CurvatureDomainFx.GHOST_DESCS);
          CurvatureDomainFx.lastGhostCount = n;
          drew |= (n > 0);
@@ -236,8 +236,8 @@ final class CurvatureDomainBatchRenderer {
    }
 
    /** 同帧一次性收集全部活跃曲率领域的重力漏斗、双交叉约束环与层 A 量子重影描述符（零 GC 复用列表）。 */
-   private static void prepareCustomBatch(FxFrame frame, StellarisQuality.Spec quality) {
-      int seq = StellarisManager.renderFrameSeq();
+   private static void prepareCustomBatch(FxFrame frame, EngineQuality.Spec quality) {
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.lastGeoPrepFrame == seq) {
          return;
       }
@@ -247,7 +247,7 @@ final class CurvatureDomainBatchRenderer {
       CurvatureDomainFx.GHOST_DESCS.clear();
       CurvatureDomainFx.GEO_DOMAINS.clear();
 
-      StellarisManager.collectActive(CurvatureDomainFx.class, CurvatureDomainFx.GEO_DOMAINS);
+      EngineManager.collectActive(CurvatureDomainFx.class, CurvatureDomainFx.GEO_DOMAINS);
       if (CurvatureDomainFx.GEO_DOMAINS.isEmpty()) {
          return;
       }
@@ -346,15 +346,15 @@ final class CurvatureDomainBatchRenderer {
       }
    }
 
-   private static boolean renderBatchedRings(FxFrame frame, StellarisPipeline.RenderContext ctx, boolean bodyPass) {
+   private static boolean renderBatchedRings(FxFrame frame, EnginePipeline.RenderContext ctx, boolean bodyPass) {
       if (ctx.quality().curvatureDetailTier() <= 0) {
          return false;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.curvatureRingBody : StellarisShaders.curvatureRingHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.curvatureRingBody : EngineShaders.curvatureRingHdr;
       if (shader == null) {
          return false;
       }
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.builtRingBatchFrame != seq) {
          CurvatureDomainFx.builtRingBatchFrame = seq;
          CurvatureDomainFx.builtRingBatchHasGeo = buildRingBatchForFrame(frame);
@@ -430,7 +430,7 @@ final class CurvatureDomainBatchRenderer {
          Vec3 center = dom.resolveCenter(level, frame.partialTick);
          Vec3 fwd = dom.resolveForward(level, frame.partialTick);
          float activeR = dom.radius * expand;
-         StellarisPass.ScreenRect visRect = StellarisPass.projectSphereRect(frame, center, activeR * 1.12F);
+         EnginePass.ScreenRect visRect = EnginePass.projectSphereRect(frame, center, activeR * 1.12F);
          if (visRect != null && visRect.empty()) {
             continue;
          }
@@ -544,11 +544,11 @@ final class CurvatureDomainBatchRenderer {
 
    // ───────────────────────────── Stage 4b TEMPORAL：层 B 局部历史帧时间重投影（1.5/255 严苛死区 + 施法者 100% 豁免） ─────────────────────────────
 
-   static void collectTemporalRequests(CurvatureDomainFx fx, FxFrame frame, StellarisQuality.Spec quality, StellarisTemporalRequest out) {
-      if (quality.curvatureDetailTier() <= 0 || !StellarisShaders.temporalGhostReady()) {
+   static void collectTemporalRequests(CurvatureDomainFx fx, FxFrame frame, EngineQuality.Spec quality, TemporalRequest out) {
+      if (quality.curvatureDetailTier() <= 0 || !EngineShaders.temporalGhostReady()) {
          return;
       }
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.lastTemporalFrame != seq) {
          CurvatureDomainFx.lastTemporalFrame = seq;
          CurvatureDomainFx.lastTemporalZoneCount = 0;
@@ -560,7 +560,7 @@ final class CurvatureDomainBatchRenderer {
       }
       ClientLevel level = Minecraft.getInstance().level;
       int cap = Math.min(fx.maxWellsCap, quality.curvatureMaxWells());
-      for (int i = 0; i < fx.wells.size() && i < cap && out.zoneCount < StellarisTemporalRequest.MAX_ZONES; i++) {
+      for (int i = 0; i < fx.wells.size() && i < cap && out.zoneCount < TemporalRequest.MAX_ZONES; i++) {
          CurvatureDomainFx.WellSlot slot = fx.wells.get(i);
          Vec3 wf = fx.resolveWellFeet(level, slot, frame.partialTick);
          float strainNorm = Mth.clamp(slot.strainMarks / (float)Math.max(1, fx.burstMarksThreshold), 0.0F, 1.0F);
@@ -621,18 +621,18 @@ final class CurvatureDomainBatchRenderer {
 
    // ───────────────────────────── Stage 4 SCENE：双输出星盘 / 阿库别瑞泡壁 / 12 棱解析框线合批 ─────────────────────────────
 
-   static void collectPasses(CurvatureDomainFx fx, FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      if (!StellarisShaders.curvatureDomainReady() || quality.curvatureDetailTier() <= 0) {
+   static void collectPasses(CurvatureDomainFx fx, FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      if (!EngineShaders.curvatureDomainReady() || quality.curvatureDetailTier() <= 0) {
          return;
       }
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (CurvatureDomainFx.lastSubmittedFrame == seq) {
          return;
       }
       CurvatureDomainFx.lastSubmittedFrame = seq;
 
       CurvatureDomainFx.FRAME_DOMAINS.clear();
-      StellarisManager.collectActive(CurvatureDomainFx.class, CurvatureDomainFx.FRAME_DOMAINS);
+      EngineManager.collectActive(CurvatureDomainFx.class, CurvatureDomainFx.FRAME_DOMAINS);
       if (CurvatureDomainFx.FRAME_DOMAINS.isEmpty()) {
          CurvatureDomainFx.lastBatchedDomainCount = 0;
          CurvatureDomainFx.lastBatchedWellCount = 0;
@@ -671,7 +671,7 @@ final class CurvatureDomainBatchRenderer {
          }
          Vec3 center = dom.resolveCenter(level, frame.partialTick);
          float activeR = dom.radius * expand;
-         StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, center, activeR * 1.45F);
+         EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, center, activeR * 1.45F);
          if (rect != null && rect.empty()) {
             continue;
          }
@@ -753,27 +753,27 @@ final class CurvatureDomainBatchRenderer {
       final float camFx = (float)(frame.camera.x - Math.floor(frame.camera.x / 64.0) * 64.0);
       final float camFy = (float)(frame.camera.y - Math.floor(frame.camera.y / 64.0) * 64.0);
       final float camFz = (float)(frame.camera.z - Math.floor(frame.camera.z / 64.0) * 64.0);
-      final float frameSeq = (float)(StellarisManager.renderFrameSeq() & 4095);
+      final float frameSeq = (float)(EngineManager.renderFrameSeq() & 4095);
 
-      out.add(StellarisPass.scene(
-         () -> StellarisShaders.curvatureDomain,
+      out.add(EnginePass.scene(
+         () -> EngineShaders.curvatureDomain,
          shader -> {
             shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, frameSeq);
             shader.safeGetUniform("BladePhase").set(finalPhase, 0.0F, 0.0F, 0.0F);
             shader.safeGetUniform("DomainMeta").set((float)finalDomCount, (float)finalWellCount, finalTier, 0.0F);
          },
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "DomainPosRad", CurvatureDomainFx.BUF_DOM_POS_RAD);
-            StellarisPipeline.uploadVec4Array(programId, "DomainForward", CurvatureDomainFx.BUF_DOM_FORWARD);
-            StellarisPipeline.uploadVec4Array(programId, "DomainTiming", CurvatureDomainFx.BUF_DOM_TIMING);
-            StellarisPipeline.uploadVec4Array(programId, "DomainScreen", CurvatureDomainFx.BUF_DOM_SCREEN);
-            StellarisPipeline.uploadVec4Array(programId, "WellPosRad", CurvatureDomainFx.BUF_WELL_POS_RAD);
-            StellarisPipeline.uploadVec4Array(programId, "WellState", CurvatureDomainFx.BUF_WELL_STATE);
+            EnginePipeline.uploadVec4Array(programId, "DomainPosRad", CurvatureDomainFx.BUF_DOM_POS_RAD);
+            EnginePipeline.uploadVec4Array(programId, "DomainForward", CurvatureDomainFx.BUF_DOM_FORWARD);
+            EnginePipeline.uploadVec4Array(programId, "DomainTiming", CurvatureDomainFx.BUF_DOM_TIMING);
+            EnginePipeline.uploadVec4Array(programId, "DomainScreen", CurvatureDomainFx.BUF_DOM_SCREEN);
+            EnginePipeline.uploadVec4Array(programId, "WellPosRad", CurvatureDomainFx.BUF_WELL_POS_RAD);
+            EnginePipeline.uploadVec4Array(programId, "WellState", CurvatureDomainFx.BUF_WELL_STATE);
          }
       ));
    }
 
-   static void contributeOptics(CurvatureDomainFx fx, FxFrame frame, StellarisOpticsState optics) {
+   static void contributeOptics(CurvatureDomainFx fx, FxFrame frame, OpticsState optics) {
       float alpha = fx.effectiveAlpha(frame.partialTick);
       if (alpha <= 0.02F) {
          return;

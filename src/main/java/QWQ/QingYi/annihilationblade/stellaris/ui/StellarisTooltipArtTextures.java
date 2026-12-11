@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.ui;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -75,7 +75,7 @@ public final class StellarisTooltipArtTextures {
    }
 
    /**
-    * 在资源包/着色器重载时由 {@code StellarisShaders} 调用：
+    * 在资源包/着色器重载时由 {@code EngineShaders} 调用：
     * 立即提取两张 PNG 的最新原始字节流并在后台线程异步解码，待渲染线程首次使用时微秒级上传并替换旧纹理。
     */
    public synchronized void onResourceReload(@Nullable ResourceProvider provider) {
@@ -148,7 +148,7 @@ public final class StellarisTooltipArtTextures {
 
    private void uploadBundleOnRenderThread(DecodedBundle bundle, long targetGen) {
       int prev2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-      try (StellarisGlGuard.UnpackStateGuard ignored = StellarisGlGuard.saveAndResetUnpackState(4)) {
+      try (GlGuard.UnpackStateGuard ignored = GlGuard.saveAndResetUnpackState(4)) {
          this.deleteTexturesOnly();
          this.appliedAnisotropy = queryMaxAnisotropy();
 

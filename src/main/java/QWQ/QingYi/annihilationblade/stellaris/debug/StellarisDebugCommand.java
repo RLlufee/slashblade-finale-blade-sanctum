@@ -4,18 +4,18 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisRuneCache;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GpuTimer;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
@@ -35,9 +35,9 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumAftermathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumCollapseFx;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.particles.TboShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -62,6 +62,7 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 /**
  * 星穹引擎纯客户端调试与实机验收指令（Step 1.6）：{@code /stellaris debug ...}
  */
@@ -149,24 +150,24 @@ public final class StellarisDebugCommand {
                )
                .then(Commands.literal("diag")
                   .then(Commands.literal("on").executes(ctx -> {
-                     StellarisDiagnosticProfiler.setEnabled(true);
+                     DiagnosticProfiler.setEnabled(true);
                      sendMsg("§6[Stellaris Diag] §a已开启细粒度 GPU 子 Pass（伽马/星海光幕）与残影诊断日志。");
                      sendMsg("§7提示：请配合 §b/stellaris debug overlay on §7实机复现，峰值与异常日志将自动写入 §flogs/latest.log §7（搜索 §e[Stellaris Diag]§7），亦可随时执行 §b/stellaris debug diag dump§7。");
                      return 1;
                   }))
                   .then(Commands.literal("off").executes(ctx -> {
-                     StellarisDiagnosticProfiler.setEnabled(false);
+                     DiagnosticProfiler.setEnabled(false);
                      sendMsg("§6[Stellaris Diag] §7已关闭细粒度诊断探针（恢复零开销常态）。");
                      return 1;
                   }))
                   .then(Commands.literal("dump").executes(ctx -> {
-                     for (String line : StellarisDiagnosticProfiler.buildDumpLines()) {
+                     for (String line : DiagnosticProfiler.buildDumpLines()) {
                         sendMsg(line);
                      }
                      return 1;
                   }))
                   .then(Commands.literal("reset").executes(ctx -> {
-                     StellarisDiagnosticProfiler.resetStats();
+                     DiagnosticProfiler.resetStats();
                      sendMsg("§6[Stellaris Diag] §a已清零子 Pass 峰值统计。");
                      return 1;
                   }))
@@ -179,7 +180,7 @@ public final class StellarisDebugCommand {
                            return builder.buildFuture();
                         })
                         .executes(ctx -> {
-                           sendMsg(StellarisDiagnosticProfiler.applyCompositeMuteCommand(StringArgumentType.getString(ctx, "layer")));
+                           sendMsg(DiagnosticProfiler.applyCompositeMuteCommand(StringArgumentType.getString(ctx, "layer")));
                            return 1;
                         })
                      )
@@ -228,13 +229,13 @@ public final class StellarisDebugCommand {
                   return 1;
                }))
                .then(Commands.literal("clear").executes(ctx -> {
-                  StellarisManager.clear();
+                  EngineManager.clear();
                   LiquidGlassTooltipPass.INSTANCE.setDebugPreviewMode(LiquidGlassTooltipPass.DebugPreviewMode.OFF);
                   sendMsg("§b[Stellaris] §7已清空全部星穹活跃特效、TBO 粒子、丝带池与液态玻璃调试预览。");
                   return 1;
                }))
                .then(Commands.literal("reset").executes(ctx -> {
-                  StellarisPipeline.INSTANCE.resetDiagnostics();
+                  EnginePipeline.INSTANCE.resetDiagnostics();
                   StellarisEntityMeshCapture.resetDiagnostics();
                   LiquidGlassTooltipPass.INSTANCE.clearDegraded();
                   sendMsg("§b[Stellaris] §a已重置熔断状态、浮雕缓存、活体抓拍与液态玻璃熔断、自适应降档与自动曝光缓冲。");
@@ -245,21 +246,21 @@ public final class StellarisDebugCommand {
    }
 
    private static void printStatus() {
-      StellarisPipeline pipe = StellarisPipeline.INSTANCE;
-      StellarisQuality quality = pipe.quality();
-      StellarisQuality.Spec spec = quality.effectiveSpec();
-      StellarisGpuTimer timer = pipe.gpuTimer();
-      StellarisRuneCache cache = pipe.targets().runeCache;
-      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
-      StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
+      EnginePipeline pipe = EnginePipeline.INSTANCE;
+      EngineQuality quality = pipe.quality();
+      EngineQuality.Spec spec = quality.effectiveSpec();
+      GpuTimer timer = pipe.gpuTimer();
+      RuneCache cache = pipe.targets().runeCache;
+      EngineConfigSnapshot snap = EngineConfigSnapshot.current();
+      WorldCapture worldCap = WorldCapture.INSTANCE;
 
       sendMsg("§b§l========== Stellaris Engine v4.19 (3.0.0 Release) ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
          pipe.active() ? "§aACTIVE" : "§cINACTIVE",
-         StellarisShaders.coreReady() ? "§aOK" : "§cNO",
-         StellarisShaders.fullOpticsReady() ? "§aOK" : "§ePARTIAL",
+         EngineShaders.coreReady() ? "§aOK" : "§cNO",
+         EngineShaders.fullOpticsReady() ? "§aOK" : "§ePARTIAL",
          pipe.isFailed() ? "§cYES" : "§aNO",
          pipe.isHeavyDegraded() ? "§eYES" : "§aNO",
          pipe.isReliefDegraded() ? "§eYES" : "§aNO",
@@ -285,9 +286,9 @@ public final class StellarisDebugCommand {
          spec.diskSubSamples(),
          spec.frameBudgetMs()
       ));
-      sendMsg("§7BlackHole MRT-3: §f" + StellarisShaders.blackHoleDiagnostic()
-         + " §7| Veil MRT-2: §f" + StellarisShaders.veilDiagnostic()
-         + " §7| Relief-2: §f" + StellarisShaders.reliefDiagnostic()
+      sendMsg("§7BlackHole MRT-3: §f" + EngineShaders.blackHoleDiagnostic()
+         + " §7| Veil MRT-2: §f" + EngineShaders.veilDiagnostic()
+         + " §7| Relief-2: §f" + EngineShaders.reliefDiagnostic()
          + " §7| RuneCache: §f" + (cache.ready() ? ("§a" + cache.size() + "²") : "§eLAZY"));
       sendMsg(String.format(
          Locale.ROOT,
@@ -301,9 +302,9 @@ public final class StellarisDebugCommand {
          worldCap.meshCache().lastBuildMs(),
          worldCap.entityBatch().lastCapturedEntities()
       ));
-      sendMsg("§7TBO Instanced: §f" + StellarisTboShaders.INSTANCE.diagnostic()
-         + " §7| Assets(5x incl. 512² WingAtlas " + String.format(Locale.ROOT, "%.0fx", StellarisProceduralAssets.INSTANCE.appliedAnisotropy()) + " Aniso): "
-         + (StellarisProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
+      sendMsg("§7TBO Instanced: §f" + TboShaders.INSTANCE.diagnostic()
+         + " §7| Assets(5x incl. 512² WingAtlas " + String.format(Locale.ROOT, "%.0fx", ProceduralAssets.INSTANCE.appliedAnisotropy()) + " Aniso): "
+         + (ProceduralAssets.INSTANCE.ready() ? "§aREADY" : "§ePENDING")
          + " §7| Warmup: " + (pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())));
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       sendMsg(String.format(
@@ -317,11 +318,11 @@ public final class StellarisDebugCommand {
       sendMsg(String.format(
          Locale.ROOT,
          "§7Cutscene Shaders(106+2): SkyLut=%s §7/ S1=%s §7/ S2=%s §7/ SN=%s §7/ S3=%s §7| Cutscene: §b%s §7(Cam:%s Sh:%s L:%d C:%d BH:%d SA:%s Iso:%s)",
-         StellarisShaders.skyLut != null ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
+         EngineShaders.skyLut != null ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
          StellarisDirectorCamera.INSTANCE.stage().tag,
          CinematicSkyPass.lastActiveShaderTag(),
@@ -334,14 +335,14 @@ public final class StellarisDebugCommand {
       sendMsg(String.format(
          Locale.ROOT,
          "§7SA Core Shaders: Dome=%s§7/Cld=%s§7/VacDom=%s§7/VacBub=%s§7/Aur=%s§7/Spr=%s§7/Crat=%s§7/Shat=%s §7| CloudHole: %s §7(%dx%d %dst chk=%s) | SkyB: §b%.2f§7(d=%.2f c=%.2f a=%.2f p=%.2f)",
-         StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumBubbleReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
-         (StellarisShaders.starSpearReady() && StellarisShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
-         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
-         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
+         EngineShaders.celestialDomeReady() ? "§aOK" : "§cNO",
+         EngineShaders.cloudHoleReady() ? "§aOK" : "§cNO",
+         EngineShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
+         EngineShaders.vacuumBubbleReady() ? "§aOK" : "§cNO",
+         EngineShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
+         (EngineShaders.starSpearReady() && EngineShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
+         EngineShaders.craterAbyssReady() ? "§aOK" : "§cNO",
+         EngineShaders.shatterReady() ? "§aOK" : "§cNO",
          StellarisCloudHolePass.lastActive() ? "§aRUN" : "§7IDLE",
          StellarisCloudHolePass.lastTraceW(),
          StellarisCloudHolePass.lastTraceH(),
@@ -381,7 +382,7 @@ public final class StellarisDebugCommand {
          VacuumAftermathFx.lastStageTag(),
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
-         StellarisProceduralAudio.statusTag(),
+         AudioEngine.statusTag(),
          QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks(),
@@ -415,7 +416,7 @@ public final class StellarisDebugCommand {
          StellarisPhaseState.bladePhase(),
          phaseLock != null ? "§e(LOCK)" : "§7(auto)",
          snap.firstPersonGuardRingMode().name(),
-         StellarisHandPostPass.INSTANCE.statusTag(),
+         HandPostPass.INSTANCE.statusTag(),
          snap.guiRelicHaloEnabled() ? "§aON" : "§7OFF",
          StellarisSlashTrailManager.INSTANCE.interceptedVanillaSlashes(),
          StellarisPresenceController.INSTANCE.trackedPlayerCount(),
@@ -435,8 +436,8 @@ public final class StellarisDebugCommand {
          StarSeaVeilManager.INSTANCE.activeImpactRingCount(),
          StarSeaVeilManager.INSTANCE.lastRelightCount()
       ));
-      sendMsg("§7ShadowProxy: §b" + StellarisShadowProxy.INSTANCE.activeShadowTriangles()
-         + "§7tris | AT Probe: §f" + StellarisManager.probeViewAreaAccess()
+      sendMsg("§7ShadowProxy: §b" + ShadowProxy.INSTANCE.activeShadowTriangles()
+         + "§7tris | AT Probe: §f" + EngineManager.probeViewAreaAccess()
          + " §7| ShaderPack: §f" + (FxCompat.shaderPackActive() ? "ON" : "OFF")
          + " §7| IrisHandDefer: §f" + (snap.irisDeferHandWithShaderPack() ? "ON" : "OFF"));
 
@@ -446,7 +447,7 @@ public final class StellarisDebugCommand {
          timer.isGpuBacked() ? "GL33 TS" : "CPU",
          timer.smoothedTotalMs()
       ));
-      for (Map.Entry<StellarisGpuTimer.Stage, Float> e : timer.snapshotSmoothed().entrySet()) {
+      for (Map.Entry<GpuTimer.Stage, Float> e : timer.snapshotSmoothed().entrySet()) {
          timing.append(String.format(Locale.ROOT, "%s=%.2f ", e.getKey().label, e.getValue()));
       }
       sendMsg(timing.toString());
@@ -459,7 +460,7 @@ public final class StellarisDebugCommand {
    private static int setPreset(String levelArg) {
       String lower = levelArg.toLowerCase(Locale.ROOT);
       if ("config".equals(lower)) {
-         StellarisPipeline.INSTANCE.quality().setDebugOverride(null);
+         EnginePipeline.INSTANCE.quality().setDebugOverride(null);
          sendMsg("§b[Stellaris] §a已恢复使用配置文件预设：§f" + ModConfig.CLIENT.stellarisEngine.qualityPreset.getValue().name());
          return 1;
       }
@@ -470,7 +471,7 @@ public final class StellarisDebugCommand {
          sendMsg("§c未知画质档位: " + levelArg + "（可用: fallback, balanced, cinematic, ultimate, config）");
          return 0;
       }
-      StellarisPipeline.INSTANCE.quality().setDebugOverride(preset);
+      EnginePipeline.INSTANCE.quality().setDebugOverride(preset);
       sendMsg("§b[Stellaris] §a已临时切换星穹画质档位为：§f" + preset.name());
       return 1;
    }
@@ -500,17 +501,17 @@ public final class StellarisDebugCommand {
    private static int setGuardMode(String modeArg) {
       String lower = modeArg.toLowerCase(Locale.ROOT);
       if ("config".equals(lower)) {
-         StellarisConfigSnapshot.setDebugGuardModeOverride(null);
-         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称护手法阵环模式：§f" + StellarisConfigSnapshot.current().firstPersonGuardRingMode().name());
+         EngineConfigSnapshot.setDebugGuardModeOverride(null);
+         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称护手法阵环模式：§f" + EngineConfigSnapshot.current().firstPersonGuardRingMode().name());
          return 1;
       }
       if ("refined".equals(lower)) {
-         StellarisConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.REFINED);
+         EngineConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.REFINED);
          sendMsg("§b[Stellaris] §a第一人称护手法阵环已切换为：§fREFINED（精细透化四分频星环）");
          return 1;
       }
       if ("hidden".equals(lower)) {
-         StellarisConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.HIDDEN);
+         EngineConfigSnapshot.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.HIDDEN);
          sendMsg("§b[Stellaris] §a第一人称护手法阵环已切换为：§fHIDDEN（第一人称隐藏，第三人称完整保留）");
          return 1;
       }
@@ -521,17 +522,17 @@ public final class StellarisDebugCommand {
    private static int setHandBloom(String stateArg) {
       String lower = stateArg.toLowerCase(Locale.ROOT);
       if ("config".equals(lower)) {
-         StellarisConfigSnapshot.setDebugHandBloomOverride(null);
-         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称独立真 HDR Bloom 开关（当前状态：" + StellarisHandPostPass.INSTANCE.statusTag() + "）。");
+         EngineConfigSnapshot.setDebugHandBloomOverride(null);
+         sendMsg("§b[Stellaris] §a已恢复配置文件第一人称独立真 HDR Bloom 开关（当前状态：" + HandPostPass.INSTANCE.statusTag() + "）。");
          return 1;
       }
       if ("on".equals(lower)) {
-         StellarisConfigSnapshot.setDebugHandBloomOverride(Boolean.TRUE);
-         sendMsg("§b[Stellaris] §a已临时开启第一人称独立真 HDR 4 级 Bloom（当前状态：" + StellarisHandPostPass.INSTANCE.statusTag() + "）。");
+         EngineConfigSnapshot.setDebugHandBloomOverride(Boolean.TRUE);
+         sendMsg("§b[Stellaris] §a已临时开启第一人称独立真 HDR 4 级 Bloom（当前状态：" + HandPostPass.INSTANCE.statusTag() + "）。");
          return 1;
       }
       if ("off".equals(lower)) {
-         StellarisConfigSnapshot.setDebugHandBloomOverride(Boolean.FALSE);
+         EngineConfigSnapshot.setDebugHandBloomOverride(Boolean.FALSE);
          sendMsg("§b[Stellaris] §7已临时关闭第一人称独立真 HDR Bloom（切回极克制锐边退让壳便于 A/B 对比）。");
          return 1;
       }

@@ -21,7 +21,7 @@ import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.client.core.FxInstance;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisClientDispatcher;
+import QWQ.QingYi.annihilationblade.render_engine.EngineClientDispatcher;
 import java.util.function.BiFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -59,7 +59,7 @@ public final class FxClientDispatcher {
    }
 
    public static void handle(FxEventPacket packet) {
-      if (StellarisClientDispatcher.handleEvent(packet)) {
+      if (EngineClientDispatcher.handleEvent(packet)) {
          return;
       }
       FxInstance instance = create(packet);
@@ -72,7 +72,7 @@ public final class FxClientDispatcher {
       if (packet == null) {
          return;
       }
-      if (StellarisClientDispatcher.handleSustain(packet)) {
+      if (EngineClientDispatcher.handleSustain(packet)) {
          return;
       }
       ClientLevel level = Minecraft.getInstance().level;

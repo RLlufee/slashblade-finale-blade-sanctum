@@ -4,20 +4,20 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -52,8 +52,8 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
  * <p>
  * Step 5.1 完整交付：
  * <ul>
- *   <li><b>Stage 2e SKY 局部有机天顶星海裂口</b>（{@link CelestialNebulaDomePass}，同帧最多 2 座合批，自动调用 {@link StellarisCloudSuppression} 临时隐去原版方云）；</li>
- *   <li><b>高空 3 层错落反旋 3D 物理圆管浮雕轨道聚焦阵列</b>（直接复用 {@code RuneCache + ReliefPass} {@link StellarisReliefArray#VARIANT_ORBITAL_FOCUS}，逐段由冰青→天文星金→炽白点燃，低矮洞穴自动缩层贴顶防穿块）；</li>
+ *   <li><b>Stage 2e SKY 局部有机天顶星海裂口</b>（{@link CelestialNebulaDomePass}，同帧最多 2 座合批，自动调用 {@link CloudSuppression} 临时隐去原版方云）；</li>
+ *   <li><b>高空 3 层错落反旋 3D 物理圆管浮雕轨道聚焦阵列</b>（直接复用 {@code RuneCache + ReliefPass} {@link ReliefArray#VARIANT_ORBITAL_FOCUS}，逐段由冰青→天文星金→炽白点燃，低矮洞穴自动缩层贴顶防穿块）；</li>
  *   <li><b>共享 D24 双通道先导校准几何</b>（{@code st_gamma_precursor_{body,hdr}}：天顶激光标线、9~12t 白热先导能量弹、阵列中心 8 芒 {@code stGlint} 星芒、3 层圆锥凝结激波环与裂口克制伴生细星丝）；</li>
  *   <li><b>Stage 4 SCENE 3×3 轴吸附地表精密遥测</b>（{@code st_gamma_telemetry}，同帧最多 2 座合批：极夜暗底、蜂巢格、双反向收缩环与 72 刻度游标、四角斜切锁定括弧、雷达扇面、45° 连通电路与过孔、永远正向面向玩家的七段双行倒计时/功率读数，以及命中前 3t 提前亮起的 {@code stWorldRelight} 焦散预照亮）。</li>
  * </ul>
@@ -62,7 +62,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
  * Step 5.4（无破坏延迟星渊炮坑、黑体熔裂纹与 {@code GAMMA_IMPACT} 光学终幕）将直接挂载到本类的预留钩子上，零重构。
  */
 @OnlyIn(Dist.CLIENT)
-public final class GammaBurstFx extends StellarisEffect {
+public final class GammaBurstFx extends EngineEffect {
    /** 同屏最大并发独立轨道炮阵列数（2 × 3 层 = 6 ≤ Relief MAX_ARRAYS 8，且对齐 Sky/Telemetry 合批槽位）。 */
    public static final int MAX_CONCURRENT = 2;
 
@@ -173,7 +173,7 @@ public final class GammaBurstFx extends StellarisEffect {
       return snapped;
    }
 
-   /** 网络事件工厂入口（注册至 {@code StellarisClientDispatcher}，{@code FxTypes.STELLARIS_GAMMA_BURST = 23}）。 */
+   /** 网络事件工厂入口（注册至 {@code EngineClientDispatcher}，{@code FxTypes.STELLARIS_GAMMA_BURST = 23}）。 */
    public static GammaBurstFx fromPacket(ClientLevel level, FxEventPacket packet) {
       enforceConcurrencyCap();
       GammaBurstPattern.CastSpec spec = GammaBurstPattern.unpack(packet);
@@ -223,10 +223,10 @@ public final class GammaBurstFx extends StellarisEffect {
             baseSeed ^ 0x51A7F00DCAFE1234L,
             -1
          );
-         StellarisManager.add(new GammaBurstFx(current, combatSpec, null));
+         EngineManager.add(new GammaBurstFx(current, combatSpec, null));
       };
 
-      StellarisManager.add(new GammaBurstFx(level, slowSpec, secondAct));
+      EngineManager.add(new GammaBurstFx(level, slowSpec, secondAct));
    }
 
    /** 构造期一次性 8 方位地形落差探测，推导 stepDown 柱底延展深度，彻底杜绝斜坡/楼梯柱底悬空（零每帧开销）。 */
@@ -261,7 +261,7 @@ public final class GammaBurstFx extends StellarisEffect {
    /** 若活跃轨道炮超过并发上限，令最旧那座平滑淡出退场，确保同屏 ≤ 2 座（6 层浮雕 ≤ 8 上限）。 */
    static void enforceConcurrencyCap() {
       FRAME_SCRATCH.clear();
-      StellarisManager.collectActive(GammaBurstFx.class, FRAME_SCRATCH);
+      EngineManager.collectActive(GammaBurstFx.class, FRAME_SCRATCH);
       int nonCancelling = 0;
       GammaBurstFx oldest = null;
       for (GammaBurstFx fx : FRAME_SCRATCH) {
@@ -281,7 +281,7 @@ public final class GammaBurstFx extends StellarisEffect {
    /** 统计当前未进入退场淡出的活跃轨道炮数量，避免与 {@link #FRAME_SCRATCH} 复用冲突。 */
    static int countNonCancellingActive() {
       List<GammaBurstFx> temp = new ArrayList<>(4);
-      StellarisManager.collectActive(GammaBurstFx.class, temp);
+      EngineManager.collectActive(GammaBurstFx.class, temp);
       int count = 0;
       for (GammaBurstFx fx : temp) {
          if (!fx.isCancelling()) {
@@ -333,23 +333,23 @@ public final class GammaBurstFx extends StellarisEffect {
    }
 
    public static int lastLightningBoltCount() {
-      return lastStep53DiagFrame == StellarisManager.renderFrameSeq() ? lastLightningBoltCount : 0;
+      return lastStep53DiagFrame == EngineManager.renderFrameSeq() ? lastLightningBoltCount : 0;
    }
 
    public static int lastDustActiveCount() {
-      return lastStep53DiagFrame == StellarisManager.renderFrameSeq() ? lastDustActiveCount : 0;
+      return lastStep53DiagFrame == EngineManager.renderFrameSeq() ? lastDustActiveCount : 0;
    }
 
    public static int lastCraterActiveCount() {
-      return lastStep53DiagFrame == StellarisManager.renderFrameSeq() ? lastCraterActiveCount : 0;
+      return lastStep53DiagFrame == EngineManager.renderFrameSeq() ? lastCraterActiveCount : 0;
    }
 
    public static int lastPlumeActiveCount() {
-      return lastStep53DiagFrame == StellarisManager.renderFrameSeq() ? lastPlumeActiveCount : 0;
+      return lastStep53DiagFrame == EngineManager.renderFrameSeq() ? lastPlumeActiveCount : 0;
    }
 
    public static float lastNearestCameraDist() {
-      return lastStep53DiagFrame == StellarisManager.renderFrameSeq() ? lastNearestCameraDist : -1.0F;
+      return lastStep53DiagFrame == EngineManager.renderFrameSeq() ? lastNearestCameraDist : -1.0F;
    }
 
    public static void resetDiagnostics() {
@@ -387,17 +387,17 @@ public final class GammaBurstFx extends StellarisEffect {
 
    @Override
    public boolean hasWarpGeometry() {
-      return StellarisShaders.gammaBeamWarpReady();
+      return EngineShaders.gammaBeamWarpReady();
    }
 
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.gammaPrecursorReady()
-         || StellarisShaders.gammaBeamReady()
-         || StellarisShaders.gammaDustReady()
-         || StellarisShaders.lightningReady()
-         || StellarisShaders.craterAbyssReady();
+      return EngineShaders.gammaPrecursorReady()
+         || EngineShaders.gammaBeamReady()
+         || EngineShaders.gammaDustReady()
+         || EngineShaders.lightningReady()
+         || EngineShaders.craterAbyssReady();
    }
 
 
@@ -432,7 +432,7 @@ public final class GammaBurstFx extends StellarisEffect {
       this.warpVertexCount = 0;
       this.coreVertexCount = 0;
       this.fxVertexCount = 0;
-      if (StellarisManager.findActive(GammaBurstFx.class) == null) {
+      if (EngineManager.findActive(GammaBurstFx.class) == null) {
          resetDiagnostics();
       }
    }
@@ -477,47 +477,47 @@ public final class GammaBurstFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       GammaBurstParticles.emitParticles(this, level, particles);
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       GammaBurstParticles.collectRibbons(this, frame, ribbons);
    }
 
    @Override
-   public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
+   public void collectReliefArrays(FxFrame frame, EngineQuality.Spec quality, List<ReliefArray> out) {
       GammaBurstTelemetryAndOptics.collectReliefArrays(this, frame, quality, out);
    }
 
    @Override
-   public void collectSkyRequests(FxFrame frame, StellarisQuality.Spec quality, QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest out) {
+   public void collectSkyRequests(FxFrame frame, EngineQuality.Spec quality, QWQ.QingYi.annihilationblade.render_engine.SkyRequest out) {
       GammaBurstTelemetryAndOptics.collectSkyRequests(this, frame, quality, out);
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       GammaBurstTelemetryAndOptics.collectPasses(this, frame, quality, out);
    }
 
    @Override
-   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return GammaBurstGeometryPass.renderWarpMask(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return GammaBurstGeometryPass.renderCustomBody(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return GammaBurstGeometryPass.renderCustomHdr(this, frame, ctx);
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       GammaBurstTelemetryAndOptics.contributeOptics(this, frame, optics);
    }
 

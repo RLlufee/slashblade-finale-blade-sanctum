@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderTypes;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
@@ -134,7 +134,7 @@ public final class StellarisSlashTrailManager {
       if (mc.isPaused()) {
          return;
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       StackTracker tr = this.stackTrackers.get(stackKey);
       if (tr == null) {
          if (this.stackTrackers.size() >= 12) {
@@ -205,7 +205,7 @@ public final class StellarisSlashTrailManager {
    }
 
    public void tick(ClientLevel level) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       float maxMomentum = 0.0F;
       var trIt = this.stackTrackers.values().iterator();
       while (trIt.hasNext()) {
@@ -271,7 +271,7 @@ public final class StellarisSlashTrailManager {
          return;
       }
       this.trackedSlashEntities.add(id);
-      this.spawnEntitySlashArc(slash, StellarisClock.renderTimeSeconds());
+      this.spawnEntitySlashArc(slash, EngineClock.renderTimeSeconds());
       this.ensureEffectAlive();
    }
 
@@ -286,7 +286,7 @@ public final class StellarisSlashTrailManager {
 
    /** 返回当前极克制的斩击瞬时微变形水平星芒强度（仅持续 ~0.22s，上限 0.28F）。 */
    public float currentMicroStreakStrength() {
-      float elapsed = StellarisClock.renderTimeSeconds() - this.microStreakPeakSec;
+      float elapsed = EngineClock.renderTimeSeconds() - this.microStreakPeakSec;
       if (elapsed < 0.0F || elapsed > 0.24F) {
          return 0.0F;
       }
@@ -295,16 +295,16 @@ public final class StellarisSlashTrailManager {
    }
 
    private void triggerMicroStreak(float amp) {
-      this.microStreakPeakSec = StellarisClock.renderTimeSeconds();
+      this.microStreakPeakSec = EngineClock.renderTimeSeconds();
       this.microStreakPeakAmp = Math.max(this.microStreakPeakAmp * 0.5F, Math.min(0.28F, amp));
    }
 
    /** 沿活跃主斩弧外锋抛洒高速切向 TBO 星丝与菱晶碎钻（克制优雅、强化空间动势）。 */
-   public void emitSlashParticles(StellarisParticles particles) {
+   public void emitSlashParticles(GpuParticles particles) {
       if (this.liveArcs.isEmpty()) {
          return;
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       for (int i = 0; i < this.liveArcs.size(); i++) {
          LiveArc arc = this.liveArcs.get(i);
          if (arc.companionArc || now < arc.bornSec || arc.expired(now)) {
@@ -344,8 +344,8 @@ public final class StellarisSlashTrailManager {
                   (k == 0) ? 0xD8FCFF : ((k == 1) ? 0x2CEEFF : 0x8E74FF),
                   streak ? 3.2F : 2.6F,
                   10 + k * 3,
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  streak ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  streak ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.DIAMOND_CRYSTAL
                );
             }
          } else if (arc.tips.size() >= 2 && (arc.particleStep & 1) == 0) {
@@ -358,8 +358,8 @@ public final class StellarisSlashTrailManager {
                tip.x, tip.y, tip.z,
                0.0F, 1.0F, 0.0F, 0.1F,
                0.045F, 0.08F, 0x5CEEFF, 2.6F, 10,
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Shape.VELOCITY_STREAK
             );
          }
       }
@@ -367,7 +367,7 @@ public final class StellarisSlashTrailManager {
 
    /** 供 {@code /stellaris debug test slash} 调用：生成 3 组立体双层交叉星海斩弧。 */
    public void spawnShowcaseSlashes(Vec3 center, Vec3 lookDir) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       Vec3 fwd = lookDir.lengthSqr() > 1.0E-5 ? lookDir.normalize() : new Vec3(0.0, 0.0, 1.0);
       Vec3 worldUp = Math.abs(fwd.y) > 0.92 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
       Vec3 right = fwd.cross(worldUp).normalize();
@@ -524,7 +524,7 @@ public final class StellarisSlashTrailManager {
    private void ensureEffectAlive() {
       if (this.activeEffect == null || this.activeEffect.finished() || this.activeEffect.isCancelling()) {
          this.activeEffect = new StellarisSlashTrailFx();
-         StellarisManager.add(this.activeEffect);
+         EngineManager.add(this.activeEffect);
       } else {
          this.activeEffect.extendLife(20);
       }
@@ -542,7 +542,7 @@ public final class StellarisSlashTrailManager {
       if (this.liveArcs.isEmpty()) {
          return false;
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       meshBuilder.beginFrame();
       boolean any = false;
 

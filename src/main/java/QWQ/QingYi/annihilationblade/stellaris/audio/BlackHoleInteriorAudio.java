@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.audio;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -10,6 +10,9 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.MemoryAudioStream;
 /**
  * Step 9.7 D5 黑洞事件视界潜入奇观专属声景控制器（Step 9.8 外部 {@code .ogg} 接入）。
  * <p>
@@ -34,8 +37,8 @@ public final class BlackHoleInteriorAudio {
    private static float smoothMix;
    private static boolean insideHorizon;
    private static int enterCooldownTicks;
-   @Nullable private static StellarisProceduralAudio.Handle enterHandle;
-   @Nullable private static StellarisProceduralAudio.Handle droneHandle;
+   @Nullable private static AudioEngine.Handle enterHandle;
+   @Nullable private static AudioEngine.Handle droneHandle;
 
    private BlackHoleInteriorAudio() {
    }
@@ -50,7 +53,7 @@ public final class BlackHoleInteriorAudio {
       if (rho >= 1.14F) {
          return;
       }
-      float mix = StellarisMemoryAudioStream.smoothstep(1.14F, 0.94F, rho) * Mth.clamp(fadeEnv * 1.4F, 0.0F, 1.0F);
+      float mix = MemoryAudioStream.smoothstep(1.14F, 0.94F, rho) * Mth.clamp(fadeEnv * 1.4F, 0.0F, 1.0F);
       if (mix > frameMaxMix) {
          frameMaxMix = mix;
       }
@@ -72,7 +75,7 @@ public final class BlackHoleInteriorAudio {
          enterCooldownTicks--;
       }
 
-      boolean allowed = StellarisConfigSnapshot.current().blackHoleInteriorEnabled()
+      boolean allowed = EngineConfigSnapshot.current().blackHoleInteriorEnabled()
          && !StellarisCutsceneController.INSTANCE.isActive()
          && isInteriorQualityAllowed();
       float targetMix = allowed ? Mth.clamp(reported, 0.0F, 1.0F) : 0.0F;
@@ -84,10 +87,10 @@ public final class BlackHoleInteriorAudio {
             if (enterHandle != null && !enterHandle.isStopped()) {
                enterHandle.fadeOutAndStop(0.18F);
             }
-            enterHandle = StellarisProceduralAudio.playBlackHoleEnter(0.95F);
+            enterHandle = AudioEngine.playBlackHoleEnter(0.95F);
          }
          if (droneHandle == null || droneHandle.isStopped()) {
-            droneHandle = StellarisProceduralAudio.startBlackHoleInteriorDrone(0.76F);
+            droneHandle = AudioEngine.startBlackHoleInteriorDrone(0.76F);
          }
       } else if (insideHorizon && targetMix <= EXIT_THRESHOLD) {
          insideHorizon = false;
@@ -138,7 +141,7 @@ public final class BlackHoleInteriorAudio {
    }
 
    private static boolean isInteriorQualityAllowed() {
-      ModConfig.StellarisQualityPreset preset = StellarisPipeline.INSTANCE.quality().effectiveSpec().preset();
+      ModConfig.StellarisQualityPreset preset = EnginePipeline.INSTANCE.quality().effectiveSpec().preset();
       return preset == ModConfig.StellarisQualityPreset.CINEMATIC
          || preset == ModConfig.StellarisQualityPreset.ULTIMATE;
    }

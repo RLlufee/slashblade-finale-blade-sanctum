@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.modern_ui;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -107,7 +107,7 @@ public final class ModernUiInscriptionAtlas {
       int rawFbo = 0;
       int rawTex = 0;
       ByteBuffer readBuf = null;
-      StellarisGlGuard guard = StellarisGlGuard.capture();
+      GlGuard guard = GlGuard.capture();
       Matrix4f savedProj = new Matrix4f(RenderSystem.getProjectionMatrix());
       VertexSorting savedSorting = RenderSystem.getVertexSorting();
       PoseStack mvStack = RenderSystem.getModelViewStack();
@@ -117,9 +117,9 @@ public final class ModernUiInscriptionAtlas {
 
       int prevPackAlign = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
       int prevPackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
-      int prevUnpackBuffer = StellarisGlGuard.unbindPixelUnpackBuffer();
+      int prevUnpackBuffer = GlGuard.unbindPixelUnpackBuffer();
 
-      try (StellarisRenderFence ignoredFence = StellarisRenderFence.enter("modernui_inscription_bake")) {
+      try (RenderFence ignoredFence = RenderFence.enter("modernui_inscription_bake")) {
          GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
          if (prevPackBuffer != 0) {
             org.lwjgl.opengl.GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
@@ -203,7 +203,7 @@ public final class ModernUiInscriptionAtlas {
          if (prevPackBuffer != 0) {
             org.lwjgl.opengl.GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, prevPackBuffer);
          }
-         StellarisGlGuard.restorePixelUnpackBuffer(prevUnpackBuffer);
+         GlGuard.restorePixelUnpackBuffer(prevUnpackBuffer);
          RenderSystem.setProjectionMatrix(savedProj, savedSorting);
          mvStack.popPose();
          RenderSystem.applyModelViewMatrix();

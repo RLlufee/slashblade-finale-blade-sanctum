@@ -5,10 +5,10 @@ import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,7 +37,7 @@ import org.joml.Vector4f;
  * <ul>
  *   <li>严格 {@code ThreadLocal<Boolean>} 防重入，并在任何子绘制前后复位 {@code BladeRenderState} / {@code Face} 静态状态；</li>
  *   <li>使用 {@code |ProjMat.m33| >= 0.5F} 精准分流 3D 透视与 2D 正交 GUI，自动跳过 Iris/Oculus Shadow Pass；</li>
- *   <li>第一人称无光影原版下彻底淘汰旧版 {@code 3.10F} 外扩白雾壳，将网格直接送入 {@link StellarisHandPostPass} 执行 4 级真局部 Bloom + 微变形星芒；
+ *   <li>第一人称无光影原版下彻底淘汰旧版 {@code 3.10F} 外扩白雾壳，将网格直接送入 {@link HandPostPass} 执行 4 级真局部 Bloom + 微变形星芒；
  *       Iris/Oculus 光影包或关闭手部 Bloom 时自动安全退让至极克制冷锐刃边壳；</li>
  *   <li>按实际世界 FOV 与手部固定 70° FOV 比例校正第一人称刀尖/刀根三维世界采样点，确保实时挥刀三阶段星海刀光与眼见刀锋高度贴合。</li>
  * </ul>
@@ -62,8 +62,8 @@ public final class StellarisBladeRenderer {
       if (!InfinityStellarisItemSupport.isInfinityStellaris(event.getStack())) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
-      if (!cfg.bladeCosmicParallax() || !StellarisShaders.bladeCosmicReady()) {
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+      if (!cfg.bladeCosmicParallax() || !EngineShaders.bladeCosmicReady()) {
          return;
       }
       if (FxCompat.shadowPass()) {
@@ -83,7 +83,7 @@ public final class StellarisBladeRenderer {
 
       Matrix4f activeProj = RenderSystem.getProjectionMatrix();
       boolean isGui = Math.abs(activeProj.m33()) >= 0.5F;
-      boolean isFirstPerson = !isGui && (!FxManager.isInLevelRender() || StellarisHandCompat.renderingLateHand);
+      boolean isFirstPerson = !isGui && (!FxManager.isInLevelRender() || HandCompat.renderingLateHand);
 
       StellarisBladeRenderTypes.BladeVariant variant = resolveVariant(lower, isGui, isFirstPerson);
       if (variant == null) {
@@ -124,7 +124,7 @@ public final class StellarisBladeRenderer {
          boolean isItem = lower.startsWith("item_");
 
          if (isGui) {
-            if (isItem && StellarisShaders.bladeShellReady()) {
+            if (isItem && EngineShaders.bladeShellReady()) {
                StellarisBladeShellCache.ShellMesh greedy2d = StellarisBladeShellCache.INSTANCE.getOrBuild2DGreedyShell(texture);
                if (!greedy2d.empty()) {
                   RenderType shellRt = StellarisBladeRenderTypes.bladeShell(texture, StellarisBladeRenderTypes.ShellVariant.GUI);
@@ -134,11 +134,11 @@ public final class StellarisBladeRenderer {
                }
             }
          } else if (isFirstPerson) {
-            if (StellarisHandPostPass.INSTANCE.isCapturing()) {
+            if (HandPostPass.INSTANCE.isCapturing()) {
                // 无光影真 HDR Bloom 路径：不画假雾壳，将高能几何精确入队 HandEmit（D10 HIDDEN 模式下跳过护手环）
                boolean skipLuminous = isLuminous && cfg.firstPersonGuardRingMode() == ModConfig.FirstPersonGuardRingMode.HIDDEN;
                if ((isBladeBody || isLuminous || isSheath) && !skipLuminous) {
-                  StellarisHandPostPass.INSTANCE.enqueueHandMesh(
+                  HandPostPass.INSTANCE.enqueueHandMesh(
                      currentPose,
                      activeProj,
                      model,
@@ -148,7 +148,7 @@ public final class StellarisBladeRenderer {
                      StellarisBladeRenderTypes.swingMomentum()
                   );
                }
-            } else if (isBladeBody && StellarisShaders.bladeShellReady()) {
+            } else if (isBladeBody && EngineShaders.bladeShellReady()) {
                // Iris/Oculus 光影包或手动关闭手部真 Bloom 时的安全退让：仅绘单层低饱和克制锐边壳，彻底废弃 3.10F 糊白雾壳
                StellarisBladeShellCache.ShellMesh fallbackRim = StellarisBladeShellCache.INSTANCE.getOrBuild3DShell(model, target, 1.02F);
                if (!fallbackRim.empty()) {
@@ -159,7 +159,7 @@ public final class StellarisBladeRenderer {
          } else {
             // 3D 世界（第三人称 / 入鞘 / 掉落物 / 刀架）：入队真加法 >0.65 高能阈值 HDR 队列（静态 VBO 零重建）
             if (isBladeBody || isLuminous || isSheath || isItem) {
-               boolean includeShell = isBladeBody && StellarisShaders.bladeShellReady();
+               boolean includeShell = isBladeBody && EngineShaders.bladeShellReady();
                StellarisBladeRenderQueue.enqueue(
                   currentPose, model, target, texture,
                   variant.shaderMode,

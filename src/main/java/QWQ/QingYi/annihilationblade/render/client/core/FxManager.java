@@ -4,7 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -152,7 +152,7 @@ public final class FxManager {
       }
       Minecraft minecraft = Minecraft.getInstance();
       ClientLevel level = minecraft.level;
-      StellarisManager.onClientTick(level, minecraft.isPaused());
+      EngineManager.onClientTick(level, minecraft.isPaused());
       if (level != lastLevel) {
          // 换维度/重进世界：旧世界的特效全部作废
          lastLevel = level;
@@ -216,7 +216,7 @@ public final class FxManager {
          // 光影包启用时此刻仍在光影内部 G-Buffer 中，需跳至 AFTER_LEVEL 再抓取已回写的主深度。
          Vec3 camPos = event.getCamera().getPosition();
          boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
-         boolean needStellarisDepth = StellarisManager.hasWorkToRender(camPos);
+         boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
          if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
             FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
             if (needStellarisDepth) {
@@ -228,7 +228,7 @@ public final class FxManager {
                      event.getCamera().getLeftVector(), event.getCamera().getUpVector(),
                      mc.getMainRenderTarget().width, mc.getMainRenderTarget().height
                   );
-                  StellarisManager.renderPreTranslucent(earlyFrame);
+                  EngineManager.renderPreTranslucent(earlyFrame);
                }
             }
          }
@@ -237,7 +237,7 @@ public final class FxManager {
          if (!FxPipeline.INSTANCE.isDepthCaptured()) {
             Vec3 camPos = event.getCamera().getPosition();
             boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
-            boolean needStellarisDepth = StellarisManager.hasWorkToRender(camPos);
+            boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
             if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
                FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
             }
@@ -265,11 +265,11 @@ public final class FxManager {
          return;
       }
       boolean runOld = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active();
-      boolean runStellaris = StellarisManager.hasWorkToRender(camera.getPosition());
+      boolean runStellaris = EngineManager.hasWorkToRender(camera.getPosition());
       if (!runOld && !runStellaris) {
-         StellarisManager.markIdleFrame();
+         EngineManager.markIdleFrame();
          // 零星穹特效时允许在空闲帧分摊 1×1 着色器预热
-         QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline.INSTANCE.tickWarmupIfIdle();
+         QWQ.QingYi.annihilationblade.render_engine.EnginePipeline.INSTANCE.tickWarmupIfIdle();
          return;
       }
 
@@ -307,9 +307,9 @@ public final class FxManager {
       }
 
       if (runStellaris) {
-         StellarisManager.renderFrame(frame);
+         EngineManager.renderFrame(frame);
       } else {
-         StellarisManager.markIdleFrame();
+         EngineManager.markIdleFrame();
       }
    }
 
@@ -337,6 +337,6 @@ public final class FxManager {
    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
       clear();
       FxPipeline.INSTANCE.release();
-      StellarisManager.onLoggingOut();
+      EngineManager.onLoggingOut();
    }
 }

@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -75,7 +75,7 @@ public final class StellarisVolumetricDustRenderer {
    /** 渲染双通道翻卷电离尘浪（{@code bodyPass = true} 画深靛暗尘消光，{@code false} 画主柱照亮 Beer-Powder 银边气浪）。 */
    public static boolean renderDust(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       DustWaveDesc desc,
       boolean bodyPass
    ) {
@@ -95,7 +95,7 @@ public final class StellarisVolumetricDustRenderer {
    /** 渲染双通道高空扭曲上升电离残云柱（复用同一 Far-Face-Only 单位立方体与双通道体积管线）。 */
    public static boolean renderResidualPlume(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       ResidualPlumeDesc desc,
       boolean bodyPass
    ) {
@@ -114,7 +114,7 @@ public final class StellarisVolumetricDustRenderer {
 
    private static boolean renderVolume(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       boolean bodyPass,
       Vec3 groundCenterWorld,
       float outerRadius,
@@ -131,7 +131,7 @@ public final class StellarisVolumetricDustRenderer {
       double coreTopWorldY,
       float shapeMode
    ) {
-      ShaderInstance shader = bodyPass ? StellarisShaders.gammaDustBody : StellarisShaders.gammaDustHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.gammaDustBody : EngineShaders.gammaDustHdr;
       int dustSteps = ctx.quality().dustSteps();
       if (shader == null || dustSteps <= 0) {
          return false;
@@ -216,10 +216,10 @@ public final class StellarisVolumetricDustRenderer {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {

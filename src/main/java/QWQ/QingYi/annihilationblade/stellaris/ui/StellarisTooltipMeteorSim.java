@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.ui;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;

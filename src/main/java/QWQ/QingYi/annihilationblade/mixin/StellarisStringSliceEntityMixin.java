@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutEntitySliceRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,12 +47,12 @@ public abstract class StellarisStringSliceEntityMixin {
       if (entity == null || entity instanceof Player) {
          return;
       }
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (!StringCutEntitySliceRegistry.isSuppressed(entity.getId(), frameSeq)) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
-      if (!cfg.stringCutEntitySliceEnabled() || !StellarisPipeline.INSTANCE.active() || !StellarisShaders.shatterReady()) {
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+      if (!cfg.stringCutEntitySliceEnabled() || !EnginePipeline.INSTANCE.active() || !EngineShaders.shatterReady()) {
          return;
       }
       ci.cancel();

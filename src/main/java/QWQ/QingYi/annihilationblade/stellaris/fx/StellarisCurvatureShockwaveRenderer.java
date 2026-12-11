@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -150,14 +150,14 @@ public final class StellarisCurvatureShockwaveRenderer {
 
    public static int renderShockwaves(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       List<ShockwaveDesc> waves,
       boolean bodyPass
    ) {
       if (waves == null || waves.isEmpty() || ctx.quality().curvatureDetailTier() <= 0) {
          return 0;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.curvatureShockwaveBody : StellarisShaders.curvatureShockwaveHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.curvatureShockwaveBody : EngineShaders.curvatureShockwaveHdr;
       if (shader == null) {
          return 0;
       }
@@ -208,7 +208,7 @@ public final class StellarisCurvatureShockwaveRenderer {
             }
             float vScale = w.verticalScale() > 0.001F ? w.verticalScale() : 1.0F;
             float cullRadius = w.radius() * Math.max(1.12F, vScale * 1.12F);
-            StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, w.worldCenter(), cullRadius);
+            EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, w.worldCenter(), cullRadius);
             if (rect != null && rect.empty()) {
                continue;
             }
@@ -217,13 +217,13 @@ public final class StellarisCurvatureShockwaveRenderer {
             shader.safeGetUniform("WaveStyle").set(bodyPass ? 0.0F : 1.0F, w.alpha(), w.progress01(), w.seed01());
             shader.safeGetUniform("BladePhase").set(bladePhase, vScale, (float)w.mode(), w.intensityBoost() > 0.001F ? w.intensityBoost() : 1.0F);
             shader.apply();
-            StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+            EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             vbo.draw();
             shader.clear();
             drawn++;
          }
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          VertexBuffer.unbind();
          GL11.glDepthFunc(GL11.GL_LESS);
          RenderSystem.depthMask(false);

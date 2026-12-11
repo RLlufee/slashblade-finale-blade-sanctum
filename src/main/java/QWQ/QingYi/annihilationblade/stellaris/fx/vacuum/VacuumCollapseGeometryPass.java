@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -135,7 +135,7 @@ final class VacuumCollapseGeometryPass {
       // ─── 2. A4：满域斐波那契天雷落点锐利冰青激波环 ───
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
          && st >= SevenStarPattern.TICK_VOLLEY_START && st <= SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 4.0F) {
-         int ambBudget = fx.effectiveAmbientStrikeBudget(StellarisPipeline.INSTANCE.quality().effectiveSpec());
+         int ambBudget = fx.effectiveAmbientStrikeBudget(EnginePipeline.INSTANCE.quality().effectiveSpec());
          boolean opened = false;
          for (int i = 0; i < ambBudget; i++) {
             VacuumCollapseEnvironment.AmbientStrike s = fx.ambientStrikes[i];
@@ -513,21 +513,21 @@ final class VacuumCollapseGeometryPass {
    }
 
 
-   static boolean renderWarpMask(VacuumCollapseFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderWarpMask(VacuumCollapseFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (fx.isCinematicFullySuppressed() || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
          return false;
       }
       boolean drew = false;
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7
          && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
-         && StellarisShaders.starSpearWarpReady()) {
+         && EngineShaders.starSpearWarpReady()) {
          fx.syncSpearsAndBuild(frame);
          if (fx.spearBuilder.renderWarp(frame, ctx, 0.92F)) {
             drew = true;
          }
       }
       // Step 7.6：A6 134~167.8t 毁灭级冲天巨柱切向热浪空气畸变与棱镜色散鞘
-      if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && StellarisShaders.gammaBeamWarpReady()) {
+      if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && EngineShaders.gammaBeamWarpReady()) {
          if (renderClimaxBeamWarp(fx, frame, ctx)) {
             drew = true;
          }
@@ -536,7 +536,7 @@ final class VacuumCollapseGeometryPass {
    }
 
    /** 构建并绘制 A6 毁灭冲天巨柱外围热浪空气扭曲鞘（零新着色器，直接复用 st_gamma_beam_warp）。 */
-   private static boolean renderClimaxBeamWarp(VacuumCollapseFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private static boolean renderClimaxBeamWarp(VacuumCollapseFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       float st = fx.storyTick(frame.partialTick);
       float gAlpha = fx.globalAlpha(frame.partialTick);
       if (st < SevenStarPattern.TICK_FINAL_RECKONING || st > SevenStarPattern.TICK_AFTERMATH_HANDOFF || gAlpha <= 0.01F) {
@@ -547,12 +547,12 @@ final class VacuumCollapseGeometryPass {
       if (jetEnv <= 0.01F) {
          return false;
       }
-      ShaderInstance shader = StellarisShaders.gammaBeamWarp;
+      ShaderInstance shader = EngineShaders.gammaBeamWarp;
       if (shader == null) {
          return false;
       }
 
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (fx.climaxWarpBuiltSeq != seq) {
          fx.climaxWarpBuiltSeq = seq;
          fx.climaxWarpVertexCount = 0;
@@ -638,10 +638,10 @@ final class VacuumCollapseGeometryPass {
       fx.climaxWarpVbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          fx.climaxWarpVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          GL11.glCullFace(GL11.GL_BACK);

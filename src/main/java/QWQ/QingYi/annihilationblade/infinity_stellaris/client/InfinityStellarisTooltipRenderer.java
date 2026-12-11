@@ -2,8 +2,8 @@ package QWQ.QingYi.annihilationblade.infinity_stellaris.client;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisStickyTooltipController;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisTooltipArtTextures;
@@ -175,7 +175,7 @@ public final class InfinityStellarisTooltipRenderer {
       // 2. 根据屏幕空间、视觉风格与调试模式规划双体 smin 侧挂黑洞观测舱 或 单面板嵌入式天窗
       LiquidGlassTooltipPass.DebugPreviewMode previewMode = LiquidGlassTooltipPass.INSTANCE.debugPreviewMode();
       boolean glassEligible = LiquidGlassTooltipPass.INSTANCE.canRender();
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean podSlotEnabled = cfg.tooltipBlackHolePreviewEnabled() || StellarisTooltipArtTextures.INSTANCE.blackHoleArtReady() || previewMode == LiquidGlassTooltipPass.DebugPreviewMode.ART;
 
       float podOuterR = screenWidth >= 560 ? 54.0F : (screenWidth >= 460 ? 48.0F : 44.0F);
@@ -259,7 +259,7 @@ public final class InfinityStellarisTooltipRenderer {
       GuiGraphics graphics, Font font, ItemStack stack, List<Component> vanillaLines, int mouseX, int mouseY
    ) {
       ComputedLayout layout = computeLayout(graphics.guiWidth(), graphics.guiHeight(), font, stack, mouseX, mouseY);
-      boolean liveBh = StellarisConfigSnapshot.current().tooltipBlackHolePreviewEnabled();
+      boolean liveBh = EngineConfigSnapshot.current().tooltipBlackHolePreviewEnabled();
       StellarisStickyTooltipController.FrameInteraction interaction = StellarisStickyTooltipController.INSTANCE.snapshotInteraction(liveBh);
       renderWithLayout(graphics, font, stack, vanillaLines, layout, mouseX, mouseY, interaction);
    }
@@ -322,7 +322,7 @@ public final class InfinityStellarisTooltipRenderer {
       float totalTx = shakeX;
       float totalTy = driftY + shakeY;
 
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       LiquidGlassTooltipPass.DebugPreviewMode previewMode = LiquidGlassTooltipPass.INSTANCE.debugPreviewMode();
       boolean glassEligible = LiquidGlassTooltipPass.INSTANCE.canRender();
       boolean starMapInterlayer = resolveStarMapInterlayerEnabled(previewMode, cfg);
@@ -347,7 +347,7 @@ public final class InfinityStellarisTooltipRenderer {
       try {
          // 1. 液态玻璃星图夹层模式：优先由 GPU Pass -1 (st_tooltip_armillary) 在 Pass 0 前绘制巨型发光浑天仪、3D 斜椭圆星轨与巡游六芒星符；
          //    仅在极端熔断缺失外域着色器时以 CPU 镂空 72 刻度透明浑天仪无损兜底。
-         if (glassEligible && starMapInterlayer && !StellarisShaders.tooltipArmillaryReady()) {
+         if (glassEligible && starMapInterlayer && !EngineShaders.tooltipArmillaryReady()) {
             renderTransparentArmillaryBackdrop(
                graphics, x + width * 0.5F, y + height * 0.5F, width, height, screenWidth, screenHeight,
                time, interaction.armillaryExpand()
@@ -419,7 +419,7 @@ public final class InfinityStellarisTooltipRenderer {
 
    static boolean resolveStarMapInterlayerEnabled(
       LiquidGlassTooltipPass.DebugPreviewMode previewMode,
-      StellarisConfigSnapshot cfg
+      EngineConfigSnapshot cfg
    ) {
       if (previewMode == LiquidGlassTooltipPass.DebugPreviewMode.PURE) {
          return false;
@@ -462,7 +462,7 @@ public final class InfinityStellarisTooltipRenderer {
 
       ComputedLayout layout = computeLayout(guiW, guiH, mc.font, previewStack, layoutAnchorX, layoutAnchorY);
       StellarisStickyTooltipController.PinnedGeometry g = layout.geometry();
-      boolean liveBh = StellarisConfigSnapshot.current().tooltipBlackHolePreviewEnabled()
+      boolean liveBh = EngineConfigSnapshot.current().tooltipBlackHolePreviewEnabled()
          && mode != LiquidGlassTooltipPass.DebugPreviewMode.ART;
       StellarisStickyTooltipController.FrameInteraction interaction = StellarisStickyTooltipController.INSTANCE.buildDebugInteraction(
          mode,

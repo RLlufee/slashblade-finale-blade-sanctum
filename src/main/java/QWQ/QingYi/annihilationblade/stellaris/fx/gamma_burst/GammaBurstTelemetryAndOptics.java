@@ -4,20 +4,20 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -54,7 +54,7 @@ final class GammaBurstTelemetryAndOptics {
    private GammaBurstTelemetryAndOptics() {
    }
 
-   static void collectReliefArrays(GammaBurstFx fx, FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
+   static void collectReliefArrays(GammaBurstFx fx, FxFrame frame, EngineQuality.Spec quality, List<ReliefArray> out) {
       float t = fx.age(frame.partialTick);
       float warn = fx.spec.warningTicks();
       float beamEnd = warn + fx.spec.beamTicks();
@@ -126,7 +126,7 @@ final class GammaBurstTelemetryAndOptics {
             (float)Math.sin(fx.seed01 * 6.28 + layer * 2.1) * tiltAmt
          ).normalize();
 
-         out.add(new StellarisReliefArray(
+         out.add(new ReliefArray(
             center,
             normal,
             fx.layout.arrayRadius()[layer],
@@ -136,21 +136,21 @@ final class GammaBurstTelemetryAndOptics {
             reveal,
             intensity,
             rgb,
-            StellarisReliefArray.VARIANT_ORBITAL_FOCUS,
+            ReliefArray.VARIANT_ORBITAL_FOCUS,
             opacity
          ));
       }
    }
 
 
-   static void collectSkyRequests(GammaBurstFx self, FxFrame frame, StellarisQuality.Spec quality, QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest out) {
-      int frameSeq = StellarisManager.renderFrameSeq();
+   static void collectSkyRequests(GammaBurstFx self, FxFrame frame, EngineQuality.Spec quality, QWQ.QingYi.annihilationblade.render_engine.SkyRequest out) {
+      int frameSeq = EngineManager.renderFrameSeq();
       if (GammaBurstFx.lastSkySubmitFrame == frameSeq) {
          return;
       }
       GammaBurstFx.lastSkySubmitFrame = frameSeq;
       GammaBurstFx.FRAME_SCRATCH.clear();
-      StellarisManager.collectActive(GammaBurstFx.class, GammaBurstFx.FRAME_SCRATCH);
+      EngineManager.collectActive(GammaBurstFx.class, GammaBurstFx.FRAME_SCRATCH);
       GammaBurstFx.FRAME_SCRATCH.sort((a, b) -> Boolean.compare(a.isCancelling(), b.isCancelling()));
       GammaBurstFx.lastActiveCount = GammaBurstFx.FRAME_SCRATCH.size();
       for (GammaBurstFx fx : GammaBurstFx.FRAME_SCRATCH) {
@@ -166,17 +166,17 @@ final class GammaBurstTelemetryAndOptics {
    }
 
 
-   static void collectPasses(GammaBurstFx fx, FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      int frameSeq = StellarisManager.renderFrameSeq();
+   static void collectPasses(GammaBurstFx fx, FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      int frameSeq = EngineManager.renderFrameSeq();
 
       // 同帧去重：由首个活跃 GammaBurstFx 一次性合批提交 Stage 4 SCENE 地表 3×3 轴吸附精密遥测
-      if (GammaBurstFx.lastTeleSubmitFrame != frameSeq && StellarisShaders.gammaTelemetryReady()) {
+      if (GammaBurstFx.lastTeleSubmitFrame != frameSeq && EngineShaders.gammaTelemetryReady()) {
          GammaBurstFx.lastTeleSubmitFrame = frameSeq;
          GammaBurstFx.FRAME_SCRATCH.clear();
-         StellarisManager.collectActive(GammaBurstFx.class, GammaBurstFx.FRAME_SCRATCH);
+         EngineManager.collectActive(GammaBurstFx.class, GammaBurstFx.FRAME_SCRATCH);
          GammaBurstFx.FRAME_SCRATCH.sort((a, b) -> Boolean.compare(a.isCancelling(), b.isCancelling()));
          GammaBurstFx.lastActiveCount = GammaBurstFx.FRAME_SCRATCH.size();
-         StellarisPass telePass = buildBatchedTelemetryPass(frame, GammaBurstFx.FRAME_SCRATCH);
+         EnginePass telePass = buildBatchedTelemetryPass(frame, GammaBurstFx.FRAME_SCRATCH);
          if (telePass != null) {
             out.add(telePass);
          }
@@ -238,7 +238,7 @@ final class GammaBurstTelemetryAndOptics {
    }
 
    @Nullable
-   private static StellarisPass buildBatchedTelemetryPass(FxFrame frame, List<GammaBurstFx> list) {
+   private static EnginePass buildBatchedTelemetryPass(FxFrame frame, List<GammaBurstFx> list) {
       Arrays.fill(GammaBurstFx.TELE_POS_RAD, 0.0F);
       Arrays.fill(GammaBurstFx.TELE_PHASE, 0.0F);
       Arrays.fill(GammaBurstFx.TELE_READOUT, 0.0F);
@@ -365,22 +365,22 @@ final class GammaBurstTelemetryAndOptics {
       final float[] beamCopy = Arrays.copyOf(GammaBurstFx.TELE_BEAM, GammaBurstFx.TELE_BEAM.length);
       final float[] craterCopy = Arrays.copyOf(GammaBurstFx.TELE_CRATER, GammaBurstFx.TELE_CRATER.length);
 
-      return StellarisPass.scene(
-         () -> StellarisShaders.gammaTelemetry,
+      return EnginePass.scene(
+         () -> EngineShaders.gammaTelemetry,
          shader -> shader.safeGetUniform("TeleMeta").set((float)finalCount, phase, 0.0F, 0.0F),
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "StrikePosRad", posCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StrikePhase", phaseCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StrikeReadout", readCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StrikeFacing", faceCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StrikeBeam", beamCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StrikeCrater", craterCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikePosRad", posCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikePhase", phaseCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikeReadout", readCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikeFacing", faceCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikeBeam", beamCopy);
+            EnginePipeline.uploadVec4Array(programId, "StrikeCrater", craterCopy);
          }
       );
    }
 
 
-   static void contributeOptics(GammaBurstFx fx, FxFrame frame, StellarisOpticsState optics) {
+   static void contributeOptics(GammaBurstFx fx, FxFrame frame, OpticsState optics) {
       float t = fx.age(frame.partialTick);
       float warn = fx.spec.warningTicks();
       float beamEnd = warn + fx.spec.beamTicks();

@@ -83,7 +83,7 @@ public final class FxCameraShake {
       }
       float screenScale = (float)Math.max(0.0, Math.min(1.0, minecraft.options.screenEffectScale().get()));
       float legacyKick = FxManager.fovKick();
-      float stellarisKick = QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager.fovKick() * screenScale;
+      float stellarisKick = QWQ.QingYi.annihilationblade.render_engine.EngineManager.fovKick() * screenScale;
       float kick = Math.abs(stellarisKick) > Math.abs(legacyKick) ? stellarisKick : legacyKick;
       if (Math.abs(kick) < 1.0E-4F || !event.usedConfiguredFov()) {
          return;

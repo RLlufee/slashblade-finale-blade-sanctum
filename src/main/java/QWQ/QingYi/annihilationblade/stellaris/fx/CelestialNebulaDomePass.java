@@ -2,12 +2,12 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.util.Arrays;
 import java.util.List;
@@ -23,7 +23,7 @@ import org.joml.Vector3f;
  * 负责将每帧活跃的局部天顶星海裂口（SE 3 伽马霆爆，最多 {@value #MAX_RIFTS} 座并发）与
  * 全天 360° 立体体积星海穹顶（SA「真空衰变·坍缩」：径向夺夜波前、天穹双旋臂体积星云、暗尘埃银河、
  * 3 座旋涡星系、7 颗高空星座导航主星与星座连线、弧形流星、星穹暮光大气与 A7 重绘波掩码）合并为单次
- * {@link StellarisPass.Kind#SKY} Pass，严格执行于 {@code Stage 3 HEAVY_MRT}（黑洞）之前。
+ * {@link EnginePass.Kind#SKY} Pass，严格执行于 {@code Stage 3 HEAVY_MRT}（黑洞）之前。
  */
 @OnlyIn(Dist.CLIENT)
 public final class CelestialNebulaDomePass {
@@ -41,7 +41,7 @@ public final class CelestialNebulaDomePass {
       float shellBottomOffset,
       float shellTopOffset,
       float fadeClosure
-   ) {
+   ) implements SkyRequest.RiftEntry {
    }
 
    /** 全天 360° 立体体积星海穹顶描述符（SA「真空衰变·坍缩」调用，含七星导航方向、A7 重绘波与末地/下界深空标志）。 */
@@ -60,7 +60,7 @@ public final class CelestialNebulaDomePass {
       @Nullable float[] starIgniteLevels,
       boolean analyticalCloudFallback,
       boolean deepSpaceVoid
-   ) {
+   ) implements SkyRequest.FullDomeEntry {
       /** 兼容 Step 7.1 13 参数构造（默认主世界大气模式）。 */
       public FullDomeDesc(
          Vec3 center,
@@ -124,29 +124,36 @@ public final class CelestialNebulaDomePass {
       lastEffectiveSteps = 0;
    }
 
-   /** 由 {@link StellarisSkyRequest} 统一合批构建单次 {@code Stage 2e SKY} 星海穹顶 Pass（SE 3 + SA 同帧零冲突）。 */
+   /** 由 {@link SkyRequest} 统一合批构建单次 {@code Stage 2e SKY} 星海穹顶 Pass（SE 3 + SA 同帧零冲突）。 */
    @Nullable
-   public static StellarisPass buildPassFromRequest(
+   public static EnginePass buildPassFromRequest(
       FxFrame frame,
-      StellarisQuality.Spec quality,
-      StellarisSkyRequest request
+      EngineQuality.Spec quality,
+      SkyRequest request
    ) {
       if (request == null || !request.hasDomeWork()) {
          resetDiagnostics();
          return null;
       }
-      return buildPass(frame, quality, request.rifts(), request.fullDome());
+      List<RiftDesc> typedRifts = new java.util.ArrayList<>(request.rifts().size());
+      for (SkyRequest.RiftEntry re : request.rifts()) {
+         if (re instanceof RiftDesc rd) {
+            typedRifts.add(rd);
+         }
+      }
+      FullDomeDesc typedFull = request.fullDome() instanceof FullDomeDesc fd ? fd : null;
+      return buildPass(frame, quality, typedRifts, typedFull);
    }
 
-   /** 构造单次合批的 {@code Stage 2e SKY} {@link StellarisPass}（若当前无有效裂口且无全天穹顶则返回 {@code null}）。 */
+   /** 构造单次合批的 {@code Stage 2e SKY} {@link EnginePass}（若当前无有效裂口且无全天穹顶则返回 {@code null}）。 */
    @Nullable
-   public static StellarisPass buildPass(
+   public static EnginePass buildPass(
       FxFrame frame,
-      StellarisQuality.Spec quality,
+      EngineQuality.Spec quality,
       List<RiftDesc> rifts,
       @Nullable FullDomeDesc fullDome
    ) {
-      if (StellarisShaders.celestialDome == null || !StellarisShaders.celestialDomeReady()) {
+      if (EngineShaders.celestialDome == null || !EngineShaders.celestialDomeReady()) {
          resetDiagnostics();
          return null;
       }
@@ -242,8 +249,8 @@ public final class CelestialNebulaDomePass {
       final float[] auxCopy = Arrays.copyOf(RIFT_AUX, RIFT_AUX.length);
       final float[] starDirsCopy = Arrays.copyOf(STAR_ANCHOR_DIRS, STAR_ANCHOR_DIRS.length);
 
-      return StellarisPass.sky(
-         () -> StellarisShaders.celestialDome,
+      return EnginePass.sky(
+         () -> EngineShaders.celestialDome,
          shader -> {
             shader.safeGetUniform("DomeMeta").set((float)finalCount, finalSteps, finalFullStr, finalPhase);
             shader.safeGetUniform("FullDomeCenter").set(fullRel.x, fullRel.y, fullRel.z, fullRad);
@@ -251,10 +258,10 @@ public final class CelestialNebulaDomePass {
             shader.safeGetUniform("FullDomeRedraw").set(redrawRad, redrawFeather, starReveal, fallbackCloud);
          },
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "RiftCenterRad", centerRadCopy);
-            StellarisPipeline.uploadVec4Array(programId, "RiftState", stateCopy);
-            StellarisPipeline.uploadVec4Array(programId, "RiftAux", auxCopy);
-            StellarisPipeline.uploadVec4Array(programId, "StarAnchorDirs", starDirsCopy);
+            EnginePipeline.uploadVec4Array(programId, "RiftCenterRad", centerRadCopy);
+            EnginePipeline.uploadVec4Array(programId, "RiftState", stateCopy);
+            EnginePipeline.uploadVec4Array(programId, "RiftAux", auxCopy);
+            EnginePipeline.uploadVec4Array(programId, "StarAnchorDirs", starDirsCopy);
          }
       );
    }

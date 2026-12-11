@@ -2,10 +2,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -50,7 +50,7 @@ final class VacuumCollapseCustomPass {
 
    @Nullable
    private static StellarisCraterAbyssRenderer.CraterDesc buildActiveCrater(VacuumCollapseFx fx, float partialTick) {
-      if (fx.aftermathHandedOff || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2 || !StellarisShaders.craterAbyssReady()) {
+      if (fx.aftermathHandedOff || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2 || !EngineShaders.craterAbyssReady()) {
          return null;
       }
       float st = fx.storyTick(partialTick);
@@ -103,7 +103,7 @@ final class VacuumCollapseCustomPass {
 
    private static List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> buildActiveShockwaves(VacuumCollapseFx fx, float partialTick) {
       fx.shockwaveScratch.clear();
-      if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2 || !StellarisShaders.curvatureShockwaveReady()) {
+      if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2 || !EngineShaders.curvatureShockwaveReady()) {
          return fx.shockwaveScratch;
       }
       float st = fx.storyTick(partialTick);
@@ -154,7 +154,7 @@ final class VacuumCollapseCustomPass {
       if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.5F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          boolean highDetail = SkyRenderBudget.current().concurrentLoad() <= 1.65F
-            && StellarisPipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.BALANCED;
+            && EnginePipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.BALANCED;
 
          // 2a. 苍白抹除压迫光雾穹壳（0~11t · 3 层同心瞬间淹没天际，4t 起丝滑退潮显露冲天巨柱）
          if (cAge <= 11.0F) {
@@ -253,13 +253,13 @@ final class VacuumCollapseCustomPass {
    }
 
    private static void ensureShatterBuiltForFrame(VacuumCollapseFx fx, FxFrame frame) {
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (fx.shatterBuiltFrameSeq == seq) {
          return;
       }
       fx.shatterBuiltFrameSeq = seq;
       fx.shatterActiveThisFrame = false;
-      if (fx.capturedVictims.isEmpty() || !StellarisShaders.shatterReady()) {
+      if (fx.capturedVictims.isEmpty() || !EngineShaders.shatterReady()) {
          return;
       }
       float st = fx.storyTick(frame.partialTick);
@@ -281,7 +281,7 @@ final class VacuumCollapseCustomPass {
       }
    }
 
-   static boolean renderCustomBody(VacuumCollapseFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderCustomBody(VacuumCollapseFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (fx.isCinematicFullySuppressed()) {
          return false;
       }
@@ -316,7 +316,7 @@ final class VacuumCollapseCustomPass {
       return drew;
    }
 
-   static boolean renderCustomHdr(VacuumCollapseFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderCustomHdr(VacuumCollapseFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (fx.isCinematicFullySuppressed()) {
          return false;
       }
@@ -336,7 +336,7 @@ final class VacuumCollapseCustomPass {
             drew = true;
          }
 
-         if (StellarisShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
+         if (EngineShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
             float st = fx.storyTick(frame.partialTick);
             float gAlpha = fx.globalAlpha(frame.partialTick);
             int maxBolts = Math.max(2, Math.round((SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : VacuumCollapseFx.MAX_ACTIVE_LIGHTNING) * SkyRenderBudget.current().particleRateScale()));
@@ -387,7 +387,7 @@ final class VacuumCollapseCustomPass {
 
       // Step 7.6：A5a 临触地地磁击穿高压电弧（110~118t） + A6 毁灭冲天巨柱柱周高压爬升闪电（134~162t）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
-         && StellarisShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
+         && EngineShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
          float st = fx.storyTick(frame.partialTick);
          float gAlpha = fx.globalAlpha(frame.partialTick);
          int climaxMaxBolts = Math.max(2, Math.round((SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : VacuumCollapseFx.MAX_ACTIVE_LIGHTNING) * SkyRenderBudget.current().particleRateScale()));

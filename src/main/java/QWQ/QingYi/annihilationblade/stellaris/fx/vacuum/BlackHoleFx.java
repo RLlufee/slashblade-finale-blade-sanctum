@@ -3,16 +3,16 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxMath;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
@@ -31,13 +31,13 @@ import org.joml.Vector3f;
  * <ul>
  *   <li>CPU 侧每帧直接求解 {@code ViewProj} 的 3×3 齐次零空间（{@link #solveBobOffset(Matrix4f, Vector3f)}），
  *       在开启 View Bobbing / 疾跑 / 受击晃动时实现事件视界与爱因斯坦环零抖动；</li>
- *   <li>联动 {@link StellarisWorldCapture} 三轨世界捕获（原版 VBO / Embeddium 自建网格 / SSR 兜底）；</li>
+ *   <li>联动 {@link WorldCapture} 三轨世界捕获（原版 VBO / Embeddium 自建网格 / SSR 兜底）；</li>
  *   <li>内置诞生 → 稳态巡航 → 霍金脉动坍缩蒸发动态相变、螺旋磁场双极喷流与抵近透镜球内相对论光行差；</li>
  *   <li>支持选配环绕 3D 浮雕法阵 + 绕行/吸入 16k TBO 粒子与 3D 虹吸丝带，直观展示四层真前后互穿。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class BlackHoleFx extends StellarisEffect {
+public final class BlackHoleFx extends EngineEffect {
    private final Vec3 center;
    private final float baseRadius;
    private final float energyScale;
@@ -124,18 +124,18 @@ public final class BlackHoleFx extends StellarisEffect {
 
    @Override
    @Nullable
-   public StellarisWorldCapture.Request worldCaptureRequest(FxFrame frame, StellarisQuality.Spec quality) {
+   public WorldCapture.Request worldCaptureRequest(FxFrame frame, EngineQuality.Spec quality) {
       float age = this.age(frame.partialTick);
       float fadeEnv = this.computeFadeEnvelope(age, frame.partialTick);
       if (fadeEnv <= 0.005F) {
          return null;
       }
       float radius = Math.max(48.0F, Math.min((float)quality.captureRadius(), this.baseRadius * 36.0F));
-      return new StellarisWorldCapture.Request(this.center, radius, quality.captureEntities());
+      return new WorldCapture.Request(this.center, radius, quality.captureEntities());
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (!this.companionShowcase) {
          return;
       }
@@ -149,7 +149,7 @@ public final class BlackHoleFx extends StellarisEffect {
       buildOrthoBasis(axis, u, v);
 
       int perTick = 32;
-      StellarisParticles.Shape[] shapes = StellarisParticles.Shape.values();
+      GpuParticles.Shape[] shapes = GpuParticles.Shape.values();
       for (int i = 0; i < perTick; i++) {
          double ang = this.rng.nextDouble() * Math.PI * 2.0;
          double radial = this.baseRadius * (1.55 + this.rng.nextDouble() * 2.65);
@@ -170,9 +170,9 @@ public final class BlackHoleFx extends StellarisEffect {
          float roll = this.rng.nextFloat();
          int rgb = roll < 0.44F ? 0x1DF5FF : (roll < 0.72F ? 0xEFFBFF : (roll < 0.90F ? 0xFFB84D : 0x7C5CFF));
          float emit = 2.4F + this.rng.nextFloat() * 4.8F;
-         StellarisParticles.Shape shape = roll < 0.48F ? StellarisParticles.Shape.VELOCITY_STREAK : shapes[this.rng.nextInt(4)];
-         float stretch = shape == StellarisParticles.Shape.VELOCITY_STREAK ? (1.8F + this.rng.nextFloat() * 1.4F) : 0.0F;
-         float pSize = shape == StellarisParticles.Shape.HEX_BOKEH
+         GpuParticles.Shape shape = roll < 0.48F ? GpuParticles.Shape.VELOCITY_STREAK : shapes[this.rng.nextInt(4)];
+         float stretch = shape == GpuParticles.Shape.VELOCITY_STREAK ? (1.8F + this.rng.nextFloat() * 1.4F) : 0.0F;
+         float pSize = shape == GpuParticles.Shape.HEX_BOKEH
             ? (0.068F + this.rng.nextFloat() * 0.080F)
             : (0.032F + this.rng.nextFloat() * 0.052F);
 
@@ -186,14 +186,14 @@ public final class BlackHoleFx extends StellarisEffect {
             stretch,
             rgb, emit,
             46 + this.rng.nextInt(38),
-            StellarisParticles.Operator.KEPLER_VORTEX,
+            GpuParticles.Operator.KEPLER_VORTEX,
             shape
          );
       }
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       if (!this.companionShowcase) {
          return;
       }
@@ -231,14 +231,14 @@ public final class BlackHoleFx extends StellarisEffect {
          );
 
          int rgb = (i % 3 == 0) ? 0x1DF5FF : ((i % 3 == 1) ? 0x7C5CFF : 0xFFB84D);
-         StellarisRibbons.Style style = (i % 3 == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON
-            : ((i % 3 == 1) ? StellarisRibbons.Style.FLOWING_PULSE : StellarisRibbons.Style.SOLID_ENERGY);
+         RibbonParticles.Style style = (i % 3 == 0) ? RibbonParticles.Style.CELESTIAL_SIPHON
+            : ((i % 3 == 1) ? RibbonParticles.Style.FLOWING_PULSE : RibbonParticles.Style.SOLID_ENERGY);
          ribbons.addCurvedRibbon(frame, start, end, ctrl, 14, 0.068F, rgb, 3.2F, 0.85F * env, style, i * 0.163F);
       }
    }
 
    @Override
-   public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
+   public void collectReliefArrays(FxFrame frame, EngineQuality.Spec quality, List<ReliefArray> out) {
       if (!this.companionShowcase) {
          return;
       }
@@ -250,7 +250,7 @@ public final class BlackHoleFx extends StellarisEffect {
          return;
       }
       // 斜交大半径 3D 物理圆管浮雕浑天仪，前半圈横越事件视界前方、后半圈深入黑洞背后被真实吞没
-      out.add(new StellarisReliefArray(
+      out.add(new ReliefArray(
          this.center,
          new Vector3f(-0.42F, 0.80F, 0.42F),
          this.baseRadius * 2.85F,
@@ -260,14 +260,14 @@ public final class BlackHoleFx extends StellarisEffect {
          reveal,
          2.05F,
          0x1DF5FF,
-         StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+         ReliefArray.VARIANT_GRAND_ARMILLARY,
          fadeAlpha
       ));
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      if (!StellarisShaders.blackHoleReady()) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      if (!EngineShaders.blackHoleReady()) {
          return;
       }
       float age = this.age(frame.partialTick);
@@ -287,7 +287,7 @@ public final class BlackHoleFx extends StellarisEffect {
       // Step 9.8：上报 D5 黑洞事件视界潜入声景距离（与 st_blackhole.fsh 的 rs = 0.285*R 完全同源）
       BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(this.center), dynamicR, fadeEnv);
       // 8 角点投影紧致 Scissor（覆盖极向相对论喷流 5.8R + 透镜包络护边，w <= 0.001 自动回退全屏）
-      StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, this.center, dynamicR * 6.05F);
+      EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, this.center, dynamicR * 6.05F);
       if (rect != null && rect.empty()) {
          return;
       }
@@ -313,8 +313,8 @@ public final class BlackHoleFx extends StellarisEffect {
       float bobY = this.bobScratch.y;
       float bobZ = this.bobScratch.z;
 
-      out.add(StellarisPass.heavyMrt(
-         () -> StellarisShaders.blackHole,
+      out.add(EnginePass.heavyMrt(
+         () -> EngineShaders.blackHole,
          shader -> {
             shader.safeGetUniform("BhSphere").set(rel.x, rel.y, rel.z, dynamicR);
             shader.safeGetUniform("BhAxis").set(axis.x, axis.y, axis.z, 1.0F);
@@ -328,7 +328,7 @@ public final class BlackHoleFx extends StellarisEffect {
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float age = this.age(frame.partialTick);
       float env = this.computeFadeEnvelope(age, frame.partialTick);
       if (env <= 0.005F) {

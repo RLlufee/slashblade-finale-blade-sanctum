@@ -100,7 +100,7 @@ public final class StellarisBladeShellCache {
          }
       }
 
-      /** 确保并获取供 {@code StellarisPipeline} HDR 通道直绘的静态 GPU VBO（需在渲染线程调用）。 */
+      /** 确保并获取供 {@code EnginePipeline} HDR 通道直绘的静态 GPU VBO（需在渲染线程调用）。 */
       @Nullable
       public VertexBuffer ensureVbo() {
          if (this.empty()) {

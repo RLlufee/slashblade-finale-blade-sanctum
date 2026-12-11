@@ -2,9 +2,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -348,22 +348,22 @@ public final class StellarisStringRiftRenderer {
       return this.vbo != null && this.uploadedVerts > 0;
    }
 
-   public boolean drawBody(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
-      return this.drawPass(StellarisShaders.stringRiftBody, frame, ctx, 0, energyScale);
+   public boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale) {
+      return this.drawPass(EngineShaders.stringRiftBody, frame, ctx, 0, energyScale);
    }
 
-   public boolean drawHdr(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
-      return this.drawPass(StellarisShaders.stringRiftHdr, frame, ctx, 1, energyScale);
+   public boolean drawHdr(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale) {
+      return this.drawPass(EngineShaders.stringRiftHdr, frame, ctx, 1, energyScale);
    }
 
-   public boolean drawWarp(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
-      return this.drawPass(StellarisShaders.stringRiftWarp, frame, ctx, 2, energyScale);
+   public boolean drawWarp(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale) {
+      return this.drawPass(EngineShaders.stringRiftWarp, frame, ctx, 2, energyScale);
    }
 
    private boolean drawPass(
       @Nullable ShaderInstance shader,
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       int passMode,
       float energyScale
    ) {
@@ -416,10 +416,10 @@ public final class StellarisStringRiftRenderer {
       this.vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          this.vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.depthMask(false);

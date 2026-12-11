@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 /**
  * 星穹引擎可复用近邻星座连线算子（Step 4.2 公共底座，供 SE 1 热寂冰骸星座与 Step 7 SA A4 七星倒灌星链复用）。
  * <p>
@@ -14,7 +15,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li>对每个活跃 3D 节点检索 {@code [minDist, maxDist]} 范围内最近的 {@code k <= maxNeighbors} 个邻居，
  *       采用有序去重避免重复绘制叠加发白；</li>
  *   <li>引入双端距离平滑包络（{@code smoothstep}）与距相机自适应细度保护，节点进出连接半径时丝带柔和呼吸隐现，绝不 1 帧硬跳；</li>
- *   <li>直接输出至 GPU 实例化 {@link StellarisRibbons}，自动享有 {@code SceneDepth + ReliefMeta + HeavyAux} 四重真前后遮挡与 6 级 HDR Bloom。</li>
+ *   <li>直接输出至 GPU 实例化 {@link RibbonParticles}，自动享有 {@code SceneDepth + ReliefMeta + HeavyAux} 四重真前后遮挡与 6 级 HDR Bloom。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -58,7 +59,7 @@ public final class StellarisStarlink {
    }
 
    /**
-    * 对给定世界坐标节点群执行近邻星座连线并提交至 {@link StellarisRibbons}。
+    * 对给定世界坐标节点群执行近邻星座连线并提交至 {@link RibbonParticles}。
     *
     * @param frame          当前帧相机上下文
     * @param ribbons        目标 GPU 实例化 3D 能量丝带池
@@ -77,11 +78,11 @@ public final class StellarisStarlink {
     * @param accentRgb      高亮/短距丝带 sRGB 颜色（例如星白 {@code 0xEFFBFF} 或天文星金 {@code 0xFFD27D}）
     * @param hdrEmission    主线性 HDR 辐射倍率
     * @param globalAlpha    整张星座网络全局包络
-    * @param style          主丝带动画风格（推荐 {@link StellarisRibbons.Style#FLOWING_PULSE}）
+    * @param style          主丝带动画风格（推荐 {@link RibbonParticles.Style#FLOWING_PULSE}）
     */
    public static int emitConstellation(
       FxFrame frame,
-      StellarisRibbons ribbons,
+      RibbonParticles ribbons,
       Scratch scratch,
       int nodeCount,
       double[] worldX,
@@ -97,7 +98,7 @@ public final class StellarisStarlink {
       int accentRgb,
       float hdrEmission,
       float globalAlpha,
-      StellarisRibbons.Style style
+      RibbonParticles.Style style
    ) {
       if (frame == null || ribbons == null || scratch == null || globalAlpha <= 0.005F || hdrEmission <= 0.005F) {
          return 0;
@@ -123,7 +124,7 @@ public final class StellarisStarlink {
 
       scratch.clearBits(n);
       int emitted = 0;
-      StellarisRibbons.Style useStyle = style != null ? style : StellarisRibbons.Style.FLOWING_PULSE;
+      RibbonParticles.Style useStyle = style != null ? style : RibbonParticles.Style.FLOWING_PULSE;
 
       for (int i = 0; i < n; i++) {
          float ai = nodeAlpha[i];
@@ -173,7 +174,7 @@ public final class StellarisStarlink {
             if (!scratch.markEdgeIfNew(i, j, n)) {
                continue;
             }
-            if (ribbons.segmentCount() >= StellarisRibbons.MAX_SEGMENTS - 4) {
+            if (ribbons.segmentCount() >= RibbonParticles.MAX_SEGMENTS - 4) {
                return emitted;
             }
 
@@ -202,7 +203,7 @@ public final class StellarisStarlink {
             boolean accentEdge = (m == 0 && edgeWeight > 0.62F) || pairSeed > 0.78F;
             int rgb = accentEdge ? accentRgb : primaryRgb;
             float emit = hdrEmission * (accentEdge ? (1.15F + 0.35F * edgeWeight) : (0.72F + 0.42F * edgeWeight));
-            StellarisRibbons.Style edgeStyle = accentEdge ? StellarisRibbons.Style.SOLID_ENERGY : useStyle;
+            RibbonParticles.Style edgeStyle = accentEdge ? RibbonParticles.Style.SOLID_ENERGY : useStyle;
 
             // 中点轻插一段两段式星链（呈现两端节点微亮、腰部纤细拉丝的星图质感）
             float midAlpha = Math.max(alpha0, alpha1) * 0.62F;

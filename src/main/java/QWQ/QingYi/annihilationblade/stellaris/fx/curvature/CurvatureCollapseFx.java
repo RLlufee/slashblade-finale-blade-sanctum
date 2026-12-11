@@ -3,17 +3,17 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.curvature;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.RippleRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.CurvaturePattern;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +38,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRend
  *   <li><b>0 ~ 6 tick 捏缩奇点形成</b>：实时同步回传 {@link #queryActivePinchProgress(int, float)} 给 {@link CurvatureDomainFx}，
  *       驱动目标双交叉 3D 约束环猛烈收紧至 {@code 0.16×}、64×64 漏斗喉口泛白，同时在目标中心撕开零步进解析点质量引力透镜（倒像 + 吞光黑核 + 通量守恒三重爱因斯坦环）；</li>
  *   <li><b>多虫洞由远及近防互吞局部回拷乒乓（≤ 4 座）</b>：按 {@code (dist - outerR)} 从远到近排序；若屏幕投影矩形重叠，则逐座以
- *       {@link StellarisPass#sceneScissored} 局部回拷 Color+Emit 后渲染，令近虫洞真实二次折射远虫洞及其爱因斯坦环，彻底杜绝互相吞噬；</li>
+ *       {@link EnginePass#sceneScissored} 局部回拷 Color+Emit 后渲染，令近虫洞真实二次折射远虫洞及其爱因斯坦环，彻底杜绝互相吞噬；</li>
  *   <li><b>t = 6 tick 精确同步崩断引爆</b>：触发带冷却的 {@code CURVATURE_COLLAPSE} 冲击帧（严守 D3）、单次冰青 {@code Hold-Frame}、10-tap 落点径向缩放模糊、
  *       FOV 吸缩回弹、160~260 枚多形态 TBO 晶裂星屑、空间崩断微电弧，并向 {@code Stage 4c RIPPLE} 注入 GPU 2D Verlet 波动方程脉冲；</li>
  *   <li><b>6 ~ 26 tick 3D 切地压波 × 2D Verlet 物理曲率波纹干涉</b>：{@link StellarisCurvatureShockwaveRenderer} 渲染切地/切墙发光 3D 压波壳，
@@ -46,7 +46,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRend
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
-public final class CurvatureCollapseFx extends StellarisEffect {
+public final class CurvatureCollapseFx extends EngineEffect {
    private static final int MAX_LENSES = CurvaturePattern.MAX_CONCURRENT_WORMHOLES;
    private static final int MAX_ACTIVE_COLLAPSES = 8;
 
@@ -70,7 +70,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
       final float[] state = new float[4];
       final float[] axis = new float[4];
       float sortKey;
-      StellarisPass.ScreenRect rect;
+      EnginePass.ScreenRect rect;
    }
 
    private static final LensItem[] LENS_POOL = new LensItem[]{
@@ -134,7 +134,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
 
       // 控制同屏坍缩总数，避免极端刷怪笼压垮粒子与压波池
       QUERY_LIST.clear();
-      StellarisManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
+      EngineManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
       if (QUERY_LIST.size() >= MAX_ACTIVE_COLLAPSES) {
          CurvatureCollapseFx oldest = QUERY_LIST.get(0);
          for (int i = 1; i < QUERY_LIST.size(); i++) {
@@ -157,13 +157,13 @@ public final class CurvatureCollapseFx extends StellarisEffect {
          slowMo,
          packet.seed()
       );
-      StellarisManager.add(fx);
+      EngineManager.add(fx);
    }
 
    /** 供 {@link CurvatureDomainFx} 调试场或本地触发单次完整虫洞坍缩。 */
    public static void spawnLocal(Vec3 center, Vec3 pullAxis, int targetEntityId, float lensRadius, int pinchTicks, boolean primaryFx, boolean slowMo, long seed) {
       int life = slowMo ? CurvaturePattern.COLLAPSE_SHOWCASE_TICKS : CurvaturePattern.COLLAPSE_TOTAL_TICKS;
-      StellarisManager.add(new CurvatureCollapseFx(
+      EngineManager.add(new CurvatureCollapseFx(
          life,
          targetEntityId,
          center,
@@ -219,7 +219,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
          return 0.0F;
       }
       QUERY_LIST.clear();
-      StellarisManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
+      EngineManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
       float best = 0.0F;
       for (int i = 0; i < QUERY_LIST.size(); i++) {
          CurvatureCollapseFx fx = QUERY_LIST.get(i);
@@ -254,7 +254,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
 
    public static int activeCollapseCount() {
       QUERY_LIST.clear();
-      StellarisManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
+      EngineManager.collectActive(CurvatureCollapseFx.class, QUERY_LIST);
       return QUERY_LIST.size();
    }
 
@@ -330,7 +330,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       float phase = StellarisPhaseState.bladePhase();
       if (this.age < this.pinchTicks) {
          // 0 ~ pinchTicks：向心高速吸入的时空微粒与切伦科夫流光
@@ -360,8 +360,8 @@ public final class CurvatureCollapseFx extends StellarisEffect {
                rgb,
                2.0F + p * 1.6F,
                7 + this.rng.nextInt(5),
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.GRAVITY_PULL,
+               GpuParticles.Shape.VELOCITY_STREAK
             );
          }
          return;
@@ -395,10 +395,10 @@ public final class CurvatureCollapseFx extends StellarisEffect {
                case 3 -> 0x916BFF;
                default -> 0x5CE8FF;
             };
-            StellarisParticles.Shape shape = switch (mode) {
-               case 0, 2 -> StellarisParticles.Shape.STAR_CORE;
-               case 1, 4 -> StellarisParticles.Shape.VELOCITY_STREAK;
-               default -> StellarisParticles.Shape.DIAMOND_CRYSTAL;
+            GpuParticles.Shape shape = switch (mode) {
+               case 0, 2 -> GpuParticles.Shape.STAR_CORE;
+               case 1, 4 -> GpuParticles.Shape.VELOCITY_STREAK;
+               default -> GpuParticles.Shape.DIAMOND_CRYSTAL;
             };
             particles.spawn(
                this.center.x + dx * 0.22,
@@ -415,7 +415,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
                rgb,
                2.4F + this.rng.nextFloat() * 2.2F,
                14 + this.rng.nextInt(16),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Operator.ZERO_G_DRIFT,
                shape
             );
          }
@@ -423,7 +423,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       float t = this.age(frame.partialTick);
       Vec3 c = this.resolveCenter(frame.partialTick);
       float alpha = this.cancelAlpha(frame.partialTick);
@@ -456,7 +456,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
                rgb,
                2.6F * fade,
                fade * 0.92F,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT,
+               RibbonParticles.Style.LIGHTNING_FILAMENT,
                (this.seed01 + s * 0.17F) % 1.0F
             );
          }
@@ -467,12 +467,12 @@ public final class CurvatureCollapseFx extends StellarisEffect {
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.curvatureShockwaveReady();
+      return EngineShaders.curvatureShockwaveReady();
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      int seq = StellarisManager.renderFrameSeq();
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      int seq = EngineManager.renderFrameSeq();
       if (lastBodyFrame == seq) {
          return false;
       }
@@ -487,8 +487,8 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      int seq = StellarisManager.renderFrameSeq();
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      int seq = EngineManager.renderFrameSeq();
       if (lastHdrFrame == seq) {
          return false;
       }
@@ -503,7 +503,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    private static void prepareShockwaveBatch(FxFrame frame) {
       WAVE_DESCS.clear();
       FRAME_COLLAPSES.clear();
-      StellarisManager.collectActive(CurvatureCollapseFx.class, FRAME_COLLAPSES);
+      EngineManager.collectActive(CurvatureCollapseFx.class, FRAME_COLLAPSES);
       for (int i = 0; i < FRAME_COLLAPSES.size(); i++) {
          CurvatureCollapseFx fx = FRAME_COLLAPSES.get(i);
          float t = fx.age(frame.partialTick);
@@ -529,19 +529,19 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    // ───────────────────────────── Stage 4 SCENE：多虫洞由远及近防互吞解析引力透镜（≤ 4 座） ─────────────────────────────
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       int maxLenses = Math.min(MAX_LENSES, quality.maxWormholeLenses());
-      if (maxLenses <= 0 || !StellarisShaders.curvatureWormholeReady()) {
+      if (maxLenses <= 0 || !EngineShaders.curvatureWormholeReady()) {
          return;
       }
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (lastPassFrame == seq) {
          return;
       }
       lastPassFrame = seq;
 
       FRAME_COLLAPSES.clear();
-      StellarisManager.collectActive(CurvatureCollapseFx.class, FRAME_COLLAPSES);
+      EngineManager.collectActive(CurvatureCollapseFx.class, FRAME_COLLAPSES);
       if (FRAME_COLLAPSES.isEmpty()) {
          lastWormholeCount = 0;
          lastOverlapSplits = 0;
@@ -597,7 +597,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
          float outerRuv = Mth.clamp((physOuterR * projScale * 0.58F) / dist, 0.025F, 0.58F);
          float einsteinRuv = Mth.clamp((einsteinWorldR * projScale * 0.58F) / dist, 0.010F, outerRuv * 0.62F);
 
-         StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, cWorld, physOuterR * 1.32F);
+         EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, cWorld, physOuterR * 1.32F);
          if (rect != null && rect.empty()) {
             continue;
          }
@@ -672,17 +672,17 @@ public final class CurvatureCollapseFx extends StellarisEffect {
             System.arraycopy(it.axis,   0, arrAx,  i * 4, 4);
          }
          final int finalN = n;
-         out.add(StellarisPass.scene(
-            () -> StellarisShaders.curvatureWormhole,
+         out.add(EnginePass.scene(
+            () -> EngineShaders.curvatureWormhole,
             shader -> {
                shader.safeGetUniform("BladePhase").set(phase, 0.0F, 0.0F, 0.0F);
                shader.safeGetUniform("WormholeMeta").set((float)finalN, 1.0F, tier, 0.0F);
             },
             programId -> {
-               StellarisPipeline.uploadVec4Array(programId, "WormholePosRad", arrPos);
-               StellarisPipeline.uploadVec4Array(programId, "WormholeScreen", arrScr);
-               StellarisPipeline.uploadVec4Array(programId, "WormholeState", arrSt);
-               StellarisPipeline.uploadVec4Array(programId, "WormholeAxis", arrAx);
+               EnginePipeline.uploadVec4Array(programId, "WormholePosRad", arrPos);
+               EnginePipeline.uploadVec4Array(programId, "WormholeScreen", arrScr);
+               EnginePipeline.uploadVec4Array(programId, "WormholeState", arrSt);
+               EnginePipeline.uploadVec4Array(programId, "WormholeAxis", arrAx);
             }
          ));
       } else {
@@ -699,17 +699,17 @@ public final class CurvatureCollapseFx extends StellarisEffect {
             System.arraycopy(it.screen, 0, arrScr, 0, 4);
             System.arraycopy(it.state,  0, arrSt,  0, 4);
             System.arraycopy(it.axis,   0, arrAx,  0, 4);
-            out.add(StellarisPass.sceneScissored(
-               () -> StellarisShaders.curvatureWormhole,
+            out.add(EnginePass.sceneScissored(
+               () -> EngineShaders.curvatureWormhole,
                shader -> {
                   shader.safeGetUniform("BladePhase").set(phase, 0.0F, 0.0F, 0.0F);
                   shader.safeGetUniform("WormholeMeta").set(1.0F, 1.0F, tier, 0.0F);
                },
                programId -> {
-                  StellarisPipeline.uploadVec4Array(programId, "WormholePosRad", arrPos);
-                  StellarisPipeline.uploadVec4Array(programId, "WormholeScreen", arrScr);
-                  StellarisPipeline.uploadVec4Array(programId, "WormholeState", arrSt);
-                  StellarisPipeline.uploadVec4Array(programId, "WormholeAxis", arrAx);
+                  EnginePipeline.uploadVec4Array(programId, "WormholePosRad", arrPos);
+                  EnginePipeline.uploadVec4Array(programId, "WormholeScreen", arrScr);
+                  EnginePipeline.uploadVec4Array(programId, "WormholeState", arrSt);
+                  EnginePipeline.uploadVec4Array(programId, "WormholeAxis", arrAx);
                },
                it.rect
             ));
@@ -717,7 +717,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
       }
    }
 
-   private static boolean rectsOverlap(StellarisPass.ScreenRect a, StellarisPass.ScreenRect b) {
+   private static boolean rectsOverlap(EnginePass.ScreenRect a, EnginePass.ScreenRect b) {
       if (a == null || b == null) {
          return true;
       }
@@ -727,7 +727,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    // ───────────────────────────── Stage 4c RIPPLE：注入 GPU 2D Verlet 脉冲与 BALANCED 解析波环 ─────────────────────────────
 
    @Override
-   public void collectRippleRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+   public void collectRippleRequests(FxFrame frame, EngineQuality.Spec quality, RippleRequest out) {
       if (quality.curvatureDetailTier() <= 0) {
          return;
       }
@@ -757,7 +757,7 @@ public final class CurvatureCollapseFx extends StellarisEffect {
    // ───────────────────────────── 光学终幕、冲击帧、FOV 冲压与震屏 ─────────────────────────────
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float t = this.age(frame.partialTick);
       Vec3 c = this.resolveCenter(frame.partialTick);
       float dist = Math.max(1.0F, frame.rel(c).length());

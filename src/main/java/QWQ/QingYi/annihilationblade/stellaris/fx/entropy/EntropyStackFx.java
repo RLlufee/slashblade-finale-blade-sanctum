@@ -3,13 +3,13 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -45,12 +45,12 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
  *   <li>每个目标渲染 3 类精密天体观测仪部件：双倾角 72 刻度反旋陀螺收缩环（热寂骤缓动力学 + 极夜暗核托底）、
  *       面向相机斜切六边形科学计数法开尔文读数面板（{@code 1.00×10⁷ K → 10³ K → 0.00 K}，每次叠层 0.25s 机械对数急坠滚字 + 晶体格条）、
  *       脚底低温测距微环；</li>
- *   <li>命中瞬间自攻击者刀锋向目标中心拉出 1 条弧长弯曲星河虹吸丝带（{@link StellarisRibbons}）并溅射低温菱晶星芒；</li>
+ *   <li>命中瞬间自攻击者刀锋向目标中心拉出 1 条弧长弯曲星河虹吸丝带（{@link RibbonParticles}）并溅射低温菱晶星芒；</li>
  *   <li>支持 {@code FALLBACK} 档与引擎关闭时的客户端轻量降级，零服务端粒子流量。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class EntropyStackFx extends StellarisEffect {
+public final class EntropyStackFx extends EngineEffect {
    public static final int MAX_TARGETS = 48;
    static final int MAX_RIBBONS = 24;
    /** 单目标无新命中后的保持时长（tick，12 秒）。 */
@@ -87,15 +87,15 @@ public final class EntropyStackFx extends StellarisEffect {
       this.cachedFocus = initialFocus;
    }
 
-   /** 池化单例入口：优先复用活跃 {@link EntropyStackFx}，否则新建并注册进 {@link StellarisManager}。 */
+   /** 池化单例入口：优先复用活跃 {@link EntropyStackFx}，否则新建并注册进 {@link EngineManager}。 */
    public static void absorbOrCreate(ClientLevel level, FxEventPacket packet) {
       if (level == null || packet == null || !packet.hasFinitePayload()) {
          return;
       }
-      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      EntropyStackFx pool = EngineManager.findActive(EntropyStackFx.class);
       if (pool == null) {
          pool = new EntropyStackFx(packet.direction());
-         StellarisManager.add(pool);
+         EngineManager.add(pool);
       }
       pool.absorbPacket(level, packet);
    }
@@ -110,10 +110,10 @@ public final class EntropyStackFx extends StellarisEffect {
       int maxMarks,
       long seed
    ) {
-      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      EntropyStackFx pool = EngineManager.findActive(EntropyStackFx.class);
       if (pool == null) {
          pool = new EntropyStackFx(feetPos);
-         StellarisManager.add(pool);
+         EngineManager.add(pool);
       }
       int safeMax = Math.max(1, maxMarks);
       int key = entityId >= 0 ? entityId : (int)(seed ^ (seed >>> 32));
@@ -132,7 +132,7 @@ public final class EntropyStackFx extends StellarisEffect {
 
    /** 兼容接口：快速淡出指定目标的叠层标尺。 */
    public static void removeTarget(int entityId) {
-      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      EntropyStackFx pool = EngineManager.findActive(EntropyStackFx.class);
       if (pool != null) {
          TargetEntry entry = pool.targets.get(entityId);
          if (entry != null && !entry.zeroLocked) {
@@ -208,7 +208,7 @@ public final class EntropyStackFx extends StellarisEffect {
 
    /** 返回当前活跃受蚀目标数量（供调试面板与状态指令显示）。 */
    public static int activeTargetCount() {
-      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      EntropyStackFx pool = EngineManager.findActive(EntropyStackFx.class);
       return pool == null ? 0 : pool.targets.size();
    }
 
@@ -217,10 +217,10 @@ public final class EntropyStackFx extends StellarisEffect {
       if (virtualFeetPositions == null || virtualFeetPositions.length == 0) {
          return;
       }
-      EntropyStackFx pool = StellarisManager.findActive(EntropyStackFx.class);
+      EntropyStackFx pool = EngineManager.findActive(EntropyStackFx.class);
       if (pool == null) {
          pool = new EntropyStackFx(virtualFeetPositions[0]);
-         StellarisManager.add(pool);
+         EngineManager.add(pool);
       }
       int safeMax = Math.max(4, Math.min(16, maxMarks));
       for (int i = 0; i < virtualFeetPositions.length; i++) {
@@ -463,7 +463,7 @@ public final class EntropyStackFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (this.pendingBursts.isEmpty()) {
          return;
       }
@@ -486,7 +486,7 @@ public final class EntropyStackFx extends StellarisEffect {
 
             int rgb = (i % 5 == 0) ? colWhite : (h1 < ratio ? colViolet : colCyan);
             float emit = (i % 5 == 0) ? 4.2F : (2.1F + 1.1F * ratio);
-            StellarisParticles.Shape shape = (i % 3 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL;
+            GpuParticles.Shape shape = (i % 3 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL;
             particles.spawn(
                burst.center.x + (h0 - 0.5) * burst.width * 0.7,
                burst.center.y + (h1 - 0.5) * burst.height * 0.5,
@@ -500,7 +500,7 @@ public final class EntropyStackFx extends StellarisEffect {
                rgb,
                emit,
                14 + (int)(h0 * 10.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Operator.ZERO_G_DRIFT,
                shape
             );
          }
@@ -530,7 +530,7 @@ public final class EntropyStackFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons outRibbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles outRibbons) {
       if (this.ribbons.isEmpty()) {
          return;
       }
@@ -571,7 +571,7 @@ public final class EntropyStackFx extends StellarisEffect {
             mainRgb,
             2.4F * (1.0F - 0.3F * tNorm),
             lifeAlpha * 0.92F,
-            StellarisRibbons.Style.CELESTIAL_SIPHON,
+            RibbonParticles.Style.CELESTIAL_SIPHON,
             rib.seed01
          );
          outRibbons.addCurvedRibbon(
@@ -580,7 +580,7 @@ public final class EntropyStackFx extends StellarisEffect {
             0xF2FCFF,
             4.2F * (1.0F - 0.5F * tNorm),
             lifeAlpha * 0.85F,
-            StellarisRibbons.Style.FLOWING_PULSE,
+            RibbonParticles.Style.FLOWING_PULSE,
             rib.seed01
          );
       }
@@ -769,12 +769,12 @@ public final class EntropyStackFx extends StellarisEffect {
    int totalLifetime() { return this.lifetime; }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return EntropyHudMeshBuilder.renderCustomBody(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return EntropyHudMeshBuilder.renderCustomHdr(this, frame, ctx);
    }
 }

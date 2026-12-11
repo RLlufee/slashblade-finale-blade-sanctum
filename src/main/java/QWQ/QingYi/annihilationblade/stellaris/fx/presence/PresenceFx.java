@@ -2,13 +2,13 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.presence;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -43,7 +43,7 @@ import org.lwjgl.opengl.GL13;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class PresenceFx extends StellarisEffect {
+public final class PresenceFx extends EngineEffect {
    private final boolean liveMode;
    private final Vec3 showcaseFeetPos;
    private final float showcaseYawDeg;
@@ -94,7 +94,7 @@ public final class PresenceFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (this.liveMode) {
          StellarisPresenceController.INSTANCE.emitAmbientParticles(level, particles);
          return;
@@ -109,20 +109,20 @@ public final class PresenceFx extends StellarisEffect {
          double py = this.showcaseFeetPos.y + 1.18 + Math.sin(ang * 1.4F) * 0.36;
          double pz = this.showcaseFeetPos.z + Math.sin(ang) * rad;
          int kind = this.age % 6;
-         StellarisParticles.Shape shape = (kind == 0)
-            ? StellarisParticles.Shape.HEX_BOKEH
-            : ((kind == 2 || kind == 4) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE);
+         GpuParticles.Shape shape = (kind == 0)
+            ? GpuParticles.Shape.HEX_BOKEH
+            : ((kind == 2 || kind == 4) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE);
          particles.spawn(
             px, py, pz,
             (float)(-Math.sin(ang) * 0.032), 0.018F, (float)(Math.cos(ang) * 0.032),
             this.showcaseFeetPos.x, this.showcaseFeetPos.y + 1.33, this.showcaseFeetPos.z,
             0.0F, 1.0F, 0.0F, 0.56F,
-            shape == StellarisParticles.Shape.HEX_BOKEH ? 0.048F : 0.030F,
+            shape == GpuParticles.Shape.HEX_BOKEH ? 0.048F : 0.030F,
             0.14F,
             (kind == 4) ? 0xA88BFF : 0x62F0FF,
-            shape == StellarisParticles.Shape.HEX_BOKEH ? 1.55F : 2.35F,
+            shape == GpuParticles.Shape.HEX_BOKEH ? 1.55F : 2.35F,
             28,
-            StellarisParticles.Operator.KEPLER_VORTEX,
+            GpuParticles.Operator.KEPLER_VORTEX,
             shape
          );
       }
@@ -130,7 +130,7 @@ public final class PresenceFx extends StellarisEffect {
 
    @Override
    public boolean hasCustomGeometry() {
-      if (!StellarisShaders.armillaryWingReady()) {
+      if (!EngineShaders.armillaryWingReady()) {
          return false;
       }
       if (this.liveMode) {
@@ -179,7 +179,7 @@ public final class PresenceFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       if (!this.hasCustomGeometry()) {
          return;
       }
@@ -194,7 +194,7 @@ public final class PresenceFx extends StellarisEffect {
       }
    }
 
-   static void submitPhysicsRibbons(FxFrame frame, StellarisRibbons ribbons, StellarisPresencePhysics phys, float alphaScale) {
+   static void submitPhysicsRibbons(FxFrame frame, RibbonParticles ribbons, StellarisPresencePhysics phys, float alphaScale) {
       float vis = phys.effectiveAlpha() * alphaScale;
       if (vis <= 0.03F) {
          return;
@@ -213,7 +213,7 @@ public final class PresenceFx extends StellarisEffect {
             : ((tier == 1) ? lerpRgb(0x6AA8FF, 0xFF4278, phase) : lerpRgb(0x8C62FF, 0xFFB84D, phase));
          float emit = (1.05F + 0.62F * combat) * vis;
          // 上主翼采用星穹双螺旋虹吸光带，中/下翼采用高速流脉冲波节，层次分明
-         StellarisRibbons.Style style = (tier == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON : StellarisRibbons.Style.FLOWING_PULSE;
+         RibbonParticles.Style style = (tier == 0) ? RibbonParticles.Style.CELESTIAL_SIPHON : RibbonParticles.Style.FLOWING_PULSE;
          double[] rx = phys.ribbonX[w];
          double[] ry = phys.ribbonY[w];
          double[] rz = phys.ribbonZ[w];
@@ -237,8 +237,8 @@ public final class PresenceFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.armillaryBody;
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.armillaryBody;
       if (shader == null) {
          return false;
       }
@@ -246,7 +246,7 @@ public final class PresenceFx extends StellarisEffect {
       if (!this.meshBuiltThisFrame) {
          return false;
       }
-      float globalAlpha = this.liveMode ? StellarisConfigSnapshot.current().auraAlpha() : 1.0F;
+      float globalAlpha = this.liveMode ? EngineConfigSnapshot.current().auraAlpha() : 1.0F;
       if (globalAlpha <= 0.005F) {
          return false;
       }
@@ -320,8 +320,8 @@ public final class PresenceFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.armillaryWing;
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.armillaryWing;
       if (shader == null) {
          return false;
       }
@@ -329,7 +329,7 @@ public final class PresenceFx extends StellarisEffect {
       if (!this.meshBuiltThisFrame) {
          return false;
       }
-      float globalAlpha = this.liveMode ? StellarisConfigSnapshot.current().auraAlpha() : 1.0F;
+      float globalAlpha = this.liveMode ? EngineConfigSnapshot.current().auraAlpha() : 1.0F;
       if (globalAlpha <= 0.005F) {
          return false;
       }
@@ -388,7 +388,7 @@ public final class PresenceFx extends StellarisEffect {
    }
 
    private void prepareCommonUniforms(
-      ShaderInstance shader, FxFrame frame, StellarisPipeline.RenderContext ctx, boolean hdrPass, float globalAlpha
+      ShaderInstance shader, FxFrame frame, EnginePipeline.RenderContext ctx, boolean hdrPass, float globalAlpha
    ) {
       shader.setSampler("Sampler0", ctx.sceneColorTex());
       shader.setSampler("Sampler1", ctx.depthTex());
@@ -419,15 +419,15 @@ public final class PresenceFx extends StellarisEffect {
       return (r << 16) | (g << 8) | b;
    }
 
-   private void drawVbo(ShaderInstance shader, VertexBuffer vbo, StellarisPipeline.RenderContext ctx) {
+   private void drawVbo(ShaderInstance shader, VertexBuffer vbo, EnginePipeline.RenderContext ctx) {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
-         StellarisPipeline.bindOptional2D(shader.getId(), "WingAtlasTex", StellarisGlGuard.WING_ATLAS_UNIT, ctx.wingAtlasTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindOptional2D(shader.getId(), "WingAtlasTex", GlGuard.WING_ATLAS_UNIT, ctx.wingAtlasTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
       }

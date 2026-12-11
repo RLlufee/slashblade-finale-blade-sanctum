@@ -1,9 +1,10 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,7 +39,7 @@ public final class StellarisCloudHolePass {
       float redrawRadius,
       float redrawFeather,
       int maxStepsOverride
-   ) {
+   ) implements SkyRequest.CloudHoleEntry {
       /** 兼容既有 14 参数构造（默认遵循画质档步数）。 */
       public CloudHoleDesc(
          Vec3 center,
@@ -109,7 +110,7 @@ public final class StellarisCloudHolePass {
    public static void applyTraceUniforms(
       ShaderInstance shader,
       FxFrame frame,
-      StellarisQuality.Spec spec,
+      EngineQuality.Spec spec,
       CloudHoleDesc desc,
       int traceW,
       int traceH,

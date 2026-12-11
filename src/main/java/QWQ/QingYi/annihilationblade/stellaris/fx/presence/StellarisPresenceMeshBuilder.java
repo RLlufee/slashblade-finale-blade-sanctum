@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.presence;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -62,7 +62,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
       float bodyYawDeg,
       StellarisPresencePhysics phys,
       float alphaScale,
-      @Nullable StellarisShadowProxy.PlayerSlot shadowSlot,
+      @Nullable ShadowProxy.PlayerSlot shadowSlot,
       @Nullable Vec3[] outWingTipsWorld
    ) {
       if (!this.building) {
@@ -135,7 +135,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
       float centerUp, float centerBack,
       float deploy, float alpha, float combat, int combatPacked,
       StellarisPresencePhysics phys,
-      @Nullable StellarisShadowProxy.PlayerSlot shadowSlot
+      @Nullable ShadowProxy.PlayerSlot shadowSlot
    ) {
       float expand = 1.0F + combat * 0.09F;
       float[] radii = new float[]{0.69F * deploy * expand, 0.505F * deploy * expand, 0.355F * deploy * expand};
@@ -239,7 +239,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
                this.ringPointBodyLocal(this.ringRot, Mth.cos(sa1), Mth.sin(sa1), radius - hw, 0.0F, centerUp, centerBack, this.tmpB);
                this.ringPointBodyLocal(this.ringRot, Mth.cos(sa1), Mth.sin(sa1), radius + hw, 0.0F, centerUp, centerBack, this.tmpC);
                this.ringPointBodyLocal(this.ringRot, Mth.cos(sa0), Mth.sin(sa0), radius + hw, 0.0F, centerUp, centerBack, this.tmpD);
-               StellarisShadowProxy.INSTANCE.addQuadBodyLocal(
+               ShadowProxy.INSTANCE.addQuadBodyLocal(
                   shadowSlot,
                   this.tmpA.x, this.tmpA.y, this.tmpA.z,
                   this.tmpB.x, this.tmpB.y, this.tmpB.z,
@@ -313,7 +313,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
       float deploy, float alpha, float combat, int combatPacked,
       float spread, float sweep, float lift, float whip,
       float simTime,
-      @Nullable StellarisShadowProxy.PlayerSlot shadowSlot,
+      @Nullable ShadowProxy.PlayerSlot shadowSlot,
       @Nullable Vec3[] outWingTipsWorld
    ) {
       float span = TIER_SPAN[tier] * deploy * (0.68F + 0.44F * spread);
@@ -521,7 +521,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
             int p10 = nextI * cols;
             int p11 = nextI * cols + WING_CHORD_SEGS;
             int p01 = i * cols + WING_CHORD_SEGS;
-            StellarisShadowProxy.INSTANCE.addQuadBodyLocal(
+            ShadowProxy.INSTANCE.addQuadBodyLocal(
                shadowSlot,
                this.gridLx[p00], this.gridLy[p00], this.gridLz[p00],
                this.gridLx[p10], this.gridLy[p10], this.gridLz[p10],
@@ -635,7 +635,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
             float endU = rU + dirU * pLen;
             float endB = rB + dirB * pLen;
             float hw = pHalfW * 0.72F;
-            StellarisShadowProxy.INSTANCE.addQuadBodyLocal(
+            ShadowProxy.INSTANCE.addQuadBodyLocal(
                shadowSlot,
                rL - latL * hw * 0.4F, rU - latU * hw * 0.4F, rB - latB * hw * 0.4F,
                endL - latL * hw * 0.15F, endU - latU * hw * 0.15F, endB - latB * hw * 0.15F,

@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -53,11 +53,11 @@ public final class StellarisStringScarRenderer {
    }
 
    /** Stage 1b MODULATE 硬件单 Pass 明暗同混斩痕暗蚀与引力焦散（零自采样 sceneA）。 */
-   public static boolean renderModulate(FxFrame frame, StellarisPipeline.RenderContext ctx, ScarDesc desc) {
+   public static boolean renderModulate(FxFrame frame, EnginePipeline.RenderContext ctx, ScarDesc desc) {
       if (desc == null || desc.alpha() <= 0.004F || desc.openScale() <= 0.004F) {
          return false;
       }
-      ShaderInstance shader = StellarisShaders.stringModulate;
+      ShaderInstance shader = EngineShaders.stringModulate;
       VertexBuffer vbo = StellarisLightningRenderer.ensureUnitCubeVbo();
       if (shader == null || vbo == null) {
          return false;
@@ -86,10 +86,10 @@ public final class StellarisStringScarRenderer {
       try {
          // shader.apply() 可能还原混合态，强制锁定单 Pass 明暗同混方程
          GL14.glBlendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClamp) {
@@ -102,11 +102,11 @@ public final class StellarisStringScarRenderer {
    }
 
    /** Stage 2a 双通道无破坏 3D 视差星海地裂斩痕（{@code bodyPass = true} 挖极夜暗底，{@code false} 绘 8 步星海沟壁与拉链熔边）。 */
-   public static boolean renderScar(FxFrame frame, StellarisPipeline.RenderContext ctx, ScarDesc desc, boolean bodyPass) {
+   public static boolean renderScar(FxFrame frame, EnginePipeline.RenderContext ctx, ScarDesc desc, boolean bodyPass) {
       if (desc == null || desc.alpha() <= 0.004F || desc.openScale() <= 0.004F) {
          return false;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.stringScarBody : StellarisShaders.stringScarHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.stringScarBody : EngineShaders.stringScarHdr;
       VertexBuffer vbo = StellarisLightningRenderer.ensureUnitCubeVbo();
       if (shader == null || vbo == null) {
          return false;
@@ -147,10 +147,10 @@ public final class StellarisStringScarRenderer {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClamp) {
@@ -165,7 +165,7 @@ public final class StellarisStringScarRenderer {
    private static void bindCommonUniforms(
       ShaderInstance shader,
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       Vector3f centerRel,
       ScarDesc desc,
       boolean hdrPass,

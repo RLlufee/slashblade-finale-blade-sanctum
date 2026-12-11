@@ -1,11 +1,12 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -154,7 +155,7 @@ public final class StellarisCutsceneController {
       float impactTear,
       float centerU,
       float centerV
-   ) {
+   ) implements EngineCutsceneBridge.CinemaPostSpec {
       public static final CinemaPost DEFAULT = new CinemaPost(
          1.05F, 0.14F, 0.014F,
          0.52F, 0.42F, 0.22F, 0.30F, 0.0F,
@@ -280,7 +281,7 @@ public final class StellarisCutsceneController {
       float vacuumWarningAlpha,
       float bhBirthProg,
       float bhShockPulse
-   ) {
+   ) implements EngineCutsceneBridge.CutsceneSnapshot {
       public float wormholeProg() { return this.capturePull; }
       public float nucleationProg() { return this.sanctumLockProg; }
       public float bubbleExpandProg() { return this.sanctumTearProg; }
@@ -323,7 +324,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene full|slow|fast` 启动完整 23.0s / 28.0s 双栖五幕演练。 */
    public boolean startDebugFull(boolean slowMotion, @Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneFullReady() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -336,7 +337,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene spaceonly` 启动 23.0s 纯深空四幕演练（零 3D 镜头接管）。 */
    public boolean startDebugSpaceOnly(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneFullReady() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneFullReady() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -348,7 +349,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene stage` 启动 3.6s 独立真 3D 实景导演镜头 + 舞台几何审片。 */
    public boolean startDebugStage(long castSeed) {
-      if (!StellarisPipeline.INSTANCE.active()) {
+      if (!EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -361,7 +362,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene s1` 启动 Act II S1 破云七星与星球假真空泡单幕慢赏。 */
    public boolean startDebugS1(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneS1Ready() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneS1Ready() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -373,7 +374,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene s2` 启动 Act III 跨星系超光速光行差跃迁单幕慢赏。 */
    public boolean startDebugS2(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneS2Ready() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneS2Ready() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -389,7 +390,7 @@ public final class StellarisCutsceneController {
    }
 
    public boolean startDebugSanctum(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneSanctumReady() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneSanctumReady() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -401,7 +402,7 @@ public final class StellarisCutsceneController {
 
    /** 供 `/stellaris debug test cutscene s3` 启动 Act V 卡冈图雅黑洞贴光子球掠飞单幕慢赏。 */
    public boolean startDebugS3(@Nullable EnvVariant forcedEnv, long castSeed) {
-      if (!StellarisShaders.cutsceneS3Ready() || !StellarisPipeline.INSTANCE.active()) {
+      if (!EngineShaders.cutsceneS3Ready() || !EnginePipeline.INSTANCE.active()) {
          return false;
       }
       this.releaseRuntimeBindings(false);
@@ -822,18 +823,18 @@ public final class StellarisCutsceneController {
    }
 
    private void tryAutoAttachLiveSa(float partialTick) {
-      if (!StellarisPipeline.INSTANCE.active() || StellarisPipeline.INSTANCE.isCutsceneDegraded()) {
+      if (!EnginePipeline.INSTANCE.active() || EnginePipeline.INSTANCE.isCutsceneDegraded()) {
          return;
       }
-      if (!StellarisShaders.cutsceneFullReady()) {
+      if (!EngineShaders.cutsceneFullReady()) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       ModConfig.SaCinematicMode cfgMode = cfg.saCinematicMode();
       if (cfgMode == ModConfig.SaCinematicMode.OFF) {
          return;
       }
-      if (StellarisPipeline.INSTANCE.quality().effectiveSpec().preset() == ModConfig.StellarisQualityPreset.FALLBACK) {
+      if (EnginePipeline.INSTANCE.quality().effectiveSpec().preset() == ModConfig.StellarisQualityPreset.FALLBACK) {
          return;
       }
       VacuumCollapseFx activeSa = VacuumCollapseFx.findLocalCasterActive();
@@ -862,7 +863,7 @@ public final class StellarisCutsceneController {
       }
    }
 
-   public void contributeOptics(StellarisOpticsState optics) {
+   public void contributeOptics(OpticsState optics) {
       FrameSnapshot snap = this.latestSnapshot;
       if (snap == null || !snap.active()) {
          return;

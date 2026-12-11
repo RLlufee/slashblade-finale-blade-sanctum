@@ -4,20 +4,20 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -58,7 +58,7 @@ final class GammaBurstGeometryPass {
 
    /** 同帧一次构筑 Step 5.2 三桶动态 VBO（Bucket 0 热浪 / Bucket 1 实心柱 / Bucket 2 螺旋条码蓝图）。 */
    private static void ensureBeamMeshesBuilt(GammaBurstFx fx, FxFrame frame) {
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (fx.beamBuiltFrame == frameSeq) {
          return;
       }
@@ -147,8 +147,8 @@ final class GammaBurstGeometryPass {
    }
 
 
-   static boolean renderWarpMask(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.gammaBeamWarp;
+   static boolean renderWarpMask(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.gammaBeamWarp;
       if (shader == null) {
          return false;
       }
@@ -189,15 +189,15 @@ final class GammaBurstGeometryPass {
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
       shader.safeGetUniform("WarpParams").set(1.0F, 1.05F, 0.0F, 0.0F);
 
-      int diagSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_WARP);
+      int diagSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_WARP);
       fx.warpVbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          fx.warpVbo.draw();
       } finally {
-         StellarisDiagnosticProfiler.endSub(diagSpan);
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         DiagnosticProfiler.endSub(diagSpan);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          GL11.glCullFace(GL11.GL_BACK);
@@ -207,8 +207,8 @@ final class GammaBurstGeometryPass {
    }
 
 
-   static boolean renderCustomBody(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      int frameSeq = StellarisManager.renderFrameSeq();
+   static boolean renderCustomBody(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      int frameSeq = EngineManager.renderFrameSeq();
       if (GammaBurstFx.lastStep53DiagFrame != frameSeq) {
          GammaBurstFx.lastStep53DiagFrame = frameSeq;
          GammaBurstFx.lastLightningBoltCount = 0;
@@ -226,145 +226,145 @@ final class GammaBurstGeometryPass {
       // 0. Step 5.4 无破坏延迟星渊炮坑暗核掩膜（严格先于 Bucket 1 实心主柱绘制且 depthMask=false，令主柱稳立坑心）
       StellarisCraterAbyssRenderer.CraterDesc craterDesc = buildCraterDesc(fx, frame);
       if (craterDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_CRATER_BODY);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CRATER_BODY);
          try {
             if (StellarisCraterAbyssRenderer.renderCrater(frame, ctx, craterDesc, true)) {
                GammaBurstFx.lastCraterActiveCount++;
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 1. 先绘制 Bucket 1 不透光实心主柱（唯一允许 depthMask=true 写入共享 D24 硬件深度！）
-      int coreBodySpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_CORE_BODY);
+      int coreBodySpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CORE_BODY);
       try {
          if (renderBeamCorePass(fx, frame, ctx, true)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(coreBodySpan);
+         DiagnosticProfiler.endSub(coreBodySpan);
       }
       // 2. 再以 depthMask=false 绘制 Bucket 2 空中蓝图微暗托底（读 D24 自动躲在实心柱后、不污染深度）
-      int fxBodySpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_FX_BODY);
+      int fxBodySpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_FX_BODY);
       try {
          if (renderBeamFxPass(fx, frame, ctx, true)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(fxBodySpan);
+         DiagnosticProfiler.endSub(fxBodySpan);
       }
       // 3. Step 5.3 Far-Face-Only 翻卷电离尘浪深靛烟灰吸光（禁用 D24 测试改由解析圆柱遮挡，绝不被实心柱掏洞）
       StellarisVolumetricDustRenderer.DustWaveDesc dustDesc = buildDustDesc(fx, frame);
       if (dustDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_DUST_BODY);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_DUST_BODY);
          try {
             if (StellarisVolumetricDustRenderer.renderDust(frame, ctx, dustDesc, true)) {
                GammaBurstFx.lastDustActiveCount++;
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 3b. Step 5.4 高空扭曲电离残云柱深靛烟体（余韵期缓慢上升消散）
       StellarisVolumetricDustRenderer.ResidualPlumeDesc plumeDesc = buildResidualPlumeDesc(fx, frame);
       if (plumeDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_PLUME_BODY);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PLUME_BODY);
          try {
             if (StellarisVolumetricDustRenderer.renderResidualPlume(frame, ctx, plumeDesc, true)) {
                GammaBurstFx.lastPlumeActiveCount++;
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 4. 最后以 depthMask=false 绘制先导校准几何暗核，彻底杜绝半透明凝结环误写深度反切主柱
-      int preBodySpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_PRECURSOR_BODY);
+      int preBodySpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PRECURSOR_BODY);
       try {
          if (renderPrecursorPass(fx, frame, ctx, true)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(preBodySpan);
+         DiagnosticProfiler.endSub(preBodySpan);
       }
       return drew;
    }
 
-   static boolean renderCustomHdr(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderCustomHdr(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       boolean drew = false;
       // 1. Bucket 1：不透光实心白热主柱（读共享 D24 + 自适应面剔除）
-      int coreHdrSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_CORE_HDR);
+      int coreHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CORE_HDR);
       try {
          if (renderBeamCorePass(fx, frame, ctx, false)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(coreHdrSpan);
+         DiagnosticProfiler.endSub(coreHdrSpan);
       }
       // 2. Bucket 2：外雾鞘 + 3 螺旋带 + 5 反旋条码壳 + 空中蓝图与动态光谱标尺 + 冲击环（读 D24 实现绕柱真前后遮挡）
-      int fxHdrSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_FX_HDR);
+      int fxHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_FX_HDR);
       try {
          if (renderBeamFxPass(fx, frame, ctx, false)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(fxHdrSpan);
+         DiagnosticProfiler.endSub(fxHdrSpan);
       }
       // 2b. Step 5.4 无破坏延迟星渊炮坑 3D 视差星海 + 阶梯黑曜岩壁熔脉 + 黑体唇缘（内置 6-ALU 实心主柱遮挡零穿柱）
       StellarisCraterAbyssRenderer.CraterDesc craterDesc = buildCraterDesc(fx, frame);
       if (craterDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_CRATER_HDR);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CRATER_HDR);
          try {
             if (StellarisCraterAbyssRenderer.renderCrater(frame, ctx, craterDesc, false)) {
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 3. Step 5.3 Far-Face-Only 翻卷电离尘浪（主柱照亮内壁 + 1-Tap 自阴影 + Beer-Powder 银边 + 解析柱心遮挡）
       StellarisVolumetricDustRenderer.DustWaveDesc dustDesc = buildDustDesc(fx, frame);
       if (dustDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_DUST_HDR);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_DUST_HDR);
          try {
             if (StellarisVolumetricDustRenderer.renderDust(frame, ctx, dustDesc, false)) {
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 3b. Step 5.4 高空扭曲电离残云柱 HDR 电离微光与顶部裂口反照
       StellarisVolumetricDustRenderer.ResidualPlumeDesc plumeDesc = buildResidualPlumeDesc(fx, frame);
       if (plumeDesc != null) {
-         int span = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_PLUME_HDR);
+         int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PLUME_HDR);
          try {
             if (StellarisVolumetricDustRenderer.renderResidualPlume(frame, ctx, plumeDesc, false)) {
                drew = true;
             }
          } finally {
-            StellarisDiagnosticProfiler.endSub(span);
+            DiagnosticProfiler.endSub(span);
          }
       }
       // 4. Step 5.3 可复用 octLod 3D 体积分形闪电（绕柱 3~6 道，顶扣 3D 浮雕环、底钉真实地表、解析柱心遮挡）
-      int lgtSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_LIGHTNING);
+      int lgtSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_LIGHTNING);
       try {
          if (renderVolumetricLightning(fx, frame, ctx)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(lgtSpan);
+         DiagnosticProfiler.endSub(lgtSpan);
       }
       // 5. Step 5.1 先导校准几何
-      int preHdrSpan = StellarisDiagnosticProfiler.beginSub(StellarisDiagnosticProfiler.SubStage.GAMMA_PRECURSOR_HDR);
+      int preHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PRECURSOR_HDR);
       try {
          if (renderPrecursorPass(fx, frame, ctx, false)) {
             drew = true;
          }
       } finally {
-         StellarisDiagnosticProfiler.endSub(preHdrSpan);
+         DiagnosticProfiler.endSub(preHdrSpan);
       }
       return drew;
    }
@@ -372,7 +372,7 @@ final class GammaBurstGeometryPass {
    /** 构建 Step 5.4 可复用无破坏延迟星渊炮坑描述符（贯地瞬间撕开、光柱抽丝熄灭后展现无底深渊、余韵末段以维度缝合线平滑愈合）。 */
    @Nullable
    private static StellarisCraterAbyssRenderer.CraterDesc buildCraterDesc(GammaBurstFx fx, FxFrame frame) {
-      if (!StellarisShaders.craterAbyssReady()) {
+      if (!EngineShaders.craterAbyssReady()) {
          return null;
       }
       float t = fx.age(frame.partialTick);
@@ -433,7 +433,7 @@ final class GammaBurstGeometryPass {
    /** 构建 Step 5.4 高空扭曲电离残云柱描述符（与主柱收尾抽丝无缝交接，沿原柱轴缓慢上升扭曲散逸）。 */
    @Nullable
    private static StellarisVolumetricDustRenderer.ResidualPlumeDesc buildResidualPlumeDesc(GammaBurstFx fx, FxFrame frame) {
-      if (!StellarisShaders.gammaDustReady()) {
+      if (!EngineShaders.gammaDustReady()) {
          return null;
       }
       float t = fx.age(frame.partialTick);
@@ -484,7 +484,7 @@ final class GammaBurstGeometryPass {
    /** 构建 Step 5.3 翻卷电离尘浪实时描述符（贯地首帧炸开外推至 2.35×R，并在余韵期继续翻涌散去）。 */
    @Nullable
    private static StellarisVolumetricDustRenderer.DustWaveDesc buildDustDesc(GammaBurstFx fx, FxFrame frame) {
-      if (!StellarisShaders.gammaDustReady()) {
+      if (!EngineShaders.gammaDustReady()) {
          return null;
       }
       float t = fx.age(frame.partialTick);
@@ -543,8 +543,8 @@ final class GammaBurstGeometryPass {
    }
 
    /** 构建并绘制绕柱 3~6 道可复用 octLod 3D 体积分形闪电（错峰高频重劈，顶扣浮雕环、底钉真实地形）。 */
-   private static boolean renderVolumetricLightning(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (!StellarisShaders.lightningReady() || fx.lightningAnchors.length == 0) {
+   private static boolean renderVolumetricLightning(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (!EngineShaders.lightningReady() || fx.lightningAnchors.length == 0) {
          return false;
       }
       float t = fx.age(frame.partialTick);
@@ -646,8 +646,8 @@ final class GammaBurstGeometryPass {
    }
 
    /** Bucket 1 渲染入口：自适应背面剔除（柱外 GL_BACK 防重绘发灰，柱内自动切 GL_FRONT 防消失）+ 共享 D24 读写。 */
-   private static boolean renderBeamCorePass(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx, boolean bodyPass) {
-      ShaderInstance shader = bodyPass ? StellarisShaders.gammaBeamCoreBody : StellarisShaders.gammaBeamCoreHdr;
+   private static boolean renderBeamCorePass(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx, boolean bodyPass) {
+      ShaderInstance shader = bodyPass ? EngineShaders.gammaBeamCoreBody : EngineShaders.gammaBeamCoreHdr;
       if (shader == null) {
          return false;
       }
@@ -713,10 +713,10 @@ final class GammaBurstGeometryPass {
       fx.coreVbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          fx.coreVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          GL11.glCullFace(GL11.GL_BACK);
@@ -728,8 +728,8 @@ final class GammaBurstGeometryPass {
    }
 
    /** Bucket 2 渲染入口：外雾鞘 + 3 螺旋带 + 5 条码壳 + 空中毫米级蓝图/光谱标尺 + 冲击激波环（始终读 D24 且禁深写）。 */
-   private static boolean renderBeamFxPass(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx, boolean bodyPass) {
-      ShaderInstance shader = bodyPass ? StellarisShaders.gammaBeamFxBody : StellarisShaders.gammaBeamFxHdr;
+   private static boolean renderBeamFxPass(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx, boolean bodyPass) {
+      ShaderInstance shader = bodyPass ? EngineShaders.gammaBeamFxBody : EngineShaders.gammaBeamFxHdr;
       if (shader == null) {
          return false;
       }
@@ -792,10 +792,10 @@ final class GammaBurstGeometryPass {
       fx.fxVbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          fx.fxVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.depthMask(false);
@@ -804,13 +804,13 @@ final class GammaBurstGeometryPass {
       return true;
    }
 
-   private static boolean renderPrecursorPass(GammaBurstFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx, boolean bodyPass) {
-      ShaderInstance shader = bodyPass ? StellarisShaders.gammaPrecursorBody : StellarisShaders.gammaPrecursorHdr;
+   private static boolean renderPrecursorPass(GammaBurstFx fx, FxFrame frame, EnginePipeline.RenderContext ctx, boolean bodyPass) {
+      ShaderInstance shader = bodyPass ? EngineShaders.gammaPrecursorBody : EngineShaders.gammaPrecursorHdr;
       if (shader == null) {
          return false;
       }
 
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (fx.precursorBuiltFrame != frameSeq) {
          fx.precursorBuiltFrame = frameSeq;
          GammaBurstPrecursorMesh.rebuildPrecursorMesh(fx, frame);
@@ -863,7 +863,7 @@ final class GammaBurstGeometryPass {
       try {
          fx.precursorVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.depthMask(false);

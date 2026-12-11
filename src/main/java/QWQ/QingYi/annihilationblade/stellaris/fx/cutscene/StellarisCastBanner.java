@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -85,7 +85,7 @@ public final class StellarisCastBanner {
    }
 
    private static boolean canShowFor(Vec3 worldOrigin) {
-      if (!StellarisConfigSnapshot.current().saCastBannerEnabled()) {
+      if (!EngineConfigSnapshot.current().saCastBannerEnabled()) {
          return false;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -100,7 +100,7 @@ public final class StellarisCastBanner {
       if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
          return;
       }
-      if (!isActive() || !StellarisConfigSnapshot.current().saCastBannerEnabled() || StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
+      if (!isActive() || !EngineConfigSnapshot.current().saCastBannerEnabled() || StellarisCutsceneController.INSTANCE.shouldSuppressHud()) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();

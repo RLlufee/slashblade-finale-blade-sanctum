@@ -2,8 +2,8 @@ package QWQ.QingYi.annihilationblade.infinity_stellaris.client;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.InfinityStellarisDefinitions;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisStickyTooltipController;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisTooltipArtTextures;

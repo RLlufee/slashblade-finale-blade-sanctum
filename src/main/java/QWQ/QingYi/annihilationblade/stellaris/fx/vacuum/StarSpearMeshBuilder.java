@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -424,11 +424,11 @@ final class StarSpearMeshBuilder {
    }
 
    /** 绘制 Bucket 0（切向热浪空气畸变）至 {@code warpMask RGBA16F}。 */
-   boolean renderWarp(FxFrame frame, StellarisPipeline.RenderContext ctx, float globalScale) {
-      if (this.warpVerts <= 0 || this.warpVbo == null || !StellarisShaders.starSpearWarpReady()) {
+   boolean renderWarp(FxFrame frame, EnginePipeline.RenderContext ctx, float globalScale) {
+      if (this.warpVerts <= 0 || this.warpVbo == null || !EngineShaders.starSpearWarpReady()) {
          return false;
       }
-      ShaderInstance shader = StellarisShaders.starSpearWarp;
+      ShaderInstance shader = EngineShaders.starSpearWarp;
       if (shader == null) {
          return false;
       }
@@ -443,23 +443,23 @@ final class StarSpearMeshBuilder {
       bindCommonUniforms(shader, frame, ctx);
       shader.safeGetUniform("WarpParams").set(globalScale, 1.05F, 0.0F, 0.0F);
       shader.apply();
-      StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+      EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
 
       this.warpVbo.bind();
       this.warpVbo.draw();
       VertexBuffer.unbind();
       shader.clear();
-      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
       RenderSystem.disableCull();
       return true;
    }
 
    /** 绘制 Bucket 1（不透光暗核晶矛，写共享 D24）至 {@code body}。 */
-   boolean renderBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (this.bodyVerts <= 0 || this.bodyVbo == null || !StellarisShaders.starSpearReady()) {
+   boolean renderBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (this.bodyVerts <= 0 || this.bodyVbo == null || !EngineShaders.starSpearReady()) {
          return false;
       }
-      ShaderInstance shader = StellarisShaders.starSpearBody;
+      ShaderInstance shader = EngineShaders.starSpearBody;
       if (shader == null) {
          return false;
       }
@@ -483,13 +483,13 @@ final class StarSpearMeshBuilder {
       bindCommonUniforms(shader, frame, ctx);
       shader.safeGetUniform("SpearParams").set(0.0F, 1.0F, StellarisPhaseState.bladePhase(), 0.0F);
       shader.apply();
-      StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+      EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
 
       this.bodyVbo.bind();
       this.bodyVbo.draw();
       VertexBuffer.unbind();
       shader.clear();
-      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
       RenderSystem.depthMask(false);
       RenderSystem.disableDepthTest();
       RenderSystem.disableCull();
@@ -497,11 +497,11 @@ final class StarSpearMeshBuilder {
    }
 
    /** 绘制 Bucket 2（轴心白热 + 晶锋 + 螺旋带 + 6 波长切地激波环，读共享 D24 真自遮挡）至 {@code hdrGeo}。 */
-   boolean renderHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (this.hdrVerts <= 0 || this.hdrVbo == null || !StellarisShaders.starSpearReady()) {
+   boolean renderHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (this.hdrVerts <= 0 || this.hdrVbo == null || !EngineShaders.starSpearReady()) {
          return false;
       }
-      ShaderInstance shader = StellarisShaders.starSpearHdr;
+      ShaderInstance shader = EngineShaders.starSpearHdr;
       if (shader == null) {
          return false;
       }
@@ -521,19 +521,19 @@ final class StarSpearMeshBuilder {
       bindCommonUniforms(shader, frame, ctx);
       shader.safeGetUniform("SpearParams").set(1.0F, 1.15F, StellarisPhaseState.bladePhase(), 0.0F);
       shader.apply();
-      StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+      EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
 
       this.hdrVbo.bind();
       this.hdrVbo.draw();
       VertexBuffer.unbind();
       shader.clear();
-      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
       GL11.glDepthFunc(GL11.GL_LESS);
       RenderSystem.disableDepthTest();
       return true;
    }
 
-   private static void bindCommonUniforms(ShaderInstance shader, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private static void bindCommonUniforms(ShaderInstance shader, FxFrame frame, EnginePipeline.RenderContext ctx) {
       RenderSystem.setShaderTexture(0, ctx.depthTex());
       RenderSystem.setShaderTexture(1, ctx.reliefMetaTex());
       shader.setSampler("Sampler0", ctx.depthTex());

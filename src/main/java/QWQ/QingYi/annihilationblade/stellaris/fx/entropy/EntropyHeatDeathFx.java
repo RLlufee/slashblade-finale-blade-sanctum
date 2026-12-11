@@ -3,16 +3,16 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisStarlink;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
@@ -55,7 +55,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityShatterRenderer;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class EntropyHeatDeathFx extends StellarisEffect {
+public final class EntropyHeatDeathFx extends EngineEffect {
    public static final int TOTAL_TICKS = 30;
    public static final int BURST_TICK = 6;
    public static final float BASE_BUBBLE_RADIUS = 3.5F;
@@ -283,7 +283,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       float phase = StellarisPhaseState.bladePhase();
       int colIceCyan = blendRgb(0x2CF2FF, 0x9C5CFF, phase * 0.35F);
       int colDeepBlue = blendRgb(0x3B8BFF, 0xD938FF, phase * 0.45F);
@@ -314,8 +314,8 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
                i == 0 ? colStarWhite : colIceCyan,
                i == 0 ? 4.4F : 2.1F,
                7 + (int)(h0 * 4.0F),
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.GRAVITY_PULL,
+               GpuParticles.Shape.VELOCITY_STREAK
             );
          }
          return;
@@ -324,7 +324,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
       // 2. t = 6t：一次性释放 120~240 枚主棱晶冰骸与星核（严格按画质档分级）
       if (!this.burstParticlesSpawned) {
          this.burstParticlesSpawned = true;
-         StellarisQuality.Spec spec = StellarisPipeline.INSTANCE.quality().effectiveSpec();
+         EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
          int burstCount = switch (spec.preset()) {
             case ULTIMATE -> 240;
             case CINEMATIC -> 180;
@@ -353,19 +353,19 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
 
             int rgb;
             float emit;
-            StellarisParticles.Shape shape;
+            GpuParticles.Shape shape;
             if (i % 7 == 0) {
                rgb = colStarWhite;
                emit = 5.2F + 2.4F * h3;
-               shape = StellarisParticles.Shape.STAR_CORE;
+               shape = GpuParticles.Shape.STAR_CORE;
             } else if (i % 11 == 0) {
                rgb = colIceCyan;
                emit = 1.9F;
-               shape = StellarisParticles.Shape.HEX_BOKEH;
+               shape = GpuParticles.Shape.HEX_BOKEH;
             } else {
                rgb = (h3 < 0.62F) ? colIceCyan : colDeepBlue;
                emit = 2.3F + 1.4F * h2;
-               shape = StellarisParticles.Shape.DIAMOND_CRYSTAL;
+               shape = GpuParticles.Shape.DIAMOND_CRYSTAL;
             }
 
             particles.spawn(
@@ -376,12 +376,12 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
                this.heartPos.x, this.heartPos.y + 1.2, this.heartPos.z,
                0.0F, 1.0F, 0.0F,
                0.016F,
-               (shape == StellarisParticles.Shape.HEX_BOKEH ? 0.085F : 0.042F) + 0.048F * h2,
+               (shape == GpuParticles.Shape.HEX_BOKEH ? 0.085F : 0.042F) + 0.048F * h2,
                0.22F,
                rgb,
                emit,
                14 + (int)(h0 * 14.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Operator.ZERO_G_DRIFT,
                shape
             );
          }
@@ -408,8 +408,8 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
                (i & 1) == 0 ? colIceCyan : colStarWhite,
                (i & 1) == 0 ? 2.4F : 4.2F,
                12 + (int)(h0 * 10.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (i % 3 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (i % 3 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL
             );
          }
       }
@@ -433,7 +433,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons outRibbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles outRibbons) {
       if (this.age < BURST_TICK) {
          return;
       }
@@ -475,23 +475,23 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
          accentRgb,
          2.35F,
          netAlpha * 0.88F,
-         StellarisRibbons.Style.FLOWING_PULSE
+         RibbonParticles.Style.FLOWING_PULSE
       );
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      if (StellarisShaders.heatDeathBubble == null) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      if (EngineShaders.heatDeathBubble == null) {
          return;
       }
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (lastSubmittedSceneFrameSeq == frameSeq) {
          return;
       }
       lastSubmittedSceneFrameSeq = frameSeq;
 
       BATCH_COLLECT.clear();
-      StellarisManager.collectActive(EntropyHeatDeathFx.class, BATCH_COLLECT);
+      EngineManager.collectActive(EntropyHeatDeathFx.class, BATCH_COLLECT);
       if (BATCH_COLLECT.isEmpty()) {
          lastBatchedBubbleCount = 0;
          return;
@@ -576,23 +576,23 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
       final float phase = StellarisPhaseState.bladePhase();
       final float relic = StellarisPhaseState.relicPulseEnergy();
 
-      out.add(StellarisPass.scene(
-         () -> StellarisShaders.heatDeathBubble,
+      out.add(EnginePass.scene(
+         () -> EngineShaders.heatDeathBubble,
          shader -> {
             shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(frameSeq & 4095));
             shader.safeGetUniform("BladePhase").set(phase, relic, 0.0F, 0.0F);
             shader.safeGetUniform("BubbleMeta").set((float)finalCount, qualityTier, 0.0F, 0.0F);
          },
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "BubblePosRad", BUF_POS_RAD);
-            StellarisPipeline.uploadVec4Array(programId, "BubbleTiming", BUF_TIMING);
-            StellarisPipeline.uploadVec4Array(programId, "BubbleScreen", BUF_SCREEN);
+            EnginePipeline.uploadVec4Array(programId, "BubblePosRad", BUF_POS_RAD);
+            EnginePipeline.uploadVec4Array(programId, "BubbleTiming", BUF_TIMING);
+            EnginePipeline.uploadVec4Array(programId, "BubbleScreen", BUF_SCREEN);
          }
       ));
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float t = this.age(frame.partialTick);
       float flash = this.burstFlash(t);
       if (flash <= 0.01F) {
@@ -633,7 +633,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
       return 0.24F * pulse * distAtten * this.cancelAlpha(frame.partialTick);
    }
 
-   private void ensureBuilt(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private void ensureBuilt(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (this.builtFrameId == ctx.frameCounter()) {
          return;
       }
@@ -778,7 +778,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureBuilt(frame, ctx);
       boolean drewShatter = this.shatterRenderer.drawBody(frame, ctx, 1.0F);
       boolean drewCore = this.drawCorePass(frame, ctx, false);
@@ -786,15 +786,15 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureBuilt(frame, ctx);
       boolean drewShatter = this.shatterRenderer.drawHdr(frame, ctx, 1.0F);
       boolean drewCore = this.drawCorePass(frame, ctx, true);
       return drewShatter || drewCore;
    }
 
-   private boolean drawCorePass(FxFrame frame, StellarisPipeline.RenderContext ctx, boolean hdrPass) {
-      ShaderInstance shader = hdrPass ? StellarisShaders.heatDeathCoreHdr : StellarisShaders.heatDeathCoreBody;
+   private boolean drawCorePass(FxFrame frame, EnginePipeline.RenderContext ctx, boolean hdrPass) {
+      ShaderInstance shader = hdrPass ? EngineShaders.heatDeathCoreHdr : EngineShaders.heatDeathCoreBody;
       if (shader == null || this.coreVbo == null || this.coreUploadedVerts <= 0) {
          return false;
       }
@@ -834,7 +834,7 @@ public final class EntropyHeatDeathFx extends StellarisEffect {
       try {
          this.coreVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.disableDepthTest();

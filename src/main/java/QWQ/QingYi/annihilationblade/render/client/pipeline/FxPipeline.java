@@ -28,7 +28,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -172,7 +172,7 @@ public final class FxPipeline {
       GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
       StateGuard guard = StateGuard.capture();
       int savedTexture = RenderSystem.getShaderTexture(0);
-      boolean samplerSupported = StellarisGlGuard.supportsSamplerObjects();
+      boolean samplerSupported = GlGuard.supportsSamplerObjects();
       int savedSampler0 = samplerSupported ? GL33.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 0) : 0;
       int mainDepthTex = main.getDepthTextureId();
       int prevDepthCompareMode = GL11.GL_NONE;

@@ -4,20 +4,20 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.client.ClientBladeVision;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -51,7 +51,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCloudHolePass
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class VacuumAftermathFx extends StellarisEffect {
+public final class VacuumAftermathFx extends EngineEffect {
    public static final int MAX_CONCURRENT = 2;
 
    private static final int COL_SAPPHIRE = 0x1E6BFF;
@@ -83,7 +83,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
    private final float initialCooling;
    private final float initialStarMapAlpha;
 
-   @Nullable private StellarisProceduralAudio.Handle droneHandle;
+   @Nullable private AudioEngine.Handle droneHandle;
    private boolean droneStarted;
    private boolean sealChimePlayed;
    private float sealGlintStartAge = -1.0F;
@@ -164,7 +164,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       float initialCooling,
       float initialStarMapAlpha
    ) {
-      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot snap = EngineConfigSnapshot.current();
       int aftTicks = Math.round(Mth.clamp(snap.saAftermathSeconds(), 0.0F, 90.0F) * 20.0F);
       int scarTicks = (envKind == VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN)
          ? Math.round(Mth.clamp(snap.saCloudScarSeconds(), 0.0F, 180.0F) * 20.0F)
@@ -175,7 +175,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
 
       // 维持最多 MAX_CONCURRENT 座并发余韵：超出上限时让最旧的一座在 30t (1.5s) 内优雅退场并停音
       List<VacuumAftermathFx> existing = new ArrayList<>();
-      StellarisManager.collectActive(VacuumAftermathFx.class, existing);
+      EngineManager.collectActive(VacuumAftermathFx.class, existing);
       int nonCancelling = 0;
       for (int i = 0; i < existing.size(); i++) {
          if (!existing.get(i).isCancelling()) {
@@ -206,7 +206,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
          initialCooling,
          initialStarMapAlpha
       );
-      StellarisManager.add(fx);
+      EngineManager.add(fx);
       if (aftTicks > 0) {
          StellarisCastBanner.triggerAftermathFootnote(groundCenter);
       }
@@ -224,7 +224,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
    /** 供新 {@link VacuumCollapseFx} 开场时柔和收敛极近距离的旧余韵，防止两座巨坑叠在一起。 */
    public static void softenOverlapping(Vec3 newCenter, double radius) {
       List<VacuumAftermathFx> existing = new ArrayList<>();
-      StellarisManager.collectActive(VacuumAftermathFx.class, existing);
+      EngineManager.collectActive(VacuumAftermathFx.class, existing);
       double r2 = radius * radius;
       for (int i = 0; i < existing.size(); i++) {
          VacuumAftermathFx fx = existing.get(i);
@@ -344,7 +344,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
             && mc.player.position().distanceToSqr(this.groundCenter) <= 290.0 * 290.0;
          if (inView) {
             if (this.environmentKind == VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN && sr < 0.92F) {
-               StellarisCloudSuppression.requestSuppress(4);
+               CloudSuppression.requestSuppress(4);
             } else if (ar < 0.50F) {
                ClientBladeVision.suppressFullbrightForTicks(4);
             }
@@ -356,7 +356,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
          float sec = this.age * 0.05F;
          if (!this.droneStarted && sec >= 0.65F && ar < 0.60F) {
             this.droneStarted = true;
-            this.droneHandle = StellarisProceduralAudio.startAftermathDrone(this.groundCenter, 0.56F);
+            this.droneHandle = AudioEngine.startAftermathDrone(this.groundCenter, 0.56F);
          }
          if (this.droneHandle != null) {
             float envIn = smoothstep(0.65F, 2.2F, sec);
@@ -375,12 +375,12 @@ public final class VacuumAftermathFx extends StellarisEffect {
       if (!this.sealChimePlayed && !this.isCancelling() && this.aftermathTicks >= 40 && ar >= 0.985F) {
          this.sealChimePlayed = true;
          this.sealGlintStartAge = (float)this.age;
-         StellarisProceduralAudio.playHorizonSeal(this.groundCenter, 0.95F);
-         this.burstFinalSealSparks(StellarisManager.particles(), gAlpha);
+         AudioEngine.playHorizonSeal(this.groundCenter, 0.95F);
+         this.burstFinalSealSparks(EngineManager.particles(), gAlpha);
       }
    }
 
-   private void burstFinalSealSparks(StellarisParticles particles, float gAlpha) {
+   private void burstFinalSealSparks(GpuParticles particles, float gAlpha) {
       Vec3 core = this.groundCenter.add(0.0, 0.65, 0.0);
       int count = 24;
       for (int i = 0; i < count; i++) {
@@ -395,14 +395,14 @@ public final class VacuumAftermathFx extends StellarisEffect {
             0.0F, 1.0F, 0.0F, 0.18F,
             0.068F + (i % 3) * 0.022F, 0.35F,
             rgb, 3.2F * gAlpha, 34 + (i % 18),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (i % 2 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (i % 2 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }
 
    @Override
-   public void collectSkyRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisSkyRequest out) {
+   public void collectSkyRequests(FxFrame frame, EngineQuality.Spec quality, SkyRequest out) {
       float ar = this.aftRatio(frame.partialTick);
       float sr = this.scarRatio(frame.partialTick);
       float gAlpha = this.masterAlpha(frame.partialTick);
@@ -413,7 +413,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
       boolean allowOverworldClouds = (this.environmentKind == VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN);
       boolean deepSpaceVoid = (this.environmentKind == VacuumCollapseFx.EnvironmentKind.END_VOID
          || this.environmentKind == VacuumCollapseFx.EnvironmentKind.NETHER_CAVERN);
-      boolean cloudPassAllowed = allowOverworldClouds && StellarisPipeline.INSTANCE.cloudHoleAllowed(quality);
+      boolean cloudPassAllowed = allowOverworldClouds && EnginePipeline.INSTANCE.cloudHoleAllowed(quality);
 
       // 1. L2 拂晓式天穹退场（0~5s 稳态冷星海 → 5~16s 从地平线向天顶缓缓退回原天色，无突兀硬切）
       float dawnReturn = smoothstep(0.16F, 0.56F, ar);
@@ -475,10 +475,10 @@ public final class VacuumAftermathFx extends StellarisEffect {
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       float ar = this.aftRatio(frame.partialTick);
       float gAlpha = this.masterAlpha(frame.partialTick);
-      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 1.0F || !StellarisShaders.vacuumDomainReady()) {
+      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 1.0F || !EngineShaders.vacuumDomainReady()) {
          return;
       }
 
@@ -510,8 +510,8 @@ public final class VacuumAftermathFx extends StellarisEffect {
       final float fCraterR = Math.max(1.5F, this.craterMouthR * this.craterOpenScale(ar));
       final float fScorchA = scorchAlpha;
 
-      out.add(StellarisPass.scene(
-         () -> StellarisShaders.vacuumDomain,
+      out.add(EnginePass.scene(
+         () -> EngineShaders.vacuumDomain,
          shader -> {
             shader.safeGetUniform("VacCenterRad").set(centerRel.x, centerRel.y, centerRel.z, fZoneR);
             shader.safeGetUniform("VacMeta").set(fAlpha, 0.0F, fBubbleR, fPhase);
@@ -522,15 +522,15 @@ public final class VacuumAftermathFx extends StellarisEffect {
             shader.safeGetUniform("RedrawMeta").set(0.0F, 12.0F, 0.0F, 0.0F);
          },
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "StarAnchorPos", this.zeroAnchors);
-            StellarisPipeline.uploadVec4Array(programId, "StarAnchorData", this.zeroAnchors);
+            EnginePipeline.uploadVec4Array(programId, "StarAnchorPos", this.zeroAnchors);
+            EnginePipeline.uploadVec4Array(programId, "StarAnchorData", this.zeroAnchors);
          }
       ));
    }
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.craterAbyssReady();
+      return EngineShaders.craterAbyssReady();
    }
 
    private float craterOpenScale(float ar) {
@@ -549,7 +549,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
    private StellarisCraterAbyssRenderer.CraterDesc buildMonumentCrater(float partialTick) {
       float ar = this.aftRatio(partialTick);
       float gAlpha = this.masterAlpha(partialTick);
-      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 1.01F || !StellarisShaders.craterAbyssReady()) {
+      if (this.aftermathTicks <= 0 || gAlpha <= 0.004F || ar >= 1.01F || !EngineShaders.craterAbyssReady()) {
          return null;
       }
 
@@ -584,13 +584,13 @@ public final class VacuumAftermathFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       StellarisCraterAbyssRenderer.CraterDesc crater = this.buildMonumentCrater(frame.partialTick);
       return crater != null && StellarisCraterAbyssRenderer.renderCrater(frame, ctx, crater, true);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       StellarisCraterAbyssRenderer.CraterDesc crater = this.buildMonumentCrater(frame.partialTick);
       return crater != null && StellarisCraterAbyssRenderer.renderCrater(frame, ctx, crater, false);
    }
@@ -634,7 +634,7 @@ public final class VacuumAftermathFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       float ar = this.aftRatio(frame.partialTick);
       float gAlpha = this.masterAlpha(frame.partialTick);
       if (this.aftermathTicks <= 0 || gAlpha <= 0.01F || ar >= 0.56F) {
@@ -658,14 +658,14 @@ public final class VacuumAftermathFx extends StellarisEffect {
          ribbons.addCurvedRibbon(
             frame, start, end, ctrl, 10, 0.11F,
             k == 0 ? COL_CYAN : COL_SAPPHIRE,
-            1.65F, env, StellarisRibbons.Style.CELESTIAL_SIPHON,
+            1.65F, env, RibbonParticles.Style.CELESTIAL_SIPHON,
             (this.seed01 + k * 0.47F) % 1.0F
          );
       }
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (this.isCancelling() || this.aftermathTicks <= 0) {
          return;
       }
@@ -695,8 +695,8 @@ public final class VacuumAftermathFx extends StellarisEffect {
                0.0F, 1.0F, 0.0F, -0.15F,
                0.072F + (i % 3) * 0.028F, 0.25F,
                rgb, 2.25F * fade * gAlpha, 68 + (i % 30),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (i % 2 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.HEX_BOKEH
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (i % 2 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.HEX_BOKEH
             );
          }
       }
@@ -716,15 +716,15 @@ public final class VacuumAftermathFx extends StellarisEffect {
                0.0F, 1.0F, 0.0F, 0.16F,
                0.062F + (i % 2) * 0.024F, 0.22F,
                rgb, 2.05F * fade * gAlpha, 58 + (i % 28),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (i % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (i % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
             );
          }
       }
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float ar = this.aftRatio(frame.partialTick);
       float gAlpha = this.masterAlpha(frame.partialTick);
       if (this.aftermathTicks <= 0 || gAlpha <= 0.005F || ar >= 0.62F) {

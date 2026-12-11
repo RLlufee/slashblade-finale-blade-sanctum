@@ -2,12 +2,12 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL13;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StellarisSlashTrailFx extends StellarisEffect {
+public final class StellarisSlashTrailFx extends EngineEffect {
    private final StellarisArcMeshBuilder meshBuilder = new StellarisArcMeshBuilder();
    private boolean meshBuiltThisFrame;
    private int lastBuiltFrame = -1;
@@ -58,12 +58,12 @@ public final class StellarisSlashTrailFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       StellarisSlashTrailManager.INSTANCE.emitSlashParticles(particles);
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float microStreak = StellarisSlashTrailManager.INSTANCE.currentMicroStreakStrength();
       if (microStreak > 0.01F) {
          float phase = StellarisPhaseState.bladePhase();
@@ -76,12 +76,12 @@ public final class StellarisSlashTrailFx extends StellarisEffect {
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisSlashTrailManager.INSTANCE.hasActiveArcs() && StellarisShaders.warpReady();
+      return StellarisSlashTrailManager.INSTANCE.hasActiveArcs() && EngineShaders.warpReady();
    }
 
    @Override
    public boolean hasWarpGeometry() {
-      return StellarisSlashTrailManager.INSTANCE.hasActiveArcs() && StellarisShaders.warpReady();
+      return StellarisSlashTrailManager.INSTANCE.hasActiveArcs() && EngineShaders.warpReady();
    }
 
    @Override
@@ -89,7 +89,7 @@ public final class StellarisSlashTrailFx extends StellarisEffect {
       return !StellarisSlashTrailManager.INSTANCE.hasActiveArcs();
    }
 
-   private VertexBuffer ensureFrameVbo(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private VertexBuffer ensureFrameVbo(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (this.lastBuiltFrame != ctx.frameCounter()) {
          this.lastBuiltFrame = ctx.frameCounter();
          this.meshBuiltThisFrame = StellarisSlashTrailManager.INSTANCE.buildFrameMesh(frame, this.meshBuilder);
@@ -98,21 +98,21 @@ public final class StellarisSlashTrailFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      return this.drawArcStage(frame, ctx, StellarisShaders.warpArcBody, 0.0F, true);
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawArcStage(frame, ctx, EngineShaders.warpArcBody, 0.0F, true);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      return this.drawArcStage(frame, ctx, StellarisShaders.warpArc, 1.0F, false);
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawArcStage(frame, ctx, EngineShaders.warpArc, 1.0F, false);
    }
 
    @Override
-   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      return this.drawArcStage(frame, ctx, StellarisShaders.warpArc, 2.0F, false);
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawArcStage(frame, ctx, EngineShaders.warpArc, 2.0F, false);
    }
 
-   private boolean drawArcStage(FxFrame frame, StellarisPipeline.RenderContext ctx, ShaderInstance shader, float stageMode, boolean premulBody) {
+   private boolean drawArcStage(FxFrame frame, EnginePipeline.RenderContext ctx, ShaderInstance shader, float stageMode, boolean premulBody) {
       if (shader == null) {
          return false;
       }
@@ -150,10 +150,10 @@ public final class StellarisSlashTrailFx extends StellarisEffect {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
       }

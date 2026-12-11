@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.stellaris.blade;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -151,14 +151,14 @@ public final class StellarisBladeRenderQueue {
       return vbo;
    }
 
-   /** 于 {@code StellarisPipeline} Stage 2a 绑定的线性 {@code hdrGeo} 中以真加法执行 3D 刀身 >0.65 高能补绘。 */
-   public static boolean flushIntoHdrGeo(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (count <= 0 || StellarisShaders.bladeHdr == null) {
+   /** 于 {@code EnginePipeline} Stage 2a 绑定的线性 {@code hdrGeo} 中以真加法执行 3D 刀身 >0.65 高能补绘。 */
+   public static boolean flushIntoHdrGeo(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (count <= 0 || EngineShaders.bladeHdr == null) {
          return false;
       }
       Minecraft mc = Minecraft.getInstance();
-      ShaderInstance cosmicHdr = StellarisShaders.bladeHdr;
-      ShaderInstance shellHdr = StellarisShaders.bladeShellHdr;
+      ShaderInstance cosmicHdr = EngineShaders.bladeHdr;
+      ShaderInstance shellHdr = EngineShaders.bladeShellHdr;
       boolean drewAny = false;
 
       RenderSystem.disableDepthTest();
@@ -196,11 +196,11 @@ public final class StellarisBladeRenderQueue {
             bladeVbo.bind();
             cosmicHdr.apply();
             try {
-               StellarisPipeline.bindNoise3D(cosmicHdr.getId(), ctx.noise3dTex());
+               EnginePipeline.bindNoise3D(cosmicHdr.getId(), ctx.noise3dTex());
                bladeVbo.draw();
                drewAny = true;
             } finally {
-               StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+               GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
                cosmicHdr.clear();
                VertexBuffer.unbind();
             }

@@ -2,15 +2,15 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.star_sea;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -43,7 +43,7 @@ import org.lwjgl.opengl.GLCapabilities;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StarSeaVeilFx extends StellarisEffect {
+public final class StarSeaVeilFx extends EngineEffect {
    private final StarSeaVeilMeshBuilder meshBuilder = new StarSeaVeilMeshBuilder();
    private int lastBuiltFrame = -1;
    private boolean meshBuiltThisFrame;
@@ -76,7 +76,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       StarSeaVeilManager.INSTANCE.emitVeilParticles(particles);
    }
 
@@ -90,7 +90,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
       return !StarSeaVeilManager.INSTANCE.hasActiveVisuals();
    }
 
-   private void ensureFrameBuilt(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private void ensureFrameBuilt(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (this.lastBuiltFrame != ctx.frameCounter()) {
          this.lastBuiltFrame = ctx.frameCounter();
          this.meshBuiltThisFrame = StarSeaVeilManager.INSTANCE.buildFrameMesh(frame, this.meshBuilder, ctx.quality());
@@ -98,8 +98,8 @@ public final class StarSeaVeilFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderVeilVolume(FxFrame frame, StellarisPipeline.RenderContext ctx, int activeW, int activeH) {
-      ShaderInstance shader = StellarisShaders.starSeaVeilVol;
+   public boolean renderVeilVolume(FxFrame frame, EnginePipeline.RenderContext ctx, int activeW, int activeH) {
+      ShaderInstance shader = EngineShaders.starSeaVeilVol;
       if (shader == null) {
          return false;
       }
@@ -156,10 +156,10 @@ public final class StarSeaVeilFx extends StellarisEffect {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {
@@ -173,13 +173,13 @@ public final class StarSeaVeilFx extends StellarisEffect {
 
    @Override
    @Nullable
-   public StellarisPass.ScreenRect veilResolveScissorRect(FxFrame frame) {
-      return this.meshBuiltThisFrame ? this.meshBuilder.resolveScissorRect() : StellarisPass.ScreenRect.EMPTY;
+   public EnginePass.ScreenRect veilResolveScissorRect(FxFrame frame) {
+      return this.meshBuiltThisFrame ? this.meshBuilder.resolveScissorRect() : EnginePass.ScreenRect.EMPTY;
    }
 
    @Override
-   public boolean renderVeilOverlayBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.starSeaSwordBody;
+   public boolean renderVeilOverlayBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.starSeaSwordBody;
       if (shader == null) {
          return false;
       }
@@ -207,10 +207,10 @@ public final class StarSeaVeilFx extends StellarisEffect {
       swordVbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          swordVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.depthMask(false);
@@ -221,7 +221,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderVeilOverlayHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderVeilOverlayHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureFrameBuilt(frame, ctx);
       if (!this.meshBuiltThisFrame) {
          return false;
@@ -230,7 +230,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
 
       // 1. 全分辨率 3D 星渊蓝宝石棱晶幻影剑 HDR 锋棱与星芒（继承共享 D24 零透穿自遮挡）
       VertexBuffer swordVbo = this.meshBuilder.swordVbo();
-      ShaderInstance swordShader = StellarisShaders.starSeaSwordHdr;
+      ShaderInstance swordShader = EngineShaders.starSeaSwordHdr;
       if (swordVbo != null && swordShader != null) {
          boolean useGeoDepth = ctx.hasGeoDepth();
          if (useGeoDepth) {
@@ -250,11 +250,11 @@ public final class StarSeaVeilFx extends StellarisEffect {
          swordVbo.bind();
          swordShader.apply();
          try {
-            StellarisPipeline.bindNoise3D(swordShader.getId(), ctx.noise3dTex());
+            EnginePipeline.bindNoise3D(swordShader.getId(), ctx.noise3dTex());
             swordVbo.draw();
             drew = true;
          } finally {
-            StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
             swordShader.clear();
             VertexBuffer.unbind();
             RenderSystem.disableDepthTest();
@@ -264,7 +264,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
 
       // 2. 全分辨率星海光幕锐利骨架白丝与幻影剑破空锥光
       VertexBuffer skelVbo = this.meshBuilder.skeletonVbo();
-      ShaderInstance skelShader = StellarisShaders.starSeaSkeleton;
+      ShaderInstance skelShader = EngineShaders.starSeaSkeleton;
       if (skelVbo != null && skelShader != null) {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
@@ -292,7 +292,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
             skelVbo.draw();
             drew = true;
          } finally {
-            StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
             skelShader.clear();
             VertexBuffer.unbind();
          }
@@ -304,15 +304,15 @@ public final class StarSeaVeilFx extends StellarisEffect {
    /** P5a：复用已有 volumeVbo 在 Stage 2b WARP 仅沿外廓自由边与织梭前锋写入边缘引力微折射（BALANCED 自动跳过省带宽）。 */
    @Override
    public boolean hasWarpGeometry() {
-      return StellarisShaders.starSeaVeilWarp != null
+      return EngineShaders.starSeaVeilWarp != null
          && StarSeaVeilManager.INSTANCE.activePanelCount() > 0
-         && StellarisConfigSnapshot.current().starSeaVeilEnabled()
-         && StellarisPipeline.INSTANCE.quality().effectiveSpec().veilSteps() >= 6;
+         && EngineConfigSnapshot.current().starSeaVeilEnabled()
+         && EnginePipeline.INSTANCE.quality().effectiveSpec().veilSteps() >= 6;
    }
 
    @Override
-   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.starSeaVeilWarp;
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.starSeaVeilWarp;
       if (shader == null || ctx.quality().veilSteps() <= 0) {
          return false;
       }
@@ -356,10 +356,10 @@ public final class StarSeaVeilFx extends StellarisEffect {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {
@@ -373,8 +373,8 @@ public final class StarSeaVeilFx extends StellarisEffect {
 
    /** P5b：挂入 Stage 4 SCENE，复用 stWorldRelight 以最多 8 盏星海光源同步照亮地面、崖壁、墙体与水体并投射星海焦散。 */
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      if (quality.veilSteps() <= 0 || StellarisShaders.starSeaVeilRelight == null || !StellarisConfigSnapshot.current().starSeaVeilEnabled()) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      if (quality.veilSteps() <= 0 || EngineShaders.starSeaVeilRelight == null || !EngineConfigSnapshot.current().starSeaVeilEnabled()) {
          return;
       }
       int count = StarSeaVeilManager.INSTANCE.prepareRelightUniforms(frame);
@@ -382,19 +382,19 @@ public final class StarSeaVeilFx extends StellarisEffect {
          return;
       }
       float phase = StellarisPhaseState.bladePhase();
-      out.add(StellarisPass.scene(
-         () -> StellarisShaders.starSeaVeilRelight,
+      out.add(EnginePass.scene(
+         () -> EngineShaders.starSeaVeilRelight,
          shader -> shader.safeGetUniform("RelightMeta").set((float)count, 0.88F, phase, 0.0F),
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "LightPosRad", StarSeaVeilManager.INSTANCE.relightPosRadBuffer());
-            StellarisPipeline.uploadVec4Array(programId, "LightColInt", StarSeaVeilManager.INSTANCE.relightColIntBuffer());
+            EnginePipeline.uploadVec4Array(programId, "LightPosRad", StarSeaVeilManager.INSTANCE.relightPosRadBuffer());
+            EnginePipeline.uploadVec4Array(programId, "LightColInt", StarSeaVeilManager.INSTANCE.relightColIntBuffer());
          }
       ));
    }
 
    /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（Step 9.4 净化为纯深空冰青/星金白，0% 粉红）。 */
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float streak = StarSeaVeilManager.INSTANCE.currentOpticsStreakStrength();
       if (streak > 0.01F) {
          float phase = StellarisPhaseState.bladePhase();
@@ -403,7 +403,7 @@ public final class StarSeaVeilFx extends StellarisEffect {
       }
    }
 
-   private static void bindSwordUniforms(ShaderInstance shader, FxFrame frame, StellarisPipeline.RenderContext ctx, boolean hdrPass) {
+   private static void bindSwordUniforms(ShaderInstance shader, FxFrame frame, EnginePipeline.RenderContext ctx, boolean hdrPass) {
       shader.setSampler("Sampler0", ctx.sceneColorTex());
       shader.setSampler("Sampler1", ctx.depthTex());
       shader.setSampler("Sampler2", ctx.blackbodyTex());

@@ -3,13 +3,13 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -44,8 +44,8 @@ final class EntropyHudMeshBuilder {
    private EntropyHudMeshBuilder() {
    }
 
-   static boolean renderCustomBody(EntropyStackFx self, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.entropyHudBody;
+   static boolean renderCustomBody(EntropyStackFx self, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.entropyHudBody;
       if (shader == null || self.targets.isEmpty()) {
          return false;
       }
@@ -73,7 +73,7 @@ final class EntropyHudMeshBuilder {
       try {
          self.sharedVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.disableDepthTest();
@@ -81,8 +81,8 @@ final class EntropyHudMeshBuilder {
       return true;
    }
 
-   static boolean renderCustomHdr(EntropyStackFx self, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      ShaderInstance shader = StellarisShaders.entropyHudHdr;
+   static boolean renderCustomHdr(EntropyStackFx self, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      ShaderInstance shader = EngineShaders.entropyHudHdr;
       if (shader == null || self.targets.isEmpty()) {
          return false;
       }
@@ -109,7 +109,7 @@ final class EntropyHudMeshBuilder {
       try {
          self.sharedVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.disableDepthTest();
@@ -120,7 +120,7 @@ final class EntropyHudMeshBuilder {
    private static void bindHudUniforms(
       ShaderInstance shader,
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       boolean hdrPass
    ) {
       shader.setSampler("Sampler0", ctx.depthTex());
@@ -139,7 +139,7 @@ final class EntropyHudMeshBuilder {
       shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), StellarisPhaseState.relicPulseEnergy(), 0.0F, 0.0F);
    }
 
-   private static void ensureFrameBuilt(EntropyStackFx self, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private static void ensureFrameBuilt(EntropyStackFx self, FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (self.builtFrameId == ctx.frameCounter()) {
          return;
       }

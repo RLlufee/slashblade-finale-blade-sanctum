@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.stellaris.blade;
 
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -36,8 +36,8 @@ public final class StellarisGuiHaloRenderer {
    }
 
    public static boolean shouldRender() {
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
-      return cfg.rendererEnabled() && cfg.guiRelicHaloEnabled() && StellarisShaders.guiHaloReady();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+      return cfg.rendererEnabled() && cfg.guiRelicHaloEnabled() && EngineShaders.guiHaloReady();
    }
 
    /** 在刀体绘制之前刷出前序槽位并绘制 24×24 圣物级羽化星海背衬。 */
@@ -46,7 +46,7 @@ public final class StellarisGuiHaloRenderer {
          return;
       }
       guiGraphics.flush();
-      drawQuad(guiGraphics, StellarisShaders.guiHalo, x + 8.0F, y + 8.0F, 148.0F + guiOffset, 12.0F, false);
+      drawQuad(guiGraphics, EngineShaders.guiHalo, x + 8.0F, y + 8.0F, 148.0F + guiOffset, 12.0F, false);
    }
 
    /** 在刀体绘制完毕后于刀面之上叠加 18×18 4/8 芒钻石星辉与对角扫光（严格低于 200z 文本/耐久条）。 */
@@ -55,7 +55,7 @@ public final class StellarisGuiHaloRenderer {
          return;
       }
       guiGraphics.flush();
-      drawQuad(guiGraphics, StellarisShaders.guiHaloOverlay, x + 8.0F, y + 8.0F, 195.0F + guiOffset, 9.0F, true);
+      drawQuad(guiGraphics, EngineShaders.guiHaloOverlay, x + 8.0F, y + 8.0F, 195.0F + guiOffset, 9.0F, true);
    }
 
    private static void drawQuad(
@@ -105,7 +105,7 @@ public final class StellarisGuiHaloRenderer {
          if (shader.PROJECTION_MATRIX != null) {
             shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
          }
-         shader.safeGetUniform("StTime").set(StellarisClock.renderTimeSeconds());
+         shader.safeGetUniform("StTime").set(EngineClock.renderTimeSeconds());
          shader.safeGetUniform("HaloParams").set(
             overlay ? 1.0F : 0.0F,
             StellarisPhaseState.bladePhase(),

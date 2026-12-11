@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,21 +19,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class StellarisIrisHandMixin {
    @Inject(method = "isRenderingSolid", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
    private void annihilationblade$lateHandSolid(CallbackInfoReturnable<Boolean> cir) {
-      if (StellarisHandCompat.renderingLateHand) {
+      if (HandCompat.renderingLateHand) {
          cir.setReturnValue(true);
       }
    }
 
    @Inject(method = "isHandTranslucent", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
    private void annihilationblade$lateHandTranslucent(CallbackInfoReturnable<Boolean> cir) {
-      if (StellarisHandCompat.renderingLateHand) {
+      if (HandCompat.renderingLateHand) {
          cir.setReturnValue(false);
       }
    }
 
    @Inject(method = {"renderSolid", "renderTranslucent"}, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
    private void annihilationblade$deferEarlyHand(CallbackInfo ci) {
-      if (StellarisCutsceneController.INSTANCE.shouldHideFirstPersonHand() || StellarisHandCompat.shouldDeferIrisHand()) {
+      if (EngineCutsceneBridge.shouldHideFirstPersonHand() || HandCompat.shouldDeferIrisHand()) {
          ci.cancel();
       }
    }

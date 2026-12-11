@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -24,8 +24,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisCutsceneAudioDirector {
-   @Nullable private StellarisProceduralAudio.Handle scoreHandle;
-   private final List<StellarisProceduralAudio.Handle> sfxHandles = new ArrayList<>(8);
+   @Nullable private AudioEngine.Handle scoreHandle;
+   private final List<AudioEngine.Handle> sfxHandles = new ArrayList<>(8);
 
    private boolean cueWarpS2;
    private boolean cueWormhole;
@@ -40,7 +40,7 @@ final class StellarisCutsceneAudioDirector {
       this.stopAll(true);
       this.resetCues();
       if (playBgm) {
-         this.scoreHandle = StellarisProceduralAudio.playCutsceneScore(slowMotion, 0.94F);
+         this.scoreHandle = AudioEngine.playCutsceneScore(slowMotion, 0.94F);
       }
    }
 
@@ -62,44 +62,44 @@ final class StellarisCutsceneAudioDirector {
       // 1. Act II → Act III 超光速跃迁起步（仅完整多幕触发，单幕 S2 不在 0ms 强吹）
       if (fullMulti && !this.cueWarpS2 && snap.s2Weight() >= 0.35F) {
          this.cueWarpS2 = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneWarp(0.80F));
+         this.trackSfx(AudioEngine.playCutsceneWarp(0.80F));
       }
 
       // 2. Act III 尾段《星际穿越》球形虫洞加速扎穿喉道
       if (!this.cueWormhole && snap.s2Weight() >= 0.35F && snap.wormholeProg() >= 0.68F) {
          this.cueWormhole = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneWarp(0.95F));
+         this.trackSfx(AudioEngine.playCutsceneWarp(0.95F));
       }
 
       // 3. Act IV Shot 4B 日食钻戒破核爆裂瞬态
       if (!this.cueBreach4B && snap.sanctumWeight() >= 0.35F && shotId == 41 && snap.breachPulse() >= 0.32F) {
          this.cueBreach4B = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneBreach(0.90F));
+         this.trackSfx(AudioEngine.playCutsceneBreach(0.90F));
       }
 
       // 4. Act IV Shot 4C 真空泡壁正面撞穿相机晶体破壁
       if (!this.cueWallHit4C && snap.sanctumWeight() >= 0.35F && shotId == 42 && snap.wallBreachPulse() >= 0.32F) {
          this.cueWallHit4C = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneBreach(1.05F));
+         this.trackSfx(AudioEngine.playCutsceneBreach(1.05F));
       }
 
       // 5. Act IV Shot 4D-1 超尺度指数抽离失压气浪
       if (!this.cuePullback4D && snap.sanctumWeight() >= 0.35F && shotId == 43 && snap.bigCrunchProg() >= 0.015F && snap.bigCrunchProg() < 0.45F) {
          this.cuePullback4D = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneWarp(0.68F));
+         this.trackSfx(AudioEngine.playCutsceneWarp(0.68F));
       }
 
       // 6. Act V Shot 5A 0ms 卡冈图雅黑洞破壳创生地震弹级次低频震爆！
       if (!this.cueBlackHoleBirth5A && snap.s3Weight() >= 0.35F && shotId == 50) {
          this.cueBlackHoleBirth5A = true;
          this.sfxMutedForSilence = false;
-         this.trackSfx(StellarisProceduralAudio.playGraviticBoomHeadless(1.14F));
+         this.trackSfx(AudioEngine.playGraviticBoomHeadless(1.14F));
       }
 
       // 7. Act V Shot 5C 水墨冲云回场爆破气浪
       if (!this.cueReturn5C && snap.s3Weight() >= 0.35F && shotId == 52) {
          this.cueReturn5C = true;
-         this.trackSfx(StellarisProceduralAudio.playCutsceneWarp(0.90F));
+         this.trackSfx(AudioEngine.playCutsceneWarp(0.90F));
       }
 
       // ── 主配乐实时动态包络：Shot 4D 末段 0.27s 绝对真空死寂压低至 2%，5A 0ms 瞬开满血，5C 末段柔滑收尾 ──
@@ -141,7 +141,7 @@ final class StellarisCutsceneAudioDirector {
          this.scoreHandle = null;
       }
       for (int i = 0; i < this.sfxHandles.size(); i++) {
-         StellarisProceduralAudio.Handle h = this.sfxHandles.get(i);
+         AudioEngine.Handle h = this.sfxHandles.get(i);
          if (h != null) {
             if (hardStop) {
                h.stopNow();
@@ -164,7 +164,7 @@ final class StellarisCutsceneAudioDirector {
       this.sfxMutedForSilence = false;
    }
 
-   private void trackSfx(@Nullable StellarisProceduralAudio.Handle handle) {
+   private void trackSfx(@Nullable AudioEngine.Handle handle) {
       if (handle != null && !handle.isStopped()) {
          this.pruneSfx();
          this.sfxHandles.add(handle);
@@ -173,7 +173,7 @@ final class StellarisCutsceneAudioDirector {
 
    private void fadeOutActiveSfx(float fadeSec) {
       for (int i = 0; i < this.sfxHandles.size(); i++) {
-         StellarisProceduralAudio.Handle h = this.sfxHandles.get(i);
+         AudioEngine.Handle h = this.sfxHandles.get(i);
          if (h != null && !h.isStopped()) {
             h.fadeOutAndStop(fadeSec);
          }
@@ -182,7 +182,7 @@ final class StellarisCutsceneAudioDirector {
 
    private void pruneSfx() {
       for (int i = this.sfxHandles.size() - 1; i >= 0; i--) {
-         StellarisProceduralAudio.Handle h = this.sfxHandles.get(i);
+         AudioEngine.Handle h = this.sfxHandles.get(i);
          if (h == null || h.isStopped()) {
             this.sfxHandles.remove(i);
          }

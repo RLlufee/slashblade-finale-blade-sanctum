@@ -4,18 +4,18 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisRuneCache;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GpuTimer;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.BlackHoleFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
@@ -34,9 +34,9 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumAftermathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumCollapseFx;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.particles.TboShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -122,7 +122,7 @@ final class StellarisDebugTestSpawner {
             double cfgRad = ModConfig.COMMON.infinityStellaris.vacuumDecay.zoneRadius.getValue();
             float rad = (float)Math.max(16.0, Math.min(96.0, cfgRad));
             VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.LIVE, 0, false);
-            StellarisManager.add(fx);
+            EngineManager.add(fx);
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
                "§b[Stellaris] §a已启动 Step 9.6d 端到端 28.0s 双栖实战联调（0~44t 真 3D 导演特写/俯瞰/冲云 → 44~420t 四幕深空光追[含虫洞与异宇宙真空衰变] + 406t 捕获预热 → 420t 无缝回场齐射与 510t 终极清算 · Env=%s）！",
@@ -229,7 +229,7 @@ final class StellarisDebugTestSpawner {
             }
             Vec3 farPos = player.position().add(horiz.scale(180.0));
             VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, farPos, rad, player.getId(), VacuumCollapseFx.ShowcaseMode.LIVE, 0, true);
-            StellarisManager.add(fx);
+            EngineManager.add(fx);
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
                "§b[Stellaris] §a已于前方 180m 处生成 Step 7.5「远景旁观光声双拍奇观场」（半径 %.0fm · 184t 原速 + 30s/75s 余韵 · Env=%s）！",
@@ -244,9 +244,9 @@ final class StellarisDebugTestSpawner {
             VacuumCollapseFx fx0 = VacuumCollapseFx.createShowcase(mc.level, base, rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 0);
             VacuumCollapseFx fx1 = VacuumCollapseFx.createShowcase(mc.level, base.add(38.0, 0.0, 18.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 72);
             VacuumCollapseFx fx2 = VacuumCollapseFx.createShowcase(mc.level, base.add(-38.0, 0.0, -18.0), rad, player.getId(), VacuumCollapseFx.ShowcaseMode.SLOW_FULL, 204);
-            StellarisManager.add(fx0);
-            StellarisManager.add(fx1);
-            StellarisManager.add(fx2);
+            EngineManager.add(fx0);
+            EngineManager.add(fx1);
+            EngineManager.add(fx2);
             StellarisDebugCommand.sendMsg(String.format(
                Locale.ROOT,
                "§b[Stellaris] §a已生成 Step 7.5「3 座并发 SA 错峰压测场」（半径 %.0fm · Env=%s cl=%.0fm · 同步演播 A1/A3/A5）！",
@@ -273,7 +273,7 @@ final class StellarisDebugTestSpawner {
             mode = VacuumCollapseFx.ShowcaseMode.SLOW_FULL;
          }
          VacuumCollapseFx fx = VacuumCollapseFx.createShowcase(mc.level, player.position(), rad, player.getId(), mode);
-         StellarisManager.add(fx);
+         EngineManager.add(fx);
          String envHint = String.format(Locale.ROOT, "Env=%s cl=%.0fm", fx.environmentKind().tag, fx.ceilingClearance());
          if (mode == VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
             StellarisDebugCommand.sendMsg(String.format(
@@ -350,7 +350,7 @@ final class StellarisDebugTestSpawner {
             horiz = horiz.normalize();
          }
          Vec3 showcaseCenter = player.position().add(horiz.scale(15.0));
-         StellarisManager.add(CurvatureDomainFx.createDebugShowcase(mc.level, showcaseCenter, horiz, 14.0F));
+         EngineManager.add(CurvatureDomainFx.createDebugShowcase(mc.level, showcaseCenter, horiz, 14.0F));
          StellarisDebugCommand.sendMsg("§b[Stellaris] §a已于前方 15 格生成 Step 6.2 SE4「曲率撕裂」全景实机验收场（半径 14m · 持续 25s · 5 座 1~4 层完整重力井）！");
          StellarisDebugCommand.sendMsg("§7真 3D 漏斗验收：走近 5 座不同应力井旁俯视 64×64 爱因斯坦橡胶膜下陷曲面（-1.55m→-4.65m）、4×4 地形起伏贴合、共享 D24 前后壁硬件真自遮挡与喉底旋转光子环；隔墙/山坡观察检验双深度零穿墙！");
          StellarisDebugCommand.sendMsg("§7囚笼与双层时膨验收：检验目标胸腹双交叉倾斜自旋 3D 约束环（4 段离散应力弧 + 4 方位锁扣 + 虹吸丝带）、层 A 前导冷青蓝移/滞后多普勒红移 3D 活体量子时间切片，以及层 B Stage 4b 1.5/255 死区局部历史帧时间重投影（走入泡内/站于井旁检验施法者 100% 清澈零拖影）！");
@@ -421,8 +421,8 @@ final class StellarisDebugTestSpawner {
             0.95F, 2.25F, player.getYRot() + 180.0F, seedB
          );
 
-         StellarisManager.add(EntropyHeatDeathFx.createShowcase(liveFeet, liveMesh, -9501, maxMarks, seedA, false));
-         StellarisManager.add(EntropyHeatDeathFx.createShowcase(proxyFeet, proxyMesh, -9502, maxMarks, seedB, false));
+         EngineManager.add(EntropyHeatDeathFx.createShowcase(liveFeet, liveMesh, -9501, maxMarks, seedA, false));
+         EngineManager.add(EntropyHeatDeathFx.createShowcase(proxyFeet, proxyMesh, -9502, maxMarks, seedB, false));
          StellarisDebugCommand.sendMsg(String.format(
             Locale.ROOT,
             "§b[Stellaris] §a已于前方 5.2 格生成 Step 4.2 SE1 满层「热寂归零」双泡合批终幕验收场（左=真实抓拍 %s [%d tris]，右=Boss 晶化代理 [%d tris]）！",
@@ -485,7 +485,7 @@ final class StellarisDebugTestSpawner {
          StellarisEntityMeshCapture.CapturedMesh proxyMesh = StellarisEntityMeshCapture.createCrystalProxy(
             0.95F, 2.25F, player.getYRot() + 180.0F, seed ^ 0x5A17C0DEL
          );
-         StellarisManager.add(new StellarisShatterShowcaseFx(liveMesh, proxyMesh, leftFeet, rightFeet));
+         EngineManager.add(new StellarisShatterShowcaseFx(liveMesh, proxyMesh, leftFeet, rightFeet));
          StellarisDebugCommand.sendMsg(String.format(
             Locale.ROOT,
             "§b[Stellaris] §a已生成 Step 4.1 独立 3D 活体碎解双模验收场（左=真实抓拍 %s [%d tris, proxy=%s]，右=Boss 晶化代理 [%d tris]）！",
@@ -501,7 +501,7 @@ final class StellarisDebugTestSpawner {
          Vec3 eye = player.getEyePosition();
          Vec3 look = player.getLookAngle().normalize();
          Vec3 pos = eye.add(look.scale(14.0)).add(0.0, 2.2, 0.0);
-         StellarisManager.add(BlackHoleFx.createShowcase(pos));
+         EngineManager.add(BlackHoleFx.createShowcase(pos));
          StellarisDebugCommand.sendMsg("§b[Stellaris] §a已于前方 14 格生成 Step 2 电影级史瓦西黑洞完整体（含三轨世界捕获 + 3D 浮雕环 + 16k 绕行粒子/丝带）！");
          return 1;
       }
@@ -516,7 +516,7 @@ final class StellarisDebugTestSpawner {
          Vec3 feetPos = player.position().add(horiz.scale(3.8));
          // 让展示体面朝玩家，方便直接绕行 360° 检验三轴浑天仪、6 偏振观测翼、翼尖 TIR 晶核与 4 态切换
          float faceYaw = player.getYRot() + 180.0F;
-         StellarisManager.add(PresenceFx.createShowcase(feetPos, faceYaw, 260));
+         EngineManager.add(PresenceFx.createShowcase(feetPos, faceYaw, 260));
          StellarisDebugCommand.sendMsg("§b[Stellaris] §a已于前方 3.8 格生成 Step 3 浑天仪×6偏振观测翼×凸包星晶展示体（13s 内自动轮播 IDLE→SPRINT→HOVER→COMBAT）！");
          return 1;
       }
@@ -553,7 +553,7 @@ final class StellarisDebugTestSpawner {
       Vec3 eye = player.getEyePosition();
       Vec3 look = player.getLookAngle().normalize();
       Vec3 pos = eye.add(look.scale(10.5));
-      StellarisManager.add(new StellarisDebugSandboxEffect(mode, pos));
+      EngineManager.add(new StellarisDebugSandboxEffect(mode, pos));
       StellarisDebugCommand.sendMsg("§b[Stellaris] §a已于前方 10.5 格生成 Step 1.6 实机验收沙盒：§f" + mode.name());
       return 1;
    }

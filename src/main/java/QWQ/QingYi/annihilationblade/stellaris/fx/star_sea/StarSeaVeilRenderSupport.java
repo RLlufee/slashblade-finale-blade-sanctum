@@ -3,12 +3,12 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.star_sea;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
@@ -48,11 +48,11 @@ final class StarSeaVeilRenderSupport {
    }
 
    /** 沿活跃星海光幕曲面与星渊幻影剑抛洒全分辨率 TBO 四角星芒雨与星钻微屑。 */
-   static void emitVeilParticles(StarSeaVeilManager mgr, StellarisParticles particles) {
+   static void emitVeilParticles(StarSeaVeilManager mgr, GpuParticles particles) {
       if (mgr.panels.isEmpty() && mgr.trackedSwords.isEmpty() && mgr.showcaseSwords.isEmpty()) {
          return;
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       float phase = StellarisPhaseState.bladePhase();
       mgr.particleTickCursor++;
 
@@ -90,8 +90,8 @@ final class StarSeaVeilRenderSupport {
                   (s == 0) ? 0xF2FDFF : StarSeaVeilData.pickPhaseStarColor(phase, hs),
                   (s == 0) ? 5.6F : 3.6F,
                   10 + s * 2,
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  (s & 1) == 0 ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.STAR_CORE
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  (s & 1) == 0 ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.STAR_CORE
                );
             }
          }
@@ -116,8 +116,8 @@ final class StarSeaVeilRenderSupport {
                   0.0F, 1.0F, 0.0F, 0.06F,
                   0.038F + hd1 * 0.026F, 0.06F, emberCol, 4.2F * fade,
                   20 + (int)(hd2 * 16.0F),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  (d == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  (d == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
                );
             }
          }
@@ -142,9 +142,9 @@ final class StarSeaVeilRenderSupport {
 
             boolean isCrystal = ((mgr.particleTickCursor + k + i) % 5) == 0;
             boolean isBokeh = !isCrystal && ((mgr.particleTickCursor + k + i) % 9) == 0;
-            StellarisParticles.Shape shape = isCrystal
-               ? StellarisParticles.Shape.DIAMOND_CRYSTAL
-               : (isBokeh ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.STAR_CORE);
+            GpuParticles.Shape shape = isCrystal
+               ? GpuParticles.Shape.DIAMOND_CRYSTAL
+               : (isBokeh ? GpuParticles.Shape.HEX_BOKEH : GpuParticles.Shape.STAR_CORE);
 
             int rgb = StarSeaVeilData.pickPhaseStarColor(phase, h3);
             float radius = isBokeh ? (0.055F + 0.030F * h2) : (isCrystal ? (0.032F + 0.022F * h1) : (0.044F + 0.038F * h2));
@@ -157,7 +157,7 @@ final class StarSeaVeilRenderSupport {
                0.0F, 1.0F, 0.0F, 0.05F,
                radius, 0.05F, rgb, emit * fade * (1.0F - disFront * 0.65F),
                22 + (int)(h1 * 20.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Operator.ZERO_G_DRIFT,
                shape
             );
          }
@@ -175,8 +175,8 @@ final class StarSeaVeilRenderSupport {
             tr.renderPos.x, tr.renderPos.y, tr.renderPos.z,
             0.0F, 1.0F, 0.0F, 0.05F,
             0.040F, 0.12F, rgb, 2.8F, 12,
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }
@@ -200,7 +200,7 @@ final class StarSeaVeilRenderSupport {
     * （含横跨空中的巨幅可穿行弯曲银河拱桥、双交叉连斩立体星海绸带、以及 4 柄 3D 星渊蓝宝石棱晶幻影剑）。
     */
    static void spawnShowcaseVeil(StarSeaVeilManager mgr, Vec3 feetPos, Vec3 lookDir) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       Vec3 horiz = new Vec3(lookDir.x, 0.0, lookDir.z);
       if (horiz.lengthSqr() < 1.0E-4) {
          horiz = new Vec3(0.0, 0.0, 1.0);
@@ -311,12 +311,12 @@ final class StarSeaVeilRenderSupport {
 
    // ─────────────────────────── 5. 每帧向 StarSeaVeilMeshBuilder 合批构网 ───────────────────────────
 
-   static boolean buildFrameMesh(StarSeaVeilManager mgr, FxFrame frame, StarSeaVeilMeshBuilder builder, StellarisQuality.Spec spec) {
+   static boolean buildFrameMesh(StarSeaVeilManager mgr, FxFrame frame, StarSeaVeilMeshBuilder builder, EngineQuality.Spec spec) {
       if (!mgr.hasActiveVisuals()) {
          return false;
       }
-      float now = StellarisClock.renderTimeSeconds();
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      float now = EngineClock.renderTimeSeconds();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean allowVol = cfg.starSeaVeilEnabled() && spec.veilSteps() > 0;
       boolean allowSword = cfg.replaceVanillaSummonedSword();
 
@@ -489,7 +489,7 @@ final class StarSeaVeilRenderSupport {
 
    /** 采集本帧最多 8 组星海光幕/织梭头/星结世界重打光锚点（零 GC 复用缓冲，供 {@code st_star_sea_veil_relight} 上传）。 */
    static int prepareRelightUniforms(StarSeaVeilManager mgr, FxFrame frame) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       float phase = StellarisPhaseState.bladePhase();
       int count = 0;
 
@@ -566,7 +566,7 @@ final class StarSeaVeilRenderSupport {
    }
 
 
-   static void burstSwordShatterParticles(StarSeaVeilManager mgr, Vec3 pos, StellarisParticles particles) {
+   static void burstSwordShatterParticles(StarSeaVeilManager mgr, Vec3 pos, GpuParticles particles) {
       float phase = StellarisPhaseState.bladePhase();
       for (int k = 0; k < 8; k++) {
          float h1 = StarSeaVeilData.hashFloat(k * 37 + mgr.particleTickCursor * 13);
@@ -581,13 +581,13 @@ final class StarSeaVeilRenderSupport {
             0.0F, 1.0F, 0.0F, 0.08F,
             0.036F + h2 * 0.025F, 0.10F, rgb, 3.0F,
             16 + (k & 7) * 2,
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (k & 1) == 0 ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (k & 1) == 0 ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
          );
       }
    }
 
-   static void burstCollapseCrystals(StarSeaVeilManager mgr, StarSeaVeilData.VeilPanel panel, StellarisParticles particles) {
+   static void burstCollapseCrystals(StarSeaVeilManager mgr, StarSeaVeilData.VeilPanel panel, GpuParticles particles) {
       if (panel.railA.size() < 2 || panel.railB.size() < 2) {
          return;
       }
@@ -605,14 +605,14 @@ final class StarSeaVeilRenderSupport {
             0.0F, 1.0F, 0.0F, 0.10F,
             0.042F + v * 0.028F, 0.14F, rgb, 3.4F,
             24 + (k % 12),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (k % 3 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (k % 3 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }
 
 
-   static void burstStarKnotSparks(StarSeaVeilManager mgr, Vec3 pos, StellarisParticles particles) {
+   static void burstStarKnotSparks(StarSeaVeilManager mgr, Vec3 pos, GpuParticles particles) {
       float phase = StellarisPhaseState.bladePhase();
       for (int k = 0; k < 12; k++) {
          float h1 = StarSeaVeilData.hashFloat(k * 41 + mgr.particleTickCursor * 17 + 7);
@@ -627,8 +627,8 @@ final class StarSeaVeilRenderSupport {
             0.0F, 1.0F, 0.0F, 0.08F,
             0.042F + h1 * 0.030F, 0.10F, rgb, 4.8F,
             14 + (k & 7) * 2,
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (k % 3 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (k % 3 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }

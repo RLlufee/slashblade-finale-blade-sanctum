@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.infinity_stellaris.client;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisStickyTooltipController;
 import QWQ.QingYi.annihilationblade.stellaris.ui.StellarisTooltipCompat;
 import java.util.List;
@@ -85,7 +85,7 @@ public final class InfinityStellarisTooltipEvents {
          return;
       }
 
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean stickyEnabled = cfg.tooltipStickyPinEnabled();
       float chargeSec = cfg.tooltipStickyChargeSeconds();
       boolean liveBhAllowed = cfg.tooltipBlackHolePreviewEnabled();
@@ -144,7 +144,7 @@ public final class InfinityStellarisTooltipEvents {
          return;
       }
 
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean liveBhAllowed = cfg.tooltipBlackHolePreviewEnabled();
       boolean shouldDrawPinned = StellarisStickyTooltipController.INSTANCE.tickOnScreenRenderPost(
          event.getScreen(),
@@ -208,7 +208,7 @@ public final class InfinityStellarisTooltipEvents {
       int action = event.getAction();
 
       if (action == GLFW.GLFW_PRESS) {
-         StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+         EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
          boolean consumed = StellarisStickyTooltipController.INSTANCE.onMouseButtonPressed(
             mc.screen,
             mouseX,
@@ -238,7 +238,7 @@ public final class InfinityStellarisTooltipEvents {
       if (!ModConfig.CLIENT.clientTooltips.enableInfinityStellarisRenderer.getValue()) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean consumed = StellarisStickyTooltipController.INSTANCE.onMouseButtonPressed(
          event.getScreen(),
          event.getMouseX(),
@@ -289,7 +289,7 @@ public final class InfinityStellarisTooltipEvents {
       if (!ModConfig.CLIENT.clientTooltips.enableInfinityStellarisRenderer.getValue()) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean consumed = StellarisStickyTooltipController.INSTANCE.onMouseScrolled(
          event.getScreen(),
          event.getMouseX(),

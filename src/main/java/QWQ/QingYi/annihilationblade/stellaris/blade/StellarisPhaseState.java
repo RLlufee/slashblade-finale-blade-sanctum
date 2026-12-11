@@ -2,8 +2,8 @@ package QWQ.QingYi.annihilationblade.stellaris.blade;
 
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.stellaris.fx.presence.StellarisPresenceController;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.capability.concentrationrank.CapabilityConcentrationRank;
@@ -152,7 +152,7 @@ public final class StellarisPhaseState {
       float skillOverrideDrive = StellarisPresenceController.INSTANCE.localSkillOverrideEnergy();
       float momentumDrive = Math.max(0.0F, (StellarisBladeRenderTypes.swingMomentum() - 0.55F) / 0.45F) * 0.22F;
 
-      if (!StellarisConfigSnapshot.current().dynamicPhaseShiftEnabled()) {
+      if (!EngineConfigSnapshot.current().dynamicPhaseShiftEnabled()) {
          targetPhase = 0.0F;
       } else {
          targetPhase = Mth.clamp(
@@ -174,7 +174,7 @@ public final class StellarisPhaseState {
 
       float desired = debugPhaseOverride != null
          ? debugPhaseOverride
-         : (StellarisConfigSnapshot.current().dynamicPhaseShiftEnabled() ? targetPhase : 0.0F);
+         : (EngineConfigSnapshot.current().dynamicPhaseShiftEnabled() ? targetPhase : 0.0F);
       float tau = desired > currentPhase ? 0.22F : 1.15F;
       float alpha = 1.0F - (float)Math.exp(-dt / tau);
       currentPhase = Mth.clamp(currentPhase + (desired - currentPhase) * alpha, 0.0F, 1.0F);
@@ -249,7 +249,7 @@ public final class StellarisPhaseState {
 
    /** 返回当前 SA 蓄力/高能脉动强度（供 GUI 圣物 Halo 呼吸加速使用）。 */
    public static float relicPulseEnergy() {
-      float t = StellarisClock.renderTimeSeconds();
+      float t = EngineClock.renderTimeSeconds();
       float idleBreath = 0.12F + 0.08F * Mth.sin(t * 2.1F);
       return Mth.clamp(Math.max(Math.max(currentPhase, cachedChargeRatio), idleBreath), 0.0F, 1.0F);
    }

@@ -2,17 +2,17 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.RippleRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -52,7 +52,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisMeshPlaneSlicer;
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StringCutFx extends StellarisEffect {
+public final class StringCutFx extends EngineEffect {
    /** 崩断后完整演出窗口（48t = 2.40s：0.34s 错位定格 + 0.18s 咔哒闭合与冲击波 + 1.88s 3D 地裂/天裂拉链愈合）。 */
    static final int POST_SNAP_TICKS = 48;
    /** 击杀非 Boss 目标 4 瓣实心断面刚体滑移崩解时长（24t = 1.20s）。 */
@@ -261,7 +261,7 @@ public final class StringCutFx extends StellarisEffect {
       this.snapTick = this.bindTicks;
       this.visualScale = Mth.clamp(visualScale, 0.35F, 2.0F);
       this.heavyOpticsScale = Mth.clamp(heavyOpticsScale, 0.20F, 1.0F);
-      this.bornSec = StellarisClock.renderTimeSeconds();
+      this.bornSec = EngineClock.renderTimeSeconds();
       this.focusPos = focusPos;
       this.topology = topology;
       this.boundTargets = boundTargets;
@@ -360,7 +360,7 @@ public final class StringCutFx extends StellarisEffect {
       List<GroundScarBase> groundScars = sampleGroundScars(level, topology, avgCenter, scale);
 
       // 选项 A：智能节流判定（1.35s 窗口内高频连发仅衰减重型全屏暗帷幕/冲击帧/镜头倾角至 30%，3D 裂幕/地裂/实体切片 100% 满格）
-      float nowSec = StellarisClock.renderTimeSeconds();
+      float nowSec = EngineClock.renderTimeSeconds();
       float heavyScale;
       if (nowSec - lastHeavyOpticsSec >= HEAVY_OPTICS_THROTTLE_SEC) {
          heavyScale = 1.0F;
@@ -373,12 +373,12 @@ public final class StringCutFx extends StellarisEffect {
          packet.seed(), bindTicks, rollDeg, scale, heavyScale, avgCenter, topology, boundList, groundPierces, groundScars,
          false, false, Vec3.ZERO, Vec3.ZERO
       );
-      StellarisManager.add(fx);
+      EngineManager.add(fx);
    }
 
    static void handleDetonateSync(ClientLevel level, FxEventPacket packet) {
       List<StringCutFx> active = new ArrayList<>(4);
-      StellarisManager.collectActive(StringCutFx.class, active);
+      EngineManager.collectActive(StringCutFx.class, active);
       for (int i = 0; i < active.size(); i++) {
          StringCutFx fx = active.get(i);
          if (fx.seed == packet.seed()) {
@@ -502,12 +502,12 @@ public final class StringCutFx extends StellarisEffect {
 
       List<Vec3> groundPierces = sampleGroundPierces(level, topology, boundList);
       List<GroundScarBase> groundScars = sampleGroundScars(level, topology, avgCenter, 1.08F);
-      lastHeavyOpticsSec = StellarisClock.renderTimeSeconds();
+      lastHeavyOpticsSec = EngineClock.renderTimeSeconds();
       StringCutFx fx = new StringCutFx(
          seed, demoBindTicks, rollDeg, 1.08F, 1.0F, avgCenter, topology, boundList, groundPierces, groundScars,
          true, scheduleFastFollowup, origin, fwd
       );
-      StellarisManager.add(fx);
+      EngineManager.add(fx);
    }
 
    /** 实例创建时一次性采样各贯穿天地弦下插地表的交点（零每 tick 射线检测开销）。 */
@@ -636,7 +636,7 @@ public final class StringCutFx extends StellarisEffect {
 
    public static int activeCastCount() {
       List<StringCutFx> active = new ArrayList<>(4);
-      StellarisManager.collectActive(StringCutFx.class, active);
+      EngineManager.collectActive(StringCutFx.class, active);
       return active.size();
    }
 
@@ -654,7 +654,7 @@ public final class StringCutFx extends StellarisEffect {
 
    public static int activeShatterTargetCount() {
       List<StringCutFx> active = new ArrayList<>(4);
-      StellarisManager.collectActive(StringCutFx.class, active);
+      EngineManager.collectActive(StringCutFx.class, active);
       int sum = 0;
       for (int i = 0; i < active.size(); i++) {
          StringCutFx fx = active.get(i);
@@ -672,7 +672,7 @@ public final class StringCutFx extends StellarisEffect {
 
    public static int activePrecapturedMeshCount() {
       List<StringCutFx> active = new ArrayList<>(4);
-      StellarisManager.collectActive(StringCutFx.class, active);
+      EngineManager.collectActive(StringCutFx.class, active);
       int sum = 0;
       for (int i = 0; i < active.size(); i++) {
          StringCutFx fx = active.get(i);
@@ -693,7 +693,7 @@ public final class StringCutFx extends StellarisEffect {
       }
       this.detonateSynced = true;
       this.snapTick = this.age;
-      this.snapSec = StellarisClock.renderTimeSeconds();
+      this.snapSec = EngineClock.renderTimeSeconds();
       this.lifetime = Math.max(this.lifetime, this.snapTick + POST_SNAP_TICKS);
 
       if (ids != null && detMeta != null) {
@@ -731,7 +731,7 @@ public final class StringCutFx extends StellarisEffect {
 
    float postSnapSeconds(float partialTick) {
       if (this.snapSec >= 0.0F) {
-         return Math.max(0.0F, StellarisClock.renderTimeSeconds() - this.snapSec);
+         return Math.max(0.0F, EngineClock.renderTimeSeconds() - this.snapSec);
       }
       float t = this.age(partialTick) - this.snapTick;
       return t > 0.0F ? (t * 0.05F) : -1.0F;
@@ -753,19 +753,19 @@ public final class StringCutFx extends StellarisEffect {
 
    @Override
    public boolean hasSceneModulate() {
-      return this.isPostSnap() && !this.groundScars.isEmpty() && StellarisShaders.stringModulateReady();
+      return this.isPostSnap() && !this.groundScars.isEmpty() && EngineShaders.stringModulateReady();
    }
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.stringRiftReady()
-         || StellarisShaders.stringScarReady()
-         || (this.isPostSnap() && StellarisShaders.shatterReady());
+      return EngineShaders.stringRiftReady()
+         || EngineShaders.stringScarReady()
+         || (this.isPostSnap() && EngineShaders.shatterReady());
    }
 
    @Override
    public boolean hasWarpGeometry() {
-      return StellarisShaders.stringRiftWarpReady() && this.riftUploadedThisFrame && this.riftRenderer.hasGeometry();
+      return EngineShaders.stringRiftWarpReady() && this.riftUploadedThisFrame && this.riftRenderer.hasGeometry();
    }
 
    @Override
@@ -794,7 +794,7 @@ public final class StringCutFx extends StellarisEffect {
             }
          }
          if (this.snapSec < 0.0F) {
-            this.snapSec = StellarisClock.renderTimeSeconds();
+            this.snapSec = EngineClock.renderTimeSeconds();
          }
          if (this.showcaseMode) {
             for (int i = 0; i < this.boundTargets.size(); i++) {
@@ -842,7 +842,7 @@ public final class StringCutFx extends StellarisEffect {
    int totalLifetime() { return this.lifetime; }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       StringCutPassBuilder.emitParticles(this, level, particles);
    }
 
@@ -852,42 +852,42 @@ public final class StringCutFx extends StellarisEffect {
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       StringCutGeometryBuilder.collectRibbons(this, frame, ribbons);
    }
 
    @Override
-   public boolean renderSceneModulate(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderSceneModulate(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return StringCutGeometryBuilder.renderSceneModulate(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return StringCutGeometryBuilder.renderCustomBody(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return StringCutGeometryBuilder.renderCustomHdr(this, frame, ctx);
    }
 
    @Override
-   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return StringCutGeometryBuilder.renderWarpMask(this, frame, ctx);
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       StringCutPassBuilder.collectPasses(this, frame, quality, out);
    }
 
    @Override
-   public void collectRippleRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+   public void collectRippleRequests(FxFrame frame, EngineQuality.Spec quality, RippleRequest out) {
       StringCutPassBuilder.collectRippleRequests(this, frame, quality, out);
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       StringCutPassBuilder.contributeOptics(this, frame, optics);
    }
 

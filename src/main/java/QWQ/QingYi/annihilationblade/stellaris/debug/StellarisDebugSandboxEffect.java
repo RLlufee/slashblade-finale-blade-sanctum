@@ -3,17 +3,17 @@ package QWQ.QingYi.annihilationblade.stellaris.debug;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.geometry.FxMath;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -36,7 +36,7 @@ import org.joml.Vector3f;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StellarisDebugSandboxEffect extends StellarisEffect {
+public final class StellarisDebugSandboxEffect extends EngineEffect {
    public enum Mode {
       OPTICS(260),
       RELIEF(260),
@@ -82,10 +82,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
    @Override
    public void tick(ClientLevel level) {
       if (this.mode == Mode.CLOUDS) {
-         StellarisCloudSuppression.requestSuppress(4);
+         CloudSuppression.requestSuppress(4);
       } else if (this.mode == Mode.SCENE) {
          if (this.ageTicks() >= 10 && this.ageTicks() <= this.lifetime - 20) {
-            StellarisCloudSuppression.requestSuppress(3);
+            CloudSuppression.requestSuppress(3);
          }
       } else if (this.mode == Mode.SILENCE) {
          if (this.ageTicks() >= 5 && this.ageTicks() < 30) {
@@ -95,7 +95,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (this.mode != Mode.OPTICS && this.mode != Mode.PARTICLES && this.mode != Mode.RELIEF) {
          return;
       }
@@ -104,7 +104,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
          return;
       }
       int perTick = this.mode == Mode.PARTICLES ? 120 : (this.mode == Mode.RELIEF ? 48 : 22);
-      StellarisParticles.Shape[] shapes = StellarisParticles.Shape.values();
+      GpuParticles.Shape[] shapes = GpuParticles.Shape.values();
       for (int i = 0; i < perTick; i++) {
          double ang = this.rng.nextDouble() * Math.PI * 2.0;
          // OPTICS 模式把星尘外推至吸积盘外缘（1.55R..3.6R），彻底让出漆黑事件视界与双像吸积盘的居中视觉主镜头！
@@ -118,9 +118,9 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
 
          int rgb = this.rng.nextFloat() < 0.56F ? 0x1DF5FF : (this.rng.nextFloat() < 0.65F ? 0xEFFBFF : 0x7C5CFF);
          float emit = 2.2F + this.rng.nextFloat() * 4.6F;
-         StellarisParticles.Shape shape = shapes[this.rng.nextInt(shapes.length)];
-         float stretch = shape == StellarisParticles.Shape.VELOCITY_STREAK ? 2.2F : 0.45F;
-         float pSize = shape == StellarisParticles.Shape.HEX_BOKEH
+         GpuParticles.Shape shape = shapes[this.rng.nextInt(shapes.length)];
+         float stretch = shape == GpuParticles.Shape.VELOCITY_STREAK ? 2.2F : 0.45F;
+         float pSize = shape == GpuParticles.Shape.HEX_BOKEH
             ? (0.072F + this.rng.nextFloat() * 0.085F)
             : (0.038F + this.rng.nextFloat() * 0.056F);
 
@@ -134,14 +134,14 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             stretch,
             rgb, emit,
             40 + this.rng.nextInt(32),
-            StellarisParticles.Operator.KEPLER_VORTEX,
+            GpuParticles.Operator.KEPLER_VORTEX,
             shape
          );
       }
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       if (this.mode != Mode.OPTICS && this.mode != Mode.RELIEF && this.mode != Mode.PARTICLES) {
          return;
       }
@@ -163,14 +163,14 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
          Vec3 ctrl = new Vec3(Math.sin(a0 + age * 0.04) * 1.8, Math.cos(a0 * 2.0) * 1.6, Math.cos(a0 - age * 0.03) * 1.8);
 
          int rgb = (i % 3 == 0) ? 0x1DF5FF : ((i % 3 == 1) ? 0x7C5CFF : 0x9AF7FF);
-         StellarisRibbons.Style style = (i % 3 == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON
-            : ((i % 3 == 1) ? StellarisRibbons.Style.FLOWING_PULSE : StellarisRibbons.Style.LIGHTNING_FILAMENT);
+         RibbonParticles.Style style = (i % 3 == 0) ? RibbonParticles.Style.CELESTIAL_SIPHON
+            : ((i % 3 == 1) ? RibbonParticles.Style.FLOWING_PULSE : RibbonParticles.Style.LIGHTNING_FILAMENT);
          ribbons.addCurvedRibbon(frame, start, end, ctrl, 14, 0.085F, rgb, 3.8F, 0.90F * env, style, i * 0.17F);
       }
    }
 
    @Override
-   public void collectReliefArrays(FxFrame frame, StellarisQuality.Spec quality, List<StellarisReliefArray> out) {
+   public void collectReliefArrays(FxFrame frame, EngineQuality.Spec quality, List<ReliefArray> out) {
       if (this.mode != Mode.RELIEF && this.mode != Mode.OPTICS) {
          return;
       }
@@ -184,7 +184,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
 
       if (this.mode == Mode.RELIEF) {
          // 3 座嵌套反旋 3D 物理圆管浮雕天体仪：主浑天仪 + 斜倾聚焦环 + 下方七星副环（intensity 恒定，由 opacity 线性驱动退场淡出）
-         out.add(new StellarisReliefArray(
+         out.add(new ReliefArray(
             this.center,
             new Vector3f(0.18F, 0.96F, 0.21F),
             this.radius * 2.85F,
@@ -194,10 +194,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             reveal,
             2.35F,
             0x1DF5FF,
-            StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+            ReliefArray.VARIANT_GRAND_ARMILLARY,
             fadeAlpha
          ));
-         out.add(new StellarisReliefArray(
+         out.add(new ReliefArray(
             this.center.add(0.0, 0.35, 0.0),
             new Vector3f(-0.62F, 0.68F, 0.38F),
             this.radius * 1.95F,
@@ -207,10 +207,10 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             reveal,
             2.15F,
             0x7C5CFF,
-            StellarisReliefArray.VARIANT_ORBITAL_FOCUS,
+            ReliefArray.VARIANT_ORBITAL_FOCUS,
             fadeAlpha
          ));
-         out.add(new StellarisReliefArray(
+         out.add(new ReliefArray(
             this.center.add(0.0, -2.4, 0.0),
             new Vector3f(0.0F, 1.0F, 0.0F),
             this.radius * 3.40F,
@@ -220,12 +220,12 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             reveal,
             1.95F,
             0x7EE9FF,
-            StellarisReliefArray.VARIANT_SEVEN_STAR_RING,
+            ReliefArray.VARIANT_SEVEN_STAR_RING,
             fadeAlpha
          ));
       } else {
          // OPTICS：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿！
-         out.add(new StellarisReliefArray(
+         out.add(new ReliefArray(
             this.center,
             new Vector3f(-0.34F, 0.86F, 0.38F),
             this.radius * 2.55F,
@@ -235,7 +235,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
             reveal,
             2.10F,
             0x1DF5FF,
-            StellarisReliefArray.VARIANT_GRAND_ARMILLARY,
+            ReliefArray.VARIANT_GRAND_ARMILLARY,
             fadeAlpha
          ));
       }
@@ -307,7 +307,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       float age = this.age(frame.partialTick);
       float env = FxMath.envelope(age / this.lifetime, 0.08F, 0.84F) * this.cancelAlpha(frame.partialTick);
       if (env <= 0.01F) {
@@ -315,11 +315,11 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       }
 
       if (this.mode == Mode.SCENE) {
-         if (StellarisShaders.debugScene != null) {
+         if (EngineShaders.debugScene != null) {
             Vector3f rel = frame.rel(this.center);
             float readoutVal = 42.85F - (age / this.lifetime) * 42.85F;
-            out.add(StellarisPass.scene(
-               () -> StellarisShaders.debugScene,
+            out.add(EnginePass.scene(
+               () -> EngineShaders.debugScene,
                shader -> {
                   shader.safeGetUniform("AnchorPos").set(rel.x, rel.y - 1.5F, rel.z, 15.0F);
                   shader.safeGetUniform("SceneParams").set(env, 0.94F, 0.075F, Math.max(0.0F, readoutVal));
@@ -333,7 +333,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       if (this.mode != Mode.OPTICS && this.mode != Mode.GODRAYS && this.mode != Mode.STREAK) {
          return;
       }
-      if (!StellarisShaders.debugMrtReady()) {
+      if (!EngineShaders.debugMrtReady()) {
          return;
       }
 
@@ -350,7 +350,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       }
 
       float dynamicR = this.radius * radiusScale;
-      StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, this.center, dynamicR * 4.60F);
+      EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, this.center, dynamicR * 4.60F);
       if (rect != null && rect.empty()) {
          return;
       }
@@ -362,8 +362,8 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
       float tilt = 0.36F + (float)Math.sin(age * 0.035F) * 0.16F;
       float lensStrength = 1.65F;
 
-      out.add(StellarisPass.heavyMrt(
-         () -> StellarisShaders.debugHeavyMrt,
+      out.add(EnginePass.heavyMrt(
+         () -> EngineShaders.debugHeavyMrt,
          shader -> {
             shader.safeGetUniform("CoreSphere").set(rel.x, rel.y, rel.z, dynamicR);
             shader.safeGetUniform("CoreParams").set(energy, tilt, lensStrength, fadeEnv);
@@ -374,7 +374,7 @@ public final class StellarisDebugSandboxEffect extends StellarisEffect {
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       float age = this.age(frame.partialTick);
       float env = FxMath.envelope(age / this.lifetime, 0.08F, 0.84F) * this.cancelAlpha(frame.partialTick);
       float[] uv = frame.screenUv(this.center);

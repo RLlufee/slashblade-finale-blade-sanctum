@@ -2,17 +2,17 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.RippleRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.Comparator;
 import java.util.List;
@@ -200,7 +200,7 @@ final class StringCutPassBuilder {
 
    // ─────────────────────────── 2. 纯深空 TBO 物理粒子（0% 粉紫，蓝青金白星尘） ───────────────────────────
 
-   static void emitParticles(StringCutFx fx, ClientLevel level, StellarisParticles particles) {
+   static void emitParticles(StringCutFx fx, ClientLevel level, GpuParticles particles) {
       // 纯深空四阶色板（严格 0% 粉紫/洋红）
       int colWhite = 0xF4FDFF;
       int colCyan = 0x1DF5FF;
@@ -232,8 +232,8 @@ final class StringCutPassBuilder {
                0.04F, 0.022F + 0.018F * h2, 0.92F,
                col, (col == colWhite) ? 5.6F : 3.6F,
                4 + (int)(h1 * 4.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Shape.VELOCITY_STREAK
             );
          }
 
@@ -255,8 +255,8 @@ final class StringCutPassBuilder {
                0.05F, 0.020F + 0.015F * h1, 0.88F,
                (h1 > 0.35F) ? colCyan : colGold, 4.2F,
                5 + (int)(h0 * 4.0F),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               GpuParticles.Shape.VELOCITY_STREAK
             );
          }
          return;
@@ -265,7 +265,7 @@ final class StringCutPassBuilder {
       // 2) 第三幕起点（t = snapTick）：沿双切面与地裂口爆发冷锐星白/冰青/皇家蓝/星金星钻与光针
       if (!fx.snapParticlesSpawned) {
          fx.snapParticlesSpawned = true;
-         StellarisQuality.Spec spec = StellarisPipeline.INSTANCE.quality().effectiveSpec();
+         EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
          int totalBudget = switch (spec.preset()) {
             case ULTIMATE -> 160;
             case CINEMATIC -> 120;
@@ -307,9 +307,9 @@ final class StringCutPassBuilder {
                   default -> colCyan;
                };
                float emit = (k % 5 == 0) ? 7.0F : ((k % 5 == 1) ? 5.2F : 4.6F);
-               StellarisParticles.Shape shape = (k % 6 == 0)
-                  ? StellarisParticles.Shape.STAR_CORE
-                  : ((k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK);
+               GpuParticles.Shape shape = (k % 6 == 0)
+                  ? GpuParticles.Shape.STAR_CORE
+                  : ((k % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.VELOCITY_STREAK);
 
                particles.spawn(
                   c.x + slashDir.x * 0.22 * h2,
@@ -320,10 +320,10 @@ final class StringCutPassBuilder {
                   (float)(slashDir.z * speed),
                   c.x, c.y, c.z, 0.0F, 1.0F, 0.0F,
                   0.06F,
-                  shape == StellarisParticles.Shape.STAR_CORE ? (0.044F + 0.032F * h2) : (0.026F + 0.022F * h2),
+                  shape == GpuParticles.Shape.STAR_CORE ? (0.044F + 0.032F * h2) : (0.026F + 0.022F * h2),
                   0.92F, rgb, emit,
                   10 + (int)(h2 * 11.0F),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
+                  GpuParticles.Operator.ZERO_G_DRIFT,
                   shape
                );
             }
@@ -351,8 +351,8 @@ final class StringCutPassBuilder {
                   (k % 4 == 0) ? colWhite : ((k % 4 == 1) ? colGold : colCyan),
                   (k % 4 == 0) ? 7.4F : 4.8F,
                   8 + (int)(h1 * 8.0F),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  (k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  (k % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.VELOCITY_STREAK
                );
             }
          }
@@ -385,8 +385,8 @@ final class StringCutPassBuilder {
                   k < 3 ? colWhite : (k == 3 ? colGold : colCyan),
                   k < 3 ? 8.0F : 4.4F,
                   6 + (int)(h0 * 6.0F),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  k < 2 ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.VELOCITY_STREAK
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  k < 2 ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.VELOCITY_STREAK
                );
             }
          }
@@ -406,8 +406,8 @@ final class StringCutPassBuilder {
             0.02F, 0.024F + 0.016F * h1, 0.85F,
             (h1 > 0.35F) ? colCyan : colGold, 4.2F,
             12 + (int)(h0 * 10.0F),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            StellarisParticles.Shape.STAR_CORE
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            GpuParticles.Shape.STAR_CORE
          );
       }
    }
@@ -427,18 +427,18 @@ final class StringCutPassBuilder {
 
    // ─────────────────────────── 3. Stage 4 全分辨率双输出 st_string_cut 合批 Pass ───────────────────────────
 
-   static void collectPasses(StringCutFx self, FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
-      if (!StellarisShaders.cosmicStringReady()) {
+   static void collectPasses(StringCutFx self, FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
+      if (!EngineShaders.cosmicStringReady()) {
          return;
       }
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (StringCutFx.lastSubmittedSceneFrameSeq == frameSeq) {
          return;
       }
       StringCutFx.lastSubmittedSceneFrameSeq = frameSeq;
 
       StringCutFx.BATCH_CASTS.clear();
-      StellarisManager.collectActive(StringCutFx.class, StringCutFx.BATCH_CASTS);
+      EngineManager.collectActive(StringCutFx.class, StringCutFx.BATCH_CASTS);
       if (StringCutFx.BATCH_CASTS.isEmpty()) {
          StringCutFx.lastBatchedPlaneCount = 0;
          StringCutFx.lastBatchedSegCount = 0;
@@ -452,7 +452,7 @@ final class StringCutPassBuilder {
       }
 
       float pt = frame.partialTick;
-      float nowSec = StellarisClock.renderTimeSeconds();
+      float nowSec = EngineClock.renderTimeSeconds();
       float screenW = Math.max(1.0F, (float)frame.width);
       float screenH = Math.max(1.0F, (float)frame.height);
 
@@ -588,8 +588,8 @@ final class StringCutPassBuilder {
       final float phase = StellarisPhaseState.bladePhase();
       final float relic = StellarisPhaseState.relicPulseEnergy();
 
-      out.add(StellarisPass.scene(
-         () -> StellarisShaders.stringCut,
+      out.add(EnginePass.scene(
+         () -> EngineShaders.stringCut,
          shader -> {
             shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(frameSeq & 4095));
             shader.safeGetUniform("BladePhase").set(phase, relic, 0.0F, 0.0F);
@@ -597,14 +597,14 @@ final class StringCutPassBuilder {
             shader.safeGetUniform("ScreenBounds").set(bMinU, bMinV, bMaxU, bMaxV);
          },
          programId -> {
-            StellarisPipeline.uploadVec4Array(programId, "PlaneOriginLen", StringCutFx.BUF_PLANE_ORIGIN_LEN);
-            StellarisPipeline.uploadVec4Array(programId, "PlaneNormalGap", StringCutFx.BUF_PLANE_NORMAL_GAP);
-            StellarisPipeline.uploadVec4Array(programId, "PlaneTangentSlip", StringCutFx.BUF_PLANE_TANGENT_SLIP);
-            StellarisPipeline.uploadVec4Array(programId, "PlaneScrLine", StringCutFx.BUF_PLANE_SCR_LINE);
-            StellarisPipeline.uploadVec4Array(programId, "PlaneState", StringCutFx.BUF_PLANE_STATE);
-            StellarisPipeline.uploadVec4Array(programId, "SegA", StringCutFx.BUF_SEG_A);
-            StellarisPipeline.uploadVec4Array(programId, "SegB", StringCutFx.BUF_SEG_B);
-            StellarisPipeline.uploadVec4Array(programId, "SegMeta", StringCutFx.BUF_SEG_META);
+            EnginePipeline.uploadVec4Array(programId, "PlaneOriginLen", StringCutFx.BUF_PLANE_ORIGIN_LEN);
+            EnginePipeline.uploadVec4Array(programId, "PlaneNormalGap", StringCutFx.BUF_PLANE_NORMAL_GAP);
+            EnginePipeline.uploadVec4Array(programId, "PlaneTangentSlip", StringCutFx.BUF_PLANE_TANGENT_SLIP);
+            EnginePipeline.uploadVec4Array(programId, "PlaneScrLine", StringCutFx.BUF_PLANE_SCR_LINE);
+            EnginePipeline.uploadVec4Array(programId, "PlaneState", StringCutFx.BUF_PLANE_STATE);
+            EnginePipeline.uploadVec4Array(programId, "SegA", StringCutFx.BUF_SEG_A);
+            EnginePipeline.uploadVec4Array(programId, "SegB", StringCutFx.BUF_SEG_B);
+            EnginePipeline.uploadVec4Array(programId, "SegMeta", StringCutFx.BUF_SEG_META);
          }
       ));
    }
@@ -811,8 +811,8 @@ final class StringCutPassBuilder {
    static void collectRippleRequests(
       StringCutFx fx,
       FxFrame frame,
-      StellarisQuality.Spec quality,
-      StellarisRippleRequest out
+      EngineQuality.Spec quality,
+      RippleRequest out
    ) {
       if (!fx.isPostSnap()) {
          return;
@@ -853,7 +853,7 @@ final class StringCutPassBuilder {
 
    // ─────────────────────────── 5. 光学、冲击帧、顺斩向镜头微倾与震屏（严格执行选项 A 节流） ───────────────────────────
 
-   static void contributeOptics(StringCutFx fx, FxFrame frame, StellarisOpticsState optics) {
+   static void contributeOptics(StringCutFx fx, FxFrame frame, OpticsState optics) {
       float pt = frame.partialTick;
       float cancelA = fx.cancelAlpha(pt);
       float dist = (float)fx.focusPos.distanceTo(frame.camera);

@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.render.client.pipeline;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -73,7 +73,7 @@ public final class FxTarget {
    private void reformat() {
       int previousTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
       int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-      int prevPbo = StellarisGlGuard.unbindPixelUnpackBuffer();
+      int prevPbo = GlGuard.unbindPixelUnpackBuffer();
       try {
          GlStateManager._bindTexture(this.target.getColorTextureId());
          GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, this.format.internal, this.target.width, this.target.height, 0, this.format.format, this.format.type, null);
@@ -92,7 +92,7 @@ public final class FxTarget {
             throw new IllegalStateException("Incomplete FxTarget framebuffer for format " + this.format + ": 0x" + Integer.toHexString(status));
          }
       } finally {
-         StellarisGlGuard.restorePixelUnpackBuffer(prevPbo);
+         GlGuard.restorePixelUnpackBuffer(prevPbo);
       }
    }
 

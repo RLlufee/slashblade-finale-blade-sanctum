@@ -3,12 +3,12 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.star_sea;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ public final class StarSeaVeilManager {
       if (railA == null || railB == null || railA.size() < 2 || railB.size() < 2) {
          return -1;
       }
-      if (!StellarisConfigSnapshot.current().starSeaVeilEnabled()) {
+      if (!EngineConfigSnapshot.current().starSeaVeilEnabled()) {
          return -1;
       }
       List<Vec3> copyA = new ArrayList<>(railA);
@@ -117,7 +117,7 @@ public final class StarSeaVeilManager {
       if (revB) {
          Collections.reverse(copyB);
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       int id = this.nextPanelId++;
       StarSeaVeilData.VeilPanel panel = new StarSeaVeilData.VeilPanel(
          id, mode, copyA, copyB, null, null, revB,
@@ -151,13 +151,13 @@ public final class StarSeaVeilManager {
 
    /** 触发星海光幕高频剪切撕裂坍缩波，并在崩碎瞬间沿幕面爆出大量 TBO 四角星芒与菱晶碎钻（Step 4 SE 2 拨弦崩断专用）。 */
    public void triggerCollapseWave(int veilId, float collapseDurationSec) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       for (int i = 0; i < this.panels.size(); i++) {
          StarSeaVeilData.VeilPanel p = this.panels.get(i);
          if (p.id == veilId) {
             p.collapseStartSec = now;
             p.collapseDurationSec = Math.max(0.18F, collapseDurationSec);
-            StarSeaVeilRenderSupport.burstCollapseCrystals(this, p, StellarisManager.particles());
+            StarSeaVeilRenderSupport.burstCollapseCrystals(this, p, EngineManager.particles());
             return;
          }
       }
@@ -165,7 +165,7 @@ public final class StarSeaVeilManager {
 
    /** 平滑提前淡出一面自定义星海光幕。 */
    public void fadeOutCustomVeil(int veilId, float fadeSec) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       for (int i = 0; i < this.panels.size(); i++) {
          StarSeaVeilData.VeilPanel p = this.panels.get(i);
          if (p.id == veilId) {
@@ -183,10 +183,10 @@ public final class StarSeaVeilManager {
     * 单刀保持 Step 3.6 利落三阶段刀光；在 {@code 0.85s} 连续挥砍窗口内自第 2 刀起自动织出带 3D 断面的星海绸带。
     */
    public void onSlashArcObserved(int ownerId, List<Vec3> arcPoints, Vec3 center, float radius) {
-      if (arcPoints == null || arcPoints.size() < 2 || !StellarisConfigSnapshot.current().starSeaVeilEnabled()) {
+      if (arcPoints == null || arcPoints.size() < 2 || !EngineConfigSnapshot.current().starSeaVeilEnabled()) {
          return;
       }
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       List<Vec3> snapshot = new ArrayList<>(arcPoints);
       StarSeaVeilData.LastSlashStrand prev = this.lastSlashByOwner.get(ownerId);
       this.lastSlashByOwner.put(ownerId, new StarSeaVeilData.LastSlashStrand(snapshot, center, now));
@@ -230,7 +230,7 @@ public final class StarSeaVeilManager {
 
       Vec3 knotPos = StarSeaVeilData.samplePolyline(railA, 0.50F);
       this.spawnStarKnot(knotPos, now, 0.72F, 0.72F, false);
-      StarSeaVeilRenderSupport.burstStarKnotSparks(this, knotPos, StellarisManager.particles());
+      StarSeaVeilRenderSupport.burstStarKnotSparks(this, knotPos, EngineManager.particles());
       this.ensureEffectAlive();
    }
 
@@ -263,7 +263,7 @@ public final class StarSeaVeilManager {
 
    /** 由 Mixin 在渲染每柄无尽星空幻影剑时以 0 帧延迟上报插值位姿与飞行态。 */
    public void onSummonedSwordRender(EntityAbstractSummonedSword sword, float partialTicks) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       StarSeaVeilData.TrackedSword tr = this.getOrCreateTrackedSword(sword, now);
 
       Vec3 interpPos = sword.getPosition(partialTicks);
@@ -357,7 +357,7 @@ public final class StarSeaVeilManager {
     * 随飞行发散自然撕裂分叉为各剑独立修长星河拖尾；发散夹角过大或超距孤剑自动转为单剑星海尾羽。
     */
    void tryWeaveSwordVeil(StarSeaVeilData.TrackedSword curr, float now) {
-      if (!StellarisConfigSnapshot.current().starSeaVeilEnabled()) {
+      if (!EngineConfigSnapshot.current().starSeaVeilEnabled()) {
          return;
       }
       StarSeaVeilData.TrackedSword prev = this.lastLaunchedSwordByOwner.get(curr.ownerId);
@@ -475,7 +475,7 @@ public final class StarSeaVeilManager {
    // ─────────────────────────── 4. 每 Tick 扫描更新、粒子抛洒与展示场 ───────────────────────────
 
    public void tick(@Nullable ClientLevel level) {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       if (level == null) {
          this.clear();
          return;
@@ -524,7 +524,7 @@ public final class StarSeaVeilManager {
                if (tr.sealedSec < 0.0F) {
                   tr.sealedSec = now;
                }
-               StarSeaVeilRenderSupport.burstSwordShatterParticles(this, tr.renderPos, StellarisManager.particles());
+               StarSeaVeilRenderSupport.burstSwordShatterParticles(this, tr.renderPos, EngineManager.particles());
             }
             // 已消失且轨迹余晖结束 → 回收
             if ((now - tr.lastSeenSec) > 3.6F) {
@@ -577,7 +577,7 @@ public final class StarSeaVeilManager {
 
    /** 返回当前光幕系统对全局变形水平星芒（Anamorphic Streak，高阈值 2.75）的克制激励强度。 */
    public float currentOpticsStreakStrength() {
-      float now = StellarisClock.renderTimeSeconds();
+      float now = EngineClock.renderTimeSeconds();
       float best = 0.0F;
       for (int i = 0; i < this.panels.size(); i++) {
          StarSeaVeilData.VeilPanel p = this.panels.get(i);
@@ -606,8 +606,8 @@ public final class StarSeaVeilManager {
    // ─────────────────────────── 6. 内部工具与状态诊断 ───────────────────────────
 
    void addPanelWithCap(StarSeaVeilData.VeilPanel panel, float now) {
-      StellarisQuality.Spec spec = StellarisPipeline.INSTANCE.quality().effectiveSpec();
-      int cap = spec.effectiveVeilMaxPanels(StellarisConfigSnapshot.current().starSeaVeilMaxPanels());
+      EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
+      int cap = spec.effectiveVeilMaxPanels(EngineConfigSnapshot.current().starSeaVeilMaxPanels());
       int effectiveCap = Math.max(2, cap);
 
       int activeNotFading = 0;
@@ -638,7 +638,7 @@ public final class StarSeaVeilManager {
    void ensureEffectAlive() {
       if (this.activeEffect == null || this.activeEffect.finished() || this.activeEffect.isCancelling()) {
          this.activeEffect = new StarSeaVeilFx();
-         StellarisManager.add(this.activeEffect);
+         EngineManager.add(this.activeEffect);
       } else {
          this.activeEffect.extendLife(24);
       }
@@ -723,7 +723,7 @@ public final class StarSeaVeilManager {
    }
 
 
-   public void emitVeilParticles(StellarisParticles particles) {
+   public void emitVeilParticles(GpuParticles particles) {
       StarSeaVeilRenderSupport.emitVeilParticles(this, particles);
    }
 
@@ -735,7 +735,7 @@ public final class StarSeaVeilManager {
       StarSeaVeilRenderSupport.spawnShowcaseVeil(this, feetPos, lookDir);
    }
 
-   public boolean buildFrameMesh(FxFrame frame, StarSeaVeilMeshBuilder builder, StellarisQuality.Spec spec) {
+   public boolean buildFrameMesh(FxFrame frame, StarSeaVeilMeshBuilder builder, EngineQuality.Spec spec) {
       return StarSeaVeilRenderSupport.buildFrameMesh(this, frame, builder, spec);
    }
 

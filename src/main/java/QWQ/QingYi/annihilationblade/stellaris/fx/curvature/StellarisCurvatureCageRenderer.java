@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.curvature;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -74,19 +74,19 @@ public final class StellarisCurvatureCageRenderer {
     */
    public static int renderCages(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       List<CageDesc> cages,
       boolean bodyPass
    ) {
       if (cages == null || cages.isEmpty() || ctx.quality().curvatureDetailTier() <= 0) {
          return 0;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.curvatureCageBody : StellarisShaders.curvatureCageHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.curvatureCageBody : EngineShaders.curvatureCageHdr;
       if (shader == null) {
          return 0;
       }
 
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (lastBuiltFrame != seq) {
          lastBuiltFrame = seq;
          lastBuiltCount = buildBatchVbo(frame, cages);
@@ -171,7 +171,7 @@ public final class StellarisCurvatureCageRenderer {
          if (c == null || c.alpha() <= 0.003F || c.baseRadius() <= 0.1F) {
             continue;
          }
-         StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, c.bodyCenterWorld(), c.baseRadius() * 1.45F);
+         EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, c.bodyCenterWorld(), c.baseRadius() * 1.45F);
          if (rect != null && rect.empty()) {
             continue;
          }

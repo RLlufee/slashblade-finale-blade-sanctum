@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -140,14 +140,14 @@ public final class StellarisVacuumBubbleRenderer {
 
    public static int renderBubbles(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       List<BubbleDesc> bubbles,
       boolean bodyPass
    ) {
-      if (bubbles == null || bubbles.isEmpty() || !StellarisShaders.vacuumBubbleReady()) {
+      if (bubbles == null || bubbles.isEmpty() || !EngineShaders.vacuumBubbleReady()) {
          return 0;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.vacuumBubbleBody : StellarisShaders.vacuumBubbleHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.vacuumBubbleBody : EngineShaders.vacuumBubbleHdr;
       if (shader == null) {
          return 0;
       }
@@ -194,7 +194,7 @@ public final class StellarisVacuumBubbleRenderer {
             if (b == null || b.alpha() <= 0.003F || b.radius() <= 0.15F) {
                continue;
             }
-            StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, b.worldCenter(), b.radius() * 1.10F);
+            EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, b.worldCenter(), b.radius() * 1.10F);
             if (rect != null && rect.empty()) {
                continue;
             }
@@ -203,13 +203,13 @@ public final class StellarisVacuumBubbleRenderer {
             shader.safeGetUniform("BubbleStyle").set(bodyPass ? 0.0F : 1.0F, b.alpha(), b.progress01(), b.seed01());
             shader.safeGetUniform("BubbleExtra").set(b.nucleationCore(), 0.0F, 0.0F, 0.0F);
             shader.apply();
-            StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+            EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             vbo.draw();
             shader.clear();
             drawn++;
          }
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          VertexBuffer.unbind();
          GL11.glDepthFunc(GL11.GL_LESS);
          RenderSystem.depthMask(false);

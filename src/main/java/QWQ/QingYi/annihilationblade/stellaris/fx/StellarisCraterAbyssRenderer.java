@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -83,7 +83,7 @@ public final class StellarisCraterAbyssRenderer {
    /** 渲染双通道无破坏延迟星渊炮坑（{@code bodyPass = true} 画吸光暗底与焦黑唇缘，{@code false} 画 3D 视差星渊与黑体熔脉）。 */
    public static boolean renderCrater(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       CraterDesc desc,
       boolean bodyPass
    ) {
@@ -94,7 +94,7 @@ public final class StellarisCraterAbyssRenderer {
       if (craterSteps <= 0) {
          return false;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.craterAbyssBody : StellarisShaders.craterAbyssHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.craterAbyssBody : EngineShaders.craterAbyssHdr;
       if (shader == null) {
          return false;
       }
@@ -162,10 +162,10 @@ public final class StellarisCraterAbyssRenderer {
       vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {

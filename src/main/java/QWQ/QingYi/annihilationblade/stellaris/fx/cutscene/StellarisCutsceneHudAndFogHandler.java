@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import java.util.Locale;
@@ -111,7 +111,7 @@ public final class StellarisCutsceneHudAndFogHandler {
       int hintY = barGuiH >= 14 ? (sh - barGuiH / 2 - 4) : (sh - 16);
       g.drawString(font, skipHint, hintX, hintY, (alphaByte << 24) | 0xA8DCF8, false);
 
-      if (!StellarisConfigSnapshot.current().saCastBannerEnabled()) {
+      if (!EngineConfigSnapshot.current().saCastBannerEnabled()) {
          return;
       }
 

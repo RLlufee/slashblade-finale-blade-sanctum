@@ -4,20 +4,20 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.debug.StellarisDiagnosticProfiler;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisReliefArray;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -57,7 +57,7 @@ final class GammaBurstParticles {
       // 露天开裂期间持续请求隐去原版方云，确保天顶立体星海裂口 100% 纯净无方云穿插（已由实机决策确认）
       int beamEnd = fx.spec.warningTicks() + fx.spec.beamTicks();
       if (fx.spec.skyOpen() && !fx.isCancelling() && fx.currentAge() < beamEnd + 6) {
-         StellarisCloudSuppression.requestSuppress(4);
+         CloudSuppression.requestSuppress(4);
       }
 
       // 调试第 1 幕尾声自动衔接第 2 幕标准实战节奏
@@ -105,7 +105,7 @@ final class GammaBurstParticles {
    }
 
 
-   static void emitParticles(GammaBurstFx fx, ClientLevel level, StellarisParticles particles) {
+   static void emitParticles(GammaBurstFx fx, ClientLevel level, GpuParticles particles) {
       Vec3 g = fx.spec.groundPos();
       int warn = fx.spec.warningTicks();
       int beamEnd = warn + fx.spec.beamTicks();
@@ -134,8 +134,8 @@ final class GammaBurstParticles {
                0.07F + level.random.nextFloat() * 0.06F, 0.35F,
                rgb, 1.45F + 0.65F * warnProg,
                10 + level.random.nextInt(8),
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.DIAMOND_CRYSTAL
+               GpuParticles.Operator.GRAVITY_PULL,
+               GpuParticles.Shape.DIAMOND_CRYSTAL
             );
          }
 
@@ -156,8 +156,8 @@ final class GammaBurstParticles {
                0.08F + level.random.nextFloat() * 0.07F, 0.25F,
                (i == 0) ? GammaBurstFx.COL_GOLD : GammaBurstFx.COL_CYAN, 1.55F,
                12 + level.random.nextInt(8),
-               StellarisParticles.Operator.KEPLER_VORTEX,
-               StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.KEPLER_VORTEX,
+               GpuParticles.Shape.STAR_CORE
             );
          }
       } else if (fx.currentAge() >= warn && fx.currentAge() < beamEnd) {
@@ -181,8 +181,8 @@ final class GammaBurstParticles {
                   (i % 4 == 0) ? GammaBurstFx.COL_WHITE : ((i % 3 == 0) ? GammaBurstFx.COL_VIOLET : GammaBurstFx.COL_CYAN),
                   2.95F,
                   12 + level.random.nextInt(12),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  StellarisParticles.Shape.VELOCITY_STREAK
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  GpuParticles.Shape.VELOCITY_STREAK
                );
             }
             for (int i = 0; i < 32; i++) {
@@ -198,8 +198,8 @@ final class GammaBurstParticles {
                   (i % 3 == 0) ? GammaBurstFx.COL_GOLD : ((i % 2 == 0) ? GammaBurstFx.COL_CYAN : GammaBurstFx.COL_VIOLET),
                   2.55F,
                   16 + level.random.nextInt(14),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  StellarisParticles.Shape.DIAMOND_CRYSTAL
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  GpuParticles.Shape.DIAMOND_CRYSTAL
                );
             }
             for (int i = 0; i < 48; i++) {
@@ -216,8 +216,8 @@ final class GammaBurstParticles {
                   (i % 3 == 0) ? GammaBurstFx.COL_GOLD : GammaBurstFx.COL_CYAN,
                   2.35F,
                   18 + level.random.nextInt(16),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  StellarisParticles.Shape.GROUND_EMBER
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  GpuParticles.Shape.GROUND_EMBER
                );
             }
          }
@@ -237,8 +237,8 @@ final class GammaBurstParticles {
                (i == 0) ? GammaBurstFx.COL_WHITE : ((i == 1) ? GammaBurstFx.COL_GOLD : ((i % 2 == 0) ? GammaBurstFx.COL_CYAN : GammaBurstFx.COL_VIOLET)),
                2.25F,
                10 + level.random.nextInt(8),
-               StellarisParticles.Operator.KEPLER_VORTEX,
-               (i % 3 == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.KEPLER_VORTEX,
+               (i % 3 == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.VELOCITY_STREAK
             );
          }
          // 2. 随翻卷电离尘浪外推的贴地炽热余烬与尘顶电影六边形散景光斑
@@ -257,8 +257,8 @@ final class GammaBurstParticles {
                (i % 3 == 0) ? GammaBurstFx.COL_GOLD : ((i % 2 == 0) ? GammaBurstFx.COL_CYAN : GammaBurstFx.COL_VIOLET),
                2.15F,
                12 + level.random.nextInt(12),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (i == 0) ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.GROUND_EMBER
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (i == 0) ? GpuParticles.Shape.HEX_BOKEH : GpuParticles.Shape.GROUND_EMBER
             );
          }
          // 3. 3D 体积闪电真实落点处激溅高压棱晶电弧火花
@@ -278,8 +278,8 @@ final class GammaBurstParticles {
                      (j == 0) ? GammaBurstFx.COL_WHITE : ((j == 1) ? GammaBurstFx.COL_CYAN : GammaBurstFx.COL_VIOLET),
                      2.80F,
                      8 + level.random.nextInt(8),
-                     StellarisParticles.Operator.ZERO_G_DRIFT,
-                     (j == 0) ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
+                     GpuParticles.Operator.ZERO_G_DRIFT,
+                     (j == 0) ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.DIAMOND_CRYSTAL
                   );
                }
             }
@@ -307,15 +307,15 @@ final class GammaBurstParticles {
                col,
                1.75F * (1.0F - afterProg * 0.55F),
                16 + level.random.nextInt(14),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               fromCrater ? StellarisParticles.Shape.STAR_CORE : ((i == 1) ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.GROUND_EMBER)
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               fromCrater ? GpuParticles.Shape.STAR_CORE : ((i == 1) ? GpuParticles.Shape.HEX_BOKEH : GpuParticles.Shape.GROUND_EMBER)
             );
          }
       }
    }
 
 
-   static void collectRibbons(GammaBurstFx fx, FxFrame frame, StellarisRibbons ribbons) {
+   static void collectRibbons(GammaBurstFx fx, FxFrame frame, RibbonParticles ribbons) {
       float t = fx.age(frame.partialTick);
       float warn = fx.spec.warningTicks();
       float beamEnd = warn + fx.spec.beamTicks();
@@ -353,7 +353,7 @@ final class GammaBurstParticles {
                col,
                2.15F * alpha,
                0.92F * alpha,
-               StellarisRibbons.Style.CELESTIAL_SIPHON,
+               RibbonParticles.Style.CELESTIAL_SIPHON,
                (fx.seed01 + i * 0.31F) % 1.0F
             );
          }
@@ -391,7 +391,7 @@ final class GammaBurstParticles {
                7, 0.088F * fx.layout.ceilingScale(),
                (i == 0) ? GammaBurstFx.COL_WHITE : GammaBurstFx.COL_CYAN,
                3.8F * env, 0.94F * env,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT, h0
+               RibbonParticles.Style.LIGHTNING_FILAMENT, h0
             );
          }
 
@@ -415,7 +415,7 @@ final class GammaBurstParticles {
                6, 0.076F * fx.layout.ceilingScale(),
                (i == 1) ? GammaBurstFx.COL_VIOLET : GammaBurstFx.COL_CYAN,
                3.4F * env, 0.88F * env,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT, h1
+               RibbonParticles.Style.LIGHTNING_FILAMENT, h1
             );
          }
 
@@ -434,7 +434,7 @@ final class GammaBurstParticles {
                6, 0.072F * fx.layout.ceilingScale(),
                (i == 0) ? GammaBurstFx.COL_WHITE : GammaBurstFx.COL_VIOLET,
                3.2F * env, 0.86F * env,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT, h0
+               RibbonParticles.Style.LIGHTNING_FILAMENT, h0
             );
          }
       }

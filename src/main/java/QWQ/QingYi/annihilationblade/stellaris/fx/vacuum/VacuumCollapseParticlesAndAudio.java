@@ -3,14 +3,14 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.ClientBladeVision;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -61,7 +61,7 @@ final class VacuumCollapseParticlesAndAudio {
             || (mc.player != null && mc.player.position().distanceToSqr(fx.groundCenter) <= Math.pow(Math.max(120.0, fx.zoneRadius * 3.0), 2.0));
          if (inViewZone) {
             if (fx.environmentKind == VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN) {
-               StellarisCloudSuppression.requestSuppress(4);
+               CloudSuppression.requestSuppress(4);
             } else {
                ClientBladeVision.suppressFullbrightForTicks(4);
             }
@@ -98,19 +98,19 @@ final class VacuumCollapseParticlesAndAudio {
             if (!fx.waveImpacted[w] && st >= impactTick) {
                fx.waveImpacted[w] = true;
                Vec3 imp = fx.waveImpactGround[w];
-               burstSpearImpactSparks(fx, imp, StellarisManager.particles(), gAlpha);
+               burstSpearImpactSparks(fx, imp, EngineManager.particles(), gAlpha);
                if (fx.debugShowcase) {
                   level.playLocalSound(imp.x, imp.y + 1.5, imp.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.62F, 0.84F + (w % 7) * 0.06F, false);
                   level.playLocalSound(imp.x, imp.y + 1.5, imp.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.45F, 1.32F + (w / 7) * 0.16F, false);
                }
             }
          }
-         int ambBudget = fx.effectiveAmbientStrikeBudget(StellarisPipeline.INSTANCE.quality().effectiveSpec());
+         int ambBudget = fx.effectiveAmbientStrikeBudget(EnginePipeline.INSTANCE.quality().effectiveSpec());
          for (int i = 0; i < ambBudget; i++) {
             VacuumCollapseEnvironment.AmbientStrike s = fx.ambientStrikes[i];
             if (!s.sparked && st >= s.fireStoryTick) {
                s.sparked = true;
-               burstAmbientStrikeSparks(fx, s.groundPos, StellarisManager.particles(), gAlpha);
+               burstAmbientStrikeSparks(fx, s.groundPos, EngineManager.particles(), gAlpha);
             }
          }
       }
@@ -121,21 +121,21 @@ final class VacuumCollapseParticlesAndAudio {
          if (!fx.plungeSparksBurst && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
             && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
             fx.plungeSparksBurst = true;
-            burstPlungeImpactSparks(fx, StellarisManager.particles(), gAlpha);
+            burstPlungeImpactSparks(fx, EngineManager.particles(), gAlpha);
          }
 
          // Step 9.8：外部 vacuum_inhale.ogg 为 1.30s (26t) 指数加速真空倒吸，提前 26t（519t）起播以在 545t 抵达吸气巅峰瞬间刀切死寂
          float inhaleStartTick = SevenStarPattern.TICK_SILENCE_START - 26.0F;
          if (!fx.inhaleAudioStarted && st >= inhaleStartTick && st < SevenStarPattern.TICK_SILENCE_START) {
             fx.inhaleAudioStarted = true;
-            fx.inhaleAudioHandle = StellarisProceduralAudio.playVacuumInhale(fx.groundCenter.add(0.0, 3.0, 0.0), 1.05F);
+            fx.inhaleAudioHandle = AudioEngine.playVacuumInhale(fx.groundCenter.add(0.0, 3.0, 0.0), 1.05F);
          }
 
          if (st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
             // 129.0t 刀切般截断真空倒吸，瞬间陷入真空死寂
             fx.stopInhaleAudio();
             // 令全场空中星尘粒子流速降至 0.05×，视觉凝固悬浮于黑洞针尖奇点周围！
-            StellarisManager.particles().requestMotionScale(0.05F);
+            EngineManager.particles().requestMotionScale(0.05F);
             if (!fx.silenceTriggered) {
                fx.silenceTriggered = true;
                fx.silenceOwnedByThis = fx.isLocalListenerInSilenceZone();
@@ -169,7 +169,7 @@ final class VacuumCollapseParticlesAndAudio {
                : Mth.clamp(5 + (int)Math.round(dist / 8.0), 5, 45);
             VacuumCollapseFx.lastBoomDelayTicks = fx.soundBoomDelayTicks;
 
-            burstClimaxSupernovaParticles(fx, StellarisManager.particles(), gAlpha);
+            burstClimaxSupernovaParticles(fx, EngineManager.particles(), gAlpha);
             if (fx.debugShowcase && !fx.playedA6LightCrackCue) {
                fx.playedA6LightCrackCue = true;
                level.playLocalSound(fx.groundCenter.x, fx.groundCenter.y + 2.5, fx.groundCenter.z,
@@ -183,7 +183,7 @@ final class VacuumCollapseParticlesAndAudio {
             if (realSinceClimax >= fx.soundBoomDelayTicks) {
                fx.soundBoomFired = true;
                fx.soundBoomRealAge = (float)fx.currentAge();
-               StellarisProceduralAudio.playGraviticBoom(fx.groundCenter.add(0.0, 3.0, 0.0), 1.15F);
+               AudioEngine.playGraviticBoom(fx.groundCenter.add(0.0, 3.0, 0.0), 1.15F);
                if (fx.silenceOwnedByThis && !fx.silenceRestored) {
                   fx.silenceRestored = true;
                   fx.silenceOwnedByThis = false;
@@ -240,7 +240,7 @@ final class VacuumCollapseParticlesAndAudio {
    }
 
    /** A5a 116t 黑洞轰然坠地瞬间：贴地高速溅射压爆星流。 */
-   private static void burstPlungeImpactSparks(VacuumCollapseFx fx, StellarisParticles particles, float gAlpha) {
+   private static void burstPlungeImpactSparks(VacuumCollapseFx fx, GpuParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       Vec3 core = fx.groundCenter.add(0.0, 1.4, 0.0);
       int count = Math.max(24, Math.round(78 * rateScale));
@@ -258,13 +258,13 @@ final class VacuumCollapseParticlesAndAudio {
             core.x, core.y + 8.0, core.z,
             0.0F, 1.0F, 0.0F, 0.35F,
             0.092F, 3.2F, rgb, 3.8F * gAlpha, 22 + (i % 12),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (i % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.VELOCITY_STREAK
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (i % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.VELOCITY_STREAK
          );
       }
    }
 
-   private static void burstClimaxSupernovaParticles(VacuumCollapseFx fx, StellarisParticles particles, float gAlpha) {
+   private static void burstClimaxSupernovaParticles(VacuumCollapseFx fx, GpuParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       Vec3 core = fx.groundCenter.add(0.0, 3.0, 0.0);
 
@@ -289,8 +289,8 @@ final class VacuumCollapseParticlesAndAudio {
             rgb,
             (streak ? 4.8F : 3.8F) * gAlpha,
             40 + (i % 26),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            streak ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            streak ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
 
@@ -310,8 +310,8 @@ final class VacuumCollapseParticlesAndAudio {
             fx.groundCenter.x, fx.groundCenter.y + 120.0, fx.groundCenter.z,
             0.0F, 1.0F, 0.0F, 0.45F,
             0.125F, 4.4F, rgb, 5.2F * gAlpha, 24 + (i % 18),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            StellarisParticles.Shape.VELOCITY_STREAK
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            GpuParticles.Shape.VELOCITY_STREAK
          );
       }
 
@@ -334,14 +334,14 @@ final class VacuumCollapseParticlesAndAudio {
                0.072F + (k % 3) * 0.022F, 0.25F,
                (k % 3 == 0) ? VacuumCollapseFx.COL_WHITE : ((k % 2 == 0) ? VacuumCollapseFx.COL_CYAN : VacuumCollapseFx.COL_SAPPHIRE),
                3.4F * gAlpha, 42 + (k % 22),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (k % 2 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (k % 2 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
             );
          }
       }
    }
 
-   private static void burstSpearImpactSparks(VacuumCollapseFx fx, Vec3 impactPos, StellarisParticles particles, float gAlpha) {
+   private static void burstSpearImpactSparks(VacuumCollapseFx fx, Vec3 impactPos, GpuParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       int count = Math.max(10, Math.round(32 * rateScale));
       Vec3 bhCenter = fx.zenithSingularity;
@@ -359,13 +359,13 @@ final class VacuumCollapseParticlesAndAudio {
             0.0F, 1.0F, 0.0F, 0.52F,
             streak ? 0.075F : 0.100F, streak ? 2.6F : 0.25F,
             rgb, (streak ? 3.8F : 2.9F) * gAlpha, 26 + (i % 16),
-            (i % 2 == 0) ? StellarisParticles.Operator.KEPLER_VORTEX : StellarisParticles.Operator.ZERO_G_DRIFT,
-            streak ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            (i % 2 == 0) ? GpuParticles.Operator.KEPLER_VORTEX : GpuParticles.Operator.ZERO_G_DRIFT,
+            streak ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }
 
-   private static void burstAmbientStrikeSparks(VacuumCollapseFx fx, Vec3 impactPos, StellarisParticles particles, float gAlpha) {
+   private static void burstAmbientStrikeSparks(VacuumCollapseFx fx, Vec3 impactPos, GpuParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       int count = Math.max(3, Math.round(8 * rateScale));
       for (int i = 0; i < count; i++) {
@@ -380,8 +380,8 @@ final class VacuumCollapseParticlesAndAudio {
             0.068F, 2.2F,
             (i % 3 == 0) ? VacuumCollapseFx.COL_WHITE : VacuumCollapseFx.COL_CYAN,
             3.1F * gAlpha, 18 + (i % 10),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            StellarisParticles.Shape.VELOCITY_STREAK
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            GpuParticles.Shape.VELOCITY_STREAK
          );
       }
    }
@@ -411,7 +411,7 @@ final class VacuumCollapseParticlesAndAudio {
    }
 
 
-   static void emitParticles(VacuumCollapseFx fx, ClientLevel level, StellarisParticles particles) {
+   static void emitParticles(VacuumCollapseFx fx, ClientLevel level, GpuParticles particles) {
       if (fx.isCinematicFullySuppressed() || fx.isCancelling()) {
          return;
       }
@@ -441,8 +441,8 @@ final class VacuumCollapseParticlesAndAudio {
                0.078F + 0.042F * (k % 2), 0.45F,
                (k % 5 == 0) ? VacuumCollapseFx.COL_GOLD : ((k % 2 == 0) ? VacuumCollapseFx.COL_CYAN : VacuumCollapseFx.COL_WHITE),
                2.4F * gAlpha, 22,
-               StellarisParticles.Operator.KEPLER_VORTEX,
-               (k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.KEPLER_VORTEX,
+               (k % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
             );
          }
       }
@@ -465,7 +465,7 @@ final class VacuumCollapseParticlesAndAudio {
                core.x, core.y, core.z, 0.0F, 1.0F, 0.0F, 6.5F,
                0.068F, 2.8F, (k % 2 == 0) ? VacuumCollapseFx.COL_WHITE : VacuumCollapseFx.COL_CYAN,
                3.6F * nuc * gAlpha, 12,
-               StellarisParticles.Operator.GRAVITY_PULL, StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.GRAVITY_PULL, GpuParticles.Shape.VELOCITY_STREAK
             );
          }
       }
@@ -495,15 +495,15 @@ final class VacuumCollapseParticlesAndAudio {
             float vz = (float)((-fx.tmpA.z * sinA + fx.tmpB.z * cosA) * tangSpeed);
 
             int rgb = (k % 5 == 0) ? VacuumCollapseFx.COL_WHITE : ((k % 12 == 0) ? VacuumCollapseFx.COL_GOLD : ((k % 2 == 0) ? VacuumCollapseFx.COL_CYAN : VacuumCollapseFx.COL_SAPPHIRE));
-            StellarisParticles.Shape shape = (k % 2 == 0) ? StellarisParticles.Shape.VELOCITY_STREAK
-               : ((k % 3 == 0) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE);
+            GpuParticles.Shape shape = (k % 2 == 0) ? GpuParticles.Shape.VELOCITY_STREAK
+               : ((k % 3 == 0) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE);
             particles.spawn(
                px, py, pz, vx, vy, vz,
                bhCenter.x, bhCenter.y, bhCenter.z, axis.x, axis.y, axis.z, 0.52F,
-               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 0.068F : 0.092F,
-               shape == StellarisParticles.Shape.VELOCITY_STREAK ? 2.6F : 0.25F,
+               shape == GpuParticles.Shape.VELOCITY_STREAK ? 0.068F : 0.092F,
+               shape == GpuParticles.Shape.VELOCITY_STREAK ? 2.6F : 0.25F,
                rgb, (2.8F + (k % 3) * 1.1F) * gAlpha, 46 + (k % 24),
-               StellarisParticles.Operator.KEPLER_VORTEX, shape
+               GpuParticles.Operator.KEPLER_VORTEX, shape
             );
          }
       }
@@ -529,7 +529,7 @@ final class VacuumCollapseParticlesAndAudio {
                (float)(dir.x / dLen * spd), (float)(dir.y / dLen * spd), (float)(dir.z / dLen * spd),
                bhTarget.x, bhTarget.y, bhTarget.z, 0.0F, 1.0F, 0.0F, 4.8F + 4.2F * inf,
                0.072F, 3.0F, col, (2.6F + 1.6F * inf) * gAlpha, 18 + (k % 10),
-               StellarisParticles.Operator.GRAVITY_PULL, StellarisParticles.Shape.VELOCITY_STREAK
+               GpuParticles.Operator.GRAVITY_PULL, GpuParticles.Shape.VELOCITY_STREAK
             );
          }
       }
@@ -553,8 +553,8 @@ final class VacuumCollapseParticlesAndAudio {
                   fx.groundCenter.x, fx.groundCenter.y + 120.0, fx.groundCenter.z,
                   0.0F, 1.0F, 0.0F, 0.36F,
                   0.105F, 4.0F, rgb, 4.4F * jetEnv, 18 + (k % 14),
-                  StellarisParticles.Operator.ZERO_G_DRIFT,
-                  StellarisParticles.Shape.VELOCITY_STREAK
+                  GpuParticles.Operator.ZERO_G_DRIFT,
+                  GpuParticles.Shape.VELOCITY_STREAK
                );
             }
          }
@@ -575,14 +575,14 @@ final class VacuumCollapseParticlesAndAudio {
                0.0F, 1.0F, 0.0F, 0.20F,
                0.075F + (k % 3) * 0.025F, 0.25F,
                rgb, (2.2F * afterFade) * gAlpha, 40 + (k % 24),
-               StellarisParticles.Operator.ZERO_G_DRIFT,
-               (k % 3 == 0) ? StellarisParticles.Shape.HEX_BOKEH : StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.ZERO_G_DRIFT,
+               (k % 3 == 0) ? GpuParticles.Shape.HEX_BOKEH : GpuParticles.Shape.STAR_CORE
             );
          }
       }
    }
 
-   static void collectRibbons(VacuumCollapseFx fx, FxFrame frame, StellarisRibbons ribbons) {
+   static void collectRibbons(VacuumCollapseFx fx, FxFrame frame, RibbonParticles ribbons) {
       if (fx.isCinematicFullySuppressed()) {
          return;
       }
@@ -605,7 +605,7 @@ final class VacuumCollapseParticlesAndAudio {
                Vec3 ctrl = new Vec3(Math.cos(ang) * 4.5, 3.5, Math.sin(ang) * 4.5);
                ribbons.addCurvedRibbon(frame, fx.cachedCasterOrigin, armPos, ctrl, 10, 0.14F,
                   (s == 0) ? VacuumCollapseFx.COL_GOLD : VacuumCollapseFx.COL_CYAN, 2.45F, ascAlpha * 0.82F,
-                  StellarisRibbons.Style.CELESTIAL_SIPHON, (fx.seed01 + s * 0.31F) % 1.0F);
+                  RibbonParticles.Style.CELESTIAL_SIPHON, (fx.seed01 + s * 0.31F) % 1.0F);
             }
          }
       }
@@ -640,7 +640,7 @@ final class VacuumCollapseParticlesAndAudio {
             );
             int rgb = (i % 3 == 0) ? VacuumCollapseFx.COL_CYAN : ((i % 3 == 1) ? VacuumCollapseFx.COL_SAPPHIRE : VacuumCollapseFx.COL_WHITE);
             ribbons.addCurvedRibbon(frame, start, end, ctrl, 12, 0.12F, rgb, 2.75F, 0.78F * env,
-               (i % 2 == 0) ? StellarisRibbons.Style.CELESTIAL_SIPHON : StellarisRibbons.Style.FLOWING_PULSE, i * 0.163F);
+               (i % 2 == 0) ? RibbonParticles.Style.CELESTIAL_SIPHON : RibbonParticles.Style.FLOWING_PULSE, i * 0.163F);
          }
       }
 
@@ -658,14 +658,14 @@ final class VacuumCollapseParticlesAndAudio {
                Vec3 pB = fx.waveLaunchSky[(i + 1) % VacuumCollapseFx.STAR_COUNT];
                if (i < VacuumCollapseFx.STAR_COUNT - 1) {
                   ribbons.addCurvedRibbon(frame, pA, pB, Vec3.ZERO, 4, 0.16F, VacuumCollapseFx.COL_CYAN, 3.2F, linkA * 0.90F,
-                     StellarisRibbons.Style.FLOWING_PULSE, i * 0.13F);
+                     RibbonParticles.Style.FLOWING_PULSE, i * 0.13F);
                }
                // 临坠前七星齐向黑洞中心射出锐利星白聚焦激光
                float convStr = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_PLUNGE_START - 3.5F, SevenStarPattern.TICK_PLUNGE_START + 0.5F, st) * linkOut * gAlpha;
                if (convStr > 0.02F) {
                   ribbons.addCurvedRibbon(frame, pA, converge, new Vec3(0.0, 2.4, 0.0), 6, 0.20F,
                      (i % 2 == 0) ? VacuumCollapseFx.COL_WHITE : VacuumCollapseFx.COL_CYAN, 3.8F, convStr * 0.95F,
-                     StellarisRibbons.Style.SOLID_ENERGY, i * 0.17F);
+                     RibbonParticles.Style.SOLID_ENERGY, i * 0.17F);
                }
             }
          }
@@ -686,7 +686,7 @@ final class VacuumCollapseParticlesAndAudio {
                Vec3 ctrl = new Vec3(-Math.sin(ang) * startR * 0.42, 3.5 * (1.0 - p), Math.cos(ang) * startR * 0.42);
                int rgb = (i % 4 == 0) ? VacuumCollapseFx.COL_WHITE : ((i % 2 == 0) ? VacuumCollapseFx.COL_CYAN : VacuumCollapseFx.COL_SAPPHIRE);
                ribbons.addCurvedRibbon(frame, start, bhC, ctrl, 8, 0.11F + 0.07F * p, rgb, 3.1F + 1.4F * p, env * 0.86F,
-                  StellarisRibbons.Style.CELESTIAL_SIPHON, i * 0.041F);
+                  RibbonParticles.Style.CELESTIAL_SIPHON, i * 0.041F);
             }
          }
       }
@@ -719,7 +719,7 @@ final class VacuumCollapseParticlesAndAudio {
                      float w1 = (0.58F - f * 0.18F) * Math.min(1.25F, fx.visualScale);
                      int rgb = (k % 3 == 0) ? VacuumCollapseFx.COL_WHITE : ((k % 2 == 0) ? VacuumCollapseFx.COL_CYAN : VacuumCollapseFx.COL_SAPPHIRE);
                      ribbons.addSegmentRel(prevX, prevY, prevZ, w0, a0, fPrev, rx, ry, rz, w1, a1, f,
-                        rgb, 4.4F, (k % 2 == 0) ? StellarisRibbons.Style.FLOWING_PULSE : StellarisRibbons.Style.SOLID_ENERGY, k * 0.17F);
+                        rgb, 4.4F, (k % 2 == 0) ? RibbonParticles.Style.FLOWING_PULSE : RibbonParticles.Style.SOLID_ENERGY, k * 0.17F);
                   }
                   prevX = rx;
                   prevY = ry;

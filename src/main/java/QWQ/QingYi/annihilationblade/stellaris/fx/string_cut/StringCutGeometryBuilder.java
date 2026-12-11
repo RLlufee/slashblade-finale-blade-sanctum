@@ -1,12 +1,12 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.StringCutPattern;
 import java.util.List;
 import java.util.Map;
@@ -42,8 +42,8 @@ final class StringCutGeometryBuilder {
 
    // ─────────────────────────── 1. Stage 1b MODULATE（地面引力焦散与暗蚀） ───────────────────────────
 
-   static boolean renderSceneModulate(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (!fx.isPostSnap() || fx.groundScars.isEmpty() || !StellarisShaders.stringModulateReady()) {
+   static boolean renderSceneModulate(StringCutFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (!fx.isPostSnap() || fx.groundScars.isEmpty() || !EngineShaders.stringModulateReady()) {
          return false;
       }
       float pt = frame.partialTick;
@@ -64,7 +64,7 @@ final class StringCutGeometryBuilder {
 
    // ─────────────────────────── 2. Stage 2a 自定义几何总入口（Body / HDR / Warp） ───────────────────────────
 
-   static boolean renderCustomBody(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderCustomBody(StringCutFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       ensureFrameGeometryUploaded(fx, frame);
       float pt = frame.partialTick;
       float postSec = fx.postSnapSeconds(pt);
@@ -72,7 +72,7 @@ final class StringCutGeometryBuilder {
       boolean drew = false;
 
       // 1) 无破坏 3D 视差地裂深沟暗底（先于立体裂幕与实体碎块绘制，沉贴于真实地形）
-      if (postSec >= 0.0F && !fx.groundScars.isEmpty() && StellarisShaders.stringScarReady()) {
+      if (postSec >= 0.0F && !fx.groundScars.isEmpty() && EngineShaders.stringScarReady()) {
          for (int i = 0; i < fx.groundScars.size(); i++) {
             StellarisStringScarRenderer.ScarDesc desc = buildScarDesc(fx.groundScars.get(i), postSec, cancelA);
             if (desc != null) {
@@ -82,12 +82,12 @@ final class StringCutGeometryBuilder {
       }
 
       // 2) 3D 立体次元星海裂幕 + 3D 闭合弦环 + 天文游标（写入共享 D24 深度与极夜黑曜裂腔）
-      if (fx.riftUploadedThisFrame && StellarisShaders.stringRiftReady()) {
+      if (fx.riftUploadedThisFrame && EngineShaders.stringRiftReady()) {
          drew |= fx.riftRenderer.drawBody(frame, ctx, 1.0F);
       }
 
       // 3) 真实实体贴图精确切裂 + 实心无尽星海断面（写入共享 D24 深度）
-      if (fx.shatterUploadedThisFrame && StellarisShaders.shatterReady()) {
+      if (fx.shatterUploadedThisFrame && EngineShaders.shatterReady()) {
          for (Map.Entry<ResourceLocation, StellarisEntityShatterRenderer> entry : fx.skinShatterPool.entrySet()) {
             if (entry.getValue().hasUploadedGeometry()) {
                drew |= entry.getValue().drawBody(frame, ctx, 1.08F, entry.getKey());
@@ -100,7 +100,7 @@ final class StringCutGeometryBuilder {
       return drew;
    }
 
-   static boolean renderCustomHdr(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   static boolean renderCustomHdr(StringCutFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       ensureFrameGeometryUploaded(fx, frame);
       float pt = frame.partialTick;
       float postSec = fx.postSnapSeconds(pt);
@@ -108,7 +108,7 @@ final class StringCutGeometryBuilder {
       boolean drew = false;
 
       // 1) 无破坏 3D 视差地裂 8 步星海深渊壁与拉链缝合炽白星金熔边
-      if (postSec >= 0.0F && !fx.groundScars.isEmpty() && StellarisShaders.stringScarReady()) {
+      if (postSec >= 0.0F && !fx.groundScars.isEmpty() && EngineShaders.stringScarReady()) {
          for (int i = 0; i < fx.groundScars.size(); i++) {
             StellarisStringScarRenderer.ScarDesc desc = buildScarDesc(fx.groundScars.get(i), postSec, cancelA);
             if (desc != null) {
@@ -118,12 +118,12 @@ final class StringCutGeometryBuilder {
       }
 
       // 2) 3D 立体次元星海裂腔、冰青×星金切锋、3D < O > 闭合弦环、Cusp 双极准直光枪与天文游标
-      if (fx.riftUploadedThisFrame && StellarisShaders.stringRiftReady()) {
+      if (fx.riftUploadedThisFrame && EngineShaders.stringRiftReady()) {
          drew |= fx.riftRenderer.drawHdr(frame, ctx, 1.15F);
       }
 
       // 3) 实心星海断面自发光星群 + 真实皮肤切口冰青×星金熔锋
-      if (fx.shatterUploadedThisFrame && StellarisShaders.shatterReady()) {
+      if (fx.shatterUploadedThisFrame && EngineShaders.shatterReady()) {
          for (Map.Entry<ResourceLocation, StellarisEntityShatterRenderer> entry : fx.skinShatterPool.entrySet()) {
             if (entry.getValue().hasUploadedGeometry()) {
                drew |= entry.getValue().drawHdr(frame, ctx, 1.12F, entry.getKey());
@@ -136,8 +136,8 @@ final class StringCutGeometryBuilder {
       return drew;
    }
 
-   static boolean renderWarpMask(StringCutFx fx, FxFrame frame, StellarisPipeline.RenderContext ctx) {
-      if (!fx.riftUploadedThisFrame || !StellarisShaders.stringRiftWarpReady()) {
+   static boolean renderWarpMask(StringCutFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (!fx.riftUploadedThisFrame || !EngineShaders.stringRiftWarpReady()) {
          return false;
       }
       return fx.riftRenderer.drawWarp(frame, ctx, 1.0F);
@@ -146,7 +146,7 @@ final class StringCutGeometryBuilder {
    // ─────────────────────────── 3. 每帧统一构筑 VBO（Rift + Entity Shatter） ───────────────────────────
 
    private static void ensureFrameGeometryUploaded(StringCutFx fx, FxFrame frame) {
-      int frameSeq = StellarisManager.renderFrameSeq();
+      int frameSeq = EngineManager.renderFrameSeq();
       if (fx.builtGeoFrameSeq == frameSeq) {
          return;
       }
@@ -161,17 +161,17 @@ final class StringCutGeometryBuilder {
          return;
       }
 
-      float nowSec = StellarisClock.renderTimeSeconds();
+      float nowSec = EngineClock.renderTimeSeconds();
       float ageSec = Math.max(0.0F, nowSec - fx.bornSec);
       float postSec = fx.postSnapSeconds(pt);
       boolean postSnap = postSec >= 0.0F;
       float tau01 = Mth.clamp(fx.age(pt) / (float)Math.max(1, fx.bindTicks), 0.0F, 1.0F);
       float bindDurSec = Math.max(0.10F, fx.bindTicks * 0.05F);
 
-      if (StellarisShaders.stringRiftReady()) {
+      if (EngineShaders.stringRiftReady()) {
          fx.riftUploadedThisFrame = buildRiftGeometry(fx, frame, pt, ageSec, postSec, postSnap, tau01, bindDurSec, cancelA);
       }
-      if (postSnap && StellarisShaders.shatterReady()) {
+      if (postSnap && EngineShaders.shatterReady()) {
          fx.shatterUploadedThisFrame = buildEntityShatterGeometry(fx, frame, frameSeq, pt, postSec, cancelA);
       } else {
          releaseEntitySuppressions(fx);
@@ -334,7 +334,7 @@ final class StringCutGeometryBuilder {
          return false;
       }
 
-      boolean allowRealSlice = StellarisConfigSnapshot.current().stringCutEntitySliceEnabled();
+      boolean allowRealSlice = EngineConfigSnapshot.current().stringCutEntitySliceEnabled();
       boolean anyPoolActive = false;
 
       fx.proxyShatterRenderer.beginFrame();
@@ -503,7 +503,7 @@ final class StringCutGeometryBuilder {
 
    // ─────────────────────────── 6. Stage 2c GPU 实例化 3D 能量丝带（纯深空冰青×星白×星金） ───────────────────────────
 
-   static void collectRibbons(StringCutFx fx, FxFrame frame, StellarisRibbons ribbons) {
+   static void collectRibbons(StringCutFx fx, FxFrame frame, RibbonParticles ribbons) {
       float pt = frame.partialTick;
       float cancelA = fx.cancelAlpha(pt);
       if (cancelA <= 0.01F) {
@@ -528,7 +528,7 @@ final class StringCutGeometryBuilder {
                ribbons.addCurvedRibbon(
                   frame, a, b, ctrl, 8, 0.026F + 0.022F * tau,
                   (i & 1) == 0 ? colCyan : colWhite, 3.6F + 2.2F * tau, arcAlpha,
-                  StellarisRibbons.Style.LIGHTNING_FILAMENT, (i * 0.23F) % 1.0F
+                  RibbonParticles.Style.LIGHTNING_FILAMENT, (i * 0.23F) % 1.0F
                );
             }
          }
@@ -556,7 +556,7 @@ final class StringCutGeometryBuilder {
                tipPos.add(sc.axisRight.scale(spanW)),
                lift, 6, 0.034F,
                colCyan, 4.6F, desc.alpha() * 0.88F,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT, sc.seed01
+               RibbonParticles.Style.LIGHTNING_FILAMENT, sc.seed01
             );
             ribbons.addCurvedRibbon(
                frame,
@@ -564,7 +564,7 @@ final class StringCutGeometryBuilder {
                tipNeg.add(sc.axisRight.scale(spanW)),
                lift, 6, 0.030F,
                colGold, 4.2F, desc.alpha() * 0.78F,
-               StellarisRibbons.Style.LIGHTNING_FILAMENT, (sc.seed01 + 0.37F) % 1.0F
+               RibbonParticles.Style.LIGHTNING_FILAMENT, (sc.seed01 + 0.37F) % 1.0F
             );
          }
       }

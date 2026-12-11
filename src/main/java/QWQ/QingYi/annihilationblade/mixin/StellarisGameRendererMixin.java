@@ -1,9 +1,8 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -46,18 +45,18 @@ public abstract class StellarisGameRendererMixin {
 
    @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
    private void annihilationblade$suppressBobViewDuringDirectorCutscene(PoseStack poseStack, float partialTick, CallbackInfo ci) {
-      if (StellarisDirectorCamera.INSTANCE.isActive()) {
+      if (EngineCutsceneBridge.isCameraActive()) {
          ci.cancel();
       }
    }
 
    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
    private void annihilationblade$renderDeferredHandAfterStellaris(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
-      if (StellarisCutsceneController.INSTANCE.shouldHideFirstPersonHand()) {
+      if (EngineCutsceneBridge.shouldHideFirstPersonHand()) {
          ci.cancel();
          return;
       }
-      if (!StellarisHandCompat.shouldDeferIrisHand()) {
+      if (!HandCompat.shouldDeferIrisHand()) {
          return;
       }
       ci.cancel();
@@ -82,7 +81,7 @@ public abstract class StellarisGameRendererMixin {
             && !this.minecraft.options.hideGui
             && this.minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR) {
             this.lightTexture.turnOnLightLayer();
-            StellarisHandCompat.renderingLateHand = true;
+            HandCompat.renderingLateHand = true;
             try {
                this.itemInHandRenderer.renderHandsWithItems(
                   partialTick,
@@ -93,7 +92,7 @@ public abstract class StellarisGameRendererMixin {
                );
                this.renderBuffers.bufferSource().endBatch();
             } finally {
-               StellarisHandCompat.renderingLateHand = false;
+               HandCompat.renderingLateHand = false;
                this.lightTexture.turnOffLightLayer();
             }
          }
@@ -114,7 +113,7 @@ public abstract class StellarisGameRendererMixin {
       )
    )
    private void annihilationblade$beginHandHdrCapture(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
-      StellarisHandPostPass.INSTANCE.beginHandCapture();
+      HandPostPass.INSTANCE.beginHandCapture();
    }
 
    @Inject(
@@ -126,9 +125,9 @@ public abstract class StellarisGameRendererMixin {
       )
    )
    private void annihilationblade$finishHandHdrComposite(PoseStack viewMatrix, Camera camera, float partialTick, CallbackInfo ci) {
-      if (StellarisHandPostPass.INSTANCE.isCapturing()) {
+      if (HandPostPass.INSTANCE.isCapturing()) {
          this.renderBuffers.bufferSource().endBatch();
-         StellarisHandPostPass.INSTANCE.finishAndComposite(this.minecraft);
+         HandPostPass.INSTANCE.finishAndComposite(this.minecraft);
       }
    }
 }

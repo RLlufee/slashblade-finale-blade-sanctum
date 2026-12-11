@@ -3,19 +3,19 @@ package QWQ.QingYi.annihilationblade.stellaris.debug;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisCloudSuppression;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGpuTimer;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisHandPostPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisRuneCache;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GpuTimer;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.CinematicSkyPass;
 import QWQ.QingYi.annihilationblade.stellaris.fx.curvature.CurvatureCollapseFx;
@@ -32,10 +32,10 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import QWQ.QingYi.annihilationblade.stellaris.fx.string_cut.StringCutFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumAftermathFx;
 import QWQ.QingYi.annihilationblade.stellaris.fx.vacuum.VacuumCollapseFx;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.client.InfinityStellarisTooltipRenderer;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisTboShaders;
+import QWQ.QingYi.annihilationblade.render_engine.particles.TboShaders;
 import QWQ.QingYi.annihilationblade.stellaris.ui.LiquidGlassTooltipPass;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +52,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
+import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 /**
  * 星穹引擎实时 GPU 性能与管线状态悬浮 HUD（Step 1.6 升级版，{@code /stellaris debug overlay on|off}）。
  */
@@ -100,12 +101,12 @@ public final class StellarisDebugOverlay {
          return;
       }
       Font font = mc.font;
-      StellarisPipeline pipe = StellarisPipeline.INSTANCE;
-      StellarisQuality quality = pipe.quality();
-      StellarisQuality.Spec spec = quality.effectiveSpec();
-      StellarisGpuTimer timer = pipe.gpuTimer();
-      StellarisRuneCache cache = pipe.targets().runeCache;
-      StellarisWorldCapture worldCap = StellarisWorldCapture.INSTANCE;
+      EnginePipeline pipe = EnginePipeline.INSTANCE;
+      EngineQuality quality = pipe.quality();
+      EngineQuality.Spec spec = quality.effectiveSpec();
+      GpuTimer timer = pipe.gpuTimer();
+      RuneCache cache = pipe.targets().runeCache;
+      WorldCapture worldCap = WorldCapture.INSTANCE;
 
       List<String> lines = new ArrayList<>(32);
       lines.add("§b§l[Stellaris Engine v4.19 (3.0.0) Debug]");
@@ -123,9 +124,9 @@ public final class StellarisDebugOverlay {
          Locale.ROOT,
          "§7Active: %s§7 | BH: §f%s§7 | Relief: §f%s§7 | VeilMRT: §f%s",
          pipe.active() ? "§aON" : "§cOFF",
-         StellarisShaders.blackHoleDiagnostic(),
-         StellarisShaders.reliefDiagnostic(),
-         StellarisShaders.veilDiagnostic()
+         EngineShaders.blackHoleDiagnostic(),
+         EngineShaders.reliefDiagnostic(),
+         EngineShaders.veilDiagnostic()
       ));
       lines.add(String.format(
          Locale.ROOT,
@@ -142,19 +143,19 @@ public final class StellarisDebugOverlay {
          Locale.ROOT,
          "§7RuneCache: %s§7 | TBO: §f%s§7 | Warmup: §f%s",
          cache.ready() ? ("§a" + cache.size() + "²") : "§eLAZY",
-         StellarisTboShaders.INSTANCE.isReady() ? "§aGL32" : "§eFALLBACK",
+         TboShaders.INSTANCE.isReady() ? "§aGL32" : "§eFALLBACK",
          pipe.warmup().isCompleted() ? "§aDONE" : (pipe.warmup().warmedCount() + "/" + pipe.warmup().totalCount())
       ));
       lines.add(String.format(
          Locale.ROOT,
          "§7Assets: %s§7 | ShaderPack: §f%s§7 | Fx: §b%d§7 | Part: §b%d§7 | Rib: §b%d",
-         StellarisProceduralAssets.INSTANCE.ready()
-            ? String.format(Locale.ROOT, "§aREADY(5,%.0fx)", StellarisProceduralAssets.INSTANCE.appliedAnisotropy())
+         ProceduralAssets.INSTANCE.ready()
+            ? String.format(Locale.ROOT, "§aREADY(5,%.0fx)", ProceduralAssets.INSTANCE.appliedAnisotropy())
             : "§eBAKING",
          FxCompat.shaderPackActive() ? "ON" : "OFF",
-         StellarisManager.activeEffectCount(),
-         StellarisManager.particles().activeCount(),
-         StellarisManager.ribbons().segmentCount()
+         EngineManager.activeEffectCount(),
+         EngineManager.particles().activeCount(),
+         EngineManager.ribbons().segmentCount()
       ));
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
@@ -166,10 +167,10 @@ public final class StellarisDebugOverlay {
       lines.add(String.format(
          Locale.ROOT,
          "§7Step9.6(99+2): S1=%s§7/S2=%s§7/SN=%s§7/S3=%s | Cut: §b%s §7(Cam:%s Sh:%s BH:%d SA:%s) Deg:%s",
-         StellarisShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
+         EngineShaders.cutsceneS3Ready() ? "§aOK" : "§cNO",
          StellarisCutsceneController.INSTANCE.statusTag(),
          StellarisDirectorCamera.INSTANCE.stage().tag,
          CinematicSkyPass.lastActiveShaderTag(),
@@ -180,13 +181,13 @@ public final class StellarisDebugOverlay {
       lines.add(String.format(
          Locale.ROOT,
          "§7Step7.5(85+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Sh=%s | SkyB:§b%.2f",
-         StellarisShaders.celestialDomeReady() ? "§aOK" : "§cNO",
-         StellarisShaders.cloudHoleReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
-         StellarisShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
-         (StellarisShaders.starSpearReady() && StellarisShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
-         StellarisShaders.craterAbyssReady() ? "§aOK" : "§cNO",
-         StellarisShaders.shatterReady() ? "§aOK" : "§cNO",
+         EngineShaders.celestialDomeReady() ? "§aOK" : "§cNO",
+         EngineShaders.cloudHoleReady() ? "§aOK" : "§cNO",
+         EngineShaders.vacuumDomainReady() ? "§aOK" : "§cNO",
+         EngineShaders.vacuumAuroraReady() ? "§aOK" : "§cNO",
+         (EngineShaders.starSpearReady() && EngineShaders.starSpearWarpReady()) ? "§aOK" : "§cNO",
+         EngineShaders.craterAbyssReady() ? "§aOK" : "§cNO",
+         EngineShaders.shatterReady() ? "§aOK" : "§cNO",
          skyBudget.concurrentLoad()
       ));
       lines.add(String.format(
@@ -222,12 +223,12 @@ public final class StellarisDebugOverlay {
          VacuumAftermathFx.lastStageTag(),
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
-         StellarisProceduralAudio.statusTag(),
+         AudioEngine.statusTag(),
          QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks()
       ));
-      StellarisConfigSnapshot cfgSnap = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfgSnap = EngineConfigSnapshot.current();
       lines.add(String.format(
          Locale.ROOT,
          "§7SE1~4: Ent:§b%d §7| HD:§b%d §7| SC:§b%d §7| Gm:§b%d §7| Curv:§b%d§7(W:%d Fn:%d Cg:%d Gh:%d | Wm:%d Spl:%d Sk:%d)",
@@ -248,7 +249,7 @@ public final class StellarisDebugOverlay {
          Locale.ROOT,
          "§7Phase:§d%.2f §7| HandBloom:§b%s §7| Guard:§f%s §7| SkyDeg:%s §7| CldDeg:%s §7| VeilDeg:%s",
          StellarisPhaseState.bladePhase(),
-         StellarisHandPostPass.INSTANCE.statusTag(),
+         HandPostPass.INSTANCE.statusTag(),
          cfgSnap.firstPersonGuardRingMode().name(),
          pipe.isSkyDegraded() ? "§eYES" : "§aNO",
          pipe.isCloudDegraded() ? "§eYES" : "§aNO",
@@ -257,7 +258,7 @@ public final class StellarisDebugOverlay {
       lines.add(String.format(
          Locale.ROOT,
          "§7CloudSuppress: §f%dt§7 | Silence: §f%dt",
-         StellarisCloudSuppression.remainingTicks(),
+         CloudSuppression.remainingTicks(),
          AudioSilencer.remainingTicks()
       ));
       lines.add(String.format(
@@ -268,11 +269,11 @@ public final class StellarisDebugOverlay {
          spec.frameBudgetMs()
       ));
 
-      Map<StellarisGpuTimer.Stage, Float> snap = timer.snapshotSmoothed();
+      Map<GpuTimer.Stage, Float> snap = timer.snapshotSmoothed();
       StringBuilder row1 = new StringBuilder("§8");
       StringBuilder row2 = new StringBuilder("§8");
       int idx = 0;
-      for (Map.Entry<StellarisGpuTimer.Stage, Float> entry : snap.entrySet()) {
+      for (Map.Entry<GpuTimer.Stage, Float> entry : snap.entrySet()) {
          String seg = String.format(Locale.ROOT, "%s:%.2f  ", entry.getKey().label, entry.getValue());
          if (idx < 10) {
             row1.append(seg);
@@ -283,10 +284,10 @@ public final class StellarisDebugOverlay {
       }
       lines.add(row1.toString());
       lines.add(row2.toString());
-      if (StellarisDiagnosticProfiler.isEnabled()) {
-         lines.add(StellarisDiagnosticProfiler.hudGammaLine());
-         lines.add(StellarisDiagnosticProfiler.hudVeilLine());
-         lines.add(StellarisDiagnosticProfiler.hudResidualLine());
+      if (DiagnosticProfiler.isEnabled()) {
+         lines.add(DiagnosticProfiler.hudGammaLine());
+         lines.add(DiagnosticProfiler.hudVeilLine());
+         lines.add(DiagnosticProfiler.hudResidualLine());
       }
 
       int maxW = 0;

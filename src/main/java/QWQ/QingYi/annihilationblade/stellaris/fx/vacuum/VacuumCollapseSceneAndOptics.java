@@ -3,19 +3,19 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.SkyRenderBudget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.RippleRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.stellaris.audio.BlackHoleInteriorAudio;
-import QWQ.QingYi.annihilationblade.stellaris.optics.ImpactFrameSequencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import java.util.Arrays;
 import java.util.List;
@@ -38,7 +38,7 @@ final class VacuumCollapseSceneAndOptics {
    }
 
    @Nullable
-   static StellarisWorldCapture.Request worldCaptureRequest(VacuumCollapseFx fx, FxFrame frame, StellarisQuality.Spec quality) {
+   static WorldCapture.Request worldCaptureRequest(VacuumCollapseFx fx, FxFrame frame, EngineQuality.Spec quality) {
       float st = fx.storyTick(frame.partialTick);
       float gAlpha = fx.globalAlpha(frame.partialTick);
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) {
@@ -55,10 +55,10 @@ final class VacuumCollapseSceneAndOptics {
       }
       float bhR = Math.max(3.0F, fx.currentBlackHoleRadius(Math.min(Math.max(st, 36.0F), SevenStarPattern.TICK_IMPLOSION_START - 1.0F)));
       float capR = Math.min((float)quality.captureRadius(), Math.max(72.0F, bhR * 18.0F));
-      return new StellarisWorldCapture.Request(fx.currentBlackHoleCenter(st), capR, quality.captureEntities());
+      return new WorldCapture.Request(fx.currentBlackHoleCenter(st), capR, quality.captureEntities());
    }
 
-   static void collectSkyRequests(VacuumCollapseFx fx, FxFrame frame, StellarisQuality.Spec quality, StellarisSkyRequest out) {
+   static void collectSkyRequests(VacuumCollapseFx fx, FxFrame frame, EngineQuality.Spec quality, SkyRequest out) {
       VacuumCollapseFx.beginTelemetryFrameIfNeeded();
       float st = fx.storyTick(frame.partialTick);
       fx.recordPrimaryFocusTelemetry(frame.camera, st);
@@ -95,7 +95,7 @@ final class VacuumCollapseSceneAndOptics {
 
       boolean allowOverworldClouds = (fx.environmentKind == VacuumCollapseFx.EnvironmentKind.OVERWORLD_OPEN);
       boolean deepSpaceVoid = (fx.environmentKind == VacuumCollapseFx.EnvironmentKind.END_VOID || fx.environmentKind == VacuumCollapseFx.EnvironmentKind.NETHER_CAVERN);
-      boolean cloudPassAllowed = allowOverworldClouds && StellarisPipeline.INSTANCE.cloudHoleAllowed(quality);
+      boolean cloudPassAllowed = allowOverworldClouds && EnginePipeline.INSTANCE.cloudHoleAllowed(quality);
       boolean analyticalCloudFallback = allowOverworldClouds && !cloudPassAllowed;
 
       // 1. 360° 全天立体体积星海穹顶（纯净深空蓝青金白，已修复高空地平线橙黄渗色）
@@ -146,7 +146,7 @@ final class VacuumCollapseSceneAndOptics {
       }
    }
 
-   static void collectRippleRequests(VacuumCollapseFx fx, FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+   static void collectRippleRequests(VacuumCollapseFx fx, FxFrame frame, EngineQuality.Spec quality, RippleRequest out) {
       if (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2
          || fx.isCancelling() || fx.isCinematicFullySuppressed()) {
          return;
@@ -200,7 +200,7 @@ final class VacuumCollapseSceneAndOptics {
    }
 
 
-   static void collectPasses(VacuumCollapseFx fx, FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   static void collectPasses(VacuumCollapseFx fx, FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       VacuumCollapseFx.beginTelemetryFrameIfNeeded();
       fx.advanceContinuousClocks(frame.partialTick);
       float st = fx.storyTick(frame.partialTick);
@@ -216,11 +216,11 @@ final class VacuumCollapseSceneAndOptics {
       // ─────────── 1. Stage 3 HEAVY_MRT：巨型天穹史瓦西测地线黑洞（10~14m 级，26.2t~129t） ───────────
       float bhFade = fx.blackHoleFadeEnv(st, gAlpha);
       float bhR = fx.currentBlackHoleRadius(st);
-      if (StellarisShaders.blackHoleReady() && bhFade > 0.003F && bhR > 0.08F) {
+      if (EngineShaders.blackHoleReady() && bhFade > 0.003F && bhR > 0.08F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
          // Step 9.8：上报 SA 巨型黑洞事件视界潜入声景距离（与 st_blackhole.fsh 同源）
          BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(bhCenter), bhR, bhFade);
-         StellarisPass.ScreenRect bhRect = StellarisPass.projectSphereRect(frame, bhCenter, bhR * 6.05F);
+         EnginePass.ScreenRect bhRect = EnginePass.projectSphereRect(frame, bhCenter, bhR * 6.05F);
          if (bhRect == null || !bhRect.empty()) {
             BlackHoleFx.solveBobOffset(frame.viewProjection, fx.bobScratch);
             fx.updateCameraVelocity(frame.camera);
@@ -249,8 +249,8 @@ final class VacuumCollapseSceneAndOptics {
             final float ax = bhAxis.x, ay = bhAxis.y, az = bhAxis.z;
             final float bobX = fx.bobScratch.x, bobY = fx.bobScratch.y, bobZ = fx.bobScratch.z;
 
-            out.add(StellarisPass.heavyMrt(
-               () -> StellarisShaders.blackHole,
+            out.add(EnginePass.heavyMrt(
+               () -> EngineShaders.blackHole,
                shader -> {
                   shader.safeGetUniform("BhSphere").set(bx, by, bz, br);
                   shader.safeGetUniform("BhAxis").set(ax, ay, az, 1.08F);
@@ -271,7 +271,7 @@ final class VacuumCollapseSceneAndOptics {
       }
 
       // ─────────── 2. Stage 4 SCENE：清爽深空星图大地 × A2 球面折射 × A5c 针尖奇点 × A6 冷黑曜焦痕 ───────────
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (seq != VacuumCollapseFx.lastDomainFrameSeq) {
          VacuumCollapseFx.lastDomainFrameSeq = seq;
          VacuumCollapseFx.domainSubmittedThisFrame = 0;
@@ -287,7 +287,7 @@ final class VacuumCollapseSceneAndOptics {
       float bladePhase = StellarisPhaseState.bladePhase();
       float nuc = VacuumCollapseEnvironment.nucleationPulse(st);
 
-      if (StellarisShaders.vacuumDomainReady()) {
+      if (EngineShaders.vacuumDomainReady()) {
          float etchProg = VacuumCollapseEnvironment.smoothstep(0.0F, 22.0F, st);
          float etchRadius = Mth.lerp(1.0F - (float)Math.pow(1.0F - etchProg, 1.85), 2.0F, fx.zoneRadius * 1.06F);
          float bRad = (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A3A4 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7 || fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH)
@@ -374,8 +374,8 @@ final class VacuumCollapseSceneAndOptics {
          final float[] posCopy = Arrays.copyOf(fx.anchorPosScratch, fx.anchorPosScratch.length);
          final float[] dataCopy = Arrays.copyOf(fx.anchorDataScratch, fx.anchorDataScratch.length);
 
-         out.add(StellarisPass.scene(
-            () -> StellarisShaders.vacuumDomain,
+         out.add(EnginePass.scene(
+            () -> EngineShaders.vacuumDomain,
             shader -> {
                shader.safeGetUniform("VacCenterRad").set(centerRel.x, centerRel.y, centerRel.z, fZoneR);
                shader.safeGetUniform("VacMeta").set(fAlpha, fEtchR, fBubbleR, fPhase);
@@ -386,8 +386,8 @@ final class VacuumCollapseSceneAndOptics {
                shader.safeGetUniform("RedrawMeta").set(redrawR, redrawFeather, redrawA, fSingStr);
             },
             programId -> {
-               StellarisPipeline.uploadVec4Array(programId, "StarAnchorPos", posCopy);
-               StellarisPipeline.uploadVec4Array(programId, "StarAnchorData", dataCopy);
+               EnginePipeline.uploadVec4Array(programId, "StarAnchorPos", posCopy);
+               EnginePipeline.uploadVec4Array(programId, "StarAnchorData", dataCopy);
             }
          ));
       }
@@ -398,7 +398,7 @@ final class VacuumCollapseSceneAndOptics {
          : (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_IMPLOSION_START + 1.5F, SevenStarPattern.TICK_SILENCE_START + 0.5F, st));
       float auroraAlpha = (fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.FAST_A1A2) ? 0.0F
          : (VacuumCollapseEnvironment.smoothstep(24.0F, 37.5F, st) * auroraEndFade * gAlpha);
-      if (StellarisShaders.vacuumAuroraReady() && auroraAlpha > 0.004F && quality.auroraLayers() > 0) {
+      if (EngineShaders.vacuumAuroraReady() && auroraAlpha > 0.004F && quality.auroraLayers() > 0) {
          Vector3f aCenterRel = frame.rel(fx.groundCenter);
          float auroraBudget = SkyRenderBudget.current().auroraLayerScale();
          int canopyLayers = (quality.preset() == ModConfig.StellarisQualityPreset.BALANCED || fx.enclosedSpace)
@@ -414,8 +414,8 @@ final class VacuumCollapseSceneAndOptics {
          final float fSeed = fx.seed01;
          final float fInfall = auroraInfall;
 
-         out.add(StellarisPass.scene(
-            () -> StellarisShaders.vacuumAurora,
+         out.add(EnginePass.scene(
+            () -> EngineShaders.vacuumAurora,
             shader -> {
                shader.safeGetUniform("AuroraCenterRad").set(aCenterRel.x, aCenterRel.y, aCenterRel.z, fZoneR);
                shader.safeGetUniform("AuroraParams").set(fAurAlpha, fAurPhase, fCanopy, fSeed);
@@ -429,7 +429,7 @@ final class VacuumCollapseSceneAndOptics {
    }
 
 
-   static void contributeOptics(VacuumCollapseFx fx, FxFrame frame, StellarisOpticsState optics) {
+   static void contributeOptics(VacuumCollapseFx fx, FxFrame frame, OpticsState optics) {
       VacuumCollapseFx.beginTelemetryFrameIfNeeded();
       float st = fx.storyTick(frame.partialTick);
       fx.recordPrimaryFocusTelemetry(frame.camera, st);

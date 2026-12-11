@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.curvature;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -109,14 +109,14 @@ public final class StellarisCurvatureGhostRenderer {
    /** 在 {@code hdrGeo} 通道合批渲染全部目标的前导蓝移 + 滞后红移 3D 量子时间切片重影。 */
    public static int renderGhosts(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       List<GhostDesc> ghosts
    ) {
       lastRenderedCount = 0;
       if (ghosts == null || ghosts.isEmpty() || ctx.quality().curvatureDetailTier() <= 0) {
          return 0;
       }
-      ShaderInstance shader = StellarisShaders.curvatureGhost;
+      ShaderInstance shader = EngineShaders.curvatureGhost;
       if (shader == null) {
          return 0;
       }
@@ -137,7 +137,7 @@ public final class StellarisCurvatureGhostRenderer {
          }
          StellarisEntityMeshCapture.CapturedMesh mesh = g.mesh();
          Vec3 center = g.feetWorldPos().add(0.0, mesh.height * 0.5, 0.0);
-         StellarisPass.ScreenRect rect = StellarisPass.projectSphereRect(frame, center, Math.max(mesh.width, mesh.height) * 1.15F + 0.6F);
+         EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, center, Math.max(mesh.width, mesh.height) * 1.15F + 0.6F);
          if (rect != null && rect.empty()) {
             continue;
          }
@@ -198,10 +198,10 @@ public final class StellarisCurvatureGhostRenderer {
 
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          sharedGhostVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
       }

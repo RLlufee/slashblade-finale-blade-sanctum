@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.star_sea;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -160,15 +160,15 @@ public final class StarSeaVeilMeshBuilder {
 
    /** 返回本帧体积光幕保守屏幕裁剪矩形（供 Resolve 阶段 glScissor 跳过全屏空白区；穿行/贴近近平面时自动回退 null 全屏）。 */
    @Nullable
-   public StellarisPass.ScreenRect resolveScissorRect() {
+   public EnginePass.ScreenRect resolveScissorRect() {
       if (this.uploadedVolVerts <= 0) {
-         return StellarisPass.ScreenRect.EMPTY;
+         return EnginePass.ScreenRect.EMPTY;
       }
       if (this.scissorFullScreen || !this.hasProjectedPoint) {
          return null;
       }
       if (this.screenMaxU <= 0.0F || this.screenMinU >= 1.0F || this.screenMaxV <= 0.0F || this.screenMinV >= 1.0F) {
-         return StellarisPass.ScreenRect.EMPTY;
+         return EnginePass.ScreenRect.EMPTY;
       }
       float pad = 0.028F;
       float u0 = Math.max(0.0F, this.screenMinU - pad);
@@ -178,7 +178,7 @@ public final class StarSeaVeilMeshBuilder {
       if (u1 - u0 >= 0.94F && v1 - v0 >= 0.94F) {
          return null;
       }
-      return StellarisPass.ScreenRect.ofClamped(u0, v0, u1, v1);
+      return EnginePass.ScreenRect.ofClamped(u0, v0, u1, v1);
    }
 
    void accumulateScreenPoint(Vector3f relPos) {

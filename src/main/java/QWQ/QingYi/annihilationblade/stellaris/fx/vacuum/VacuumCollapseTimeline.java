@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -410,7 +410,7 @@ final class VacuumCollapseTimeline {
    }
 
    static void syncSpearsAndBuild(VacuumCollapseFx fx, FxFrame frame) {
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (fx.spearsBuiltFrameSeq == seq) {
          return;
       }
@@ -432,7 +432,7 @@ final class VacuumCollapseTimeline {
       fx.spearBuilder.ensureBuiltForFrame(seq, frame, fx.spearSnapshots);
    }
 
-   static int effectiveAmbientStrikeBudget(StellarisQuality.Spec spec) {
+   static int effectiveAmbientStrikeBudget(EngineQuality.Spec spec) {
       return switch (spec.preset()) {
          case ULTIMATE -> VacuumCollapseFx.MAX_AMBIENT_STRIKES;
          case CINEMATIC -> 64;

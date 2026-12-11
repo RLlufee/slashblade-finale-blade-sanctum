@@ -1,9 +1,9 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisSlashTrailManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SlashEffectRenderer;
@@ -46,8 +46,8 @@ public abstract class StellarisSlashEffectRendererMixin {
       if (entity == null) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
-      if (!cfg.replaceVanillaSlashEffect() || !StellarisShaders.warpReady() || !StellarisPipeline.INSTANCE.active()) {
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+      if (!cfg.replaceVanillaSlashEffect() || !EngineShaders.warpReady() || !EnginePipeline.INSTANCE.active()) {
          return;
       }
       Entity owner = entity.getOwner();

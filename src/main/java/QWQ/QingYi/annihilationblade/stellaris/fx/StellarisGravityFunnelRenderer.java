@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -163,14 +163,14 @@ public final class StellarisGravityFunnelRenderer {
     */
    public static int renderFunnels(
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       List<FunnelDesc> funnels,
       boolean bodyPass
    ) {
       if (funnels == null || funnels.isEmpty() || ctx.quality().curvatureDetailTier() <= 0) {
          return 0;
       }
-      ShaderInstance shader = bodyPass ? StellarisShaders.curvatureFunnelBody : StellarisShaders.curvatureFunnelHdr;
+      ShaderInstance shader = bodyPass ? EngineShaders.curvatureFunnelBody : EngineShaders.curvatureFunnelHdr;
       if (shader == null) {
          return 0;
       }
@@ -234,7 +234,7 @@ public final class StellarisGravityFunnelRenderer {
             }
             // 视锥裁剪（含漏斗向下塌陷深度包络）
             Vec3 boxCenter = f.groundCenterWorld().subtract(0.0, f.sinkDepth() * 0.45, 0.0);
-            StellarisPass.ScreenRect rect = StellarisPass.projectAabbRect(
+            EnginePass.ScreenRect rect = EnginePass.projectAabbRect(
                frame, boxCenter, f.funnelRadius() * 1.12F, f.sinkDepth() * 0.65F + 2.5F, f.funnelRadius() * 1.12F
             );
             if (rect != null && rect.empty()) {
@@ -260,13 +260,13 @@ public final class StellarisGravityFunnelRenderer {
             }
 
             shader.apply();
-            StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+            EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             vbo.draw();
             shader.clear();
             drawn++;
          }
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          VertexBuffer.unbind();
          GL11.glDepthFunc(GL11.GL_LESS);
          RenderSystem.depthMask(false);

@@ -6,21 +6,21 @@ import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisRippleRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisSkyRequest;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisWorldCapture;
-import QWQ.QingYi.annihilationblade.stellaris.audio.AudioSilencer;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.audio.StellarisProceduralAudio;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.RippleRequest;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -59,7 +59,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisCurvatureShockwaveRend
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class VacuumCollapseFx extends StellarisEffect {
+public final class VacuumCollapseFx extends EngineEffect {
    public enum ShowcaseMode {
       LIVE(SevenStarPattern.DEFAULT_DURATION),
       SLOW_FULL(580),
@@ -212,7 +212,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    boolean playedA7RedrawCue;
 
    // A5b 真空倒吸内存 PCM 句柄（129.0t 精确硬切制造绝对死寂）
-   @Nullable StellarisProceduralAudio.Handle inhaleAudioHandle;
+   @Nullable AudioEngine.Handle inhaleAudioHandle;
    boolean inhaleAudioStarted;
 
    // A5/A6 状态与地震弹光声双拍延迟状态
@@ -265,7 +265,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       boolean forceSpectator
    ) {
       super(Math.max(40, durationTicks));
-      StellarisProceduralAudio.ensurePrebakedAsync();
+      AudioEngine.ensurePrebakedAsync();
 
       this.zoneRadius = Mth.clamp(zoneRadius, 16.0F, 96.0F);
       this.visualScale = Mth.clamp(visualScale, 0.65F, 2.2F);
@@ -468,7 +468,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    /** 触发当前全部活跃 SA 进入 16t 冻结平滑打断淡出（供调试 {@code vacuum_collapse cancel} 压测）。 */
    public static int cancelAllActive() {
       List<VacuumCollapseFx> active = new ArrayList<>();
-      StellarisManager.collectActive(VacuumCollapseFx.class, active);
+      EngineManager.collectActive(VacuumCollapseFx.class, active);
       int count = 0;
       for (int i = 0; i < active.size(); i++) {
          VacuumCollapseFx fx = active.get(i);
@@ -484,7 +484,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    @Nullable
    public static VacuumCollapseFx findLocalCasterActive() {
       List<VacuumCollapseFx> active = new ArrayList<>();
-      StellarisManager.collectActive(VacuumCollapseFx.class, active);
+      EngineManager.collectActive(VacuumCollapseFx.class, active);
       for (int i = 0; i < active.size(); i++) {
          VacuumCollapseFx fx = active.get(i);
          if (!fx.isCancelling() && !fx.finished() && fx.isLocalCaster()) {
@@ -495,7 +495,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    static void beginTelemetryFrameIfNeeded() {
-      int seq = StellarisManager.renderFrameSeq();
+      int seq = EngineManager.renderFrameSeq();
       if (seq == telemetryFrameSeq) {
          return;
       }
@@ -596,7 +596,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
       return this.isLocalCaster()
          && !this.isCancelling()
          && this.showcaseMode == ShowcaseMode.LIVE
-         && StellarisConfigSnapshot.current().saCinematicMode() != ModConfig.SaCinematicMode.OFF;
+         && EngineConfigSnapshot.current().saCinematicMode() != ModConfig.SaCinematicMode.OFF;
    }
 
    public CinematicAnchor snapshotCinematicAnchor(float partialTick) {
@@ -712,7 +712,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    boolean aftermathConfigured() {
-      StellarisConfigSnapshot snap = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot snap = EngineConfigSnapshot.current();
       boolean hasAft = snap.saAftermathSeconds() > 0.1F;
       boolean hasScar = this.environmentKind == EnvironmentKind.OVERWORLD_OPEN && snap.saCloudScarSeconds() > 0.1F;
       return hasAft || hasScar;
@@ -796,7 +796,7 @@ public final class VacuumCollapseFx extends StellarisEffect {
    float starIgnite(float st, int idx) { return VacuumCollapseTimeline.starIgnite(st, idx); }
    float starWavePulse(float st, int idx) { return VacuumCollapseTimeline.starWavePulse(st, idx); }
    void syncSpearsAndBuild(FxFrame frame) { VacuumCollapseTimeline.syncSpearsAndBuild(this, frame); }
-   int effectiveAmbientStrikeBudget(StellarisQuality.Spec spec) { return VacuumCollapseTimeline.effectiveAmbientStrikeBudget(spec); }
+   int effectiveAmbientStrikeBudget(EngineQuality.Spec spec) { return VacuumCollapseTimeline.effectiveAmbientStrikeBudget(spec); }
 
    @Override
    public boolean hasBody() {
@@ -818,17 +818,17 @@ public final class VacuumCollapseFx extends StellarisEffect {
       if (this.showcaseMode == ShowcaseMode.FAST_A1A2) {
          return false;
       }
-      return StellarisShaders.starSpearWarpReady() || StellarisShaders.gammaBeamWarpReady();
+      return EngineShaders.starSpearWarpReady() || EngineShaders.gammaBeamWarpReady();
    }
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.vacuumBubbleReady()
-         || StellarisShaders.starSpearReady()
-         || StellarisShaders.lightningReady()
-         || StellarisShaders.curvatureShockwaveReady()
-         || StellarisShaders.craterAbyssReady()
-         || StellarisShaders.shatterReady();
+      return EngineShaders.vacuumBubbleReady()
+         || EngineShaders.starSpearReady()
+         || EngineShaders.lightningReady()
+         || EngineShaders.curvatureShockwaveReady()
+         || EngineShaders.craterAbyssReady()
+         || EngineShaders.shatterReady();
    }
 
    int currentAge() {
@@ -851,17 +851,17 @@ public final class VacuumCollapseFx extends StellarisEffect {
 
    @Override
    @Nullable
-   public StellarisWorldCapture.Request worldCaptureRequest(FxFrame frame, StellarisQuality.Spec quality) {
+   public WorldCapture.Request worldCaptureRequest(FxFrame frame, EngineQuality.Spec quality) {
       return VacuumCollapseSceneAndOptics.worldCaptureRequest(this, frame, quality);
    }
 
    @Override
-   public void collectSkyRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisSkyRequest out) {
+   public void collectSkyRequests(FxFrame frame, EngineQuality.Spec quality, SkyRequest out) {
       VacuumCollapseSceneAndOptics.collectSkyRequests(this, frame, quality, out);
    }
 
    @Override
-   public void collectRippleRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisRippleRequest out) {
+   public void collectRippleRequests(FxFrame frame, EngineQuality.Spec quality, RippleRequest out) {
       VacuumCollapseSceneAndOptics.collectRippleRequests(this, frame, quality, out);
    }
 
@@ -876,37 +876,37 @@ public final class VacuumCollapseFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderWarpMask(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return VacuumCollapseGeometryPass.renderWarpMask(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return VacuumCollapseCustomPass.renderCustomBody(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return VacuumCollapseCustomPass.renderCustomHdr(this, frame, ctx);
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       VacuumCollapseSceneAndOptics.collectPasses(this, frame, quality, out);
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       VacuumCollapseParticlesAndAudio.emitParticles(this, level, particles);
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       VacuumCollapseParticlesAndAudio.collectRibbons(this, frame, ribbons);
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       VacuumCollapseSceneAndOptics.contributeOptics(this, frame, optics);
    }
 

@@ -4,17 +4,17 @@ import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPass;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisTemporalRequest;
-import QWQ.QingYi.annihilationblade.stellaris.optics.StellarisOpticsState;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.TemporalRequest;
+import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.CurvaturePattern;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -73,7 +73,7 @@ import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisGravityFunnelRenderer;
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
-public final class CurvatureDomainFx extends StellarisEffect {
+public final class CurvatureDomainFx extends EngineEffect {
    static final int RING_SEGMENTS = 96;
    static final int MAX_DOMAINS = CurvaturePattern.MAX_CONCURRENT_DOMAINS;
    static final int MAX_WELLS = CurvaturePattern.MAX_VISUAL_WELLS;
@@ -339,7 +339,7 @@ public final class CurvatureDomainFx extends StellarisEffect {
 
    public static int activeDomainCount() {
       FRAME_DOMAINS.clear();
-      StellarisManager.collectActive(CurvatureDomainFx.class, FRAME_DOMAINS);
+      EngineManager.collectActive(CurvatureDomainFx.class, FRAME_DOMAINS);
       return FRAME_DOMAINS.size();
    }
 
@@ -599,7 +599,7 @@ public final class CurvatureDomainFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       if (this.isCancelling()) {
          return;
       }
@@ -636,8 +636,8 @@ public final class CurvatureDomainFx extends StellarisEffect {
             rgb,
             1.45F,
             18 + this.particleRng.nextInt(14),
-            StellarisParticles.Operator.KEPLER_VORTEX,
-            (i == 0) ? StellarisParticles.Shape.STAR_CORE : StellarisParticles.Shape.DIAMOND_CRYSTAL
+            GpuParticles.Operator.KEPLER_VORTEX,
+            (i == 0) ? GpuParticles.Shape.STAR_CORE : GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
 
@@ -677,8 +677,8 @@ public final class CurvatureDomainFx extends StellarisEffect {
                rgb,
                1.75F + strainNorm * 1.25F,
                14 + this.particleRng.nextInt(10),
-               StellarisParticles.Operator.KEPLER_VORTEX,
-               (c == 0) ? StellarisParticles.Shape.VELOCITY_STREAK : StellarisParticles.Shape.STAR_CORE
+               GpuParticles.Operator.KEPLER_VORTEX,
+               (c == 0) ? GpuParticles.Shape.VELOCITY_STREAK : GpuParticles.Shape.STAR_CORE
             );
          }
 
@@ -700,15 +700,15 @@ public final class CurvatureDomainFx extends StellarisEffect {
                (strainNorm > 0.72F) ? 0xFFE6A8 : 0x5EEBFF,
                1.55F + strainNorm * 0.95F,
                12 + this.particleRng.nextInt(8),
-               StellarisParticles.Operator.GRAVITY_PULL,
-               StellarisParticles.Shape.DIAMOND_CRYSTAL
+               GpuParticles.Operator.GRAVITY_PULL,
+               GpuParticles.Shape.DIAMOND_CRYSTAL
             );
          }
       }
    }
 
    @Override
-   public void collectRibbons(FxFrame frame, StellarisRibbons ribbons) {
+   public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       float alpha = this.effectiveAlpha(frame.partialTick);
       float expand = this.effectiveExpandProgress(frame.partialTick);
       if (alpha <= 0.02F || expand <= 0.1F) {
@@ -745,7 +745,7 @@ public final class CurvatureDomainFx extends StellarisEffect {
                ribbons.addSegmentRel(
                   prevX, prevY, prevZ, 0.042F, a0, u0,
                   rx, ry, rz, 0.042F, a1, u,
-                  rgb, 1.55F, StellarisRibbons.Style.FLOWING_PULSE, this.seed01 + s * 0.37F
+                  rgb, 1.55F, RibbonParticles.Style.FLOWING_PULSE, this.seed01 + s * 0.37F
                );
             }
             prevX = rx;
@@ -789,7 +789,7 @@ public final class CurvatureDomainFx extends StellarisEffect {
                rgb,
                1.45F + strainNorm * 0.85F,
                alpha * (0.58F + 0.28F * strainNorm),
-               StellarisRibbons.Style.CELESTIAL_SIPHON,
+               RibbonParticles.Style.CELESTIAL_SIPHON,
                (slot.seed01 + s * 0.31F) % 1.0F
             );
          }
@@ -800,15 +800,15 @@ public final class CurvatureDomainFx extends StellarisEffect {
 
    @Override
    public boolean hasSceneModulate() {
-      return StellarisShaders.curvatureCausticReady();
+      return EngineShaders.curvatureCausticReady();
    }
 
    @Override
    public boolean hasCustomGeometry() {
-      return StellarisShaders.curvatureFunnelReady()
-         || StellarisShaders.curvatureCageReady()
-         || StellarisShaders.curvatureGhostReady()
-         || StellarisShaders.curvatureRingReady();
+      return EngineShaders.curvatureFunnelReady()
+         || EngineShaders.curvatureCageReady()
+         || EngineShaders.curvatureGhostReady()
+         || EngineShaders.curvatureRingReady();
    }
 
 
@@ -816,32 +816,32 @@ public final class CurvatureDomainFx extends StellarisEffect {
    int totalLifetime() { return this.lifetime; }
 
    @Override
-   public boolean renderSceneModulate(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderSceneModulate(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return CurvatureDomainBatchRenderer.renderSceneModulate(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return CurvatureDomainBatchRenderer.renderCustomBody(this, frame, ctx);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return CurvatureDomainBatchRenderer.renderCustomHdr(this, frame, ctx);
    }
 
    @Override
-   public void collectTemporalRequests(FxFrame frame, StellarisQuality.Spec quality, StellarisTemporalRequest out) {
+   public void collectTemporalRequests(FxFrame frame, EngineQuality.Spec quality, TemporalRequest out) {
       CurvatureDomainBatchRenderer.collectTemporalRequests(this, frame, quality, out);
    }
 
    @Override
-   public void collectPasses(FxFrame frame, StellarisQuality.Spec quality, List<StellarisPass> out) {
+   public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
       CurvatureDomainBatchRenderer.collectPasses(this, frame, quality, out);
    }
 
    @Override
-   public void contributeOptics(FxFrame frame, StellarisOpticsState optics) {
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
       CurvatureDomainBatchRenderer.contributeOptics(this, frame, optics);
    }
 }

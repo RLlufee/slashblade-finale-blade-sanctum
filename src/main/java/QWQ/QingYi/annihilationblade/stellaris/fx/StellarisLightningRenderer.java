@@ -3,9 +3,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -64,8 +64,8 @@ public final class StellarisLightningRenderer {
    }
 
    /** 绘制一组 3D 体积分形闪电至当前绑定的线性 {@code hdrGeo} 目标。 */
-   public static boolean renderBolts(FxFrame frame, StellarisPipeline.RenderContext ctx, List<BoltDesc> bolts) {
-      ShaderInstance shader = StellarisShaders.lightning;
+   public static boolean renderBolts(FxFrame frame, EnginePipeline.RenderContext ctx, List<BoltDesc> bolts) {
+      ShaderInstance shader = EngineShaders.lightning;
       if (shader == null || bolts == null || bolts.isEmpty()) {
          return false;
       }
@@ -184,7 +184,7 @@ public final class StellarisLightningRenderer {
             drewAny = true;
          }
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          if (depthClampSupported) {

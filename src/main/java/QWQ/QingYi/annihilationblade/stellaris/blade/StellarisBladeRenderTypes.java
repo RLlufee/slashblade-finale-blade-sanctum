@@ -3,14 +3,14 @@ package QWQ.QingYi.annihilationblade.stellaris.blade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisClock;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisHandCompat;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -111,13 +111,13 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
    private static float shellWavePhase;
 
    private static final RenderStateShard.ShaderStateShard BLADE_COSMIC_SHADER =
-      new RenderStateShard.ShaderStateShard(() -> StellarisShaders.bladeCosmic);
+      new RenderStateShard.ShaderStateShard(() -> EngineShaders.bladeCosmic);
 
    private static final RenderStateShard.ShaderStateShard BLADE_LUMINOUS_SHADER =
-      new RenderStateShard.ShaderStateShard(() -> StellarisShaders.bladeLuminous);
+      new RenderStateShard.ShaderStateShard(() -> EngineShaders.bladeLuminous);
 
    private static final RenderStateShard.ShaderStateShard BLADE_SHELL_SHADER =
-      new RenderStateShard.ShaderStateShard(() -> StellarisShaders.bladeShell);
+      new RenderStateShard.ShaderStateShard(() -> EngineShaders.bladeShell);
 
    private static final RenderStateShard.TransparencyStateShard ADDITIVE_GLOW_TRANSPARENCY =
       new RenderStateShard.TransparencyStateShard(
@@ -200,7 +200,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
          () -> {
             savedTex3 = RenderSystem.getShaderTexture(3);
             savedTex4 = RenderSystem.getShaderTexture(4);
-            ShaderInstance targetShader = v.additiveLuminous ? StellarisShaders.bladeLuminous : StellarisShaders.bladeCosmic;
+            ShaderInstance targetShader = v.additiveLuminous ? EngineShaders.bladeLuminous : EngineShaders.bladeCosmic;
             applyBladeUniforms(targetShader, v.shaderMode, v.gui, false, v.firstPersonDepthSlice, currentSwingMomentum);
             bindNoise3DStateSafe();
             if (v.firstPersonDepthSlice && allowFirstPersonDepthSlice()) {
@@ -254,7 +254,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       RenderStateShard.TexturingStateShard uniformBridge = new RenderStateShard.TexturingStateShard(
          "stellaris_shell_uniforms_" + v.name().toLowerCase(),
          () -> {
-            applyShellUniforms(StellarisShaders.bladeShell, v.shellMode, false, currentSwingMomentum);
+            applyShellUniforms(EngineShaders.bladeShell, v.shellMode, false, currentSwingMomentum);
             if (v.firstPersonDepthSlice && allowFirstPersonDepthSlice()) {
                GL11.glDepthRange(0.0, 0.05);
             }
@@ -294,24 +294,24 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
     * 即使后台烘焙尚未完成也会绑定有效的 1×1×1 {@code dummyNoise3dTex}，绝不让 OpenGL 采样未完整 3D 纹理。
     */
    private static void bindNoise3DStateSafe() {
-      int n3 = StellarisProceduralAssets.INSTANCE.noise3dTexture();
+      int n3 = ProceduralAssets.INSTANCE.noise3dTexture();
       if (n3 == 0) {
          noise3dBoundInState = false;
          return;
       }
-      int unit = GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT;
+      int unit = GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT;
       GL13.glActiveTexture(unit);
       savedNoise3dTex = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
       GL11.glBindTexture(GL12.GL_TEXTURE_3D, n3);
-      if (StellarisGlGuard.supportsSamplerObjects()) {
-         savedNoise3dSampler = GL33.glGetIntegeri(GL33.GL_SAMPLER_BINDING, StellarisGlGuard.NOISE3D_UNIT);
+      if (GlGuard.supportsSamplerObjects()) {
+         savedNoise3dSampler = GL33.glGetIntegeri(GL33.GL_SAMPLER_BINDING, GlGuard.NOISE3D_UNIT);
          if (savedNoise3dSampler != 0) {
-            GL33.glBindSampler(StellarisGlGuard.NOISE3D_UNIT, 0);
+            GL33.glBindSampler(GlGuard.NOISE3D_UNIT, 0);
          }
       } else {
          savedNoise3dSampler = 0;
       }
-      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
       noise3dBoundInState = true;
    }
 
@@ -320,13 +320,13 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
          return;
       }
       noise3dBoundInState = false;
-      int unit = GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT;
+      int unit = GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT;
       GL13.glActiveTexture(unit);
       GL11.glBindTexture(GL12.GL_TEXTURE_3D, savedNoise3dTex);
-      if (StellarisGlGuard.supportsSamplerObjects()) {
-         GL33.glBindSampler(StellarisGlGuard.NOISE3D_UNIT, savedNoise3dSampler);
+      if (GlGuard.supportsSamplerObjects()) {
+         GL33.glBindSampler(GlGuard.NOISE3D_UNIT, savedNoise3dSampler);
       }
-      StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+      GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
    }
 
    /** 配置目标刀体着色器（cosmic / luminous / hdr）的全部动态 uniform、黑体/蓝噪声与 BladePhase。 */
@@ -341,8 +341,8 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       if (shader == null) {
          return;
       }
-      float time = StellarisClock.renderTimeSeconds();
-      StellarisQuality.Spec spec = StellarisPipeline.INSTANCE.quality().effectiveSpec();
+      float time = EngineClock.renderTimeSeconds();
+      EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
       float pomSteps;
       if (isGui) {
          pomSteps = 10.0F;
@@ -355,10 +355,10 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
          };
       }
 
-      boolean assetsReady = StellarisProceduralAssets.INSTANCE.tryUploadNonBlocking();
+      boolean assetsReady = ProceduralAssets.INSTANCE.tryUploadNonBlocking();
       if (assetsReady) {
-         int bbTex = StellarisProceduralAssets.INSTANCE.blackbodyLutTexture();
-         int bnTex = StellarisProceduralAssets.INSTANCE.blueNoiseTexture();
+         int bbTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
+         int bnTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
          RenderSystem.setShaderTexture(3, bbTex);
          RenderSystem.setShaderTexture(4, bnTex);
          shader.setSampler("Sampler3", bbTex);
@@ -383,7 +383,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       float phase = StellarisPhaseState.bladePhase();
       float sheathPulse = StellarisPhaseState.sheathPulse();
       float waveOrSheath = (shaderMode == 2) ? sheathPulse : StellarisPhaseState.drawWavePos();
-      boolean hideGuardFp = StellarisConfigSnapshot.current().firstPersonGuardRingMode() == ModConfig.FirstPersonGuardRingMode.HIDDEN;
+      boolean hideGuardFp = EngineConfigSnapshot.current().firstPersonGuardRingMode() == ModConfig.FirstPersonGuardRingMode.HIDDEN;
       float clampedMomentum = Math.max(0.0F, Math.min(1.0F, momentum));
 
       float spinOuter;
@@ -418,7 +418,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       if (!hdrPass) {
          shader.setSampler("Sampler1", RenderSystem.getShaderTexture(0));
       }
-      float time = StellarisClock.renderTimeSeconds();
+      float time = EngineClock.renderTimeSeconds();
       float clampedMomentum = Math.max(0.0F, Math.min(1.0F, momentum));
       float spinShell;
       if (shellMode == 1) {
@@ -434,6 +434,6 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
    }
 
    public static boolean allowFirstPersonDepthSlice() {
-      return !FxCompat.shaderPackActive() || StellarisHandCompat.renderingLateHand;
+      return !FxCompat.shaderPackActive() || HandCompat.renderingLateHand;
    }
 }

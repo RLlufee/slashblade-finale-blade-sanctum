@@ -496,7 +496,7 @@ public final class VacuumDecayCollapseLogic {
          level.playSound(null, center.x, center.y + 16.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.8F, pitch);
          level.playSound(null, center.x, center.y + 4.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, pitch + 0.45F);
       } else if (age == SevenStarPattern.TICK_IMPLOSION_START) {
-         // Step 7.5：124t 真空倒吸交由客户端 StellarisProceduralAudio 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
+         // Step 7.5：124t 真空倒吸交由客户端 AudioEngine 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
          level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.15F, 0.54F);
       } else if (age == SevenStarPattern.TICK_REDRAW_START) {
          // A7 160t 6 波长棱镜现实重绘治愈回响

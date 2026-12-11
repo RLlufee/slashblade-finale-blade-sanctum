@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.stellaris.fx.star_sea.StarSeaVeilManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SummonedSwordRenderer;
@@ -42,10 +42,10 @@ public abstract class StellarisSummonedSwordRendererMixin {
       int packedLightIn,
       CallbackInfo ci
    ) {
-      if (entity == null || !StellarisPipeline.INSTANCE.active()) {
+      if (entity == null || !EnginePipeline.INSTANCE.active()) {
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       if (!cfg.starSeaVeilEnabled() && !cfg.replaceVanillaSummonedSword()) {
          return;
       }
@@ -53,7 +53,7 @@ public abstract class StellarisSummonedSwordRendererMixin {
          return;
       }
       StarSeaVeilManager.INSTANCE.onSummonedSwordRender(entity, partialTicks);
-      if (cfg.replaceVanillaSummonedSword() && StellarisShaders.veilSwordReady()) {
+      if (cfg.replaceVanillaSummonedSword() && EngineShaders.veilSwordReady()) {
          StarSeaVeilManager.INSTANCE.recordVanillaSwordIntercepted();
          ci.cancel();
       }

@@ -1,11 +1,11 @@
 package QWQ.QingYi.annihilationblade.stellaris.debug;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisEffect;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityShatterRenderer;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StellarisShatterShowcaseFx extends StellarisEffect {
+public final class StellarisShatterShowcaseFx extends EngineEffect {
    private static final int PHASE_TICKS = 80;
 
    private final StellarisEntityMeshCapture.CapturedMesh liveMesh;
@@ -60,7 +60,7 @@ public final class StellarisShatterShowcaseFx extends StellarisEffect {
    }
 
    @Override
-   public void emitParticles(ClientLevel level, StellarisParticles particles) {
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
       int localTick = this.age % PHASE_TICKS;
       boolean isFrost = this.age < PHASE_TICKS;
       // 在晶化爆裂 / 切面滑移峰值点同步释放少量零重力冰晶星屑增强立体层次
@@ -71,7 +71,7 @@ public final class StellarisShatterShowcaseFx extends StellarisEffect {
    }
 
    private static void spawnAmbientShards(
-      StellarisParticles particles,
+      GpuParticles particles,
       Vec3 feet,
       float width,
       float height,
@@ -100,13 +100,13 @@ public final class StellarisShatterShowcaseFx extends StellarisEffect {
             rgb,
             i == 0 ? 4.0F : 2.2F,
             18 + (int)(h0 * 14.0F),
-            StellarisParticles.Operator.ZERO_G_DRIFT,
-            (i & 1) == 0 ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            (i & 1) == 0 ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE
          );
       }
    }
 
-   private void ensureBuilt(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   private void ensureBuilt(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (this.builtFrameId == ctx.frameCounter()) {
          return;
       }
@@ -128,13 +128,13 @@ public final class StellarisShatterShowcaseFx extends StellarisEffect {
    }
 
    @Override
-   public boolean renderCustomBody(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureBuilt(frame, ctx);
       return this.renderer.drawBody(frame, ctx, 1.0F);
    }
 
    @Override
-   public boolean renderCustomHdr(FxFrame frame, StellarisPipeline.RenderContext ctx) {
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureBuilt(frame, ctx);
       return this.renderer.drawHdr(frame, ctx, 1.0F);
    }

@@ -2,12 +2,12 @@ package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisCinemaTextures;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisQuality;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisSceneTarget;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.capture.CinemaTextures;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
+import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.systems.RenderSystem;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -78,11 +78,11 @@ public final class CinematicSkyPass {
     * @param scratchScene 幕间转场期使用的独立闲置场景缓冲（必须与 {@code outScene} 不同，确保零自采样）
     */
    public static boolean renderCutscene(
-      StellarisPipeline pipeline,
+      EnginePipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
       FxTarget skyLutTarget,
-      StellarisSceneTarget outScene,
-      @Nullable StellarisSceneTarget scratchScene,
+      SceneTarget outScene,
+      @Nullable SceneTarget scratchScene,
       int prevSceneTex,
       int prevEmitTex,
       boolean hasPrevEmit,
@@ -94,7 +94,7 @@ public final class CinematicSkyPass {
       int width,
       int height,
       int frameCounter,
-      StellarisQuality.Spec spec
+      EngineQuality.Spec spec
    ) {
       if (snap == null || !snap.active() || snap.opacity() <= 0.002F) {
          lastRendered = false;
@@ -109,7 +109,7 @@ public final class CinematicSkyPass {
 
       // 1. S1 → S2 径向拉伸溶解转场
       if (needS1 && needS2) {
-         if (canPingPong && StellarisShaders.cutsceneS1Ready() && StellarisShaders.cutsceneS2Ready()) {
+         if (canPingPong && EngineShaders.cutsceneS1Ready() && EngineShaders.cutsceneS2Ready()) {
             lastBhSteps = 0;
             if (!renderS1Internal(pipeline, snap, skyLutTarget, scratchScene, prevSceneTex, prevEmitTex, hasPrevEmit, false,
                blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter, spec)) {
@@ -127,7 +127,7 @@ public final class CinematicSkyPass {
          lastLutSteps = 0;
          lastCloudSteps = 0;
          lastBhSteps = 0;
-         if (canPingPong && StellarisShaders.cutsceneS2Ready() && StellarisShaders.cutsceneSanctumReady()) {
+         if (canPingPong && EngineShaders.cutsceneS2Ready() && EngineShaders.cutsceneSanctumReady()) {
             if (!renderS2Internal(pipeline, snap, scratchScene, 0, 0, false, 0.0F, 0.0F,
                blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter)) {
                return false;
@@ -143,7 +143,7 @@ public final class CinematicSkyPass {
       if (needSanctum && needS3) {
          lastLutSteps = 0;
          lastCloudSteps = 0;
-         if (canPingPong && StellarisShaders.cutsceneSanctumReady() && StellarisShaders.cutsceneS3Ready()) {
+         if (canPingPong && EngineShaders.cutsceneSanctumReady() && EngineShaders.cutsceneS3Ready()) {
             if (!renderSanctumInternal(pipeline, snap, scratchScene, 0, 0, false, 0.0F, 0.0F,
                blueNoiseTex, blackbodyTex, noise3dTex, width, height, frameCounter)) {
                return false;
@@ -210,10 +210,10 @@ public final class CinematicSkyPass {
    }
 
    private static boolean renderS1Internal(
-      StellarisPipeline pipeline,
+      EnginePipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
       FxTarget skyLutTarget,
-      StellarisSceneTarget outScene,
+      SceneTarget outScene,
       int prevSceneTex,
       int prevEmitTex,
       boolean hasPrevEmit,
@@ -224,10 +224,10 @@ public final class CinematicSkyPass {
       int width,
       int height,
       int frameCounter,
-      StellarisQuality.Spec spec
+      EngineQuality.Spec spec
    ) {
-      ShaderInstance lutShader = StellarisShaders.skyLut;
-      ShaderInstance s1Shader = StellarisShaders.cinematicS1;
+      ShaderInstance lutShader = EngineShaders.skyLut;
+      ShaderInstance s1Shader = EngineShaders.cinematicS1;
       if (lutShader == null || s1Shader == null) {
          lastRendered = false;
          return false;
@@ -278,7 +278,7 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSceneTex = crossfadeWorld && prevSceneTex > 0 ? prevSceneTex : blueNoiseTex;
-      int panoTex = StellarisCinemaTextures.INSTANCE.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex);
+      int panoTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex);
       RenderSystem.setShaderTexture(0, skyLutTarget.texture());
       RenderSystem.setShaderTexture(1, blueNoiseTex);
       RenderSystem.setShaderTexture(2, blackbodyTex);
@@ -320,8 +320,8 @@ public final class CinematicSkyPass {
 
       final int bindPrevEmit = (crossfadeWorld && hasPrevEmit && prevEmitTex > 0) ? prevEmitTex : blueNoiseTex;
       pipeline.drawFullscreen(s1Shader, programId -> {
-         StellarisPipeline.bindNoise3D(programId, noise3dTex);
-         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindPrevEmit);
+         EnginePipeline.bindNoise3D(programId, noise3dTex);
+         EnginePipeline.bindOptional2D(programId, "PrevSceneEmit", GlGuard.RELIEF_COLOR_UNIT, bindPrevEmit);
       }, null, width, height);
 
       lastRendered = true;
@@ -329,9 +329,9 @@ public final class CinematicSkyPass {
    }
 
    private static boolean renderS2Internal(
-      StellarisPipeline pipeline,
+      EnginePipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
-      StellarisSceneTarget outScene,
+      SceneTarget outScene,
       int srcTex,
       int srcEmitTex,
       boolean hasSrcEmit,
@@ -344,7 +344,7 @@ public final class CinematicSkyPass {
       int height,
       int frameCounter
    ) {
-      ShaderInstance s2Shader = StellarisShaders.cinematicS2;
+      ShaderInstance s2Shader = EngineShaders.cinematicS2;
       if (s2Shader == null) {
          lastRendered = false;
          return false;
@@ -355,16 +355,16 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
-      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
+      CinemaTextures ct = CinemaTextures.INSTANCE;
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
-      RenderSystem.setShaderTexture(2, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
+      RenderSystem.setShaderTexture(2, ct.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
       RenderSystem.setShaderTexture(3, safeSrcTex);
-      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
-      RenderSystem.setShaderTexture(5, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_PILLAR, blueNoiseTex));
-      RenderSystem.setShaderTexture(6, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_M51, blueNoiseTex));
-      RenderSystem.setShaderTexture(7, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_NGC300, blueNoiseTex));
-      RenderSystem.setShaderTexture(8, ct.textureOrFallback(StellarisCinemaTextures.Asset.GALAXY_BARRED, blueNoiseTex));
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(CinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
+      RenderSystem.setShaderTexture(5, ct.textureOrFallback(CinemaTextures.Asset.NEBULA_PILLAR, blueNoiseTex));
+      RenderSystem.setShaderTexture(6, ct.textureOrFallback(CinemaTextures.Asset.GALAXY_M51, blueNoiseTex));
+      RenderSystem.setShaderTexture(7, ct.textureOrFallback(CinemaTextures.Asset.GALAXY_NGC300, blueNoiseTex));
+      RenderSystem.setShaderTexture(8, ct.textureOrFallback(CinemaTextures.Asset.GALAXY_BARRED, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       s2Shader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -383,8 +383,8 @@ public final class CinematicSkyPass {
 
       final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
       pipeline.drawFullscreen(s2Shader, programId -> {
-         StellarisPipeline.bindNoise3D(programId, noise3dTex);
-         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
+         EnginePipeline.bindNoise3D(programId, noise3dTex);
+         EnginePipeline.bindOptional2D(programId, "PrevSceneEmit", GlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
       }, null, width, height);
 
       lastRendered = true;
@@ -392,9 +392,9 @@ public final class CinematicSkyPass {
    }
 
    private static boolean renderSanctumInternal(
-      StellarisPipeline pipeline,
+      EnginePipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
-      StellarisSceneTarget outScene,
+      SceneTarget outScene,
       int srcTex,
       int srcEmitTex,
       boolean hasSrcEmit,
@@ -407,7 +407,7 @@ public final class CinematicSkyPass {
       int height,
       int frameCounter
    ) {
-      ShaderInstance sanShader = StellarisShaders.cinematicSanctum;
+      ShaderInstance sanShader = EngineShaders.cinematicSanctum;
       if (sanShader == null) {
          lastRendered = false;
          return false;
@@ -418,12 +418,12 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
-      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
+      CinemaTextures ct = CinemaTextures.INSTANCE;
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
-      RenderSystem.setShaderTexture(2, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
+      RenderSystem.setShaderTexture(2, ct.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
       RenderSystem.setShaderTexture(3, safeSrcTex);
-      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(CinemaTextures.Asset.NEBULA_CLIFFS, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       sanShader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -466,8 +466,8 @@ public final class CinematicSkyPass {
 
       final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
       pipeline.drawFullscreen(sanShader, programId -> {
-         StellarisPipeline.bindNoise3D(programId, noise3dTex);
-         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
+         EnginePipeline.bindNoise3D(programId, noise3dTex);
+         EnginePipeline.bindOptional2D(programId, "PrevSceneEmit", GlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
       }, null, width, height);
 
       lastRendered = true;
@@ -475,9 +475,9 @@ public final class CinematicSkyPass {
    }
 
    private static boolean renderS3Internal(
-      StellarisPipeline pipeline,
+      EnginePipeline pipeline,
       StellarisCutsceneController.FrameSnapshot snap,
-      StellarisSceneTarget outScene,
+      SceneTarget outScene,
       int srcTex,
       int srcEmitTex,
       boolean hasSrcEmit,
@@ -490,9 +490,9 @@ public final class CinematicSkyPass {
       int width,
       int height,
       int frameCounter,
-      StellarisQuality.Spec spec
+      EngineQuality.Spec spec
    ) {
-      ShaderInstance s3Shader = StellarisShaders.cinematicS3;
+      ShaderInstance s3Shader = EngineShaders.cinematicS3;
       if (s3Shader == null) {
          lastRendered = false;
          return false;
@@ -515,17 +515,17 @@ public final class CinematicSkyPass {
       prepareFullscreenState();
 
       int safeSrcTex = (blendMode > 0.5F && srcTex > 0) ? srcTex : blueNoiseTex;
-      StellarisCinemaTextures ct = StellarisCinemaTextures.INSTANCE;
+      CinemaTextures ct = CinemaTextures.INSTANCE;
       int safeDiskTex = ct.textureOrFallback(
-         StellarisCinemaTextures.Asset.DISK_MHD_DETAIL,
+         CinemaTextures.Asset.DISK_MHD_DETAIL,
          diskNoiseTex > 0 ? diskNoiseTex : blueNoiseTex
       );
       RenderSystem.setShaderTexture(0, blueNoiseTex);
       RenderSystem.setShaderTexture(1, blackbodyTex);
       RenderSystem.setShaderTexture(2, safeDiskTex);
       RenderSystem.setShaderTexture(3, safeSrcTex);
-      RenderSystem.setShaderTexture(4, ct.textureOrFallback(StellarisCinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
-      RenderSystem.setShaderTexture(5, ct.textureOrFallback(StellarisCinemaTextures.Asset.NEBULA_HORSEHEAD, blueNoiseTex));
+      RenderSystem.setShaderTexture(4, ct.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueNoiseTex));
+      RenderSystem.setShaderTexture(5, ct.textureOrFallback(CinemaTextures.Asset.NEBULA_HORSEHEAD, blueNoiseTex));
 
       float aspect = (float)width / Math.max(1.0F, (float)height);
       s3Shader.safeGetUniform("OutSize").set((float)width, (float)height);
@@ -550,8 +550,8 @@ public final class CinematicSkyPass {
 
       final int bindSrcEmit = (blendMode > 0.5F && hasSrcEmit && srcEmitTex > 0) ? srcEmitTex : blueNoiseTex;
       pipeline.drawFullscreen(s3Shader, programId -> {
-         StellarisPipeline.bindNoise3D(programId, noise3dTex);
-         StellarisPipeline.bindOptional2D(programId, "PrevSceneEmit", StellarisGlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
+         EnginePipeline.bindNoise3D(programId, noise3dTex);
+         EnginePipeline.bindOptional2D(programId, "PrevSceneEmit", GlGuard.RELIEF_COLOR_UNIT, bindSrcEmit);
       }, null, width, height);
 
       lastRendered = true;
@@ -567,7 +567,7 @@ public final class CinematicSkyPass {
 
    /**
     * 在主画面最终合成完毕后，用 2 次零开销 {@code glScissor + glClear} 裁出绝对纯黑锐利的 2.39:1 宽银幕电影黑边。
-    * 严格在调用完毕后关闭 {@code GL_SCISSOR_TEST} 并由外层 {@link StellarisGlGuard} 对称兜底。
+    * 严格在调用完毕后关闭 {@code GL_SCISSOR_TEST} 并由外层 {@link GlGuard} 对称兜底。
     */
    public static void renderLetterboxBars(int width, int height, float letterboxAmount) {
       int barPx = StellarisCutsceneController.computeLetterboxPixelHeight(width, height, letterboxAmount);

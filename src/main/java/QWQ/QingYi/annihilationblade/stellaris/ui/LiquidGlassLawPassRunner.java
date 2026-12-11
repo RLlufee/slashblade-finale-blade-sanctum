@@ -4,11 +4,11 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -42,7 +42,7 @@ final class LiquidGlassLawPassRunner {
       LiquidGlassTooltipPass pass,
       LiquidGlassTooltipPass.LayoutSpec spec,
       StellarisTooltipShowcaseController.ShowcaseState sc,
-      StellarisProceduralAssets assets,
+      ProceduralAssets assets,
       int savedDrawFbo,
       int fbW,
       int fbH,
@@ -165,13 +165,13 @@ final class LiquidGlassLawPassRunner {
             }
             pass.drawFullscreenTriangle(postShader, progId -> {
                if (hasNoise3d) {
-                  StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT);
+                  GlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT);
                   GL11.glBindTexture(GL12.GL_TEXTURE_3D, assets.noise3dTexture());
                   int loc = GL20.glGetUniformLocation(progId, "Noise3D");
                   if (loc >= 0) {
-                     GL20.glUniform1i(loc, StellarisGlGuard.NOISE3D_UNIT);
+                     GL20.glUniform1i(loc, GlGuard.NOISE3D_UNIT);
                   }
-                  StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+                  GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
                }
                if (isGammaLaw && uploadGammaCount > 0) {
                   int locA = GL20.glGetUniformLocation(progId, "CannonA[0]");
@@ -192,11 +192,11 @@ final class LiquidGlassLawPassRunner {
    @Nullable
    static ShaderInstance resolveLawPostShader(int lawType) {
       return switch (lawType) {
-         case 1 -> StellarisShaders.tooltipCurvature;
-         case 2 -> StellarisShaders.tooltipSlice;
-         case 3 -> StellarisShaders.tooltipEntropy;
-         case 4 -> StellarisShaders.tooltipGamma;
-         case 5 -> StellarisShaders.tooltipVacuum;
+         case 1 -> EngineShaders.tooltipCurvature;
+         case 2 -> EngineShaders.tooltipSlice;
+         case 3 -> EngineShaders.tooltipEntropy;
+         case 4 -> EngineShaders.tooltipGamma;
+         case 5 -> EngineShaders.tooltipVacuum;
          default -> null;
       };
    }
@@ -210,7 +210,7 @@ final class LiquidGlassLawPassRunner {
          return;
       }
       StellarisTooltipShowcaseController.ShowcaseState sc = spec.showcase();
-      ShaderInstance overlayShader = StellarisShaders.tooltipOverlay;
+      ShaderInstance overlayShader = EngineShaders.tooltipOverlay;
       if (sc == null || sc.topOverlayIntensity() <= 0.004F || overlayShader == null) {
          return;
       }
@@ -247,12 +247,12 @@ final class LiquidGlassLawPassRunner {
          lawOriginScreenY = (float)(fbH - (sc.gammaFocusGuiY() + poseTy) * scaleY);
       }
 
-      try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("LiquidGlassTopOverlay")) {
-         StellarisGlGuard guard = StellarisGlGuard.capture();
+      try (RenderFence ignoredFence = RenderFence.enterWithProjection("LiquidGlassTopOverlay")) {
+         GlGuard guard = GlGuard.capture();
          try {
             FxPipeline.syncBlendCache();
             pass.ensureFullscreenVbo();
-            StellarisProceduralAssets assets = StellarisProceduralAssets.INSTANCE;
+            ProceduralAssets assets = ProceduralAssets.INSTANCE;
             int blueTex = assets.ready() ? assets.blueNoiseTexture() : 0;
 
             GL11.glDisable(GL11.GL_SCISSOR_TEST);

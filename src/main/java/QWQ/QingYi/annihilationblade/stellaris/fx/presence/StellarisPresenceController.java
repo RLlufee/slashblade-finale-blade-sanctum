@@ -4,11 +4,11 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisIte
 import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisManager;
-import QWQ.QingYi.annihilationblade.stellaris.engine.target.StellarisShadowProxy;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisParticles;
-import QWQ.QingYi.annihilationblade.stellaris.particles.StellarisRibbons;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
+import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -38,7 +38,7 @@ public final class StellarisPresenceController {
    public static final StellarisPresenceController INSTANCE = new StellarisPresenceController();
 
    private static final double MAX_TRACK_DIST_SQ = 96.0 * 96.0;
-   private static final int MAX_TRACKED_PLAYERS = StellarisShadowProxy.MAX_PLAYERS;
+   private static final int MAX_TRACKED_PLAYERS = ShadowProxy.MAX_PLAYERS;
 
    private static final class TrackedEntry {
       final int entityId;
@@ -67,7 +67,7 @@ public final class StellarisPresenceController {
          this.clear();
          return;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       boolean auraAllowed = cfg.rendererEnabled() && cfg.auraEnabled() && cfg.auraAlpha() > 0.005F;
 
       for (TrackedEntry entry : this.tracked.values()) {
@@ -118,22 +118,22 @@ public final class StellarisPresenceController {
          this.ensureLiveFx();
          // 第一人称且启用光影包时，主通道已 0 耗跳过可见翼网格，此处同步刷新一次纯阴影代理轮廓，低头依然可见脚下真实翼影
          if (FxCompat.shaderPackActive() && !this.hasVisibleGeometry()) {
-            StellarisShadowProxy.INSTANCE.beginRecordFrame();
+            ShadowProxy.INSTANCE.beginRecordFrame();
             for (TrackedEntry entry : this.tracked.values()) {
                if (entry.player != null && !entry.player.isRemoved() && entry.player.isAlive()) {
                   entry.physics.updateForPlayer(entry.player, entry.holdingBlade, true, 1.0F);
                   if (entry.physics.deploySpring.value > 0.04F) {
-                     StellarisShadowProxy.PlayerSlot slot = StellarisShadowProxy.INSTANCE.acquireForRecord(entry.entityId);
+                     ShadowProxy.PlayerSlot slot = ShadowProxy.INSTANCE.acquireForRecord(entry.entityId);
                      recordShadowOnlyWings(slot, entry.physics);
                   }
                }
             }
-            StellarisShadowProxy.INSTANCE.commitAndSwap();
+            ShadowProxy.INSTANCE.commitAndSwap();
          }
       } else {
          this.lastVisibleCount = 0;
-         if (StellarisShadowProxy.INSTANCE.activeShadowQuads() > 0) {
-            StellarisShadowProxy.INSTANCE.clear();
+         if (ShadowProxy.INSTANCE.activeShadowQuads() > 0) {
+            ShadowProxy.INSTANCE.clear();
          }
       }
    }
@@ -141,7 +141,7 @@ public final class StellarisPresenceController {
    private void ensureLiveFx() {
       if (this.liveFx == null || this.liveFx.finished()) {
          this.liveFx = PresenceFx.createLiveControllerFx();
-         StellarisManager.add(this.liveFx);
+         EngineManager.add(this.liveFx);
       } else {
          this.liveFx.extendLife(20);
       }
@@ -189,9 +189,9 @@ public final class StellarisPresenceController {
       boolean snapLocalPresence = directorDetached && StellarisDirectorCamera.INSTANCE.consumePresenceSnapRequest();
       boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON && !directorDetached;
       int localId = mc.player != null ? mc.player.getId() : Integer.MIN_VALUE;
-      float auraAlpha = StellarisConfigSnapshot.current().auraAlpha();
+      float auraAlpha = EngineConfigSnapshot.current().auraAlpha();
 
-      StellarisShadowProxy.INSTANCE.beginRecordFrame();
+      ShadowProxy.INSTANCE.beginRecordFrame();
       builder.beginFrame();
       int visible = 0;
 
@@ -222,7 +222,7 @@ public final class StellarisPresenceController {
          float bodyYaw = Mth.rotLerp(frame.partialTick, player.yBodyRotO, player.yBodyRot);
          Vec3 feet = new Vec3(fx, fy, fz);
 
-         StellarisShadowProxy.PlayerSlot shadowSlot = needShadow ? StellarisShadowProxy.INSTANCE.acquireForRecord(entry.entityId) : null;
+         ShadowProxy.PlayerSlot shadowSlot = needShadow ? ShadowProxy.INSTANCE.acquireForRecord(entry.entityId) : null;
          if (visibleInCam) {
             builder.appendPresence(frame, feet, bodyYaw, entry.physics, 1.0F, shadowSlot, entry.wingTips);
             entry.physics.updateWingtipRibbons(entry.wingTips, dtSec);
@@ -233,13 +233,13 @@ public final class StellarisPresenceController {
          }
       }
 
-      StellarisShadowProxy.INSTANCE.commitAndSwap();
+      ShadowProxy.INSTANCE.commitAndSwap();
       this.lastVisibleCount = visible;
       return visible > 0 && builder.uploadFrame();
    }
 
    /** 第一人称时仍同步投射背后极星翼简化剪影到光影贴图，让玩家低头可见脚下真实翼影！ */
-   private static void recordShadowOnlyWings(StellarisShadowProxy.PlayerSlot slot, StellarisPresencePhysics phys) {
+   private static void recordShadowOnlyWings(ShadowProxy.PlayerSlot slot, StellarisPresencePhysics phys) {
       float deploy = Mth.clamp(phys.deploySpring.value, 0.0F, 1.0F);
       if (deploy < 0.05F) {
          return;
@@ -259,7 +259,7 @@ public final class StellarisPresenceController {
             float rx = 0.20F * side;
             float ry = rootYs[t];
             float rz = 0.36F + t * 0.05F;
-            StellarisShadowProxy.INSTANCE.addQuadBodyLocal(
+            ShadowProxy.INSTANCE.addQuadBodyLocal(
                slot,
                rx, ry - ch * 0.5F, rz,
                rx + dx * side, ry + dy - ch * 0.2F, rz + dz,
@@ -270,8 +270,8 @@ public final class StellarisPresenceController {
       }
    }
 
-   void submitWingtipRibbons(FxFrame frame, StellarisRibbons ribbons) {
-      float auraAlpha = StellarisConfigSnapshot.current().auraAlpha();
+   void submitWingtipRibbons(FxFrame frame, RibbonParticles ribbons) {
+      float auraAlpha = EngineConfigSnapshot.current().auraAlpha();
       for (TrackedEntry entry : this.tracked.values()) {
          if (entry.player == null || entry.player.isRemoved()) {
             continue;
@@ -280,8 +280,8 @@ public final class StellarisPresenceController {
       }
    }
 
-   void emitAmbientParticles(ClientLevel level, StellarisParticles particles) {
-      float auraAlpha = StellarisConfigSnapshot.current().auraAlpha();
+   void emitAmbientParticles(ClientLevel level, GpuParticles particles) {
+      float auraAlpha = EngineConfigSnapshot.current().auraAlpha();
       for (TrackedEntry entry : this.tracked.values()) {
          Player player = entry.player;
          if (player == null || player.isRemoved()) {
@@ -305,9 +305,9 @@ public final class StellarisPresenceController {
          double py = origin.y + Math.sin(jitterA * 1.7F) * 0.09;
          double pz = origin.z + Math.sin(jitterA) * 0.09;
          int shapeKind = slot % 5;
-         StellarisParticles.Shape shape = (shapeKind == 0)
-            ? StellarisParticles.Shape.HEX_BOKEH
-            : ((shapeKind == 2 || shapeKind == 4) ? StellarisParticles.Shape.DIAMOND_CRYSTAL : StellarisParticles.Shape.STAR_CORE);
+         GpuParticles.Shape shape = (shapeKind == 0)
+            ? GpuParticles.Shape.HEX_BOKEH
+            : ((shapeKind == 2 || shapeKind == 4) ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE);
 
          int baseRgb = (w < 2) ? 0x2CEBFF : ((w < 4) ? 0x76B8FF : 0x9C72FF);
          int phaseRgb = (w < 2) ? 0xE64BFF : ((w < 4) ? 0xFF4278 : 0xFFB84D);
@@ -319,11 +319,11 @@ public final class StellarisPresenceController {
             (float)(Math.cos(jitterA) * 0.016), 0.015F, (float)(Math.sin(jitterA) * 0.016),
             player.getX(), player.getY() + 1.33, player.getZ(),
             0.0F, 1.0F, 0.0F, 0.44F,
-            shape == StellarisParticles.Shape.HEX_BOKEH ? 0.042F : (0.024F + 0.012F * (w < 2 ? 1.0F : 0.4F)),
+            shape == GpuParticles.Shape.HEX_BOKEH ? 0.042F : (0.024F + 0.012F * (w < 2 ? 1.0F : 0.4F)),
             0.12F,
             rgb,
-            (shape == StellarisParticles.Shape.HEX_BOKEH ? 1.05F : 1.48F) * vis, 26,
-            StellarisParticles.Operator.KEPLER_VORTEX,
+            (shape == GpuParticles.Shape.HEX_BOKEH ? 1.05F : 1.48F) * vis, 26,
+            GpuParticles.Operator.KEPLER_VORTEX,
             shape
          );
       }
@@ -376,6 +376,6 @@ public final class StellarisPresenceController {
       this.tracked.clear();
       this.liveFx = null;
       this.lastVisibleCount = 0;
-      StellarisShadowProxy.INSTANCE.clear();
+      ShadowProxy.INSTANCE.clear();
    }
 }

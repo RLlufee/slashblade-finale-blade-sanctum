@@ -2,9 +2,9 @@ package QWQ.QingYi.annihilationblade.stellaris.fx;
 
 import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.StellarisPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -474,13 +474,13 @@ public final class StellarisEntityShatterRenderer {
    }
 
    /** 绘制至 {@code body} 暗部折射晶壳层（写入共享 D24 硬件深度）。 */
-   public boolean drawBody(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
+   public boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale) {
       return this.drawBody(frame, ctx, energyScale, null);
    }
 
    /** 绘制至 {@code body}（支持绑定真实生物皮肤主贴图驱动 Mode 3 实景切片）。 */
-   public boolean drawBody(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
-      ShaderInstance shader = StellarisShaders.entityShatterBody;
+   public boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
+      ShaderInstance shader = EngineShaders.entityShatterBody;
       if (shader == null || !this.hasUploadedGeometry()) {
          return false;
       }
@@ -504,11 +504,11 @@ public final class StellarisEntityShatterRenderer {
       this.vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
-         StellarisPipeline.bindOptional2D(shader.getId(), "EntitySkinTex", StellarisGlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindOptional2D(shader.getId(), "EntitySkinTex", GlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
          this.vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.depthMask(false);
@@ -518,13 +518,13 @@ public final class StellarisEntityShatterRenderer {
    }
 
    /** 绘制至 {@code hdrGeo} 线性 HDR 晶脉/棱线/切缝层（继承共享 D24 深度零透穿自遮挡）。 */
-   public boolean drawHdr(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale) {
+   public boolean drawHdr(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale) {
       return this.drawHdr(frame, ctx, energyScale, null);
    }
 
    /** 绘制至 {@code hdrGeo}（支持绑定真实生物皮肤主贴图同步透明剔除与星光切口）。 */
-   public boolean drawHdr(FxFrame frame, StellarisPipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
-      ShaderInstance shader = StellarisShaders.entityShatterHdr;
+   public boolean drawHdr(FxFrame frame, EnginePipeline.RenderContext ctx, float energyScale, @Nullable ResourceLocation skinTex) {
+      ShaderInstance shader = EngineShaders.entityShatterHdr;
       if (shader == null || !this.hasUploadedGeometry()) {
          return false;
       }
@@ -547,11 +547,11 @@ public final class StellarisEntityShatterRenderer {
       this.vbo.bind();
       shader.apply();
       try {
-         StellarisPipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
-         StellarisPipeline.bindOptional2D(shader.getId(), "EntitySkinTex", StellarisGlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         EnginePipeline.bindOptional2D(shader.getId(), "EntitySkinTex", GlGuard.RELIEF_COLOR_UNIT, hasSkin ? skinGlId : ctx.blueNoiseTex());
          this.vbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
          RenderSystem.disableDepthTest();
@@ -574,7 +574,7 @@ public final class StellarisEntityShatterRenderer {
    private static void bindUniforms(
       ShaderInstance shader,
       FxFrame frame,
-      StellarisPipeline.RenderContext ctx,
+      EnginePipeline.RenderContext ctx,
       boolean hdrPass,
       float energyScale,
       boolean hasSkin

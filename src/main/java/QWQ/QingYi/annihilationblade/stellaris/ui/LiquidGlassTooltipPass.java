@@ -4,11 +4,11 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisConfigSnapshot;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisGlGuard;
-import QWQ.QingYi.annihilationblade.stellaris.engine.capture.StellarisProceduralAssets;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisRenderFence;
-import QWQ.QingYi.annihilationblade.stellaris.engine.gl.StellarisShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
+import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -30,6 +30,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
+import QWQ.QingYi.annihilationblade.render_engine.ui.LiquidGlassTarget;
 /**
  * 掌中观测终端物理液态玻璃四趟零自采样渲染管线（Step 8.3 融合升级版）。
  * <ol>
@@ -123,7 +124,7 @@ public final class LiquidGlassTooltipPass {
    ) {
    }
 
-   final StellarisLiquidGlassTarget targets = new StellarisLiquidGlassTarget();
+   final LiquidGlassTarget targets = new LiquidGlassTarget();
    final float[] shapeRectBuf = new float[MAX_SHAPES * 4];
    final float[] shapeMetaBuf = new float[MAX_SHAPES * 4];
    final float[] rippleLocalBuf = new float[MAX_RIPPLES * 4];
@@ -158,9 +159,9 @@ public final class LiquidGlassTooltipPass {
    }
 
    public String statusSummary() {
-      String sh = StellarisShaders.liquidGlassReady() ? "OK" : "MISSING";
-      String bh = StellarisShaders.tooltipBlackHoleReady() ? "OK" : "MISSING";
-      String lp = StellarisShaders.tooltipLawPostReady() ? "5/5" : "PARTIAL";
+      String sh = EngineShaders.liquidGlassReady() ? "OK" : "MISSING";
+      String bh = EngineShaders.tooltipBlackHoleReady() ? "OK" : "MISSING";
+      String lp = EngineShaders.tooltipLawPostReady() ? "5/5" : "PARTIAL";
       String state = this.degraded ? "DEGRADED" : "READY";
       return String.format(
          "Glass=%s(%s/%s/P4:%s) %s %s Law=%s FBO=%s %s",
@@ -181,7 +182,7 @@ public final class LiquidGlassTooltipPass {
       if (this.degraded || this.debugPreviewMode == DebugPreviewMode.CLASSIC) {
          return false;
       }
-      StellarisConfigSnapshot cfg = StellarisConfigSnapshot.current();
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
       if (!cfg.rendererEnabled() || !cfg.tooltipLiquidGlassEnabled()) {
          return false;
       }
@@ -191,7 +192,7 @@ public final class LiquidGlassTooltipPass {
       if (this.debugPreviewMode == DebugPreviewMode.OFF && !cfg.usesLiquidGlassTooltip()) {
          return false;
       }
-      return StellarisShaders.liquidGlassReady();
+      return EngineShaders.liquidGlassReady();
    }
 
    /**
@@ -203,9 +204,9 @@ public final class LiquidGlassTooltipPass {
       if (!this.canRender()) {
          return false;
       }
-      ShaderInstance blurShader = StellarisShaders.liquidGlassBlur;
-      ShaderInstance glassShader = StellarisShaders.liquidGlass;
-      ShaderInstance bhShader = StellarisShaders.tooltipBlackHole;
+      ShaderInstance blurShader = EngineShaders.liquidGlassBlur;
+      ShaderInstance glassShader = EngineShaders.liquidGlass;
+      ShaderInstance bhShader = EngineShaders.tooltipBlackHole;
       if (blurShader == null || glassShader == null) {
          return false;
       }
@@ -275,15 +276,15 @@ public final class LiquidGlassTooltipPass {
       boolean needLiveBlackHolePass = wantPodAperture && canLiveBh && effectiveArtBlend < 0.995F;
 
       this.frameCounter++;
-      try (StellarisRenderFence ignoredFence = StellarisRenderFence.enterWithProjection("LiquidGlassTooltip")) {
-         StellarisGlGuard guard = StellarisGlGuard.capture();
+      try (RenderFence ignoredFence = RenderFence.enterWithProjection("LiquidGlassTooltip")) {
+         GlGuard guard = GlGuard.capture();
          try {
             FxPipeline.syncBlendCache();
             this.ensureFullscreenVbo();
-            StellarisProceduralAssets.INSTANCE.ensureUploaded();
+            ProceduralAssets.INSTANCE.ensureUploaded();
 
             int savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            StellarisProceduralAssets assets = StellarisProceduralAssets.INSTANCE;
+            ProceduralAssets assets = ProceduralAssets.INSTANCE;
             int blueTexFallback = assets.ready() ? assets.blueNoiseTexture() : 0;
 
             float mainCxPx = (float)((spec.mainX() + spec.mainW() * 0.5F + poseTx) * scaleX);
@@ -300,7 +301,7 @@ public final class LiquidGlassTooltipPass {
 
             // ─────────── Pass -2：锁定态全屏极夜观测剧场暗角 × 视差星尘 × 黑洞引力弯折流星群 ───────────
             // 严格先于 Pass -1（浑天仪）与 Pass 0（局部拷屏）执行，使划过液态玻璃背后的流星真实折断色散！
-            ShaderInstance theaterShader = StellarisShaders.tooltipTheater;
+            ShaderInstance theaterShader = EngineShaders.tooltipTheater;
             float effectiveTheaterAlpha = Mth.clamp(spec.theaterAlpha(), 0.0F, 1.0F) * masterAlpha;
             if (effectiveTheaterAlpha > 0.004F && theaterShader != null) {
                int activeMeteors = LiquidGlassLawPassRunner.packMeteorsFullScreen(this, spec, scaleX, scaleY, fbH);
@@ -363,7 +364,7 @@ public final class LiquidGlassTooltipPass {
             }
 
             // ─────────── Pass -1：GPU 外域巨型发光浑天仪（3D 斜椭圆星轨 × 双体连轨 × 巡游六芒星符 × 径向气场） ───────────
-            ShaderInstance armShader = StellarisShaders.tooltipArmillary;
+            ShaderInstance armShader = EngineShaders.tooltipArmillary;
             if (spec.starMapInterlayer() && armShader != null) {
                float diagHalfPx = Mth.sqrt(mainHwPx * mainHwPx + mainHhPx * mainHhPx);
                float armHalfExtentX = diagHalfPx * 1.38F + 28.0F * guiScale;
@@ -442,7 +443,7 @@ public final class LiquidGlassTooltipPass {
             }
 
             this.targets.ensureCaptureTargets(capW, capH);
-            int podTexSize = StellarisConfigSnapshot.current().qualityPreset() == ModConfig.StellarisQualityPreset.ULTIMATE ? 320 : 256;
+            int podTexSize = EngineConfigSnapshot.current().qualityPreset() == ModConfig.StellarisQualityPreset.ULTIMATE ? 320 : 256;
             if (needLiveBlackHolePass) {
                this.targets.ensureBlackHolePod(podTexSize);
             }
@@ -528,7 +529,7 @@ public final class LiquidGlassTooltipPass {
 
             if (needLiveBlackHolePass) {
                int pSz = this.targets.podSize();
-               int binetSteps = switch (StellarisConfigSnapshot.current().qualityPreset()) {
+               int binetSteps = switch (EngineConfigSnapshot.current().qualityPreset()) {
                   case ULTIMATE -> 40;
                   case CINEMATIC -> 32;
                   default -> 28;
@@ -567,13 +568,13 @@ public final class LiquidGlassTooltipPass {
                );
                this.drawFullscreenTriangle(bhShader, progId -> {
                   if (hasNoise3d) {
-                     StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + StellarisGlGuard.NOISE3D_UNIT);
+                     GlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT);
                      GL11.glBindTexture(GL12.GL_TEXTURE_3D, assets.noise3dTexture());
                      int loc = GL20.glGetUniformLocation(progId, "Noise3D");
                      if (loc >= 0) {
-                        GL20.glUniform1i(loc, StellarisGlGuard.NOISE3D_UNIT);
+                        GL20.glUniform1i(loc, GlGuard.NOISE3D_UNIT);
                      }
-                     StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+                     GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
                   }
                });
             }
@@ -730,7 +731,7 @@ public final class LiquidGlassTooltipPass {
          }
          this.fullscreenVbo.draw();
       } finally {
-         StellarisGlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
       }
