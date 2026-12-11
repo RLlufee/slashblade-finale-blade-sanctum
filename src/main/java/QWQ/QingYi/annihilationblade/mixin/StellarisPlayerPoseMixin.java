@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -33,10 +33,10 @@ public abstract class StellarisPlayerPoseMixin<T extends LivingEntity> extends H
    private void annihilationblade$applyCasterProloguePose(
       T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci
    ) {
-      if (!StellarisDirectorCamera.INSTANCE.isShowingCasterCloseUp(entity)) {
+      if (!EngineCutsceneBridge.isShowingCasterCloseUp(entity)) {
          return;
       }
-      float w = StellarisDirectorCamera.INSTANCE.casterPoseWeight();
+      float w = EngineCutsceneBridge.casterPoseWeight();
       if (w <= 0.005F) {
          return;
       }

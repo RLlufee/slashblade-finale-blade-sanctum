@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisCutsceneController;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -29,7 +29,7 @@ public abstract class StellarisKeyboardHandlerMixin {
       if (key == GLFW.GLFW_KEY_ESCAPE
          && action == GLFW.GLFW_PRESS
          && this.minecraft.screen == null
-         && StellarisCutsceneController.INSTANCE.tryConsumeEscSkip()) {
+         && EngineCutsceneBridge.tryConsumeEscSkip()) {
          ci.cancel();
       }
    }

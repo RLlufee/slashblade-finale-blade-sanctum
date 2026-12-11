@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.stellaris.fx.cutscene.StellarisDirectorCamera;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -31,10 +31,10 @@ public abstract class StellarisCameraMixin {
    private void annihilationblade$applyDirectorCameraPose(
       BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse, float partialTick, CallbackInfo ci
    ) {
-      if (!StellarisDirectorCamera.INSTANCE.isActive()) {
+      if (!EngineCutsceneBridge.isCameraActive()) {
          return;
       }
-      StellarisDirectorCamera.Pose pose = StellarisDirectorCamera.INSTANCE.computeCameraPose(
+      EngineCutsceneBridge.CameraPose pose = EngineCutsceneBridge.computeCameraPose(
          level, entity, this.getPosition(), this.yRot, this.xRot, partialTick
       );
       if (pose == null) {
