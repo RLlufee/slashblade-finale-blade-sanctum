@@ -9,6 +9,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltip
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.modern_ui.ModernUiCompat;
 import QWQ.QingYi.annihilationblade.modern_ui.TooltipStackBridge;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,12 +28,12 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 湮灭之刃掌中终焉档案终端事件路由（Step T1 满配交互版）：
+ * 湮灭之刃掌中终焉档案终端事件路由（Step T1 精修版）：
  * <ul>
  *   <li>{@link EventPriority#HIGHEST} + {@link ModernUiCompat#suppressTooltip()} + {@link TooltipStackBridge} 根治 Modern UI 重影与 JEI 空栈；</li>
- *   <li>完整托管悬停蓄力粘滞锁定、蓝图双态瞬切、左键拨转六芒阵、滚轮微距缩放与 1 SA + 6 SE 全屏微缩法则演示；</li>
- *   <li>最前置 {@link InputEvent.MouseButton.Pre} 拦截按下与抬起，彻底防穿透背后容器与 JEI 查配方；</li>
- *   <li>支持 {@code /terminus debug test tooltip} 离线/实机居中调试预览。</li>
+ *   <li>托管 360° 外环蓄力锁定、独立平滑淡入淡出、蓝图双态瞬切、左键 360° 轨道拖拽、滚轮缩放与 1 SA + 6 SE 微缩法则演示；</li>
+ *   <li>最前置 {@link InputEvent.MouseButton.Pre} 成对拦截按下与抬起，零误吞外部点击、零穿透背后容器/JEI；</li>
+ *   <li>支持 {@code /terminus debug test tooltip} 实机居中调试预览。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -76,6 +77,7 @@ public final class TerminusTooltipEvents {
       }
 
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
+      float chargeSec = EngineConfigSnapshot.current().tooltipStickyChargeSeconds();
       List<Component> titleOnly = List.of(stack.getHoverName());
       TerminusTooltipRenderer.ComputedLayout layout = TerminusTooltipRenderer.computeLayout(
          event.getGraphics().guiWidth(),
@@ -93,7 +95,8 @@ public final class TerminusTooltipEvents {
          layout.geometry(),
          event.getX(),
          event.getY(),
-         cfg.tooltipStickyPinEnabled()
+         cfg.tooltipStickyPinEnabled(),
+         chargeSec
       );
       if (delegatedToPinnedPost) {
          event.setCanceled(true);
@@ -187,6 +190,7 @@ public final class TerminusTooltipEvents {
       boolean pinnedPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.PINNED
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
          || dbgLaw != TerminusTooltipShowcaseController.LawType.NONE;
       float tSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
       float orbitYaw = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
@@ -201,14 +205,27 @@ public final class TerminusTooltipEvents {
       boolean pureGaze = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
 
+      // DEFAULT 调试模式循环演示 360° 外环顺时针蓄力进度效果
+      float chargeProg = pinnedPreview ? 1.0F : ((tSec * 0.35F) % 1.0F);
       TerminusStickyTooltipController.FrameInteraction inter = new TerminusStickyTooltipController.FrameInteraction(
-         pinnedPreview ? 1.0F : 0.42F,
+         chargeProg,
          pinnedPreview,
          0.0F,
+         pinnedPreview ? 1.0F : 0.0F,
+         true,
+         0.0F,
+         0.0F,
+         0.0F,
+         0.0F,
+         false,
          orbitYaw,
          orbitPitch,
          camDist,
          TerminusStickyTooltipController.DEFAULT_ROLL_RAD,
+         mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT ? 0.25F : 0.0F,
+         0.0F,
+         0.0F,
+         0.0F,
          pureGaze ? 0.0F : 1.0F,
          pureGaze ? 0.0F : 1.0F,
          pureGaze,

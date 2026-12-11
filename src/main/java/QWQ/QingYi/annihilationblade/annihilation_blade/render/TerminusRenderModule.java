@@ -2,7 +2,6 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
-import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipArtTextures;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
@@ -63,7 +62,6 @@ public final class TerminusRenderModule implements RenderModule {
    @Override
    public void onRegister() {
       TerminusConfigSnapshot.refresh();
-      TerminusShaders.registerReloadListener(TerminusTooltipArtTextures.INSTANCE::onResourceReload);
       // 后台静默预解码银河全景图与 MHD 磁流体细节图，确保首次悬停湮灭之刃即刻呈现电影级黑洞零卡顿
       CinemaTextures.INSTANCE.startBackgroundPreload();
       // Step T2 ~ T5 将在此向 EngineClientDispatcher / EngineHookRegistry / HandPostPass / EngineCutsceneBridge 注册湮灭之刃专属处理器。
@@ -104,7 +102,6 @@ public final class TerminusRenderModule implements RenderModule {
    @Override
    public void onDestroyGpuResources() {
       TerminusLiquidGlassPass.INSTANCE.release();
-      TerminusTooltipArtTextures.INSTANCE.release();
    }
 
    @Override

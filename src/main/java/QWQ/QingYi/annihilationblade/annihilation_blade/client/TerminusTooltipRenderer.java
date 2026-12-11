@@ -7,6 +7,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltip
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitEntry;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitKind;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.LawType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -15,7 +16,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import javax.annotation.Nullable;
+import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.SpecialEffectsRegistry;
+import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -34,21 +37,22 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.RegistryManager;
 
 /**
- * 湮灭之刃掌中终焉终端渲染器（无框遮天零测地线史瓦西黑洞 × 360° 外环抱星渊环 × 极薄透明档案板）。
+ * 湮灭之刃掌中终焉终端渲染器（无框遮天零测地线史瓦西黑洞 × 360° 蓄力/操控星渊外环 × 极薄透明档案板）。
  * <p>
- * 渲染层次（严格三层立体穿插，0 塑料感、0 模糊文字）：
+ * 渲染层次（MRT 单遍双输出，零频闪、零模糊文字）：
  * <ol>
- *   <li><b>Z1 背层</b>：无框实时 RK4 零测地线史瓦西黑洞 + 真实弯曲银河星空 + 背后 MC 引力折射 + 外环抱星渊环后半圈 + RGBA16F 多级 Bloom & 变形星芒；</li>
- *   <li><b>Z2 中层</b>：极薄半透暗靛墨板 + 1px 冷冽冰青/电光紫发丝边 + 清晰带阴影矢量文字排版（脱离 Bloom 零模糊）；</li>
- *   <li><b>Z3 顶层</b>：吸积盘前半弧 + 360° 外环抱星渊环前半圈（带轻柔光学溢光）大胆掠过透明面板前方；</li>
+ *   <li><b>Z1 背层</b>：无框实时 RK4 零测地线史瓦西黑洞 + 弯曲银河星空 + 360° 外环后半圈 + 零频闪原生 1:1 背景合成；</li>
+ *   <li><b>Z2 中层</b>：极薄半透暗靛墨板 + 1px 冷冽冰青/电光紫发丝边 + 清晰带影矢量文字（含 Capability/NBT 真实读数与锁定态清晰标识）；</li>
+ *   <li><b>Z3 顶层</b>：复用 Z1 MRT 产出的前景层（吸积盘前半弧 + 360° 外环前半圈与蓄力彗星头）以预乘 Alpha 掠过面板前方；</li>
  *   <li><b>Z4 法则层</b>：点击 1 SA + 6 SE 芯片时的全屏空间变形/斜斩错位/蓝图 CRT 归零后处理。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusTooltipRenderer {
-   // ── 100% 锚定 model/annihilation_blade.png 主材质冷冽色板（去花哨、去土豪金、去塑料荧光） ──
+   // ── 100% 锚定 model/annihilation_blade.png 主材质冷冽色板 ──
    private static final int COLOR_PANEL_BG_TOP    = 0x92040714;
    private static final int COLOR_PANEL_BG_BOT    = 0xBA03050F;
    private static final int COLOR_CLASSIC_BG_TOP  = 0xEC050818;
@@ -104,7 +108,6 @@ public final class TerminusTooltipRenderer {
    ) {
    }
 
-   // 附魔折行缓存（零每帧重复字符串分配）
    private static ItemStack cachedEnchantStack = ItemStack.EMPTY;
    @Nullable private static CompoundTag cachedEnchantTag;
    private static int cachedEnchantWidth = -1;
@@ -141,8 +144,10 @@ public final class TerminusTooltipRenderer {
       TerminusStickyTooltipController.FrameInteraction inter = TerminusStickyTooltipController.INSTANCE.snapshotInteraction();
       if (inter.visibilityAlpha() < 0.05F) {
          inter = new TerminusStickyTooltipController.FrameInteraction(
-            inter.pinProgress(), inter.pinned(), inter.pinFlash(),
+            inter.pinProgress(), inter.pinned(), inter.pinFlash(), inter.lockExpand(), inter.stickyEnabled(),
+            0.0F, 0.0F, 0.0F, 0.0F, false,
             inter.orbitYawRad(), inter.orbitPitchRad(), inter.camDist(), inter.rollRad(),
+            0.0F, 0.0F, 0.0F, 0.0F,
             1.0F, 1.0F, false, false,
             inter.blueprintMix(), inter.blueprintScanEdge(), inter.blueprintLocked(),
             1.0F, inter.showcase()
@@ -168,7 +173,7 @@ public final class TerminusTooltipRenderer {
       int descH = descLines.size() * 10;
       int headerAndTagsH = 38 + 46 + 28;
       int rawHeight = headerAndTagsH + (seCount > 0 ? totalChipH + 10 : 0)
-         + (enchantH > 0 ? enchantH + 8 : 0) + descH + 18;
+         + (enchantH > 0 ? enchantH + 8 : 0) + descH + 16;
       int maxPanelH = Math.max(168, screenH - 34);
       int height = Math.min(rawHeight, maxPanelH);
 
@@ -188,7 +193,7 @@ public final class TerminusTooltipRenderer {
       }
 
       TerminusStickyTooltipController.PinnedGeometry geom = new TerminusStickyTooltipController.PinnedGeometry(
-         x, y, width, height, mouseX, mouseY
+         x, y, width, height, screenW, screenH, mouseX, mouseY
       );
       return new ComputedLayout(x, y, width, height, stats, activeEffects, columns, enchantLines, descLines, geom);
    }
@@ -199,7 +204,7 @@ public final class TerminusTooltipRenderer {
       int cx = Math.max(10, (screenW - base.mainW()) / 2);
       int cy = Math.max(12, (screenH - base.mainH() - 22) / 2);
       TerminusStickyTooltipController.PinnedGeometry geom = new TerminusStickyTooltipController.PinnedGeometry(
-         cx, cy, base.mainW(), base.mainH(), cx + base.mainW() * 0.5F, cy + base.mainH() * 0.5F
+         cx, cy, base.mainW(), base.mainH(), screenW, screenH, cx + base.mainW() * 0.5F, cy + base.mainH() * 0.5F
       );
       return new ComputedLayout(
          cx, cy, base.mainW(), base.mainH(),
@@ -242,6 +247,11 @@ public final class TerminusTooltipRenderer {
       float timeSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
       boolean bpVisual = isBlueprintVisual(inter);
       float panelAlpha = masterAlpha * Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F);
+      // 伴随丝滑淡入淡出叠加 4px 轻柔浮现位移 + 引力锁止/脉冲/法则克制微震屏（常态严格归 0 保证字体像素级锐利）
+      float driftY = (1.0F - masterAlpha) * 4.0F;
+      float shakeX = Math.abs(inter.shakeOffsetX()) > 0.02F ? inter.shakeOffsetX() : 0.0F;
+      float shakeY = Math.abs(inter.shakeOffsetY()) > 0.02F ? inter.shakeOffsetY() : 0.0F;
+      float totalTy = (Math.abs(driftY) > 0.01F ? driftY : 0.0F) + shakeY;
 
       TerminusLiquidGlassPass.LayoutSpec spec = new TerminusLiquidGlassPass.LayoutSpec(
          layout.mainX(), layout.mainY(), layout.mainW(), layout.mainH(),
@@ -250,27 +260,31 @@ public final class TerminusTooltipRenderer {
       );
 
       graphics.pose().pushPose();
-      graphics.pose().translate(0.0F, 0.0F, 720.0F);
+      graphics.pose().translate(shakeX, totalTy, 720.0F);
 
-      // ─────────── Z1 背层：遮天无框零测地线史瓦西黑洞 + 弯曲银河星空 + 多级 Bloom & 变形星芒 ───────────
+      // ─────────── Z1 背层：单遍 MRT 零测地线史瓦西黑洞 + 弯曲银河星空 + 零频闪原生背景合成 ───────────
       boolean usedShader = TerminusLiquidGlassPass.INSTANCE.renderBlackHoleBack(graphics, spec);
 
-      // 收集本帧全部交互命中框
+      // 仅锁定态收集可点击命中框
       TerminusTooltipShowcaseController showcase = TerminusTooltipShowcaseController.INSTANCE;
-      showcase.beginHitCollection();
+      if (inter.pinned()) {
+         showcase.beginHitCollection();
+      }
 
-      // ─────────── Z2 中层：极薄低存在感透明档案面板 + 锐利矢量文字（拖拽观星时平滑淡出！） ───────────
+      // ─────────── Z2 中层：极薄低存在感透明档案面板 + 锐利矢量文字（拖拽观星时平滑淡出） ───────────
       if (panelAlpha > 0.015F) {
-         renderMinimalPanelPlate(graphics, layout.mainX(), layout.mainY(), layout.mainW(), layout.mainH(), bpVisual, panelAlpha, usedShader);
-         renderPanelContent(graphics, font, stack, titleLines, layout, inter, bpVisual, panelAlpha, timeSec);
+         renderMinimalPanelPlate(graphics, layout.mainX(), layout.mainY(), layout.mainW(), layout.mainH(), bpVisual, panelAlpha, usedShader, inter.pinned());
+         renderPanelContent(graphics, font, stack, titleLines, layout, inter, bpVisual, panelAlpha);
          renderReadoutCapsule(graphics, font, layout, inter, bpVisual, panelAlpha);
-      } else if (usedShader && inter.pinned()) {
+      }
+      // 纯享观星/惯性滑行底部极克制提示条：与面板平滑交叉淡入淡出（彻底消除 0.015 处突兀硬弹！）
+      if (usedShader && inter.pinned() && inter.panelOpacity() < 0.36F) {
          renderPureGazeHudHint(graphics, font, inter, bpVisual, masterAlpha);
       }
 
       graphics.flush();
 
-      // ─────────── Z3 顶层前景穿插：吸积盘前半弧 + 360° 外环抱星渊裂隙环前半圈大胆掠过透明面板前方！ ───────────
+      // ─────────── Z3 顶层前景穿插：零二次光追复用 Z1 MRT 前层（吸积盘前半弧 + 360° 外环前半圈与蓄力彗星头） ───────────
       if (usedShader) {
          TerminusLiquidGlassPass.INSTANCE.renderBlackHoleFront(graphics, spec);
       }
@@ -281,9 +295,9 @@ public final class TerminusTooltipRenderer {
       TerminusLiquidGlassPass.INSTANCE.renderPostLawAndOverlay(graphics, spec);
    }
 
-   /** 极薄半透暗靛托板 + 1px 发丝冷银/冰青微边 + 左上/右下精密测绘直角标（彻底零塑料感）。 */
+   /** 极薄半透暗靛托板 + 1px 发丝冷银/冰青微边 + 左上/右下精密测绘直角标（锁定后角标微提亮）。 */
    private static void renderMinimalPanelPlate(
-      GuiGraphics graphics, int x, int y, int w, int h, boolean bp, float alpha, boolean hasBlackHoleBehind
+      GuiGraphics graphics, int x, int y, int w, int h, boolean bp, float alpha, boolean hasBlackHoleBehind, boolean pinned
    ) {
       int topBg = hasBlackHoleBehind
          ? (bp ? COLOR_BP_BG_TOP : COLOR_PANEL_BG_TOP)
@@ -293,17 +307,16 @@ public final class TerminusTooltipRenderer {
          : (bp ? COLOR_BP_BG_BOT : COLOR_CLASSIC_BG_BOT);
       graphics.fillGradient(x, y, x + w, y + h, withAlpha(topBg, alpha), withAlpha(botBg, alpha));
 
-      // 1px 极细冷冽发丝微边（顶部与左侧微亮空间冰青，右下渐隐为电光靛紫）
-      int edgeMain = withAlpha(bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, alpha * 0.62F);
-      int edgeSoft = withAlpha(bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, alpha * 0.42F);
+      float edgeBoost = pinned ? 0.80F : 0.56F;
+      int edgeMain = withAlpha(bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, alpha * edgeBoost);
+      int edgeSoft = withAlpha(bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, alpha * (pinned ? 0.54F : 0.38F));
       graphics.fill(x, y, x + w, y + 1, edgeMain);
       graphics.fill(x, y + h - 1, x + w, y + h, edgeSoft);
       graphics.fill(x, y, x + 1, y + h, edgeMain);
       graphics.fill(x + w - 1, y, x + w, y + h, edgeSoft);
 
-      // 左上角与右下角极克制建筑级测绘直角标
-      int cornerCol = withAlpha(bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, alpha * 0.95F);
-      int cs = 7;
+      int cornerCol = withAlpha(bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, alpha * (pinned ? 1.0F : 0.78F));
+      int cs = pinned ? 8 : 6;
       graphics.fill(x - 1, y - 1, x + cs, y, cornerCol);
       graphics.fill(x - 1, y - 1, x, y + cs, cornerCol);
       graphics.fill(x + w - cs, y + h, x + w + 1, y + h + 1, cornerCol);
@@ -318,24 +331,77 @@ public final class TerminusTooltipRenderer {
       ComputedLayout layout,
       TerminusStickyTooltipController.FrameInteraction inter,
       boolean bp,
-      float alpha,
-      float timeSec
+      float alpha
    ) {
       int x = layout.mainX();
       int y = layout.mainY();
       int w = layout.mainW();
       int h = layout.mainH();
       int contentW = w - 24;
-      HitEntry hovered = inter.showcase().hoveredEntry();
+      boolean pinned = inter.pinned();
+      HitEntry hovered = pinned ? inter.showcase().hoveredEntry() : null;
       TerminusTooltipShowcaseController showcase = TerminusTooltipShowcaseController.INSTANCE;
 
-      graphics.enableScissor(x + 2, y + 2, x + w - 2, y + h - 4);
+      graphics.enableScissor(x + 2, y + 2, x + w - 2, y + h - 3);
 
-      // 1. 顶部物品图标 + 左对齐冷峻主标题 + 副标题 + 右上角「观星」「蓝图」极简微标
-      graphics.renderItem(stack, x + 9, y + 9);
+      // 1. 顶部 3D 物品图标：随透明度柔和绽放/缩隐（避开 3D 网格在低透明下实心突兀闪灭）
+      if (alpha >= 0.14F) {
+         float iconT = Mth.clamp((alpha - 0.14F) / 0.80F, 0.0F, 1.0F);
+         float iconScale = 0.62F + 0.38F * (iconT * iconT * (3.0F - 2.0F * iconT));
+         graphics.pose().pushPose();
+         graphics.pose().translate(x + 17.0F, y + 17.0F, 0.0F);
+         if (iconScale < 0.999F) {
+            graphics.pose().scale(iconScale, iconScale, 1.0F);
+         }
+         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+         try {
+            graphics.renderItem(stack, -8, -8);
+         } finally {
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.pose().popPose();
+         }
+      }
+
+      // 右上角状态区：未锁定态展示清晰的环轨蓄力百分比胶囊（零假按钮）；锁定后显现可点击的「观星」「蓝图」微标
+      int badgeY = y + 8;
+      int rightBadgesStartX = x + w - 9;
+      if (pinned) {
+         Component bpBadge = Component.translatable(
+            bp ? "item.annihilationblade.terminus.tooltip.badge.void" : "item.annihilationblade.terminus.tooltip.badge.blueprint"
+         );
+         int bpW = Math.max(24, font.width(bpBadge) + 8);
+         int bpX = x + w - bpW - 9;
+         boolean bpHover = hovered != null && hovered.kind() == HitKind.BLUEPRINT_TOGGLE;
+         drawTopBadge(graphics, font, bpX, badgeY, bpW, bpBadge, bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, bp, bpHover, alpha);
+         showcase.registerRect(bpX, badgeY, bpW, 11, HitKind.BLUEPRINT_TOGGLE, "bp_toggle", bpBadge.getString(),
+            bp ? 0xF5FAFF : 0x38E8FF, "item.annihilationblade.terminus.tooltip.hint.pinned", null, LawType.NONE);
+
+         Component gazeBadge = Component.translatable("item.annihilationblade.terminus.tooltip.badge.gaze");
+         int gazeW = Math.max(24, font.width(gazeBadge) + 8);
+         int gazeX = bpX - gazeW - 4;
+         boolean gazeHover = hovered != null && hovered.kind() == HitKind.GAZE_TOGGLE;
+         drawTopBadge(graphics, font, gazeX, badgeY, gazeW, gazeBadge, bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, bp, gazeHover, alpha);
+         showcase.registerRect(gazeX, badgeY, gazeW, 11, HitKind.GAZE_TOGGLE, "gaze_toggle", gazeBadge.getString(),
+            bp ? 0xF5FAFF : 0x7B54FF, "item.annihilationblade.terminus.tooltip.hint.gaze", null, LawType.NONE);
+         rightBadgesStartX = gazeX;
+      } else if (inter.stickyEnabled()) {
+         int pct = Mth.clamp(Math.round(inter.pinProgress() * 100.0F), 0, 100);
+         Component lockLabel = Component.translatable("item.annihilationblade.terminus.tooltip.badge.locking", pct);
+         int lockW = Math.max(36, font.width(lockLabel) + 8);
+         int lockX = x + w - lockW - 9;
+         drawChargingStatusPill(graphics, font, lockX, badgeY, lockW, lockLabel, inter.pinProgress(), bp, alpha);
+         rightBadgesStartX = lockX;
+      }
+
+      // 主标题严格避让右上角状态/微标，防止英文名或铁砧改名重叠撞车
       Component title = titleLines.isEmpty() ? stack.getHoverName() : titleLines.get(0);
       int titleColor = withAlpha(bp ? COLOR_BP_WHITE : COLOR_TEXT_MAIN, alpha);
-      graphics.drawString(font, title, x + 29, y + 9, titleColor, true);
+      int titleMaxW = Math.max(48, rightBadgesStartX - (x + 29) - 5);
+      if (font.width(title) <= titleMaxW) {
+         graphics.drawString(font, title, x + 29, y + 9, titleColor, true);
+      } else {
+         graphics.drawString(font, ellipsize(font, title.getString(), titleMaxW), x + 29, y + 9, titleColor, true);
+      }
 
       Component subtitle = Component.translatable(
          bp ? "item.annihilationblade.terminus.tooltip.subtitle_blueprint" : "item.annihilationblade.terminus.tooltip.subtitle"
@@ -343,30 +409,10 @@ public final class TerminusTooltipRenderer {
       int subColor = withAlpha(bp ? COLOR_BP_MUTED : COLOR_TEXT_SUBTLE, alpha);
       graphics.drawString(font, ellipsize(font, subtitle.getString(), contentW - 22), x + 29, y + 21, subColor, true);
 
-      // 右上角双微标：「蓝图」与「观星」
-      Component bpBadge = Component.translatable(
-         bp ? "item.annihilationblade.terminus.tooltip.badge.void" : "item.annihilationblade.terminus.tooltip.badge.blueprint"
-      );
-      int bpW = Math.max(24, font.width(bpBadge) + 8);
-      int bpX = x + w - bpW - 9;
-      int badgeY = y + 8;
-      boolean bpHover = hovered != null && hovered.kind() == HitKind.BLUEPRINT_TOGGLE;
-      drawTopBadge(graphics, font, bpX, badgeY, bpW, bpBadge, bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, bp, bpHover, alpha);
-      showcase.registerRect(bpX, badgeY, bpW, 11, HitKind.BLUEPRINT_TOGGLE, "bp_toggle", bpBadge.getString(),
-         bp ? 0xF5FAFF : 0x38E8FF, "item.annihilationblade.terminus.tooltip.hint.charge", null, LawType.NONE);
-
-      Component gazeBadge = Component.translatable("item.annihilationblade.terminus.tooltip.badge.gaze");
-      int gazeW = Math.max(24, font.width(gazeBadge) + 8);
-      int gazeX = bpX - gazeW - 4;
-      boolean gazeHover = hovered != null && hovered.kind() == HitKind.GAZE_TOGGLE;
-      drawTopBadge(graphics, font, gazeX, badgeY, gazeW, gazeBadge, bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, bp, gazeHover, alpha);
-      showcase.registerRect(gazeX, badgeY, gazeW, 11, HitKind.GAZE_TOGGLE, "gaze_toggle", gazeBadge.getString(),
-         bp ? 0xF5FAFF : 0x7B54FF, "item.annihilationblade.terminus.tooltip.hint.gaze", null, LawType.NONE);
-
       // 顶部分割发丝线
-      graphics.fill(x + 12, y + 33, x + w - 12, y + 34, withAlpha(bp ? COLOR_BP_SILVER : COLOR_SPACE_CYAN, alpha * 0.42F));
+      graphics.fill(x + 12, y + 33, x + w - 12, y + 34, withAlpha(bp ? COLOR_BP_SILVER : COLOR_SPACE_CYAN, alpha * (pinned ? 0.52F : 0.36F)));
 
-      // 2. SA / AUTH / DMG 三行（统一冷冽蓝青/电光靛紫秩序，彻底告别花坛五彩）
+      // 2. SA / AUTH / DMG 三行
       int tagY = y + 38;
       ResourceLocation saId = layout.stats().slashArtId();
       Component saName = resolveSlashArtName(saId);
@@ -374,45 +420,57 @@ public final class TerminusTooltipRenderer {
       boolean saHover = hovered != null && hovered.kind() == HitKind.SA;
       drawInfoRow(graphics, font, x + 12, tagY, contentW, "SA", saName,
          bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, bp, saHover, alpha);
-      showcase.registerRect(x + 12, tagY, contentW, 12, HitKind.SA, "sa", saName.getString(),
-         saLaw.accentRgb, "item.annihilationblade.terminus.tooltip.note.sa", saId, saLaw);
+      if (pinned) {
+         showcase.registerRect(x + 12, tagY, contentW, 12, HitKind.SA, "sa", saName.getString(),
+            saLaw.accentRgb, "item.annihilationblade.terminus.tooltip.note.sa", saId, saLaw);
+      }
 
       boolean authHover = hovered != null && "auth".equals(hovered.id());
       drawInfoRow(graphics, font, x + 12, tagY + 15, contentW, "AUTH",
          Component.translatable("item.annihilationblade.passive"),
          bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, bp, authHover, alpha);
-      showcase.registerRect(x + 12, tagY + 15, contentW, 12, HitKind.TAG, "auth", "AUTH",
-         0x7B54FF, "item.annihilationblade.terminus.tooltip.note.auth", null, LawType.NONE);
+      if (pinned) {
+         showcase.registerRect(x + 12, tagY + 15, contentW, 12, HitKind.TAG, "auth", "AUTH",
+            0x7B54FF, "item.annihilationblade.terminus.tooltip.note.auth", null, LawType.NONE);
+      }
 
       boolean dmgHover = hovered != null && "dmg".equals(hovered.id());
       drawInfoRow(graphics, font, x + 12, tagY + 30, contentW, "DMG",
          Component.translatable("item.annihilationblade.infinite_damage"),
          bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, bp, dmgHover, alpha);
-      showcase.registerRect(x + 12, tagY + 30, contentW, 12, HitKind.TAG, "dmg", "DMG",
-         0x38E8FF, "item.annihilationblade.terminus.tooltip.note.dmg", null, LawType.NONE);
+      if (pinned) {
+         showcase.registerRect(x + 12, tagY + 30, contentW, 12, HitKind.TAG, "dmg", "DMG",
+            0x38E8FF, "item.annihilationblade.terminus.tooltip.note.dmg", null, LawType.NONE);
+      }
 
-      // 3. 杀敌 / 耀魂 / 精炼三联极简测绘数据栏（去笨重盒子，改用底部 1px 精密刻线）
+      // 3. 杀敌 / 耀魂 / 精炼三联测绘数据栏
       int statsY = tagY + 46;
       int cellGap = 6;
       int cellW = (contentW - cellGap * 2) / 3;
       drawStatColumn(graphics, font, x + 12, statsY, cellW,
          Component.translatable("item.annihilationblade.tooltip.stat.kills").getString(),
          formatNumber(layout.stats().killCount()), bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, bp, alpha);
-      showcase.registerRect(x + 12, statsY, cellW, 21, HitKind.STAT, "kills", "kills", 0x38E8FF,
-         "item.annihilationblade.terminus.tooltip.note.kills", null, LawType.NONE);
+      if (pinned) {
+         showcase.registerRect(x + 12, statsY, cellW, 21, HitKind.STAT, "kills", "kills", 0x38E8FF,
+            "item.annihilationblade.terminus.tooltip.note.kills", null, LawType.NONE);
+      }
 
       drawStatColumn(graphics, font, x + 12 + cellW + cellGap, statsY, cellW,
          Component.translatable("item.annihilationblade.tooltip.stat.souls").getString(),
          formatNumber(layout.stats().proudSoul()), bp ? COLOR_BP_SILVER : COLOR_ELECTRIC_INDIGO, bp, alpha);
-      showcase.registerRect(x + 12 + cellW + cellGap, statsY, cellW, 21, HitKind.STAT, "souls", "souls", 0x7B54FF,
-         "item.annihilationblade.terminus.tooltip.note.souls", null, LawType.NONE);
+      if (pinned) {
+         showcase.registerRect(x + 12 + cellW + cellGap, statsY, cellW, 21, HitKind.STAT, "souls", "souls", 0x7B54FF,
+            "item.annihilationblade.terminus.tooltip.note.souls", null, LawType.NONE);
+      }
 
       int thirdW = contentW - (cellW + cellGap) * 2;
       drawStatColumn(graphics, font, x + 12 + (cellW + cellGap) * 2, statsY, thirdW,
          Component.translatable("item.annihilationblade.tooltip.stat.refine").getString(),
          formatNumber(layout.stats().refine()), bp ? COLOR_BP_MUTED : COLOR_STAR_BLUE, bp, alpha);
-      showcase.registerRect(x + 12 + (cellW + cellGap) * 2, statsY, thirdW, 21, HitKind.STAT, "refine", "refine", 0x2C7BFF,
-         "item.annihilationblade.terminus.tooltip.note.refine", null, LawType.NONE);
+      if (pinned) {
+         showcase.registerRect(x + 12 + (cellW + cellGap) * 2, statsY, thirdW, 21, HitKind.STAT, "refine", "refine", 0x2C7BFF,
+            "item.annihilationblade.terminus.tooltip.note.refine", null, LawType.NONE);
+      }
 
       // 4. 动态 SE 芯片矩阵 + 6 SE 因果联动发光连线
       int chipY = statsY + 28;
@@ -438,10 +496,12 @@ public final class TerminusTooltipRenderer {
          chipCx[i] = cx + chipW * 0.5F;
          chipCy[i] = cy + CHIP_HEIGHT * 0.5F;
          chipLaws[i] = law;
-         showcase.registerRect(cx, cy, chipW, CHIP_HEIGHT, HitKind.SE, eid.toString(), ename.getString(),
-            law.accentRgb, null, eid, law);
-         if (hovered != null && hovered.kind() == HitKind.SE && eid.toString().equals(hovered.id())) {
-            hoveredSeIdx = i;
+         if (pinned) {
+            showcase.registerRect(cx, cy, chipW, CHIP_HEIGHT, HitKind.SE, eid.toString(), ename.getString(),
+               law.accentRgb, null, eid, law);
+            if (hovered != null && hovered.kind() == HitKind.SE && eid.toString().equals(hovered.id())) {
+               hoveredSeIdx = i;
+            }
          }
       }
 
@@ -470,7 +530,7 @@ public final class TerminusTooltipRenderer {
          drawSeChip(graphics, font, cx, cy, chipW, ename, accent, bp, isHov || isActiveLaw, isLinked, alpha);
       }
 
-      // 5. 附魔回路（统一纯净星银色阶，告别紫色荧光刷屏）
+      // 5. 附魔回路
       int curY = chipY + (seCount > 0 ? totalChipH + 10 : 0);
       if (!layout.enchantmentLines().isEmpty()) {
          int enchH = 14 + layout.enchantmentLines().size() * 10;
@@ -484,8 +544,10 @@ public final class TerminusTooltipRenderer {
             graphics.drawString(font, seq, x + 16, ly, lineColor, true);
             ly += 10;
          }
-         showcase.registerRect(x + 12, curY, contentW, enchH, HitKind.ENCHANT, "enchants", "enchants",
-            0x7B54FF, "item.annihilationblade.terminus.tooltip.note.enchant", null, LawType.NONE);
+         if (pinned) {
+            showcase.registerRect(x + 12, curY, contentW, enchH, HitKind.ENCHANT, "enchants", "enchants",
+               0x7B54FF, "item.annihilationblade.terminus.tooltip.note.enchant", null, LawType.NONE);
+         }
          curY += enchH + 8;
       }
 
@@ -506,15 +568,9 @@ public final class TerminusTooltipRenderer {
       }
 
       graphics.disableScissor();
-
-      // 底部极细呼吸能量线（蓄力锁定期间直观呈现蓄力进度条）
-      float progress = inter.pinned() ? (0.45F + 0.55F * (0.5F + 0.5F * Mth.sin(timeSec * 2.4F))) : Mth.clamp(inter.pinProgress(), 0.08F, 1.0F);
-      int barW = Math.max(8, (int)((w - 28) * progress));
-      graphics.fill(x + 14, y + h - 4, x + w - 14, y + h - 3, withAlpha(bp ? COLOR_BP_MUTED : COLOR_ELECTRIC_INDIGO, alpha * 0.25F));
-      graphics.fill(x + 14, y + h - 4, x + 14 + barW, y + h - 3, withAlpha(bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN, alpha * 0.85F));
    }
 
-   /** 主面板下方极简读数胶囊：提示交互键位、当前联动共振与法则简述。 */
+   /** 主面板下方（贴底时自动翻转至上方）极简读数胶囊：动态提示外环/芯片操作与联动共振。 */
    private static void renderReadoutCapsule(
       GuiGraphics graphics,
       Font font,
@@ -524,15 +580,15 @@ public final class TerminusTooltipRenderer {
       float alpha
    ) {
       int capX = layout.mainX();
-      int capY = layout.mainY() + layout.mainH() + 5;
+      int capY = TerminusStickyTooltipController.computeReadoutBarY(layout.geometry());
       int capW = layout.mainW();
-      int capH = 15;
-      if (capY + capH > graphics.guiHeight() - 2) {
-         return;
-      }
-      Component msg = TerminusTooltipShowcaseController.INSTANCE.resolveReadoutText(inter.pinned(), bp, inter.pinProgress());
-      int bg = withAlpha(bp ? COLOR_BP_BG_BOT : COLOR_PANEL_BG_BOT, alpha * 0.84F);
-      int border = withAlpha(bp ? COLOR_BP_WHITE : (inter.pinned() ? COLOR_SPACE_CYAN : COLOR_ELECTRIC_INDIGO), alpha * 0.65F);
+      int capH = TerminusStickyTooltipController.READOUT_BAR_HEIGHT;
+      Component msg = TerminusTooltipShowcaseController.INSTANCE.resolveReadoutText(
+         inter.pinned(), bp, inter.pinProgress(), inter.ringHovered()
+      );
+      int bg = withAlpha(bp ? COLOR_BP_BG_BOT : COLOR_PANEL_BG_BOT, alpha * 0.86F);
+      boolean highlight = inter.pinned() || inter.ringHovered();
+      int border = withAlpha(bp ? COLOR_BP_WHITE : (highlight ? COLOR_SPACE_CYAN : COLOR_ELECTRIC_INDIGO), alpha * (inter.ringHovered() ? 0.95F : 0.68F));
       graphics.fill(capX, capY, capX + capW, capY + capH, bg);
       graphics.fill(capX, capY, capX + capW, capY + 1, border);
       graphics.fill(capX, capY, capX + 2, capY + capH, border);
@@ -540,7 +596,7 @@ public final class TerminusTooltipRenderer {
       graphics.drawString(font, clipped, capX + 7, capY + 4, withAlpha(bp ? COLOR_BP_WHITE : COLOR_TEXT_BODY, alpha), true);
    }
 
-   /** 纯享观星/拖拽环绕隐板态下的极克制屏幕底部提示条（绝不破坏满屏黑洞观感）。 */
+   /** 纯享观星/拖拽环绕隐板态下的极克制屏幕底部提示条。 */
    private static void renderPureGazeHudHint(
       GuiGraphics graphics, Font font, TerminusStickyTooltipController.FrameInteraction inter, boolean bp, float masterAlpha
    ) {
@@ -550,8 +606,10 @@ public final class TerminusTooltipRenderer {
       int tw = font.width(hint);
       int cx = sw / 2;
       int y = sh - 22;
-      float hudAlpha = masterAlpha * (1.0F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F)) * 0.86F;
-      if (hudAlpha <= 0.04F) {
+      float t = Mth.clamp((0.36F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F)) / 0.32F, 0.0F, 1.0F);
+      float smoothT = t * t * (3.0F - 2.0F * t);
+      float hudAlpha = masterAlpha * smoothT * 0.86F;
+      if (hudAlpha <= 0.03F) {
          return;
       }
       int pad = 8;
@@ -560,12 +618,24 @@ public final class TerminusTooltipRenderer {
       graphics.drawCenteredString(font, hint, cx, y, withAlpha(bp ? COLOR_BP_WHITE : COLOR_TEXT_BODY, hudAlpha));
    }
 
+   private static void drawChargingStatusPill(
+      GuiGraphics graphics, Font font, int x, int y, int w, Component text, float progress, boolean bp, float alpha
+   ) {
+      int bg = withAlpha(bp ? COLOR_BP_CHIP_BG : COLOR_CHIP_BG, alpha * 0.85F);
+      int accent = bp ? COLOR_BP_WHITE : COLOR_SPACE_CYAN;
+      graphics.fill(x, y, x + w, y + 11, bg);
+      graphics.fill(x, y + 10, x + w, y + 11, withAlpha(bp ? COLOR_BP_MUTED : COLOR_ELECTRIC_INDIGO, alpha * 0.35F));
+      int fillW = Math.max(1, Math.round(w * Mth.clamp(progress, 0.0F, 1.0F)));
+      graphics.fill(x, y + 10, x + fillW, y + 11, withAlpha(accent, alpha * 0.95F));
+      graphics.drawString(font, text, x + 4, y + 2, withAlpha(bp ? COLOR_BP_WHITE : COLOR_TEXT_SUBTLE, alpha), true);
+   }
+
    private static void drawTopBadge(
       GuiGraphics graphics, Font font, int x, int y, int w, Component text, int accent, boolean bp, boolean hovered, float alpha
    ) {
       int bg = withAlpha(bp ? (hovered ? COLOR_BP_CHIP_HOVER : COLOR_BP_CHIP_BG) : (hovered ? COLOR_CHIP_BG_HOVER : COLOR_CHIP_BG), alpha);
       graphics.fill(x, y, x + w, y + 11, bg);
-      graphics.fill(x, y, x + w, y + 1, withAlpha(accent, alpha * (hovered ? 1.0F : 0.72F)));
+      graphics.fill(x, y, x + w, y + 1, withAlpha(accent, alpha * (hovered ? 1.0F : 0.78F)));
       graphics.drawString(font, text, x + 4, y + 2, withAlpha(bp ? COLOR_BP_WHITE : accent, alpha), true);
    }
 
@@ -633,7 +703,22 @@ public final class TerminusTooltipRenderer {
       return inter.blueprintMix() >= 0.5F;
    }
 
+   /** 优先读取 ItemSlashBlade.BLADESTATE Capability，回退兼容 SpecialAttackType / SlashArtsKey 等 NBT 键。 */
    private static BladeStats readBladeStats(ItemStack stack) {
+      IForgeRegistry<?> saRegistry = RegistryManager.ACTIVE.getRegistry(SlashArts.REGISTRY_KEY);
+      BladeStats capStats = stack.getCapability(ItemSlashBlade.BLADESTATE)
+         .map(state -> {
+            ResourceLocation sa = state.getSlashArtsKey();
+            if (sa == null || "none".equals(sa.getPath()) || (saRegistry != null && !saRegistry.containsKey(sa))) {
+               sa = resolveSlashArtFromTag(stack.getTag(), saRegistry);
+            }
+            return new BladeStats(state.getKillCount(), state.getProudSoulCount(), state.getRefine(), sa);
+         })
+         .orElse(null);
+      if (capStats != null) {
+         return capStats;
+      }
+
       CompoundTag tag = stack.getTag();
       if (tag == null) {
          return new BladeStats(0, 0, 0, ResourceLocation.fromNamespaceAndPath("annihilationblade", "spatial_fracture"));
@@ -642,26 +727,53 @@ public final class TerminusTooltipRenderer {
       int kills = bladeState.contains("killCount") ? bladeState.getInt("killCount") : tag.getInt("killCount");
       int souls = bladeState.contains("proudSoul") ? bladeState.getInt("proudSoul") : tag.getInt("proudSoul");
       int refine = bladeState.contains("RepairCounter") ? bladeState.getInt("RepairCounter") : tag.getInt("RepairCounter");
-      String rawSa = bladeState.contains("SlashArtsKey") ? bladeState.getString("SlashArtsKey") : tag.getString("SlashArts");
-      ResourceLocation saId = (rawSa != null && !rawSa.isEmpty()) ? ResourceLocation.tryParse(rawSa) : null;
-      if (saId == null) {
-         saId = ResourceLocation.fromNamespaceAndPath("annihilationblade", "spatial_fracture");
-      }
+      ResourceLocation saId = resolveSlashArtFromTag(tag, saRegistry);
       return new BladeStats(kills, souls, refine, saId);
    }
 
+   private static ResourceLocation resolveSlashArtFromTag(@Nullable CompoundTag tag, @Nullable IForgeRegistry<?> saRegistry) {
+      if (tag != null) {
+         CompoundTag bladeState = tag.getCompound("bladeState");
+         String[] candidates = new String[]{
+            bladeState.getString("SpecialAttackType"),
+            bladeState.getString("SlashArtsKey"),
+            tag.getString("SpecialAttackType"),
+            tag.getString("SlashArts")
+         };
+         for (String raw : candidates) {
+            if (raw != null && !raw.isEmpty()) {
+               ResourceLocation parsed = ResourceLocation.tryParse(raw);
+               if (parsed != null && !"none".equals(parsed.getPath()) && (saRegistry == null || saRegistry.containsKey(parsed))) {
+                  return parsed;
+               }
+            }
+         }
+      }
+      return ResourceLocation.fromNamespaceAndPath("annihilationblade", "spatial_fracture");
+   }
+
+   /** 优先读取 NBT bladeState.SpecialEffects，缺失时自动回退至 BLADESTATE Capability 序列化结果。 */
    private static List<ResourceLocation> readActiveSpecialEffects(ItemStack stack) {
       List<ResourceLocation> effects = new ArrayList<>();
-      CompoundTag tag = stack.getTag();
-      if (tag == null) {
+      IForgeRegistry<?> registry = SpecialEffectsRegistry.REGISTRY.get();
+      CompoundTag bladeState = null;
+      if (stack.hasTag() && stack.getTag().contains("bladeState", 10)) {
+         bladeState = stack.getTag().getCompound("bladeState");
+      }
+      if (bladeState == null || !bladeState.contains("SpecialEffects", 9)) {
+         CompoundTag[] capTag = new CompoundTag[1];
+         stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> capTag[0] = state.serializeNBT());
+         if (capTag[0] != null) {
+            bladeState = capTag[0];
+         }
+      }
+      if (bladeState == null) {
          return effects;
       }
-      IForgeRegistry<?> registry = SpecialEffectsRegistry.REGISTRY.get();
-      CompoundTag bladeState = tag.getCompound("bladeState");
       ListTag list = bladeState.getList("SpecialEffects", 8);
       for (int i = 0; i < list.size(); i++) {
          ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
-         if (id != null && (registry == null || registry.containsKey(id))) {
+         if (id != null && !effects.contains(id) && (registry == null || registry.containsKey(id))) {
             effects.add(id);
          }
       }
@@ -740,7 +852,6 @@ public final class TerminusTooltipRenderer {
             current.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY));
             curW += sepW;
          }
-         // 干净冰白星银附魔色，彻底去廉价荧光粉紫刷屏
          current.append(name.copy().withStyle(ChatFormatting.AQUA));
          curW += nameW;
       }

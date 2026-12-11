@@ -25,8 +25,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
  * <p>
  * 独立管理全部 {@code ab_*} 着色器：
  * <ul>
- *   <li>{@code ab_tooltip_blackhole}：3D RK4 零测地线实时史瓦西黑洞 × 弯曲银河星空 × 360° 外环抱星渊裂隙环（线性 HDR）；</li>
- *   <li>{@code ab_tooltip_hdr_post}：RGBA16F 高阈值可分离多级 Bloom + 水平变形电影星芒 + AgX 电影合成；</li>
+ *   <li>{@code ab_tooltip_blackhole}：MRT 双输出（{@code outColor}=Z1 背层, {@code outEmit}=Z3 前层）3D RK4 零测地线史瓦西黑洞 × 360° 进度/操控外环；</li>
+ *   <li>{@code ab_tooltip_hdr_post}：RGBA16F 高阈值可分离多级 Bloom + 水平变形电影星芒 + 零频闪原生 sRGB/AgX 电影合成；</li>
  *   <li>{@code ab_tooltip_law_post} & {@code ab_tooltip_overlay}：1 SA + 6 SE 全屏微缩空间法则后处理与顶层星芒。</li>
  * </ul>
  */
@@ -46,7 +46,7 @@ public final class TerminusShaders {
    private TerminusShaders() {
    }
 
-   /** 注册资源重载监听器（供纹理资产与离屏目标重置使用）。 */
+   /** 注册资源重载监听器（供离屏目标与纹理资产重置使用）。 */
    public static void registerReloadListener(@Nullable Consumer<ResourceProvider> listener) {
       if (listener != null && !RELOAD_LISTENERS.contains(listener)) {
          RELOAD_LISTENERS.add(listener);
@@ -58,8 +58,13 @@ public final class TerminusShaders {
       loadedCount = 0;
       failures = 0;
 
-      // 湮灭之刃零测地线电影级 HDR Tooltip 4 组专属着色器
-      register(event, "ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> tooltipBlackHole = s);
+      // 湮灭之刃零测地线电影级 HDR Tooltip 4 组专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
+      register(event, "ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
+         tooltipBlackHole = s;
+         if (s != null) {
+            EngineShaders.registerSceneDualEmitIfPresent(s);
+         }
+      });
       register(event, "ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
       register(event, "ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
@@ -72,7 +77,7 @@ public final class TerminusShaders {
    }
 
    public static boolean tooltipBlackHoleReady() {
-      return tooltipBlackHole != null && tooltipHdrPost != null;
+      return tooltipBlackHole != null && tooltipHdrPost != null && EngineShaders.hasSceneDualEmit(tooltipBlackHole);
    }
 
    public static boolean tooltipLawPostReady() {

@@ -26,25 +26,31 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 湮灭之刃电影级零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（Z1 背层 → Z2 透明面板 → Z3 前景穿插 → Z4 法则后处理）。
+ * 湮灭之刃电影级零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（MRT 单遍双输出 × 零频闪原生 sRGB 合成）。
  * <ol>
  *   <li><b>Pass Z1（{@link #renderBlackHoleBack}）</b>：
- *       硬件 {@code glBlitFramebuffer} 拷屏快照 → 在 {@code RGBA16F} 离屏目标执行 3D RK4 零测地线史瓦西黑洞光线追踪
- *       （真实弯曲银河星空 + 背后 MC 界面引力折射 + 多普勒增亮发光吸积盘 + 解析临界参数 $b_c$ 光子环 + 360° 外环抱星渊环后半圈）
- *       → 5 级可分离高斯 Bloom + 双遍水平变形电影星芒（Anamorphic Flare）→ AgX 电影合成回主缓冲；</li>
- *   <li><b>Pass Z2</b>：由 {@link QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipRenderer} 在其上直接渲染极薄透明面板与锐利矢量文字（不进 Bloom 零模糊）；</li>
+ *       原生 1:1 {@code glBlitFramebuffer} 拷屏 → 单遍 MRT 3D RK4 零测地线黑洞光追同时写出
+ *       {@code hdrDual.colorTexture}（Z1 背层完整单路能量守恒黑洞/吸积盘/弯曲银河/外环后半）与 {@code hdrDual.emitTexture}（Z3 前层 360° 环抱外环前半与断空刀痕）
+ *       → 仅对纯黑洞辐射跑三尺度高斯 Bloom/Halation + 双遍水平变形星芒 → 在全分辨率与原生 1:1 未降采样、未经 AgX 的 {@code screenCopy} 丝滑合成，
+ *       确保 {@code masterAlpha → 0} 时零偏色、零暗角跳变、零频闪；</li>
+ *   <li><b>Pass Z2</b>：由 {@link QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipRenderer} 绘制极薄透明档案面板与清晰矢量文字；</li>
  *   <li><b>Pass Z3（{@link #renderBlackHoleFront}）</b>：
- *       在文字绘制完成后渲染吸积盘前半弧 + 360° 外环抱星渊环前半圈进 {@code RGBA16F} → 轻柔光学溢光 Bloom/星芒 → 透明叠合于文字板前方；</li>
+ *       零二次光追！直接消费 Z1 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈与断空刀痕）跑前景轻柔 Bloom/星芒，以物理预乘 Alpha 叠合于文字板前方；</li>
  *   <li><b>Pass Z4（{@link #renderPostLawAndOverlay}）</b>：
- *       点击 1 SA + 6 SE 芯片时执行全屏空间切裂/涡眼/蓝图 CRT 归零后处理与顶层星芒。</li>
+ *       点击 1 SA + 6 SE 芯片时执行全屏空间变形/斜斩错位/蓝图 CRT 归零后处理与顶层星芒。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusLiquidGlassPass {
    public static final TerminusLiquidGlassPass INSTANCE = new TerminusLiquidGlassPass();
+
+   private static final float[] CLEAR_ZERO = new float[]{0.0F, 0.0F, 0.0F, 0.0F};
 
    public enum DebugPreviewMode {
       OFF,
@@ -95,6 +101,12 @@ public final class TerminusLiquidGlassPass {
    private boolean degraded;
    private DebugPreviewMode debugPreviewMode = DebugPreviewMode.OFF;
 
+   // 记录本帧 Z1 计算好的屏幕像素黑洞中心与视场缩放，供 Z1 全分辨率解析引力折射直接复用
+   private float lastBhCxFb;
+   private float lastBhCyFb;
+   private float lastFovScaleFb = 256.0F;
+   private boolean mrtPopulatedThisFrame;
+
    private TerminusLiquidGlassPass() {
    }
 
@@ -126,10 +138,10 @@ public final class TerminusLiquidGlassPass {
    }
 
    /**
-    * Pass Z1：全屏无框 RK4 零测地线史瓦西黑洞背层 + 弯曲银河星空 + 背后 MC 引力折射 + 外环抱星渊环后半圈
-    * + RGBA16F 多级高斯 Bloom + 水平变形电影星芒 + AgX 合成。
+    * Pass Z1：单遍 MRT 零测地线史瓦西黑洞光追（同步产出 Z1 背层与 Z3 前层）+ 纯黑洞多级 Bloom/星芒 + 零频闪 1:1 原生背景合成。
     */
    public boolean renderBlackHoleBack(GuiGraphics graphics, LayoutSpec spec) {
+      this.mrtPopulatedThisFrame = false;
       if (!this.canRender()) {
          return false;
       }
@@ -167,12 +179,14 @@ public final class TerminusLiquidGlassPass {
             int savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             this.targets.ensure(fbW, fbH, renderScale);
 
-            // 1. 零着色器硬件拷屏（用于史瓦西引力透镜弯曲背后真实 MC 背包界面，彻底零活动 FBO 自采样）
+            // 1. 硬件拷屏原生 1:1 sRGB MC 背包快照（绝不送进 AgX 或降采样缓冲！）
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
+            RenderSystem.colorMask(true, true, true, true);
+            GL11.glColorMask(true, true, true, true);
 
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenCopy.framebuffer());
@@ -180,54 +194,65 @@ public final class TerminusLiquidGlassPass {
 
             int hdrW = this.targets.hdrWidth();
             int hdrH = this.targets.hdrHeight();
-            int blueTex = ProceduralAssets.INSTANCE.ready() ? ProceduralAssets.INSTANCE.blueNoiseTexture() : this.targets.screenCopy.texture();
-            int mhdTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.DISK_MHD_DETAIL, blueTex);
+            ProceduralAssets assets = ProceduralAssets.INSTANCE;
+            int blueTex = assets.ready() ? assets.blueNoiseTexture() : this.targets.screenCopy.texture();
+            int diskNoiseTex = assets.ready() ? assets.diskNoiseTexture() : blueTex;
+            int nebulaDiskTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.TERMINUS_NEBULA_DISK, diskNoiseTex);
             int milkyTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueTex);
+            int noise3dTex = assets.noise3dTexture();
 
-            // 2. 在 RGBA16F hdrScene 中运行 Z1 背层零测地线黑洞光追
-            this.targets.hdrScene.clear();
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.hdrScene.framebuffer());
-            GlStateManager._viewport(0, 0, hdrW, hdrH);
-            this.bindBlackHoleUniforms(bhShader, graphics, spec, fbW, fbH, hdrW, hdrH,
-               this.targets.screenCopy.texture(), mhdTex, blueTex, milkyTex, 0.0F, maxSteps);
-            this.drawFullscreenTriangle(bhShader);
+            // 2. 单遍 MRT 零测地线体积光追：同步写出 Attachment 0 (Z1 背层) 与 Attachment 1 (Z3 前层)
+            this.targets.hdrDual.bindWriteDual();
+            GL30.glClearBufferfv(GL11.GL_COLOR, 0, CLEAR_ZERO);
+            GL30.glClearBufferfv(GL11.GL_COLOR, 1, CLEAR_ZERO);
+            this.bindBlackHoleUniforms(bhShader, graphics, spec, fbW, fbH, hdrW, hdrH, nebulaDiskTex, blueTex, milkyTex, diskNoiseTex, maxSteps);
+            this.drawFullscreenTriangleWithNoise3D(bhShader, noise3dTex);
+            this.mrtPopulatedThisFrame = true;
 
-            // 3. 高阈值多级可分离高斯 Bloom + 双遍水平变形电影星芒（严格仅光子环与蓝移炽锋泛光）
-            this.runBloomAndAnamorphicFlare(postShader, 2.15F);
+            // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度电影级 Bloom（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）+ 变形星芒
+            this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.colorTexture(), hdrW, hdrH, 1.55F);
 
-            // 4. AgX 电影合成写回主画面（不透明替换，因为背层已完整包含弯曲的真实 MC 画面并按 masterAlpha 丝滑混合）
+            // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光）
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._viewport(0, 0, fbW, fbH);
             RenderSystem.disableBlend();
-            this.drawPostComposite(postShader, fbW, fbH, blueTex, 0.28F, 0.14F, 0.0F, 1.03F);
+            this.drawPostComposite(
+               postShader,
+               this.targets.hdrDual.colorTexture(),
+               this.targets.screenCopy.texture(),
+               fbW, fbH, blueTex,
+               0.26F, 0.09F, 0.0F, 1.04F,
+               masterAlpha, inter.lockExpand(), inter.panelOpacity()
+            );
             return true;
          } catch (Throwable throwable) {
             this.degraded = true;
-            Annihilationblade.LOGGER.error("[Terminus UI] BlackHole Z1 pass degraded safely until F3+T reload.", throwable);
+            Annihilationblade.LOGGER.error("[Terminus UI] BlackHole Z1 MRT pass degraded safely until F3+T reload.", throwable);
             return false;
          } finally {
             guard.restore();
+            GlGuard.syncBlendCache();
          }
       }
    }
 
    /**
-    * Pass Z3：在极薄透明面板与全部文字绘制完成后，叠合吸积盘前半弧 + 360° 外环抱星渊环前半弧（带真 HDR 轻柔光学溢光）。
+    * Pass Z3：零二次光追！直接消费 Z1 MRT 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈 + 断空空间刀痕），
+    * 经轻柔光学 Bloom/星芒后以物理预乘 Alpha 叠合于文字板前方（彻底根绝双路拆盘造成的对角线过曝与糊字）。
     */
    public void renderBlackHoleFront(GuiGraphics graphics, LayoutSpec spec) {
-      if (!this.canRender()) {
+      if (!this.canRender() || !this.mrtPopulatedThisFrame) {
          return;
       }
       TerminusStickyTooltipController.FrameInteraction inter = spec.interaction();
       float masterAlpha = Mth.clamp(inter.visibilityAlpha(), 0.0F, 1.0F);
-      // 当面板与星渊环均已完全隐去（纯享观星模式）时，Z1 已单遍无缝渲染完完整黑洞，无需额外 Z3 Pass！
+      // 纯享观星/拖拽隐板期间，Z1 已单遍绘制完整黑洞，零额外 Z3 开销
       if (masterAlpha <= 0.002F || (inter.panelOpacity() <= 0.01F && inter.ringAlphaScale() <= 0.01F)) {
          return;
       }
 
-      ShaderInstance bhShader = TerminusShaders.tooltipBlackHole;
       ShaderInstance postShader = TerminusShaders.tooltipHdrPost;
-      if (bhShader == null || postShader == null || !this.targets.hdrScene.ready()) {
+      if (postShader == null || !this.targets.hdrDual.ready()) {
          return;
       }
 
@@ -239,7 +264,6 @@ public final class TerminusLiquidGlassPass {
       }
 
       graphics.flush();
-      int maxSteps = resolveRaymarchSteps();
 
       try (RenderFence ignoredFence = RenderFence.enterWithProjection("TerminusBlackHoleFront")) {
          GlGuard guard = GlGuard.capture();
@@ -251,8 +275,6 @@ public final class TerminusLiquidGlassPass {
             int hdrW = this.targets.hdrWidth();
             int hdrH = this.targets.hdrHeight();
             int blueTex = ProceduralAssets.INSTANCE.ready() ? ProceduralAssets.INSTANCE.blueNoiseTexture() : this.targets.screenCopy.texture();
-            int mhdTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.DISK_MHD_DETAIL, blueTex);
-            int milkyTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.MILKY_WAY_PANO, blueTex);
 
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             RenderSystem.disableDepthTest();
@@ -260,27 +282,27 @@ public final class TerminusLiquidGlassPass {
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
 
-            // 1. 清空 hdrScene 并渲染 Z3 前景穿插层（吸积盘前弧 + 外环抱星渊环前半弧）
-            this.targets.hdrScene.clear();
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.hdrScene.framebuffer());
-            GlStateManager._viewport(0, 0, hdrW, hdrH);
-            this.bindBlackHoleUniforms(bhShader, graphics, spec, fbW, fbH, hdrW, hdrH,
-               this.targets.screenCopy.texture(), mhdTex, blueTex, milkyTex, 1.0F, maxSteps);
-            this.drawFullscreenTriangle(bhShader);
+            // 1. 直接读取 Z1 已写好的 Attachment 1 前景纹理跑三尺度柔光 Bloom & 变形星芒
+            this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.emitTexture(), hdrW, hdrH, 1.75F);
 
-            // 2. 前景轻柔光学溢光 Bloom & 变形星芒
-            this.runBloomAndAnamorphicFlare(postShader, 2.05F);
-
-            // 3. 透明叠合到文字板之上
-            this.setupAlphaBlend();
+            // 2. 物理预乘 Alpha 叠合（ONE, ONE_MINUS_SRC_ALPHA）：实体遮挡精确覆盖，纯辉光零压暗叠加于文字上方
+            this.setupPremultAlphaBlend();
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._viewport(0, 0, fbW, fbH);
-            this.drawPostComposite(postShader, fbW, fbH, blueTex, 0.22F, 0.10F, 1.0F, 1.03F);
+            this.drawPostComposite(
+               postShader,
+               this.targets.hdrDual.emitTexture(),
+               blueTex,
+               fbW, fbH, blueTex,
+               0.19F, 0.07F, 1.0F, 1.02F,
+               masterAlpha, inter.lockExpand(), inter.panelOpacity()
+            );
          } catch (Throwable throwable) {
             this.degraded = true;
-            Annihilationblade.LOGGER.error("[Terminus UI] BlackHole Z3 pass degraded safely until F3+T reload.", throwable);
+            Annihilationblade.LOGGER.error("[Terminus UI] BlackHole Z3 front pass degraded safely until F3+T reload.", throwable);
          } finally {
             guard.restore();
+            GlGuard.syncBlendCache();
          }
       }
    }
@@ -349,7 +371,7 @@ public final class TerminusLiquidGlassPass {
                lawPost.safeGetUniform("LawMeta").set((float)sc.activeLaw().shaderCode, sc.progress(), sc.intensity(), sc.seed());
                lawPost.safeGetUniform("LawOrigin").set(originX, originY, sc.dirX(), sc.dirY());
                lawPost.safeGetUniform("PanelCenterPx").set(panelCx, panelCy, panelHw, panelHh);
-               lawPost.safeGetUniform("PodCenterPx").set(panelCx, panelCy, Math.max(panelHw, panelHh), 0.0F);
+               lawPost.safeGetUniform("PodCenterPx").set(this.lastBhCxFb, this.lastBhCyFb, Math.max(panelHw, panelHh), 1.0F);
                lawPost.safeGetUniform("ScreenMeta").set(spec.timeSec(), guiScale, masterAlpha, 0.0F);
                this.drawFullscreenTriangle(lawPost);
             }
@@ -372,6 +394,7 @@ public final class TerminusLiquidGlassPass {
             Annihilationblade.LOGGER.error("[Terminus UI] Law post-processing degraded safely until F3+T reload.", throwable);
          } finally {
             guard.restore();
+            GlGuard.syncBlendCache();
          }
       }
    }
@@ -384,11 +407,10 @@ public final class TerminusLiquidGlassPass {
       int fbH,
       int hdrW,
       int hdrH,
-      int screenCopyTex,
       int mhdTex,
       int blueTex,
       int milkyTex,
-      float passMode,
+      int diskNoiseTex,
       int maxSteps
    ) {
       Matrix4f guiPose = graphics.pose().last().pose();
@@ -396,6 +418,8 @@ public final class TerminusLiquidGlassPass {
       float poseTy = guiPose.m31();
       double scaleX = (double)hdrW / (double)spec.guiWidth();
       double scaleY = (double)hdrH / (double)spec.guiHeight();
+      double fbScaleX = (double)fbW / (double)spec.guiWidth();
+      double fbScaleY = (double)fbH / (double)spec.guiHeight();
 
       TerminusStickyTooltipController.FrameInteraction inter = spec.interaction();
       TerminusTooltipShowcaseController.ShowcaseState sc = inter.showcase();
@@ -406,88 +430,138 @@ public final class TerminusLiquidGlassPass {
       float panelHh = (float)(spec.mainH() * 0.5F * scaleY);
       float panelDiag = Mth.sqrt(panelHw * panelHw + panelHh * panelHh);
 
-      // 纯享观星/拖拽态下黑洞中心丝滑向屏幕正中靠拢，普通态居中微偏右上完全覆盖透明面板！
+      // 纯享观星/拖拽态下黑洞中心丝滑向屏幕正中靠拢（同步叠加微震屏位移，常规/观星双态 0 错位！）
       float gazeLerp = 1.0F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F);
+      float recoilMul = 1.0F - Mth.clamp(inter.lockRecoilPulse(), 0.0F, 1.0F) * 0.026F;
       float defaultBhCx = panelCx + panelHw * 0.09F;
       float defaultBhCy = panelCy + panelHh * 0.12F;
-      float bhCx = Mth.lerp(gazeLerp, defaultBhCx, hdrW * 0.5F);
-      float bhCy = Mth.lerp(gazeLerp, defaultBhCy, hdrH * 0.5F);
+      float gazeBhCx = (float)(hdrW * 0.5 + poseTx * scaleX);
+      float gazeBhCy = (float)(hdrH * 0.5 - poseTy * scaleY);
+      float bhCx = Mth.lerp(gazeLerp, defaultBhCx, gazeBhCx);
+      float bhCy = Mth.lerp(gazeLerp, defaultBhCy, gazeBhCy);
+      float fovScale = Math.max(panelDiag * 1.04F, Math.min(hdrW, hdrH) * 0.42F) * recoilMul;
 
-      // 视场基准缩放随面板对角线与屏幕高度自适应，确保 720p / 1080p / 2K / 4K 下黑洞均稳稳覆盖整张透明面板！
-      float fovScale = Math.max(panelDiag * 1.04F, Math.min(hdrW, hdrH) * 0.42F);
+      // 同步记录全分辨率屏幕像素的黑洞中心与缩放，供 Z1 最终合成解析史瓦西引力透镜精确对齐
+      float fbPanelCx = (float)((spec.mainX() + spec.mainW() * 0.5F + poseTx) * fbScaleX);
+      float fbPanelCy = (float)(fbH - (spec.mainY() + spec.mainH() * 0.5F + poseTy) * fbScaleY);
+      float fbPanelHw = (float)(spec.mainW() * 0.5F * fbScaleX);
+      float fbPanelHh = (float)(spec.mainH() * 0.5F * fbScaleY);
+      float fbPanelDiag = Mth.sqrt(fbPanelHw * fbPanelHw + fbPanelHh * fbPanelHh);
+      float fbGazeCx = (float)(fbW * 0.5 + poseTx * fbScaleX);
+      float fbGazeCy = (float)(fbH * 0.5 - poseTy * fbScaleY);
+      this.lastBhCxFb = Mth.lerp(gazeLerp, fbPanelCx + fbPanelHw * 0.09F, fbGazeCx);
+      this.lastBhCyFb = Mth.lerp(gazeLerp, fbPanelCy + fbPanelHh * 0.12F, fbGazeCy);
+      this.lastFovScaleFb = Math.max(fbPanelDiag * 1.04F, Math.min(fbW, fbH) * 0.42F) * recoilMul;
 
       float bpMix = this.resolveEffectiveBlueprintMix(inter.blueprintMix());
       float lawOriginX = (float)((sc.originGuiX() + poseTx) * scaleX);
       float lawOriginY = (float)(hdrH - (sc.originGuiY() + poseTy) * scaleY);
 
-      shader.setSampler("Sampler0", screenCopyTex);
-      shader.setSampler("Sampler1", mhdTex);
-      shader.setSampler("Sampler2", blueTex);
-      shader.setSampler("Sampler3", milkyTex);
+      shader.setSampler("Sampler0", mhdTex);
+      shader.setSampler("Sampler1", blueTex);
+      shader.setSampler("Sampler2", milkyTex);
+      shader.setSampler("Sampler3", diskNoiseTex);
 
       shader.safeGetUniform("OutSize").set((float)hdrW, (float)hdrH);
-      shader.safeGetUniform("BhCenterScale").set(bhCx, bhCy, fovScale, passMode);
+      shader.safeGetUniform("BhCenterScale").set(bhCx, bhCy, fovScale, Mth.clamp(inter.orbitSpinEnergy(), 0.0F, 1.0F));
       shader.safeGetUniform("PanelRect").set(panelCx, panelCy, panelHw, panelHh);
       shader.safeGetUniform("OrbitCam").set(inter.orbitYawRad(), inter.orbitPitchRad(), inter.camDist(), inter.rollRad());
       shader.safeGetUniform("StateMeta").set(spec.timeSec(), bpMix, inter.panelOpacity(), inter.ringAlphaScale());
       shader.safeGetUniform("QualityMeta").set((float)maxSteps, inter.visibilityAlpha(), inter.blueprintScanEdge(), inter.pinFlash());
       shader.safeGetUniform("LawMeta").set((float)sc.activeLaw().shaderCode, sc.progress(), sc.intensity(), sc.seed());
       shader.safeGetUniform("LawOrigin").set(lawOriginX, lawOriginY, sc.dirX(), sc.dirY());
+      shader.safeGetUniform("RingPinMeta").set(
+         Mth.clamp(inter.pinProgress(), 0.0F, 1.0F),
+         inter.pinned() ? 1.0F : 0.0F,
+         Mth.clamp(inter.ringHoverStrength(), 0.0F, 1.0F),
+         inter.ringHoverAngleRad()
+      );
+      shader.safeGetUniform("RingPulseMeta").set(
+         Mth.clamp(inter.ringPulseAge(), 0.0F, 1.0F),
+         inter.ringPulseOriginAng(),
+         Mth.clamp(inter.lockExpand(), 0.0F, 1.0F),
+         inter.stickyEnabled() ? 1.0F : 0.0F
+      );
    }
 
-   private void runBloomAndAnamorphicFlare(ShaderInstance postShader, float threshold) {
+   private void runBloomAndAnamorphicFlare(ShaderInstance postShader, int srcTex, int srcW, int srcH, float threshold) {
       RenderSystem.disableBlend();
 
-      // 1. 高阈值提取 -> 1/2 bloomHalfA
-      this.drawPostStep(postShader, this.targets.bloomHalfA, this.targets.hdrScene, 0.0F, 0.0F, 0.0F, threshold);
+      // 1. 柔和膝部高光提取 -> 1/2 bloomHalfA（直接读取纯黑洞 HDR，绝不混入 MC 背包亮格）
+      this.drawPostStepRaw(postShader, this.targets.bloomHalfA, srcTex, srcW, srcH, 0.0F, 0.0F, 0.0F, threshold);
 
-      // 2. 1/2 精细可分离高斯
-      this.drawPostStep(postShader, this.targets.bloomHalfB, this.targets.bloomHalfA, 1.0F, 1.0F, 0.0F, 1.6F);
-      this.drawPostStep(postShader, this.targets.bloomHalfA, this.targets.bloomHalfB, 1.0F, 0.0F, 1.0F, 1.6F);
+      // 2. 1/2 紧致核晕（Tight Core Glow：赋予日蚀光子环与前盘切锋滚烫炽白内晕）
+      this.drawPostStep(postShader, this.targets.bloomHalfB, this.targets.bloomHalfA, 1.0F, 1.0F, 0.0F, 1.45F);
+      this.drawPostStep(postShader, this.targets.bloomHalfA, this.targets.bloomHalfB, 1.0F, 0.0F, 1.0F, 1.45F);
 
-      // 3. 1/4 宽柔光学 Halation（双轮四遍可分离高斯）
-      this.drawPostStep(postShader, this.targets.bloomQuarterB, this.targets.bloomHalfA, 1.0F, 1.0F, 0.0F, 2.4F);
-      this.drawPostStep(postShader, this.targets.bloomQuarterA, this.targets.bloomQuarterB, 1.0F, 0.0F, 1.0F, 2.4F);
+      // 3. 1/4 中距光学柔光（双轮四遍可分离高斯）
+      this.drawPostStep(postShader, this.targets.bloomQuarterB, this.targets.bloomHalfA, 1.0F, 1.0F, 0.0F, 2.2F);
+      this.drawPostStep(postShader, this.targets.bloomQuarterA, this.targets.bloomQuarterB, 1.0F, 0.0F, 1.0F, 2.2F);
       this.drawPostStep(postShader, this.targets.bloomQuarterB, this.targets.bloomQuarterA, 1.0F, 1.0F, 0.0F, 3.6F);
       this.drawPostStep(postShader, this.targets.bloomQuarterA, this.targets.bloomQuarterB, 1.0F, 0.0F, 1.0F, 3.6F);
 
-      // 4. 双遍水平变形电影星芒（Anamorphic Lens Flare）
-      this.drawPostStep(postShader, this.targets.flareQuarterA, this.targets.bloomHalfA, 2.0F, 1.0F, 0.0F, 2.8F);
-      this.drawPostStep(postShader, this.targets.flareQuarterB, this.targets.flareQuarterA, 2.0F, 1.0F, 0.0F, 5.2F);
+      // 4. 1/8 宽柔电影大气 Halation（双轮四遍超宽半径高斯，营造青紫空间空气辉光）
+      this.drawPostStep(postShader, this.targets.bloomEighthB, this.targets.bloomQuarterA, 1.0F, 1.0F, 0.0F, 2.8F);
+      this.drawPostStep(postShader, this.targets.bloomEighthA, this.targets.bloomEighthB, 1.0F, 0.0F, 1.0F, 2.8F);
+      this.drawPostStep(postShader, this.targets.bloomEighthB, this.targets.bloomEighthA, 1.0F, 1.0F, 0.0F, 4.6F);
+      this.drawPostStep(postShader, this.targets.bloomEighthA, this.targets.bloomEighthB, 1.0F, 0.0F, 1.0F, 4.6F);
+
+      // 5. 双遍水平变形电影星芒（Anamorphic Lens Flare）
+      this.drawPostStep(postShader, this.targets.flareQuarterA, this.targets.bloomHalfA, 2.0F, 1.0F, 0.0F, 2.6F);
+      this.drawPostStep(postShader, this.targets.flareQuarterB, this.targets.flareQuarterA, 2.0F, 1.0F, 0.0F, 4.8F);
    }
 
    private void drawPostStep(ShaderInstance postShader, FxTarget dst, FxTarget src, float mode, float dx, float dy, float strength) {
+      this.drawPostStepRaw(postShader, dst, src.texture(), src.width(), src.height(), mode, dx, dy, strength);
+   }
+
+   private void drawPostStepRaw(ShaderInstance postShader, FxTarget dst, int srcTex, int srcW, int srcH, float mode, float dx, float dy, float strength) {
       GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, dst.framebuffer());
       GlStateManager._viewport(0, 0, dst.width(), dst.height());
-      postShader.setSampler("Sampler0", src.texture());
-      postShader.setSampler("Sampler1", src.texture());
-      postShader.setSampler("Sampler2", src.texture());
-      postShader.setSampler("Sampler3", src.texture());
+      postShader.setSampler("Sampler0", srcTex);
+      postShader.setSampler("Sampler1", srcTex);
+      postShader.setSampler("Sampler2", srcTex);
+      postShader.setSampler("Sampler3", srcTex);
+      postShader.setSampler("Sampler4", srcTex);
+      postShader.setSampler("Sampler5", srcTex);
+      postShader.setSampler("Sampler6", srcTex);
       postShader.safeGetUniform("OutSize").set((float)dst.width(), (float)dst.height());
-      postShader.safeGetUniform("TexelSize").set(1.0F / Math.max(1, src.width()), 1.0F / Math.max(1, src.height()));
+      postShader.safeGetUniform("TexelSize").set(1.0F / Math.max(1, srcW), 1.0F / Math.max(1, srcH));
       postShader.safeGetUniform("PostMeta").set(mode, dx, dy, strength);
       postShader.safeGetUniform("CompMeta").set(0.0F, 0.0F, 0.0F, 1.0F);
+      postShader.safeGetUniform("FadeLensMeta").set(1.0F, 0.0F, 1.0F, 0.0F);
+      postShader.safeGetUniform("BhLensMeta").set(this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb, 0.0F);
       this.drawFullscreenTriangle(postShader);
    }
 
    private void drawPostComposite(
       ShaderInstance postShader,
+      int hdrTex,
+      int screenCopyTex,
       int outW,
       int outH,
       int blueTex,
       float bloomGain,
       float flareGain,
       float isFg,
-      float exposure
+      float exposure,
+      float masterAlpha,
+      float lockExpand,
+      float panelOpacity
    ) {
-      postShader.setSampler("Sampler0", this.targets.hdrScene.texture());
+      postShader.setSampler("Sampler0", hdrTex);
       postShader.setSampler("Sampler1", this.targets.bloomQuarterA.texture());
       postShader.setSampler("Sampler2", this.targets.flareQuarterB.texture());
       postShader.setSampler("Sampler3", blueTex);
+      postShader.setSampler("Sampler4", screenCopyTex);
+      postShader.setSampler("Sampler5", this.targets.bloomHalfA.texture());
+      postShader.setSampler("Sampler6", this.targets.bloomEighthA.texture());
       postShader.safeGetUniform("OutSize").set((float)outW, (float)outH);
       postShader.safeGetUniform("TexelSize").set(1.0F / Math.max(1, outW), 1.0F / Math.max(1, outH));
       postShader.safeGetUniform("PostMeta").set(3.0F, 0.0F, 0.0F, 1.0F);
       postShader.safeGetUniform("CompMeta").set(bloomGain, flareGain, isFg, exposure);
+      postShader.safeGetUniform("FadeLensMeta").set(masterAlpha, lockExpand, panelOpacity, 0.0F);
+      postShader.safeGetUniform("BhLensMeta").set(this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb, 0.0F);
       this.drawFullscreenTriangle(postShader);
    }
 
@@ -500,7 +574,7 @@ public final class TerminusLiquidGlassPass {
    }
 
    public String statusSummary() {
-      return "TerminusBlackHole=" + (this.degraded ? "DEGRADED" : (this.canRender() ? "READY" : "OFF"))
+      return "TerminusBlackHole=" + (this.degraded ? "DEGRADED" : (this.canRender() ? "READY(MRT)" : "OFF"))
          + " " + TerminusStickyTooltipController.INSTANCE.statusSummary()
          + " Law=" + TerminusTooltipShowcaseController.INSTANCE.statusTag()
          + " FBO=" + this.targets.summary();
@@ -546,6 +620,18 @@ public final class TerminusLiquidGlassPass {
       );
    }
 
+   private void setupPremultAlphaBlend() {
+      GL11.glDisable(GL11.GL_SCISSOR_TEST);
+      RenderSystem.disableDepthTest();
+      RenderSystem.depthMask(false);
+      RenderSystem.disableCull();
+      RenderSystem.enableBlend();
+      RenderSystem.blendFuncSeparate(
+         GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+         GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+      );
+   }
+
    private void ensureFullscreenVbo() {
       if (this.fullscreenVbo != null) {
          return;
@@ -568,6 +654,31 @@ public final class TerminusLiquidGlassPass {
       this.fullscreenVbo.bind();
       shader.apply();
       try {
+         this.fullscreenVbo.draw();
+      } finally {
+         shader.clear();
+         VertexBuffer.unbind();
+      }
+   }
+
+   /** 附带 64³ 3D 体积噪声（Noise3D -> GL_TEXTURE_3D）的全屏绘制，严格恢复纹理单元。 */
+   private void drawFullscreenTriangleWithNoise3D(ShaderInstance shader, int noise3dTex) {
+      if (this.fullscreenVbo == null) {
+         return;
+      }
+      this.fullscreenVbo.bind();
+      shader.apply();
+      try {
+         if (noise3dTex > 0) {
+            int progId = shader.getId();
+            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT);
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, noise3dTex);
+            int loc = GL20.glGetUniformLocation(progId, "Noise3D");
+            if (loc >= 0) {
+               GL20.glUniform1i(loc, GlGuard.NOISE3D_UNIT);
+            }
+            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         }
          this.fullscreenVbo.draw();
       } finally {
          shader.clear();

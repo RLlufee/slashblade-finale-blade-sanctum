@@ -13,12 +13,17 @@
     { "name": "Sampler0" },
     { "name": "Sampler1" },
     { "name": "Sampler2" },
-    { "name": "Sampler3" }
+    { "name": "Sampler3" },
+    { "name": "Sampler4" },
+    { "name": "Sampler5" },
+    { "name": "Sampler6" }
   ],
   "uniforms": [
     { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
     { "name": "TexelSize", "type": "float", "count": 2, "values": [0.001, 0.001] },
     { "name": "PostMeta", "type": "float", "count": 4, "values": [3.0, 0.0, 0.0, 1.0] },
-    { "name": "CompMeta", "type": "float", "count": 4, "values": [0.26, 0.14, 0.0, 1.02] }
+    { "name": "CompMeta", "type": "float", "count": 4, "values": [0.28, 0.14, 0.0, 1.03] },
+    { "name": "FadeLensMeta", "type": "float", "count": 4, "values": [1.0, 1.0, 1.0, 0.0] },
+    { "name": "BhLensMeta", "type": "float", "count": 4, "values": [960.0, 540.0, 360.0, 0.0] }
   ]
 }

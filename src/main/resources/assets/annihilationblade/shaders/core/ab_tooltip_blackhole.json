@@ -23,6 +23,8 @@
     { "name": "StateMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 1.0] },
     { "name": "QualityMeta", "type": "float", "count": 4, "values": [112.0, 1.0, 0.0, 0.0] },
     { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
-    { "name": "LawOrigin", "type": "float", "count": 4, "values": [960.0, 540.0, 0.7071, 0.7071] }
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [960.0, 540.0, 0.7071, 0.7071] },
+    { "name": "RingPinMeta", "type": "float", "count": 4, "values": [1.0, 1.0, 0.0, 0.0] },
+    { "name": "RingPulseMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 1.0] }
   ]
 }

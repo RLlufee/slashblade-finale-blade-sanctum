@@ -10,10 +10,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃掌中终焉档案终端交互编排器（Step T1）：
+ * 湮灭之刃掌中终焉档案终端交互编排器（Step T1 精修版）：
  * <ul>
- *   <li><b>零 GC 64 槽命中框表</b>：覆盖 SA、权能、攻击力、三项刀体记录、全部动态 SE 芯片、附魔、棱镜观测舱与蓝图切态徽章；</li>
- *   <li><b>6 SE 因果联动图谱</b>：悬停任意 SE 芯片时高亮显示与之存在战斗联动的关联芯片与发光因果连线；</li>
+ *   <li><b>零 GC 64 槽命中框表</b>：覆盖 SA、权能、攻击力、三项刀体记录、全部动态 SE 芯片、附魔与右上角交互微标；</li>
+ *   <li><b>6 SE 因果联动图谱</b>：锁定态悬停任意 SE 芯片时高亮显示关联芯片与发光因果连线；</li>
  *   <li><b>1 SA + 6 SE 全屏微缩法则演示状态机</b>（纯视觉 0 UI 音效，只读绝不触碰 NBT）。</li>
  * </ul>
  */
@@ -80,7 +80,7 @@ public final class TerminusTooltipShowcaseController {
       }
    }
 
-   /** 供控制器在法则演出关键拍点回调水波、镜片冲量与棱镜震颤的接口。 */
+   /** 供控制器在法则演出关键拍点回调星环脉冲与黑洞角动量的接口。 */
    public interface StageCallback {
       void pushRipple(float guiX, float guiY, float strength);
 
@@ -94,7 +94,6 @@ public final class TerminusTooltipShowcaseController {
    /** 预分配 0-GC 命中区条目。 */
    public static final class HitEntry {
       HitKind kind = HitKind.TAG;
-      boolean circle;
       float x;
       float y;
       float w;
@@ -111,7 +110,6 @@ public final class TerminusTooltipShowcaseController {
          HitKind kind, String id, String label, int accentRgb,
          @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
       ) {
-         this.circle = false;
          this.x = x;
          this.y = y;
          this.w = w;
@@ -125,36 +123,16 @@ public final class TerminusTooltipShowcaseController {
          this.lawType = lawType;
       }
 
-      void setCircle(float cx, float cy, float radius, String id, String label, int accentRgb) {
-         this.circle = true;
-         this.x = cx;
-         this.y = cy;
-         this.w = radius;
-         this.h = radius;
-         this.kind = HitKind.GAZE_TOGGLE;
-         this.id = id;
-         this.label = label;
-         this.accentRgb = accentRgb;
-         this.noteKey = "item.annihilationblade.terminus.tooltip.rift.hint";
-         this.effectId = null;
-         this.lawType = LawType.NONE;
-      }
-
       boolean contains(float mx, float my) {
-         if (this.circle) {
-            float dx = mx - this.x;
-            float dy = my - this.y;
-            return dx * dx + dy * dy <= this.w * this.w;
-         }
          return mx >= this.x && mx <= this.x + this.w && my >= this.y && my <= this.y + this.h;
       }
 
       public float centerX() {
-         return this.circle ? this.x : (this.x + this.w * 0.5F);
+         return this.x + this.w * 0.5F;
       }
 
       public float centerY() {
-         return this.circle ? this.y : (this.y + this.h * 0.5F);
+         return this.y + this.h * 0.5F;
       }
 
       public HitKind kind() {
@@ -239,17 +217,9 @@ public final class TerminusTooltipShowcaseController {
       this.hitPool[this.hitCount++].setRect(x, y, w, h, kind, id, label, accentRgb, noteKey, effectId, lawType);
    }
 
-   public void registerPod(float cx, float cy, float radius) {
-      if (this.hitCount >= MAX_HIT_ENTRIES) {
-         return;
-      }
-      String label = Component.translatable("item.annihilationblade.terminus.tooltip.rift.label").getString();
-      this.hitPool[this.hitCount++].setCircle(cx, cy, radius, "terminus_gaze", label, RGB_SPACE_CYAN);
-   }
-
-   public void tick(float dtSec, float mouseGuiX, float mouseGuiY, @Nullable StageCallback cb) {
+   public void tick(float dtSec, float mouseGuiX, float mouseGuiY, boolean allowHover, @Nullable StageCallback cb) {
       this.clockSec += dtSec;
-      this.hoveredEntry = this.hitTest(mouseGuiX, mouseGuiY);
+      this.hoveredEntry = allowHover ? this.hitTest(mouseGuiX, mouseGuiY) : null;
 
       if (this.activeLaw != LawType.NONE) {
          this.lawElapsed += dtSec;
@@ -335,16 +305,7 @@ public final class TerminusTooltipShowcaseController {
       );
    }
 
-   /**
-    * 查询 6 SE 因果联动图谱：判断两个技能（按 LawType）是否存在官方联动共振关系。
-    * <ul>
-    *   <li>断空 ↔ 裂界·神威（群体残骸拧杀联动）；</li>
-    *   <li>断空 ↔ 归墟回响（空间反击斩联动）；</li>
-    *   <li>因果坍缩 ↔ 归墟回响（裂隙多段穿斩）；</li>
-    *   <li>因果坍缩 ↔ 幻影审判（八方裂隙齐射千刃）；</li>
-    *   <li>虚无权域 ↔ 其余全部 SE（领域内蓝图覆写变体）。</li>
-    * </ul>
-    */
+   /** 查询 6 SE 因果联动图谱：判断两个技能是否存在官方联动共振关系。 */
    public static boolean areLawsLinked(LawType a, LawType b) {
       if (a == LawType.NONE || b == LawType.NONE || a == b) {
          return false;
@@ -360,7 +321,7 @@ public final class TerminusTooltipShowcaseController {
          || (b == LawType.CAUSALITY_COLLAPSE && (a == LawType.TERMINUS_ECHO || a == LawType.PHANTOM_JUDGEMENT));
    }
 
-   /** 收集当前悬停技能对应的全部关联芯片条目（用于渲染发光因果连线与底栏共振提示）。 */
+   /** 收集当前悬停技能对应的全部关联芯片条目。 */
    public List<HitEntry> collectLinkedEntries(@Nullable HitEntry focus) {
       if (focus == null || focus.lawType == LawType.NONE) {
          return List.of();
@@ -375,10 +336,13 @@ public final class TerminusTooltipShowcaseController {
       return result;
    }
 
-   /** 生成底部读数微胶囊文案（严格面向玩家，零版本号/零开发代号）。 */
-   public Component resolveReadoutText(boolean pinned, boolean blueprintMode, float pinProgress) {
+   /** 生成底部读数微胶囊文案（精简不截断，随悬停区域动态切换）。 */
+   public Component resolveReadoutText(boolean pinned, boolean blueprintMode, float pinProgress, boolean ringHovered) {
+      if (pinned && ringHovered) {
+         return Component.translatable("item.annihilationblade.terminus.tooltip.hint.ring");
+      }
       HitEntry hovered = this.hoveredEntry;
-      if (hovered != null) {
+      if (pinned && hovered != null) {
          if (hovered.kind == HitKind.SE || hovered.kind == HitKind.SA) {
             String key = hovered.lawType != LawType.NONE
                ? ("item.annihilationblade.terminus.tooltip.law." + hovered.lawType.slug)
