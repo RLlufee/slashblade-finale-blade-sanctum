@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine.gl;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;

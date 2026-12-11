@@ -2,10 +2,8 @@ package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxShaders;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -93,7 +91,7 @@ public final class HandPostPass {
       if (FxCompat.shaderPackActive()) {
          return false;
       }
-      if (!EngineShaders.handPostReady() || !EngineShaders.bladeCosmicReady() || FxShaders.depthCopy == null) {
+      if (!EngineShaders.handPostReady() || !EngineShaders.bladeCosmicReady() || EnginePipeline.depthCopyShader() == null) {
          return false;
       }
       return EnginePipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.FALLBACK;
@@ -168,7 +166,7 @@ public final class HandPostPass {
 
       GlGuard guard = GlGuard.capture();
       try (RenderFence ignoredFence = RenderFence.enterWithProjection("stellaris_hand_hdr")) {
-         FxPipeline.syncBlendCache();
+         GlGuard.syncBlendCache();
          EngineConfigSnapshot snap = EngineConfigSnapshot.current();
          int blackbodyTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
          int blueNoiseTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
@@ -311,7 +309,10 @@ public final class HandPostPass {
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.setShaderTexture(0, mainDepthTex);
-         EnginePipeline.INSTANCE.drawFullscreen(FxShaders.depthCopy, null, null, width, height);
+         ShaderInstance depthCopy = EnginePipeline.depthCopyShader();
+         if (depthCopy != null) {
+            EnginePipeline.INSTANCE.drawFullscreen(depthCopy, null, null, width, height);
+         }
       } finally {
          if (depthCompareModified) {
             int cur2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);

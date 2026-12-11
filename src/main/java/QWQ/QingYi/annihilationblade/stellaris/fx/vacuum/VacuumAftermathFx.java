@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.ClientBladeVision;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
 import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;

@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;

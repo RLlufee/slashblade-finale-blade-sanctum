@@ -2,9 +2,8 @@ package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
@@ -26,6 +25,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.GpuTimer;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
 /**
  * 星穹主帧图几何与前段阶段执行器（Step 9.2 自 {@link EnginePipeline} 拆出）。
@@ -105,7 +105,7 @@ final class EnginePipelineGeometryStage {
          GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
          RenderSystem.disableBlend();
          RenderSystem.disableCull();
-         FxPipeline.syncBlendCache();
+         GlGuard.syncBlendCache();
       } finally {
          gpuTimer.end(GpuTimer.Stage.MODULATE);
       }
@@ -183,7 +183,10 @@ final class EnginePipelineGeometryStage {
                }
                if (hasDirectorStage) {
                   for (RenderModule module : EngineManager.modules()) {
-                     module.renderCutsceneStageBody(bodyGeo, frame);
+                     RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+                     if (cutsceneCap != null) {
+                        cutsceneCap.renderCutsceneStageBody(bodyGeo, frame);
+                     }
                   }
                   bodyGeo.clearOccluder();
                   bodyGeo.clearGeoCenter();
@@ -236,7 +239,10 @@ final class EnginePipelineGeometryStage {
          }
          if (hasDirectorStage) {
             for (RenderModule module : EngineManager.modules()) {
-               module.renderCutsceneStageHdr(hdrGeo, frame);
+               RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+               if (cutsceneCap != null) {
+                  cutsceneCap.renderCutsceneStageHdr(hdrGeo, frame);
+               }
             }
             hdrGeo.clearOccluder();
             hdrGeo.clearGeoCenter();
@@ -258,7 +264,8 @@ final class EnginePipelineGeometryStage {
          }
          if (hasBladeHdr) {
             for (RenderModule module : EngineManager.modules()) {
-               if (module.flushIntoHdrGeo(frame, st.renderCtx)) {
+               RenderModule.HandHdrCapability handCap = module.handHdrCapability();
+               if (handCap != null && handCap.flushIntoHdrGeo(frame, st.renderCtx)) {
                   st.hasBladeHdr = true;
                }
             }

@@ -1,7 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine.gl;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Collections;
 import java.util.List;
@@ -61,7 +60,7 @@ public final class ShaderWarmup {
 
       GlGuard guard = GlGuard.capture();
       try {
-         FxPipeline.syncBlendCache();
+         GlGuard.syncBlendCache();
          this.warmupTarget.ensure(1, 1);
          this.warmupTarget.bindWrite();
          RenderSystem.disableBlend();

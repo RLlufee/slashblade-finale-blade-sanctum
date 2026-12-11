@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;

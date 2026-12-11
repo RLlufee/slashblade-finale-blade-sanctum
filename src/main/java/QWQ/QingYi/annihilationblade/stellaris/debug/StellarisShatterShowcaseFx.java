@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.debug;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;

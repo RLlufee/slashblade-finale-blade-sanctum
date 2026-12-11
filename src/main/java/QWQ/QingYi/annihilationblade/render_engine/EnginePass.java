@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;

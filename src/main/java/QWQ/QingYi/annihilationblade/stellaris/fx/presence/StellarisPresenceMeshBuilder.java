@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.presence;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;

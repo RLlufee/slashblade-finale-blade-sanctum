@@ -1,4 +1,4 @@
-package QWQ.QingYi.annihilationblade.render.client.geometry;
+package QWQ.QingYi.annihilationblade.render_engine;
 
 import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;

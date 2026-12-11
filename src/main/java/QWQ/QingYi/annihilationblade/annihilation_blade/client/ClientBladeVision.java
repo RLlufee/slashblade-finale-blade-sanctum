@@ -4,7 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.common.AnnihilationBladeItemSupport;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.UUID;

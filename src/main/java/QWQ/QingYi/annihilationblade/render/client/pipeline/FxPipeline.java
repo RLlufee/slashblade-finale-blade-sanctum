@@ -2,17 +2,17 @@ package QWQ.QingYi.annihilationblade.render.client.pipeline;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.core.FxInstance;
 import QWQ.QingYi.annihilationblade.render.client.core.FxPass;
 import QWQ.QingYi.annihilationblade.render.client.core.FxScreenState;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
 import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
-import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -28,7 +28,9 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SharedDepthProvider;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -53,8 +55,6 @@ public final class FxPipeline {
    public static final FxPipeline INSTANCE = new FxPipeline();
    private static final int BLOOM_LEVELS = 6;
    private static final Matrix4f IDENTITY = new Matrix4f();
-   private static final BlendMode OPAQUE_BLEND = new BlendMode();
-   private static final BlendMode STANDARD_BLEND = new BlendMode(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL14.GL_FUNC_ADD);
    private static final ResourceLocation FLOW_NOISE = ResourceLocation.fromNamespaceAndPath(Annihilationblade.MODID, "textures/fx/fx_flow_noise.png");
 
    private final FxTarget depth = new FxTarget(FxTarget.Format.R32F);
@@ -76,6 +76,17 @@ public final class FxPipeline {
          this.bloomDown[i] = new FxTarget(FxTarget.Format.RGBA16F);
          this.bloomUp[i] = new FxTarget(FxTarget.Format.RGBA16F);
       }
+      EnginePipeline.registerSharedDepthProvider(new SharedDepthProvider() {
+         @Override
+         public int ensureSharedDepthTexture() {
+            return FxPipeline.this.ensureSharedDepthTexture();
+         }
+
+         @Override
+         public ShaderInstance depthCopyShader() {
+            return FxShaders.depthCopy;
+         }
+      });
    }
 
    /** 渲染器当前是否可用（配置开启、着色器就绪、未发生运行时错误、光影包策略允许）。 */
@@ -120,8 +131,7 @@ public final class FxPipeline {
     * 命中相等缓存成为空操作，不再覆盖 {@code RenderSystem} 显式设置的禁用/预乘/加法混合状态。
     */
    public static void syncBlendCache() {
-      OPAQUE_BLEND.apply();
-      STANDARD_BLEND.apply();
+      GlGuard.syncBlendCache();
    }
 
    /**

@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.stellaris.pattern;
 
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -143,7 +144,7 @@ public final class GammaBurstPattern {
    }
 
    /** 从 {@link FxEventPacket} 无损解包 {@link CastSpec}。 */
-   public static CastSpec unpack(FxEventPacket packet) {
+   public static CastSpec unpack(EngineEventPacket packet) {
       int p = packet.intParam();
       int w = Math.max(4, p & 0xFF);
       int b = Math.max(6, (p >>> 8) & 0xFF);

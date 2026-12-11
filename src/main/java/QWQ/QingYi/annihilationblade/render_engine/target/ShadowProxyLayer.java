@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine.target;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.PlayerModel;

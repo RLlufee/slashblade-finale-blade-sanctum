@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
@@ -88,7 +88,7 @@ public final class EntropyStackFx extends EngineEffect {
    }
 
    /** 池化单例入口：优先复用活跃 {@link EntropyStackFx}，否则新建并注册进 {@link EngineManager}。 */
-   public static void absorbOrCreate(ClientLevel level, FxEventPacket packet) {
+   public static void absorbOrCreate(ClientLevel level, EngineEventPacket packet) {
       if (level == null || packet == null || !packet.hasFinitePayload()) {
          return;
       }
@@ -247,7 +247,7 @@ public final class EntropyStackFx extends EngineEffect {
       pool.extendLife(320);
    }
 
-   void absorbPacket(ClientLevel level, FxEventPacket packet) {
+   void absorbPacket(ClientLevel level, EngineEventPacket packet) {
       int packed = packet.intParam();
       int marks = Math.max(1, packed & 0xFF);
       int maxMarks = Math.max(marks, (packed >>> 8) & 0xFF);

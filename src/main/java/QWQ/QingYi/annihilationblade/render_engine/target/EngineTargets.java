@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.render_engine.target;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraftforge.api.distmarker.Dist;

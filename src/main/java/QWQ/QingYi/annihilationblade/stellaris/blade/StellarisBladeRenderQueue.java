@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.blade;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;

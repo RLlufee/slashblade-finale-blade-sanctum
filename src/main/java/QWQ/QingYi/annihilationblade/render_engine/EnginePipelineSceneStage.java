@@ -3,8 +3,8 @@ package QWQ.QingYi.annihilationblade.render_engine;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;
@@ -129,7 +129,10 @@ final class EnginePipelineSceneStage {
       this.lastCloudW = 0;
       this.lastCloudH = 0;
       for (RenderModule module : EngineManager.modules()) {
-         module.resetSkyDiagnostics();
+         RenderModule.SkyCapability skyCap = module.skyCapability();
+         if (skyCap != null) {
+            skyCap.resetSkyDiagnostics();
+         }
       }
    }
 
@@ -386,7 +389,8 @@ final class EnginePipelineSceneStage {
                ShaderInstance traceShader = EngineShaders.cloudsHoleTrace;
                pipe.setCommonUniforms(traceShader, frame, traceW, traceH, spec);
                for (RenderModule module : EngineManager.modules()) {
-                  if (module.applyCloudHoleTraceUniforms(
+                  RenderModule.SkyCapability skyCap = module.skyCapability();
+                  if (skyCap != null && skyCap.applyCloudHoleTraceUniforms(
                      traceShader, frame, spec, hole, traceW, traceH, st.frameCounter,
                      historyOk, this.prevCloudViewProj, (float)dCamX, (float)dCamY, (float)dCamZ
                   )) {
@@ -418,7 +422,8 @@ final class EnginePipelineSceneStage {
                ShaderInstance compShader = EngineShaders.cloudsHoleComposite;
                pipe.setCommonUniforms(compShader, frame, st.width, st.height, spec);
                for (RenderModule module : EngineManager.modules()) {
-                  if (module.applyCloudHoleCompositeUniforms(compShader, frame, hole, traceW, traceH)) {
+                  RenderModule.SkyCapability skyCap = module.skyCapability();
+                  if (skyCap != null && skyCap.applyCloudHoleCompositeUniforms(compShader, frame, hole, traceW, traceH)) {
                      break;
                   }
                }
@@ -925,7 +930,8 @@ final class EnginePipelineSceneStage {
          SceneTarget outCineScene = writeOutB ? targets.sceneB : targets.sceneA;
          boolean cineRendered = false;
          for (RenderModule module : EngineManager.modules()) {
-            if (module.renderCutscene(pipe, st, cutsceneSnap, spec, outCineScene, null, true)) {
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap != null && cutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, outCineScene, null, true)) {
                cineRendered = true;
                break;
             }
@@ -938,7 +944,10 @@ final class EnginePipelineSceneStage {
       } catch (Throwable cineErr) {
          pipe.markCutsceneDegraded();
          for (RenderModule module : EngineManager.modules()) {
-            module.onCutsceneError();
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap != null) {
+               cutsceneCap.onCutsceneError();
+            }
          }
          Annihilationblade.LOGGER.error("[Stellaris Engine] Cutscene pass degraded safely until resource reload.", cineErr);
       } finally {

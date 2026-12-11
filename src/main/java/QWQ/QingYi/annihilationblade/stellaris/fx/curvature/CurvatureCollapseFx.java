@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.curvature;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
@@ -121,7 +121,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
    }
 
    /** 网络事件分发入口（支持并发管治上限 MAX_ACTIVE_COLLAPSES）。 */
-   public static void handlePacket(ClientLevel level, FxEventPacket packet) {
+   public static void handlePacket(ClientLevel level, EngineEventPacket packet) {
       if (packet == null) {
          return;
       }

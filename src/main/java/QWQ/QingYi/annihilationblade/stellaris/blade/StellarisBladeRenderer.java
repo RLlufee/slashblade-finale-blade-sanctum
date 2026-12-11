@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.stellaris.blade;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat;

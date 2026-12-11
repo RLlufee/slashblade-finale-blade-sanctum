@@ -1,39 +1,26 @@
 package QWQ.QingYi.annihilationblade.render.client.core;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisBladeRenderQueue;
-import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCameraShake;
+import QWQ.QingYi.annihilationblade.render_engine.EngineFrameCoordinator;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Matrix4f;
 
 /**
- * 客户端特效调度中心：持有活跃实例、驱动 tick、挂接渲染阶段事件、换算镜头震动。
+ * 旧版客户端特效实例调度器：持有旧版 {@link FxInstance} 活跃列表与持续句柄。
  * <p>
- * 渲染时序（均为 Forge 原生事件，不需要额外 Mixin）：
- * <ul>
- *   <li>AFTER_SKY：记录本帧视图/投影矩阵。</li>
- *   <li>AFTER_WEATHER：复制场景深度（早于 Fabulous 透明度后处理改写主深度）。</li>
- *   <li>AFTER_LEVEL：在 LevelRenderer.renderLevel 返回之后执行完整管线（光影包此时已完成合成）。</li>
- * </ul>
+ * 整帧事件与阶段协调已由 {@link EngineFrameCoordinator} 统一接管，本类仅作为旧版参与者接入。
  */
 @OnlyIn(Dist.CLIENT)
-@EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class FxManager {
    private static final int MAX_ACTIVE = 64;
    private static final List<FxInstance> ACTIVE = new ArrayList<>();
@@ -43,35 +30,88 @@ public final class FxManager {
    private static boolean ticking;
    private static ClientLevel lastLevel;
    private static final FxScreenState SCREEN = new FxScreenState();
-   private static final Matrix4f VIEW = new Matrix4f();
-   private static final Matrix4f PROJECTION = new Matrix4f();
-   private static Vec3 lastCameraPos = Vec3.ZERO;
-   private static boolean matricesCaptured;
-   private static boolean inLevelRender;
    private static float shake;
    private static float fovKick;
+   private static boolean registered;
+
+   static {
+      ensureRegistered();
+   }
 
    private FxManager() {
    }
 
-   /** 当前是否正处于 3D 世界主场景渲染阶段（AFTER_SKY ~ AFTER_LEVEL 之间；供 0 Mixin 精准区分第一人称手部与 3D 实体）。 */
+   public static void ensureRegistered() {
+      if (registered) {
+         return;
+      }
+      registered = true;
+      EngineCameraShake.addSource(FxManager::contributeShake);
+      EngineCameraShake.setLegacyFovKickSupplier(FxManager::fovKick);
+      EngineFrameCoordinator.registerLegacyParticipant(new EngineFrameCoordinator.LegacyParticipant() {
+         @Override
+         public void onClientTick(ClientLevel level, boolean paused) {
+            FxManager.onClientTick(level, paused);
+         }
+
+         @Override
+         public boolean hasRenderableWork(Vec3 cameraPos) {
+            return !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(cameraPos);
+         }
+
+         @Override
+         public void beginWorldFrame() {
+            FxPipeline.INSTANCE.beginFrame();
+         }
+
+         @Override
+         public void captureDepthIfNeeded(Vec3 cameraPos, boolean allowWhenLegacyFailed) {
+            FxPipeline.INSTANCE.captureDepth(allowWhenLegacyFailed);
+         }
+
+         @Override
+         public void ensureFallbackDepthIfNeeded(Vec3 cameraPos, boolean allowWhenLegacyFailed) {
+            if (!FxPipeline.INSTANCE.isDepthCaptured()) {
+               FxPipeline.INSTANCE.captureDepth(allowWhenLegacyFailed);
+            }
+         }
+
+         @Override
+         public void renderFrame(FxFrame frame) {
+            FxManager.renderFrame(frame);
+         }
+
+         @Override
+         public void endWorldFrame() {
+            FxPipeline.INSTANCE.endFrame();
+         }
+
+         @Override
+         public void onLoggingOut() {
+            clear();
+            FxPipeline.INSTANCE.release();
+         }
+      });
+   }
+
+   /** 当前是否正处于 3D 世界主场景渲染阶段（委托至 {@link EngineFrameCoordinator}）。 */
    public static boolean isInLevelRender() {
-      return inLevelRender;
+      return EngineFrameCoordinator.isInLevelRender();
    }
 
-   /** 返回本帧最近捕获的世界视图矩阵（只读引用，调用方切勿原地修改）。 */
+   /** 返回本帧最近捕获的世界视图矩阵（委托至 {@link EngineFrameCoordinator}）。 */
    public static Matrix4f capturedView() {
-      return VIEW;
+      return EngineFrameCoordinator.capturedView();
    }
 
-   /** 返回本帧最近捕获的世界投影矩阵（只读引用，调用方切勿原地修改）。 */
+   /** 返回本帧最近捕获的世界投影矩阵（委托至 {@link EngineFrameCoordinator}）。 */
    public static Matrix4f capturedProjection() {
-      return PROJECTION;
+      return EngineFrameCoordinator.capturedProjection();
    }
 
-   /** 返回本帧最近捕获的相机世界坐标。 */
+   /** 返回本帧最近捕获的相机世界坐标（委托至 {@link EngineFrameCoordinator}）。 */
    public static Vec3 capturedCameraPos() {
-      return lastCameraPos;
+      return EngineFrameCoordinator.capturedCameraPos();
    }
 
    public static void add(FxInstance instance) {
@@ -145,14 +185,7 @@ public final class FxManager {
       return false;
    }
 
-   @SubscribeEvent
-   public static void onClientTick(TickEvent.ClientTickEvent event) {
-      if (event.phase != TickEvent.Phase.END) {
-         return;
-      }
-      Minecraft minecraft = Minecraft.getInstance();
-      ClientLevel level = minecraft.level;
-      EngineManager.onClientTick(level, minecraft.isPaused());
+   private static void onClientTick(ClientLevel level, boolean paused) {
       if (level != lastLevel) {
          // 换维度/重进世界：旧世界的特效全部作废
          lastLevel = level;
@@ -160,7 +193,7 @@ public final class FxManager {
             clear();
          }
       }
-      if (level == null || minecraft.isPaused() || ACTIVE.isEmpty()) {
+      if (level == null || paused || ACTIVE.isEmpty()) {
          return;
       }
       boolean rendererActive = FxPipeline.INSTANCE.active();
@@ -194,122 +227,35 @@ public final class FxManager {
       }
    }
 
-   @SubscribeEvent
-   public static void onRenderStage(RenderLevelStageEvent event) {
-      RenderLevelStageEvent.Stage stage = event.getStage();
-      if (stage == RenderLevelStageEvent.Stage.AFTER_SKY || stage == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
-         if (stage == RenderLevelStageEvent.Stage.AFTER_SKY || !matricesCaptured) {
-            if (FxCompat.shadowPass()) {
-               return;
-            }
-            VIEW.set(event.getPoseStack().last().pose());
-            PROJECTION.set(event.getProjectionMatrix());
-            lastCameraPos = event.getCamera().getPosition();
-            matricesCaptured = true;
-            inLevelRender = true;
-            StellarisBladeRenderQueue.beginWorldFrame();
-            FxPipeline.INSTANCE.beginFrame();
-         }
-      } else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-         // 在原版半透明水体/冰块/彩色玻璃写入深度之前抢先抓取纯净不透明世界深度，
-         // 避免隔水或隔玻璃观察地表遥测、重力漏斗、黑洞与焦痕时被水面一刀截断；
-         // 光影包启用时此刻仍在光影内部 G-Buffer 中，需跳至 AFTER_LEVEL 再抓取已回写的主深度。
-         Vec3 camPos = event.getCamera().getPosition();
-         boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
-         boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
-         if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
-            FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
-            if (needStellarisDepth) {
-               Minecraft mc = Minecraft.getInstance();
-               if (mc.level != null) {
-                  float time = ((mc.level.getGameTime() % 72000L) + event.getPartialTick()) / 20.0F;
-                  FxFrame earlyFrame = new FxFrame(
-                     mc.level, camPos, event.getPartialTick(), time, VIEW, PROJECTION,
-                     event.getCamera().getLeftVector(), event.getCamera().getUpVector(),
-                     mc.getMainRenderTarget().width, mc.getMainRenderTarget().height
-                  );
-                  EngineManager.renderPreTranslucent(earlyFrame);
-               }
-            }
-         }
-      } else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
-         // 兜底补抓：若第三方模组跳过 AFTER_BLOCK_ENTITIES，则在 AFTER_WEATHER 补抓深度
-         if (!FxPipeline.INSTANCE.isDepthCaptured()) {
-            Vec3 camPos = event.getCamera().getPosition();
-            boolean needFxDepth = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active() && hasVisible(camPos);
-            boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
-            if ((needFxDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
-               FxPipeline.INSTANCE.captureDepth(needStellarisDepth);
-            }
-         }
-      } else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-         try {
-            renderFrame(event.getCamera(), event.getPartialTick());
-         } finally {
-            matricesCaptured = false;
-            inLevelRender = false;
-            FxPipeline.INSTANCE.endFrame();
-         }
-      }
-   }
-
-   private static void renderFrame(Camera camera, float partialTick) {
+   private static void renderFrame(FxFrame frame) {
       shake = 0.0F;
       fovKick = 0.0F;
-      if (!matricesCaptured) {
+      if (ACTIVE.isEmpty() || !FxPipeline.INSTANCE.active()) {
          return;
       }
-      Minecraft minecraft = Minecraft.getInstance();
-      ClientLevel level = minecraft.level;
-      if (level == null) {
-         return;
-      }
-      boolean runOld = !ACTIVE.isEmpty() && FxPipeline.INSTANCE.active();
-      boolean runStellaris = EngineManager.hasWorkToRender(camera.getPosition());
-      if (!runOld && !runStellaris) {
-         EngineManager.markIdleFrame();
-         // 零星穹特效时允许在空闲帧分摊 1×1 着色器预热
-         QWQ.QingYi.annihilationblade.render_engine.EnginePipeline.INSTANCE.tickWarmupIfIdle();
-         return;
-      }
-
-      Vec3 cameraPos = camera.getPosition();
-      float time = ((level.getGameTime() % 72000L) + partialTick) / 20.0F;
-      FxFrame frame = new FxFrame(
-         level, cameraPos, partialTick, time, VIEW, PROJECTION, camera.getLeftVector(), camera.getUpVector(),
-         minecraft.getMainRenderTarget().width, minecraft.getMainRenderTarget().height
-      );
-
-      if (runOld) {
-         List<FxInstance> visible = new ArrayList<>();
-         SCREEN.reset();
-         float strongestShake = 0.0F;
-         for (FxInstance instance : ACTIVE) {
-            if (instance.isRenderFailed()) {
-               continue;
-            }
-            if (instance.focus().distanceTo(cameraPos) <= instance.cullDistance()) {
-               visible.add(instance);
-               try {
-                  instance.screen(frame, SCREEN);
-                  strongestShake = Math.max(strongestShake, instance.shake(frame));
-               } catch (RuntimeException ex) {
-                  instance.markRenderFailed();
-                  Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated screen/shake failure in {}; keeping pipeline active.", instance.getClass().getSimpleName(), ex);
-               }
+      Vec3 cameraPos = frame.camera;
+      List<FxInstance> visible = new ArrayList<>();
+      SCREEN.reset();
+      float strongestShake = 0.0F;
+      for (FxInstance instance : ACTIVE) {
+         if (instance.isRenderFailed()) {
+            continue;
+         }
+         if (instance.focus().distanceTo(cameraPos) <= instance.cullDistance()) {
+            visible.add(instance);
+            try {
+               instance.screen(frame, SCREEN);
+               strongestShake = Math.max(strongestShake, instance.shake(frame));
+            } catch (RuntimeException ex) {
+               instance.markRenderFailed();
+               Annihilationblade.LOGGER.error("[AnnihilationBlade FX] Isolated screen/shake failure in {}; keeping pipeline active.", instance.getClass().getSimpleName(), ex);
             }
          }
-         shake = strongestShake;
-         fovKick = SCREEN.fovKick;
-         if (!visible.isEmpty()) {
-            FxPipeline.INSTANCE.render(frame, visible, SCREEN);
-         }
       }
-
-      if (runStellaris) {
-         EngineManager.renderFrame(frame);
-      } else {
-         EngineManager.markIdleFrame();
+      shake = strongestShake;
+      fovKick = SCREEN.fovKick;
+      if (!visible.isEmpty()) {
+         FxPipeline.INSTANCE.render(frame, visible, SCREEN);
       }
    }
 
@@ -331,12 +277,5 @@ public final class FxManager {
    /** 上一帧旧特效管线给出的视野冲击比例。 */
    static float fovKick() {
       return fovKick;
-   }
-
-   @SubscribeEvent
-   public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-      clear();
-      FxPipeline.INSTANCE.release();
-      EngineManager.onLoggingOut();
    }
 }

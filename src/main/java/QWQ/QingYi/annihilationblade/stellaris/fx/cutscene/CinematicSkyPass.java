@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.cutscene;
 
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.capture.CinemaTextures;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;

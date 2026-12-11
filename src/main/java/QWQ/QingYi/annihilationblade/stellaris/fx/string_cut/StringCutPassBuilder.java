@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;

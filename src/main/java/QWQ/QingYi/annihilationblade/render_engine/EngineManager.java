@@ -1,8 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
@@ -63,7 +61,7 @@ public final class EngineManager {
    public static void ensureShakeRegistered() {
       if (!shakeRegistered) {
          shakeRegistered = true;
-         FxCameraShake.addSource(EngineManager::contributeShake);
+         EngineCameraShake.addSource(EngineManager::contributeShake);
       }
    }
 
@@ -194,19 +192,27 @@ public final class EngineManager {
       return sb.toString();
    }
 
+   private static final Object MODULE_LOCK = new Object();
    private static final List<RenderModule> MODULES = new CopyOnWriteArrayList<>();
 
    public static void registerModule(RenderModule module) {
       if (module == null) {
          return;
       }
-      for (RenderModule existing : MODULES) {
-         if (existing.getClass() == module.getClass()) {
-            return;
+      synchronized (MODULE_LOCK) {
+         for (RenderModule existing : MODULES) {
+            if (existing.getClass() == module.getClass()) {
+               return;
+            }
+         }
+         MODULES.add(module);
+         try {
+            module.onRegister();
+         } catch (RuntimeException | Error throwable) {
+            MODULES.remove(module);
+            throw throwable;
          }
       }
-      MODULES.add(module);
-      module.onRegister();
    }
 
    public static List<RenderModule> modules() {
@@ -421,6 +427,9 @@ public final class EngineManager {
 
    public static void onLoggingOut() {
       clear();
+      for (RenderModule module : MODULES) {
+         module.onLoggingOut();
+      }
       EnginePipeline.INSTANCE.release();
    }
 

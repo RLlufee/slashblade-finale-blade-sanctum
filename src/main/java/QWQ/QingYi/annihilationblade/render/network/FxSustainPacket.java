@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.render.network;
 
+import QWQ.QingYi.annihilationblade.render_engine.EngineSustainPacket;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,7 +17,7 @@ import net.minecraftforge.network.NetworkEvent.Context;
  * </ul>
  * 与 {@link FxEventPacket} 相同，本类会在专用服务端加载，禁止引用客户端类。
  */
-public record FxSustainPacket(int action, int handle, int elapsed, int duration, @Nullable FxEventPacket event) {
+public record FxSustainPacket(int action, int handle, int elapsed, int duration, @Nullable FxEventPacket event) implements EngineSustainPacket {
    public static final int START = 0;
    public static final int UPDATE = 1;
    public static final int STOP = 2;

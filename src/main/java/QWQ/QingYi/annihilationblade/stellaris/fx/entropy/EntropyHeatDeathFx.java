@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.entropy;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
@@ -133,7 +133,7 @@ public final class EntropyHeatDeathFx extends EngineEffect {
    }
 
    /** 网络事件包工厂（{@code FxTypes.STELLARIS_HEAT_DEATH = 21}）。 */
-   public static EntropyHeatDeathFx fromPacket(ClientLevel level, FxEventPacket packet) {
+   public static EntropyHeatDeathFx fromPacket(ClientLevel level, EngineEventPacket packet) {
       int packed = packet.intParam();
       int heightCm = packed & 0xFFFF;
       float fallbackHeight = heightCm > 20 ? (heightCm * 0.01F) : Math.max(1.0F, packet.radius() * 2.0F);

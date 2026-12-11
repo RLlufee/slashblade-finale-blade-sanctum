@@ -1,8 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
-import QWQ.QingYi.annihilationblade.render.network.FxSustainPacket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -23,20 +21,20 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class EngineClientDispatcher {
    /** 池化单例吸收器表（接收事件包后自行复用现有池化实例或向 EngineManager 注册新实例）。 */
-   private static final Int2ObjectOpenHashMap<BiConsumer<ClientLevel, FxEventPacket>> POOLED_HANDLERS = new Int2ObjectOpenHashMap<>();
+   private static final Int2ObjectOpenHashMap<BiConsumer<ClientLevel, EngineEventPacket>> POOLED_HANDLERS = new Int2ObjectOpenHashMap<>();
    /** 标准一次性 / 持续特效工厂表。 */
-   private static final Int2ObjectOpenHashMap<BiFunction<ClientLevel, FxEventPacket, EngineEffect>> FACTORIES = new Int2ObjectOpenHashMap<>();
+   private static final Int2ObjectOpenHashMap<BiFunction<ClientLevel, EngineEventPacket, EngineEffect>> FACTORIES = new Int2ObjectOpenHashMap<>();
 
    private EngineClientDispatcher() {
    }
 
-   public static void registerPooledHandler(int fxType, BiConsumer<ClientLevel, FxEventPacket> handler) {
+   public static void registerPooledHandler(int fxType, BiConsumer<ClientLevel, EngineEventPacket> handler) {
       if (handler != null) {
          POOLED_HANDLERS.put(fxType, handler);
       }
    }
 
-   public static void registerFactory(int fxType, BiFunction<ClientLevel, FxEventPacket, EngineEffect> factory) {
+   public static void registerFactory(int fxType, BiFunction<ClientLevel, EngineEventPacket, EngineEffect> factory) {
       if (factory != null) {
          FACTORIES.put(fxType, factory);
       }
@@ -48,7 +46,7 @@ public final class EngineClientDispatcher {
    }
 
    /** 分发一次性（或池化吸收型）特效事件包；返回 {@code true} 表示已由星穹引擎消费。 */
-   public static boolean handleEvent(FxEventPacket packet) {
+   public static boolean handleEvent(EngineEventPacket packet) {
       if (packet == null || !handles(packet.type())) {
          return false;
       }
@@ -60,12 +58,12 @@ public final class EngineClientDispatcher {
       if (level == null) {
          return true;
       }
-      BiConsumer<ClientLevel, FxEventPacket> pooled = POOLED_HANDLERS.get(packet.type());
+      BiConsumer<ClientLevel, EngineEventPacket> pooled = POOLED_HANDLERS.get(packet.type());
       if (pooled != null) {
          pooled.accept(level, packet);
          return true;
       }
-      BiFunction<ClientLevel, FxEventPacket, EngineEffect> factory = FACTORIES.get(packet.type());
+      BiFunction<ClientLevel, EngineEventPacket, EngineEffect> factory = FACTORIES.get(packet.type());
       if (factory != null) {
          EngineEffect effect = factory.apply(level, packet);
          if (effect != null) {
@@ -80,11 +78,11 @@ public final class EngineClientDispatcher {
     * 分发持续同步特效包（{@code START / UPDATE / STOP}）；
     * 返回 {@code true} 表示该句柄或事件类型归属星穹引擎且已被消费。
     */
-   public static boolean handleSustain(FxSustainPacket packet) {
+   public static boolean handleSustain(EngineSustainPacket packet) {
       if (packet == null) {
          return false;
       }
-      boolean isStellarisStart = packet.action() == FxSustainPacket.START
+      boolean isStellarisStart = packet.action() == EngineSustainPacket.START
          && packet.event() != null
          && handles(packet.event().type());
       EngineEffect existing = EngineManager.sustained(packet.handle());
@@ -100,15 +98,15 @@ public final class EngineClientDispatcher {
          Annihilationblade.LOGGER.warn("[Stellaris Engine] Rejected sustain packet handle={} with non-finite geometry", packet.handle());
          return true;
       }
-      if ((packet.action() == FxSustainPacket.START || packet.action() == FxSustainPacket.UPDATE)
+      if ((packet.action() == EngineSustainPacket.START || packet.action() == EngineSustainPacket.UPDATE)
          && (packet.elapsed() < 0 || packet.duration() < 0)) {
          Annihilationblade.LOGGER.warn("[Stellaris Engine] Rejected sustain packet handle={} with negative timing", packet.handle());
          return true;
       }
 
       switch (packet.action()) {
-         case FxSustainPacket.START -> {
-            FxEventPacket event = packet.event();
+         case EngineSustainPacket.START -> {
+            EngineEventPacket event = packet.event();
             if (event == null) {
                return true;
             }
@@ -118,12 +116,12 @@ public final class EngineClientDispatcher {
                EngineManager.add(created);
             }
          }
-         case FxSustainPacket.UPDATE -> {
+         case EngineSustainPacket.UPDATE -> {
             if (existing != null && packet.event() != null) {
                existing.onSustainedUpdate(level, packet.event());
             }
          }
-         case FxSustainPacket.STOP -> {
+         case EngineSustainPacket.STOP -> {
             if (existing != null) {
                existing.onSustainedStop();
             }
@@ -134,8 +132,8 @@ public final class EngineClientDispatcher {
    }
 
    @Nullable
-   private static EngineEffect createFromFactory(ClientLevel level, FxEventPacket packet) {
-      BiFunction<ClientLevel, FxEventPacket, EngineEffect> factory = FACTORIES.get(packet.type());
+   private static EngineEffect createFromFactory(ClientLevel level, EngineEventPacket packet) {
+      BiFunction<ClientLevel, EngineEventPacket, EngineEffect> factory = FACTORIES.get(packet.type());
       return factory == null ? null : factory.apply(level, packet);
    }
 }

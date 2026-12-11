@@ -1,7 +1,6 @@
-package QWQ.QingYi.annihilationblade.render.client.geometry;
+package QWQ.QingYi.annihilationblade.render_engine;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxShaders;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -9,6 +8,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.api.distmarker.Dist;
@@ -70,6 +70,13 @@ public final class FxGeometry {
       Style(int id) {
          this.id = id;
       }
+   }
+
+   @Nullable
+   private static volatile Supplier<ShaderInstance> defaultWorldShaderSupplier;
+
+   public static void setDefaultWorldShaderSupplier(@Nullable Supplier<ShaderInstance> supplier) {
+      defaultWorldShaderSupplier = supplier;
    }
 
    private final FxFrame frame;
@@ -207,7 +214,10 @@ public final class FxGeometry {
       BufferBuilder current = this.builder;
       this.builder = null;
       BufferBuilder.RenderedBuffer rendered = current.end();
-      ShaderInstance shader = this.customShader != null ? this.customShader : FxShaders.world;
+      Supplier<ShaderInstance> supplier = defaultWorldShaderSupplier;
+      ShaderInstance shader = this.customShader != null
+         ? this.customShader
+         : (supplier != null ? supplier.get() : null);
       if (this.batchVertices == 0 || shader == null) {
          rendered.release();
          return;

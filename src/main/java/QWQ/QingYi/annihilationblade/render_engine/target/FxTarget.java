@@ -1,4 +1,4 @@
-package QWQ.QingYi.annihilationblade.render.client.pipeline;
+package QWQ.QingYi.annihilationblade.render_engine.target;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import com.mojang.blaze3d.pipeline.TextureTarget;

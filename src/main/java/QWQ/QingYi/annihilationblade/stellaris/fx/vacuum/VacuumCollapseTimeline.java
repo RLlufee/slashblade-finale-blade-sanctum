@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.SevenStarPattern;

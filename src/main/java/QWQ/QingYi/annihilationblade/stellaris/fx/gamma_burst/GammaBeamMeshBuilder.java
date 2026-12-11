@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.pattern.GammaBurstPattern;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;

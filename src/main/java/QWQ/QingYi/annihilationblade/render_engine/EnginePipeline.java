@@ -3,10 +3,10 @@ package QWQ.QingYi.annihilationblade.render_engine;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
+import QWQ.QingYi.annihilationblade.render_engine.gl.SharedDepthProvider;
 import QWQ.QingYi.annihilationblade.render_engine.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
@@ -87,6 +87,23 @@ public final class EnginePipeline {
    public static final int NOISE3D_TEXTURE_UNIT = GlGuard.NOISE3D_UNIT;
 
    private static final Matrix4f IDENTITY = new Matrix4f();
+   @Nullable
+   private static volatile SharedDepthProvider sharedDepthProvider;
+
+   public static void registerSharedDepthProvider(@Nullable SharedDepthProvider provider) {
+      sharedDepthProvider = provider;
+   }
+
+   public static int ensureSharedDepthTexture() {
+      SharedDepthProvider provider = sharedDepthProvider;
+      return provider == null ? 0 : provider.ensureSharedDepthTexture();
+   }
+
+   @Nullable
+   public static ShaderInstance depthCopyShader() {
+      SharedDepthProvider provider = sharedDepthProvider;
+      return provider == null ? null : provider.depthCopyShader();
+   }
 
    private final EngineTargets targets = new EngineTargets();
    private final EngineQuality quality = new EngineQuality();
@@ -343,7 +360,7 @@ public final class EnginePipeline {
       int width = Math.max(1, main.width);
       int height = Math.max(1, main.height);
 
-      int depthTex = FxPipeline.INSTANCE.ensureSharedDepthTexture();
+      int depthTex = ensureSharedDepthTexture();
       if (depthTex <= 0) {
          return;
       }
@@ -419,20 +436,30 @@ public final class EnginePipeline {
       List<EnginePass> skyPasses = new ArrayList<>();
       if (allowSky && this.sceneStage.skyReq.hasDomeWork()) {
          for (RenderModule module : EngineManager.modules()) {
-            EnginePass unifiedDomePass = module.buildSkyDomePass(frame, spec, this.sceneStage.skyReq);
+            RenderModule.SkyCapability skyCap = module.skyCapability();
+            if (skyCap == null) {
+               continue;
+            }
+            EnginePass unifiedDomePass = skyCap.buildSkyDomePass(frame, spec, this.sceneStage.skyReq);
             if (unifiedDomePass != null) {
                skyPasses.add(unifiedDomePass);
             }
          }
       } else {
          for (RenderModule module : EngineManager.modules()) {
-            module.resetSkyDiagnostics();
+            RenderModule.SkyCapability skyCap = module.skyCapability();
+            if (skyCap != null) {
+               skyCap.resetSkyDiagnostics();
+            }
          }
       }
       boolean hasCloudHoleWork = allowCloudHole && this.sceneStage.skyReq.hasCloudHoleWork();
       if (!hasCloudHoleWork) {
          for (RenderModule module : EngineManager.modules()) {
-            module.resetSkyDiagnostics();
+            RenderModule.SkyCapability skyCap = module.skyCapability();
+            if (skyCap != null) {
+               skyCap.resetSkyDiagnostics();
+            }
          }
       }
 
@@ -458,7 +485,8 @@ public final class EnginePipeline {
       boolean hasRibbons = !ribbons.isEmpty();
       boolean hasBladeHdr = false;
       for (RenderModule module : EngineManager.modules()) {
-         if (module.hasPendingHandHdr()) {
+         RenderModule.HandHdrCapability handCap = module.handHdrCapability();
+         if (handCap != null && handCap.hasPendingHandHdr()) {
             hasBladeHdr = true;
             break;
          }
@@ -493,7 +521,11 @@ public final class EnginePipeline {
       boolean hasDirectorStage = false;
       if (this.cutsceneAllowed()) {
          for (RenderModule module : EngineManager.modules()) {
-            EngineCutsceneBridge.CutsceneSnapshot snapCandidate = module.latestCutsceneSnapshot();
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap == null) {
+               continue;
+            }
+            EngineCutsceneBridge.CutsceneSnapshot snapCandidate = cutsceneCap.latestCutsceneSnapshot();
             if (snapCandidate != null) {
                cutsceneSnap = snapCandidate;
                break;
@@ -501,7 +533,8 @@ public final class EnginePipeline {
          }
       }
       for (RenderModule module : EngineManager.modules()) {
-         if (module.hasCutsceneStageFx()) {
+         RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+         if (cutsceneCap != null && cutsceneCap.hasCutsceneStageFx()) {
             hasDirectorStage = true;
             break;
          }
@@ -510,7 +543,10 @@ public final class EnginePipeline {
       boolean hasLetterbox = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F;
       if (!hasCutscene) {
          for (RenderModule module : EngineManager.modules()) {
-            module.resetSkyDiagnostics();
+            RenderModule.SkyCapability skyCap = module.skyCapability();
+            if (skyCap != null) {
+               skyCap.resetSkyDiagnostics();
+            }
          }
       }
       if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses
@@ -526,7 +562,7 @@ public final class EnginePipeline {
 
       this.gpuTimer.beginFrame();
       try {
-         FxPipeline.syncBlendCache();
+         GlGuard.syncBlendCache();
          // 世界渲染目标跨帧复用，清屏和全屏通道必须覆盖整个目标。外部裁剪由 guard 还原。
          GL11.glDisable(GL11.GL_SCISSOR_TEST);
          RenderSystem.disableDepthTest();
@@ -632,7 +668,10 @@ public final class EnginePipeline {
             float[] nearestDist = new float[]{Float.POSITIVE_INFINITY};
             int[] profStats = new int[8];
             for (RenderModule module : EngineManager.modules()) {
-               module.collectProfilerStats(nearestDist, profStats);
+               RenderModule.ProfilerCapability profCap = module.profilerCapability();
+               if (profCap != null) {
+                  profCap.collectProfilerStats(nearestDist, profStats);
+               }
             }
             DiagnosticProfiler.endFrame(
                this.gpuTimer,

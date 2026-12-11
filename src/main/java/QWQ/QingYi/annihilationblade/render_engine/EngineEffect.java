@@ -1,8 +1,7 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
@@ -74,7 +73,7 @@ public abstract class EngineEffect {
    }
 
    /** 持续特效收到服务端 {@code UPDATE} 增量同步包时回调（供 Step 6 曲率领域 / Step 7 真空衰变使用）。 */
-   public void onSustainedUpdate(ClientLevel level, FxEventPacket packet) {
+   public void onSustainedUpdate(ClientLevel level, EngineEventPacket packet) {
    }
 
    /** 持续特效被服务端停止时默认进入 10 tick（0.5s）平滑淡出收尾，不再 1 tick 硬砍闪灭。 */

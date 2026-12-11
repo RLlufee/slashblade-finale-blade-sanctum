@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.stellaris.particles;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.stellaris.fx.StellarisEntityMeshCapture;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;

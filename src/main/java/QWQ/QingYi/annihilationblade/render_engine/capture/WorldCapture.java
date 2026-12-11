@@ -1,8 +1,7 @@
 package QWQ.QingYi.annihilationblade.render_engine.capture;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -229,7 +228,7 @@ public final class WorldCapture {
             this.faceProj.setPerspective((float)(Math.PI * 0.5), 1.0F, 0.25F, Math.max(64.0F, this.captureRadius + 32.0F));
 
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.fbo);
-            FxPipeline.syncBlendCache();
+            GlGuard.syncBlendCache();
 
             int vanillaDrawnTotal = 0;
             int facesMask = this.pickFacesToUpdate(frame, facesToRender);

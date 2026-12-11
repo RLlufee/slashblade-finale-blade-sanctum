@@ -1,4 +1,4 @@
-package QWQ.QingYi.annihilationblade.render.client.core;
+package QWQ.QingYi.annihilationblade.render_engine;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +29,7 @@ public final class FxFrame {
    public final int width;
    public final int height;
 
-   FxFrame(ClientLevel level, Vec3 camera, float partialTick, float time, Matrix4f view, Matrix4f projection, Vector3f left, Vector3f up, int width, int height) {
+   public FxFrame(ClientLevel level, Vec3 camera, float partialTick, float time, Matrix4f view, Matrix4f projection, Vector3f left, Vector3f up, int width, int height) {
       this.level = level;
       this.camera = camera;
       this.partialTick = partialTick;

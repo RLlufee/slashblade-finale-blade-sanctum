@@ -1,4 +1,4 @@
-package QWQ.QingYi.annihilationblade.render.client.core;
+package QWQ.QingYi.annihilationblade.render_engine.gl;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import java.lang.invoke.MethodHandle;

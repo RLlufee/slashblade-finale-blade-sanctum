@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.render.network;
 
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +27,7 @@ public record FxEventPacket(
    int casterId,
    int[] entityIds,
    int[] targetTicks
-) {
+) implements EngineEventPacket {
    /** 单包最多携带的关联实体数，防止异常数据撑爆缓冲区。 */
    public static final int MAX_ENTITIES = 256;
 

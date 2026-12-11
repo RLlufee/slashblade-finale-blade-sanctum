@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.gamma_burst;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
@@ -174,7 +174,7 @@ public final class GammaBurstFx extends EngineEffect {
    }
 
    /** 网络事件工厂入口（注册至 {@code EngineClientDispatcher}，{@code FxTypes.STELLARIS_GAMMA_BURST = 23}）。 */
-   public static GammaBurstFx fromPacket(ClientLevel level, FxEventPacket packet) {
+   public static GammaBurstFx fromPacket(ClientLevel level, EngineEventPacket packet) {
       enforceConcurrencyCap();
       GammaBurstPattern.CastSpec spec = GammaBurstPattern.unpack(packet);
       return new GammaBurstFx(level, spec, null);

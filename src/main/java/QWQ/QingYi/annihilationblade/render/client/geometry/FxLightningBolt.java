@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.render.client.geometry;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.RandomSource;

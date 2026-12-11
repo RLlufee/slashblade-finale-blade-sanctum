@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.blade;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;

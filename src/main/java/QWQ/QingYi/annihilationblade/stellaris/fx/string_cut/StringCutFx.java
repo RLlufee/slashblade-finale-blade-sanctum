@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.string_cut;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
@@ -276,7 +276,7 @@ public final class StringCutFx extends EngineEffect {
 
    // ─────────────────────────── 1. 网络双阶段入口 & 双幕实机验收沙盒 ───────────────────────────
 
-   public static void handlePacket(ClientLevel level, FxEventPacket packet) {
+   public static void handlePacket(ClientLevel level, EngineEventPacket packet) {
       if (level == null || packet == null || !packet.hasFinitePayload()) {
          return;
       }
@@ -376,7 +376,7 @@ public final class StringCutFx extends EngineEffect {
       EngineManager.add(fx);
    }
 
-   static void handleDetonateSync(ClientLevel level, FxEventPacket packet) {
+   static void handleDetonateSync(ClientLevel level, EngineEventPacket packet) {
       List<StringCutFx> active = new ArrayList<>(4);
       EngineManager.collectActive(StringCutFx.class, active);
       for (int i = 0; i < active.size(); i++) {

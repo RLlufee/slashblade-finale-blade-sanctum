@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.render.client.core;
 
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;

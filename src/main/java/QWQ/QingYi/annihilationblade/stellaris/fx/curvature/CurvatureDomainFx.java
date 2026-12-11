@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.curvature;
 
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
@@ -179,7 +179,7 @@ public final class CurvatureDomainFx extends EngineEffect {
       this.particleRng = new Random(seed ^ 0x51C0A7B3L);
    }
 
-   public static CurvatureDomainFx fromPacket(ClientLevel level, FxEventPacket packet) {
+   public static CurvatureDomainFx fromPacket(ClientLevel level, EngineEventPacket packet) {
       int meta = packet.intParam();
       CurvatureDomainFx fx = new CurvatureDomainFx(
          200,
@@ -353,7 +353,7 @@ public final class CurvatureDomainFx extends EngineEffect {
    }
 
    @Override
-   public void onSustainedUpdate(ClientLevel level, FxEventPacket packet) {
+   public void onSustainedUpdate(ClientLevel level, EngineEventPacket packet) {
       if (packet == null) {
          return;
       }
@@ -379,7 +379,7 @@ public final class CurvatureDomainFx extends EngineEffect {
       return Mth.clamp(0.18F + 0.82F * expand, 0.05F, 1.0F);
    }
 
-   void applyTargetsFromPacket(ClientLevel level, FxEventPacket packet) {
+   void applyTargetsFromPacket(ClientLevel level, EngineEventPacket packet) {
       if (this.debugShowcase) {
          return;
       }

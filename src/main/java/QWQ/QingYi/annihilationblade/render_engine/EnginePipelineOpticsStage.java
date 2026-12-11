@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.render_engine.optics.AutoExposure;
 import QWQ.QingYi.annihilationblade.render_engine.optics.ImpactFrameSequencer;
@@ -237,8 +237,11 @@ final class EnginePipelineOpticsStage {
       }
       if (cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F) {
          for (RenderModule module : EngineManager.modules()) {
-         module.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
-      }
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap != null) {
+               cutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
+            }
+         }
       }
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
    }
@@ -264,7 +267,8 @@ final class EnginePipelineOpticsStage {
          targets.sceneA.ensure(st.width, st.height);
          targets.sceneB.ensure(st.width, st.height);
          for (RenderModule module : EngineManager.modules()) {
-            if (module.renderCutscene(pipe, st, cutsceneSnap, spec, targets.sceneA, targets.sceneB, false)) {
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap != null && cutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, targets.sceneA, targets.sceneB, false)) {
                rendered = true;
                break;
             }
@@ -272,7 +276,10 @@ final class EnginePipelineOpticsStage {
       } catch (Throwable cineErr) {
          pipe.markCutsceneDegraded();
          for (RenderModule module : EngineManager.modules()) {
-            module.onCutsceneError();
+            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+            if (cutsceneCap != null) {
+               cutsceneCap.onCutsceneError();
+            }
          }
          Annihilationblade.LOGGER.error("[Stellaris Engine] Fullscreen cutscene fast-path degraded safely until resource reload.", cineErr);
          rendered = false;
@@ -451,7 +458,10 @@ final class EnginePipelineOpticsStage {
       }
 
       for (RenderModule module : EngineManager.modules()) {
-         module.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
+         RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+         if (cutsceneCap != null) {
+            cutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
+         }
       }
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
       return true;

@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationblade.stellaris;
 
 import QWQ.QingYi.annihilationblade.render.FxTypes;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.render_engine.EngineClientDispatcher;
 import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
@@ -72,7 +72,12 @@ import org.joml.Matrix4f;
  * 绑定至 {@link EngineManager} / {@link EngineClientDispatcher} / {@link EngineCutsceneBridge}。
  */
 @OnlyIn(Dist.CLIENT)
-public final class StellarisRenderModule implements RenderModule {
+public final class StellarisRenderModule implements
+   RenderModule,
+   RenderModule.HandHdrCapability,
+   RenderModule.SkyCapability,
+   RenderModule.CutsceneCapability,
+   RenderModule.ProfilerCapability {
    public static final StellarisRenderModule INSTANCE = new StellarisRenderModule();
 
    private StellarisRenderModule() {
@@ -205,6 +210,32 @@ public final class StellarisRenderModule implements RenderModule {
    }
 
    @Override
+   public HandHdrCapability handHdrCapability() {
+      return this;
+   }
+
+   @Override
+   public SkyCapability skyCapability() {
+      return this;
+   }
+
+   @Override
+   public CutsceneCapability cutsceneCapability() {
+      return this;
+   }
+
+   @Override
+   public ProfilerCapability profilerCapability() {
+      return this;
+   }
+
+   @Override
+   public void onLoggingOut() {
+      BlackHoleInteriorAudio.clear();
+      StellarisStickyTooltipController.INSTANCE.reset();
+   }
+
+   @Override
    public void onResetDiagnostics() {
       StellarisBladeRenderQueue.beginWorldFrame();
       StellarisPhaseState.reset();
@@ -284,6 +315,11 @@ public final class StellarisRenderModule implements RenderModule {
    @Override
    public void onEndRenderFrame() {
       StringCutEntitySliceRegistry.clear();
+   }
+
+   @Override
+   public void onBeginWorldFrame() {
+      StellarisBladeRenderQueue.beginWorldFrame();
    }
 
    @Override

@@ -1,0 +1,203 @@
+package QWQ.QingYi.annihilationblade.render_engine;
+
+import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
+import javax.annotation.Nullable;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.joml.Matrix4f;
+
+/**
+ * 客户端统一帧阶段协调器。
+ * <p>
+ * 负责监听 Forge 客户端 Tick、世界渲染阶段（{@code AFTER_SKY} ~ {@code AFTER_LEVEL}）与登出事件，
+ * 并行协调通用星穹引擎（{@link EngineManager}）与旧版特效管线参与者，消除旧管理器对新引擎的反向主导。
+ */
+@OnlyIn(Dist.CLIENT)
+@EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
+public final class EngineFrameCoordinator {
+   /** 旧版特效管线参与者契约：使协调器无需反向依赖 {@code render.client.*} 具体类。 */
+   @OnlyIn(Dist.CLIENT)
+   public interface LegacyParticipant {
+      void onClientTick(ClientLevel level, boolean paused);
+
+      boolean hasRenderableWork(Vec3 cameraPos);
+
+      void beginWorldFrame();
+
+      void captureDepthIfNeeded(Vec3 cameraPos, boolean allowWhenLegacyFailed);
+
+      void ensureFallbackDepthIfNeeded(Vec3 cameraPos, boolean allowWhenLegacyFailed);
+
+      void renderFrame(FxFrame frame);
+
+      void endWorldFrame();
+
+      void onLoggingOut();
+   }
+
+   private static final Matrix4f VIEW = new Matrix4f();
+   private static final Matrix4f PROJECTION = new Matrix4f();
+   private static Vec3 lastCameraPos = Vec3.ZERO;
+   private static boolean matricesCaptured;
+   private static boolean inLevelRender;
+   @Nullable
+   private static volatile LegacyParticipant legacyParticipant;
+
+   private EngineFrameCoordinator() {
+   }
+
+   public static void registerLegacyParticipant(@Nullable LegacyParticipant participant) {
+      legacyParticipant = participant;
+   }
+
+   /** 当前是否正处于 3D 世界主场景渲染阶段（AFTER_SKY ~ AFTER_LEVEL 之间）。 */
+   public static boolean isInLevelRender() {
+      return inLevelRender;
+   }
+
+   /** 返回本帧最近捕获的世界视图矩阵（只读引用，调用方切勿原地修改）。 */
+   public static Matrix4f capturedView() {
+      return VIEW;
+   }
+
+   /** 返回本帧最近捕获的世界投影矩阵（只读引用，调用方切勿原地修改）。 */
+   public static Matrix4f capturedProjection() {
+      return PROJECTION;
+   }
+
+   /** 返回本帧最近捕获的相机世界坐标。 */
+   public static Vec3 capturedCameraPos() {
+      return lastCameraPos;
+   }
+
+   @SubscribeEvent
+   public static void onClientTick(TickEvent.ClientTickEvent event) {
+      if (event.phase != TickEvent.Phase.END) {
+         return;
+      }
+      Minecraft minecraft = Minecraft.getInstance();
+      ClientLevel level = minecraft.level;
+      boolean paused = minecraft.isPaused();
+      EngineManager.onClientTick(level, paused);
+      LegacyParticipant legacy = legacyParticipant;
+      if (legacy != null) {
+         legacy.onClientTick(level, paused);
+      }
+   }
+
+   @SubscribeEvent
+   public static void onRenderStage(RenderLevelStageEvent event) {
+      RenderLevelStageEvent.Stage stage = event.getStage();
+      LegacyParticipant legacy = legacyParticipant;
+      if (stage == RenderLevelStageEvent.Stage.AFTER_SKY || stage == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+         if (stage == RenderLevelStageEvent.Stage.AFTER_SKY || !matricesCaptured) {
+            if (FxCompat.shadowPass()) {
+               return;
+            }
+            VIEW.set(event.getPoseStack().last().pose());
+            PROJECTION.set(event.getProjectionMatrix());
+            lastCameraPos = event.getCamera().getPosition();
+            matricesCaptured = true;
+            inLevelRender = true;
+            for (RenderModule module : EngineManager.modules()) {
+               module.onBeginWorldFrame();
+            }
+            if (legacy != null) {
+               legacy.beginWorldFrame();
+            }
+         }
+      } else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+         Vec3 camPos = event.getCamera().getPosition();
+         boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
+         boolean needLegacyDepth = legacy != null && legacy.hasRenderableWork(camPos);
+         if ((needLegacyDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
+            if (legacy != null) {
+               legacy.captureDepthIfNeeded(camPos, needStellarisDepth);
+            }
+            if (needStellarisDepth) {
+               Minecraft mc = Minecraft.getInstance();
+               if (mc.level != null) {
+                  float time = ((mc.level.getGameTime() % 72000L) + event.getPartialTick()) / 20.0F;
+                  FxFrame earlyFrame = new FxFrame(
+                     mc.level, camPos, event.getPartialTick(), time, VIEW, PROJECTION,
+                     event.getCamera().getLeftVector(), event.getCamera().getUpVector(),
+                     mc.getMainRenderTarget().width, mc.getMainRenderTarget().height
+                  );
+                  EngineManager.renderPreTranslucent(earlyFrame);
+               }
+            }
+         }
+      } else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+         Vec3 camPos = event.getCamera().getPosition();
+         boolean needStellarisDepth = EngineManager.hasWorkToRender(camPos);
+         boolean needLegacyDepth = legacy != null && legacy.hasRenderableWork(camPos);
+         if ((needLegacyDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive() && legacy != null) {
+            legacy.ensureFallbackDepthIfNeeded(camPos, needStellarisDepth);
+         }
+      } else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+         try {
+            renderFrame(event.getCamera(), event.getPartialTick(), legacy);
+         } finally {
+            matricesCaptured = false;
+            inLevelRender = false;
+            if (legacy != null) {
+               legacy.endWorldFrame();
+            }
+         }
+      }
+   }
+
+   private static void renderFrame(Camera camera, float partialTick, @Nullable LegacyParticipant legacy) {
+      if (!matricesCaptured) {
+         return;
+      }
+      Minecraft minecraft = Minecraft.getInstance();
+      ClientLevel level = minecraft.level;
+      if (level == null) {
+         return;
+      }
+      Vec3 cameraPos = camera.getPosition();
+      boolean runLegacy = legacy != null && legacy.hasRenderableWork(cameraPos);
+      boolean runStellaris = EngineManager.hasWorkToRender(cameraPos);
+      if (!runLegacy && !runStellaris) {
+         EngineManager.markIdleFrame();
+         EnginePipeline.INSTANCE.tickWarmupIfIdle();
+         return;
+      }
+
+      float time = ((level.getGameTime() % 72000L) + partialTick) / 20.0F;
+      FxFrame frame = new FxFrame(
+         level, cameraPos, partialTick, time, VIEW, PROJECTION, camera.getLeftVector(), camera.getUpVector(),
+         minecraft.getMainRenderTarget().width, minecraft.getMainRenderTarget().height
+      );
+
+      if (runLegacy) {
+         legacy.renderFrame(frame);
+      }
+
+      if (runStellaris) {
+         EngineManager.renderFrame(frame);
+      } else {
+         EngineManager.markIdleFrame();
+      }
+   }
+
+   @SubscribeEvent
+   public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+      LegacyParticipant legacy = legacyParticipant;
+      if (legacy != null) {
+         legacy.onLoggingOut();
+      }
+      EngineManager.onLoggingOut();
+   }
+}

@@ -1,6 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine.target;
 
-import QWQ.QingYi.annihilationblade.render.client.pipeline.FxTarget;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 

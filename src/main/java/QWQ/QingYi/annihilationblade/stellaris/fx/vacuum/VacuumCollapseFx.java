@@ -1,10 +1,10 @@
 package QWQ.QingYi.annihilationblade.stellaris.fx.vacuum;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.client.core.FxFrame;
-import QWQ.QingYi.annihilationblade.render.client.geometry.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
 import QWQ.QingYi.annihilationblade.stellaris.blade.StellarisPhaseState;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
@@ -383,7 +383,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    }
 
    /** 服务端 {@code FxTypes.STELLARIS_VACUUM_COLLAPSE (27)} 持续事件包工厂。 */
-   public static VacuumCollapseFx fromPacket(ClientLevel level, FxEventPacket packet) {
+   public static VacuumCollapseFx fromPacket(ClientLevel level, EngineEventPacket packet) {
       float rad = packet.radius() > 1.0F ? packet.radius() : 64.0F;
       float vScale = SevenStarPattern.unpackVisualScale(packet.intParam());
       int reckon = SevenStarPattern.unpackReckoningTick(packet.intParam(), SevenStarPattern.DEFAULT_DURATION);
@@ -681,7 +681,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    }
 
    @Override
-   public void onSustainedUpdate(ClientLevel level, FxEventPacket packet) {
+   public void onSustainedUpdate(ClientLevel level, EngineEventPacket packet) {
       if (packet == null) {
          return;
       }

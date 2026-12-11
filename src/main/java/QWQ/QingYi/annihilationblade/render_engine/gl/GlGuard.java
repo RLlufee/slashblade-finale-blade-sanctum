@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.render_engine.gl;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -56,6 +57,18 @@ public final class GlGuard {
    public static final int HEAVY_AUX_UNIT = 15;
    /** Step 3 RGBA16F 屏幕扭曲偏移缓冲 WarpMask 绑定单元 GL_TEXTURE15（用于 Stage 2b Warp Apply）。 */
    public static final int WARP_MASK_UNIT = 15;
+
+   private static final BlendMode OPAQUE_BLEND = new BlendMode();
+   private static final BlendMode STANDARD_BLEND = new BlendMode(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL14.GL_FUNC_ADD);
+
+   /**
+    * 强制把原版 {@link BlendMode} 静态缓存 {@code lastApplied} 对齐到标准 core shader 混合模式，
+    * 确保后续 core shader 的 {@code apply()} 不再覆盖显式设置的禁用/预乘/加法混合状态。
+    */
+   public static void syncBlendCache() {
+      OPAQUE_BLEND.apply();
+      STANDARD_BLEND.apply();
+   }
 
    private final int drawFbo;
    private final int readFbo;

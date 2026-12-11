@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.render.client.pipeline;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
@@ -62,6 +63,7 @@ public final class FxShaders {
    public static void onRegisterShaders(RegisterShadersEvent event) {
       failures = 0;
       register(event, "fx_world", DefaultVertexFormat.POSITION_COLOR_TEX, shader -> world = shader);
+      FxGeometry.setDefaultWorldShaderSupplier(() -> world);
       register(event, "fx_depth_copy", DefaultVertexFormat.POSITION, shader -> depthCopy = shader);
       register(event, "fx_bloom_down", DefaultVertexFormat.POSITION, shader -> bloomDown = shader);
       register(event, "fx_bloom_up", DefaultVertexFormat.POSITION, shader -> bloomUp = shader);
