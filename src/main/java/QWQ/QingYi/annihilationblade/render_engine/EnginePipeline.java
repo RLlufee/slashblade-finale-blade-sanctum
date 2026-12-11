@@ -215,9 +215,16 @@ public final class EnginePipeline {
 
    public boolean cutsceneAllowed() {
       EngineConfigSnapshot snap = EngineConfigSnapshot.current();
-      return !this.cutsceneDegraded
-         && snap.rendererEnabled()
-         && EngineShaders.cutsceneAnyReady();
+      if (this.cutsceneDegraded || !snap.rendererEnabled()) {
+         return false;
+      }
+      for (RenderModule module : EngineManager.modules()) {
+         RenderModule.CutsceneCapability cap = module.cutsceneCapability();
+         if (cap != null && cap.isCutsceneShaderReady()) {
+            return true;
+         }
+      }
+      return EngineShaders.cutsceneAnyReady();
    }
 
    public void resetCloudHistory() {
@@ -518,17 +525,21 @@ public final class EnginePipeline {
       boolean hasScenePasses = !scenePasses.isEmpty();
       boolean hasRippleWork = this.sceneStage.hasRippleWork();
       EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap = null;
+      long bestCutsceneOrder = Long.MIN_VALUE;
       boolean hasDirectorStage = false;
       if (this.cutsceneAllowed()) {
          for (RenderModule module : EngineManager.modules()) {
             RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap == null) {
+            if (cutsceneCap == null || !cutsceneCap.isCutsceneShaderReady()) {
                continue;
             }
             EngineCutsceneBridge.CutsceneSnapshot snapCandidate = cutsceneCap.latestCutsceneSnapshot();
-            if (snapCandidate != null) {
-               cutsceneSnap = snapCandidate;
-               break;
+            if (snapCandidate != null && snapCandidate.active()) {
+               long order = cutsceneCap.cutsceneActivationOrder();
+               if (cutsceneSnap == null || order >= bestCutsceneOrder) {
+                  cutsceneSnap = snapCandidate;
+                  bestCutsceneOrder = order;
+               }
             }
          }
       }

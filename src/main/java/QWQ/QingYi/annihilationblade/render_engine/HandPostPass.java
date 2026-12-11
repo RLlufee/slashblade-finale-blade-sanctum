@@ -10,6 +10,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
 import net.minecraft.client.Minecraft;
@@ -45,11 +47,13 @@ import QWQ.QingYi.annihilationblade.render_engine.target.HandTarget;
 public final class HandPostPass {
    public static final HandPostPass INSTANCE = new HandPostPass();
 
+   public static final String DEFAULT_RENDERER_KEY = "stellaris";
    private static final int MAX_HAND_MESHES = 12;
 
    public static final class HandEntry {
       public final Matrix4f modelView = new Matrix4f();
       public final Matrix4f projection = new Matrix4f();
+      public String rendererKey = DEFAULT_RENDERER_KEY;
       public WavefrontObject model;
       public String target;
       public ResourceLocation texture;
@@ -59,14 +63,53 @@ public final class HandPostPass {
 
    public interface HandEntryRenderer {
       boolean allowDepthSlice();
+
       boolean drawHandEntry(HandEntry entry, ShaderInstance bladeHdr, int handDepthTex, int blackbodyTex, int blueNoiseTex, int noise3dTex);
+
+      /** 校验该武器专属手部 HDR 着色器是否就绪（默认回退无尽星空刀身着色器检查）。 */
+      default boolean isShaderReady() {
+         return EngineShaders.bladeCosmicReady();
+      }
+
+      /** 返回该武器用于 handEmit 通道的刀身 HDR 着色器（默认回退 EngineShaders.bladeHdr）。 */
+      @Nullable
+      default ShaderInstance resolveBladeHdrShader() {
+         return EngineShaders.bladeHdr;
+      }
+
+      /** 写入该武器第一人称微变形水平星芒 RGB 色调（outRgb 长度 3）；返回 true 表示已定制。 */
+      default boolean resolveStreakTint(float[] outRgb) {
+         return false;
+      }
    }
 
-   @Nullable
-   private HandEntryRenderer entryRenderer;
+   private final Map<String, HandEntryRenderer> entryRenderers = new ConcurrentHashMap<>();
 
    public void registerEntryRenderer(@Nullable HandEntryRenderer renderer) {
-      this.entryRenderer = renderer;
+      this.registerEntryRenderer(DEFAULT_RENDERER_KEY, renderer);
+   }
+
+   public void registerEntryRenderer(String rendererKey, @Nullable HandEntryRenderer renderer) {
+      if (rendererKey == null || rendererKey.isEmpty()) {
+         return;
+      }
+      if (renderer == null) {
+         this.entryRenderers.remove(rendererKey);
+      } else {
+         this.entryRenderers.put(rendererKey, renderer);
+      }
+   }
+
+   private boolean anyEntryRendererReady() {
+      if (this.entryRenderers.isEmpty()) {
+         return false;
+      }
+      for (HandEntryRenderer renderer : this.entryRenderers.values()) {
+         if (renderer != null && renderer.isShaderReady()) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private final HandTarget targets = new HandTarget();
@@ -91,7 +134,7 @@ public final class HandPostPass {
       if (FxCompat.shaderPackActive()) {
          return false;
       }
-      if (!EngineShaders.handPostReady() || !EngineShaders.bladeCosmicReady() || EnginePipeline.depthCopyShader() == null) {
+      if (!EngineShaders.handPostReady() || !this.anyEntryRendererReady() || EnginePipeline.depthCopyShader() == null) {
          return false;
       }
       return EnginePipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.FALLBACK;
@@ -106,7 +149,7 @@ public final class HandPostPass {
       return this.capturing;
    }
 
-   /** 接收来自 {@code StellarisBladeRenderer} 的第一人称刀身/护手/刀鞘网格（自动复合当前 ModelViewMatrix 确保逐像素对齐）。 */
+   /** 接收来自第一人称刀体渲染器的网格（兼容默认无尽星空键）。 */
    public void enqueueHandMesh(
       Matrix4f currentPose,
       Matrix4f handProj,
@@ -116,7 +159,21 @@ public final class HandPostPass {
       int shaderMode,
       float momentum
    ) {
-      if (!this.capturing || this.count >= MAX_HAND_MESHES || model == null || target == null || texture == null) {
+      this.enqueueHandMesh(DEFAULT_RENDERER_KEY, currentPose, handProj, model, target, texture, shaderMode, momentum);
+   }
+
+   /** 按武器 {@code rendererKey} 接收第一人称刀身/护手/刀鞘网格（支持多把终极刀主副手并存合批）。 */
+   public void enqueueHandMesh(
+      String rendererKey,
+      Matrix4f currentPose,
+      Matrix4f handProj,
+      WavefrontObject model,
+      String target,
+      ResourceLocation texture,
+      int shaderMode,
+      float momentum
+   ) {
+      if (!this.capturing || this.count >= MAX_HAND_MESHES || rendererKey == null || model == null || target == null || texture == null) {
          return;
       }
       HandEntry entry;
@@ -126,6 +183,7 @@ public final class HandPostPass {
          entry = new HandEntry();
          this.pool.add(entry);
       }
+      entry.rendererKey = rendererKey;
       entry.modelView.set(RenderSystem.getModelViewMatrix()).mul(currentPose);
       entry.projection.set(handProj);
       entry.model = model;
@@ -195,27 +253,34 @@ public final class HandPostPass {
          RenderSystem.enableBlend();
          RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
 
-         HandEntryRenderer renderer = this.entryRenderer;
-         if (renderer == null) {
-            this.lastProcessedMeshes = 0;
-            return;
-         }
-         boolean useDepthSlice = renderer.allowDepthSlice();
-         if (useDepthSlice) {
-            GL11.glDepthRange(0.0, 0.05);
-         }
-
          boolean drewAnyEmit = false;
-         ShaderInstance bladeHdr = EngineShaders.bladeHdr;
+         HandEntryRenderer primaryRenderer = null;
+         boolean depthSliceActive = false;
          try {
             for (int i = 0; i < processed; i++) {
                HandEntry e = this.pool.get(i);
+               HandEntryRenderer renderer = this.entryRenderers.get(e.rendererKey);
+               if (renderer == null || !renderer.isShaderReady()) {
+                  continue;
+               }
+               ShaderInstance bladeHdr = renderer.resolveBladeHdrShader();
+               if (bladeHdr == null) {
+                  continue;
+               }
+               boolean wantSlice = renderer.allowDepthSlice();
+               if (wantSlice != depthSliceActive) {
+                  GL11.glDepthRange(0.0, wantSlice ? 0.05 : 1.0);
+                  depthSliceActive = wantSlice;
+               }
                if (renderer.drawHandEntry(e, bladeHdr, this.targets.handDepth.texture(), blackbodyTex, blueNoiseTex, noise3dTex)) {
                   drewAnyEmit = true;
+                  if (primaryRenderer == null) {
+                     primaryRenderer = renderer;
+                  }
                }
             }
          } finally {
-            if (useDepthSlice) {
+            if (depthSliceActive) {
                GL11.glDepthRange(0.0, 1.0);
             }
          }
@@ -253,9 +318,17 @@ public final class HandPostPass {
          float bloomScale = Math.max(0.0F, Math.min(2.0F, snap.bloomStrength()));
          boolean hasStreak = handStreakTex != 0;
          float phase = EngineManager.activeBladePhase();
-         float tintR = 0.14F * (1.0F - phase) + 0.92F * phase;
-         float tintG = 0.88F * (1.0F - phase) + 0.32F * phase;
-         float tintB = 1.00F * (1.0F - phase) + 0.96F * phase;
+         float[] tintRgb = new float[]{
+            0.14F * (1.0F - phase) + 0.92F * phase,
+            0.88F * (1.0F - phase) + 0.32F * phase,
+            1.00F * (1.0F - phase) + 0.96F * phase
+         };
+         if (primaryRenderer != null) {
+            primaryRenderer.resolveStreakTint(tintRgb);
+         }
+         float tintR = tintRgb[0];
+         float tintG = tintRgb[1];
+         float tintB = tintRgb[2];
 
          ShaderInstance composite = EngineShaders.handComposite;
          composite.safeGetUniform("HandParams").set(

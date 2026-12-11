@@ -492,7 +492,7 @@ public final class EngineShaders {
     * 原版 {@code RenderType} 的 {@code TexturingStateShard#setupState} 先于 {@code ShaderInstance#apply()} 执行，
     * 静态固化后即可在 {@code setupState} 中只做纹理绑定而无需触发额外 {@code glUseProgram}。
     */
-   private static void bindStaticSamplerUnit(@Nullable ShaderInstance shader, String uniformName, int textureUnit) {
+   public static void bindStaticSamplerUnit(@Nullable ShaderInstance shader, String uniformName, int textureUnit) {
       if (shader == null) {
          return;
       }
@@ -573,7 +573,7 @@ public final class EngineShaders {
       return ok;
    }
 
-   private static boolean verifyThreeAttachmentMrt(@Nullable ShaderInstance shader, String[] diagOut) {
+   public static boolean verifyThreeAttachmentMrt(@Nullable ShaderInstance shader, String[] diagOut) {
       if (shader == null) {
          diagOut[0] = "shader_null";
          return false;
@@ -608,7 +608,7 @@ public final class EngineShaders {
    }
 
    /** 校验 2 附件 MRT 着色器（用于 st_relief、st_star_sea_veil_vol 与双输出 SCENE Pass），重链时同步刷新 uniform location。 */
-   private static boolean verifyTwoAttachmentMrt(ShaderInstance shader, String name0, String name1, @Nullable String[] diagOut) {
+   public static boolean verifyTwoAttachmentMrt(ShaderInstance shader, String name0, String name1, @Nullable String[] diagOut) {
       int program = shader.getId();
       int loc0 = GL30.glGetFragDataLocation(program, name0);
       int loc1 = GL30.glGetFragDataLocation(program, name1);
@@ -638,7 +638,7 @@ public final class EngineShaders {
    }
 
    /** 反射触发 Mojang {@code ShaderInstance#updateLocations()}（兼容官方名与 1.20.1 SRG 名 {@code m_173366_}）。 */
-   private static boolean refreshShaderLocations(ShaderInstance shader) {
+   public static boolean refreshShaderLocations(ShaderInstance shader) {
       if (!updateLocationsLookedUp) {
          updateLocationsLookedUp = true;
          for (String name : new String[]{"updateLocations", "m_173366_"}) {

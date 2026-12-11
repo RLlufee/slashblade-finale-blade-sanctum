@@ -460,6 +460,7 @@ public final class StellarisCutsceneController {
       boolean slowScore,
       float initialOpacity
    ) {
+      EngineCutsceneBridge.notifyDirectorActivated(EngineCutsceneBridge.DEFAULT_DIRECTOR_ID);
       this.seed = castSeed;
       this.seed01 = (float)(Math.abs(castSeed ^ (castSeed >>> 23)) % 10000L) / 10000.0F;
       this.durationSec = Math.max(0.4F, durSec);

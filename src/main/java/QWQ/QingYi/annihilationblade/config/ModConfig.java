@@ -66,6 +66,7 @@ public final class ModConfig {
       public final ClientTooltips clientTooltips = new ClientTooltips();
       public final ClientRenderer clientRenderer = new ClientRenderer();
       public final StellarisEngine stellarisEngine = new StellarisEngine();
+      public final TerminusEngine terminusEngine = new TerminusEngine();
 
       private Client() {
          super(ResourceLocation.fromNamespaceAndPath(Annihilationblade.MODID, "client"), "config.annihilationblade.client.title", "./config/annihilationblade/client.json");
@@ -282,6 +283,120 @@ public final class ModConfig {
 
       private StellarisEngine() {
          super("stellaris_engine", "config.annihilationblade.stellaris_engine.title");
+      }
+   }
+
+   /** 湮灭之刃 3.0 SA「空间破碎·万象裂隙」导演过场模式（默认双栖史诗版）。 */
+   public enum TerminusSaCinematicMode {
+      OFF("config.annihilationblade.terminus_engine.sa_cinematic.off"),
+      EPIC_HYBRID("config.annihilationblade.terminus_engine.sa_cinematic.epic_hybrid"),
+      SPACE_ONLY("config.annihilationblade.terminus_engine.sa_cinematic.space_only");
+
+      private final String translationKey;
+
+      TerminusSaCinematicMode(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
+   /** 湮灭之刃 3.0 掌中终焉档案终端 Tooltip 视觉风格枚举。 */
+   public enum TerminusTooltipStyle {
+      PRISM_LIQUID_GLASS("config.annihilationblade.terminus_engine.tooltip_style.prism_liquid_glass"),
+      BLUEPRINT_ARCHIVE("config.annihilationblade.terminus_engine.tooltip_style.blueprint_archive"),
+      CLASSIC_VOID("config.annihilationblade.terminus_engine.tooltip_style.classic_void");
+
+      private final String translationKey;
+
+      TerminusTooltipStyle(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
+   /**
+    * 湮灭之刃 3.0 专属视觉与破界管线客户端配置（Step T0.5）。
+    * 画质预设、Bloom/星芒/光敏冲击帧与光影共存策略共用通用渲染引擎全局设置，
+    * 本分组专注控制湮灭之刃独有的空间碎裂、蓝图降维、常驻奇观、居合姿态与过场开关。
+    */
+   public static final class TerminusEngine extends AutoInitConfigContainer.AutoInitConfigCategoryBase {
+      /** 启用刀体材质 3.0（多层视差虚空星裂云雾、POM 刃槽、因果黑金铭文与第一人称局部真 Bloom）。 */
+      public final BooleanEntry bladeParallaxEnabled = boolValue(
+         "terminus_blade_parallax_enabled", true, "config.annihilationblade.terminus_blade_parallax_enabled.tooltip"
+      );
+      /** 启用背后常驻空间奇观「破碎镜界光轮 × 逆向黑金因果日晷」。 */
+      public final BooleanEntry presenceEnabled = boolValue(
+         "terminus_presence_enabled", true, "config.annihilationblade.terminus_presence_enabled.tooltip"
+      );
+      /** 常驻破碎镜界奇观整体不透明度（0.0 ~ 1.0）。 */
+      public final DoubleEntry presenceAlpha = doubleKey("terminus_presence_alpha", 1.0, 0.0, 1.0);
+      /** 第一人称护手黑金六芒锁印显示模式（精细透化保留 / 隐藏护眼）。 */
+      public final EnumEntry<FirstPersonGuardRingMode> firstPersonGuardMode = enumKey(
+         "terminus_first_person_guard_mode", FirstPersonGuardRingMode.REFINED, FirstPersonGuardRingMode::translationKey
+      );
+      /** 启用三阶段虚空居合刀光完全接管湮灭之刃的原版斩击实体贴图。 */
+      public final BooleanEntry replaceVanillaSlashEffect = boolValue(
+         "terminus_replace_vanilla_slash_effect", true, "config.annihilationblade.terminus_replace_vanilla_slash_effect.tooltip"
+      );
+      /** 启用 3D 黑曜紫晶棱柱幻影刃接管湮灭之刃派生的原版幻影剑。 */
+      public final BooleanEntry replaceVanillaSummonedSword = boolValue(
+         "terminus_replace_vanilla_summoned_sword", true, "config.annihilationblade.terminus_replace_vanilla_summoned_sword.tooltip"
+      );
+      /** 在快捷栏、背包、容器与 JEI/EMI 槽位为湮灭之刃绘制圣物级暗紫裂隙光环。 */
+      public final BooleanEntry guiRelicHaloEnabled = boolValue(
+         "terminus_gui_relic_halo_enabled", true, "config.annihilationblade.terminus_gui_relic_halo_enabled.tooltip"
+      );
+      /** 启用三态连续相变（深渊沉寂态 ↔ 终焉解放态 ↔ 蓝图抹除瞬态）。 */
+      public final BooleanEntry dynamicPhaseShiftEnabled = boolValue(
+         "terminus_dynamic_phase_shift_enabled", true, "config.annihilationblade.terminus_dynamic_phase_shift_enabled.tooltip"
+      );
+      /** 启用专属居合、拔刀/纳刀、格挡偏折与大招起阵的第三人称骨骼姿态 Mixin（与第三方动作模组冲突时可一键关闭）。 */
+      public final BooleanEntry customPoseMixinEnabled = boolValue(
+         "terminus_custom_pose_mixin_enabled", true, "config.annihilationblade.terminus_custom_pose_mixin_enabled.tooltip"
+      );
+      /** 启用 B1 真多平面镜面裂隙与虚拟相机折射视口（低配画质档自动安全降级）。 */
+      public final BooleanEntry multiPortalRefractionEnabled = boolValue(
+         "terminus_multi_portal_refraction_enabled", true, "config.annihilationblade.terminus_multi_portal_refraction_enabled.tooltip"
+      );
+      /** 启用 B2 非破坏性真实世界 3D 地形空间错位切片渲染（仅视觉表现，绝不修改存档方块）。 */
+      public final BooleanEntry worldSpatialSliceEnabled = boolValue(
+         "terminus_world_spatial_slice_enabled", true, "config.annihilationblade.terminus_world_spatial_slice_enabled.tooltip"
+      );
+      /** 启用 B4 虚无权域 3D 空间现实降维蓝图覆写与高清 3D 删档铭文。 */
+      public final BooleanEntry blueprintOverrideEnabled = boolValue(
+         "terminus_blueprint_override_enabled", true, "config.annihilationblade.terminus_blueprint_override_enabled.tooltip"
+      );
+      /** 启用跨 SE 联动共振演出（断空×神威、虚无权域蓝图覆写、归墟×裂痕、千刃×裂痕）。 */
+      public final BooleanEntry comboResonanceEnabled = boolValue(
+         "terminus_combo_resonance_enabled", true, "config.annihilationblade.terminus_combo_resonance_enabled.tooltip"
+      );
+      /** SA「空间破碎·万象裂隙」导演过场模式（双栖史诗版 / 纯异空间版 / 纯实景关闭）。 */
+      public final EnumEntry<TerminusSaCinematicMode> saCinematicMode = enumKey(
+         "terminus_sa_cinematic_mode", TerminusSaCinematicMode.EPIC_HYBRID, TerminusSaCinematicMode::translationKey
+      );
+      /** SA 回归实景后的独立空间伤疤余韵主时长（秒，0 ~ 60，默认 30s）。 */
+      public final DoubleEntry saAftermathSeconds = doubleKey("terminus_sa_aftermath_seconds", 30.0, 0.0, 60.0);
+      /** 启用 Step T5.5 隐藏交互奇观彩蛋「破界踏入·镜面蓝图夹层」。 */
+      public final BooleanEntry fractureInteriorEnabled = boolValue(
+         "terminus_fracture_interior_enabled", true, "config.annihilationblade.terminus_fracture_interior_enabled.tooltip"
+      );
+      /** 掌中终焉档案终端 Tooltip 视觉风格（破碎棱镜液态玻璃 / 黑白蓝图档案 / 经典暗紫终端）。 */
+      public final EnumEntry<TerminusTooltipStyle> tooltipStyle = enumKey(
+         "terminus_tooltip_style", TerminusTooltipStyle.PRISM_LIQUID_GLASS, TerminusTooltipStyle::translationKey
+      );
+      /** 启用 Tooltip 粘滞锁定、蓝图瞬切、6 SE 联动图谱与全屏微缩法则演示。 */
+      public final BooleanEntry tooltipStickyPinEnabled = boolValue(
+         "terminus_tooltip_sticky_pin_enabled", true, "config.annihilationblade.terminus_tooltip_sticky_pin_enabled.tooltip"
+      );
+
+      private TerminusEngine() {
+         super("terminus_engine", "config.annihilationblade.terminus_engine.title");
       }
    }
 

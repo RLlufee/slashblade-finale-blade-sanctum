@@ -1,10 +1,8 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.string_cut.StringCutEntitySliceRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -16,18 +14,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * SE 2「宇宙弦切 2.0」客户端真实实体切裂渲染静默钩子（Step 9.5）。
+ * 多武器 3D 实体切裂 / 绞拧 / 蓝图蒸发原版渲染静默钩子（Step 9.5 → Step T0.1 泛化）。
  * <p>
- * 当某非玩家、非 Boss 的标准生物正被 {@code StringCutFx} 经精确 3D Sutherland–Hodgman 平面剖分、
- * 以真实生物皮肤贴图 + 实心无尽星海横截面重绘（击杀碎裂全程 / 存活目标 4~6t 错位定格窗）时，
- * 临时屏蔽原版 {@link EntityRenderDispatcher#render} 以彻底杜绝“原版实体与切裂残躯重叠重影”。
- * <p>
- * 性能与安全保障：
- * <ul>
- *   <li>无弦切活跃时单次 {@code isEmpty()} O(1) 零分配直接返回；</li>
- *   <li>玩家本体永远豁免；</li>
- *   <li>注册表按帧序自动过期，且特效退场/世界切换/管线熔断/关闭配置项时瞬间恢复原版渲染，绝不残留隐形实体。</li>
- * </ul>
+ * 委托 {@link EngineHookRegistry#isEntityRenderSuppressed} 判定是否由当前活跃 3D 实体网格渲染器接管
+ * （覆盖无尽星空宇宙弦切剖分，以及湮灭之刃断空剖分、神威活体绞拧与虚无权域水平切片蒸发）；
+ * 玩家本体永远豁免，无活跃接管时 O(1) 零分配短路。
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class StellarisStringSliceEntityMixin {
@@ -44,17 +35,12 @@ public abstract class StellarisStringSliceEntityMixin {
       int packedLight,
       CallbackInfo ci
    ) {
-      if (entity == null || entity instanceof Player) {
+      if (entity == null || entity instanceof Player || !EnginePipeline.INSTANCE.active()) {
          return;
       }
       int frameSeq = EngineManager.renderFrameSeq();
-      if (!StringCutEntitySliceRegistry.isSuppressed(entity.getId(), frameSeq)) {
-         return;
+      if (EngineHookRegistry.isEntityRenderSuppressed(entity, frameSeq)) {
+         ci.cancel();
       }
-      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
-      if (!cfg.stringCutEntitySliceEnabled() || !EnginePipeline.INSTANCE.active() || !EngineShaders.shatterReady()) {
-         return;
-      }
-      ci.cancel();
    }
 }

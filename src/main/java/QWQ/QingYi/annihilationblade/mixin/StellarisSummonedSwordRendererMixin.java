@@ -1,9 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.star_sea.StarSeaVeilManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SummonedSwordRenderer;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
@@ -14,16 +12,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 原版拔刀剑全族幻影剑渲染器 {@link SummonedSwordRenderer} 定向接管钩子（Step 3.7）。
+ * 原版拔刀剑全族幻影剑渲染器 {@link SummonedSwordRenderer} 多武器定向接管钩子（Step 3.7 → Step T0.1 泛化）。
  * <p>
- * 覆盖 {@link EntityAbstractSummonedSword} 及其全部 4 个派生类
- * （{@code EntityBlisteringSwords} / {@code EntityHeavyRainSwords} / {@code EntityStormSwords} / {@code EntitySpiralSwords}）。
- * 仅当归属「无尽星空」（含发射后跨切槽 {@code entityId} 记忆）且星穹管线处于活跃态时：
- * <ol>
- *   <li>0 帧延迟上报平滑插值位姿与飞行态给 {@link StarSeaVeilManager}，实时编织立体星海银河拱桥；</li>
- *   <li>若 {@code replaceVanillaSummonedSword=true} 且棱晶剑着色器就绪，则静默取消原版粗单色幻影剑网格，由星穹引擎统一渲染 3D 星渊蓝宝石棱晶幻影剑。</li>
- * </ol>
- * 其余 4 把刀与任意第三方拔刀剑 100% 零影响。
+ * 覆盖 {@link EntityAbstractSummonedSword} 及其全部 4 个派生类，委托 {@link EngineHookRegistry#tryInterceptSummonedSword}
+ * 按已注册武器各自接管（例如无尽星空星海光幕棱晶剑、湮灭之刃 3D 黑曜紫晶幻影刃）；其余武器与第三方拔刀剑 100% 零影响。
  */
 @Mixin(value = SummonedSwordRenderer.class, remap = false)
 public abstract class StellarisSummonedSwordRendererMixin {
@@ -45,16 +37,7 @@ public abstract class StellarisSummonedSwordRendererMixin {
       if (entity == null || !EnginePipeline.INSTANCE.active()) {
          return;
       }
-      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
-      if (!cfg.starSeaVeilEnabled() && !cfg.replaceVanillaSummonedSword()) {
-         return;
-      }
-      if (!StarSeaVeilManager.INSTANCE.isStellarisOwnedSword(entity)) {
-         return;
-      }
-      StarSeaVeilManager.INSTANCE.onSummonedSwordRender(entity, partialTicks);
-      if (cfg.replaceVanillaSummonedSword() && EngineShaders.veilSwordReady()) {
-         StarSeaVeilManager.INSTANCE.recordVanillaSwordIntercepted();
+      if (EngineHookRegistry.tryInterceptSummonedSword(entity, partialTicks)) {
          ci.cancel();
       }
    }

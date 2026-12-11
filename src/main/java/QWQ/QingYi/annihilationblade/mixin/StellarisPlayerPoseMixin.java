@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
 import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Step 9.6：SA 剑主降世特写镜头施法者本尊姿态微调 Mixin。
+ * Step 9.6 → Step T0.1：多武器过场特写与自定义骨骼姿态 Mixin。
  * <p>
- * 已实核 {@code SlashBlade_Resharped} {@code LayerMainBlade} 独立使用 {@code bladeholder.pmd} + VMD 骨骼驱动刀与鞘，
- * 因此本 Mixin 仅做与右臂拔刀 VMD 零冲突的威严仰望与左手引天接引微调，并严格同步外层皮肤部件防止脱层。
+ * 优先保留过场导演特写姿态微调，随后派发 {@link EngineHookRegistry#applyPlayerPoses} 以支持
+ * 各武器在日常拔刀、居合瞬闪、格挡偏折与大招起阵期间的专属骨骼演出，并严格同步外层皮肤部件防止脱层。
  */
 @Mixin(PlayerModel.class)
 public abstract class StellarisPlayerPoseMixin<T extends LivingEntity> extends HumanoidModel<T> {
@@ -33,23 +34,24 @@ public abstract class StellarisPlayerPoseMixin<T extends LivingEntity> extends H
    private void annihilationblade$applyCasterProloguePose(
       T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci
    ) {
-      if (!EngineCutsceneBridge.isShowingCasterCloseUp(entity)) {
-         return;
-      }
-      float w = EngineCutsceneBridge.casterPoseWeight();
-      if (w <= 0.005F) {
-         return;
-      }
-      // 头部微微上仰望向天穹升空的浑天仪，左手舒展轻抬接引星穹，绝不干扰右臂拔刀剑 VMD 握持位置
-      this.head.xRot = Mth.lerp(w, this.head.xRot, -0.26F);
-      this.head.yRot = Mth.lerp(w * 0.65F, this.head.yRot, 0.08F);
-      this.hat.copyFrom(this.head);
+      if (EngineCutsceneBridge.isShowingCasterCloseUp(entity)) {
+         float w = EngineCutsceneBridge.casterPoseWeight();
+         if (w > 0.005F) {
+            // 头部微微上仰望向天穹升空的浑天仪，左手舒展轻抬接引星穹，绝不干扰右臂拔刀剑 VMD 握持位置
+            this.head.xRot = Mth.lerp(w, this.head.xRot, -0.26F);
+            this.head.yRot = Mth.lerp(w * 0.65F, this.head.yRot, 0.08F);
+            this.hat.copyFrom(this.head);
 
-      this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, -1.18F);
-      this.leftArm.yRot = Mth.lerp(w, this.leftArm.yRot, 0.22F);
-      this.leftArm.zRot = Mth.lerp(w, this.leftArm.zRot, -0.34F);
-      this.leftSleeve.copyFrom(this.leftArm);
-      this.rightSleeve.copyFrom(this.rightArm);
-      this.jacket.copyFrom(this.body);
+            this.leftArm.xRot = Mth.lerp(w, this.leftArm.xRot, -1.18F);
+            this.leftArm.yRot = Mth.lerp(w, this.leftArm.yRot, 0.22F);
+            this.leftArm.zRot = Mth.lerp(w, this.leftArm.zRot, -0.34F);
+            this.leftSleeve.copyFrom(this.leftArm);
+            this.rightSleeve.copyFrom(this.rightArm);
+            this.jacket.copyFrom(this.body);
+         }
+      }
+      EngineHookRegistry.applyPlayerPoses(
+         entity, (PlayerModel<?>)(Object)this, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch
+      );
    }
 }

@@ -93,6 +93,24 @@ public final class FxTypes {
    public static final int STELLARIS_ARMILLARY_PRESENCE = 26;
    /** 无尽星空 SA「真空衰变·坍缩」新版 184 tick 七幕天灾与测地线黑洞（持续特效，Step 7 接入星穹引擎）。 */
    public static final int STELLARIS_VACUUM_COLLAPSE = 27;
+   /** 湮灭之刃 3.0 SA「空间破碎·万象裂隙」破界导演过场与实景超新星重铸通道（Step T5 接入通用渲染引擎）。 */
+   public static final int TERMINUS_SPATIAL_FRACTURE = 28;
+   /** 湮灭之刃 3.0 SE「断空·瞬狱终闪」3D 空间断面门、因果残影与真实实体剖分通道（Step T3 接入）。 */
+   public static final int TERMINUS_DANKONG = 29;
+   /** 湮灭之刃 3.0 SE「裂界·因果伤痕（神威）」多视口奇点扭曲与活体螺旋绞拧通道（Step T3 接入）。 */
+   public static final int TERMINUS_WORLD_RIFT = 30;
+   /** 湮灭之刃 3.0 SE「因果坍缩·时空裂痕」真 3D 悬停裂隙与异界镜廊通道（Step T3 接入）。 */
+   public static final int TERMINUS_CAUSALITY_COLLAPSE = 31;
+   /** 湮灭之刃 3.0 SE「归墟回响·因果反噬」薄膜干涉偏折镜与因果历史倒演通道（Step T4 接入；旧编号 15 保留兼容）。 */
+   public static final int TERMINUS_ECHO_V3 = 32;
+   /** 湮灭之刃 3.0 SE「幻影审判·千刃星流」3D 棱晶剑阵与立体浮雕万刃法阵通道（Step T4 接入）。 */
+   public static final int TERMINUS_PHANTOM_JUDGEMENT = 33;
+   /** 湮灭之刃 3.0 SE「虚无权域·万象湮灭」真实空间蓝图降维覆写与线性 HDR CRT 归零通道（Step T4 接入）。 */
+   public static final int TERMINUS_VOID_DOMINION = 34;
+   /** 湮灭之刃 3.0 常驻「破碎镜界光轮 × 逆向黑金因果日晷」与拔刀空间震荡通道（Step T2 接入）。 */
+   public static final int TERMINUS_PRESENCE = 35;
+   /** 湮灭之刃 3.0 跨 SE 联动共振与「镜面蓝图夹层」交互式隐藏奇观通道（Step T4 / Step T5.5 接入）。 */
+   public static final int TERMINUS_COMBO_RESONANCE = 36;
 
    private FxTypes() {
    }

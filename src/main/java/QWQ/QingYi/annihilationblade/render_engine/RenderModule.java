@@ -131,6 +131,16 @@ public interface RenderModule {
    /** 过场导演舞台与满屏过场渲染能力。 */
    @OnlyIn(Dist.CLIENT)
    interface CutsceneCapability {
+      /** 校验该模块专属过场着色器是否已加载就绪（避免被其他武器着色器门禁阻挡）。 */
+      default boolean isCutsceneShaderReady() {
+         return true;
+      }
+
+      /** 返回该模块最近一次过场激活序号，用于在多导演并存时择优选择最新过场。 */
+      default long cutsceneActivationOrder() {
+         return 0L;
+      }
+
       @Nullable
       EngineCutsceneBridge.CutsceneSnapshot latestCutsceneSnapshot();
 

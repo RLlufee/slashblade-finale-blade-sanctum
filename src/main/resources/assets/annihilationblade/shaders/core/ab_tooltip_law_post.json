@@ -1,0 +1,24 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:ab_tooltip_law_post",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [960.0, 540.0, 0.7071, 0.7071] },
+    { "name": "PanelCenterPx", "type": "float", "count": 4, "values": [960.0, 540.0, 300.0, 260.0] },
+    { "name": "PodCenterPx", "type": "float", "count": 4, "values": [1260.0, 540.0, 64.0, 1.0] },
+    { "name": "ScreenMeta", "type": "float", "count": 4, "values": [0.0, 2.0, 1.0, 0.0] }
+  ]
+}

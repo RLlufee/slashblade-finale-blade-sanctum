@@ -1,0 +1,21 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "one"
+  },
+  "vertex": "annihilationblade:st_screen",
+  "fragment": "annihilationblade:ab_tooltip_overlay",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "LawMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LawOrigin", "type": "float", "count": 4, "values": [960.0, 540.0, 0.7071, 0.7071] },
+    { "name": "ScreenMeta", "type": "float", "count": 4, "values": [0.0, 2.0, 1.0, 0.0] }
+  ]
+}

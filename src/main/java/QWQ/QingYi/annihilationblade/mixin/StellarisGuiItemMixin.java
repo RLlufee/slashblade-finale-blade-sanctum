@@ -1,7 +1,6 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.render.blade.StellarisGuiHaloRenderer;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 圣物级 GUI 星海光环定向钩子（Step 3.6）。
+ * 多武器圣物级 GUI 光环通用定向钩子（Step 3.6 → Step T0.1 多武器泛化）。
  * <p>
- * 挂载于 {@link GuiGraphics} 唯一 7 参汇流方法，首行即以 {@link InfinityStellarisItemSupport#isInfinityStellaris} 毫秒级短路；
- * 仅对「无尽星空」绘制 24×24 羽化极夜星海背衬与 18×18 表层 4/8 芒钻石星辉，其余所有物品零开销零影响。
+ * 挂载于 {@link GuiGraphics} 唯一 7 参汇流方法，委托 {@link EngineHookRegistry} 按注册顺序路由至对应武器光环渲染器；
+ * 未匹配或无注册钩子时首行 O(1) 短路，对其余所有物品零开销零影响。
  */
 @Mixin(GuiGraphics.class)
 public abstract class StellarisGuiItemMixin {
@@ -27,10 +26,10 @@ public abstract class StellarisGuiItemMixin {
    private void annihilationblade$renderRelicHaloUnderlay(
       @Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, int guiOffset, CallbackInfo ci
    ) {
-      if (stack == null || stack.isEmpty() || !InfinityStellarisItemSupport.isInfinityStellaris(stack)) {
+      if (stack == null || stack.isEmpty()) {
          return;
       }
-      StellarisGuiHaloRenderer.renderUnderlay((GuiGraphics)(Object)this, x, y, guiOffset);
+      EngineHookRegistry.renderGuiHaloUnderlay((GuiGraphics)(Object)this, entity, level, stack, x, y, guiOffset);
    }
 
    @Inject(
@@ -40,9 +39,9 @@ public abstract class StellarisGuiItemMixin {
    private void annihilationblade$renderRelicHaloOverlay(
       @Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, int guiOffset, CallbackInfo ci
    ) {
-      if (stack == null || stack.isEmpty() || !InfinityStellarisItemSupport.isInfinityStellaris(stack)) {
+      if (stack == null || stack.isEmpty()) {
          return;
       }
-      StellarisGuiHaloRenderer.renderOverlay((GuiGraphics)(Object)this, x, y, guiOffset);
+      EngineHookRegistry.renderGuiHaloOverlay((GuiGraphics)(Object)this, entity, level, stack, x, y, guiOffset);
    }
 }

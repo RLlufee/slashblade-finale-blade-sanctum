@@ -1,30 +1,21 @@
 package QWQ.QingYi.annihilationblade.mixin;
 
-import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisSlashTrailManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mods.flammpfeil.slashblade.client.renderer.entity.SlashEffectRenderer;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 原版拔刀剑 {@link SlashEffectRenderer} 定向静默钩子（Step 3.6）。
+ * 原版拔刀剑 {@link SlashEffectRenderer} 多武器定向静默钩子（Step 3.6 → Step T0.1 泛化）。
  * <p>
- * 仅当：
- * <ol>
- *   <li>星穹渲染管线活跃（含总开关、未熔断、非 FALLBACK 且满足当前光影策略）、{@code replaceVanillaSlashEffect=true}、且三阶段刀光着色器就绪；</li>
- *   <li>该 {@link EntitySlashEffect} 的归属实体（{@code getOwner()} / {@code getShooter()}）正在持有「无尽星空」</li>
- * </ol>
- * 时，零延迟唤醒星穹三阶段双层星海剑气并取消旧版扁平贴图渲染；其余 4 把刀及任意第三方拔刀剑 100% 零影响。
+ * 当现代渲染管线活跃且已注册的武器模块通过 {@link EngineHookRegistry#tryInterceptSlashEffect} 声明接管该斩击实体时，
+ * 静默取消原版扁平贴图渲染；其余未接管武器及任意第三方拔刀剑 100% 零影响。
  */
 @Mixin(value = SlashEffectRenderer.class, remap = false)
 public abstract class StellarisSlashEffectRendererMixin {
@@ -43,20 +34,10 @@ public abstract class StellarisSlashEffectRendererMixin {
       int packedLightIn,
       CallbackInfo ci
    ) {
-      if (entity == null) {
+      if (entity == null || !EnginePipeline.INSTANCE.active()) {
          return;
       }
-      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
-      if (!cfg.replaceVanillaSlashEffect() || !EngineShaders.warpReady() || !EnginePipeline.INSTANCE.active()) {
-         return;
-      }
-      Entity owner = entity.getOwner();
-      if (owner == null) {
-         owner = entity.getShooter();
-      }
-      if (owner instanceof LivingEntity living && InfinityStellarisItemSupport.isHoldingInfinityStellaris(living)) {
-         StellarisSlashTrailManager.INSTANCE.onEntitySlashObserved(entity);
-         StellarisSlashTrailManager.INSTANCE.recordVanillaSlashIntercepted();
+      if (EngineHookRegistry.tryInterceptSlashEffect(entity)) {
          ci.cancel();
       }
    }

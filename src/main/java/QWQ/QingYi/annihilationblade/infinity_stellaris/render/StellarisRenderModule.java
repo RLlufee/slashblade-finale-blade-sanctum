@@ -1,6 +1,8 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris.render;
 
+import QWQ.QingYi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
 import QWQ.QingYi.annihilationblade.render_engine.EngineClientDispatcher;
@@ -13,6 +15,7 @@ import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
 import QWQ.QingYi.annihilationblade.render_engine.SkyRequest;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
@@ -54,11 +57,15 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.ui.StellarisSticky
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.ui.StellarisTooltipArtTextures;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import javax.annotation.Nullable;
+import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
+import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -100,7 +107,94 @@ public final class StellarisRenderModule implements
       EngineShaders.registerReloadListener(StellarisTooltipArtTextures.INSTANCE::onResourceReload);
       AudioEngine.registerReloadListener(BlackHoleInteriorAudio::clear);
 
-      HandPostPass.INSTANCE.registerEntryRenderer(new HandPostPass.HandEntryRenderer() {
+      EngineHookRegistry.registerGuiItemHalo(new EngineHookRegistry.GuiItemHaloHook() {
+         @Override
+         public String hookId() {
+            return "stellaris";
+         }
+
+         @Override
+         public boolean matches(ItemStack stack) {
+            return InfinityStellarisItemSupport.isInfinityStellaris(stack);
+         }
+
+         @Override
+         public void renderUnderlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            StellarisGuiHaloRenderer.renderUnderlay(graphics, x, y, guiOffset);
+         }
+
+         @Override
+         public void renderOverlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            StellarisGuiHaloRenderer.renderOverlay(graphics, x, y, guiOffset);
+         }
+      });
+
+      EngineHookRegistry.registerSlashEffect(new EngineHookRegistry.SlashEffectHook() {
+         @Override
+         public String hookId() {
+            return "stellaris";
+         }
+
+         @Override
+         public boolean tryIntercept(EntitySlashEffect entity) {
+            EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+            if (!cfg.replaceVanillaSlashEffect() || !EngineShaders.warpReady()) {
+               return false;
+            }
+            Entity owner = entity.getOwner();
+            if (owner == null) {
+               owner = entity.getShooter();
+            }
+            if (owner instanceof LivingEntity living && InfinityStellarisItemSupport.isHoldingInfinityStellaris(living)) {
+               StellarisSlashTrailManager.INSTANCE.onEntitySlashObserved(entity);
+               StellarisSlashTrailManager.INSTANCE.recordVanillaSlashIntercepted();
+               return true;
+            }
+            return false;
+         }
+      });
+
+      EngineHookRegistry.registerSummonedSword(new EngineHookRegistry.SummonedSwordHook() {
+         @Override
+         public String hookId() {
+            return "stellaris";
+         }
+
+         @Override
+         public boolean tryIntercept(EntityAbstractSummonedSword entity, float partialTicks) {
+            EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+            if (!cfg.starSeaVeilEnabled() && !cfg.replaceVanillaSummonedSword()) {
+               return false;
+            }
+            if (!StarSeaVeilManager.INSTANCE.isStellarisOwnedSword(entity)) {
+               return false;
+            }
+            StarSeaVeilManager.INSTANCE.onSummonedSwordRender(entity, partialTicks);
+            if (cfg.replaceVanillaSummonedSword() && EngineShaders.veilSwordReady()) {
+               StarSeaVeilManager.INSTANCE.recordVanillaSwordIntercepted();
+               return true;
+            }
+            return false;
+         }
+      });
+
+      EngineHookRegistry.registerEntitySuppression(new EngineHookRegistry.EntitySuppressionHook() {
+         @Override
+         public String hookId() {
+            return "stellaris_string_cut";
+         }
+
+         @Override
+         public boolean isSuppressed(Entity entity, int renderFrameSeq) {
+            if (!StringCutEntitySliceRegistry.isSuppressed(entity.getId(), renderFrameSeq)) {
+               return false;
+            }
+            EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+            return cfg.stringCutEntitySliceEnabled() && EngineShaders.shatterReady();
+         }
+      });
+
+      HandPostPass.INSTANCE.registerEntryRenderer(HandPostPass.DEFAULT_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
          @Override
          public boolean allowDepthSlice() {
             return StellarisBladeRenderTypes.allowFirstPersonDepthSlice();
@@ -146,7 +240,7 @@ public final class StellarisRenderModule implements
          }
       });
 
-      EngineCutsceneBridge.registerDirectorDelegate(new EngineCutsceneBridge.DirectorDelegate() {
+      EngineCutsceneBridge.registerDirectorDelegate(EngineCutsceneBridge.DEFAULT_DIRECTOR_ID, new EngineCutsceneBridge.DirectorDelegate() {
          @Override
          public boolean isCameraActive() {
             return StellarisDirectorCamera.INSTANCE.isActive();
@@ -205,6 +299,11 @@ public final class StellarisRenderModule implements
          @Override
          public boolean isShowingCasterCloseUp(LivingEntity entity) {
             return StellarisDirectorCamera.INSTANCE.isShowingCasterCloseUp(entity);
+         }
+
+         @Override
+         public void onPreempted() {
+            StellarisCutsceneController.INSTANCE.tryConsumeEscSkip();
          }
       });
    }
@@ -388,6 +487,16 @@ public final class StellarisRenderModule implements
       }
       StellarisCloudHolePass.applyCompositeUniforms(shader, frame, desc, traceW, traceH);
       return true;
+   }
+
+   @Override
+   public boolean isCutsceneShaderReady() {
+      return EngineShaders.cutsceneAnyReady();
+   }
+
+   @Override
+   public long cutsceneActivationOrder() {
+      return EngineCutsceneBridge.activationOrder(EngineCutsceneBridge.DEFAULT_DIRECTOR_ID);
    }
 
    @Override

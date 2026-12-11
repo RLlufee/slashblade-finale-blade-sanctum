@@ -1,5 +1,8 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,13 +12,15 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 引擎级过场导演与镜头/输入状态桥接层。
+ * 引擎级多武器过场导演与镜头/输入状态桥接层（Step T0.3 多导演共存与抢占仲裁版）。
  * <p>
- * 供客户端 Mixin（相机、鼠标锁、ESC 跳过、第一人称手部隐藏、施法 Pose）与管线各 Stage 查询当前活跃过场状态，
- * 避免 Mixin 与管线直接耦合具体武器包。
+ * 支持无尽星空、湮灭之刃及未来更多武器同时注册各自 {@link DirectorDelegate}；
+ * 按最新激活顺序动态仲裁当前活跃导演，当一把刀启动新过场时可平滑通知旧导演退场，
+ * 确保相机、鼠标锁、ESC 跳过、第一人称手部隐藏与施法 Pose 互不冲突。
  */
 @OnlyIn(Dist.CLIENT)
 public final class EngineCutsceneBridge {
+   public static final String DEFAULT_DIRECTOR_ID = "stellaris";
 
    public interface CinemaPostSpec {
       float rayThreshold();
@@ -116,63 +121,179 @@ public final class EngineCutsceneBridge {
       boolean tryConsumeEscSkip();
       float casterPoseWeight();
       boolean isShowingCasterCloseUp(LivingEntity entity);
+
+      /** 返回该导演是否处于任意活跃态（含全屏过场、实景机位或隐藏夹层导演态）。 */
+      default boolean isAnyDirectorStateActive() {
+         return this.isCameraActive() || this.shouldHideFirstPersonHand() || this.shouldLockMouseLook();
+      }
+
+      /** 当另一把武器的导演过场启动抢占时回调，用于触发平滑淡出退场。 */
+      default void onPreempted() {
+      }
    }
 
-   @Nullable
-   private static volatile DirectorDelegate delegate;
+   private static final class RegisteredDirector {
+      final String id;
+      final DirectorDelegate delegate;
+      volatile long activatedSeq;
+
+      RegisteredDirector(String id, DirectorDelegate delegate) {
+         this.id = id;
+         this.delegate = delegate;
+      }
+   }
+
+   private static final List<RegisteredDirector> DIRECTORS = new CopyOnWriteArrayList<>();
+   private static final AtomicLong ACTIVATION_SEQ = new AtomicLong(1L);
 
    private EngineCutsceneBridge() {
    }
 
+   /** 兼容单参数注册入口（默认归属 {@link #DEFAULT_DIRECTOR_ID}）。 */
    public static void registerDirectorDelegate(@Nullable DirectorDelegate d) {
-      delegate = d;
+      registerDirectorDelegate(DEFAULT_DIRECTOR_ID, d);
+   }
+
+   /** 按唯一 {@code directorId} 注册或替换过场导演代理，支持多把终极刀并存。 */
+   public static void registerDirectorDelegate(String directorId, @Nullable DirectorDelegate d) {
+      if (directorId == null || directorId.isEmpty()) {
+         return;
+      }
+      DIRECTORS.removeIf(entry -> entry.id.equals(directorId));
+      if (d != null) {
+         DIRECTORS.add(new RegisteredDirector(directorId, d));
+      }
+   }
+
+   /**
+    * 当某武器的新导演过场启动时主动声明激活，刷新抢占序号并平滑通知其他仍活跃的旧导演退场。
+    * 返回本次分配的单调激活序号，可用于 {@link RenderModule.CutsceneCapability#cutsceneActivationOrder()}。
+    */
+   public static long notifyDirectorActivated(String directorId) {
+      long seq = ACTIVATION_SEQ.incrementAndGet();
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         RegisteredDirector entry = DIRECTORS.get(i);
+         if (entry.id.equals(directorId)) {
+            entry.activatedSeq = seq;
+         } else if (entry.delegate.isAnyDirectorStateActive()) {
+            entry.delegate.onPreempted();
+         }
+      }
+      return seq;
+   }
+
+   public static long activationOrder(String directorId) {
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         RegisteredDirector entry = DIRECTORS.get(i);
+         if (entry.id.equals(directorId)) {
+            return entry.activatedSeq;
+         }
+      }
+      return 0L;
+   }
+
+   @Nullable
+   private static DirectorDelegate pickCameraDirector() {
+      RegisteredDirector best = null;
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         RegisteredDirector entry = DIRECTORS.get(i);
+         if (!entry.delegate.isCameraActive()) {
+            continue;
+         }
+         if (best == null || entry.activatedSeq >= best.activatedSeq) {
+            best = entry;
+         }
+      }
+      return best != null ? best.delegate : null;
+   }
+
+   @Nullable
+   private static DirectorDelegate pickAnyActiveDirector() {
+      RegisteredDirector best = null;
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         RegisteredDirector entry = DIRECTORS.get(i);
+         if (!entry.delegate.isAnyDirectorStateActive()) {
+            continue;
+         }
+         if (best == null || entry.activatedSeq >= best.activatedSeq) {
+            best = entry;
+         }
+      }
+      return best != null ? best.delegate : null;
    }
 
    public static boolean isCameraActive() {
-      DirectorDelegate d = delegate;
-      return d != null && d.isCameraActive();
+      return pickCameraDirector() != null;
    }
 
    @Nullable
    public static CameraPose computeCameraPose(
       BlockGetter level, Entity entity, Vec3 vanillaPos, float vanillaYaw, float vanillaPitch, float partialTick
    ) {
-      DirectorDelegate d = delegate;
+      DirectorDelegate d = pickCameraDirector();
       return d != null ? d.computeCameraPose(level, entity, vanillaPos, vanillaYaw, vanillaPitch, partialTick) : null;
    }
 
    public static float currentRollDeg() {
-      DirectorDelegate d = delegate;
+      DirectorDelegate d = pickCameraDirector();
       return d != null ? d.currentRollDeg() : 0.0F;
    }
 
    public static double resolveMovieFov(double currentFov) {
-      DirectorDelegate d = delegate;
+      DirectorDelegate d = pickCameraDirector();
       return d != null ? d.resolveMovieFov(currentFov) : currentFov;
    }
 
    public static boolean shouldLockMouseLook() {
-      DirectorDelegate d = delegate;
-      return d != null && d.shouldLockMouseLook();
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         if (DIRECTORS.get(i).delegate.shouldLockMouseLook()) {
+            return true;
+         }
+      }
+      return false;
    }
 
    public static boolean shouldHideFirstPersonHand() {
-      DirectorDelegate d = delegate;
-      return d != null && d.shouldHideFirstPersonHand();
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         if (DIRECTORS.get(i).delegate.shouldHideFirstPersonHand()) {
+            return true;
+         }
+      }
+      return false;
    }
 
    public static boolean tryConsumeEscSkip() {
-      DirectorDelegate d = delegate;
-      return d != null && d.tryConsumeEscSkip();
+      DirectorDelegate active = pickAnyActiveDirector();
+      if (active != null && active.tryConsumeEscSkip()) {
+         return true;
+      }
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         DirectorDelegate d = DIRECTORS.get(i).delegate;
+         if (d != active && d.tryConsumeEscSkip()) {
+            return true;
+         }
+      }
+      return false;
    }
 
    public static float casterPoseWeight() {
-      DirectorDelegate d = delegate;
-      return d != null ? d.casterPoseWeight() : 0.0F;
+      DirectorDelegate d = pickCameraDirector();
+      if (d != null) {
+         return d.casterPoseWeight();
+      }
+      float maxWeight = 0.0F;
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         maxWeight = Math.max(maxWeight, DIRECTORS.get(i).delegate.casterPoseWeight());
+      }
+      return maxWeight;
    }
 
    public static boolean isShowingCasterCloseUp(LivingEntity entity) {
-      DirectorDelegate d = delegate;
-      return d != null && d.isShowingCasterCloseUp(entity);
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         if (DIRECTORS.get(i).delegate.isShowingCasterCloseUp(entity)) {
+            return true;
+         }
+      }
+      return false;
    }
 }
