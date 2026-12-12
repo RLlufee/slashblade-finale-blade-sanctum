@@ -286,6 +286,18 @@ public final class TerminusTooltipShowcaseController {
 
    /** 触发指定微缩法则演示（用于点击 SA/SE 芯片或调试指令）。 */
    public boolean triggerLaw(LawType law, float originX, float originY, @Nullable StageCallback cb) {
+      return this.triggerLaw(law, originX, originY, Float.NaN, Float.NaN, cb);
+   }
+
+   /** 以给定屏幕方向触发法则，方向使用像素 X/Y 向右、向上约定。 */
+   public boolean triggerLaw(
+      LawType law,
+      float originX,
+      float originY,
+      float directionX,
+      float directionY,
+      @Nullable StageCallback cb
+   ) {
       if (law == null || law == LawType.NONE) {
          return false;
       }
@@ -298,9 +310,16 @@ public final class TerminusTooltipShowcaseController {
       this.lawSeed = (this.lawSeed * 1.618034F + 0.731F) % 97.0F;
       this.originGuiX = originX;
       this.originGuiY = originY;
-      float ang = this.lawSeed * 1.13F;
-      this.dirX = Mth.cos(ang);
-      this.dirY = Mth.sin(ang);
+      float dirLenSq = directionX * directionX + directionY * directionY;
+      if (Float.isFinite(dirLenSq) && dirLenSq > 1.0E-4F) {
+         float invLen = 1.0F / Mth.sqrt(dirLenSq);
+         this.dirX = directionX * invLen;
+         this.dirY = directionY * invLen;
+      } else {
+         float ang = this.lawSeed * 1.13F;
+         this.dirX = Mth.cos(ang);
+         this.dirY = Mth.sin(ang);
+      }
       this.beatTriggered = false;
       if (cb != null) {
          cb.pushRipple(originX, originY, 0.92F);

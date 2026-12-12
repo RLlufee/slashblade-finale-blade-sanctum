@@ -112,20 +112,25 @@ void main() {
         vec2 totalShift = vec2(0.0);
         float cutGlow = 0.0;
         float cutCore = 0.0;
+        vec2 mainDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
         for (int i = 0; i < 4; i++) {
             float fi = float(i);
             float appear = smoothstep(fi * 0.06, fi * 0.06 + 0.12, prog) * (1.0 - smoothstep(0.80, 1.0, prog));
-            float ang = -0.62 + fi * 0.58 + sin(seed + fi * 1.9) * 0.22;
-            vec2 dir = vec2(cos(ang), sin(ang));
+            float angleOffset = (fi - 1.5) * 0.035 + sin(seed + fi * 1.9) * 0.025;
+            float cs = cos(angleOffset);
+            float sn = sin(angleOffset);
+            vec2 dir = vec2(mainDir.x * cs - mainDir.y * sn, mainDir.x * sn + mainDir.y * cs);
             vec2 norm = vec2(-dir.y, dir.x);
-            vec2 anchor = mix(origin, PanelCenterPx.xy, 0.45) + norm * ((fi - 1.5) * 56.0 * guiScale);
+            float companion = fi == 1.0 || fi == 2.0 ? 0.24 : 0.0;
+            float offset = fi == 0.0 ? 0.0 : (fi - 1.5) * 52.0 * guiScale;
+            vec2 anchor = origin + norm * offset;
             float sd = dot(pPx - anchor, norm);
             float side = sign(sd);
-            totalShift += dir * (side * (9.5 + fi * 2.5) * guiScale * shiftEnv * appear);
-            float lineCore = exp(-abs(sd) / max(1.5 * guiScale, 1.0)) * appear;
-            float lineHalo = exp(-abs(sd) / max(9.0 * guiScale, 5.0)) * appear;
+            totalShift += dir * (side * (fi == 0.0 ? 13.0 : 7.0 + fi * 1.5) * guiScale * shiftEnv * appear);
+            float lineCore = exp(-abs(sd) / max(1.5 * guiScale, 1.0)) * appear * (fi == 0.0 ? 1.0 : companion);
+            float lineHalo = exp(-abs(sd) / max(9.0 * guiScale, 5.0)) * appear * (fi == 0.0 ? 1.0 : companion);
             cutCore = max(cutCore, lineCore);
-            cutGlow += lineHalo * 0.36;
+            cutGlow += lineHalo * (fi == 0.0 ? 0.36 : 0.14);
         }
         vec2 sampleUv = clamp(texCoord + totalShift * invOut * inten, vec2(0.002), vec2(0.998));
         vec3 shifted = textureLod(Sampler0, sampleUv, 0.0).rgb;

@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.item.ItemAnnihilationBlad
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitEntry;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitKind;
@@ -278,6 +279,11 @@ public final class TerminusTooltipRenderer {
 
       graphics.pose().pushPose();
       graphics.pose().translate(shakeX, shakeY, 720.0F);
+
+      // T1.6-B：先画真实 OBJ 刀体，再让 Z1 视界遮住深入奇点的部分。
+      if (TerminusLiquidGlassPass.INSTANCE.canRender()) {
+         TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius());
+      }
 
       // ─────────── Pass Z1：奇点骤胀黑洞 + 5 层星云吸积盘 + 360° 外环后半圈 + 硬件拷屏至折射源 ───────────
       boolean usedShader = TerminusLiquidGlassPass.INSTANCE.renderBlackHoleBack(graphics, spec);

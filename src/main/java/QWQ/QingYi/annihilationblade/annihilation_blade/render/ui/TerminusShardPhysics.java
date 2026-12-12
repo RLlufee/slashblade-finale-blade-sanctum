@@ -818,6 +818,19 @@ public final class TerminusShardPhysics {
       s.swallowTriggeredLaw = false;
       s.swallowStartR = Math.max(8.0F, Mth.sqrt(s.freeOffX * s.freeOffX + s.freeOffY * s.freeOffY));
       s.swallowStartAng = (float)Math.atan2(s.freeOffY, s.freeOffX);
+      float speed = Mth.sqrt(s.velX * s.velX + s.velY * s.velY);
+      if (speed >= 42.0F) {
+         s.swallowDirX = s.velX / speed;
+         s.swallowDirY = s.velY / speed;
+      } else {
+         float radialInv = 1.0F / Math.max(s.swallowStartR, 1.0F);
+         s.swallowDirX = -s.freeOffX * radialInv;
+         s.swallowDirY = -s.freeOffY * radialInv;
+         if (s.swallowDirX * s.swallowDirX + s.swallowDirY * s.swallowDirY < 1.0E-4F) {
+            s.swallowDirX = -Mth.cos(s.swallowStartAng);
+            s.swallowDirY = -Mth.sin(s.swallowStartAng);
+         }
+      }
       s.velX = 0.0F;
       s.velY = 0.0F;
       s.angVel = 0.0F;

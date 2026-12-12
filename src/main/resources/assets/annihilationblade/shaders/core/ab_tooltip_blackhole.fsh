@@ -521,7 +521,8 @@ void main() {
     if (lawInten > 0.005) {
         if (lawType == 2) {
             float splitEnv = smoothstep(0.14, 0.34, lawProg) * (1.0 - smoothstep(0.72, 0.94, lawProg)) * lawInten;
-            vec2 slashN = normalize(vec2(-0.54, 0.84));
+            vec2 slashDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
+            vec2 slashN = vec2(-slashDir.y, slashDir.x);
             vec2 slashT = vec2(slashN.y, -slashN.x);
             float sd = dot(workPx - bhCenter, slashN);
             workPx += slashT * (sign(sd) * (fovScalePx * 0.082) * splitEnv);

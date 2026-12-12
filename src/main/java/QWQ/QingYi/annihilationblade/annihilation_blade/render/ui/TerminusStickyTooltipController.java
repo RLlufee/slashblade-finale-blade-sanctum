@@ -1447,7 +1447,14 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       if (triggerLaw && shard.lawType != TerminusTooltipShowcaseController.LawType.NONE) {
          float bhCx = TerminusShardField.INSTANCE.centerX();
          float bhCy = TerminusShardField.INSTANCE.centerY();
-         TerminusTooltipShowcaseController.INSTANCE.triggerLaw(shard.lawType, bhCx, bhCy, this);
+         TerminusTooltipShowcaseController.INSTANCE.triggerLaw(
+            shard.lawType,
+            bhCx,
+            bhCy,
+            shard.swallowDirX,
+            -shard.swallowDirY,
+            this
+         );
       }
    }
 

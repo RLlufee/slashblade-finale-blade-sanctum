@@ -213,6 +213,9 @@ public final class TerminusShardField {
       public float swallowTimer;
       public float swallowStartR;
       public float swallowStartAng;
+      /** 吞噬前最后一段有效 GUI 投掷方向，屏幕 Y 轴向下。 */
+      public float swallowDirX;
+      public float swallowDirY;
       public float ejectP0X;
       public float ejectP0Y;
       public float ejectP1X;
@@ -290,6 +293,8 @@ public final class TerminusShardField {
          this.swallowPhase = SwallowPhase.NORMAL;
          this.tidalIntensity = 0.0F;
          this.swallowTimer = 0.0F;
+         this.swallowDirX = 0.0F;
+         this.swallowDirY = 0.0F;
          this.swallowTriggeredLaw = false;
          this.curStretchX = 1.0F;
          this.curStretchY = 1.0F;
@@ -807,6 +812,11 @@ public final class TerminusShardField {
       float lawInten = sc.intensity();
       float lawOriginX = sc.originGuiX();
       float lawOriginY = sc.originGuiY();
+      float lawCutDirX = sc.dirX();
+      float lawCutDirY = -sc.dirY();
+      float lawCutInv = 1.0F / Math.max(Mth.sqrt(lawCutDirX * lawCutDirX + lawCutDirY * lawCutDirY), 1.0E-4F);
+      lawCutDirX *= lawCutInv;
+      lawCutDirY *= lawCutInv;
 
       float dampFast = (float)Math.exp(-dt * 11.0);
       float dampMed = (float)Math.exp(-dt * 7.5);
@@ -1142,9 +1152,9 @@ public final class TerminusShardField {
                lawFlash = burst * 0.85F;
             } else if (lawCode == 2) {
                float split = smoothstep(0.14F, 0.34F, lawProg) * (1.0F - smoothstep(0.72F, 0.92F, lawProg)) * lawInten;
-               float side = ((px - centerX) * -0.54F + (-(py - centerY)) * 0.84F) >= 0.0F ? 1.0F : -1.0F;
-               lawOffX = 0.84F * side * 24.0F * split;
-               lawOffY = -0.54F * side * 24.0F * split;
+               float side = ((px - centerX) * lawCutDirY - (py - centerY) * lawCutDirX) >= 0.0F ? 1.0F : -1.0F;
+               lawOffX = lawCutDirX * side * 24.0F * split;
+               lawOffY = lawCutDirY * side * 24.0F * split;
                lawFlash = (float)Math.exp(-Math.abs(lawProg - 0.76F) * 20.0) * lawInten;
             } else if (lawCode == 3) {
                float dxL = px - lawOriginX;

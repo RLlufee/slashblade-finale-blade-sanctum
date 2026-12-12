@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
@@ -96,6 +97,7 @@ public final class TerminusRenderModule implements RenderModule {
    /** 响应 {@link TerminusShaders} 自身着色器重载回调。 */
    public void onTerminusShadersReloaded() {
       TerminusLiquidGlassPass.INSTANCE.clearDegraded();
+      TerminusTooltipBladeRenderer.invalidate();
       TerminusStickyTooltipController.INSTANCE.reset();
    }
 
