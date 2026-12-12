@@ -482,7 +482,7 @@ void main() {
 
     vec2 pPx = texCoord * OutSize;
     vec2 bhCenter = BhCenterScale.xy;
-    float fovScalePx = max(BhCenterScale.z, 64.0);
+    float fovScalePx = max(BhCenterScale.z, 8.0);
     float spinEnergy = stSaturate(BhCenterScale.w);
 
     float orbitYaw   = OrbitCam.x;
@@ -805,20 +805,10 @@ void main() {
     outColor = vec4(stSanitize(totalBackHdr), totalBackCover);
 
     // ===================== Attachment 1：Z3 前景穿插层 HDR（360° 环抱星渊外环前半圈 + 断空空间刀痕） =====================
-    // 吸积盘本体不再拆分至 Z3：既保持 360° 外环立体环抱面板的视觉层次，又 100% 根绝双路 AgX 对角线过曝与糊字！
+    // 外环前半圈不再在固定矩形内压暗，而是以饱满流光真实穿梭于 Z2A 环后碎镜与 Z2B 环前碎镜夹层之间！
     float ringA = frontRing.a * ringAlphaGain;
     vec3 fgHdr = frontRing.rgb * (frontRing.a * ringEnergyGain);
     float fgAlpha = stSaturate(ringA);
-
-    // 面板边缘处外环柔和等比护字衰减（亮度与 Alpha 同步调节，绝不制造只压 Alpha 不压亮度的加法爆白！）
-    if (panelOpacity > 0.01 && fgAlpha > 0.001) {
-        vec2 relPanel = abs(pPx - PanelRect.xy) - PanelRect.zw;
-        float dPanel = length(max(relPanel, vec2(0.0))) + min(max(relPanel.x, relPanel.y), 0.0);
-        float insidePanel = (1.0 - smoothstep(-14.0, 10.0, dPanel)) * panelOpacity;
-        float safeFactor = mix(1.0, 0.72, insidePanel);
-        fgAlpha *= safeFactor;
-        fgHdr *= safeFactor;
-    }
 
     if (slashSeam > 0.01) {
         fgHdr += mix(vec3(0.28, 0.96, 1.00), vec3(0.98, 0.99, 1.00), inBp) * slashSeam;

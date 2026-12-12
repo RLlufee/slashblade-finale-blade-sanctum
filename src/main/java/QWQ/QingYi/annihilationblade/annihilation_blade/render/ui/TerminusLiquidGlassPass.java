@@ -13,6 +13,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -20,6 +21,7 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -55,6 +57,7 @@ public final class TerminusLiquidGlassPass {
    public enum DebugPreviewMode {
       OFF,
       DEFAULT,
+      BURST,
       BLUEPRINT,
       PINNED,
       ORBIT,
@@ -98,14 +101,23 @@ public final class TerminusLiquidGlassPass {
 
    private final TerminusBlackHoleTargets targets = new TerminusBlackHoleTargets();
    @Nullable private VertexBuffer fullscreenVbo;
+   @Nullable private VertexBuffer shardVbo;
    private boolean degraded;
    private DebugPreviewMode debugPreviewMode = DebugPreviewMode.OFF;
 
-   // 记录本帧 Z1 计算好的屏幕像素黑洞中心与视场缩放，供 Z1 全分辨率解析引力折射直接复用
+   // 记录本帧 Z1 计算好的屏幕像素黑洞中心与视场缩放，供 Z1 引力折射与 Z2A/Z2B 万花筒碎镜直接复用
    private float lastBhCxFb;
    private float lastBhCyFb;
    private float lastFovScaleFb = 256.0F;
    private boolean mrtPopulatedThisFrame;
+   private boolean shardBackdropCapturedThisFrame;
+
+   // 0-GC 3D 碎镜顶面/底面透视顶点缓存（避免每帧在渲染循环内分配任何临时数组）
+   private final float[] shardTopX = new float[TerminusShardField.MAX_POLY_VERTS];
+   private final float[] shardTopY = new float[TerminusShardField.MAX_POLY_VERTS];
+   private final float[] shardBotX = new float[TerminusShardField.MAX_POLY_VERTS];
+   private final float[] shardBotY = new float[TerminusShardField.MAX_POLY_VERTS];
+   private final float[] shardProjTmp = new float[2];
 
    private TerminusLiquidGlassPass() {
    }
@@ -142,6 +154,7 @@ public final class TerminusLiquidGlassPass {
     */
    public boolean renderBlackHoleBack(GuiGraphics graphics, LayoutSpec spec) {
       this.mrtPopulatedThisFrame = false;
+      this.shardBackdropCapturedThisFrame = false;
       if (!this.canRender()) {
          return false;
       }
@@ -224,6 +237,13 @@ public final class TerminusLiquidGlassPass {
                0.26F, 0.09F, 0.0F, 1.04F,
                masterAlpha, inter.lockExpand(), inter.panelOpacity()
             );
+
+            // 5. 硬件 1:1 拷屏刚合成完毕的 Z1 黑洞画面至 screenCopy，供 Z2A/Z2B 万花筒碎镜做零自采样光学折射！
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenCopy.framebuffer());
+            GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, fbW, fbH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
+            this.shardBackdropCapturedThisFrame = true;
             return true;
          } catch (Throwable throwable) {
             this.degraded = true;
@@ -305,6 +325,767 @@ public final class TerminusLiquidGlassPass {
             GlGuard.syncBlendCache();
          }
       }
+   }
+
+   /**
+    * Pass Z2A / Z2B：单次动态 VBO 批处理渲染整层万花筒碎镜（frontLayer=false 为外环后夹层，true 为外环前夹层）。
+    * 直接采样 Z1 拷屏后的 {@code screenCopy} 执行旋转/镜像/柯西色散折射与 3D 法线星火闪光，严格零活动 FBO 自采样！
+    */
+   public void renderShardPass(GuiGraphics graphics, LayoutSpec spec, TerminusShardField field, boolean frontLayer) {
+      if (!this.canRender() || !this.shardBackdropCapturedThisFrame || !TerminusShaders.tooltipShardsReady()) {
+         return;
+      }
+      ShaderInstance shardShader = TerminusShaders.tooltipShards;
+      if (shardShader == null) {
+         return;
+      }
+      TerminusStickyTooltipController.FrameInteraction inter = spec.interaction();
+      float masterAlpha = Mth.clamp(inter.visibilityAlpha(), 0.0F, 1.0F);
+      if (masterAlpha <= 0.002F || inter.shardDeployProgress() <= 0.002F) {
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      int fbW = mc.getWindow().getWidth();
+      int fbH = mc.getWindow().getHeight();
+      if (fbW <= 2 || fbH <= 2 || spec.guiWidth() <= 2 || spec.guiHeight() <= 2) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f guiPose = graphics.pose().last().pose();
+      float poseTx = guiPose.m30();
+      float poseTy = guiPose.m31();
+      double scaleX = (double)fbW / (double)spec.guiWidth();
+      double scaleY = (double)fbH / (double)spec.guiHeight();
+      float guiScale = (float)Math.max(1.0, 0.5 * (scaleX + scaleY));
+
+      // 按 MICRO → LORE → CORE(常态) → 正被拖拽碎镜 顺序收集本夹层 3D 厚度侧壁与顶面三角形
+      BufferBuilder bb = Tesselator.getInstance().getBuilder();
+      bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+      int triCount = 0;
+      int total = field.activeCount();
+      for (int pass = 0; pass < 4; pass++) {
+         boolean draggedOnly = (pass == 3);
+         TerminusShardField.ShardKind targetKind = pass == 0
+            ? TerminusShardField.ShardKind.MICRO
+            : (pass == 1 ? TerminusShardField.ShardKind.LORE : TerminusShardField.ShardKind.CORE);
+         for (int i = 0; i < total; i++) {
+            TerminusShardField.Shard s = field.shardAt(i);
+            if (!s.active || s.effectiveFront != frontLayer
+               || s.shardAlpha <= 0.005F || s.curScale <= 0.05F || s.vertexCount < 3) {
+               continue;
+            }
+            if (draggedOnly) {
+               if (!s.dragged) {
+                  continue;
+               }
+            } else {
+               if (s.dragged || s.kind != targetKind) {
+                  continue;
+               }
+            }
+
+            // 计算 3D 透视投影后的顶面中心与全部顶面/底面顶点
+            s.projectLocalPoint3D(0.0F, 0.0F, 0.0F, this.shardProjTmp);
+            float cxPx = (float)((s.curX + this.shardProjTmp[0] + poseTx) * scaleX);
+            float cyPx = (float)(fbH - (s.curY + this.shardProjTmp[1] + poseTy) * scaleY);
+            int ovX = Mth.clamp(Math.round(cxPx), -32760, 32760);
+            int ovY = Mth.clamp(Math.round(cyPx), -32760, 32760);
+            float wrappedRot = s.curRotRad % Mth.TWO_PI;
+            if (wrappedRot < 0.0F) {
+               wrappedRot += Mth.TWO_PI;
+            }
+            int rotEnc = Mth.clamp(Math.round((wrappedRot / Mth.TWO_PI) * 30000.0F), 0, 30000);
+            int focusEnc = Mth.clamp(Math.round(Mth.clamp(s.focusWeight, 0.0F, 1.0F) * 30000.0F), 0, 30000);
+            float centerPersp = TerminusShardField.PERSPECTIVE_FOCAL_GUI / Math.max(90.0F, TerminusShardField.PERSPECTIVE_FOCAL_GUI - s.liftZ);
+            float inradPx = Math.max(1.5F, s.inradiusGui * s.curScale * centerPersp * guiScale);
+
+            float kindCode = s.kind.shaderCode;
+            float sideKindCode = -(kindCode + 1.0F);
+            float r = Mth.clamp(s.kaleidoSeed, 0.0F, 1.0F);
+            float g = Mth.clamp(s.highlightEnergy, 0.0F, 1.0F);
+            float b = Mth.clamp(s.tintCode, 0.0F, 1.0F);
+            float a = Mth.clamp(s.shardAlpha, 0.0F, 1.0F);
+
+            int vc = Math.min(s.vertexCount, TerminusShardField.MAX_POLY_VERTS);
+            boolean extrudeWalls = (s.kind != TerminusShardField.ShardKind.MICRO || s.boxW >= 8.5F)
+               && s.thicknessGui > 0.4F && s.curScale > 0.28F;
+            float thickZ = -s.thicknessGui;
+
+            for (int v = 0; v < vc; v++) {
+               s.projectLocalPoint3D(s.polyX[v], s.polyY[v], 0.0F, this.shardProjTmp);
+               this.shardTopX[v] = (float)((s.curX + this.shardProjTmp[0] + poseTx) * scaleX);
+               this.shardTopY[v] = (float)(fbH - (s.curY + this.shardProjTmp[1] + poseTy) * scaleY);
+               if (extrudeWalls) {
+                  s.projectLocalPoint3D(s.polyX[v], s.polyY[v], thickZ, this.shardProjTmp);
+                  this.shardBotX[v] = (float)((s.curX + this.shardProjTmp[0] + poseTx) * scaleX);
+                  this.shardBotY[v] = (float)(fbH - (s.curY + this.shardProjTmp[1] + poseTy) * scaleY);
+               }
+            }
+
+            // 1. 先绘制真 3D 玻璃厚度切面侧壁（半透明顶面叠加其上时，外露侧壁晶莹闪耀、背侧壁透出柔和内全反射！）
+            if (extrudeWalls) {
+               float cosR = Mth.cos(s.curRotRad);
+               float sinR = Mth.sin(s.curRotRad);
+               float cosY = Mth.cos(s.tiltY);
+               float sinY = Mth.sin(s.tiltY);
+               float cosX = Mth.cos(s.tiltX);
+               float sinX = Mth.sin(s.tiltX);
+
+               for (int v = 0; v < vc; v++) {
+                  int vNext = (v + 1) % vc;
+                  // GUI 正向 CCW 下的边局部外法线 = (ey, -ex) 归一化
+                  float ex = s.polyX[vNext] - s.polyX[v];
+                  float ey = s.polyY[vNext] - s.polyY[v];
+                  float eLen = Math.max(1.0E-4F, Mth.sqrt(ex * ex + ey * ey));
+                  float ox = ey / eLen;
+                  float oy = -ex / eLen;
+
+                  // 将侧壁局部外法线按 curRotRad -> tiltY -> tiltX 旋转到观察空间（并转为 GL Y-up）
+                  float rnx = ox * cosR - oy * sinR;
+                  float rny = ox * sinR + oy * cosR;
+                  float nx1 = rnx * cosY;
+                  float nz1 = -rnx * sinY;
+                  float ny2 = rny * cosX - nz1 * sinX;
+                  float nz2 = rny * sinX + nz1 * cosX;
+                  float snx = nx1;
+                  float snyGl = -ny2;
+                  float snz = nz2;
+                  float sLen = Math.max(1.0E-4F, Mth.sqrt(snx * snx + snyGl * snyGl + snz * snz));
+                  snx /= sLen;
+                  snyGl /= sLen;
+                  snz /= sLen;
+
+                  // 外露迎光侧壁 (snz > 0) 亮度饱满，背向内壁 (snz <= 0) 保留柔和内反射轮廓
+                  float sideFacing = Mth.clamp(snz * 1.45F + 0.36F, 0.14F, 1.0F);
+                  float t0x = this.shardTopX[v];
+                  float t0y = this.shardTopY[v];
+                  float t1x = this.shardTopX[vNext];
+                  float t1y = this.shardTopY[vNext];
+                  float b0x = this.shardBotX[v];
+                  float b0y = this.shardBotY[v];
+                  float b1x = this.shardBotX[vNext];
+                  float b1y = this.shardBotY[vNext];
+
+                  bb.vertex(t0x, t0y, sideKindCode).color(r, g, b, a).uv(1.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+                  bb.vertex(b0x, b0y, sideKindCode).color(r, g, b, a).uv(0.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+                  bb.vertex(b1x, b1y, sideKindCode).color(r, g, b, a).uv(0.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+
+                  bb.vertex(t0x, t0y, sideKindCode).color(r, g, b, a).uv(1.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+                  bb.vertex(b1x, b1y, sideKindCode).color(r, g, b, a).uv(0.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+                  bb.vertex(t1x, t1y, sideKindCode).color(r, g, b, a).uv(1.0F, sideFacing).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(snx, snyGl, snz).endVertex();
+                  triCount += 2;
+               }
+            }
+
+            // 2. 再绘制真 3D 透视顶面（扇心三角剖分，与厚度侧壁严丝合缝零缝隙！）
+            for (int v = 0; v < vc; v++) {
+               int vNext = (v + 1) % vc;
+               float p0x = this.shardTopX[v];
+               float p0y = this.shardTopY[v];
+               float p1x = this.shardTopX[vNext];
+               float p1y = this.shardTopY[vNext];
+
+               bb.vertex(cxPx, cyPx, kindCode).color(r, g, b, a).uv(inradPx, 0.0F).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(s.nx, s.ny, s.nz).endVertex();
+               bb.vertex(p0x, p0y, kindCode).color(r, g, b, a).uv(0.0F, 1.0F).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(s.nx, s.ny, s.nz).endVertex();
+               bb.vertex(p1x, p1y, kindCode).color(r, g, b, a).uv(0.0F, 1.0F).overlayCoords(ovX, ovY).uv2(rotEnc, focusEnc).normal(s.nx, s.ny, s.nz).endVertex();
+               triCount++;
+            }
+         }
+      }
+
+      BufferBuilder.RenderedBuffer rendered = bb.end();
+      if (triCount == 0) {
+         rendered.release();
+         return;
+      }
+
+      try (RenderFence ignoredFence = RenderFence.enterWithProjection(frontLayer ? "TerminusShardsFront" : "TerminusShardsBack")) {
+         GlGuard guard = GlGuard.capture();
+         try {
+            GlGuard.syncBlendCache();
+            if (this.shardVbo == null) {
+               this.shardVbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+            }
+            this.shardVbo.bind();
+            this.shardVbo.upload(rendered);
+
+            this.setupPremultAlphaBlend();
+            int blueTex = ProceduralAssets.INSTANCE.ready() ? ProceduralAssets.INSTANCE.blueNoiseTexture() : this.targets.screenCopy.texture();
+            float cursorPxX = (float)((spec.mouseGuiX() + poseTx) * scaleX);
+            float cursorPxY = (float)(fbH - (spec.mouseGuiY() + poseTy) * scaleY);
+            float bpMix = this.resolveEffectiveBlueprintMix(inter.blueprintMix());
+
+            shardShader.setSampler("Sampler0", this.targets.screenCopy.texture());
+            shardShader.setSampler("Sampler1", blueTex);
+            shardShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
+            shardShader.safeGetUniform("BhCenterPx").set(this.lastBhCxFb, this.lastBhCyFb, (float)(field.clusterRadius() * scaleX), masterAlpha);
+            shardShader.safeGetUniform("CursorPx").set(cursorPxX, cursorPxY, guiScale, inter.pinFlash());
+            shardShader.safeGetUniform("ShardState").set(spec.timeSec(), bpMix, inter.blueprintScanEdge(), frontLayer ? 1.0F : 0.0F);
+
+            shardShader.apply();
+            try {
+               this.shardVbo.draw();
+            } finally {
+               shardShader.clear();
+               VertexBuffer.unbind();
+            }
+         } catch (Throwable throwable) {
+            this.degraded = true;
+            Annihilationblade.LOGGER.error("[Terminus UI] Kaleidoscope shard pass degraded safely until F3+T reload.", throwable);
+         } finally {
+            guard.restore();
+            GlGuard.syncBlendCache();
+         }
+      }
+   }
+
+   /**
+    * 绘制高速飞驰碎镜身后的物理流星光尾（Act II 炸碎流星雨 & 退场奇点坍缩光丝 · 帧率无关解析弯曲彗尾）。
+    * 同样按 {@code frontLayer} 分 Z2A/Z2B 两夹层提交，令漫天玻璃流星真实穿梭于 360° 外环前后！
+    */
+   public void renderShardMeteorTrails(
+      GuiGraphics graphics,
+      TerminusShardField field,
+      float masterAlpha,
+      boolean bpVisual,
+      boolean frontLayer
+   ) {
+      if (masterAlpha <= 0.01F) {
+         return;
+      }
+      int total = field.activeCount();
+      boolean anyTrail = false;
+      for (int i = 0; i < total; i++) {
+         TerminusShardField.Shard s = field.shardAt(i);
+         if (s.active && s.effectiveFront == frontLayer && s.trailCount >= 2 && s.meteorIntensity > 0.025F && s.shardAlpha > 0.02F) {
+            anyTrail = true;
+            break;
+         }
+      }
+      if (!anyTrail) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f mat = graphics.pose().last().pose();
+      RenderSystem.enableBlend();
+      RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+      RenderSystem.disableDepthTest();
+      RenderSystem.disableCull();
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+      BufferBuilder bb = Tesselator.getInstance().getBuilder();
+      bb.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+      int triCount = 0;
+
+      for (int i = 0; i < total; i++) {
+         TerminusShardField.Shard s = field.shardAt(i);
+         if (!s.active || s.effectiveFront != frontLayer || s.trailCount < 2 || s.meteorIntensity <= 0.025F || s.shardAlpha <= 0.02F) {
+            continue;
+         }
+         float inten = s.meteorIntensity * masterAlpha * Math.min(1.0F, s.shardAlpha * 1.25F);
+         if (inten <= 0.015F) {
+            continue;
+         }
+
+         // 按碎镜色板解析彗尾色调（冰青 / 电光紫 / 极克制洋红 / 蓝图纯白）
+         float r;
+         float g;
+         float b;
+         if (bpVisual) {
+            r = 0.94F; g = 0.97F; b = 1.00F;
+         } else if (s.tintCode < 0.34F) {
+            float u = s.tintCode / 0.34F;
+            r = Mth.lerp(u, 0.20F, 0.48F);
+            g = Mth.lerp(u, 0.92F, 0.36F);
+            b = 1.00F;
+         } else if (s.tintCode < 0.68F) {
+            float u = (s.tintCode - 0.34F) / 0.34F;
+            r = Mth.lerp(u, 0.48F, 0.94F);
+            g = Mth.lerp(u, 0.36F, 0.28F);
+            b = Mth.lerp(u, 1.00F, 0.86F);
+         } else {
+            r = 0.90F; g = 0.96F; b = 1.00F;
+         }
+
+         float headHaloW = s.kind == TerminusShardField.ShardKind.CORE ? 4.4F
+                         : (s.kind == TerminusShardField.ShardKind.LORE ? 3.2F : (1.6F + s.kaleidoSeed * 2.2F));
+         float headCoreW = headHaloW * 0.34F;
+         int n = s.trailCount;
+
+         for (int k = 0; k < n - 1; k++) {
+            float x0 = s.trailX[k];
+            float y0 = s.trailY[k];
+            float x1 = s.trailX[k + 1];
+            float y1 = s.trailY[k + 1];
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            float segLen = Mth.sqrt(dx * dx + dy * dy);
+            if (segLen < 0.25F) {
+               continue;
+            }
+            float nx = -dy / segLen;
+            float ny = dx / segLen;
+
+            float f0 = 1.0F - (float)k / (n - 1);
+            float f1 = 1.0F - (float)(k + 1) / (n - 1);
+            float a0 = f0 * f0 * inten;
+            float a1 = f1 * f1 * inten;
+
+            // 外层彩光流云彗尾（头部宽 -> 尾尖收细归零）
+            emitTaperedQuad(bb, mat, x0, y0, x1, y1, nx, ny, headHaloW * f0, headHaloW * f1, r, g, b, a0 * 0.42F, a1 * 0.42F);
+            // 内层炽白流星光丝
+            float cr = Mth.lerp(0.68F, r, 1.0F);
+            float cg = Mth.lerp(0.68F, g, 1.0F);
+            float cb = Mth.lerp(0.68F, b, 1.0F);
+            emitTaperedQuad(bb, mat, x0, y0, x1, y1, nx, ny, headCoreW * f0, headCoreW * f1, cr, cg, cb, a0 * 0.92F, a1 * 0.85F);
+            triCount += 4;
+         }
+
+         // 流星头部收尖四芒菱形星耀 + 沿速度切线拉长的炽白水滴光核（彻底告别死板小加号！）
+         if (inten > 0.22F) {
+            float hx = s.trailX[0];
+            float hy = s.trailY[0];
+            float tx = hx - s.trailX[1];
+            float ty = hy - s.trailY[1];
+            float tLen = Mth.sqrt(tx * tx + ty * ty);
+            float dirX = tLen > 0.01F ? (tx / tLen) : 1.0F;
+            float dirY = tLen > 0.01F ? (ty / tLen) : 0.0F;
+            float perpX = -dirY;
+            float perpY = dirX;
+            float rayLong = headHaloW * (1.9F + inten * 1.6F);
+            float rayShort = rayLong * 0.52F;
+            float coreW = Math.max(0.75F, headHaloW * 0.32F);
+            float sa = inten * 0.90F;
+            // 沿飞行方向前冲后拖的收尖菱形光矛
+            emitTaperedQuad(bb, mat, hx, hy, hx + dirX * rayLong * 0.55F, hy + dirY * rayLong * 0.55F, perpX, perpY, coreW, 0.0F, 0.98F, 0.99F, 1.0F, sa, 0.0F);
+            emitTaperedQuad(bb, mat, hx, hy, hx - dirX * rayLong, hy - dirY * rayLong, perpX, perpY, coreW, 0.0F, r, g, b, sa * 0.85F, 0.0F);
+            // 垂直于飞行方向的极细收尖透镜星芒
+            emitTaperedQuad(bb, mat, hx, hy, hx + perpX * rayShort, hy + perpY * rayShort, -dirX, -dirY, coreW * 0.65F, 0.0F, 0.96F, 0.99F, 1.0F, sa * 0.72F, 0.0F);
+            emitTaperedQuad(bb, mat, hx, hy, hx - perpX * rayShort, hy - perpY * rayShort, -dirX, -dirY, coreW * 0.65F, 0.0F, 0.96F, 0.99F, 1.0F, sa * 0.72F, 0.0F);
+            triCount += 8;
+         }
+      }
+
+      BufferBuilder.RenderedBuffer rendered = bb.end();
+      if (triCount > 0) {
+         BufferUploader.drawWithShader(rendered);
+      } else {
+         rendered.release();
+      }
+      RenderSystem.defaultBlendFunc();
+   }
+
+   private static void emitTaperedQuad(
+      BufferBuilder bb, Matrix4f mat,
+      float x0, float y0, float x1, float y1,
+      float nx, float ny, float w0, float w1,
+      float r, float g, float b, float a0, float a1
+   ) {
+      float ox0 = nx * w0;
+      float oy0 = ny * w0;
+      float ox1 = nx * w1;
+      float oy1 = ny * w1;
+      bb.vertex(mat, x0 - ox0, y0 - oy0, 0.0F).color(r, g, b, a0).endVertex();
+      bb.vertex(mat, x0 + ox0, y0 + oy0, 0.0F).color(r, g, b, a0).endVertex();
+      bb.vertex(mat, x1 + ox1, y1 + oy1, 0.0F).color(r, g, b, a1).endVertex();
+      bb.vertex(mat, x0 - ox0, y0 - oy0, 0.0F).color(r, g, b, a0).endVertex();
+      bb.vertex(mat, x1 + ox1, y1 + oy1, 0.0F).color(r, g, b, a1).endVertex();
+      bb.vertex(mat, x1 - ox1, y1 - oy1, 0.0F).color(r, g, b, a1).endVertex();
+   }
+
+   /** 绘制绕黑洞视界外缘弯曲的发光引力因果共振弧线（悬停 SE 核心碎镜时触发，彻底告别呆板直角折线）。 */
+   public void renderCurvedCausalArcs(
+      GuiGraphics graphics,
+      TerminusShardField field,
+      TerminusShardField.Shard sourceSe,
+      float masterAlpha,
+      boolean bpVisual,
+      float timeSec
+   ) {
+      if (sourceSe == null || !sourceSe.active || masterAlpha <= 0.02F) {
+         return;
+      }
+      int coreN = field.coreCount();
+      boolean anyLink = false;
+      for (int i = 0; i < coreN; i++) {
+         TerminusShardField.Shard target = field.shardAt(i);
+         if (target != sourceSe && target.active && target.role == TerminusShardField.CoreRole.SE && target.linkedHighlight) {
+            anyLink = true;
+            break;
+         }
+      }
+      if (!anyLink) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f mat = graphics.pose().last().pose();
+      RenderSystem.enableBlend();
+      RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+      RenderSystem.disableDepthTest();
+      RenderSystem.disableCull();
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+      BufferBuilder bb = Tesselator.getInstance().getBuilder();
+      bb.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+      float bhCx = field.centerX();
+      float bhCy = field.centerY();
+      float bhR = field.clusterRadius();
+      final int segs = 22;
+
+      float cr = bpVisual ? 0.96F : 0.24F;
+      float cg = bpVisual ? 0.98F : 0.92F;
+      float cb = bpVisual ? 1.00F : 1.00F;
+      float mr = bpVisual ? 0.96F : 0.94F;
+      float mg = bpVisual ? 0.98F : 0.28F;
+      float mb = bpVisual ? 1.00F : 0.84F;
+
+      for (int i = 0; i < coreN; i++) {
+         TerminusShardField.Shard dst = field.shardAt(i);
+         if (dst == sourceSe || !dst.active || dst.role != TerminusShardField.CoreRole.SE || !dst.linkedHighlight) {
+            continue;
+         }
+         float x0 = sourceSe.curX;
+         float y0 = sourceSe.curY;
+         float x2 = dst.curX;
+         float y2 = dst.curY;
+         float midX = (x0 + x2) * 0.5F;
+         float midY = (y0 + y2) * 0.5F;
+         // 将贝塞尔控制点沿远离黑洞中心的方向优雅推出，让弧线顺着引力场绕过视界
+         float outX = midX - bhCx;
+         float outY = midY - bhCy;
+         float outLen = Mth.sqrt(outX * outX + outY * outY);
+         float bendDist = Math.max(bhR * 0.42F, 42.0F);
+         float x1;
+         float y1;
+         if (outLen > 2.0F) {
+            x1 = midX + (outX / outLen) * bendDist;
+            y1 = midY + (outY / outLen) * bendDist;
+         } else {
+            x1 = midX;
+            y1 = midY + bendDist;
+         }
+
+         float prevX = x0;
+         float prevY = y0;
+         for (int s = 1; s <= segs; s++) {
+            float t = (float)s / segs;
+            float omt = 1.0F - t;
+            float px = omt * omt * x0 + 2.0F * omt * t * x1 + t * t * x2;
+            float py = omt * omt * y0 + 2.0F * omt * t * y1 + t * t * y2;
+            float dx = px - prevX;
+            float dy = py - prevY;
+            float len = Math.max(0.001F, Mth.sqrt(dx * dx + dy * dy));
+            float nx = -dy / len;
+            float ny = dx / len;
+
+            float env = Mth.sin(t * (float)Math.PI);
+            float pulse = 0.55F + 0.45F * (float)Math.exp(-Math.pow(((t - (timeSec * 0.85F % 1.0F)) + 1.5F) % 1.0F - 0.5F, 2.0) * 32.0);
+            float r = Mth.lerp(t, cr, mr);
+            float g = Mth.lerp(t, cg, mg);
+            float b = Mth.lerp(t, cb, mb);
+
+            // 宽柔外晕
+            float haloW = 2.8F * (0.45F + 0.55F * env);
+            float haloA = 0.32F * env * pulse * masterAlpha;
+            emitArcQuad(bb, mat, prevX, prevY, px, py, nx * haloW, ny * haloW, r, g, b, haloA);
+            // 炽白细光芯
+            float coreW = 0.85F * (0.55F + 0.45F * env);
+            float coreA = 0.88F * env * pulse * masterAlpha;
+            emitArcQuad(bb, mat, prevX, prevY, px, py, nx * coreW, ny * coreW,
+               Mth.lerp(0.65F, r, 1.0F), Mth.lerp(0.65F, g, 1.0F), Mth.lerp(0.65F, b, 1.0F), coreA);
+
+            prevX = px;
+            prevY = py;
+         }
+      }
+
+      BufferUploader.drawWithShader(bb.end());
+      RenderSystem.defaultBlendFunc();
+   }
+
+   private static void emitArcQuad(
+      BufferBuilder bb, Matrix4f mat,
+      float x0, float y0, float x1, float y1,
+      float ox, float oy,
+      float r, float g, float b, float a
+   ) {
+      bb.vertex(mat, x0 - ox, y0 - oy, 0.0F).color(r, g, b, a).endVertex();
+      bb.vertex(mat, x0 + ox, y0 + oy, 0.0F).color(r, g, b, a).endVertex();
+      bb.vertex(mat, x1 + ox, y1 + oy, 0.0F).color(r, g, b, a).endVertex();
+      bb.vertex(mat, x0 - ox, y0 - oy, 0.0F).color(r, g, b, a).endVertex();
+      bb.vertex(mat, x1 + ox, y1 + oy, 0.0F).color(r, g, b, a).endVertex();
+      bb.vertex(mat, x1 - ox, y1 - oy, 0.0F).color(r, g, b, a).endVertex();
+   }
+
+   /**
+    * Pass Z2B 物理交互微光层：单批次合批渲染
+    * 1) 刚体碰撞迸发的收尖菱形玻璃火星；
+    * 2) 碰撞/穿越外环/吞噬爆发的极细光波圆环；
+    * 3) 玩家拖拽碎镜时的冰青引力牵引丝；
+    * 4) 碎镜逼近中央黑洞事件视界时跃动的紫青潮汐拉扯电弧。
+    */
+   public void renderPhysicsVfx(
+      GuiGraphics graphics,
+      TerminusShardField field,
+      float masterAlpha,
+      boolean bpVisual,
+      float timeSec
+   ) {
+      this.renderPhysicsVfx(graphics, field, masterAlpha, bpVisual, timeSec, 0.0F);
+   }
+
+   public void renderPhysicsVfx(
+      GuiGraphics graphics,
+      TerminusShardField field,
+      float masterAlpha,
+      boolean bpVisual,
+      float timeSec,
+      float singularityDismissProgress
+   ) {
+      if (masterAlpha <= 0.01F && singularityDismissProgress <= 0.01F) {
+         return;
+      }
+      TerminusShardPhysics phys = field.physics();
+      TerminusShardPhysics.SparkParticle[] sparks = phys.sparks();
+      TerminusShardPhysics.ImpactRing[] rings = phys.impactRings();
+      TerminusShardField.Shard dragging = phys.draggingShard();
+
+      boolean hasSingularityPinpoint = singularityDismissProgress > 0.44F && singularityDismissProgress < 0.995F;
+      boolean anyVfx = (dragging != null) || hasSingularityPinpoint;
+      if (!anyVfx) {
+         for (int i = 0; i < sparks.length; i++) {
+            if (sparks[i].active) { anyVfx = true; break; }
+         }
+      }
+      if (!anyVfx) {
+         for (int i = 0; i < rings.length; i++) {
+            if (rings[i].active) { anyVfx = true; break; }
+         }
+      }
+      int loreEnd = field.coreCount() + field.loreCount();
+      if (!anyVfx) {
+         for (int i = 0; i < loreEnd; i++) {
+            TerminusShardField.Shard s = field.shardAt(i);
+            if (s.active && s.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL && s.tidalIntensity > 0.04F) {
+               anyVfx = true;
+               break;
+            }
+         }
+      }
+      if (!anyVfx) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f mat = graphics.pose().last().pose();
+      RenderSystem.enableBlend();
+      RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+      RenderSystem.disableDepthTest();
+      RenderSystem.disableCull();
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+      BufferBuilder bb = Tesselator.getInstance().getBuilder();
+      bb.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+      int triCount = 0;
+
+      // 1. 碰撞/奇点碎晶火星（沿速度方向拉长的收尖菱形光刃）
+      for (int i = 0; i < sparks.length; i++) {
+         TerminusShardPhysics.SparkParticle p = sparks[i];
+         if (!p.active) {
+            continue;
+         }
+         float u = Mth.clamp(p.age / Math.max(0.01F, p.maxAge), 0.0F, 1.0F);
+         float life = (1.0F - u) * (1.0F - u);
+         float a = life * masterAlpha * 0.95F;
+         if (a <= 0.01F) {
+            continue;
+         }
+         float spd = Mth.sqrt(p.vx * p.vx + p.vy * p.vy);
+         float dirX = spd > 1.0F ? (p.vx / spd) : 1.0F;
+         float dirY = spd > 1.0F ? (p.vy / spd) : 0.0F;
+         float perpX = -dirY;
+         float perpY = dirX;
+         float tailLen = Math.min(26.0F, p.size * 2.2F + spd * 0.036F) * (0.45F + 0.55F * life);
+         float headLen = p.size * 1.15F;
+         float halfW = Math.max(0.55F, p.size * 0.42F * (0.4F + 0.6F * life));
+
+         float r, g, b;
+         if (bpVisual) {
+            r = 0.96F; g = 0.98F; b = 1.00F;
+         } else if (p.tintCode > 0.85F) {
+            r = 0.96F; g = 0.99F; b = 1.00F;
+         } else if (p.tintCode < 0.34F) {
+            r = 0.24F; g = 0.92F; b = 1.00F;
+         } else {
+            r = 0.84F; g = 0.34F; b = 0.98F;
+         }
+
+         emitTaperedQuad(bb, mat, p.x, p.y, p.x + dirX * headLen, p.y + dirY * headLen, perpX, perpY, halfW, 0.0F, 0.98F, 0.99F, 1.0F, a, 0.0F);
+         emitTaperedQuad(bb, mat, p.x, p.y, p.x - dirX * tailLen, p.y - dirY * tailLen, perpX, perpY, halfW, 0.0F, r, g, b, a * 0.88F, 0.0F);
+         triCount += 4;
+      }
+
+      // 2. 碰撞与奇点扩散光波微环
+      final int ringSegs = 28;
+      for (int i = 0; i < rings.length; i++) {
+         TerminusShardPhysics.ImpactRing ring = rings[i];
+         if (!ring.active) {
+            continue;
+         }
+         float u = Mth.clamp(ring.age / Math.max(0.01F, ring.maxAge), 0.0F, 1.0F);
+         float ease = 1.0F - (1.0F - u) * (1.0F - u);
+         float rad = Mth.lerp(ease, ring.startR, ring.endR);
+         float a = (1.0F - u) * (1.0F - u) * ring.intensity * masterAlpha * 0.68F;
+         if (a <= 0.01F || rad <= 1.0F) {
+            continue;
+         }
+         float r = bpVisual ? 0.96F : (ring.tintCode < 0.34F ? 0.22F : 0.78F);
+         float g = bpVisual ? 0.99F : (ring.tintCode < 0.34F ? 0.92F : 0.36F);
+         float b = 1.00F;
+         float halfW = Math.max(0.55F, 1.35F * (1.0F - u * 0.55F));
+
+         float prevX = ring.x + rad;
+         float prevY = ring.y;
+         for (int s = 1; s <= ringSegs; s++) {
+            float ang = ((float)s / ringSegs) * Mth.TWO_PI;
+            float nxP = ring.x + Mth.cos(ang) * rad;
+            float nyP = ring.y + Mth.sin(ang) * rad;
+            float dx = nxP - prevX;
+            float dy = nyP - prevY;
+            float len = Math.max(0.01F, Mth.sqrt(dx * dx + dy * dy));
+            float ox = -dy / len * halfW;
+            float oy = dx / len * halfW;
+            emitArcQuad(bb, mat, prevX, prevY, nxP, nyP, ox, oy, r, g, b, a);
+            prevX = nxP;
+            prevY = nyP;
+            triCount += 2;
+         }
+      }
+
+      // 3. 拖拽碎镜时的极细引力牵引光丝（提示当前正通过引力线牵引该水晶块）
+      if (dragging != null && dragging.active && dragging.dragged) {
+         float ax = dragging.curX + phys.dragGrabOffX() * 0.55F;
+         float ay = dragging.curY + phys.dragGrabOffY() * 0.55F;
+         float bx = phys.dragCursorX();
+         float by = phys.dragCursorY();
+         float dx = bx - ax;
+         float dy = by - ay;
+         float dist = Mth.sqrt(dx * dx + dy * dy);
+         if (dist > 2.5F) {
+            float nx = -dy / dist;
+            float ny = dx / dist;
+            float r = bpVisual ? 0.96F : 0.28F;
+            float g = bpVisual ? 0.99F : 0.92F;
+            float b = 1.00F;
+            float alpha = Mth.clamp(dist / 24.0F, 0.25F, 0.85F) * masterAlpha;
+            emitTaperedQuad(bb, mat, ax, ay, bx, by, nx, ny, 1.8F, 0.9F, r, g, b, alpha * 0.38F, alpha * 0.20F);
+            emitTaperedQuad(bb, mat, ax, ay, bx, by, nx, ny, 0.65F, 0.35F, 0.96F, 0.99F, 1.0F, alpha * 0.90F, alpha * 0.55F);
+            triCount += 4;
+         }
+      }
+
+      // 4. 碎镜逼近黑洞事件视界时的跃动紫青潮汐拉扯电弧（视觉预告“继续推入即将被黑洞吞噬！”）
+      float bhCx = field.centerX();
+      float bhCy = field.centerY();
+      float horR = field.clusterRadius() * TerminusShardPhysics.HORIZON_RADIUS_MUL;
+      for (int i = 0; i < loreEnd; i++) {
+         TerminusShardField.Shard s = field.shardAt(i);
+         if (!s.active || s.swallowPhase != TerminusShardField.SwallowPhase.TIDAL_PULL || s.tidalIntensity <= 0.05F) {
+            continue;
+         }
+         float ti = s.tidalIntensity;
+         float dx = s.curX - bhCx;
+         float dy = s.curY - bhCy;
+         float d = Math.max(8.0F, Mth.sqrt(dx * dx + dy * dy));
+         float dirX = dx / d;
+         float dirY = dy / d;
+         float tangX = -dirY;
+         float tangY = dirX;
+         float arcR = bpVisual ? 0.96F : (dirX >= 0.0F ? 0.22F : 0.90F);
+         float arcG = bpVisual ? 0.99F : (dirX >= 0.0F ? 0.92F : 0.34F);
+         float arcB = 1.00F;
+
+         for (int strand = 0; strand < 2; strand++) {
+            float sign = strand == 0 ? 1.0F : -1.0F;
+            float x0 = s.curX + tangX * (sign * Math.min(s.boxW * 0.25F, 16.0F));
+            float y0 = s.curY + tangY * (sign * Math.min(s.boxH * 0.25F, 12.0F));
+            float x2 = bhCx + dirX * (horR * 0.86F) + tangX * (sign * horR * 0.22F);
+            float y2 = bhCy + dirY * (horR * 0.86F) + tangY * (sign * horR * 0.22F);
+            float wave = Mth.sin(timeSec * 22.0F + i * 3.1F + strand * 2.4F) * (12.0F * ti);
+            float x1 = (x0 + x2) * 0.5F + tangX * (sign * 14.0F * ti + wave);
+            float y1 = (y0 + y2) * 0.5F + tangY * (sign * 14.0F * ti + wave);
+
+            float prevX = x0;
+            float prevY = y0;
+            final int arcSegs = 10;
+            for (int k = 1; k <= arcSegs; k++) {
+               float t = (float)k / arcSegs;
+               float omt = 1.0F - t;
+               float px = omt * omt * x0 + 2.0F * omt * t * x1 + t * t * x2;
+               float py = omt * omt * y0 + 2.0F * omt * t * y1 + t * t * y2;
+               float sdx = px - prevX;
+               float sdy = py - prevY;
+               float slen = Math.max(0.01F, Mth.sqrt(sdx * sdx + sdy * sdy));
+               float onx = -sdy / slen;
+               float ony = sdx / slen;
+               float env = Mth.sin(t * (float)Math.PI);
+               float a = env * ti * masterAlpha * 0.85F;
+               emitArcQuad(bb, mat, prevX, prevY, px, py, onx * (2.2F * env), ony * (2.2F * env), arcR, arcG, arcB, a * 0.42F);
+               emitArcQuad(bb, mat, prevX, prevY, px, py, onx * (0.75F * env), ony * (0.75F * env), 0.98F, 0.99F, 1.0F, a);
+               prevX = px;
+               prevY = py;
+               triCount += 4;
+            }
+         }
+      }
+
+      // 5. E 键奇点坍缩末段（0.44 -> 0.99）：黑洞缩成极亮白炽宇宙奇点四芒星核，最后骤然收细熄灭！
+      if (hasSingularityPinpoint) {
+         // 0.44 -> 0.84 随黑洞缩小逐渐聚亮成针尖奇点，0.84 -> 0.99 骤然收细归零消失
+         float rise = TerminusShardField.smoothstep(0.44F, 0.80F, singularityDismissProgress);
+         float vanish = 1.0F - TerminusShardField.smoothstep(0.84F, 0.992F, singularityDismissProgress);
+         float flashPeak = (float)Math.exp(-Math.pow((singularityDismissProgress - 0.86F) / 0.065F, 2.0));
+         float coreInten = Mth.clamp((rise * 0.72F + flashPeak * 0.95F) * vanish, 0.0F, 1.25F);
+         if (coreInten > 0.015F) {
+            float shrink = 1.0F - TerminusShardField.smoothstep(0.50F, 0.96F, singularityDismissProgress) * 0.78F;
+            float rayH = (12.0F + flashPeak * 34.0F) * shrink * vanish;
+            float rayV = (7.0F + flashPeak * 18.0F) * shrink * vanish;
+            float beamW = Math.max(0.65F, (2.4F + flashPeak * 2.2F) * shrink * vanish);
+            float haloR = Math.max(1.2F, (9.0F + flashPeak * 8.0F) * shrink * vanish);
+            float cr = bpVisual ? 0.96F : 0.36F;
+            float cg = bpVisual ? 0.99F : 0.94F;
+            float cb = 1.00F;
+
+            // 炽白中心核光晕（16 瓣径向柔晕收束成原点）
+            final int haloSegs = 16;
+            for (int k = 0; k < haloSegs; k++) {
+               float a0 = ((float)k / haloSegs) * Mth.TWO_PI;
+               float a1 = ((float)(k + 1) / haloSegs) * Mth.TWO_PI;
+               bb.vertex(mat, bhCx, bhCy, 0.0F).color(1.0F, 1.0F, 1.0F, Mth.clamp(coreInten, 0.0F, 1.0F)).endVertex();
+               bb.vertex(mat, bhCx + Mth.cos(a0) * haloR, bhCy + Mth.sin(a0) * haloR, 0.0F).color(cr, cg, cb, 0.0F).endVertex();
+               bb.vertex(mat, bhCx + Mth.cos(a1) * haloR, bhCy + Mth.sin(a1) * haloR, 0.0F).color(cr, cg, cb, 0.0F).endVertex();
+               triCount++;
+            }
+            // 水平与垂直收尖四芒星耀（奇点最终熄灭前的那一瞬宇宙微光）
+            float aCore = Mth.clamp(coreInten * 0.95F, 0.0F, 1.0F);
+            emitTaperedQuad(bb, mat, bhCx, bhCy, bhCx + rayH, bhCy, 0.0F, 1.0F, beamW, 0.0F, 0.98F, 0.99F, 1.0F, aCore, 0.0F);
+            emitTaperedQuad(bb, mat, bhCx, bhCy, bhCx - rayH, bhCy, 0.0F, 1.0F, beamW, 0.0F, 0.98F, 0.99F, 1.0F, aCore, 0.0F);
+            emitTaperedQuad(bb, mat, bhCx, bhCy, bhCx, bhCy + rayV, 1.0F, 0.0F, beamW * 0.72F, 0.0F, cr, cg, cb, aCore * 0.85F, 0.0F);
+            emitTaperedQuad(bb, mat, bhCx, bhCy, bhCx, bhCy - rayV, 1.0F, 0.0F, beamW * 0.72F, 0.0F, cr, cg, cb, aCore * 0.85F, 0.0F);
+            triCount += 8;
+         }
+      }
+
+      BufferBuilder.RenderedBuffer rendered = bb.end();
+      if (triCount > 0) {
+         BufferUploader.drawWithShader(rendered);
+      } else {
+         rendered.release();
+      }
+      RenderSystem.defaultBlendFunc();
    }
 
    /** Pass Z4：点击 1 SA + 6 SE 芯片时的全屏空间变形/错位/蓝图归零后处理与顶层星芒叠加。 */
@@ -430,18 +1211,19 @@ public final class TerminusLiquidGlassPass {
       float panelHh = (float)(spec.mainH() * 0.5F * scaleY);
       float panelDiag = Mth.sqrt(panelHw * panelHw + panelHh * panelHh);
 
-      // 纯享观星/拖拽态下黑洞中心丝滑向屏幕正中靠拢（同步叠加微震屏位移，常规/观星双态 0 错位！）
+      // 纯享观星/拖拽态下黑洞中心丝滑向屏幕正中靠拢；常态精准锚定于镂空碎镜星群正中央！
       float gazeLerp = 1.0F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F);
-      float recoilMul = 1.0F - Mth.clamp(inter.lockRecoilPulse(), 0.0F, 1.0F) * 0.026F;
-      float defaultBhCx = panelCx + panelHw * 0.09F;
-      float defaultBhCy = panelCy + panelHh * 0.12F;
+      float birthScale = Mth.clamp(inter.blackHoleBirthScale(), 0.02F, 1.08F);
+      float recoilMul = (1.0F - Mth.clamp(inter.lockRecoilPulse(), 0.0F, 1.0F) * 0.026F) * birthScale;
+      float defaultBhCx = panelCx;
+      float defaultBhCy = panelCy;
       float gazeBhCx = (float)(hdrW * 0.5 + poseTx * scaleX);
       float gazeBhCy = (float)(hdrH * 0.5 - poseTy * scaleY);
       float bhCx = Mth.lerp(gazeLerp, defaultBhCx, gazeBhCx);
       float bhCy = Mth.lerp(gazeLerp, defaultBhCy, gazeBhCy);
       float fovScale = Math.max(panelDiag * 1.04F, Math.min(hdrW, hdrH) * 0.42F) * recoilMul;
 
-      // 同步记录全分辨率屏幕像素的黑洞中心与缩放，供 Z1 最终合成解析史瓦西引力透镜精确对齐
+      // 同步记录全分辨率屏幕像素的黑洞中心与缩放，供 Z1 最终合成引力透镜与 Z2 万花筒碎镜精确对齐
       float fbPanelCx = (float)((spec.mainX() + spec.mainW() * 0.5F + poseTx) * fbScaleX);
       float fbPanelCy = (float)(fbH - (spec.mainY() + spec.mainH() * 0.5F + poseTy) * fbScaleY);
       float fbPanelHw = (float)(spec.mainW() * 0.5F * fbScaleX);
@@ -449,8 +1231,8 @@ public final class TerminusLiquidGlassPass {
       float fbPanelDiag = Mth.sqrt(fbPanelHw * fbPanelHw + fbPanelHh * fbPanelHh);
       float fbGazeCx = (float)(fbW * 0.5 + poseTx * fbScaleX);
       float fbGazeCy = (float)(fbH * 0.5 - poseTy * fbScaleY);
-      this.lastBhCxFb = Mth.lerp(gazeLerp, fbPanelCx + fbPanelHw * 0.09F, fbGazeCx);
-      this.lastBhCyFb = Mth.lerp(gazeLerp, fbPanelCy + fbPanelHh * 0.12F, fbGazeCy);
+      this.lastBhCxFb = Mth.lerp(gazeLerp, fbPanelCx, fbGazeCx);
+      this.lastBhCyFb = Mth.lerp(gazeLerp, fbPanelCy, fbGazeCy);
       this.lastFovScaleFb = Math.max(fbPanelDiag * 1.04F, Math.min(fbW, fbH) * 0.42F) * recoilMul;
 
       float bpMix = this.resolveEffectiveBlueprintMix(inter.blueprintMix());
@@ -466,13 +1248,16 @@ public final class TerminusLiquidGlassPass {
       shader.safeGetUniform("BhCenterScale").set(bhCx, bhCy, fovScale, Mth.clamp(inter.orbitSpinEnergy(), 0.0F, 1.0F));
       shader.safeGetUniform("PanelRect").set(panelCx, panelCy, panelHw, panelHh);
       shader.safeGetUniform("OrbitCam").set(inter.orbitYawRad(), inter.orbitPitchRad(), inter.camDist(), inter.rollRad());
-      shader.safeGetUniform("StateMeta").set(spec.timeSec(), bpMix, inter.panelOpacity(), inter.ringAlphaScale());
-      shader.safeGetUniform("QualityMeta").set((float)maxSteps, inter.visibilityAlpha(), inter.blueprintScanEdge(), inter.pinFlash());
+      // 蓄力环跟随黑洞出生，默认 0.65 秒锁定时碎镜尚未出现。非粘滞展示仍随碎镜入场。
+      float ringBirth = inter.stickyEnabled() ? birthScale : inter.shardDeployProgress();
+      float ringOpacity = inter.ringAlphaScale() * Mth.clamp(ringBirth * 3.0F, 0.0F, 1.0F);
+      shader.safeGetUniform("StateMeta").set(spec.timeSec(), bpMix, inter.panelOpacity(), ringOpacity);
+      shader.safeGetUniform("QualityMeta").set((float)maxSteps, inter.visibilityAlpha(), inter.blueprintScanEdge(), Math.max(inter.pinFlash(), (1.0F - Mth.clamp(inter.blackHoleBirthScale(), 0.0F, 1.0F)) * 0.65F));
       shader.safeGetUniform("LawMeta").set((float)sc.activeLaw().shaderCode, sc.progress(), sc.intensity(), sc.seed());
       shader.safeGetUniform("LawOrigin").set(lawOriginX, lawOriginY, sc.dirX(), sc.dirY());
       shader.safeGetUniform("RingPinMeta").set(
          Mth.clamp(inter.pinProgress(), 0.0F, 1.0F),
-         inter.pinned() ? 1.0F : 0.0F,
+         (inter.pinned() || inter.pinProgress() >= 1.0F) ? 1.0F : 0.0F,
          Mth.clamp(inter.ringHoverStrength(), 0.0F, 1.0F),
          inter.ringHoverAngleRad()
       );
@@ -570,7 +1355,11 @@ public final class TerminusLiquidGlassPass {
       if (this.fullscreenVbo != null && RenderSystem.isOnRenderThread()) {
          this.fullscreenVbo.close();
       }
+      if (this.shardVbo != null && RenderSystem.isOnRenderThread()) {
+         this.shardVbo.close();
+      }
       this.fullscreenVbo = null;
+      this.shardVbo = null;
    }
 
    public String statusSummary() {
@@ -584,7 +1373,7 @@ public final class TerminusLiquidGlassPass {
       if (this.debugPreviewMode == DebugPreviewMode.BLUEPRINT) {
          return 1.0F;
       }
-      if (this.debugPreviewMode == DebugPreviewMode.DEFAULT || this.debugPreviewMode == DebugPreviewMode.ORBIT || this.debugPreviewMode == DebugPreviewMode.CLOSEUP) {
+      if (this.debugPreviewMode == DebugPreviewMode.DEFAULT || this.debugPreviewMode == DebugPreviewMode.BURST || this.debugPreviewMode == DebugPreviewMode.ORBIT || this.debugPreviewMode == DebugPreviewMode.CLOSEUP) {
          return 0.0F;
       }
       return Mth.clamp(liveMix, 0.0F, 1.0F);

@@ -37,6 +37,7 @@ public final class TerminusShaders {
 
    @Nullable public static ShaderInstance tooltipBlackHole;
    @Nullable public static ShaderInstance tooltipHdrPost;
+   @Nullable public static ShaderInstance tooltipShards;
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
@@ -66,6 +67,7 @@ public final class TerminusShaders {
          }
       });
       register(event, "ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
+      register(event, "ab_tooltip_shards", DefaultVertexFormat.NEW_ENTITY, s -> tooltipShards = s);
       register(event, "ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
 
@@ -78,6 +80,10 @@ public final class TerminusShaders {
 
    public static boolean tooltipBlackHoleReady() {
       return tooltipBlackHole != null && tooltipHdrPost != null && EngineShaders.hasSceneDualEmit(tooltipBlackHole);
+   }
+
+   public static boolean tooltipShardsReady() {
+      return tooltipShards != null;
    }
 
    public static boolean tooltipLawPostReady() {

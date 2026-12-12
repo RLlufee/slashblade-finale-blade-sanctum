@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.config.ModConfig;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -28,22 +29,29 @@ import org.lwjgl.glfw.GLFW;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class TerminusStickyTooltipController implements TerminusTooltipShowcaseController.StageCallback {
+public final class TerminusStickyTooltipController implements TerminusTooltipShowcaseController.StageCallback, TerminusTooltipFeedbackSink {
    public static final TerminusStickyTooltipController INSTANCE = new TerminusStickyTooltipController();
 
-   public static final int READOUT_BAR_HEIGHT = 15;
-   public static final int READOUT_BAR_GAP = 5;
-
-   private static final float FADE_IN_DURATION_SEC = 0.28F;
-   private static final float FADE_OUT_DURATION_SEC = 0.32F;
-   private static final float FAST_FADE_OUT_DURATION_SEC = 0.10F;
+   private static final float FADE_IN_DURATION_SEC = 0.16F;
+   private static final float FADE_OUT_DURATION_SEC = 0.36F;
+   private static final float FAST_FADE_OUT_DURATION_SEC = 0.12F;
+   // E 键奇点全吸闭幕演出总时长（0.00~0.74s 全元素螺旋吸收 -> 0.74~1.33s 黑洞坍缩成原点 -> 1.33~1.48s 熄灭并暂时禁用）
+   public static final float SINGULARITY_DISMISS_DURATION_SEC = 1.48F;
+   // ── 三幕电影级分时序演出节拍（彻底告别仓促闪现！） ──
+   // Act I  (0.00s → 0.86s)：奇点蓄压 → 黑洞宏伟沉重爆胀 + 3D推镜旋入 → 黄金呼吸定格（0 碎镜，100% 视线归黑洞！）
+   // Act II (0.86s → 1.56s)：咔嚓炸裂微震 → 280+ 碎玻璃化作漫天混沌流星雨划破屏幕！
+   // Act III(1.42s → 2.22s)：黑洞引力急刹回旋 → 领航星核舒展为锐利晶体并浮现铭文 → 逐一归位成阵！
+   public static final float ACT1_BH_CHARGE_SEC = 0.20F;
+   public static final float ACT1_BH_EXPAND_END_SEC = 0.72F;
+   public static final float ACT2_SHARD_BURST_START_SEC = 0.86F;
+   public static final float ACT3_SHARD_SETTLE_SPAN_SEC = 1.36F;
    private static final float LEAVE_GRACE_SEC = 0.22F;
    private static final float SOURCE_HALF_EXTENT = 18.0F;
-   private static final float PANEL_KEEP_PAD = 14.0F;
-   private static final float PANEL_CLICK_PAD = 8.0F;
+   private static final float PANEL_KEEP_PAD = 18.0F;
+   private static final float PANEL_CLICK_PAD = 12.0F;
    private static final float RING_HIT_HALF_WIDTH_GUI_PX = 16.0F;
-   private static final float RING_KEEP_HALF_WIDTH_GUI_PX = 22.0F;
-   private static final float DRAG_START_DIST_SQ = 42.25F; // 6.5 GUI px，防点击 SE 芯片误判为拖拽
+   private static final float RING_KEEP_HALF_WIDTH_GUI_PX = 24.0F;
+   private static final float DRAG_START_DIST_SQ = 42.25F; // 6.5 GUI px，防点击 SE 碎镜误判为拖拽
    private static final float RING_PULSE_DURATION_SEC = 0.72F;
 
    // 默认电影级黄金构图参数（与 RTX 4060 实机审片定稿一致）
@@ -115,17 +123,27 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       float blueprintScanEdge,
       boolean blueprintLocked,
       float visibilityAlpha,
-      TerminusTooltipShowcaseController.ShowcaseState showcase
+      float blackHoleBirthScale,
+      float shardDeployProgress,
+      TerminusTooltipShowcaseController.ShowcaseState showcase,
+      float singularityDismissProgress
    ) {
-   }
-
-   /** 统一计算底部读数胶囊 Y 坐标（优先主面板下方，贴近屏幕底边时自动翻转至主面板上方）。 */
-   public static int computeReadoutBarY(PinnedGeometry g) {
-      int below = Math.round(g.mainY() + g.mainH()) + READOUT_BAR_GAP;
-      if (below + READOUT_BAR_HEIGHT + 3 <= g.screenH()) {
-         return below;
+      public FrameInteraction(
+         float pinProgress, boolean pinned, float pinFlash, float lockExpand, boolean stickyEnabled,
+         float ringHoverStrength, float ringHoverAngleRad, float ringPulseAge, float ringPulseOriginAng, boolean ringHovered,
+         float orbitYawRad, float orbitPitchRad, float camDist, float rollRad, float orbitSpinEnergy,
+         float shakeOffsetX, float shakeOffsetY, float lockRecoilPulse, float panelOpacity, float ringAlphaScale,
+         boolean pureGazeActive, boolean draggingOrbit, float blueprintMix, float blueprintScanEdge, boolean blueprintLocked,
+         float visibilityAlpha, float blackHoleBirthScale, float shardDeployProgress,
+         TerminusTooltipShowcaseController.ShowcaseState showcase
+      ) {
+         this(pinProgress, pinned, pinFlash, lockExpand, stickyEnabled,
+            ringHoverStrength, ringHoverAngleRad, ringPulseAge, ringPulseOriginAng, ringHovered,
+            orbitYawRad, orbitPitchRad, camDist, rollRad, orbitSpinEnergy,
+            shakeOffsetX, shakeOffsetY, lockRecoilPulse, panelOpacity, ringAlphaScale,
+            pureGazeActive, draggingOrbit, blueprintMix, blueprintScanEdge, blueprintLocked,
+            visibilityAlpha, blackHoleBirthScale, shardDeployProgress, showcase, 0.0F);
       }
-      return Math.max(4, Math.round(g.mainY()) - READOUT_BAR_GAP - READOUT_BAR_HEIGHT);
    }
 
    private PinPhase phase = PinPhase.IDLE;
@@ -134,9 +152,11 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    private ItemStack pinnedStack = ItemStack.EMPTY;
    private List<Component> pinnedTitle = List.of();
 
-   // 独立平滑淡入淡出缓存（覆盖未锁定移走、解锁退场及半途折返淡入）
+   // 独立平滑淡入淡出 + 三幕电影级导演时序（Act I 黑洞磅礴胀开定格 -> Act II 炸碎流星雨 -> Act III 引力归位）
+   // 普通退场的剩余量。首次入场由 enterTimelineSec 淡入，退场冻结该时钟，移回时反向恢复剩余量。
    private float visibilityProgress;
-   private boolean visibilityOpening;
+   private float enterTimelineSec;
+   private boolean act2BurstTriggered;
    @Nullable private Screen lastRenderedScreen;
    @Nullable private PinnedGeometry lastRenderedGeometry;
    private ItemStack lastRenderedStack = ItemStack.EMPTY;
@@ -202,9 +222,12 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    private float blueprintMix;
    private float blueprintScanEdge;
 
-   // 左键拖拽与成对按键拦截掩码（确保 Press/Release 严格成对，零误吞/零漏放）
+   // 左键拖拽（双轨分流：空位/外环拖观星 vs 碎镜拖拽甩飞碰撞）与成对按键拦截掩码
    private boolean leftDown;
    private boolean draggingOrbit;
+   private boolean draggingShardMode;
+   private boolean pressedControlBadge;
+   @Nullable private TerminusShardField.Shard pressedShard;
    private boolean pressedOnRing;
    private boolean pressedDuringCoast;
    private float pressRingAngleRad;
@@ -215,6 +238,16 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    private float lastClickClock = -10.0F;
    private int suppressedMouseButtonsMask;
    private boolean suppressedEscRelease;
+   private boolean suppressedERelease;
+
+   // E 键奇点全吸闭幕演出与「暂时禁用特殊 Tooltip」会话状态（跨界面保持，reset() 不清空 temporarilyDisabled）
+   private boolean temporarilyDisabled;
+   private boolean singularityDismissActive;
+   private float dismissStartScale;
+   private float singularityDismissSec;
+   private boolean singularityAbsorbBurstDone;
+   private long disabledBladeHoverNs;
+   @Nullable private Screen disabledHoverScreen;
 
    private boolean hoveredThisFrame;
    private boolean renderedPinnedThisFrame;
@@ -229,6 +262,46 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
 
    public boolean isPinned() {
       return this.phase == PinPhase.PINNED && this.lockedGeometry != null && !this.pinnedStack.isEmpty();
+   }
+
+   /** 当前是否已被玩家在锁定态按 E 键触发「暂时禁用特殊 Tooltip」。 */
+   public boolean isTemporarilyDisabled() {
+      return this.temporarilyDisabled;
+   }
+
+   /** 手动设置暂时禁用状态（用于 Alt+E / 中键唤回或 /terminus debug reset）。 */
+   public void setTemporarilyDisabled(boolean disabled) {
+      this.temporarilyDisabled = disabled;
+      if (!disabled) {
+         this.disabledBladeHoverNs = 0L;
+         this.disabledHoverScreen = null;
+      }
+   }
+
+   /** 当前是否正在播放 E 键奇点全吸坍缩闭幕演出。 */
+   public boolean isSingularityDismissActive() {
+      return this.singularityDismissActive;
+   }
+
+   /** 在暂时禁用状态下悬停湮灭之刃时由事件层记录，用于悬停按 Alt+E 或中键精准唤回特效。 */
+   public void noteDisabledBladeHovered(@Nullable Screen screen) {
+      this.disabledBladeHoverNs = System.nanoTime();
+      this.disabledHoverScreen = screen;
+   }
+
+   private boolean isDisabledBladeHoveredRecently(@Nullable Screen screen) {
+      return this.temporarilyDisabled
+         && screen != null
+         && screen == this.disabledHoverScreen
+         && (System.nanoTime() - this.disabledBladeHoverNs) <= 200_000_000L;
+   }
+
+   /** 当前 E 键奇点全吸闭幕演出归一化进度（0.0 = 非闭幕态，0.0..1.0 = 全吸 -> 缩成奇点 -> 熄灭）。 */
+   public float singularityDismissProgress() {
+      if (!this.singularityDismissActive) {
+         return 0.0F;
+      }
+      return Mth.clamp(this.singularityDismissSec / SINGULARITY_DISMISS_DURATION_SEC, 0.0F, 1.0F);
    }
 
    @Nullable
@@ -256,14 +329,95 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.otherTooltipThisFrame = true;
    }
 
-   /** 缓动视觉总透明度：淡入走柔和三次缓出（灵动显现），淡出走光滑 Hermite 曲线。 */
+   /** 缓动视觉总透明度：淡入迅速拉起供黑洞骤胀演出，淡出走光滑 Hermite 曲线；E 键闭幕演出末段丝滑熄灭。 */
    public float visibilityAlpha() {
-      float t = Mth.clamp(this.visibilityProgress, 0.0F, 1.0F);
-      if (this.visibilityOpening) {
-         float omt = 1.0F - t;
-         return 1.0F - omt * omt * omt;
+      if (this.singularityDismissActive) {
+         float p = this.singularityDismissProgress();
+         if (p <= 0.88F) {
+            return 1.0F;
+         }
+         float u = Mth.clamp(1.0F - (p - 0.88F) / 0.12F, 0.0F, 1.0F);
+         return u * u * (3.0F - 2.0F * u);
       }
+      float omt = 1.0F - Mth.clamp(this.enterTimelineSec / FADE_IN_DURATION_SEC, 0.0F, 1.0F);
+      return (1.0F - omt * omt * omt) * this.fadeRetention();
+   }
+
+   private float fadeRetention() {
+      float t = this.visibilityProgress;
       return t * t * (3.0F - 2.0F * t);
+   }
+
+   /** Act I（0.00s → 0.72s）：奇点蓄压 → 磅礴爆胀至 1.07× → 引力沉降定格 1.00×；E 键闭幕先微胀吸能再坍缩成奇点。 */
+   public float blackHoleBirthScale() {
+      if (this.singularityDismissActive) {
+         float p = this.singularityDismissProgress();
+         if (p < 0.50F) {
+            // 0.00 -> 0.50：吸收海量碎镜能量，黑洞本体微微蓄压膨胀至 1.06×
+            float u = p / 0.50F;
+            return Mth.lerp(Mth.sin(u * (float)Math.PI * 0.5F), this.dismissStartScale, 1.06F);
+         }
+         // 0.50 -> 0.92：全部元素吸入完毕，黑洞本体伴随旋卷急剧坍缩缩小为极小原点！
+         float u = Mth.clamp((p - 0.50F) / 0.42F, 0.0F, 1.0F);
+         float collapse = u * u * (2.2F - 1.2F * u);
+         return Mth.clamp(Mth.lerp(collapse, 1.06F, 0.032F), 0.024F, 1.06F);
+      }
+      float keep = this.fadeRetention();
+      return Mth.lerp(keep * keep, 0.04F, evalBlackHoleBirthScale(this.enterTimelineSec));
+   }
+
+   /** 碎镜只从已经展开的比例收回。E 闭幕另行推进已可见的碎镜。 */
+   public float shardDeployProgress() {
+      float deployed = evalShardDeployProgress(this.enterTimelineSec);
+      if (this.singularityDismissActive) {
+         return this.singularityDismissProgress() < 0.52F ? deployed : 0.0F;
+      }
+      float fast = Mth.clamp((this.fadeRetention() - 0.18F) / 0.82F, 0.0F, 1.0F);
+      return deployed * fast * fast;
+   }
+
+   /** 供控制器与调试预览模式共享的精确 Act I 黑洞爆胀曲线（奇点蓄压 → 沉重爆发过冲 → 稳态呼吸定格）。 */
+   public static float evalBlackHoleBirthScale(float timelineSec) {
+      if (timelineSec <= 0.0F) {
+         return 0.04F;
+      }
+      if (timelineSec < ACT1_BH_CHARGE_SEC) {
+         // 0.00s ~ 0.20s：奇点蓄压点亮（0.04 -> 0.15，给爆发前蓄足张力）
+         float u = timelineSec / ACT1_BH_CHARGE_SEC;
+         return 0.04F + 0.11F * (u * u);
+      }
+      if (timelineSec < ACT1_BH_EXPAND_END_SEC) {
+         // 0.20s ~ 0.72s：史瓦西黑洞带着天体质量的沉重感宏伟爆胀至 1.06×（中段舒展清晰可见！）
+         float u = (timelineSec - ACT1_BH_CHARGE_SEC) / (ACT1_BH_EXPAND_END_SEC - ACT1_BH_CHARGE_SEC);
+         float ease = 1.0F - (float)Math.pow(1.0F - u, 2.25);
+         float sCurve = u * u * (3.0F - 2.0F * u);
+         float blended = Mth.lerp(0.38F, ease, sCurve);
+         float overshoot = Mth.sin(u * (float)Math.PI) * 0.068F;
+         // 末端与下一段的 1.032 倍起点相接，避免 0.72 秒处跳变。
+         return Mth.clamp(0.15F + 0.85F * blended + overshoot + 0.032F * u * u * u, 0.04F, 1.065F);
+      }
+      if (timelineSec < ACT2_SHARD_BURST_START_SEC) {
+         // 0.72s ~ 0.86s：从微过冲沉稳回沉至 1.00 并留出完整黄金呼吸停顿！
+         float u = (timelineSec - ACT1_BH_EXPAND_END_SEC) / (ACT2_SHARD_BURST_START_SEC - ACT1_BH_EXPAND_END_SEC);
+         float smooth = u * u * (3.0F - 2.0F * u);
+         return Mth.lerp(smooth, 1.032F, 1.0F);
+      }
+      return 1.0F;
+   }
+
+   /** 控制器与调试预览共享的碎镜炸裂与归位线性时钟，跨度 1.36 秒。 */
+   public static float evalShardDeployProgress(float timelineSec) {
+      if (timelineSec <= ACT2_SHARD_BURST_START_SEC) {
+         return 0.0F;
+      }
+      return Mth.clamp((timelineSec - ACT2_SHARD_BURST_START_SEC) / ACT3_SHARD_SETTLE_SPAN_SEC, 0.0F, 1.0F);
+   }
+
+   /** Act I 电影感 3D 推镜与天体旋入衰减权重（1.0 -> 0.0，配合黑洞爆胀呈现宏伟纵深动感）。 */
+   private float act1CameraIntroFactor() {
+      float u = Mth.clamp(this.enterTimelineSec / ACT2_SHARD_BURST_START_SEC, 0.0F, 1.0F);
+      float inv = 1.0F - u;
+      return inv * inv * inv;
    }
 
    public void reset() {
@@ -274,7 +428,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.pinnedTitle = List.of();
       this.clearFadeCache();
       this.visibilityProgress = 0.0F;
-      this.visibilityOpening = false;
+      this.enterTimelineSec = 0.0F;
+      this.act2BurstTriggered = false;
       this.hasEnteredInteractive = false;
       this.leaveGraceTimer = 0.0F;
       this.chargeProgress = 0.0F;
@@ -300,14 +455,26 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.blueprintScanEdge = 0.0F;
       this.leftDown = false;
       this.draggingOrbit = false;
+      this.draggingShardMode = false;
+      this.pressedControlBadge = false;
+      this.pressedShard = null;
       this.pressedOnRing = false;
       this.pressedDuringCoast = false;
+      // 若玩家在 E 键闭幕动画演到半途时直接关闭界面，确保立刻落盘「暂时禁用」意图（且 reset 绝不清零 temporarilyDisabled！）
+      if (this.singularityDismissActive) {
+         this.temporarilyDisabled = true;
+         this.singularityDismissActive = false;
+         this.singularityDismissSec = 0.0F;
+         this.singularityAbsorbBurstDone = false;
+      }
       this.suppressedMouseButtonsMask = 0;
       this.suppressedEscRelease = false;
+      this.suppressedERelease = false;
       this.hoveredThisFrame = false;
       this.renderedPinnedThisFrame = false;
       this.otherTooltipThisFrame = false;
       TerminusTooltipShowcaseController.INSTANCE.reset();
+      TerminusShardField.INSTANCE.resetDynamics();
    }
 
    /** 解除锁定并无缝衔接至独立平滑淡出流程（不粘手、零输入阻断）。 */
@@ -327,17 +494,21 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.pinnedTitle = List.of();
       this.hasEnteredInteractive = false;
       this.leaveGraceTimer = 0.0F;
-      this.chargeProgress = 0.0F;
+      if (this.draggingShardMode) {
+         TerminusShardField.INSTANCE.endDragShard(this);
+      }
       this.ringHoveredNow = false;
       this.leftDown = false;
       this.draggingOrbit = false;
+      this.draggingShardMode = false;
+      this.pressedControlBadge = false;
+      this.pressedShard = null;
       this.pressedOnRing = false;
       this.pressedDuringCoast = false;
       this.pureGazeLocked = false;
       this.dragCoasting = false;
       this.postCoastFreezeLeave = false;
       this.postDragHoldSec = 0.0F;
-      this.visibilityOpening = false;
       TerminusTooltipShowcaseController.INSTANCE.stopLaw();
    }
 
@@ -396,15 +567,20 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.lastRenderedStack = this.pinnedStack;
          this.lastRenderedTitle = titleOnly;
          this.lastRenderedGeometry = this.lockedGeometry;
-         this.visibilityOpening = true;
          return true;
       }
 
       float dt = this.stepClock();
 
-      // 无论是否启用粘滞锁定，均从当前透明度平滑淡入并同步刷新退场缓存（支持半途淡出无缝折返）
-      this.visibilityOpening = true;
-      this.visibilityProgress = Mth.clamp(this.visibilityProgress + dt / FADE_IN_DURATION_SEC, 0.0F, 1.0F);
+      // 无论是否启用粘滞锁定，均推进三幕电影级导演时序（Act I 黑洞磅礴胀开 -> Act II 炸碎流星雨 -> Act III 归位）
+      if (this.visibilityProgress <= 0.0F) {
+         this.visibilityProgress = 1.0F;
+         this.enterTimelineSec = 0.0F;
+         this.act2BurstTriggered = false;
+         TerminusShardField.INSTANCE.rollNewFractureSession();
+         TerminusShardField.INSTANCE.resetDynamics();
+      }
+      this.advanceEnterTimeline(dt);
       this.lastRenderedScreen = screen;
       this.lastRenderedStack = stack.copy();
       this.lastRenderedTitle = titleOnly;
@@ -417,7 +593,6 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       if (!stickyEnabled || screen == null) {
          if (this.phase != PinPhase.IDLE) {
             this.unpin();
-            this.visibilityOpening = true;
          }
          this.chargeProgress = 1.0F;
          return false;
@@ -467,7 +642,13 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.unpin();
          return false;
       }
-      if (this.draggingOrbit || this.pureGazeLocked || this.dragCoasting || this.postDragHoldSec > 0.0F || this.leftDown) {
+      if (this.draggingOrbit
+         || this.draggingShardMode
+         || this.pureGazeLocked
+         || this.dragCoasting
+         || this.postDragHoldSec > 0.0F
+         || this.leftDown
+         || TerminusShardField.INSTANCE.hasActivePhysicsInteraction()) {
          return true;
       }
       if (this.postCoastFreezeLeave) {
@@ -500,10 +681,70 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       if (screen == null
          || (this.ownerScreen != null && this.ownerScreen != screen)
          || (this.lastRenderedScreen != null && this.lastRenderedScreen != screen)) {
-         if (this.phase != PinPhase.IDLE || this.visibilityProgress > 0.0F) {
+         if (this.phase != PinPhase.IDLE || this.visibilityProgress > 0.0F || this.singularityDismissActive) {
             this.reset();
          }
          return false;
+      }
+
+      // E 键奇点全吸闭幕演出独占推进：0.00~0.74s 全元素螺旋吸入 -> 0.74~1.33s 黑洞坍缩成原点 -> 1.33~1.48s 熄灭并启用暂时禁用！
+      if (this.singularityDismissActive) {
+         if (this.lastRenderedGeometry == null || this.lastRenderedStack.isEmpty()) {
+            this.finishSingularityDismissToDisabled();
+            return false;
+         }
+         float dtDismiss = this.stepClock();
+         float prevP = this.singularityDismissProgress();
+         this.singularityDismissSec += dtDismiss;
+         float p = this.singularityDismissProgress();
+
+         // 驱动黑洞吸积盘伴随吸收海量碎镜加速旋卷并微推远镜头，营造奇点急剧坍缩感
+         this.orbitYaw += dtDismiss * (1.2F + p * 4.8F);
+         this.targetOrbitYaw = this.orbitYaw;
+         this.orbitSpinEnergy = Mth.clamp(0.45F + p * 0.65F, 0.0F, 1.0F);
+         this.camDist = Mth.clamp(this.camDist + dtDismiss * (p > 0.45F ? 6.5F : 1.2F), MIN_CAM_DIST, MAX_CAM_DIST);
+         this.targetCamDist = this.camDist;
+
+         // 360° 外环在前 0.34 进度内率先收束吸尽；全程保持 panelOpacity = 1.0F，确保黑洞稳稳原地坍缩成奇点绝不瞬移或闪黑！
+         this.ringAlphaScale = Mth.clamp(1.0F - p / 0.34F, 0.0F, 1.0F);
+         this.panelOpacity = 1.0F;
+         this.ringHoveredNow = false;
+         this.ringHoverStrength = 0.0F;
+
+         if (this.pinFlash > 0.001F) {
+            this.pinFlash *= (float)Math.exp(-dtDismiss * 3.8);
+         }
+         if (this.ringPulseAge > 0.0F) {
+            this.ringPulseAge += dtDismiss / RING_PULSE_DURATION_SEC;
+            if (this.ringPulseAge >= 1.0F) {
+               this.ringPulseAge = 0.0F;
+            }
+         }
+         if (this.shakeTrauma > 0.001F) {
+            this.shakeTrauma *= (float)Math.exp(-dtDismiss * 10.5);
+            this.shakePhase += dtDismiss * 68.0F;
+            float amp = this.shakeTrauma * this.shakeTrauma * 3.8F;
+            this.shakeOffsetX = (Mth.sin(this.shakePhase) * 0.68F + Mth.cos(this.shakePhase * 1.73F + 1.1F) * 0.32F) * amp;
+            this.shakeOffsetY = (Mth.cos(this.shakePhase * 1.17F + 0.4F) * 0.68F + Mth.sin(this.shakePhase * 2.11F) * 0.32F) * amp;
+         } else {
+            this.shakeOffsetX = 0.0F;
+            this.shakeOffsetY = 0.0F;
+         }
+
+         // 0.46 拍点：全部碎镜刚刚没入黑洞视界刹那，引爆收缩冲击环与 32 颗奇点星火！
+         if (!this.singularityAbsorbBurstDone && prevP < 0.46F && p >= 0.46F) {
+            this.singularityAbsorbBurstDone = true;
+            this.pinFlash = 1.0F;
+            this.lockRecoil = 1.0F;
+            this.addShake(0.74F);
+            TerminusShardField.INSTANCE.triggerSingularityAbsorbCompleteBurst();
+         }
+
+         if (p >= 1.0F) {
+            this.finishSingularityDismissToDisabled();
+            return false;
+         }
+         return true;
       }
 
       if (!stickyEnabled && this.phase != PinPhase.IDLE) {
@@ -517,12 +758,11 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
          // 蓄力中途移走鼠标：立刻退出蓄力并无缝衔接至下方独立平滑淡出分支！
          this.phase = PinPhase.IDLE;
-         this.chargeProgress = 0.0F;
+         // 保留最后一帧弧长，下一次进入 CHARGING 时再从零计时。
          this.ownerScreen = null;
          this.pinnedStack = ItemStack.EMPTY;
          this.pinnedTitle = List.of();
          this.lockedGeometry = null;
-         this.visibilityOpening = false;
       }
 
       if (this.phase == PinPhase.IDLE && wasHovered) {
@@ -537,8 +777,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          if (g == null || this.pinnedStack.isEmpty()) {
             this.unpin();
          } else {
-            this.visibilityOpening = true;
-            this.visibilityProgress = Mth.clamp(this.visibilityProgress + dt / FADE_IN_DURATION_SEC, 0.0F, 1.0F);
+            this.advanceEnterTimeline(dt);
 
             // 失焦兜底检查：若 Alt+Tab 或系统吞掉左键抬起事件，立即安全释放拖拽态
             if (this.leftDown) {
@@ -548,19 +787,26 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
                   && GLFW.glfwGetMouseButton(mc.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
                if (!stillPressed) {
                   this.finishLeftReleaseFallback();
-               } else {
+               } else if (this.pressedShard != null) {
+                  this.stepShardDrag((float)mouseX, (float)mouseY);
+               } else if (!this.pressedControlBadge) {
                   this.stepOrbitDrag((float)mouseX, (float)mouseY, dt);
                }
             }
 
             this.advanceAmbientDynamics(dt, g, mouseX, mouseY, true);
 
-            // 仅当文字面板可见且未处于拖拽/惯性滑行/纯享观星时才更新芯片与外环悬停高亮
-            boolean panelInteractive = this.panelOpacity > 0.25F && !this.draggingOrbit && !this.dragCoasting && !this.pureGazeLocked;
+            // 仅当碎镜可见且未处于观星/拖拽碎镜时才更新碎镜与外环悬停高亮
+            boolean panelInteractive = this.panelOpacity > 0.25F
+               && !this.draggingOrbit
+               && !this.draggingShardMode
+               && !this.dragCoasting
+               && !this.pureGazeLocked;
             if (panelInteractive) {
                TerminusTooltipShowcaseController.INSTANCE.tick(dt, mouseX, mouseY, true, this);
-               boolean insideMainOrReadout = g.containsMain(mouseX, mouseY, 2.0F) || this.isInsideReadoutBar(g, mouseX, mouseY, 2.0F);
-               if (!insideMainOrReadout && this.ringAlphaScale > 0.25F) {
+               boolean hitAnyShard = TerminusTooltipShowcaseController.INSTANCE.hitTest(mouseX, mouseY) != null
+                  || TerminusShardField.INSTANCE.findInteractiveShardAt(mouseX, mouseY, 4.0F) != null;
+               if (!hitAnyShard && this.ringAlphaScale > 0.25F) {
                   RingSample rs = this.sampleOuterRing(g, mouseX, mouseY);
                   this.ringHoveredNow = rs.distGuiPx() <= RING_HIT_HALF_WIDTH_GUI_PX;
                   if (this.ringHoveredNow) {
@@ -586,11 +832,13 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
             }
             if (this.pureGazeLocked
                || this.draggingOrbit
+               || this.draggingShardMode
                || this.dragCoasting
                || this.leftDown
                || this.postDragHoldSec > 0.0F
                || inSource
                || inCorridor
+               || TerminusShardField.INSTANCE.hasActivePhysicsInteraction()
                || TerminusTooltipShowcaseController.INSTANCE.snapshot().isLawActive()) {
                if (inSource) {
                   this.postCoastFreezeLeave = false;
@@ -642,12 +890,11 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return false;
       }
 
-      // 独立平滑淡出态：鼠标移走或刚解锁，在 0.32s（划到相邻物品加速至 0.10s）内丝滑消散
+      // 独立平滑淡出态：鼠标移走或刚解锁，在 0.36s（划到相邻物品加速至 0.12s）内丝滑消散
       if (this.visibilityProgress > 0.002F
          && this.lastRenderedGeometry != null
          && !this.lastRenderedStack.isEmpty()
          && this.lastRenderedScreen == screen) {
-         this.visibilityOpening = false;
          this.advanceAmbientDynamics(dt, this.lastRenderedGeometry, mouseX, mouseY, false);
          float fadeSec = wasOther ? FAST_FADE_OUT_DURATION_SEC : FADE_OUT_DURATION_SEC;
          this.visibilityProgress = Math.max(0.0F, this.visibilityProgress - dt / fadeSec);
@@ -655,6 +902,9 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
             return true;
          }
          this.visibilityProgress = 0.0F;
+         this.chargeProgress = 0.0F;
+         this.enterTimelineSec = 0.0F;
+         this.act2BurstTriggered = false;
          this.lockExpand = 0.0F;
          this.pinFlash = 0.0F;
          this.ringHoverStrength = 0.0F;
@@ -662,9 +912,14 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.panelOpacity = 1.0F;
          this.ringAlphaScale = 1.0F;
          this.resetCameraImmediate();
+         TerminusShardField.INSTANCE.resetDynamics();
          this.clearFadeCache();
       } else if (this.lastRenderedGeometry != null) {
          this.visibilityProgress = 0.0F;
+         this.chargeProgress = 0.0F;
+         this.enterTimelineSec = 0.0F;
+         this.act2BurstTriggered = false;
+         TerminusShardField.INSTANCE.resetDynamics();
          this.clearFadeCache();
       }
       return false;
@@ -677,8 +932,13 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       float mx = (float)mouseX;
       float my = (float)mouseY;
 
-      // 中键任意时刻瞬锁 / 解锁（成对吞掉按与抬）
+      // 中键任意时刻瞬锁 / 解锁（成对吞掉按与抬）；若处于 E 键暂时禁用态且悬停湮灭之刃，中键可一键重新唤醒黑洞！
       if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+         if (this.isDisabledBladeHoveredRecently(screen)) {
+            this.setTemporarilyDisabled(false);
+            this.markMouseButtonSuppressed(button);
+            return true;
+         }
          if (this.isPinned() && screen == this.ownerScreen) {
             this.unpin();
             this.markMouseButtonSuppressed(button);
@@ -702,11 +962,19 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
 
       PinnedGeometry g = this.lockedGeometry;
       boolean inGazeOrCoast = this.pureGazeLocked || this.dragCoasting;
-      boolean inMainOrReadout = g.containsMain(mx, my, PANEL_CLICK_PAD) || this.isInsideReadoutBar(g, mx, my, 4.0F);
+      TerminusTooltipShowcaseController.HitEntry uiHit = inGazeOrCoast ? null : TerminusTooltipShowcaseController.INSTANCE.hitTest(mx, my);
+      boolean isControlBadge = uiHit != null
+         && (uiHit.kind() == TerminusTooltipShowcaseController.HitKind.BLUEPRINT_TOGGLE
+            || uiHit.kind() == TerminusTooltipShowcaseController.HitKind.GAZE_TOGGLE);
+      TerminusShardField.Shard hitShardObj = (!inGazeOrCoast && !isControlBadge)
+         ? TerminusShardField.INSTANCE.findInteractiveShardAt(mx, my, 4.0F)
+         : null;
+      boolean hitAnyShard = isControlBadge || uiHit != null || hitShardObj != null;
+      boolean inMainOrReadout = hitAnyShard || g.containsMain(mx, my, PANEL_CLICK_PAD);
       RingSample ringSample = this.sampleOuterRing(g, mx, my);
-      boolean onOuterRing = !inMainOrReadout && this.ringAlphaScale > 0.25F && ringSample.distGuiPx() <= RING_HIT_HALF_WIDTH_GUI_PX;
+      boolean onOuterRing = !hitAnyShard && this.ringAlphaScale > 0.25F && ringSample.distGuiPx() <= RING_HIT_HALF_WIDTH_GUI_PX;
 
-      // 右键：纯享观星或惯性滑行下立即刹停唤回面板；常规态在面板/外环内扫描波切蓝图；外部直接解锁并放行！
+      // 右键：纯享观星或惯性滑行下立即刹停唤回面板；常规态在面板/外环/碎镜内扫描波切蓝图；外部直接解锁并放行！
       if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
          if (inGazeOrCoast) {
             this.pureGazeLocked = false;
@@ -727,7 +995,10 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return false;
       }
 
-      // 左键：纯享观星/惯性滑行全屏可无缝续拖；常规锁定态仅面板内与 360° 外环可点击/拖拽，外部 0ms 解锁并透传给背包！
+      // 左键双轨手势分流：
+      //   1) 按在碎镜上 -> 位移超 6.5px 进入碎片拖拽/甩飞碰撞模式（绝不切观星），原地松手保留 SA/SE 法则点击；
+      //   2) 按在中央黑洞空位、碎片缝隙或 360° 外环 -> 位移超 6.5px 自然无缝进入 360° 纯享观星模式！
+      //   3) 按在交互区外部 -> 0ms 瞬解并透传给背包/JEI！
       if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
          if (!inGazeOrCoast && !inMainOrReadout && !onOuterRing) {
             this.unpin();
@@ -739,6 +1010,9 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
          this.leftDown = true;
          this.draggingOrbit = false;
+         this.draggingShardMode = false;
+         this.pressedControlBadge = isControlBadge;
+         this.pressedShard = hitShardObj;
          this.pressedDuringCoast = this.dragCoasting && !this.pureGazeLocked;
          this.pressedOnRing = !inGazeOrCoast && onOuterRing;
          this.pressRingAngleRad = ringSample.angleRad();
@@ -768,11 +1042,22 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.leftDown = false;
       boolean wasPressedOnRing = this.pressedOnRing;
       boolean wasPressedDuringCoast = this.pressedDuringCoast;
+      boolean wasDraggingShard = this.draggingShardMode;
+      TerminusShardField.Shard releasedShard = this.pressedShard;
       float ringAng = this.pressRingAngleRad;
       this.pressedOnRing = false;
       this.pressedDuringCoast = false;
+      this.pressedControlBadge = false;
+      this.pressedShard = null;
+      this.draggingShardMode = false;
       float mx = (float)mouseX;
       float my = (float)mouseY;
+
+      if (wasDraggingShard) {
+         // 结束碎镜拖拽：注入甩出末速度在自由太空滑行碰撞（若落入中央黑洞视界核心则即刻吞噬！）
+         TerminusShardField.INSTANCE.endDragShard(this);
+         return true;
+      }
 
       if (this.draggingOrbit) {
          // 结束 360° 轨道拖拽：注入甩动角动量并进入速度感知惯性滑行态，完整看完阻尼刹停后再优雅浮回面板
@@ -812,10 +1097,11 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return true;
       }
 
-      // 360° 外环单击（非拖拽）：激起双向对撞脉冲波 + 黑洞角动量 + 轻巧触感微震；双击复位视角！
+      // 360° 外环单击（非拖拽）：激起双向对撞脉冲波 + 黑洞角动量 + 轻巧触感微震；双击复位视角与碎镜！
       if (wasPressedOnRing) {
          if (this.clockSec - this.lastClickClock < 0.34F) {
             this.triggerCameraReset();
+            TerminusShardField.INSTANCE.triggerReassembleAll(this);
          } else {
             this.ringPulseAge = 0.001F;
             this.ringPulseOriginAng = ringAng;
@@ -848,9 +1134,18 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
       }
 
-      // 面板空白处双击平滑复位黑洞镜头
+      // 单击普通碎镜/铭文碎镜：激发清脆晶体微光脉动
+      if (releasedShard != null && releasedShard.active) {
+         releasedShard.impactFlash = Math.max(releasedShard.impactFlash, 0.75F);
+         releasedShard.tiltVelX += 2.2F;
+         this.lastClickClock = this.clockSec;
+         return true;
+      }
+
+      // 中央黑洞空位/空白处双击：平滑复位黑洞镜头 + 触发全部自由散落碎镜「引力重聚复原」！
       if (this.clockSec - this.lastClickClock < 0.34F) {
          this.triggerCameraReset();
+         TerminusShardField.INSTANCE.triggerReassembleAll(this);
       }
       this.lastClickClock = this.clockSec;
       return true;
@@ -884,7 +1179,46 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    }
 
    public boolean onKeyPressed(int keyCode) {
+      return this.onKeyPressed(null, keyCode);
+   }
+
+   public boolean onKeyPressed(@Nullable Screen screen, int keyCode) {
+      // 创造模式搜索栏 / JEI 输入框打字期间绝不抢占键盘按键
+      if (screen != null && screen.getFocused() instanceof EditBox edit && edit.canConsumeInput()) {
+         return false;
+      }
+
+      // E 键奇点全吸闭幕演出进行中：屏蔽重复按 E 防误关背包，按 ESC 可直接跳过并立即完成暂时禁用
+      if (this.singularityDismissActive) {
+         if (keyCode == GLFW.GLFW_KEY_E) {
+            this.suppressedERelease = true;
+            return true;
+         }
+         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            this.finishSingularityDismissToDisabled();
+            this.suppressedEscRelease = true;
+            return true;
+         }
+         return false;
+      }
+
+      // 暂时禁用态下：悬停湮灭之刃时按 Alt + E 可随时主动唤醒特殊黑洞 Tooltip（普通 E 绝不拦截，完全不影响开关背包！）
+      if (this.temporarilyDisabled) {
+         if (keyCode == GLFW.GLFW_KEY_E && Screen.hasAltDown() && this.isDisabledBladeHoveredRecently(screen)) {
+            this.setTemporarilyDisabled(false);
+            this.suppressedERelease = true;
+            return true;
+         }
+         return false;
+      }
+
       if (this.isPinned()) {
+         // 锁定状态下按 E 键：启动「万象归墟 · 奇点全吸坍缩」闭幕演出，结束后暂时禁用特殊 Tooltip！
+         if (keyCode == GLFW.GLFW_KEY_E) {
+            this.beginSingularityDismiss();
+            this.suppressedERelease = true;
+            return true;
+         }
          if (keyCode == GLFW.GLFW_KEY_H || keyCode == GLFW.GLFW_KEY_SPACE) {
             if (this.dragCoasting && !this.pureGazeLocked) {
                this.pureGazeLocked = true;
@@ -900,6 +1234,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
          if (keyCode == GLFW.GLFW_KEY_R) {
             this.triggerCameraReset();
+            TerminusShardField.INSTANCE.triggerReassembleAll(this);
             return true;
          }
          if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -927,7 +1262,77 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.suppressedEscRelease = false;
          return true;
       }
+      if (keyCode == GLFW.GLFW_KEY_E && this.suppressedERelease) {
+         this.suppressedERelease = false;
+         return true;
+      }
       return false;
+   }
+
+   /** 锁定态按下 E 键：启动黑洞吸收全部元素 → 缩小成奇点原点 → 消失并暂时禁用特殊 Tooltip 的闭幕演出。 */
+   private void beginSingularityDismiss() {
+      if (this.lockedGeometry != null && !this.pinnedStack.isEmpty()) {
+         this.lastRenderedGeometry = this.lockedGeometry;
+         this.lastRenderedStack = this.pinnedStack.copy();
+         this.lastRenderedTitle = this.pinnedTitle;
+         if (this.ownerScreen != null) {
+            this.lastRenderedScreen = this.ownerScreen;
+         }
+      }
+      if (this.draggingShardMode) {
+         TerminusShardField.INSTANCE.endDragShard(this);
+      }
+      this.phase = PinPhase.IDLE;
+      this.ownerScreen = null;
+      this.lockedGeometry = null;
+      this.pinnedStack = ItemStack.EMPTY;
+      this.pinnedTitle = List.of();
+      this.leftDown = false;
+      this.draggingOrbit = false;
+      this.draggingShardMode = false;
+      this.pressedControlBadge = false;
+      this.pressedShard = null;
+      this.pressedOnRing = false;
+      this.pressedDuringCoast = false;
+      this.pureGazeLocked = false;
+      this.dragCoasting = false;
+      this.postDragHoldSec = 0.0F;
+      this.postCoastFreezeLeave = false;
+      this.dismissStartScale = this.blackHoleBirthScale();
+      this.visibilityProgress = 1.0F;
+      this.singularityDismissActive = true;
+      this.singularityDismissSec = 0.0F;
+      this.singularityAbsorbBurstDone = false;
+      this.pinFlash = 1.0F;
+      this.addShake(0.75F);
+      this.ringPulseAge = 0.001F;
+      this.ringPulseOriginAng = (float)Math.PI;
+      TerminusTooltipShowcaseController.INSTANCE.stopLaw();
+      TerminusShardField.INSTANCE.beginSingularityAbsorbAll();
+   }
+
+   /** 闭幕演出结束：黑洞奇点彻底消失，正式置位「暂时禁用特殊 Tooltip」。 */
+   private void finishSingularityDismissToDisabled() {
+      this.singularityDismissActive = false;
+      this.singularityDismissSec = 0.0F;
+      this.singularityAbsorbBurstDone = false;
+      this.temporarilyDisabled = true;
+      this.chargeProgress = 0.0F;
+      this.visibilityProgress = 0.0F;
+      this.enterTimelineSec = 0.0F;
+      this.act2BurstTriggered = false;
+      this.lockExpand = 0.0F;
+      this.pinFlash = 0.0F;
+      this.ringHoverStrength = 0.0F;
+      this.ringPulseAge = 0.0F;
+      this.panelOpacity = 1.0F;
+      this.ringAlphaScale = 1.0F;
+      this.shakeTrauma = 0.0F;
+      this.shakeOffsetX = 0.0F;
+      this.shakeOffsetY = 0.0F;
+      this.resetCameraImmediate();
+      TerminusShardField.INSTANCE.resetDynamics();
+      this.clearFadeCache();
    }
 
    public FrameInteraction snapshotInteraction() {
@@ -947,10 +1352,10 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.ringPulseAge,
          this.ringPulseOriginAng,
          this.ringHoveredNow,
-         effYaw,
-         effPitch,
-         this.camDist,
-         this.effectiveRollRad(),
+         effYaw - this.act1CameraIntroFactor() * 0.44F,
+         Mth.clamp(effPitch - this.act1CameraIntroFactor() * 0.14F, -1.34F, 1.34F),
+         Mth.clamp(this.camDist + this.act1CameraIntroFactor() * 4.4F, MIN_CAM_DIST, MAX_CAM_DIST),
+         this.effectiveRollRad() + this.act1CameraIntroFactor() * 0.16F,
          this.orbitSpinEnergy,
          this.shakeOffsetX,
          this.shakeOffsetY,
@@ -963,7 +1368,10 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.blueprintScanEdge,
          this.blueprintToggled || shiftNow,
          this.visibilityAlpha(),
-         showcase
+         this.blackHoleBirthScale(),
+         this.shardDeployProgress(),
+         showcase,
+         this.singularityDismissProgress()
       );
    }
 
@@ -992,6 +1400,67 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    @Override
    public void triggerBlueprintSweep() {
       this.blueprintScanEdge = 1.0F;
+   }
+
+   // ===================== TerminusTooltipFeedbackSink：物理碰撞、外环穿越与黑洞吞噬法则直爆 =====================
+
+   @Override
+   public void onShardCollided(
+      TerminusShardField.Shard a,
+      TerminusShardField.Shard b,
+      float contactGuiX,
+      float contactGuiY,
+      float impulse
+   ) {
+      // 极克制微触感震屏反馈（高冲量碰撞才有微妙震动，绝不晃眼）
+      if (impulse > 0.22F) {
+         this.addShake(Mth.clamp(impulse * 0.24F, 0.08F, 0.28F));
+      }
+   }
+
+   @Override
+   public void onShardCrossedRing(TerminusShardField.Shard shard, float ringAngleRad, float speedGuiPerSec) {
+      this.pinFlash = Math.max(this.pinFlash, 0.28F);
+      if (this.ringPulseAge <= 0.001F) {
+         this.ringPulseAge = 0.001F;
+         this.ringPulseOriginAng = ringAngleRad;
+      }
+   }
+
+   @Override
+   public void onShardTidalEnter(TerminusShardField.Shard shard) {
+      this.pinFlash = Math.max(this.pinFlash, 0.36F);
+      this.addShake(0.24F);
+   }
+
+   @Override
+   public void onShardSwallowed(TerminusShardField.Shard shard, boolean triggerLaw) {
+      // 碎镜坠入中央黑洞视界：爆出光子环冲击波、奇点微坍缩与黑洞角动量跃升！
+      this.pinFlash = 1.0F;
+      this.lockRecoil = 0.88F;
+      this.addShake(triggerLaw ? 0.86F : 0.64F);
+      this.ringPulseAge = 0.001F;
+      this.ringPulseOriginAng = shard.polarAngle;
+      this.orbitYawVel = Mth.clamp(this.orbitYawVel + (Mth.cos(shard.swallowStartAng) >= 0.0F ? 1.8F : -1.8F), -4.5F, 4.5F);
+
+      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，直接在黑洞奇点正中央引爆该技能对应的全屏空间法则特效！
+      if (triggerLaw && shard.lawType != TerminusTooltipShowcaseController.LawType.NONE) {
+         float bhCx = TerminusShardField.INSTANCE.centerX();
+         float bhCy = TerminusShardField.INSTANCE.centerY();
+         TerminusTooltipShowcaseController.INSTANCE.triggerLaw(shard.lawType, bhCx, bhCy, this);
+      }
+   }
+
+   @Override
+   public void onShardEjected(TerminusShardField.Shard shard) {
+      this.pinFlash = Math.max(this.pinFlash, 0.65F);
+      this.addShake(0.42F);
+   }
+
+   @Override
+   public void onClusterReassemble() {
+      this.pinFlash = Math.max(this.pinFlash, 0.56F);
+      this.addShake(0.32F);
    }
 
    private void advanceAmbientDynamics(float dt, @Nullable PinnedGeometry geom, int mouseX, int mouseY, boolean pinnedNow) {
@@ -1101,6 +1570,12 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.leftDown = false;
       this.pressedOnRing = false;
       this.pressedDuringCoast = false;
+      this.pressedControlBadge = false;
+      this.pressedShard = null;
+      if (this.draggingShardMode) {
+         this.draggingShardMode = false;
+         TerminusShardField.INSTANCE.endDragShard(this);
+      }
       if (this.draggingOrbit) {
          this.draggingOrbit = false;
          this.orbitYawVel = Mth.clamp(this.smoothDragYawVel, -7.2F, 7.2F);
@@ -1109,6 +1584,28 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.postDragHoldSec = 0.28F;
       }
       this.consumeSuppressedMouseButton(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+   }
+
+   /** 步进碎镜拖拽手势：按住位移超 6.5px 即抓起碎镜进入自由太空拖拽/碰撞模式，绝不切观星！ */
+   private void stepShardDrag(float mx, float my) {
+      TerminusShardField.Shard s = this.pressedShard;
+      if (s == null || !s.active || s.swallowPhase == TerminusShardField.SwallowPhase.SWALLOWED
+         || s.swallowPhase == TerminusShardField.SwallowPhase.EJECTING) {
+         // 已被黑洞奇点夺走吞噬 -> 安全释放拖拽手势
+         this.pressedShard = null;
+         this.draggingShardMode = false;
+         return;
+      }
+      if (!this.draggingShardMode) {
+         float dxOrigin = mx - this.pressOriginX;
+         float dyOrigin = my - this.pressOriginY;
+         if (dxOrigin * dxOrigin + dyOrigin * dyOrigin >= DRAG_START_DIST_SQ) {
+            this.draggingShardMode = true;
+            TerminusShardField.INSTANCE.beginDragShard(s, mx, my, this);
+         }
+         return;
+      }
+      TerminusShardField.INSTANCE.updateDragShardCursor(mx, my);
    }
 
    private void stepOrbitDrag(float mx, float my, float dt) {
@@ -1219,6 +1716,18 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       }
    }
 
+   /** 推进三幕入场时钟并在 Act II 炸裂瞬间（0.72s）自动注入视界闪光与干脆的引力炸裂微震。 */
+   private void advanceEnterTimeline(float dt) {
+      this.visibilityProgress = Math.min(1.0F, this.visibilityProgress + dt / FADE_IN_DURATION_SEC);
+      float prev = this.enterTimelineSec;
+      this.enterTimelineSec = Math.min(3.0F, this.enterTimelineSec + dt);
+      if (!this.act2BurstTriggered && prev < ACT2_SHARD_BURST_START_SEC && this.enterTimelineSec >= ACT2_SHARD_BURST_START_SEC) {
+         this.act2BurstTriggered = true;
+         this.pinFlash = Math.max(this.pinFlash, 0.88F);
+         this.addShake(0.76F);
+      }
+   }
+
    private void addShake(float trauma) {
       this.shakeTrauma = Mth.clamp(Math.max(this.shakeTrauma, trauma), 0.0F, 1.0F);
    }
@@ -1306,18 +1815,15 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       return new RingSample(distPx, ang);
    }
 
-   private boolean isInsideReadoutBar(PinnedGeometry g, float mx, float my, float pad) {
-      int barY = computeReadoutBarY(g);
-      return mx >= g.mainX() - pad && mx <= g.mainX() + g.mainW() + pad
-         && my >= Math.min(g.mainY() + g.mainH(), barY) - 2.0F
-         && my <= Math.max(g.mainY(), barY + READOUT_BAR_HEIGHT) + pad;
-   }
-
    private boolean isInsideInteractiveBody(PinnedGeometry g, float mx, float my, float panelPad, float ringHalfWidth) {
-      if (g.containsMain(mx, my, panelPad)) {
+      if (TerminusTooltipShowcaseController.INSTANCE.hitTest(mx, my) != null) {
          return true;
       }
-      if (this.isInsideReadoutBar(g, mx, my, Math.min(panelPad, 10.0F))) {
+      // 动态碎镜保持区：即使碎镜被拖到原面板之外自由悬浮，光标指向它们时也绝不误触发解锁！
+      if (TerminusShardField.INSTANCE.containsAnyInteractiveShard(mx, my, panelPad)) {
+         return true;
+      }
+      if (g.containsMain(mx, my, panelPad)) {
          return true;
       }
       if (this.ringAlphaScale > 0.25F) {
@@ -1423,6 +1929,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    public String statusSummary() {
       return "Pin=" + this.phase.name()
          + String.format(java.util.Locale.ROOT, "(%.0f%%)", this.chargeProgress * 100.0F)
+         + (this.temporarilyDisabled ? "(TEMP_DISABLED)" : "")
+         + (this.singularityDismissActive ? "(DISMISSING)" : "")
          + (this.pureGazeLocked ? "(GAZE)" : "")
          + (this.ringHoveredNow ? "(RING)" : "")
          + (this.blueprintMix > 0.5F ? "(BP)" : "(VOID)")

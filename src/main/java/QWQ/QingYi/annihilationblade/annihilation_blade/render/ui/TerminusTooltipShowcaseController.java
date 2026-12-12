@@ -91,13 +91,14 @@ public final class TerminusTooltipShowcaseController {
       void triggerBlueprintSweep();
    }
 
-   /** 预分配 0-GC 命中区条目。 */
+   /** 预分配 0-GC 命中区条目（支持精确凸多边形碎镜命中与微型晶粒矩形命中）。 */
    public static final class HitEntry {
       HitKind kind = HitKind.TAG;
       float x;
       float y;
       float w;
       float h;
+      @Nullable TerminusShardField.Shard shardRef;
       String id = "";
       String label = "";
       int accentRgb = RGB_SPACE_CYAN;
@@ -114,6 +115,26 @@ public final class TerminusTooltipShowcaseController {
          this.y = y;
          this.w = w;
          this.h = h;
+         this.shardRef = null;
+         this.kind = kind;
+         this.id = id;
+         this.label = label;
+         this.accentRgb = accentRgb;
+         this.noteKey = noteKey;
+         this.effectId = effectId;
+         this.lawType = lawType;
+      }
+
+      void setShard(
+         TerminusShardField.Shard shard,
+         HitKind kind, String id, String label, int accentRgb,
+         @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
+      ) {
+         this.shardRef = shard;
+         this.x = shard.curX - shard.boxW * 0.5F;
+         this.y = shard.curY - shard.boxH * 0.5F;
+         this.w = shard.boxW;
+         this.h = shard.boxH;
          this.kind = kind;
          this.id = id;
          this.label = label;
@@ -124,15 +145,18 @@ public final class TerminusTooltipShowcaseController {
       }
 
       boolean contains(float mx, float my) {
+         if (this.shardRef != null) {
+            return this.shardRef.containsGuiPoint(mx, my, 4.0F);
+         }
          return mx >= this.x && mx <= this.x + this.w && my >= this.y && my <= this.y + this.h;
       }
 
       public float centerX() {
-         return this.x + this.w * 0.5F;
+         return this.shardRef != null ? this.shardRef.curX : (this.x + this.w * 0.5F);
       }
 
       public float centerY() {
-         return this.y + this.h * 0.5F;
+         return this.shardRef != null ? this.shardRef.curY : (this.y + this.h * 0.5F);
       }
 
       public HitKind kind() {
@@ -215,6 +239,17 @@ public final class TerminusTooltipShowcaseController {
          return;
       }
       this.hitPool[this.hitCount++].setRect(x, y, w, h, kind, id, label, accentRgb, noteKey, effectId, lawType);
+   }
+
+   public void registerShard(
+      TerminusShardField.Shard shard,
+      HitKind kind, String id, String label, int accentRgb,
+      @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
+   ) {
+      if (this.hitCount >= MAX_HIT_ENTRIES || shard == null || !shard.active) {
+         return;
+      }
+      this.hitPool[this.hitCount++].setShard(shard, kind, id, label, accentRgb, noteKey, effectId, lawType);
    }
 
    public void tick(float dtSec, float mouseGuiX, float mouseGuiY, boolean allowHover, @Nullable StageCallback cb) {

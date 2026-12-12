@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -24,7 +25,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TOOLTIP_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{
-         "default", "blueprint", "pinned", "orbit", "closeup", "classic",
+         "default", "burst", "blueprint", "pinned", "orbit", "closeup", "classic",
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
@@ -70,6 +71,7 @@ public final class TerminusDebugCommand {
                         .executes(ctx -> {
                            TerminusLiquidGlassPass.INSTANCE.clearDegraded();
                            TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(TerminusLiquidGlassPass.DebugPreviewMode.OFF);
+                           TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
                            return 1;
@@ -82,6 +84,7 @@ public final class TerminusDebugCommand {
    private static int setTooltipMode(CommandSourceStack source, String rawMode) {
       TerminusLiquidGlassPass.DebugPreviewMode mode = switch (rawMode.toLowerCase(Locale.ROOT)) {
          case "default" -> TerminusLiquidGlassPass.DebugPreviewMode.DEFAULT;
+         case "burst" -> TerminusLiquidGlassPass.DebugPreviewMode.BURST;
          case "blueprint", "bp" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT;
          case "pinned", "on" -> TerminusLiquidGlassPass.DebugPreviewMode.PINNED;
          case "orbit", "gaze" -> TerminusLiquidGlassPass.DebugPreviewMode.ORBIT;

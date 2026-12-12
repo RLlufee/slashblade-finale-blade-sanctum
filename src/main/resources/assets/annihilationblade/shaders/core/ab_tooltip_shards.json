@@ -1,0 +1,27 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:ab_tooltip_shards",
+  "fragment": "annihilationblade:ab_tooltip_shards",
+  "attributes": [
+    "Position",
+    "Color",
+    "UV0",
+    "UV1",
+    "UV2",
+    "Normal"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "BhCenterPx", "type": "float", "count": 4, "values": [960.0, 540.0, 320.0, 1.0] },
+    { "name": "CursorPx", "type": "float", "count": 4, "values": [960.0, 540.0, 2.0, 0.0] },
+    { "name": "ShardState", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 1.0] }
+  ]
+}

@@ -91,6 +91,32 @@ public final class ModernUiCompat {
    }
 
    /**
+    * 判断当前客户端是否安装了 Modern UI 且其原生 Tooltip 渲染处于启用状态。
+    * <p>
+    * 用于湮灭之刃 Tooltip 经 E 键奇点坍缩暂时禁用后的回退分流：
+    * 若返回 {@code true} 则放行由 Modern UI 接管渲染；返回 {@code false} 则彻底不显示 Tooltip。
+    */
+   public static boolean isTooltipEnabled() {
+      if (!isModLoaded()) {
+         return false;
+      }
+      Field field = resolveTooltipField();
+      if (field == null) {
+         // 已安装 Modern UI 但字段名可能随改版变动时，默认视为启用并交还给 Modern UI
+         return true;
+      }
+      try {
+         // 若恰处于本 Mod 临时退让守卫内，按退让前记录的真实开启状态返回
+         if (suppressDepth > 0) {
+            return shouldRestoreTooltip;
+         }
+         return field.getBoolean(null);
+      } catch (Throwable ignored) {
+         return true;
+      }
+   }
+
+   /**
     * 检测 Modern UI 现代矢量文本引擎是否处于可用开启状态。
     * <p>
     * 仅当整合包已安装 {@code modernui} 且玩家未在其配置中禁用现代文本引擎时返回 {@code true}。

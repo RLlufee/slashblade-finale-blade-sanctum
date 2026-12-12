@@ -41,6 +41,7 @@ import org.lwjgl.glfw.GLFW;
 public final class TerminusTooltipEvents {
    private static final TooltipStackBridge STACK_BRIDGE = new TooltipStackBridge(TerminusTooltipRenderer::shouldRender);
    private static ItemStack debugPreviewStack = ItemStack.EMPTY;
+   private static int lastDebugBurstCycleIdx = -1;
 
    private TerminusTooltipEvents() {
    }
@@ -64,14 +65,33 @@ public final class TerminusTooltipEvents {
 
       Minecraft mc = Minecraft.getInstance();
       Screen currentScreen = mc != null ? mc.screen : null;
+      TerminusStickyTooltipController ctrl = TerminusStickyTooltipController.INSTANCE;
+
+      // E 键奇点全吸闭幕演出进行期间，屏保式独占画布，防止其他物品 Tooltip 打断闭幕大片
+      if (ctrl.isSingularityDismissActive()) {
+         event.setCanceled(true);
+         return;
+      }
+
       ItemStack stack = STACK_BRIDGE.resolveHoveredStack(
          event.getItemStack(), event.getX(), event.getY(), event.getComponents()
       );
       if (!TerminusTooltipRenderer.shouldRender(stack)) {
-         if (TerminusStickyTooltipController.INSTANCE.shouldSuppressOtherTooltip(currentScreen, event.getX(), event.getY())) {
+         if (ctrl.shouldSuppressOtherTooltip(currentScreen, event.getX(), event.getY())) {
             event.setCanceled(true);
          } else {
-            TerminusStickyTooltipController.INSTANCE.notifyOtherTooltipThisFrame();
+            ctrl.notifyOtherTooltipThisFrame();
+         }
+         return;
+      }
+
+      // E 键奇点坍缩后的「暂时禁用特殊 Tooltip」模式：
+      //   - 已安装并启用 Modern UI Tooltip -> 不取消事件，无缝交由 Modern UI 渲染；
+      //   - 未安装 Modern UI（或未开启其 Tooltip）-> 直接取消事件，彻底不显示任何 Tooltip！
+      if (ctrl.isTemporarilyDisabled()) {
+         ctrl.noteDisabledBladeHovered(currentScreen);
+         if (!ModernUiCompat.isTooltipEnabled()) {
+            event.setCanceled(true);
          }
          return;
       }
@@ -205,12 +225,43 @@ public final class TerminusTooltipEvents {
       boolean pureGaze = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
 
-      // DEFAULT 调试模式循环演示 360° 外环顺时针蓄力进度效果
+      // DEFAULT 调试模式循环演示 360° 外环顺时针蓄力；BURST 模式完整循环演示 4.4s 三幕电影演出（黑洞磅礴胀开 -> 炸碎流星雨 -> 引力归位 -> 坍缩）
       float chargeProg = pinnedPreview ? 1.0F : ((tSec * 0.35F) % 1.0F);
+      float bhBirthScale = 1.0F;
+      float shardDeploy = 1.0F;
+      float visAlpha = 1.0F;
+      float burstPinFlash = 0.0F;
+      if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BURST) {
+         int cycleIdx = (int)(tSec / 4.8F);
+         if (cycleIdx != lastDebugBurstCycleIdx) {
+            lastDebugBurstCycleIdx = cycleIdx;
+            QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField.INSTANCE.rollNewFractureSession();
+         }
+         float cycle = tSec % 4.8F;
+         if (cycle < 4.0F) {
+            visAlpha = net.minecraft.util.Mth.clamp(cycle / 0.16F, 0.0F, 1.0F);
+            bhBirthScale = TerminusStickyTooltipController.evalBlackHoleBirthScale(cycle);
+            shardDeploy = TerminusStickyTooltipController.evalShardDeployProgress(cycle);
+            float introU = net.minecraft.util.Mth.clamp(cycle / TerminusStickyTooltipController.ACT2_SHARD_BURST_START_SEC, 0.0F, 1.0F);
+            float introInv = (1.0F - introU) * (1.0F - introU) * (1.0F - introU);
+            orbitYaw -= introInv * 0.44F;
+            orbitPitch -= introInv * 0.14F;
+            camDist += introInv * 4.4F;
+            if (cycle >= TerminusStickyTooltipController.ACT2_SHARD_BURST_START_SEC) {
+               burstPinFlash = (float)Math.exp(-(cycle - TerminusStickyTooltipController.ACT2_SHARD_BURST_START_SEC) * 5.0) * 0.85F;
+            }
+         } else {
+            float colU = net.minecraft.util.Mth.clamp(1.0F - (cycle - 4.0F) / 0.58F, 0.0F, 1.0F);
+            visAlpha = colU * colU * (3.0F - 2.0F * colU);
+            bhBirthScale = net.minecraft.util.Mth.lerp(visAlpha * visAlpha, 0.06F, 1.0F);
+            float fastS = net.minecraft.util.Mth.clamp((visAlpha - 0.18F) / 0.82F, 0.0F, 1.0F);
+            shardDeploy = fastS * fastS;
+         }
+      }
       TerminusStickyTooltipController.FrameInteraction inter = new TerminusStickyTooltipController.FrameInteraction(
          chargeProg,
          pinnedPreview,
-         0.0F,
+         burstPinFlash,
          pinnedPreview ? 1.0F : 0.0F,
          true,
          0.0F,
@@ -233,7 +284,9 @@ public final class TerminusTooltipEvents {
          mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F,
          0.0F,
          mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT,
-         1.0F,
+         visAlpha,
+         bhBirthScale,
+         shardDeploy,
          sc
       );
       TerminusTooltipRenderer.renderWithLayout(
@@ -322,7 +375,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenKeyPressedPre(ScreenEvent.KeyPressed.Pre event) {
-      if (TerminusStickyTooltipController.INSTANCE.onKeyPressed(event.getKeyCode())) {
+      if (TerminusStickyTooltipController.INSTANCE.onKeyPressed(event.getScreen(), event.getKeyCode())) {
          event.setCanceled(true);
       }
    }

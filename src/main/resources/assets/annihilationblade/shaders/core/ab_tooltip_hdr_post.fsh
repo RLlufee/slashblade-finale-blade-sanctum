@@ -136,7 +136,7 @@ void main() {
     if (isFg < 0.5) {
         // 1. 原生 1:1 未处理 MC 屏幕 + 视界外围解析史瓦西引力折射（masterAlpha² 归零，零抖动）
         vec2 pPx = texCoord * OutSize;
-        vec2 bhRel = (pPx - BhLensMeta.xy) / max(BhLensMeta.z, 64.0);
+        vec2 bhRel = (pPx - BhLensMeta.xy) / max(BhLensMeta.z, 12.0);
         float screenR = length(bhRel);
         float innerSuppress = smoothstep(0.48, 0.96, screenR);
         float lensMag = (1.0 / (screenR * screenR + 0.55)) * innerSuppress * (1.0 - smoothstep(0.95, 2.45, screenR));
