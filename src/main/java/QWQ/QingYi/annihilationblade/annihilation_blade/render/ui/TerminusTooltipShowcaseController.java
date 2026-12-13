@@ -23,6 +23,7 @@ public final class TerminusTooltipShowcaseController {
 
    private static final int MAX_HIT_ENTRIES = 64;
    private static final float CAST_DEBOUNCE_SEC = 0.14F;
+   private static final float BLADE_RELEASE_DURATION_SEC = 0.18F;
 
    public static final int RGB_VOID_PURPLE = 0x6E3BFF;
    public static final int RGB_RIFT_MAGENTA = 0xE838C8;
@@ -195,13 +196,48 @@ public final class TerminusTooltipShowcaseController {
       float originGuiY,
       float dirX,
       float dirY,
-      @Nullable HitEntry hoveredEntry
+      @Nullable HitEntry hoveredEntry,
+      BladeMotionState bladeMotion
    ) {
-      public static final ShowcaseState IDLE = new ShowcaseState(LawType.NONE, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7071F, 0.7071F, null);
+      public static final ShowcaseState IDLE = new ShowcaseState(
+         LawType.NONE, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7071F, 0.7071F, null, BladeMotionState.IDLE
+      );
+
+      public ShowcaseState(
+         LawType activeLaw,
+         float progress,
+         float intensity,
+         float seed,
+         float originGuiX,
+         float originGuiY,
+         float dirX,
+         float dirY,
+         @Nullable HitEntry hoveredEntry
+      ) {
+         this(
+            activeLaw,
+            progress,
+            intensity,
+            seed,
+            originGuiX,
+            originGuiY,
+            dirX,
+            dirY,
+            hoveredEntry,
+            activeLaw == LawType.DANKONG
+               ? new BladeMotionState(true, progress, intensity, dirX, dirY)
+               : BladeMotionState.IDLE
+         );
+      }
 
       public boolean isLawActive() {
          return this.activeLaw != LawType.NONE && this.intensity > 0.002F;
       }
+   }
+
+   /** 独立于全屏法则的断空刀体状态，便于法则停止时完成一小段收势。 */
+   public record BladeMotionState(boolean active, float progress, float intensity, float dirX, float dirY) {
+      public static final BladeMotionState IDLE = new BladeMotionState(false, 0.0F, 0.0F, 0.7071F, 0.7071F);
    }
 
    private final HitEntry[] hitPool = new HitEntry[MAX_HIT_ENTRIES];
@@ -217,6 +253,11 @@ public final class TerminusTooltipShowcaseController {
    private boolean beatTriggered;
    private float lastCastClock = -10.0F;
    private float clockSec;
+   private float bladeReleaseElapsedSec = BLADE_RELEASE_DURATION_SEC;
+   private float bladeReleaseStartProgress;
+   private float bladeReleaseStartIntensity;
+   private float bladeReleaseDirX = 0.7071F;
+   private float bladeReleaseDirY = 0.7071F;
    @Nullable
    private HitEntry hoveredEntry;
 
@@ -255,6 +296,10 @@ public final class TerminusTooltipShowcaseController {
    public void tick(float dtSec, float mouseGuiX, float mouseGuiY, boolean allowHover, @Nullable StageCallback cb) {
       this.clockSec += dtSec;
       this.hoveredEntry = allowHover ? this.hitTest(mouseGuiX, mouseGuiY) : null;
+
+      if (this.activeLaw == LawType.NONE && this.bladeReleaseElapsedSec < BLADE_RELEASE_DURATION_SEC) {
+         this.bladeReleaseElapsedSec = Math.min(BLADE_RELEASE_DURATION_SEC, this.bladeReleaseElapsedSec + dtSec);
+      }
 
       if (this.activeLaw != LawType.NONE) {
          this.lawElapsed += dtSec;
@@ -305,6 +350,7 @@ public final class TerminusTooltipShowcaseController {
          return false;
       }
       this.lastCastClock = this.clockSec;
+      this.clearBladeRelease();
       this.activeLaw = law;
       this.lawElapsed = 0.0F;
       this.lawSeed = (this.lawSeed * 1.618034F + 0.731F) % 97.0F;
@@ -333,30 +379,72 @@ public final class TerminusTooltipShowcaseController {
    }
 
    public void stopLaw() {
+      if (this.activeLaw == LawType.DANKONG) {
+         float progress = Mth.clamp(this.lawElapsed / Math.max(0.4F, this.activeLaw.durationSec), 0.0F, 1.0F);
+         float intensity = evalLawIntensity(progress);
+         if (intensity > 0.002F) {
+            this.bladeReleaseStartProgress = progress;
+            this.bladeReleaseStartIntensity = intensity;
+            this.bladeReleaseDirX = this.dirX;
+            this.bladeReleaseDirY = this.dirY;
+            this.bladeReleaseElapsedSec = 0.0F;
+         }
+      }
       this.activeLaw = LawType.NONE;
       this.lawElapsed = 0.0F;
       this.beatTriggered = false;
    }
 
    public void reset() {
-      this.stopLaw();
+      this.activeLaw = LawType.NONE;
+      this.lawElapsed = 0.0F;
+      this.beatTriggered = false;
+      this.clearBladeRelease();
       this.hitCount = 0;
       this.hoveredEntry = null;
    }
 
    public ShowcaseState snapshot() {
-      if (this.activeLaw == LawType.NONE) {
-         return new ShowcaseState(LawType.NONE, 0.0F, 0.0F, this.lawSeed, this.originGuiX, this.originGuiY, this.dirX, this.dirY, this.hoveredEntry);
+      float progress = 0.0F;
+      float intensity = 0.0F;
+      if (this.activeLaw != LawType.NONE) {
+         progress = Mth.clamp(this.lawElapsed / Math.max(0.4F, this.activeLaw.durationSec), 0.0F, 1.0F);
+         intensity = evalLawIntensity(progress);
       }
-      float prog = Mth.clamp(this.lawElapsed / Math.max(0.4F, this.activeLaw.durationSec), 0.0F, 1.0F);
-      float fadeIn = Mth.clamp(prog / 0.10F, 0.0F, 1.0F);
-      float fadeOut = Mth.clamp((1.0F - prog) / 0.14F, 0.0F, 1.0F);
-      float intensity = fadeIn * fadeOut;
+      BladeMotionState bladeMotion = this.snapshotBladeMotion(progress, intensity);
       return new ShowcaseState(
-         this.activeLaw, prog, intensity, this.lawSeed,
+         this.activeLaw, progress, intensity, this.lawSeed,
          this.originGuiX, this.originGuiY, this.dirX, this.dirY,
-         this.hoveredEntry
+         this.hoveredEntry, bladeMotion
       );
+   }
+
+   private BladeMotionState snapshotBladeMotion(float progress, float intensity) {
+      if (this.activeLaw == LawType.DANKONG) {
+         return new BladeMotionState(true, progress, intensity, this.dirX, this.dirY);
+      }
+      if (this.bladeReleaseElapsedSec >= BLADE_RELEASE_DURATION_SEC || this.bladeReleaseStartIntensity <= 0.002F) {
+         return BladeMotionState.IDLE;
+      }
+      float release = Mth.clamp(this.bladeReleaseElapsedSec / BLADE_RELEASE_DURATION_SEC, 0.0F, 1.0F);
+      float easedRelease = release * release * (3.0F - 2.0F * release);
+      float releaseProgress = Mth.lerp(easedRelease, this.bladeReleaseStartProgress, 1.0F);
+      float releaseIntensity = this.bladeReleaseStartIntensity * (1.0F - easedRelease);
+      return new BladeMotionState(true, releaseProgress, releaseIntensity, this.bladeReleaseDirX, this.bladeReleaseDirY);
+   }
+
+   private void clearBladeRelease() {
+      this.bladeReleaseElapsedSec = BLADE_RELEASE_DURATION_SEC;
+      this.bladeReleaseStartProgress = 0.0F;
+      this.bladeReleaseStartIntensity = 0.0F;
+      this.bladeReleaseDirX = this.dirX;
+      this.bladeReleaseDirY = this.dirY;
+   }
+
+   public static float evalLawIntensity(float progress) {
+      float fadeIn = Mth.clamp(progress / 0.10F, 0.0F, 1.0F);
+      float fadeOut = Mth.clamp((1.0F - progress) / 0.14F, 0.0F, 1.0F);
+      return fadeIn * fadeOut;
    }
 
    /** 查询 6 SE 因果联动图谱：判断两个技能是否存在官方联动共振关系。 */

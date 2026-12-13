@@ -526,7 +526,13 @@ void main() {
             vec2 slashT = vec2(slashN.y, -slashN.x);
             float sd = dot(workPx - bhCenter, slashN);
             workPx += slashT * (sign(sd) * (fovScalePx * 0.082) * splitEnv);
-            slashSeam = exp(-abs(sd) / max(fovScalePx * 0.007, 1.8)) * splitEnv * 2.6;
+            float slashStart = smoothstep(0.05, 0.14, lawProg) * (1.0 - smoothstep(0.18, 0.28, lawProg));
+            float slashSnap  = smoothstep(0.71, 0.76, lawProg) * (1.0 - smoothstep(0.76, 0.84, lawProg));
+            float cutBurst = slashStart + slashSnap * 1.20;
+            float alongBh = dot(pPx - bhCenter, slashDir) / fovScalePx;
+            float bladeSideYield = mix(1.0, 0.08, smoothstep(0.05, -0.35, alongBh) * smoothstep(0.02, 0.12, lawProg) * (1.0 - smoothstep(0.66, 0.76, lawProg)));
+            float seamOuter = smoothstep(0.46, 0.68, length(pPx - bhCenter) / fovScalePx) * bladeSideYield;
+            slashSeam = exp(-abs(sd) / max(fovScalePx * 0.0048, 1.35)) * splitEnv * (0.20 * seamOuter + 1.85 * cutBurst * bladeSideYield);
             energyPulse += exp(-abs(lawProg - 0.76) * 20.0) * lawInten * 0.85;
         } else if (lawType == 3) {
             float env = sin(lawProg * ST_PI) * lawInten;

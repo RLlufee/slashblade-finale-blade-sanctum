@@ -106,13 +106,34 @@ void main() {
         outAlpha = stSaturate((burst * 0.92 + charge * 0.78) * inten * masterAlpha);
 
     } else if (lawType == 2) {
-        // ── 2. SE「断空·瞬狱终闪」：4 道锐利冰青空间切线连带整屏错位滑移 + 合缝闪光 ──
+        // ── 2. SE「断空·瞬狱终闪」：主斩线破界错位滑移 + 视界黑心与入射侧真刀退让 + 屏幕边缘零折钩 + 合缝闪光 ──
         float shiftEnv = smoothstep(0.14, 0.32, prog) * (1.0 - smoothstep(0.70, 0.92, prog));
+        float slashFlash = smoothstep(0.03, 0.12, prog) * (1.0 - smoothstep(0.16, 0.28, prog));
         float snapFlash = exp(-abs(prog - 0.76) * 26.0);
+        vec2 podCenter = (PodCenterPx.w > 0.5) ? PodCenterPx.xy : PanelCenterPx.xy;
+        float podRefR = max(PodCenterPx.z, 80.0 * guiScale);
+        vec2 relPod = pPx - podCenter;
+        float podNormR = length(relPod) / podRefR;
+
+        // 距离屏幕四边 4.5% 内平滑收束像素错位与边线，彻底消除贴边 clamp 产生的 90° L 形直角折钩
+        float edgeMargin = min(min(texCoord.x, 1.0 - texCoord.x), min(texCoord.y, 1.0 - texCoord.y));
+        float screenEdgeFade = smoothstep(0.004, 0.052, edgeMargin);
+
+        vec2 mainDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
+        // 入射侧（alongPod < 0）在刀体悬停/沉入期间主动退让 2D 白光束，避免粗白线盖住真实三维紫晶刀柄与圆环刀镡！
+        float alongPod = dot(relPod, mainDir) / podRefR;
+        float bladeCorridor = smoothstep(0.05, -0.35, alongPod) * (1.0 - smoothstep(1.35, 1.85, -alongPod));
+        float bladePresent = smoothstep(0.02, 0.12, prog) * (1.0 - smoothstep(0.66, 0.76, prog));
+        float bladeYield = 1.0 - bladeCorridor * bladePresent * 0.88;
+
+        // 核心区已由 Z1 黑洞测地线错位与碎镜刚体切瓣分离承担，外围施加屏幕错位以避免二次腰斩刀体与文字
+        float outerShiftGate = smoothstep(0.56, 1.26, podNormR) * screenEdgeFade * mix(1.0, 0.25, bladeCorridor * bladePresent);
+        // 断口展开期间退让中心粗光束，清晰显露事件视界黑心断层、光子环断点与三维刀体剪影
+        float centerLineGate = mix(smoothstep(0.42, 0.94, podNormR) * bladeYield, 1.0, stSaturate(slashFlash * 0.75 + snapFlash)) * screenEdgeFade;
+
         vec2 totalShift = vec2(0.0);
         float cutGlow = 0.0;
         float cutCore = 0.0;
-        vec2 mainDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
         for (int i = 0; i < 4; i++) {
             float fi = float(i);
             float appear = smoothstep(fi * 0.06, fi * 0.06 + 0.12, prog) * (1.0 - smoothstep(0.80, 1.0, prog));
@@ -121,23 +142,26 @@ void main() {
             float sn = sin(angleOffset);
             vec2 dir = vec2(mainDir.x * cs - mainDir.y * sn, mainDir.x * sn + mainDir.y * cs);
             vec2 norm = vec2(-dir.y, dir.x);
-            float companion = fi == 1.0 || fi == 2.0 ? 0.24 : 0.0;
-            float offset = fi == 0.0 ? 0.0 : (fi - 1.5) * 52.0 * guiScale;
+            float companion = (fi == 1.0 || fi == 2.0) ? 0.22 : 0.0;
+            float shiftWeight = (fi == 0.0) ? 1.0 : (companion * 0.18);
+            float offset = (fi == 0.0) ? 0.0 : (fi - 1.5) * 52.0 * guiScale;
             vec2 anchor = origin + norm * offset;
             float sd = dot(pPx - anchor, norm);
             float side = sign(sd);
-            totalShift += dir * (side * (fi == 0.0 ? 13.0 : 7.0 + fi * 1.5) * guiScale * shiftEnv * appear);
-            float lineCore = exp(-abs(sd) / max(1.5 * guiScale, 1.0)) * appear * (fi == 0.0 ? 1.0 : companion);
-            float lineHalo = exp(-abs(sd) / max(9.0 * guiScale, 5.0)) * appear * (fi == 0.0 ? 1.0 : companion);
+            totalShift += dir * (side * (fi == 0.0 ? 13.0 : 7.0 + fi * 1.5) * shiftWeight * outerShiftGate * guiScale * shiftEnv * appear);
+            float lineMask = appear * ((fi == 0.0) ? centerLineGate : (companion * outerShiftGate));
+            float lineCore = exp(-abs(sd) / max(1.30 * guiScale, 1.0)) * lineMask;
+            float lineHalo = exp(-abs(sd) / max(7.0 * guiScale, 4.2)) * lineMask;
             cutCore = max(cutCore, lineCore);
-            cutGlow += lineHalo * (fi == 0.0 ? 0.36 : 0.14);
+            cutGlow += lineHalo * ((fi == 0.0) ? 0.28 : 0.10);
         }
         vec2 sampleUv = clamp(texCoord + totalShift * invOut * inten, vec2(0.002), vec2(0.998));
         vec3 shifted = textureLod(Sampler0, sampleUv, 0.0).rgb;
-        vec3 riftCol = vec3(0.02, 0.006, 0.05) + cCyan * (cutGlow + cutCore * 1.35)
-                     + cWhite * (cutCore * (0.65 + snapFlash * 1.2));
-        outRgb = mix(shifted, shifted * 0.65 + riftCol, stSaturate(cutGlow + cutCore * 0.85));
-        outAlpha = stSaturate((shiftEnv * 0.96 + cutGlow + snapFlash * 0.8) * inten * masterAlpha);
+        vec3 riftCol = vec3(0.02, 0.006, 0.05) + cCyan * (cutGlow + cutCore * 1.25)
+                     + cWhite * (cutCore * (0.58 + snapFlash * 1.25));
+        float lineBlend = stSaturate(cutGlow + cutCore * 0.82);
+        outRgb = mix(shifted, shifted * 0.70 + riftCol, lineBlend);
+        outAlpha = stSaturate((shiftEnv * outerShiftGate * 0.96 + lineBlend + snapFlash * 0.80 * screenEdgeFade) * inten * masterAlpha);
 
     } else if (lawType == 3) {
         // ── 3. SE「裂界·因果伤痕（神威）」：芯片锚点神威对数螺旋引力涡眼吸扯全屏 ──

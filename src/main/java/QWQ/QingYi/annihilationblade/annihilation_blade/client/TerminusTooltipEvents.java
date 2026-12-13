@@ -198,9 +198,13 @@ public final class TerminusTooltipEvents {
       TerminusTooltipShowcaseController.ShowcaseState sc;
       if (dbgLaw != TerminusTooltipShowcaseController.LawType.NONE) {
          float prog = (float)((System.currentTimeMillis() % (long)(dbgLaw.durationSec * 1000.0F)) / (dbgLaw.durationSec * 1000.0F));
+         float inten = TerminusTooltipShowcaseController.evalLawIntensity(prog);
+         float originY = dbgLaw == TerminusTooltipShowcaseController.LawType.DANKONG
+            ? (layout.mainY() + layout.mainH() * 0.5F)
+            : (layout.mainY() + layout.mainH() * 0.55F);
          sc = new TerminusTooltipShowcaseController.ShowcaseState(
-            dbgLaw, prog, 1.0F, 3.7F,
-            layout.mainX() + layout.mainW() * 0.5F, layout.mainY() + layout.mainH() * 0.55F,
+            dbgLaw, prog, inten, 3.7F,
+            layout.mainX() + layout.mainW() * 0.5F, originY,
             0.7071F, 0.7071F, null
          );
       } else {

@@ -103,6 +103,7 @@ public final class TerminusRenderModule implements RenderModule {
 
    @Override
    public void onDestroyGpuResources() {
+      TerminusTooltipBladeRenderer.release();
       TerminusLiquidGlassPass.INSTANCE.release();
    }
 

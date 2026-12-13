@@ -134,6 +134,47 @@ public final class TerminusLiquidGlassPass {
       this.degraded = false;
    }
 
+   public float lastBhCxFb() {
+      return this.lastBhCxFb;
+   }
+
+   public float lastBhCyFb() {
+      return this.lastBhCyFb;
+   }
+
+   public float lastFovScaleFb() {
+      return this.lastFovScaleFb;
+   }
+
+   public float effectiveBlueprintMix(float liveMix) {
+      return this.resolveEffectiveBlueprintMix(liveMix);
+   }
+
+   /** 当 Z1 合成后又叠加了真实三维刀体时，刷新 screenCopy 折射源使 Z2A/Z2B 万花筒碎镜折射出刀身刃影（零活动 FBO 自采样）。 */
+   public void recaptureShardBackdrop() {
+      if (!this.shardBackdropCapturedThisFrame || !this.targets.screenCopy.ready()) {
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      int fbW = mc.getWindow().getWidth();
+      int fbH = mc.getWindow().getHeight();
+      if (fbW <= 2 || fbH <= 2) {
+         return;
+      }
+      GlGuard guard = GlGuard.capture();
+      try {
+         int savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenCopy.framebuffer());
+         GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, fbW, fbH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
+      } finally {
+         guard.restore();
+         GlGuard.syncBlendCache();
+      }
+   }
+
    public boolean canRender() {
       if (this.degraded || this.debugPreviewMode == DebugPreviewMode.CLASSIC) {
          return false;

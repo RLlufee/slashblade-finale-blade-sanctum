@@ -1129,7 +1129,16 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
          if ((hit.kind() == TerminusTooltipShowcaseController.HitKind.SE || hit.kind() == TerminusTooltipShowcaseController.HitKind.SA)
             && hit.lawType() != TerminusTooltipShowcaseController.LawType.NONE) {
-            TerminusTooltipShowcaseController.INSTANCE.triggerLaw(hit.lawType(), hit.centerX(), hit.centerY(), this);
+            if (hit.lawType() == TerminusTooltipShowcaseController.LawType.DANKONG) {
+               // 单击「断空」碎镜芯片时，令斩击方向从该芯片直指黑洞奇点正心，保证全屏主斩线、视界断口与三维刀刃严格共线
+               float bhCx = TerminusShardField.INSTANCE.centerX();
+               float bhCy = TerminusShardField.INSTANCE.centerY();
+               float dirX = bhCx - hit.centerX();
+               float dirYGl = -(bhCy - hit.centerY());
+               TerminusTooltipShowcaseController.INSTANCE.triggerLaw(hit.lawType(), hit.centerX(), hit.centerY(), dirX, dirYGl, this);
+            } else {
+               TerminusTooltipShowcaseController.INSTANCE.triggerLaw(hit.lawType(), hit.centerX(), hit.centerY(), this);
+            }
             return true;
          }
       }
@@ -1331,6 +1340,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.shakeOffsetX = 0.0F;
       this.shakeOffsetY = 0.0F;
       this.resetCameraImmediate();
+      TerminusTooltipShowcaseController.INSTANCE.reset();
       TerminusShardField.INSTANCE.resetDynamics();
       this.clearFadeCache();
    }

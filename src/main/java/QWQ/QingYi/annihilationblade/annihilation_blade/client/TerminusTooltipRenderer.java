@@ -280,11 +280,6 @@ public final class TerminusTooltipRenderer {
       graphics.pose().pushPose();
       graphics.pose().translate(shakeX, shakeY, 720.0F);
 
-      // T1.6-B：先画真实 OBJ 刀体，再让 Z1 视界遮住深入奇点的部分。
-      if (TerminusLiquidGlassPass.INSTANCE.canRender()) {
-         TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius());
-      }
-
       // ─────────── Pass Z1：奇点骤胀黑洞 + 5 层星云吸积盘 + 360° 外环后半圈 + 硬件拷屏至折射源 ───────────
       boolean usedShader = TerminusLiquidGlassPass.INSTANCE.renderBlackHoleBack(graphics, spec);
 
@@ -293,6 +288,12 @@ public final class TerminusTooltipRenderer {
          renderClassicFallback(graphics, font, stack, cleanTitle, layout, bpVisual, masterAlpha);
          graphics.pose().popPose();
          return;
+      }
+
+      // T1.6-B：在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体；
+      // 深入奇点的前段刀身在着色器中按精确事件视界半径被引力红移吞没，视界外的刀身与圆环刀镡清晰呈现并同步刷新进碎镜折射源。
+      if (TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius())) {
+         TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
       }
 
       // 仅锁定态收集可点击凸多边形碎镜命中框（注册顺序确保前层优先）
