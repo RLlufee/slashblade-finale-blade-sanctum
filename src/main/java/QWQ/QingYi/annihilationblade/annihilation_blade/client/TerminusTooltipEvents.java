@@ -3,10 +3,13 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.client;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.AnnihilationBladeDefinitions;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalHistory;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceField;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController;
@@ -219,9 +222,19 @@ public final class TerminusTooltipEvents {
          sc = TerminusTooltipShowcaseController.ShowcaseState.IDLE;
       }
 
+      boolean bpInspectPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_SCAN
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT;
+      boolean resPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_FRACTURE
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_TIME_PHANTOM
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_VOID_ZONE
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_ECHO_CHAIN
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_HARMONIC;
       boolean causalPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT
-         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO;
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO
+         || bpInspectPreview
+         || resPreview;
       boolean pinnedPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.PINNED
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
@@ -266,21 +279,114 @@ public final class TerminusTooltipEvents {
          TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
       }
 
-      // T1.6-D 空间因果联动调试预览（支持按住 Shift 实时切黑白蓝图 CAD 线稿对照！）
+      // T1.6-D/E 空间因果联动与蓝图结构溯源调试预览
+      float previewBpMix = mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F;
+      float previewBpEdge = 0.0F;
       if (causalPreview) {
          if (mode != lastDebugCausalMode) {
             lastDebugCausalMode = mode;
             lastDebugEchoCycleIdx = -1;
             TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
-            if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT) {
+            TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+            if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT
+               || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_SCAN
+               || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT) {
                TerminusCausalField.INSTANCE.populateDebugCutThenRift();
-            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT) {
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT
+               || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT) {
                TerminusCausalField.INSTANCE.populateDebugRiftThenCut();
             } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
                TerminusCausalField.INSTANCE.populateDebugCutThenRift();
+            } else if (resPreview) {
+               TerminusCausalField.INSTANCE.resetSessionImmediate();
+               TerminusResonanceVfxRenderer.INSTANCE.invalidatePastSnapshot();
             }
          }
-         if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT) {
+         if (resPreview) {
+            lastDebugCausalTimeSec = tSec;
+            if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_FRACTURE) {
+               float cycU = (tSec % TerminusResonanceField.PARTITION_TOTAL_SEC) / TerminusResonanceField.PARTITION_TOTAL_SEC;
+               TerminusResonanceField.INSTANCE.populateDebugFracture(TerminusCausalField.INSTANCE, cycU);
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_TIME_PHANTOM) {
+               float cycU = (tSec % TerminusResonanceField.PHANTOM_TOTAL_SEC) / TerminusResonanceField.PHANTOM_TOTAL_SEC;
+               TerminusResonanceField.INSTANCE.populateDebugTimePhantom(
+                  TerminusCausalField.INSTANCE, TerminusShardField.INSTANCE, TerminusCausalHistory.INSTANCE, cycU
+               );
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_VOID_ZONE) {
+               float cycU = (tSec % TerminusResonanceField.PHANTOM_TOTAL_SEC) / TerminusResonanceField.PHANTOM_TOTAL_SEC;
+               TerminusResonanceField.INSTANCE.populateDebugVoidZone(
+                  TerminusCausalField.INSTANCE, TerminusShardField.INSTANCE, TerminusCausalHistory.INSTANCE, cycU
+               );
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_ECHO_CHAIN) {
+               float cycU = (tSec % 3.2F) / 3.2F;
+               TerminusResonanceField.INSTANCE.populateDebugEchoChain(
+                  TerminusCausalField.INSTANCE, TerminusShardField.INSTANCE, TerminusCausalHistory.INSTANCE, cycU
+               );
+               TerminusCausalHistory.INSTANCE.populateDebugEchoPreview(
+                  TerminusShardField.INSTANCE, cycU, layout.clusterCx(), layout.clusterCy()
+               );
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_HARMONIC) {
+               float cycU = (tSec % TerminusResonanceField.PHANTOM_TOTAL_SEC) / TerminusResonanceField.PHANTOM_TOTAL_SEC;
+               TerminusResonanceField.INSTANCE.populateDebugHarmonic(
+                  TerminusCausalField.INSTANCE, TerminusShardField.INSTANCE, TerminusCausalHistory.INSTANCE, cycU
+               );
+            }
+            if (Screen.hasShiftDown()) {
+               previewBpMix = 1.0F;
+               if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_TIME_PHANTOM) {
+                  TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.TIME_WINDOW, 1);
+               } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_VOID_ZONE
+                  || mode == TerminusLiquidGlassPass.DebugPreviewMode.RES_HARMONIC) {
+                  int step = ((int)(tSec / 2.6F)) % 2;
+                  TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(
+                     step == 0 ? TerminusBlueprintInspector.FocusKind.VOID_ZONE : TerminusBlueprintInspector.FocusKind.TIME_WINDOW, 1
+                  );
+               }
+            } else {
+               TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+            }
+         } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_SCAN) {
+            // 4.4s 扫描波完整循环：0..0.7s 正扫入 -> 1.5s 蓝图刀鞘分离与编号驻留 -> 0.7s 反扫退回 -> 1.5s 虚空对照
+            float cyc = tSec % 4.4F;
+            float u;
+            if (cyc < 0.70F) {
+               u = cyc / 0.70F;
+            } else if (cyc < 2.20F) {
+               u = 1.0F;
+            } else if (cyc < 2.90F) {
+               u = 1.0F - (cyc - 2.20F) / 0.70F;
+            } else {
+               u = 0.0F;
+            }
+            previewBpMix = u * u * (3.0F - 2.0F * u);
+            previewBpEdge = 4.0F * u * (1.0F - u);
+            TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+            lastDebugCausalTimeSec = tSec;
+         } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT) {
+            previewBpMix = 1.0F;
+            int step = ((int)(tSec / 2.8F)) % 4;
+            if (step == 0) {
+               TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.CUT, 1);
+            } else if (step == 1) {
+               TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.VORTEX, 1);
+            } else if (step == 2) {
+               TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.CUT, 2);
+            } else {
+               TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+            }
+            lastDebugCausalTimeSec = tSec;
+         } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT) {
+            previewBpMix = 1.0F;
+            int step = ((int)(tSec / 2.8F)) % 3;
+            if (step == 0) {
+               TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.CUT, 1);
+            } else if (step == 1) {
+               TerminusBlueprintInspector.INSTANCE.setDebugFocusOverride(TerminusBlueprintInspector.FocusKind.VORTEX, 1);
+            } else {
+               TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+            }
+            lastDebugCausalTimeSec = tSec;
+         } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT) {
             // 每 3.6s 循环叠加一次弯折三维刀体突刺展示，直观看清“裂界 → 断空”弯折联动
             float cycle = tSec % 3.6F;
             if (cycle < 1.95F) {
@@ -293,6 +399,9 @@ public final class TerminusTooltipEvents {
                   TerminusTooltipShowcaseController.LawType.DANKONG, prog, inten, 3.7F,
                   layout.clusterCx(), layout.clusterCy(), 0.84F, 0.542F, null, bm
                );
+            }
+            if (Screen.hasShiftDown()) {
+               previewBpMix = 1.0F;
             }
          } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
             int echoCycle = (int)(tSec / 3.8F);
@@ -308,14 +417,22 @@ public final class TerminusTooltipEvents {
             TerminusCausalHistory.INSTANCE.populateDebugEchoPreview(
                TerminusShardField.INSTANCE, cycleU, layout.clusterCx(), layout.clusterCy()
             );
+            if (Screen.hasShiftDown()) {
+               previewBpMix = 1.0F;
+            }
          } else {
             lastDebugCausalTimeSec = tSec;
+            if (Screen.hasShiftDown()) {
+               previewBpMix = 1.0F;
+            }
          }
       } else if (lastDebugCausalMode != TerminusLiquidGlassPass.DebugPreviewMode.OFF) {
          lastDebugCausalMode = TerminusLiquidGlassPass.DebugPreviewMode.OFF;
          lastDebugCausalTimeSec = -1.0F;
          TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusResonanceVfxRenderer.INSTANCE.invalidatePastSnapshot();
          TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
+         TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
       }
 
       if (mode == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS) {
@@ -367,8 +484,7 @@ public final class TerminusTooltipEvents {
             shardDeploy = fastS * fastS;
          }
       }
-      boolean previewBp = mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
-         || (causalPreview && Screen.hasShiftDown());
+      boolean previewBp = previewBpMix >= 0.5F;
       TerminusStickyTooltipController.FrameInteraction inter = new TerminusStickyTooltipController.FrameInteraction(
          chargeProg,
          pinnedPreview,
@@ -392,8 +508,8 @@ public final class TerminusTooltipEvents {
          ringAlpha,
          pureGaze,
          false,
-         previewBp ? 1.0F : 0.0F,
-         0.0F,
+         previewBpMix,
+         previewBpEdge,
          previewBp,
          visAlpha,
          bhBirthScale,

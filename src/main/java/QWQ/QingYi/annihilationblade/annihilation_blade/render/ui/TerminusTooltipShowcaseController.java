@@ -92,13 +92,16 @@ public final class TerminusTooltipShowcaseController {
       void triggerBlueprintSweep();
    }
 
-   /** 预分配 0-GC 命中区条目（支持精确凸多边形碎镜命中与微型晶粒矩形命中）。 */
+   /** 预分配 0-GC 命中区条目（支持精确凸多边形碎镜命中、4 顶点倾斜微晶凸四边形命中与轴对齐矩形命中）。 */
    public static final class HitEntry {
       HitKind kind = HitKind.TAG;
       float x;
       float y;
       float w;
       float h;
+      boolean quadMode;
+      final float[] quadX = new float[4];
+      final float[] quadY = new float[4];
       @Nullable TerminusShardField.Shard shardRef;
       String id = "";
       String label = "";
@@ -116,6 +119,39 @@ public final class TerminusTooltipShowcaseController {
          this.y = y;
          this.w = w;
          this.h = h;
+         this.quadMode = false;
+         this.shardRef = null;
+         this.kind = kind;
+         this.id = id;
+         this.label = label;
+         this.accentRgb = accentRgb;
+         this.noteKey = noteKey;
+         this.effectId = effectId;
+         this.lawType = lawType;
+      }
+
+      void setQuad(
+         float[] qx, float[] qy,
+         HitKind kind, String id, String label, int accentRgb,
+         @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
+      ) {
+         float minX = Float.MAX_VALUE;
+         float minY = Float.MAX_VALUE;
+         float maxX = -Float.MAX_VALUE;
+         float maxY = -Float.MAX_VALUE;
+         for (int i = 0; i < 4; i++) {
+            this.quadX[i] = qx[i];
+            this.quadY[i] = qy[i];
+            if (qx[i] < minX) minX = qx[i];
+            if (qy[i] < minY) minY = qy[i];
+            if (qx[i] > maxX) maxX = qx[i];
+            if (qy[i] > maxY) maxY = qy[i];
+         }
+         this.x = minX;
+         this.y = minY;
+         this.w = Math.max(1.0F, maxX - minX);
+         this.h = Math.max(1.0F, maxY - minY);
+         this.quadMode = true;
          this.shardRef = null;
          this.kind = kind;
          this.id = id;
@@ -132,6 +168,7 @@ public final class TerminusTooltipShowcaseController {
          @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
       ) {
          this.shardRef = shard;
+         this.quadMode = false;
          this.x = shard.curX - shard.boxW * 0.5F;
          this.y = shard.curY - shard.boxH * 0.5F;
          this.w = shard.boxW;
@@ -145,19 +182,46 @@ public final class TerminusTooltipShowcaseController {
          this.lawType = lawType;
       }
 
-      boolean contains(float mx, float my) {
+      boolean contains(float mx, float my, float hitShakeX, float hitShakeY) {
          if (this.shardRef != null) {
-            return this.shardRef.containsGuiPoint(mx, my, 4.0F);
+            return this.shardRef.containsGuiPoint(mx - hitShakeX, my - hitShakeY, 4.0F);
+         }
+         if (this.quadMode) {
+            return TerminusTooltipProjection.pointInConvexQuad(mx, my, this.quadX, this.quadY, 1.5F);
          }
          return mx >= this.x && mx <= this.x + this.w && my >= this.y && my <= this.y + this.h;
       }
 
       public float centerX() {
-         return this.shardRef != null ? this.shardRef.curX : (this.x + this.w * 0.5F);
+         if (this.shardRef != null) {
+            return this.shardRef.curX;
+         }
+         if (this.quadMode) {
+            return 0.25F * (this.quadX[0] + this.quadX[1] + this.quadX[2] + this.quadX[3]);
+         }
+         return this.x + this.w * 0.5F;
       }
 
       public float centerY() {
-         return this.shardRef != null ? this.shardRef.curY : (this.y + this.h * 0.5F);
+         if (this.shardRef != null) {
+            return this.shardRef.curY;
+         }
+         if (this.quadMode) {
+            return 0.25F * (this.quadY[0] + this.quadY[1] + this.quadY[2] + this.quadY[3]);
+         }
+         return this.y + this.h * 0.5F;
+      }
+
+      public boolean isQuadMode() {
+         return this.quadMode;
+      }
+
+      public float quadCornerX(int idx) {
+         return this.quadX[idx & 3];
+      }
+
+      public float quadCornerY(int idx) {
+         return this.quadY[idx & 3];
       }
 
       public HitKind kind() {
@@ -246,6 +310,8 @@ public final class TerminusTooltipShowcaseController {
 
    private final HitEntry[] hitPool = new HitEntry[MAX_HIT_ENTRIES];
    private int hitCount;
+   private float hitShakeX;
+   private float hitShakeY;
 
    private LawType activeLaw = LawType.NONE;
    private float lawElapsed;
@@ -274,7 +340,14 @@ public final class TerminusTooltipShowcaseController {
    }
 
    public void beginHitCollection() {
+      this.beginHitCollection(0.0F, 0.0F);
+   }
+
+   /** 开启本帧命中区收集并同步当前帧微震屏偏移，确保碎镜、倾斜微晶按钮与实际视觉 0.00px 同位。 */
+   public void beginHitCollection(float shakeX, float shakeY) {
       this.hitCount = 0;
+      this.hitShakeX = shakeX;
+      this.hitShakeY = shakeY;
    }
 
    public void registerRect(
@@ -286,6 +359,27 @@ public final class TerminusTooltipShowcaseController {
          return;
       }
       this.hitPool[this.hitCount++].setRect(x, y, w, h, kind, id, label, accentRgb, noteKey, effectId, lawType);
+   }
+
+   /** 注册与 3D 悬浮投影完全同位的 4 顶点凸四边形命中区（用于斜切伴生微晶按钮）。 */
+   public void registerQuad(
+      float[] qx, float[] qy,
+      HitKind kind, String id, String label, int accentRgb,
+      @Nullable String noteKey, @Nullable ResourceLocation effectId, LawType lawType
+   ) {
+      if (this.hitCount >= MAX_HIT_ENTRIES || qx == null || qy == null || qx.length < 4 || qy.length < 4) {
+         return;
+      }
+      this.hitPool[this.hitCount++].setQuad(qx, qy, kind, id, label, accentRgb, noteKey, effectId, lawType);
+   }
+
+   /** 返回本帧已注册命中条数（供投影同位验证与调优使用）。 */
+   public int registeredHitCount() {
+      return this.hitCount;
+   }
+
+   public HitEntry registeredHitAt(int index) {
+      return this.hitPool[index];
    }
 
    public void registerShard(
@@ -328,7 +422,7 @@ public final class TerminusTooltipShowcaseController {
    @Nullable
    public HitEntry hitTest(float mouseGuiX, float mouseGuiY) {
       for (int i = this.hitCount - 1; i >= 0; i--) {
-         if (this.hitPool[i].contains(mouseGuiX, mouseGuiY)) {
+         if (this.hitPool[i].contains(mouseGuiX, mouseGuiY, this.hitShakeX, this.hitShakeY)) {
             return this.hitPool[i];
          }
       }
@@ -391,7 +485,7 @@ public final class TerminusTooltipShowcaseController {
          cb.pushRipple(originX, originY, 0.92F);
          cb.addSealImpulse(1.9F);
          cb.triggerPrismPulse(0.75F);
-         if (law == LawType.VOID_DOMINION) {
+         if (law == LawType.VOID_DOMINION && !TerminusResonanceField.INSTANCE.hasActiveVoidZone()) {
             cb.triggerBlueprintSweep();
          }
       }

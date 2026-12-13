@@ -19,6 +19,7 @@
     { "name": "CausalStyleMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 2.0] },
     { "name": "CausalGlobal", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 1.0] },
     { "name": "EchoMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "FocusCausalMeta", "type": "float", "count": 4, "values": [-1.0, -1.0, 0.0, 0.0] },
     { "name": "CutEnd0", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "CutEnd1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "CutEnd2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
@@ -36,6 +37,7 @@
     { "name": "VortexPos2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.44, 0.0] },
     { "name": "VortexTag0", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
     { "name": "VortexTag1", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
-    { "name": "VortexTag2", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] }
+    { "name": "VortexTag2", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
+    { "name": "VoidZonePx", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
   ]
 }

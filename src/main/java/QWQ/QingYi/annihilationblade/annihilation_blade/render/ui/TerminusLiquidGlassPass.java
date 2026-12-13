@@ -59,6 +59,9 @@ public final class TerminusLiquidGlassPass {
       DEFAULT,
       BURST,
       BLUEPRINT,
+      BLUEPRINT_SCAN,
+      BLUEPRINT_CUT_RIFT,
+      BLUEPRINT_RIFT_CUT,
       PINNED,
       ORBIT,
       CLOSEUP,
@@ -68,6 +71,11 @@ public final class TerminusLiquidGlassPass {
       CAUSAL_CUT_RIFT,
       CAUSAL_RIFT_CUT,
       CAUSAL_ECHO,
+      RES_FRACTURE,
+      RES_TIME_PHANTOM,
+      RES_VOID_ZONE,
+      RES_ECHO_CHAIN,
+      RES_HARMONIC,
       LAW_SA,
       LAW_DANKONG,
       LAW_RIFT,
@@ -123,6 +131,7 @@ public final class TerminusLiquidGlassPass {
    private final float[] shardBotX = new float[TerminusShardField.MAX_POLY_VERTS];
    private final float[] shardBotY = new float[TerminusShardField.MAX_POLY_VERTS];
    private final float[] shardProjTmp = new float[2];
+   private final float[] voidZonePxScratch = new float[4];
 
    private TerminusLiquidGlassPass() {
    }
@@ -454,9 +463,13 @@ public final class TerminusLiquidGlassPass {
             float kindCode = s.kind.shaderCode;
             float sideKindCode = -(kindCode + 1.0F);
             float r = Mth.clamp(s.kaleidoSeed, 0.0F, 1.0F);
-            float g = Mth.clamp(s.highlightEnergy, 0.0F, 1.0F);
+            boolean bpFocusedSe = TerminusBlueprintInspector.INSTANCE.hasActiveFocus()
+               && s.role == TerminusShardField.CoreRole.SE
+               && TerminusBlueprintInspector.INSTANCE.isSeLawHighlighted(s.lawType);
+            float g = Mth.clamp(bpFocusedSe ? Math.max(s.highlightEnergy, 0.88F) : s.highlightEnergy, 0.0F, 1.0F);
             float b = Mth.clamp(s.tintCode, 0.0F, 1.0F);
-            float a = Mth.clamp(s.shardAlpha, 0.0F, 1.0F);
+            float bpDim = TerminusBlueprintInspector.INSTANCE.shardReadoutAlphaMul(s);
+            float a = Mth.clamp(s.shardAlpha * bpDim, 0.0F, 1.0F);
 
             int vc = Math.min(s.vertexCount, TerminusShardField.MAX_POLY_VERTS);
             boolean extrudeWalls = (s.kind != TerminusShardField.ShardKind.MICRO || s.boxW >= 8.5F)
@@ -573,6 +586,21 @@ public final class TerminusLiquidGlassPass {
             shardShader.safeGetUniform("BhCenterPx").set(this.lastBhCxFb, this.lastBhCyFb, (float)(field.clusterRadius() * scaleX), masterAlpha);
             shardShader.safeGetUniform("CursorPx").set(cursorPxX, cursorPxY, guiScale, inter.pinFlash());
             shardShader.safeGetUniform("ShardState").set(spec.timeSec(), bpMix, inter.blueprintScanEdge(), frontLayer ? 1.0F : 0.0F);
+            float shardCausalVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
+            TerminusResonanceField.INSTANCE.fillVoidZonePxUniform(
+               this.lastBhCxFb,
+               this.lastBhCyFb,
+               (float)(field.clusterRadius() * scaleX),
+               (float)(field.clusterRadius() * scaleY),
+               shardCausalVis,
+               this.voidZonePxScratch
+            );
+            shardShader.safeGetUniform("VoidZonePx").set(
+               this.voidZonePxScratch[0],
+               this.voidZonePxScratch[1],
+               this.voidZonePxScratch[2],
+               this.voidZonePxScratch[3]
+            );
 
             // T1.6-C 终章诗句碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
             TerminusShardField.Shard fv = field.finalVerseShard();
@@ -815,11 +843,14 @@ public final class TerminusLiquidGlassPass {
       float mg = bpVisual ? 0.98F : 0.28F;
       float mb = bpVisual ? 1.00F : 0.84F;
 
-      for (int i = 0; i < coreN; i++) {
+      int drawnLinks = 0;
+      int maxLinks = bpVisual ? 2 : 6;
+      for (int i = 0; i < coreN && drawnLinks < maxLinks; i++) {
          TerminusShardField.Shard dst = field.shardAt(i);
          if (dst == sourceSe || !dst.active || dst.role != TerminusShardField.CoreRole.SE || !dst.linkedHighlight) {
             continue;
          }
+         drawnLinks++;
          float x0 = sourceSe.curX;
          float y0 = sourceSe.curY;
          float x2 = dst.curX;
@@ -1479,6 +1510,13 @@ public final class TerminusLiquidGlassPass {
          causalVis,
          TerminusCausalHistory.INSTANCE.echoFieldMix()
       );
+      TerminusResonanceField.INSTANCE.fillVoidZonePxUniform(bhCx, bhCy, rHdrX, rHdrY, causalVis, this.voidZonePxScratch);
+      shader.safeGetUniform("VoidZonePx").set(
+         this.voidZonePxScratch[0],
+         this.voidZonePxScratch[1],
+         this.voidZonePxScratch[2],
+         this.voidZonePxScratch[3]
+      );
    }
 
    private void runBloomAndAnamorphicFlare(ShaderInstance postShader, int srcTex, int srcW, int srcH, float threshold) {
@@ -1607,6 +1645,7 @@ public final class TerminusLiquidGlassPass {
          + " Law=" + TerminusTooltipShowcaseController.INSTANCE.statusTag()
          + " Causal=(" + TerminusCausalField.INSTANCE.statusTag()
          + (TerminusCausalHistory.INSTANCE.isRewinding() ? ",REWINDING" : "") + ")"
+         + " Res=(" + TerminusResonanceField.INSTANCE.statusTag() + ")"
          + " FBO=" + this.targets.summary();
    }
 
@@ -1633,8 +1672,13 @@ public final class TerminusLiquidGlassPass {
    }
 
    private float resolveEffectiveBlueprintMix(float liveMix) {
-      if (this.debugPreviewMode == DebugPreviewMode.BLUEPRINT) {
+      if (this.debugPreviewMode == DebugPreviewMode.BLUEPRINT
+         || this.debugPreviewMode == DebugPreviewMode.BLUEPRINT_CUT_RIFT
+         || this.debugPreviewMode == DebugPreviewMode.BLUEPRINT_RIFT_CUT) {
          return 1.0F;
+      }
+      if (this.debugPreviewMode == DebugPreviewMode.BLUEPRINT_SCAN) {
+         return Mth.clamp(liveMix, 0.0F, 1.0F);
       }
       if (this.debugPreviewMode == DebugPreviewMode.DEFAULT
          || this.debugPreviewMode == DebugPreviewMode.BURST

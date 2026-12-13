@@ -87,6 +87,14 @@ public final class TerminusCausalHistory {
       public final float[] ribbonY = new float[MAX_RIBBON_POINTS];
    }
 
+   /** 供因果坍缩时窗只读采样的单碎镜历史时刻位姿快照（0-GC）。 */
+   public static final class PastPoseSample {
+      public float curOffX;
+      public float curOffY;
+      public float curRotRad;
+      public float deltaSec;
+   }
+
    private final FrameRecord[] ring = new FrameRecord[RING_CAPACITY];
    private final CollisionMark[] collisionMarks = new CollisionMark[MAX_COLLISION_MARKS];
    private final ShardRewindVisual[] visuals = new ShardRewindVisual[MAX_TRACKED_SHARDS];
@@ -131,6 +139,28 @@ public final class TerminusCausalHistory {
 
    public int bufferedFrames() {
       return this.frameCount;
+   }
+
+   /**
+    * 0-GC 只读采样某枚碎镜在距今约 {@code secondsAgo} 秒前的真实历史位姿（不改写环形缓冲与倒放态），
+    * 供「因果坍缩」局部过去时窗（{@code Ψ-0k}）在同一点同时呈现“过去”与“现在”。
+    */
+   public boolean samplePastPose(int shardSlot, float secondsAgo, PastPoseSample out) {
+      if (out == null || shardSlot < 0 || shardSlot >= MAX_TRACKED_SHARDS || this.frameCount < 2) {
+         return false;
+      }
+      FrameRecord latest = this.frameByLogicalIndex(this.frameCount - 1);
+      float desiredClock = latest.clockSec - Math.max(0.10F, secondsAgo);
+      int targetIdx = this.findLogicalIndexForClock(desiredClock);
+      FrameRecord past = this.frameByLogicalIndex(targetIdx);
+      if (shardSlot >= past.trackedCount || !past.active[shardSlot]) {
+         return false;
+      }
+      out.curOffX = past.curOffX[shardSlot];
+      out.curOffY = past.curOffY[shardSlot];
+      out.curRotRad = past.curRotRad[shardSlot];
+      out.deltaSec = Math.max(0.10F, latest.clockSec - past.clockSec);
+      return true;
    }
 
    /** 返回供全分辨率空间着色器消费的「归墟回响」黑金时空逆流强度（0..1）。 */

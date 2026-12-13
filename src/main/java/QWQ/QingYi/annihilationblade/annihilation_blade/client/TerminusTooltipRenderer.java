@@ -1,12 +1,18 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.item.ItemAnnihilationBlade;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintOverlayRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceField;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipProjection;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitEntry;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController.HitKind;
@@ -125,7 +131,13 @@ public final class TerminusTooltipRenderer {
    private static String cachedEnchantLang = "";
    private static List<String> cachedEnchantTexts = List.of();
    private static final float[] TEXT_PROJ_TMP = new float[2];
+   private static final float[] TAG_QUAD_X = new float[4];
+   private static final float[] TAG_QUAD_Y = new float[4];
    private static final Matrix4f SHEAR_MAT_TMP = new Matrix4f();
+   private static long lastInspectNs;
+   private static String lastWhisperShardId = "";
+   private static float hoveredWhisperDwellSec;
+   private static long lastWhisperNs;
 
    private TerminusTooltipRenderer() {
    }
@@ -274,6 +286,26 @@ public final class TerminusTooltipRenderer {
          TerminusStickyTooltipController.INSTANCE
       );
 
+      // 优先收集可点击凸多边形与 4 顶点斜切微晶按钮命中框（与实际 3D 渲染投影 + 震屏偏移 1:1 严格同位）
+      TerminusTooltipShowcaseController showcase = TerminusTooltipShowcaseController.INSTANCE;
+      if (inter.pinned()) {
+         showcase.beginHitCollection(shakeX, shakeY);
+         registerInteractiveShardHits(showcase, field, font, bpVisual, inter.pinned(), shakeX, shakeY);
+      }
+
+      // 步进 T1.6-E 蓝图结构解析与单线因果溯源中枢（严格在 Z1.2 刀体、Z1.5 因果场、Z2 碎镜前同帧同步！）
+      long nowNs = System.nanoTime();
+      float inspectDt = lastInspectNs == 0L ? (1.0F / 60.0F) : Mth.clamp((nowNs - lastInspectNs) / 1.0E9F, 0.0005F, 0.05F);
+      lastInspectNs = nowNs;
+      boolean blockedByShardOrButton = inter.pinned()
+         && (showcase.hitTest(mouseX, mouseY) != null
+            || field.findInteractiveShardAt(mouseX - shakeX, mouseY - shakeY, 4.0F) != null);
+      TerminusBlueprintInspector.INSTANCE.update(
+         TerminusCausalField.INSTANCE, field, inter,
+         graphics.guiWidth(), graphics.guiHeight(),
+         mouseX, mouseY, blockedByShardOrButton, inspectDt
+      );
+
       graphics.pose().pushPose();
       graphics.pose().translate(shakeX, shakeY, 720.0F);
 
@@ -287,20 +319,21 @@ public final class TerminusTooltipRenderer {
          return;
       }
 
-      // T1.6-B：在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体；
-      // T1.6-D：紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜），
+      // T1.6-B/E：在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体（含蓝图刀身×刀鞘微分离与 CAD 特征线稿）；
+      // T1.6-D/E：紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜、蓝图聚焦退暗），
       // 两者任意一方写入后统一刷新一次 screenCopy 供 Z2A/Z2B 万花筒碎镜真实折射（零活动 FBO 自采样、零压字）！
-      boolean bladeDrawn = TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius());
+      boolean bladeDrawn = TerminusTooltipBladeRenderer.render(
+         graphics, inter, field.centerX(), field.centerY(), field.clusterRadius(),
+         timeSec, TerminusBlueprintInspector.INSTANCE.snapshotBladeGuide()
+      );
       boolean causalDrawn = TerminusCausalVfxRenderer.INSTANCE.renderPersistentFieldPass(graphics, spec, field);
       if (bladeDrawn || causalDrawn) {
          TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
       }
-
-      // 仅锁定态收集可点击凸多边形碎镜命中框（注册顺序确保前层优先）
-      TerminusTooltipShowcaseController showcase = TerminusTooltipShowcaseController.INSTANCE;
-      if (inter.pinned()) {
-         showcase.beginHitCollection();
-         registerInteractiveShardHits(showcase, field, font, bpVisual, inter.pinned());
+      // T1.6-F Pass Z1.6：SA 拓扑分区板块错位 + Ψ-0k 冻结过去帧时空窗 + ∅-01 局部蓝图球壳环（零活动 FBO 自采样）
+      boolean resonanceDrawn = TerminusResonanceVfxRenderer.INSTANCE.renderResonanceFieldPass(graphics, spec, field);
+      if (resonanceDrawn) {
+         TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
       }
 
       TerminusPoemDirector.ClosingSnapshot closing = inter.closing();
@@ -312,7 +345,7 @@ public final class TerminusTooltipRenderer {
       if (shardsVisible) {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, false);
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, false);
-         renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, false);
+         renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, shakeX, false);
       }
       graphics.flush();
 
@@ -324,23 +357,37 @@ public final class TerminusTooltipRenderer {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, true);
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, true);
          TerminusLiquidGlassPass.INSTANCE.renderPoemSequenceArcs(graphics, field, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
-         TerminusShardField.Shard hoveredSeShard = findHoveredSeShard(field, inter);
-         if (hoveredSeShard != null) {
-            TerminusLiquidGlassPass.INSTANCE.renderCurvedCausalArcs(graphics, field, hoveredSeShard, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
+         // 蓝图态正在聚焦断口/涡眼时关闭泛化多条 SE 弧线，全权交由蓝图单线溯源层（绝不六线占屏）
+         if (!TerminusBlueprintInspector.INSTANCE.hasActiveFocus()) {
+            TerminusShardField.Shard hoveredSeShard = findHoveredSeShard(field, inter);
+            if (hoveredSeShard != null) {
+               TerminusLiquidGlassPass.INSTANCE.renderCurvedCausalArcs(graphics, field, hoveredSeShard, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
+            }
          }
-         renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, true);
+         renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, shakeX, true);
          if (!dismissing) {
             renderFinalVerseWhisper(graphics, font, field, bpVisual, masterAlpha * inter.panelOpacity());
+            renderHoveredResonanceWhisper(graphics, font, field, inter, bpVisual, masterAlpha * inter.panelOpacity());
          }
       }
 
-      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」黑金历史残影与因果逆溯丝带
+      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」+ T1.6-F 过去残影 / 48 棱晶千刃 / 跨裂口黑金锁链
       if (shardsVisible || dismissing) {
          float vfxAlpha = dismissing ? masterAlpha : (masterAlpha * inter.panelOpacity());
          TerminusLiquidGlassPass.INSTANCE.renderPhysicsVfx(graphics, field, vfxAlpha, bpVisual, timeSec, inter.singularityDismissProgress());
          if (!dismissing) {
             TerminusCausalVfxRenderer.INSTANCE.renderRewindOverlayVfx(graphics, field, vfxAlpha, bpVisual, timeSec);
+            TerminusResonanceVfxRenderer.INSTANCE.renderResonanceOverlayVfx(
+               graphics, font, TerminusCausalField.INSTANCE, field, inter, vfxAlpha, bpVisual, timeSec
+            );
          }
+      }
+
+      // T1.6-E Pass Z2B+：蓝图结构解析 CAD 测绘层（刀鞘分离导轨、扫描波逐点显现 Δ/Ω 编号、1~2 条单线溯源与弯折角标尺）
+      if (shardsVisible && !dismissing) {
+         TerminusBlueprintOverlayRenderer.INSTANCE.render(
+            graphics, font, TerminusCausalField.INSTANCE, field, inter, timeSec, shakeX, shakeY
+         );
       }
 
       // T1.6-C E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）
@@ -496,13 +543,15 @@ public final class TerminusTooltipRenderer {
       return list;
    }
 
-   /** 为所有核心碎镜与嵌入裂边的「观星 / 蓝图」伴生菱形晶粒注册精确命中框（严格跟随 3D 旋转与悬浮视差坐标）。 */
+   /** 为所有核心碎镜与嵌入裂边的「观星 / 蓝图」伴生菱形晶粒注册精确命中框（与 3D 悬浮渲染投影 + 震屏偏移 0.00px 同位）。 */
    private static void registerInteractiveShardHits(
       TerminusTooltipShowcaseController showcase,
       TerminusShardField field,
       Font font,
       boolean bp,
-      boolean pinned
+      boolean pinned,
+      float shakeX,
+      float shakeY
    ) {
       int coreN = field.coreCount();
       TerminusShardField.Shard titleShardRef = null;
@@ -546,49 +595,53 @@ public final class TerminusTooltipRenderer {
          ).getString());
          int bpW = Math.max(24, font.width(bpTxt) + 8);
          int gazeW = Math.max(24, font.width(gazeTxt) + 8);
-         float rightLocal = hw + 2.0F;
-         float topLocal = -hh + 1.0F;
-         float bpLocalCx = rightLocal - bpW * 0.5F;
-         float gazeLocalCx = rightLocal - bpW - 4.0F - gazeW * 0.5F;
-         float badgeLocalCy = topLocal + 5.5F;
+         int rightLimitX = Math.round(hw + 2.0F);
+         int badgeY = Math.round(-hh + 1.0F);
+         int bpX = rightLimitX - bpW;
+         int gazeX = bpX - gazeW - 4;
 
-         s.projectLocalPoint3D(gazeLocalCx, badgeLocalCy, 4.2F, TEXT_PROJ_TMP);
-         float gazeScX = s.curX + TEXT_PROJ_TMP[0];
-         float gazeScY = s.curY + TEXT_PROJ_TMP[1];
-         showcase.registerRect(gazeScX - gazeW * 0.5F * s.curScale, gazeScY - 6.0F * s.curScale,
-            gazeW * s.curScale, 12.0F * s.curScale, HitKind.GAZE_TOGGLE, "gaze_toggle", gazeTxt,
+         TerminusTooltipProjection.projectSlantedMicroTagQuad(s, 4.2F, gazeX, badgeY, gazeW, shakeX, shakeY, TAG_QUAD_X, TAG_QUAD_Y);
+         showcase.registerQuad(TAG_QUAD_X, TAG_QUAD_Y, HitKind.GAZE_TOGGLE, "gaze_toggle", gazeTxt,
             bp ? 0xF5FAFF : 0x7B54FF, null, null, LawType.NONE);
 
-         s.projectLocalPoint3D(bpLocalCx, badgeLocalCy, 4.2F, TEXT_PROJ_TMP);
-         float bpScX = s.curX + TEXT_PROJ_TMP[0];
-         float bpScY = s.curY + TEXT_PROJ_TMP[1];
-         showcase.registerRect(bpScX - bpW * 0.5F * s.curScale, bpScY - 6.0F * s.curScale,
-            bpW * s.curScale, 12.0F * s.curScale, HitKind.BLUEPRINT_TOGGLE, "bp_toggle", bpTxt,
+         TerminusTooltipProjection.projectSlantedMicroTagQuad(s, 4.2F, bpX, badgeY, bpW, shakeX, shakeY, TAG_QUAD_X, TAG_QUAD_Y);
+         showcase.registerQuad(TAG_QUAD_X, TAG_QUAD_Y, HitKind.BLUEPRINT_TOGGLE, "bp_toggle", bpTxt,
             bp ? 0xF5FAFF : 0x38E8FF, null, null, LawType.NONE);
       }
    }
 
-   /** 渲染属于指定深度夹层（BACK / FRONT）的碎镜内部全息悬浮文字与 3D 刀体（含真 3D 压按视差错位）。 */
+   /** 渲染属于指定深度夹层（BACK / FRONT）的碎镜内部全息悬浮文字与 3D 刀体（逐碎镜扫描波同步变色 + 蓝图溯源读数退让）。 */
    private static void renderShardLayerContent(
       GuiGraphics graphics,
       Font font,
       ItemStack stack,
       TerminusShardField field,
       TerminusStickyTooltipController.FrameInteraction inter,
-      boolean bp,
+      boolean bpFallback,
       float masterAlpha,
+      float shakeX,
       boolean frontLayer
    ) {
       HitEntry hovered = inter.pinned() ? inter.showcase().hoveredEntry() : null;
       int loreStart = field.coreCount();
       int loreEnd = loreStart + field.loreCount();
       int coreN = field.coreCount();
+      int guiW = Math.max(2, graphics.guiWidth());
+      float effBpMix = TerminusLiquidGlassPass.INSTANCE.effectiveBlueprintMix(inter.blueprintMix());
+      float bpScanEdge = Mth.clamp(inter.blueprintScanEdge(), 0.0F, 1.0F);
+      TerminusBlueprintInspector bpInspector = TerminusBlueprintInspector.INSTANCE;
+      float resFieldVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
+      boolean hasVoidZone = resFieldVis > 0.01F && TerminusResonanceField.INSTANCE.hasActiveVoidZone();
+      TerminusResonanceField.VoidZone voidZone = TerminusResonanceField.INSTANCE.voidZone();
+      float bhCx = field.centerX();
+      float bhCy = field.centerY();
+      float clusterR = Math.max(48.0F, field.clusterRadius());
 
       // 常规批 → 正被拖拽碎镜最后提交，确保抓起拖动的碎片文字永远稳居最顶层
       for (int dragPass = 0; dragPass < 2; dragPass++) {
          boolean wantDragged = (dragPass == 1);
 
-         // 1. 先绘制中层千星散花流动铭文碎镜（带 Z 轴悬浮视差 + 压按倾斜联动 + T1.6-C 诗句全句防截断与终章蚀刻动画）
+         // 1. 先绘制中层千星散花流动铭文碎镜（带 Z 轴悬浮视差 + 压按倾斜联动 + 扫描波逐片过渡 + 蓝图聚焦退让）
          TerminusPoemDirector poemDir = TerminusPoemDirector.INSTANCE;
          for (int i = loreStart; i < loreEnd; i++) {
             TerminusShardField.Shard s = field.shardAt(i);
@@ -596,22 +649,29 @@ public final class TerminusTooltipRenderer {
                continue;
             }
             float readFocus = Math.max(s.focusWeight, s.poemArcWeight);
-            float textAlpha = masterAlpha * s.textAlpha * Mth.lerp(readFocus, 0.78F, 1.0F);
+            float bpDim = bpInspector.shardReadoutAlphaMul(s);
+            float textAlpha = masterAlpha * s.textAlpha * bpDim * Mth.lerp(readFocus, 0.78F, 1.0F);
             if (textAlpha <= 0.04F) {
                continue;
             }
+            float shardU = Mth.clamp((s.curX + shakeX) / (float)guiW, 0.0F, 1.0F);
+            float localBp = TerminusTooltipProjection.evalBlueprintWave(shardU, effBpMix, bpScanEdge);
+            if (hasVoidZone) {
+               float zoneBp = voidZone.evalZoneWeight((s.curX - bhCx) / clusterR, -(s.curY - bhCy) / clusterR) * resFieldVis;
+               localBp = Math.max(localBp, zoneBp);
+            }
             float txtBaseScale = Mth.lerp(readFocus, 0.76F, 0.90F);
-            int baseCol;
-            if (bp) {
-               baseCol = readFocus > 0.35F ? COLOR_BP_WHITE : COLOR_BP_SILVER;
-            } else if (s.isFinalVerse()) {
+            int voidCol;
+            if (s.isFinalVerse()) {
                boolean mutated = poemDir.isFinalVerseMutated();
-               baseCol = mutated
+               voidCol = mutated
                   ? (readFocus > 0.35F ? COLOR_PORCELAIN : COLOR_CAUSAL_GOLD_BRIGHT)
                   : (readFocus > 0.35F ? COLOR_PORCELAIN : COLOR_CAUSAL_GOLD_SOFT);
             } else {
-               baseCol = readFocus > 0.35F ? COLOR_PORCELAIN : (s.isEnchantLore ? COLOR_SILVER_ICE : COLOR_LAVENDER);
+               voidCol = readFocus > 0.35F ? COLOR_PORCELAIN : (s.isEnchantLore ? COLOR_SILVER_ICE : COLOR_LAVENDER);
             }
+            int bpCol = readFocus > 0.35F ? COLOR_BP_WHITE : COLOR_BP_SILVER;
+            int baseCol = lerpRgb(voidCol, bpCol, localBp);
 
             // 诗句碎镜在任何分辨率下优先微调缩放完整显示，绝不对最长英文分句打省略号！
             String displayText = s.primaryText;
@@ -634,7 +694,8 @@ public final class TerminusTooltipRenderer {
                float sweep = poemDir.etchSweepProgress();
                float crossfade = (float)Math.exp(-Math.pow((sweep - 0.50F) / 0.16F, 2.0));
                float dipAlpha = textAlpha * (1.0F - 0.42F * crossfade);
-               int etchCol = bp ? COLOR_BP_WHITE : (sweep >= 0.48F ? COLOR_CAUSAL_GOLD_BRIGHT : COLOR_CAUSAL_GOLD_SOFT);
+               int voidEtch = sweep >= 0.48F ? COLOR_CAUSAL_GOLD_BRIGHT : COLOR_CAUSAL_GOLD_SOFT;
+               int etchCol = lerpRgb(voidEtch, COLOR_BP_WHITE, localBp);
                int tw = font.width(displayText);
                graphics.drawString(font, displayText, -tw / 2, -4, withAlpha(etchCol, Math.max(0.08F, dipAlpha)), true);
             } else {
@@ -651,10 +712,18 @@ public final class TerminusTooltipRenderer {
             if (!s.active || s.effectiveFront != frontLayer || s.dragged != wantDragged || s.textAlpha <= 0.04F) {
                continue;
             }
-            float alpha = masterAlpha * s.textAlpha;
+            float bpDim = bpInspector.shardReadoutAlphaMul(s);
+            float alpha = masterAlpha * s.textAlpha * bpDim;
             if (alpha <= 0.04F) {
                continue;
             }
+            float shardU = Mth.clamp((s.curX + shakeX) / (float)guiW, 0.0F, 1.0F);
+            float localBp = TerminusTooltipProjection.evalBlueprintWave(shardU, effBpMix, bpScanEdge);
+            if (hasVoidZone) {
+               float zoneBp = voidZone.evalZoneWeight((s.curX - bhCx) / clusterR, -(s.curY - bhCy) / clusterR) * resFieldVis;
+               localBp = Math.max(localBp, zoneBp);
+            }
+            boolean shardBp = localBp >= 0.5F || (effBpMix >= 0.99F && bpFallback);
 
             graphics.pose().pushPose();
             applyFloatingText3DPose(graphics, s, 4.2F, 1.0F);
@@ -662,11 +731,11 @@ public final class TerminusTooltipRenderer {
             float hw = s.boxW * 0.5F;
             float hh = s.boxH * 0.5F;
             switch (s.role) {
-               case TITLE -> drawTitleShardContent(graphics, font, stack, s, hw, hh, inter, hovered, bp, alpha);
-               case SA -> drawSaShardContent(graphics, font, s, hw, bp, alpha);
-               case AUTH_DMG -> drawAuthDmgShardContent(graphics, font, s, hw, bp, alpha);
-               case STAT_KILLS, STAT_SOULS, STAT_REFINE -> drawStatShardContent(graphics, font, s, hw, bp, alpha);
-               case SE -> drawSeShardContent(graphics, font, s, hw, bp, alpha);
+               case TITLE -> drawTitleShardContent(graphics, font, stack, s, hw, hh, inter, hovered, shardBp, localBp, alpha);
+               case SA -> drawSaShardContent(graphics, font, s, hw, localBp, alpha);
+               case AUTH_DMG -> drawAuthDmgShardContent(graphics, font, s, hw, localBp, alpha);
+               case STAT_KILLS, STAT_SOULS, STAT_REFINE -> drawStatShardContent(graphics, font, s, hw, localBp, alpha);
+               case SE -> drawSeShardContent(graphics, font, s, hw, localBp, alpha);
                default -> {}
             }
 
@@ -722,9 +791,9 @@ public final class TerminusTooltipRenderer {
    private static void drawTitleShardContent(
       GuiGraphics graphics, Font font, ItemStack stack, TerminusShardField.Shard s,
       float hw, float hh, TerminusStickyTooltipController.FrameInteraction inter,
-      @Nullable HitEntry hovered, boolean bp, float alpha
+      @Nullable HitEntry hovered, boolean bp, float localBp, float alpha
    ) {
-      // 左侧独立高浮空 3D 悬浮刀体图标（相对文字额外高浮 +3.5px 视差 + 随压按微旋！）
+      // 左侧独立高浮空 3D 悬浮刀体图标（蓝图态仍刻意保留小刀原色线索，与场景 3D 解剖刀身呼应）
       if (alpha >= 0.16F) {
          float iconT = Mth.clamp((alpha - 0.16F) / 0.78F, 0.0F, 1.0F);
          float iconScale = 1.24F * (0.68F + 0.32F * (iconT * iconT * (3.0F - 2.0F * iconT)));
@@ -761,82 +830,80 @@ public final class TerminusTooltipRenderer {
          int gazeX = bpX - gazeW - 4;
          boolean bpHov = hovered != null && hovered.kind() == HitKind.BLUEPRINT_TOGGLE;
          boolean gazeHov = hovered != null && hovered.kind() == HitKind.GAZE_TOGGLE;
-         drawCrystalMicroTag(graphics, font, gazeX, badgeY, gazeW, gazeTxt, bp ? COLOR_BP_SILVER : COLOR_LAVENDER, bp, gazeHov, alpha);
-         drawCrystalMicroTag(graphics, font, bpX, badgeY, bpW, bpTxt, bp ? COLOR_BP_WHITE : COLOR_ICE_CYAN, bp, bpHov, alpha);
+         drawCrystalMicroTag(graphics, font, gazeX, badgeY, gazeW, gazeTxt, lerpRgb(COLOR_LAVENDER, COLOR_BP_SILVER, localBp), bp, gazeHov, alpha);
+         drawCrystalMicroTag(graphics, font, bpX, badgeY, bpW, bpTxt, lerpRgb(COLOR_ICE_CYAN, COLOR_BP_WHITE, localBp), bp, bpHov, alpha);
          rightLimitX = gazeX - 4;
       } else if (inter.stickyEnabled()) {
          int pct = Mth.clamp(Math.round(inter.pinProgress() * 100.0F), 0, 100);
          String chgTxt = pct + "%";
          int chgW = font.width(chgTxt) + 4;
          int chgX = rightLimitX - chgW;
-         graphics.drawString(font, chgTxt, chgX, badgeY + 1, withAlpha(bp ? COLOR_BP_WHITE : COLOR_ICE_CYAN, alpha * 0.90F), true);
+         graphics.drawString(font, chgTxt, chgX, badgeY + 1, withAlpha(lerpRgb(COLOR_ICE_CYAN, COLOR_BP_WHITE, localBp), alpha * 0.90F), true);
          rightLimitX = chgX - 4;
       }
 
       int textStartX = Math.round(-hw + 26.0F);
       int titleMaxW = Math.max(40, rightLimitX - textStartX);
       graphics.drawString(font, ellipsize(font, s.primaryText, titleMaxW), textStartX, Math.round(-hh + 3.0F),
-         withAlpha(bp ? COLOR_BP_WHITE : COLOR_PORCELAIN, alpha), true);
+         withAlpha(lerpRgb(COLOR_PORCELAIN, COLOR_BP_WHITE, localBp), alpha), true);
 
-      // 副标题轻量化微缩
+      // 副标题轻量化微缩（随局部扫描波越过标题碎镜时切换）
       graphics.pose().pushPose();
       graphics.pose().translate(textStartX, Math.round(-hh + 17.0F), 0.0F);
       graphics.pose().scale(0.84F, 0.84F, 1.0F);
       String subClip = ellipsize(font, bp ? titleSubtitle(true) : s.secondaryText, Math.round((s.boxW - 28.0F) / 0.84F));
-      graphics.drawString(font, subClip, 0, 0, withAlpha(bp ? COLOR_BP_MUTED : COLOR_LAVENDER, alpha * 0.92F), true);
+      graphics.drawString(font, subClip, 0, 0, withAlpha(lerpRgb(COLOR_LAVENDER, COLOR_BP_MUTED, localBp), alpha * 0.92F), true);
       graphics.pose().popPose();
    }
 
-   private static void drawSaShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, boolean bp, float alpha) {
+   private static void drawSaShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, float localBp, float alpha) {
       int lx = Math.round(-hw + 3.0F);
-      int accent = bp ? COLOR_BP_WHITE : (s.focusWeight > 0.25F ? COLOR_PORCELAIN : COLOR_ICE_CYAN);
-      graphics.drawString(font, "SA", lx, -4, withAlpha(accent, alpha), true);
+      int accentVoid = s.focusWeight > 0.25F ? COLOR_PORCELAIN : COLOR_ICE_CYAN;
+      graphics.drawString(font, "SA", lx, -4, withAlpha(lerpRgb(accentVoid, COLOR_BP_WHITE, localBp), alpha), true);
       String name = ellipsize(font, s.primaryText, Math.round(s.boxW - 22.0F));
-      graphics.drawString(font, name, lx + 17, -4, withAlpha(bp ? COLOR_BP_WHITE : COLOR_PORCELAIN, alpha), true);
+      graphics.drawString(font, name, lx + 17, -4, withAlpha(lerpRgb(COLOR_PORCELAIN, COLOR_BP_WHITE, localBp), alpha), true);
    }
 
-   private static void drawAuthDmgShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, boolean bp, float alpha) {
+   private static void drawAuthDmgShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, float localBp, float alpha) {
       int lx = Math.round(-hw + 2.0F);
       // 上行：去彩虹化冰青/银蓝权柄
       graphics.pose().pushPose();
       graphics.pose().translate(lx, -9.0F, 0.0F);
       graphics.pose().scale(0.84F, 0.84F, 1.0F);
-      graphics.drawString(font, "AUTH", 0, 0, withAlpha(bp ? COLOR_BP_SILVER : COLOR_LAVENDER, alpha), true);
+      graphics.drawString(font, "AUTH", 0, 0, withAlpha(lerpRgb(COLOR_LAVENDER, COLOR_BP_SILVER, localBp), alpha), true);
       String authClip = ellipsize(font, s.primaryText, Math.round((s.boxW - 26.0F) / 0.84F));
-      graphics.drawString(font, authClip, 29, 0, withAlpha(bp ? COLOR_BP_SILVER : COLOR_SILVER_ICE, alpha), true);
+      graphics.drawString(font, authClip, 29, 0, withAlpha(lerpRgb(COLOR_SILVER_ICE, COLOR_BP_SILVER, localBp), alpha), true);
       graphics.pose().popPose();
 
       // 下行：瓷白高能终焉伤害
-      graphics.drawString(font, "DMG", lx, 2, withAlpha(bp ? COLOR_BP_WHITE : COLOR_ICE_CYAN, alpha), true);
+      graphics.drawString(font, "DMG", lx, 2, withAlpha(lerpRgb(COLOR_ICE_CYAN, COLOR_BP_WHITE, localBp), alpha), true);
       String dmgClip = ellipsize(font, s.secondaryText, Math.round(s.boxW - 28.0F));
-      graphics.drawString(font, dmgClip, lx + 25, 2, withAlpha(bp ? COLOR_BP_WHITE : COLOR_PORCELAIN, alpha), true);
+      graphics.drawString(font, dmgClip, lx + 25, 2, withAlpha(lerpRgb(COLOR_PORCELAIN, COLOR_BP_WHITE, localBp), alpha), true);
    }
 
-   private static void drawStatShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, boolean bp, float alpha) {
+   private static void drawStatShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, float localBp, float alpha) {
       int lx = Math.round(-hw + 3.0F);
       int rx = Math.round(hw - 3.0F);
-      int lblCol = bp ? COLOR_BP_MUTED : COLOR_SUBTLE_BLUE;
-      int valCol = bp ? COLOR_BP_WHITE : (s.focusWeight > 0.25F ? COLOR_ICE_CYAN : COLOR_PORCELAIN);
+      int lblCol = lerpRgb(COLOR_SUBTLE_BLUE, COLOR_BP_MUTED, localBp);
+      int valCol = lerpRgb(s.focusWeight > 0.25F ? COLOR_ICE_CYAN : COLOR_PORCELAIN, COLOR_BP_WHITE, localBp);
       graphics.drawString(font, s.badgeText, lx, -4, withAlpha(lblCol, alpha), true);
       int vw = font.width(s.primaryText);
       graphics.drawString(font, s.primaryText, rx - vw, -4, withAlpha(valCol, alpha), true);
    }
 
-   private static void drawSeShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, boolean bp, float alpha) {
-      int accent;
-      if (bp) {
-         accent = s.focusWeight > 0.25F || s.linkedHighlight ? COLOR_BP_WHITE : COLOR_BP_SILVER;
-      } else if (s.focusWeight > 0.45F) {
-         accent = COLOR_PORCELAIN;
-      } else if (s.linkedHighlight) {
-         accent = COLOR_RIFT_MAGENTA;
-      } else {
-         accent = COLOR_SILVER_ICE;
-      }
-      // 左侧 2px 微光棱芯标记
-      int barCol = bp ? COLOR_BP_WHITE : (s.linkedHighlight ? COLOR_RIFT_MAGENTA : (s.focusWeight > 0.25F ? COLOR_ICE_CYAN : COLOR_LAVENDER));
+   private static void drawSeShardContent(GuiGraphics graphics, Font font, TerminusShardField.Shard s, float hw, float localBp, float alpha) {
+      boolean bpTraceFocus = TerminusBlueprintInspector.INSTANCE.hasActiveFocus()
+         && TerminusBlueprintInspector.INSTANCE.isSeLawHighlighted(s.lawType);
+      int voidAccent = s.focusWeight > 0.45F ? COLOR_PORCELAIN : (s.linkedHighlight ? COLOR_RIFT_MAGENTA : COLOR_SILVER_ICE);
+      int bpAccent = (s.focusWeight > 0.25F || s.linkedHighlight || bpTraceFocus) ? COLOR_BP_WHITE : COLOR_BP_SILVER;
+      int accent = lerpRgb(voidAccent, bpAccent, localBp);
+
+      // 左侧微光棱芯标记（蓝图溯源点亮该关联 SE 时加宽为 3px 炽白节点呼应 CAD 折引线）
+      int voidBar = s.linkedHighlight ? COLOR_RIFT_MAGENTA : (s.focusWeight > 0.25F ? COLOR_ICE_CYAN : COLOR_LAVENDER);
+      int barCol = lerpRgb(voidBar, COLOR_BP_WHITE, localBp);
       int lx = Math.round(-hw + 2.0F);
-      graphics.fill(lx, -5, lx + 2, 5, withAlpha(barCol, alpha * 0.92F));
+      int barW = bpTraceFocus ? 3 : 2;
+      graphics.fill(lx, -5, lx + barW, 5, withAlpha(barCol, alpha * (bpTraceFocus ? 1.0F : 0.92F)));
       String name = ellipsize(font, s.primaryText, Math.round(s.boxW - 10.0F));
       graphics.drawString(font, name, lx + 6, -4, withAlpha(accent, alpha), true);
    }
@@ -958,6 +1025,126 @@ public final class TerminusTooltipRenderer {
       graphics.pose().translate(anchorX, anchorY + liftOffset, 0.0F);
       graphics.pose().scale(scale, scale, 1.0F);
       graphics.drawString(font, whisper, -rawW / 2, 0, withAlpha(textCol, wAlpha * 0.88F), true);
+      graphics.pose().popPose();
+   }
+
+   /**
+    * T1.6-F 无框单行悬停联动微注：锁定态悬停 SA/SE 碎镜略作停留（>0.22s）后，在碎镜外侧以极克制无框单行微字
+    * 提示当前场面的法则联动走向（如场上已有 Ψ-01 时悬停幻影审判提示“自 Ψ 时窗破门齐射”），绝不新增底部黑条！
+    */
+   private static void renderHoveredResonanceWhisper(
+      GuiGraphics graphics,
+      Font font,
+      TerminusShardField field,
+      TerminusStickyTooltipController.FrameInteraction inter,
+      boolean bp,
+      float masterAlpha
+   ) {
+      long nowNs = System.nanoTime();
+      float dt = lastWhisperNs == 0L ? (1.0F / 60.0F) : Mth.clamp((nowNs - lastWhisperNs) / 1.0E9F, 0.0005F, 0.05F);
+      lastWhisperNs = nowNs;
+
+      if (!inter.pinned() || inter.pureGazeActive() || masterAlpha <= 0.05F
+         || field.draggedShard() != null || TerminusBlueprintInspector.INSTANCE.hasActiveFocus()) {
+         lastWhisperShardId = "";
+         hoveredWhisperDwellSec = 0.0F;
+         return;
+      }
+
+      HitEntry hovered = inter.showcase().hoveredEntry();
+      if (hovered == null || (hovered.kind() != HitKind.SE && hovered.kind() != HitKind.SA)
+         || hovered.lawType() == LawType.NONE) {
+         lastWhisperShardId = "";
+         hoveredWhisperDwellSec = 0.0F;
+         return;
+      }
+
+      TerminusShardField.Shard target = null;
+      int coreN = field.coreCount();
+      for (int i = 0; i < coreN; i++) {
+         TerminusShardField.Shard s = field.shardAt(i);
+         if (s.active && s.hitId.equals(hovered.id()) && s.swallowPhase == TerminusShardField.SwallowPhase.NORMAL) {
+            target = s;
+            break;
+         }
+      }
+      if (target == null) {
+         lastWhisperShardId = "";
+         hoveredWhisperDwellSec = 0.0F;
+         return;
+      }
+
+      if (!hovered.id().equals(lastWhisperShardId)) {
+         lastWhisperShardId = hovered.id();
+         hoveredWhisperDwellSec = 0.0F;
+      } else {
+         hoveredWhisperDwellSec += dt;
+      }
+
+      float fade = Mth.clamp((hoveredWhisperDwellSec - 0.22F) / 0.22F, 0.0F, 1.0F);
+      if (fade <= 0.02F) {
+         return;
+      }
+      float smoothFade = fade * fade * (3.0F - 2.0F * fade);
+
+      String key = TerminusResonanceField.INSTANCE.resolveContextualWhisperKey(target.lawType, TerminusCausalField.INSTANCE);
+      if (key == null || key.isEmpty()) {
+         return;
+      }
+      String whisper = stripLegacyColorCodes(Component.translatable(key).getString());
+      if (whisper.isEmpty()) {
+         return;
+      }
+
+      int sw = graphics.guiWidth();
+      int sh = graphics.guiHeight();
+      float scale = 0.72F;
+      int rawW = Math.max(1, font.width(whisper));
+      float maxW = sw * 0.44F;
+      if (rawW * scale > maxW) {
+         scale = Math.max(0.56F, maxW / rawW);
+      }
+      float drawW = rawW * scale;
+
+      // 优先贴在碎镜远离黑洞中心的一侧（下方或外侧），严格限位在屏幕内
+      float bhCx = field.centerX();
+      float bhCy = field.centerY();
+      float preferX = (target.curX >= bhCx)
+         ? (target.curX - drawW * 0.35F)
+         : (target.curX - drawW * 0.65F);
+      float preferY = (target.curY >= bhCy)
+         ? (target.curY + target.boxH * 0.5F + 9.0F)
+         : (target.curY - target.boxH * 0.5F - 14.0F);
+      if (preferY + 11.0F > sh - 10.0F) {
+         preferY = target.curY - target.boxH * 0.5F - 14.0F;
+      } else if (preferY < 10.0F) {
+         preferY = target.curY + target.boxH * 0.5F + 9.0F;
+      }
+      float x = Mth.clamp(preferX, 14.0F, Math.max(14.0F, sw - drawW - 14.0F));
+      float y = Mth.clamp(preferY, 10.0F, Math.max(10.0F, sh - 14.0F));
+
+      float effA = smoothFade * masterAlpha;
+      boolean inZone = TerminusResonanceField.INSTANCE.hasActiveVoidZone()
+         && TerminusResonanceField.INSTANCE.voidZone().evalZoneWeight(
+            (target.curX - bhCx) / Math.max(48.0F, field.clusterRadius()),
+            -(target.curY - bhCy) / Math.max(48.0F, field.clusterRadius())
+         ) > 0.5F;
+      boolean mono = bp || inZone;
+      int accentCol = mono ? COLOR_BP_WHITE : (target.lawType == LawType.CAUSALITY_COLLAPSE || target.lawType == LawType.TERMINUS_ECHO
+         ? COLOR_CAUSAL_GOLD_BRIGHT : COLOR_ICE_CYAN);
+      int textCol = mono ? COLOR_BP_SILVER : COLOR_PORCELAIN;
+
+      // 极薄深暗护字底条 + 1px 左侧细标（无任何边框窗体）
+      int bx = Math.round(x - 4.0F);
+      int by0 = Math.round(y - 1.5F);
+      int by1 = Math.round(y + 8.5F);
+      graphics.fill(bx, by0, Math.round(x + drawW + 4.0F), by1, withAlpha(0xFF03060B, effA * 0.72F));
+      graphics.fill(bx, by0, bx + 1, by1, withAlpha(accentCol, effA * 0.92F));
+
+      graphics.pose().pushPose();
+      graphics.pose().translate(x, y, 0.0F);
+      graphics.pose().scale(scale, scale, 1.0F);
+      graphics.drawString(font, whisper, 0, 0, withAlpha(textCol, effA * 0.92F), true);
       graphics.pose().popPose();
    }
 
@@ -1128,7 +1315,9 @@ public final class TerminusTooltipRenderer {
 
    private static boolean isBlueprintVisual(TerminusStickyTooltipController.FrameInteraction inter) {
       TerminusLiquidGlassPass.DebugPreviewMode dbg = TerminusLiquidGlassPass.INSTANCE.debugPreviewMode();
-      if (dbg == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT) {
+      if (dbg == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
+         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT
+         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT) {
          return true;
       }
       if (dbg == TerminusLiquidGlassPass.DebugPreviewMode.DEFAULT
@@ -1140,6 +1329,7 @@ public final class TerminusTooltipRenderer {
          return false;
       }
       if (inter.showcase().isLawActive() && inter.showcase().activeLaw() == LawType.VOID_DOMINION
+         && !TerminusResonanceField.INSTANCE.hasActiveVoidZone()
          && inter.showcase().progress() > 0.15F && inter.showcase().progress() < 0.78F) {
          return true;
       }
@@ -1298,5 +1488,19 @@ public final class TerminusTooltipRenderer {
       int origA = (argb >>> 24) & 0xFF;
       int newA = Mth.clamp(Math.round(origA * Mth.clamp(factor, 0.0F, 1.0F)), 0, 255);
       return (newA << 24) | (argb & 0x00FFFFFF);
+   }
+
+   private static int lerpRgb(int argbA, int argbB, float t) {
+      float ct = Mth.clamp(t, 0.0F, 1.0F);
+      if (ct <= 0.002F) {
+         return argbA;
+      }
+      if (ct >= 0.998F) {
+         return argbB;
+      }
+      int r = Math.round(Mth.lerp(ct, (argbA >>> 16) & 0xFF, (argbB >>> 16) & 0xFF));
+      int g = Math.round(Mth.lerp(ct, (argbA >>> 8) & 0xFF, (argbB >>> 8) & 0xFF));
+      int b = Math.round(Mth.lerp(ct, argbA & 0xFF, argbB & 0xFF));
+      return 0xFF000000 | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
    }
 }

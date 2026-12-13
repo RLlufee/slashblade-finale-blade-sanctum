@@ -134,7 +134,7 @@ vec2 abEvalMicroCrack(vec2 uv, float timeSec, float seed) {
     return vec2(sharp, halo);
 }
 
-// 蓝图降维扫描波过渡计算：返回 vec2(像素蓝图化权重 0..1, 波前锋利反相故障线 0..1)
+// 蓝图降维扫描波过渡计算：返回 vec2(像素蓝图化权重 0..1, 锋利高清激光扫线 0..1)
 vec2 abEvalBlueprintWave(float uAxis, float blueprintMix, float scanEdge, float timeSec, float vAxis) {
     float bm = stSaturate(blueprintMix);
     if (bm <= 0.001) {
@@ -143,9 +143,30 @@ vec2 abEvalBlueprintWave(float uAxis, float blueprintMix, float scanEdge, float 
     if (bm >= 0.999 && scanEdge <= 0.001) {
         return vec2(1.0, 0.0);
     }
-    float jitter = (abHash11(floor(vAxis * 42.0) + floor(timeSec * 24.0) * 0.37) - 0.5) * 0.032 * scanEdge;
+    // 微米级高频细腻光学微颤（彻底告别粗条形码块），波前收敛为手术刀级精密激光切面
+    float jitter = (abHash11(floor(vAxis * 180.0) + floor(timeSec * 28.0) * 0.37) - 0.5) * 0.0022 * scanEdge;
     float front = bm * 1.16 - 0.08 + jitter;
-    float mask = 1.0 - smoothstep(front - 0.025, front + 0.025, uAxis);
-    float band = exp(-abs(uAxis - front) / 0.012) * scanEdge;
+    float mask = 1.0 - smoothstep(front - 0.009, front + 0.009, uAxis);
+    float dFront = abs(uAxis - front);
+    float razor = exp(-dFront / 0.0014);
+    float tail = exp(-dFront / 0.0042) * 0.12;
+    float band = (razor + tail) * scanEdge;
     return vec2(stSaturate(mask), stSaturate(band));
+}
+
+// 虚无权域局部球壳蓝图覆写判定（统一物理像素 GL Y-up）：返回 vec2(域内纯黑白蓝图权重 0..1, 球壳锋利测绘环 0..1)
+vec2 abEvalVoidZoneMask(vec2 pPx, vec4 voidZonePx, float guiScale, float timeSec) {
+    float zMix = stSaturate(voidZonePx.w);
+    if (zMix <= 0.002 || voidZonePx.z <= 2.0) {
+        return vec2(0.0, 0.0);
+    }
+    vec2 rel = pPx - voidZonePx.xy;
+    float d = length(rel);
+    float ang = stSafeAtan(rel.y, rel.x);
+    float microRipple = sin(ang * 24.0 - timeSec * 2.2) * (0.42 * guiScale);
+    float zRad = voidZonePx.z + microRipple;
+    float edgePx = max(1.20 * guiScale, 0.95);
+    float inside = (1.0 - smoothstep(zRad - edgePx, zRad + edgePx, d)) * zMix;
+    float rim = exp(-abs(d - zRad) / max(1.00 * guiScale, 0.80)) * zMix;
+    return vec2(stSaturate(inside), stSaturate(rim));
 }

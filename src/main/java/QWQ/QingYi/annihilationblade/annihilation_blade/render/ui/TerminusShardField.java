@@ -460,6 +460,7 @@ public final class TerminusShardField {
    private final int[] countScratch = new int[3];
    private final float[] projScratch = new float[2];
    private final float[] causalMicroScratch = new float[4];
+   private final float[] partitionScratch = new float[3];
    private float lastTimeSec;
    private final boolean[] hoveredCoreFlags = new boolean[MAX_TOTAL_SHARDS];
    private final float[] localUFlags = new float[MAX_TOTAL_SHARDS];
@@ -1402,12 +1403,18 @@ public final class TerminusShardField {
          if (lawCode > 0 && lawInten > 0.005F) {
             float env = Mth.sin(lawProg * (float)Math.PI) * lawInten;
             if (lawCode == 1) {
-               float burst = smoothstep(0.28F, 0.44F, lawProg) * (1.0F - smoothstep(0.68F, 1.0F, lawProg)) * lawInten;
-               float outDist = (26.0F + s.kaleidoSeed * 34.0F) * burst;
-               lawOffX = Mth.cos(angGl) * outDist;
-               lawOffY = -Mth.sin(angGl) * outDist;
-               lawRot = (s.kaleidoSeed - 0.5F) * 1.4F * burst;
-               lawFlash = burst * 0.85F;
+               if (TerminusResonanceField.INSTANCE.partition().active) {
+                  // T1.6-F 真实拓扑分区已接管板块刚体错位与重组，避免旧随机爆散叠加破坏几何断口对齐
+                  lawFlash = TerminusResonanceField.INSTANCE.partition().seamGlow * 0.45F
+                     + TerminusResonanceField.INSTANCE.partition().snapFlash * 0.72F;
+               } else {
+                  float burst = smoothstep(0.28F, 0.44F, lawProg) * (1.0F - smoothstep(0.68F, 1.0F, lawProg)) * lawInten;
+                  float outDist = (26.0F + s.kaleidoSeed * 34.0F) * burst;
+                  lawOffX = Mth.cos(angGl) * outDist;
+                  lawOffY = -Mth.sin(angGl) * outDist;
+                  lawRot = (s.kaleidoSeed - 0.5F) * 1.4F * burst;
+                  lawFlash = burst * 0.85F;
+               }
             } else if (lawCode == 2) {
                float split = smoothstep(0.14F, 0.34F, lawProg) * (1.0F - smoothstep(0.72F, 0.92F, lawProg)) * lawInten;
                float side = ((px - centerX) * lawCutDirY - (py - centerY) * lawCutDirX) >= 0.0F ? 1.0F : -1.0F;
@@ -1427,13 +1434,24 @@ public final class TerminusShardField {
                lawRot = twist * 0.65F;
                lawFlash = env * 0.55F;
             } else if (lawCode == 6 && s.kind == ShardKind.MICRO) {
-               float aimEnv = smoothstep(0.08F, 0.28F, lawProg) * (1.0F - smoothstep(0.78F, 1.0F, lawProg)) * lawInten;
-               float strike = smoothstep(0.42F, 0.58F, lawProg) * (1.0F - smoothstep(0.68F, 0.95F, lawProg)) * lawInten;
-               float toCenterAng = (float)Math.atan2(centerY - py, centerX - px);
-               targetRot = Mth.lerp(aimEnv, targetRot, toCenterAng);
-               lawOffX = Mth.cos(toCenterAng) * (strike * this.lastRadius * 0.55F);
-               lawOffY = Mth.sin(toCenterAng) * (strike * this.lastRadius * 0.55F);
-               lawFlash = (aimEnv * 0.45F + strike * 0.95F);
+               TerminusResonanceField.PhantomVolley volley = TerminusResonanceField.INSTANCE.phantomVolley();
+               if (volley.active && volley.emergedFromTimeWindow) {
+                  // T1.6-F 「因果坍缩 × 幻影审判」门扉齐射模式：真正的 48 枚飞刃由 Ψ-0k 裂隙口破门而出，外围微镜仅作高频共振轻颤
+                  float gatePulse = smoothstep(0.05F, 0.25F, lawProg) * (1.0F - smoothstep(0.75F, 1.0F, lawProg)) * lawInten;
+                  float portalGuiX = centerX + volley.primaryOriginNormX * this.lastRadius;
+                  float portalGuiY = centerY - volley.primaryOriginNormY * this.lastRadius;
+                  float toPortalAng = (float)Math.atan2(portalGuiY - py, portalGuiX - px);
+                  targetRot = Mth.lerp(gatePulse * 0.55F, targetRot, toPortalAng);
+                  lawFlash = gatePulse * 0.52F;
+               } else {
+                  float aimEnv = smoothstep(0.08F, 0.28F, lawProg) * (1.0F - smoothstep(0.78F, 1.0F, lawProg)) * lawInten;
+                  float strike = smoothstep(0.42F, 0.58F, lawProg) * (1.0F - smoothstep(0.68F, 0.95F, lawProg)) * lawInten;
+                  float toCenterAng = (float)Math.atan2(centerY - py, centerX - px);
+                  targetRot = Mth.lerp(aimEnv, targetRot, toCenterAng);
+                  lawOffX = Mth.cos(toCenterAng) * (strike * this.lastRadius * 0.55F);
+                  lawOffY = Mth.sin(toCenterAng) * (strike * this.lastRadius * 0.55F);
+                  lawFlash = (aimEnv * 0.45F + strike * 0.95F);
+               }
             } else {
                lawOffX = Mth.cos(angGl) * (env * 8.0F);
                lawOffY = -Mth.sin(angGl) * (env * 8.0F);
@@ -1503,9 +1521,16 @@ public final class TerminusShardField {
                ? (0.28F + 0.16F * pulse)
                : (0.10F + 0.10F * pulse);
          }
+         float harmonicSeSheen = 0.0F;
+         if (s.role == CoreRole.SE && s.swallowPhase == SwallowPhase.NORMAL) {
+            float harmBlend = TerminusResonanceField.INSTANCE.harmonicRevealBlend();
+            if (harmBlend > 0.02F) {
+               harmonicSeSheen = 0.18F * harmBlend * (0.62F + 0.38F * Mth.sin(timeSec * 2.2F + s.floatPhase));
+            }
+         }
          s.highlightEnergy = Mth.clamp(
             Math.max(s.focusWeight, s.poemArcWeight * 0.92F) * 0.95F + meteorGlow * 0.92F + s.cometFlash * 0.85F + cometBoost * 0.55F
-               + s.pulseKick * 0.78F + lockGlow + lawFlash + causalMicroFlash + s.impactFlash + finalVerseBreath,
+               + s.pulseKick * 0.78F + lockGlow + lawFlash + causalMicroFlash + s.impactFlash + finalVerseBreath + harmonicSeSheen,
             0.0F, 1.0F
          );
 
@@ -1561,6 +1586,26 @@ public final class TerminusShardField {
             s.textAlpha = Math.max(s.textAlpha, s.shardAlpha);
          } else {
             s.poemArcPosInit = false;
+         }
+      }
+
+      // 8c. T1.6-F SA「空间破碎」拓扑板块刚体错位同步（在物理步进后作临时渲染偏移，绝不污染 freeOffX/Y，重组归零零残留！）
+      if (TerminusResonanceField.INSTANCE.partition().active
+         && TerminusResonanceField.INSTANCE.partition().plateSplitMix > 0.002F) {
+         float partVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
+         if (partVis > 0.01F) {
+            for (int i = 0; i < this.activeCount; i++) {
+               Shard s = this.shards[i];
+               if (!s.active || s.dragged || s.reassembling || s.swallowPhase != SwallowPhase.NORMAL || this.localUFlags[i] < 0.78F) {
+                  continue;
+               }
+               TerminusResonanceField.INSTANCE.sampleShardPartitionOffset(
+                  s.curX, s.curY, centerX, centerY, this.lastRadius, partVis, this.partitionScratch
+               );
+               s.curX += this.partitionScratch[0];
+               s.curY += this.partitionScratch[1];
+               s.curRotRad += this.partitionScratch[2];
+            }
          }
       }
 

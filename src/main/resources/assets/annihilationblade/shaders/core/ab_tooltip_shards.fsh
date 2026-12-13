@@ -23,6 +23,7 @@ uniform vec4 CursorPx;     // xy=光标像素(GL Y-up), z=guiScale, w=globalPuls
 uniform vec4 ShardState;   // x=timeSec, y=blueprintMix(0..1), z=blueprintScanEdge(0..1), w=isFrontLayer(0/1)
 uniform vec4 PoemEtchGeom; // xy=终章诗句碎镜中心像素(GL Y-up), z=半宽像素, w=启用标志(0/1)
 uniform vec4 PoemEtchMeta; // x=etchSweepProgress(0..1), y=mutatedMix(0..1), z=etchActive(0/1), w=hushEnvelope(0..1)
+uniform vec4 VoidZonePx;   // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=半径像素, w=zoneMix(0..1)
 
 in vec2 vScreenPx;
 in vec2 vCenterPx;
@@ -73,10 +74,11 @@ void main() {
     float isMicro = smoothstep(0.65, 0.90, kind);
     float isLore  = stSaturate(1.0 - isCore - isMicro);
 
-    // 蓝图扫描波（与 ab_tooltip_blackhole 1:1 同步横扫）
+    // 蓝图扫描波 + T1.6-F 局部虚无权域球壳（碎镜跨边界实现半纯黑白 CAD / 半黑曜彩晶实时切分！）
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, ShardState.y, ShardState.z, timeSec, screenUv.y);
-    float inBp = bpWave.x;
-    float scanLine = bpWave.y;
+    vec2 vzMask = abEvalVoidZoneMask(vScreenPx, VoidZonePx, guiScale, timeSec);
+    float inBp = max(bpWave.x, vzMask.x);
+    float scanLine = max(bpWave.y, vzMask.y * 0.65);
 
     vec2 localPx = vScreenPx - vCenterPx;
     vec3 baseN3 = normalize(vNormal3);
@@ -183,8 +185,8 @@ void main() {
             outA = mix(outA, bpAlpha, inBp);
         }
         if (scanLine > 0.01) {
-            outRgb += vec3(0.96, 0.99, 1.00) * (scanLine * 1.05);
-            outA = max(outA, stSaturate(scanLine * 0.72 * shardAlpha));
+            outRgb += vec3(0.96, 0.99, 1.00) * (scanLine * 0.78);
+            outA = max(outA, stSaturate(scanLine * 0.62 * shardAlpha));
         }
         if (etchRazor > 0.01) {
             vec3 etchBeamCol = mix(causalGoldBright, vec3(0.98, 0.99, 1.00), inBp);
@@ -324,8 +326,8 @@ void main() {
     }
 
     if (scanLine > 0.01) {
-        outRgb += vec3(0.96, 0.99, 1.00) * (scanLine * 1.05 * edgeAA);
-        outA = max(outA, stSaturate(scanLine * 0.68 * shardAlpha));
+        outRgb += vec3(0.96, 0.99, 1.00) * (scanLine * 0.78 * edgeAA);
+        outA = max(outA, stSaturate(scanLine * 0.58 * shardAlpha));
     }
 
     vec3 premult = stSanitize(outRgb * outA + (glintCol * 0.68 + rimCol * (rimSharp * highlight * 0.24)) * (edgeAA * shardAlpha * (1.0 - inBp)));

@@ -22,6 +22,7 @@ uniform vec4 CausalCoordMeta; // xy=黑洞视界中心物理像素(GL Y-up), zw=
 uniform vec4 CausalStyleMeta; // x=timeSec, y=bpMix(0..1), z=bpScanEdge(0..1), w=guiScale
 uniform vec4 CausalGlobal;    // x=activeCutCount, y=activeVortexCount, z=fieldVisAlpha(0..1), w=masterAlpha(0..1)
 uniform vec4 EchoMeta;        // x=echoFieldMix(0..1), y=echoProgress(0..1), zw=echoOriginNorm(nx, ny)
+uniform vec4 FocusCausalMeta; // x=focusedCutSlot(-1..3), y=focusedVortexSlot(-1..2), z=focusBlend(0..1), w=linkedMaskBits
 
 uniform vec4 CutEnd0;
 uniform vec4 CutEnd1;
@@ -42,6 +43,7 @@ uniform vec4 VortexPos2;
 uniform vec4 VortexTag0; // xy=guideDirNorm, z=anchoredSmooth(0..1), w=spinSign*(1.0 + slicePulse)
 uniform vec4 VortexTag1;
 uniform vec4 VortexTag2;
+uniform vec4 VoidZonePx; // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=半径像素, w=zoneMix(0..1)
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -118,6 +120,12 @@ vec3 evalQuadBezierDistPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
     return vec3(sqrt(minD2), bestT, bestSide);
 }
 
+// 100% GLSL 150 安全的位掩码检查（无整数位运算跨驱动兼容隐患）
+float testLinkedBit(float maskVal, int bitIndex) {
+    float p2 = exp2(float(bitIndex));
+    return step(0.5, mod(floor((maskVal + 0.25) / p2), 2.0));
+}
+
 void main() {
     float masterAlpha = stSaturate(CausalGlobal.w);
     float fieldVis = stSaturate(CausalGlobal.z);
@@ -137,9 +145,10 @@ void main() {
     // 统一在分支外采样蓝噪声，严守 OpenGL 3.2 Core 纪律
     float bn = textureLod(Sampler1, pPx / 64.0, 0.0).r - 0.5;
 
-    // 蓝图扫描波与黑洞/碎镜 1:1 严格同步
+    // 蓝图扫描波 + T1.6-F 局部虚无权域球壳覆写（球壳内断口/涡眼转纯黑白 CAD，域外保留全彩！）
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, CausalStyleMeta.y, CausalStyleMeta.z, timeSec, texCoord.y);
-    float inBp = bpWave.x;
+    vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
+    float inBp = max(bpWave.x, vzMask.x);
 
     // 冷冽主战色板 & 因果黑金 & 极简蓝图瓷白
     vec3 cCyan      = vec3(0.18, 0.90, 1.00);
@@ -182,6 +191,7 @@ void main() {
 
     // ===================== 1. 持久断空断口（手术刀级极锐切缝 + 16 段丝滑弯弧 + 起止锚点 + 弯峰四芒剪切锋） =====================
     int cutCount = clamp(int(CausalGlobal.x + 0.5), 0, 4);
+    float focusBlend = stSaturate(FocusCausalMeta.z) * bpWave.x;
     float cutCrossAccum = 0.0;
     for (int i = 0; i < 4; i++) {
         if (i >= cutCount) {
@@ -194,6 +204,9 @@ void main() {
         if (w <= 0.003) {
             continue;
         }
+        float isCutPrimary = (abs(float(i) - FocusCausalMeta.x) < 0.25) ? 1.0 : 0.0;
+        float isCutLinked = testLinkedBit(FocusCausalMeta.w, i);
+        float cutFocusMul = mix(1.0, (isCutLinked > 0.5) ? (1.16 + 0.22 * isCutPrimary) : 0.24, focusBlend);
         float bendStr = stSaturate(cCtrl.z);
         float capturedW = stSaturate(cTag.x);
         float orderNorm = clamp(cTag.y, 0.42, 1.0);
@@ -228,7 +241,8 @@ void main() {
         float bhCoreCalm = mix(0.56, 1.0, smoothstep(0.28, 0.62, bhDistNorm));
 
         float abyssMask = (1.0 - smoothstep(seamCoreW * 0.40, seamCoreW * 1.15, distPx)) * cutEnv * tipTaper;
-        float localCoverA = stSaturate(abyssMask * mix(0.84, 0.92, orderNorm));
+        float cutCoverFocusMul = mix(1.0, (isCutLinked > 0.5) ? 1.0 : 0.22, focusBlend);
+        float localCoverA = stSaturate(abyssMask * mix(0.84, 0.92, orderNorm) * cutCoverFocusMul);
         coverPremult = coverPremult * (1.0 - localCoverA) + cVoidCore * localCoverA;
         coverAlpha = stSaturate(coverAlpha + localCoverA * (1.0 - coverAlpha));
 
@@ -296,7 +310,7 @@ void main() {
                          + mix(cMag, cCyan, 0.38) * ((normSpike * 0.82 + (diag1 + diag2) * 0.42) * pulse);
         }
 
-        // 1c. 蓝图域 100% 纯黑白 CAD 测绘剖面线 + 起止十字准星 + 弯折原直轨虚线对照
+        // 1c. 蓝图域 100% 纯黑白 CAD 测绘剖面线 + 起止十字准星 + 弯折原直轨虚线对照 + 聚焦分度游标
         if (inBp > 0.002) {
             float bpMain = stSaturate(primaryEdge * 0.96 + centerKnife * 0.55 + zipSpark * 0.95);
             float crossS = (exp(-abs(relS.x) / max(0.72 * guiScale, 0.65)) * smoothstep(6.0 * guiScale, 0.0, abs(relS.y))
@@ -306,9 +320,17 @@ void main() {
                 float dStraight = abSdSeg(pPx, p0, p1);
                 float alongS = dot(pPx - p0, normalize(p1 - p0 + vec2(1.0e-4)));
                 float dash = smoothstep(0.18, 0.56, sin(alongS / max(4.2 * guiScale, 2.5)));
-                bpRefDash = exp(-dStraight / max(0.68 * guiScale, 0.60)) * dash * 0.46 * w * screenFade;
+                float dashGain = mix(0.46, 0.84, isCutLinked * focusBlend);
+                bpRefDash = exp(-dStraight / max(0.68 * guiScale, 0.60)) * dash * dashGain * w * screenFade;
             }
-            vec3 cutBpGlow = cPorcelain * (bpMain * 0.88 + crossS * 0.52 + bpRefDash);
+            // 聚焦该断口时沿曲线点亮精密工程分度刻度与端标微环，无关断口平滑退暗
+            float bpTicks = 0.0;
+            if (isCutLinked > 0.5 && focusBlend > 0.02) {
+                float tickPhase = abs(fract(t * 10.0) - 0.5);
+                float tickLine = exp(-tickPhase * 34.0) * smoothstep(5.5 * guiScale, 1.0 * guiScale, distPx) * cutEnv;
+                bpTicks = tickLine * (0.48 + 0.30 * isCutPrimary) * focusBlend;
+            }
+            vec3 cutBpGlow = cPorcelain * ((bpMain * 0.88 + crossS * 0.52 + bpRefDash + bpTicks) * cutFocusMul);
             cutVoidGlow = mix(cutVoidGlow, cutBpGlow, inBp);
         }
 
@@ -332,6 +354,9 @@ void main() {
         if (w <= 0.003) {
             continue;
         }
+        float isVortexPrimary = (abs(float(i) - FocusCausalMeta.y) < 0.25) ? 1.0 : 0.0;
+        float isVortexLinked = testLinkedBit(FocusCausalMeta.w, 4 + i);
+        float vortexFocusMul = mix(1.0, (isVortexLinked > 0.5) ? (1.18 + 0.24 * isVortexPrimary) : 0.24, focusBlend);
 
         vec2 vcPx = normToPx(vPos.xy);
         float radPx = max(vPos.z * rPx, 24.0 * guiScale);
@@ -359,7 +384,8 @@ void main() {
             float fineThreads = stSafePow(0.5 + 0.5 * sin(logSpiralPhase * 2.0 + 1.3), 5.2) * smoothstep(0.18, 0.42, rn) * (1.0 - smoothstep(0.52, 1.12, rn)) * w * screenFade;
 
             vec3 vortexBg = mix(warpedBg * (1.0 - coreDark * 0.95), cVoidCore, stSaturate(coreDark * 0.94 + inBp * warpEnv * 0.85));
-            float vCoverA = stSaturate((warpEnv * 0.70 + coreDark * 0.96) * (1.0 - inBp * 0.10));
+            float vortexCoverFocusMul = mix(1.0, (isVortexLinked > 0.5) ? 1.0 : 0.24, focusBlend);
+            float vCoverA = stSaturate((warpEnv * 0.70 + coreDark * 0.96) * (1.0 - inBp * 0.10) * vortexCoverFocusMul);
             coverPremult = coverPremult * (1.0 - vCoverA) + vortexBg * vCoverA;
             coverAlpha = stSaturate(coverAlpha + vCoverA * (1.0 - coverAlpha));
 
@@ -378,8 +404,14 @@ void main() {
             if (inBp > 0.002) {
                 float bpSpiral = exp(-abs(sin(logSpiralPhase * 0.5)) * 20.0) * smoothstep(0.22, 0.34, rn) * (1.0 - smoothstep(0.70, 1.22, rn)) * w * screenFade;
                 float bpRing1 = exp(-abs(r - rimR) / max(0.78 * guiScale, 0.65)) * w * screenFade;
-                float bpRing2 = exp(-abs(r - radPx * 0.84) / max(0.70 * guiScale, 0.60)) * 0.42 * w * screenFade;
-                vec3 vortexBpGlow = cPorcelain * (bpSpiral * 0.56 + bpRing1 * 0.94 + bpRing2);
+                float bpRing2 = exp(-abs(r - radPx * 0.84) / max(0.70 * guiScale, 0.60)) * (0.42 + 0.34 * isVortexPrimary * focusBlend) * w * screenFade;
+                float bpTicks = 0.0;
+                if (isVortexLinked > 0.5 && focusBlend > 0.02) {
+                    float tickRing = exp(-abs(r - radPx * 0.72) / max(3.2 * guiScale, 2.0));
+                    float tickAng = smoothstep(0.92, 0.995, cos(ang * 24.0 - timeSec * 0.6));
+                    bpTicks = tickRing * tickAng * 0.68 * focusBlend * w * screenFade;
+                }
+                vec3 vortexBpGlow = cPorcelain * ((bpSpiral * 0.56 + bpRing1 * 0.94 + bpRing2 + bpTicks) * vortexFocusMul);
                 vortexVoidGlow = mix(vortexVoidGlow, vortexBpGlow, inBp);
             }
             addGlow += vortexVoidGlow;
@@ -412,7 +444,7 @@ void main() {
                                    + cIceWhite * (strandCore * 0.28 * pulseBead);
                 if (inBp > 0.002) {
                     float bpArrow = exp(-dStrand / max(0.68 * guiScale, 0.58)) * endFade * anchoredW * w * screenFade;
-                    guideVoidGlow = mix(guideVoidGlow, cPorcelain * (bpArrow * 0.78), inBp);
+                    guideVoidGlow = mix(guideVoidGlow, cPorcelain * (bpArrow * 0.78 * vortexFocusMul), inBp);
                 }
                 addGlow += guideVoidGlow;
             }

@@ -3,10 +3,12 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.debug;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalHistory;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import com.mojang.brigadier.CommandDispatcher;
@@ -29,8 +31,10 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TOOLTIP_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{
-         "default", "burst", "blueprint", "pinned", "orbit", "closeup", "classic", "poem", "dismiss",
+         "default", "burst", "blueprint", "blueprint_scan", "blueprint_cut_rift", "blueprint_rift_cut",
+         "pinned", "orbit", "closeup", "classic", "poem", "dismiss",
          "causal_cut_rift", "causal_rift_cut", "causal_echo",
+         "res_fracture", "res_time_phantom", "res_void_zone", "res_echo_chain", "res_harmonic",
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
@@ -80,7 +84,10 @@ public final class TerminusDebugCommand {
                            TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
                            TerminusPoemDirector.INSTANCE.resetSession();
                            TerminusCausalField.INSTANCE.resetSessionImmediate();
+                           TerminusResonanceVfxRenderer.INSTANCE.invalidatePastSnapshot();
                            TerminusCausalHistory.INSTANCE.clear();
+                           TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+                           TerminusBlueprintInspector.INSTANCE.reset();
                            TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
@@ -96,6 +103,9 @@ public final class TerminusDebugCommand {
          case "default" -> TerminusLiquidGlassPass.DebugPreviewMode.DEFAULT;
          case "burst" -> TerminusLiquidGlassPass.DebugPreviewMode.BURST;
          case "blueprint", "bp" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT;
+         case "blueprint_scan", "bp_scan" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_SCAN;
+         case "blueprint_cut_rift", "bp_cut_rift" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT;
+         case "blueprint_rift_cut", "bp_rift_cut" -> TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT;
          case "pinned", "on" -> TerminusLiquidGlassPass.DebugPreviewMode.PINNED;
          case "orbit", "gaze" -> TerminusLiquidGlassPass.DebugPreviewMode.ORBIT;
          case "closeup", "zoom" -> TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
@@ -105,6 +115,11 @@ public final class TerminusDebugCommand {
          case "causal_cut_rift" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT;
          case "causal_rift_cut" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT;
          case "causal_echo" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO;
+         case "res_fracture" -> TerminusLiquidGlassPass.DebugPreviewMode.RES_FRACTURE;
+         case "res_time_phantom" -> TerminusLiquidGlassPass.DebugPreviewMode.RES_TIME_PHANTOM;
+         case "res_void_zone" -> TerminusLiquidGlassPass.DebugPreviewMode.RES_VOID_ZONE;
+         case "res_echo_chain" -> TerminusLiquidGlassPass.DebugPreviewMode.RES_ECHO_CHAIN;
+         case "res_harmonic" -> TerminusLiquidGlassPass.DebugPreviewMode.RES_HARMONIC;
          case "law_sa", "sa" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_SA;
          case "law_dankong", "dankong" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_DANKONG;
          case "law_rift", "rift" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_RIFT;
@@ -121,9 +136,19 @@ public final class TerminusDebugCommand {
       }
       if (mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT
          && mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT
-         && mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_SCAN
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_CUT_RIFT
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT_RIFT_CUT
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.RES_FRACTURE
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.RES_TIME_PHANTOM
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.RES_VOID_ZONE
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.RES_ECHO_CHAIN
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.RES_HARMONIC) {
          TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusResonanceVfxRenderer.INSTANCE.invalidatePastSnapshot();
          TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
+         TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
       }
       source.sendSuccess(() -> Component.literal("[Terminus] Tooltip preview -> " + mode.name()), false);
       return 1;

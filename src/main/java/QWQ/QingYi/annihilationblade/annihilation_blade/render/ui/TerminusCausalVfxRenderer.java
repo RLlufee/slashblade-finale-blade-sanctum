@@ -37,6 +37,8 @@ import org.lwjgl.opengl.GL30;
 @OnlyIn(Dist.CLIENT)
 public final class TerminusCausalVfxRenderer {
    public static final TerminusCausalVfxRenderer INSTANCE = new TerminusCausalVfxRenderer();
+   private final float[] focusMetaScratch = new float[4];
+   private final float[] voidZonePxScratch = new float[4];
 
    private TerminusCausalVfxRenderer() {
    }
@@ -129,6 +131,14 @@ public final class TerminusCausalVfxRenderer {
             shader.safeGetUniform("CausalCoordMeta").set(bhCxPx, bhCyPx, rPxX, rPxY);
             shader.safeGetUniform("CausalStyleMeta").set(spec.timeSec(), bpMix, inter.blueprintScanEdge(), guiScale);
             shader.safeGetUniform("EchoMeta").set(echoMix, history.echoProgress(), history.echoOriginNormX(), history.echoOriginNormY());
+            TerminusBlueprintInspector.INSTANCE.fillPackedFocusUniforms(causal, this.focusMetaScratch);
+            shader.safeGetUniform("FocusCausalMeta").set(
+               this.focusMetaScratch[0], this.focusMetaScratch[1], this.focusMetaScratch[2], this.focusMetaScratch[3]
+            );
+            TerminusResonanceField.INSTANCE.fillVoidZonePxUniform(bhCxPx, bhCyPx, rPxX, rPxY, fieldVis, this.voidZonePxScratch);
+            shader.safeGetUniform("VoidZonePx").set(
+               this.voidZonePxScratch[0], this.voidZonePxScratch[1], this.voidZonePxScratch[2], this.voidZonePxScratch[3]
+            );
             bindCausalFieldUniforms(shader, causal, fieldVis, masterAlpha);
 
             glassPass.drawFullscreenTriangleInternal(shader);

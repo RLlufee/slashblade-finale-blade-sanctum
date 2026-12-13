@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
@@ -104,6 +105,7 @@ public final class TerminusRenderModule implements RenderModule {
    @Override
    public void onDestroyGpuResources() {
       TerminusTooltipBladeRenderer.release();
+      TerminusResonanceVfxRenderer.INSTANCE.release();
       TerminusLiquidGlassPass.INSTANCE.release();
    }
 

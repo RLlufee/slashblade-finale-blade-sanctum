@@ -41,6 +41,7 @@ public final class TerminusCausalField {
    public static final class CutScar {
       public boolean active;
       public int id;
+      public int displayIndex;
       public int sequenceOrder;
       public float startX;
       public float startY;
@@ -51,6 +52,7 @@ public final class TerminusCausalField {
       public float dirX = 1.0F;
       public float dirY;
       public float bendStrength;
+      public float bendAngleRad;
       public float bendT = 0.5F;
       public int deflectedByVortexId;
       public int capturedByVortexId;
@@ -66,6 +68,7 @@ public final class TerminusCausalField {
       void clear() {
          this.active = false;
          this.id = 0;
+         this.displayIndex = 0;
          this.sequenceOrder = 0;
          this.startX = 0.0F;
          this.startY = 0.0F;
@@ -76,6 +79,7 @@ public final class TerminusCausalField {
          this.dirX = 1.0F;
          this.dirY = 0.0F;
          this.bendStrength = 0.0F;
+         this.bendAngleRad = 0.0F;
          this.bendT = 0.5F;
          this.deflectedByVortexId = 0;
          this.capturedByVortexId = 0;
@@ -174,6 +178,7 @@ public final class TerminusCausalField {
    public static final class RiftVortex {
       public boolean active;
       public int id;
+      public int displayIndex;
       public int sequenceOrder;
       public float cx;
       public float cy;
@@ -195,6 +200,7 @@ public final class TerminusCausalField {
       void clear() {
          this.active = false;
          this.id = 0;
+         this.displayIndex = 0;
          this.sequenceOrder = 0;
          this.cx = 0.0F;
          this.cy = 0.0F;
@@ -230,7 +236,10 @@ public final class TerminusCausalField {
    public enum ActionKind {
       NONE,
       DANKONG_CUT,
-      WORLD_RIFT_VORTEX
+      WORLD_RIFT_VORTEX,
+      TIME_WINDOW,
+      VOID_ZONE,
+      SPATIAL_FRACTURE
    }
 
    /** 因果历史撤销条目，支持将联动副作用一并无损回滚。 */
@@ -290,6 +299,8 @@ public final class TerminusCausalField {
    private int actionCount;
    private int nextEntityId = 1;
    private int nextSequenceOrder = 1;
+   private int nextCutDisplayIndex = 1;
+   private int nextVortexDisplayIndex = 1;
 
    private final float[] scratchXY = new float[2];
    private final float[] scratchTan = new float[2];
@@ -304,6 +315,20 @@ public final class TerminusCausalField {
       }
       for (int i = 0; i < MAX_ACTION_HISTORY; i++) {
          this.actionStack[i] = new ActionRecord();
+      }
+   }
+
+   public int allocateExternalEntityId() {
+      return this.nextEntityId++;
+   }
+
+   public int allocateExternalSequenceOrder() {
+      return this.nextSequenceOrder++;
+   }
+
+   public void pushExternalAction(ActionKind kind, int entityId, int linkedEntityId) {
+      if (kind != null && kind != ActionKind.NONE && entityId > 0) {
+         this.pushActionRecord(kind, entityId, linkedEntityId, 0);
       }
    }
 
@@ -495,6 +520,7 @@ public final class TerminusCausalField {
       slot.clear();
       slot.active = true;
       slot.id = this.nextEntityId++;
+      slot.displayIndex = this.nextCutDisplayIndex++;
       slot.sequenceOrder = this.nextSequenceOrder++;
       slot.startX = p0x;
       slot.startY = p0y;
@@ -505,6 +531,7 @@ public final class TerminusCausalField {
       slot.dirX = dx;
       slot.dirY = dy;
       slot.bendStrength = bendStrength;
+      slot.bendAngleRad = bendAngleRad;
       slot.bendT = bendT;
       slot.deflectedByVortexId = deflectedByVortexId;
       slot.capturedByVortexId = 0;
@@ -617,6 +644,7 @@ public final class TerminusCausalField {
       slot.clear();
       slot.active = true;
       slot.id = this.nextEntityId++;
+      slot.displayIndex = this.nextVortexDisplayIndex++;
       slot.sequenceOrder = this.nextSequenceOrder++;
       slot.cx = vx;
       slot.cy = vy;
@@ -686,14 +714,20 @@ public final class TerminusCausalField {
                }
                return new UndoResult(true, kind, createdId, v.cx, v.cy);
             }
+         } else if (kind == ActionKind.TIME_WINDOW || kind == ActionKind.VOID_ZONE || kind == ActionKind.SPATIAL_FRACTURE) {
+            UndoResult ext = TerminusResonanceField.INSTANCE.reverseCloseByAction(kind, createdId);
+            if (ext.undone()) {
+               return ext;
+            }
          }
       }
       return UndoResult.EMPTY;
    }
 
-   /** 按 R 重聚 / 双击黑洞空白 / 按 E 启动闭幕时触发：全部持久伤痕平滑合缝退场并清空撤销栈。 */
+   /** 按 R 重聚 / 双击黑洞空白 / 按 E 启动闭幕时触发：全部持久伤痕与共振结构平滑合缝退场并清空撤销栈。 */
    public void beginSoftClearAll() {
       this.clearActionStack();
+      TerminusResonanceField.INSTANCE.beginSoftClearAll();
       for (int i = 0; i < MAX_CUT_SCARS; i++) {
          CutScar c = this.cuts[i];
          if (c.active && !c.closing) {
@@ -717,6 +751,7 @@ public final class TerminusCausalField {
    /** 会话真正结束、关闭界面或切换物品时硬清零，确保零跨会话残留。 */
    public void resetSessionImmediate() {
       this.clearActionStack();
+      TerminusResonanceField.INSTANCE.resetSessionImmediate();
       for (int i = 0; i < MAX_CUT_SCARS; i++) {
          this.cuts[i].clear();
       }
@@ -725,6 +760,8 @@ public final class TerminusCausalField {
       }
       this.nextEntityId = 1;
       this.nextSequenceOrder = 1;
+      this.nextCutDisplayIndex = 1;
+      this.nextVortexDisplayIndex = 1;
    }
 
    /** 每帧推进持久断口与涡眼的入场、合缝收束、吸附阻尼与剪切脉冲。 */
@@ -1053,7 +1090,7 @@ public final class TerminusCausalField {
    }
 
    @Nullable
-   private CutScar findCutById(int id) {
+   public CutScar findCutById(int id) {
       if (id <= 0) {
          return null;
       }
@@ -1066,7 +1103,7 @@ public final class TerminusCausalField {
    }
 
    @Nullable
-   private RiftVortex findVortexById(int id) {
+   public RiftVortex findVortexById(int id) {
       if (id <= 0) {
          return null;
       }
@@ -1076,6 +1113,19 @@ public final class TerminusCausalField {
          }
       }
       return null;
+   }
+
+   /** 返回最新一道活跃断口（按 {@code sequenceOrder} 最大），供蓝图刀体默认对齐使用。 */
+   @Nullable
+   public CutScar findLatestLiveCut() {
+      CutScar latest = null;
+      for (int i = 0; i < MAX_CUT_SCARS; i++) {
+         CutScar c = this.cuts[i];
+         if (c.isLive() && (latest == null || c.sequenceOrder > latest.sequenceOrder)) {
+            latest = c;
+         }
+      }
+      return latest;
    }
 
    private void refreshOrderNorms() {

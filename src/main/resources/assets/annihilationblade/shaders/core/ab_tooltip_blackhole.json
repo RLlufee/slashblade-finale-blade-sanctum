@@ -45,6 +45,7 @@
     { "name": "VortexPos2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.44, 0.0] },
     { "name": "VortexTag0", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
     { "name": "VortexTag1", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
-    { "name": "VortexTag2", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] }
+    { "name": "VortexTag2", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
+    { "name": "VoidZonePx", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
   ]
 }

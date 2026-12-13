@@ -53,6 +53,7 @@ uniform vec4 VortexPos2;
 uniform vec4 VortexTag0;
 uniform vec4 VortexTag1;
 uniform vec4 VortexTag2;
+uniform vec4 VoidZonePx; // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=球壳半径像素, w=zoneMix(0..1)
 
 in vec2 texCoord;
 out vec4 outColor;
@@ -590,16 +591,11 @@ void main() {
     float lawProg  = stSaturate(LawMeta.y);
     float lawInten = stSaturate(LawMeta.z);
 
-    // 蓝图降维扫描波（完整保留故障扫线过场动画）
-    float bpEffective = bpRaw;
-    float scanEffective = bpScanEdge;
-    if (lawInten > 0.005 && lawType == 7) {
-        float env = sin(lawProg * ST_PI) * lawInten;
-        bpEffective = max(bpEffective, env);
-        scanEffective = max(scanEffective, smoothstep(0.0, 0.25, env) * (1.0 - smoothstep(0.75, 1.0, env)));
-    }
-    vec2 bpWave = abEvalBlueprintWave(texCoord.x, bpEffective, scanEffective, timeSec, texCoord.y);
-    float inBp = bpWave.x;
+    // 蓝图降维扫描波 + T1.6-F 局部球壳虚无权域（∅-01 内即时显露纯黑白测绘态，域外保持原彩！）
+    vec2 bpWave = abEvalBlueprintWave(texCoord.x, bpRaw, bpScanEdge, timeSec, texCoord.y);
+    float bhGuiApprox = max(min(OutSize.x, OutSize.y) / 360.0, 1.0);
+    vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, bhGuiApprox, timeSec);
+    float inBp = max(bpWave.x, vzMask.x);
     float scanLine = bpWave.y;
 
     // T1.6-D 持久化空间因果干涉场直接改写黑洞光线空间（纯享观星时 fieldVis == 0 零影响零开销）
@@ -991,7 +987,7 @@ void main() {
 
     totalBackHdr += mix(vec3(0.24, 0.94, 1.00), vec3(0.98, 0.99, 1.00), inBp) * slashSeam;
     totalBackHdr += persistentSeamHdr;
-    totalBackHdr += vec3(0.96, 0.99, 1.00) * (scanLine * 1.45);
+    totalBackHdr += vec3(0.96, 0.99, 1.00) * (scanLine * 0.24 * (0.42 + 0.58 * totalBackCover));
     outColor = vec4(stSanitize(totalBackHdr), totalBackCover);
 
     // ===================== Attachment 1：Z3 前景穿插层 HDR（360° 环抱星渊外环前半圈 + 断空空间刀痕） =====================
