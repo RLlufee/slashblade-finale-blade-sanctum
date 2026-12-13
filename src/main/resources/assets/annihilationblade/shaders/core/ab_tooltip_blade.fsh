@@ -17,6 +17,7 @@ uniform vec2 OutSize;
 uniform vec4 BhHorizonMeta;  // xy=黑洞中心物理像素(GL Y-up), z=fovScalePx, w=光子环内缘基准半径物理像素
 uniform vec4 SlashSplitMeta; // xy=主斩线单位方向(GL Y-up), z=当前视界错位像素量(fovScalePx*0.082*splitEnv), w=冲击脉冲(0..1)
 uniform vec4 BladeStyleMeta; // x=bpMix(0..1), y=guiScale, z=bodyAlpha(0..1), w=glowAlpha(0..1)
+uniform vec4 BendMeta;       // x=裂界弯折切伦科夫脉冲(0..1), y=弯折旋向(+1/-1), z=0, w=0
 
 in vec4 vColor;
 in vec2 vUv;
@@ -61,10 +62,10 @@ void main() {
     float coreBlackR = max(BhHorizonMeta.w * 0.78, 8.0);
     float signedCore = distToHorizonCenter - coreBlackR;
 
-    // 刀背/刀腹沉入暗部，而锋利的弧形刃线向黑心深处多延伸 ~0.34*coreBlackR 并柔和收尖消隐（告别平头断尺感！）
-    float bodyVis = smoothstep(-coreBlackR * 0.16, 4.5 * guiScale, signedCore);
-    float edgeDeepVis = smoothstep(-coreBlackR * 0.56, -coreBlackR * 0.02, signedCore) * edgeRazorMask * tipTaper;
-    float horizonVis = max(bodyVis, edgeDeepVis * 0.92);
+    // 刀背/刀腹沉入暗部，而锋利的弧形刃线向黑心深处柔和收尖消隐（同时平滑淡出刀尖末端防孤立残片）
+    float bodyVis = smoothstep(-coreBlackR * 0.14, 4.5 * guiScale, signedCore);
+    float edgeDeepVis = smoothstep(-coreBlackR * 0.42, -coreBlackR * 0.02, signedCore) * edgeRazorMask * tipTaper * (1.0 - smoothstep(0.84, 0.99, bladeAlong));
+    float horizonVis = max(bodyVis, edgeDeepVis * 0.88);
     if (horizonVis <= 0.003) {
         discard;
     }
@@ -103,6 +104,12 @@ void main() {
     vec3 deepEdgeCol = mix(vec3(0.22, 0.86, 1.00), vec3(0.94, 0.99, 1.00), 0.48 + 0.30 * beatPulse);
     shaded = mix(deepEdgeCol * (0.55 + 0.45 * edgeRazorMask), shaded, bodyVis);
     shaded += rimArcCol * (crossRim * 0.68);
+    // T1.6-D「裂界 → 断空」引力弯折瞬间：刀锋边缘叠加一丝切伦科夫品红×冰青干涉辉光
+    float bendPulse = stSaturate(BendMeta.x);
+    if (bendPulse > 0.005) {
+        vec3 cherenkovCol = mix(vec3(0.94, 0.26, 0.84), vec3(0.24, 0.94, 1.00), 0.48 + 0.32 * edgeRazorMask);
+        shaded += cherenkovCol * ((edgeRazorMask * 0.62 + fresnel * 0.46) * bendPulse);
+    }
 
     // 5. 蓝图降维态：暗部退为冷墨黑并勾出瓷白轮廓线，刻意在刃锋与发光环上保留幽蓝冰青原色线索
     if (bpMix > 0.002) {

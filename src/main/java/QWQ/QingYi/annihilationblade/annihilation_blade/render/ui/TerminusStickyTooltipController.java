@@ -494,6 +494,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       TerminusTooltipShowcaseController.INSTANCE.reset();
       TerminusShardField.INSTANCE.resetDynamics();
       TerminusPoemDirector.INSTANCE.resetSession();
+      TerminusCausalField.INSTANCE.resetSessionImmediate();
+      TerminusCausalHistory.INSTANCE.clear();
    }
 
    /** 解除锁定并无缝衔接至独立平滑淡出流程（不粘手、零输入阻断）。 */
@@ -713,6 +715,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
             return false;
          }
          float dtDismiss = this.stepClock();
+         TerminusCausalField.INSTANCE.tick(dtDismiss);
+         TerminusCausalHistory.INSTANCE.tickPulse(dtDismiss);
          float prevSec = this.singularityDismissSec;
          this.singularityDismissSec += dtDismiss;
          TerminusPoemDirector.ClosingSnapshot closing = this.closingSnapshot();
@@ -943,6 +947,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.resetCameraImmediate();
          TerminusShardField.INSTANCE.resetDynamics();
          TerminusPoemDirector.INSTANCE.resetSession();
+         TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusCausalHistory.INSTANCE.clear();
          this.clearFadeCache();
       } else if (this.lastRenderedGeometry != null) {
          this.visibilityProgress = 0.0F;
@@ -951,6 +957,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.act2BurstTriggered = false;
          TerminusShardField.INSTANCE.resetDynamics();
          TerminusPoemDirector.INSTANCE.resetSession();
+         TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusCausalHistory.INSTANCE.clear();
          this.clearFadeCache();
       }
       return false;
@@ -1143,6 +1151,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       if (wasPressedOnRing) {
          if (this.clockSec - this.lastClickClock < 0.34F) {
             this.triggerCameraReset();
+            TerminusCausalField.INSTANCE.beginSoftClearAll();
+            TerminusCausalHistory.INSTANCE.clear();
             TerminusShardField.INSTANCE.triggerReassembleAll(this);
          } else {
             this.ringPulseAge = 0.001F;
@@ -1193,9 +1203,11 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return true;
       }
 
-      // 中央黑洞空位/空白处双击：平滑复位黑洞镜头 + 触发全部自由散落碎镜「引力重聚复原」！
+      // 中央黑洞空位/空白处双击：平滑复位黑洞镜头 + 清除本次空间干涉 + 触发全部自由散落碎镜「引力重聚复原」！
       if (this.clockSec - this.lastClickClock < 0.34F) {
          this.triggerCameraReset();
+         TerminusCausalField.INSTANCE.beginSoftClearAll();
+         TerminusCausalHistory.INSTANCE.clear();
          TerminusShardField.INSTANCE.triggerReassembleAll(this);
       }
       this.lastClickClock = this.clockSec;
@@ -1288,6 +1300,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          }
          if (keyCode == GLFW.GLFW_KEY_R) {
             this.triggerCameraReset();
+            TerminusCausalField.INSTANCE.beginSoftClearAll();
+            TerminusCausalHistory.INSTANCE.clear();
             TerminusShardField.INSTANCE.triggerReassembleAll(this);
             return true;
          }
@@ -1363,6 +1377,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.ringPulseAge = 0.001F;
       this.ringPulseOriginAng = (float)Math.PI;
       TerminusTooltipShowcaseController.INSTANCE.stopLaw();
+      TerminusCausalField.INSTANCE.beginSoftClearAll();
+      TerminusCausalHistory.INSTANCE.clear();
       TerminusShardField.INSTANCE.beginSingularityAbsorbAll();
    }
 
@@ -1389,6 +1405,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       TerminusTooltipShowcaseController.INSTANCE.reset();
       TerminusShardField.INSTANCE.resetDynamics();
       TerminusPoemDirector.INSTANCE.resetSession();
+      TerminusCausalField.INSTANCE.resetSessionImmediate();
+      TerminusCausalHistory.INSTANCE.clear();
       this.clearFadeCache();
    }
 
@@ -1512,18 +1530,70 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.ringPulseOriginAng = shard.polarAngle;
       this.orbitYawVel = Mth.clamp(this.orbitYawVel + (Mth.cos(shard.swallowStartAng) >= 0.0F ? 1.8F : -1.8F), -4.5F, 4.5F);
 
-      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，直接在黑洞奇点正中央引爆该技能对应的全屏空间法则特效！
+      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，在唯一生效点同步写入持久空间干涉场（T1.6-D）并触发法则演出！
       if (triggerLaw && shard.lawType != TerminusTooltipShowcaseController.LawType.NONE) {
-         float bhCx = TerminusShardField.INSTANCE.centerX();
-         float bhCy = TerminusShardField.INSTANCE.centerY();
-         TerminusTooltipShowcaseController.INSTANCE.triggerLaw(
-            shard.lawType,
-            bhCx,
-            bhCy,
-            shard.swallowDirX,
-            -shard.swallowDirY,
-            this
-         );
+         TerminusShardField field = TerminusShardField.INSTANCE;
+         float bhCx = field.centerX();
+         float bhCy = field.centerY();
+         float clusterR = Math.max(field.clusterRadius(), 64.0F);
+         // 还原碎镜被吸入事件视界刹那的真实入点规范坐标（GL Y-up）
+         float entryNormX = Mth.cos(shard.swallowStartAng) * (shard.swallowStartR / clusterR);
+         float entryNormY = -Mth.sin(shard.swallowStartAng) * (shard.swallowStartR / clusterR);
+         float dirNormX = shard.swallowDirX;
+         float dirNormY = -shard.swallowDirY;
+
+         if (shard.lawType == TerminusTooltipShowcaseController.LawType.DANKONG) {
+            TerminusCausalField.DankongCommitResult res = TerminusCausalField.INSTANCE.commitDankong(
+               entryNormX, entryNormY, dirNormX, dirNormY
+            );
+            TerminusTooltipShowcaseController.INSTANCE.triggerLawWithBend(
+               TerminusTooltipShowcaseController.LawType.DANKONG,
+               bhCx, bhCy, res.dirNormX(), res.dirNormY(), res.bendAngleRad(), this
+            );
+            if (res.deflectedByVortex()) {
+               // 「裂界 → 断空」引力弯折联动：在涡眼剪切干涉节点迸发切伦科夫品红×冰青共振波！
+               float hitGuiX = bhCx + res.impactNormX() * clusterR;
+               float hitGuiY = bhCy - res.impactNormY() * clusterR;
+               field.physics().spawnCausalResonanceBurst(hitGuiX, hitGuiY, 0.56F, clusterR * 0.62F, 22);
+            }
+         } else if (shard.lawType == TerminusTooltipShowcaseController.LawType.WORLD_RIFT) {
+            TerminusCausalField.WorldRiftCommitResult res = TerminusCausalField.INSTANCE.commitWorldRift(
+               entryNormX, entryNormY, dirNormX, dirNormY
+            );
+            float vGuiX = bhCx + res.vortexNormX() * clusterR;
+            float vGuiY = bhCy - res.vortexNormY() * clusterR;
+            TerminusTooltipShowcaseController.INSTANCE.triggerLaw(
+               TerminusTooltipShowcaseController.LawType.WORLD_RIFT,
+               vGuiX, vGuiY, res.guideDirX(), res.guideDirY(), this
+            );
+            if (res.anchoredToCut()) {
+               // 「断空 → 裂界」沿旧痕坍缩吸附：在旧断口涡心爆发靛紫引力吸附环与星屑
+               field.physics().spawnCausalResonanceBurst(vGuiX, vGuiY, 0.44F, clusterR * 0.56F, 18);
+            }
+         } else if (shard.lawType == TerminusTooltipShowcaseController.LawType.TERMINUS_ECHO) {
+            TerminusCausalField.UndoResult undoRes = TerminusCausalField.INSTANCE.undoLastIntervention();
+            float echoNormX = undoRes.undone() ? undoRes.anchorNormX() : 0.0F;
+            float echoNormY = undoRes.undone() ? undoRes.anchorNormY() : 0.0F;
+            TerminusCausalHistory.INSTANCE.beginRewind(field, shard.slotIndex, field.lastTimeSec(), echoNormX, echoNormY);
+            if (undoRes.undone()) {
+               float undoGuiX = bhCx + echoNormX * clusterR;
+               float undoGuiY = bhCy - echoNormY * clusterR;
+               field.physics().spawnCausalResonanceBurst(undoGuiX, undoGuiY, TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, clusterR * 0.58F, 20);
+            }
+            TerminusTooltipShowcaseController.INSTANCE.triggerLaw(
+               TerminusTooltipShowcaseController.LawType.TERMINUS_ECHO,
+               bhCx, bhCy, dirNormX, dirNormY, this
+            );
+         } else {
+            TerminusTooltipShowcaseController.INSTANCE.triggerLaw(
+               shard.lawType,
+               bhCx,
+               bhCy,
+               dirNormX,
+               dirNormY,
+               this
+            );
+         }
       }
    }
 
@@ -1547,6 +1617,8 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.updateHoverParallax(dt, geom, mouseX, mouseY);
       this.updateCameraPhysics(dt);
       this.updateBlueprintState(dt);
+      TerminusCausalField.INSTANCE.tick(dt);
+      TerminusCausalHistory.INSTANCE.tickPulse(dt);
 
       if (this.pinFlash > 0.001F) {
          this.pinFlash *= (float)Math.exp(-dt * 4.2);

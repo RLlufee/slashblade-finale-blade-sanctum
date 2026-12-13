@@ -3,6 +3,8 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.debug;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalHistory;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
@@ -28,6 +30,7 @@ public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TOOLTIP_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{
          "default", "burst", "blueprint", "pinned", "orbit", "closeup", "classic", "poem", "dismiss",
+         "causal_cut_rift", "causal_rift_cut", "causal_echo",
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
@@ -76,6 +79,8 @@ public final class TerminusDebugCommand {
                            TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
                            TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
                            TerminusPoemDirector.INSTANCE.resetSession();
+                           TerminusCausalField.INSTANCE.resetSessionImmediate();
+                           TerminusCausalHistory.INSTANCE.clear();
                            TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
@@ -97,6 +102,9 @@ public final class TerminusDebugCommand {
          case "classic" -> TerminusLiquidGlassPass.DebugPreviewMode.CLASSIC;
          case "poem" -> TerminusLiquidGlassPass.DebugPreviewMode.POEM;
          case "dismiss" -> TerminusLiquidGlassPass.DebugPreviewMode.DISMISS;
+         case "causal_cut_rift" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT;
+         case "causal_rift_cut" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT;
+         case "causal_echo" -> TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO;
          case "law_sa", "sa" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_SA;
          case "law_dankong", "dankong" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_DANKONG;
          case "law_rift", "rift" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_RIFT;
@@ -110,6 +118,12 @@ public final class TerminusDebugCommand {
       if (mode != TerminusLiquidGlassPass.DebugPreviewMode.POEM) {
          TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
          TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+      }
+      if (mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT
+         && mode != TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
+         TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
       }
       source.sendSuccess(() -> Component.literal("[Terminus] Tooltip preview -> " + mode.name()), false);
       return 1;

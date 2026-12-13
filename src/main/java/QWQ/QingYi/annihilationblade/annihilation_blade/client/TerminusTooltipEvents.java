@@ -3,6 +3,8 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.client;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.AnnihilationBladeDefinitions;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalHistory;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
@@ -45,6 +47,9 @@ public final class TerminusTooltipEvents {
    private static ItemStack debugPreviewStack = ItemStack.EMPTY;
    private static int lastDebugBurstCycleIdx = -1;
    private static int lastDebugDismissCycleIdx = -1;
+   private static TerminusLiquidGlassPass.DebugPreviewMode lastDebugCausalMode = TerminusLiquidGlassPass.DebugPreviewMode.OFF;
+   private static int lastDebugEchoCycleIdx = -1;
+   private static float lastDebugCausalTimeSec = -1.0F;
 
    private TerminusTooltipEvents() {
    }
@@ -214,12 +219,16 @@ public final class TerminusTooltipEvents {
          sc = TerminusTooltipShowcaseController.ShowcaseState.IDLE;
       }
 
+      boolean causalPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO;
       boolean pinnedPreview = mode == TerminusLiquidGlassPass.DebugPreviewMode.PINNED
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.POEM
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS
+         || causalPreview
          || dbgLaw != TerminusTooltipShowcaseController.LawType.NONE;
       float tSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
       float orbitYaw = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
@@ -255,6 +264,58 @@ public final class TerminusTooltipEvents {
       } else {
          TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
          TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+      }
+
+      // T1.6-D 空间因果联动调试预览（支持按住 Shift 实时切黑白蓝图 CAD 线稿对照！）
+      if (causalPreview) {
+         if (mode != lastDebugCausalMode) {
+            lastDebugCausalMode = mode;
+            lastDebugEchoCycleIdx = -1;
+            TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
+            if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_CUT_RIFT) {
+               TerminusCausalField.INSTANCE.populateDebugCutThenRift();
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT) {
+               TerminusCausalField.INSTANCE.populateDebugRiftThenCut();
+            } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
+               TerminusCausalField.INSTANCE.populateDebugCutThenRift();
+            }
+         }
+         if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_RIFT_CUT) {
+            // 每 3.6s 循环叠加一次弯折三维刀体突刺展示，直观看清“裂界 → 断空”弯折联动
+            float cycle = tSec % 3.6F;
+            if (cycle < 1.95F) {
+               float prog = cycle / 1.95F;
+               float inten = TerminusTooltipShowcaseController.evalLawIntensity(prog);
+               TerminusTooltipShowcaseController.BladeMotionState bm = new TerminusTooltipShowcaseController.BladeMotionState(
+                  true, prog, inten, 0.84F, 0.542F, 0.34F
+               );
+               sc = new TerminusTooltipShowcaseController.ShowcaseState(
+                  TerminusTooltipShowcaseController.LawType.DANKONG, prog, inten, 3.7F,
+                  layout.clusterCx(), layout.clusterCy(), 0.84F, 0.542F, null, bm
+               );
+            }
+         } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.CAUSAL_ECHO) {
+            int echoCycle = (int)(tSec / 3.8F);
+            float cycleU = (tSec % 3.8F) / 3.8F;
+            if (echoCycle != lastDebugEchoCycleIdx) {
+               lastDebugEchoCycleIdx = echoCycle;
+               TerminusCausalField.INSTANCE.populateDebugCutThenRift();
+               TerminusCausalField.INSTANCE.undoLastIntervention();
+            }
+            float echoDt = lastDebugCausalTimeSec < 0.0F ? 0.016F : net.minecraft.util.Mth.clamp(tSec - lastDebugCausalTimeSec, 0.0F, 0.05F);
+            lastDebugCausalTimeSec = tSec;
+            TerminusCausalField.INSTANCE.tick(echoDt);
+            TerminusCausalHistory.INSTANCE.populateDebugEchoPreview(
+               TerminusShardField.INSTANCE, cycleU, layout.clusterCx(), layout.clusterCy()
+            );
+         } else {
+            lastDebugCausalTimeSec = tSec;
+         }
+      } else if (lastDebugCausalMode != TerminusLiquidGlassPass.DebugPreviewMode.OFF) {
+         lastDebugCausalMode = TerminusLiquidGlassPass.DebugPreviewMode.OFF;
+         lastDebugCausalTimeSec = -1.0F;
+         TerminusCausalField.INSTANCE.resetSessionImmediate();
+         TerminusCausalHistory.INSTANCE.clearDebugEchoPreview();
       }
 
       if (mode == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS) {
@@ -306,6 +367,8 @@ public final class TerminusTooltipEvents {
             shardDeploy = fastS * fastS;
          }
       }
+      boolean previewBp = mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
+         || (causalPreview && Screen.hasShiftDown());
       TerminusStickyTooltipController.FrameInteraction inter = new TerminusStickyTooltipController.FrameInteraction(
          chargeProg,
          pinnedPreview,
@@ -329,9 +392,9 @@ public final class TerminusTooltipEvents {
          ringAlpha,
          pureGaze,
          false,
-         mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F,
+         previewBp ? 1.0F : 0.0F,
          0.0F,
-         mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT,
+         previewBp,
          visAlpha,
          bhBirthScale,
          shardDeploy,

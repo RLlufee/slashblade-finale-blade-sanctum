@@ -130,7 +130,17 @@ public final class TerminusTooltipBladeRenderer {
       float effectiveRadius = clusterRadius * zoomScale;
 
       float guardOffset = effectiveRadius * evalGuardOffsetRatio(progress);
-      float angle = (float)Math.atan2(dirY, dirX) - (float)Math.PI + BLADE_CHORD_ALIGN_RAD;
+      // T1.6-D「裂界 → 断空」引力弯折联动：三维太刀穿过涡眼区间时顺应引力偏折角微弧偏转
+      float rawBend = Mth.clamp(motion.bendAngleRad(), -0.50F, 0.50F);
+      float bendRamp = smoothstep(0.10F, 0.56F, progress);
+      float appliedBendGui = -rawBend * bendRamp; // GL Y-up 转 GUI Z 旋转符号反转
+      float angle = (float)Math.atan2(dirY, dirX) - (float)Math.PI + BLADE_CHORD_ALIGN_RAD + appliedBendGui;
+      float lateralBendOffset = effectiveRadius * (rawBend * 0.28F) * Mth.sin(progress * (float)Math.PI);
+      float perpGuiX = -dirY;
+      float perpGuiY = dirX;
+      float bendPulse = Mth.clamp(Math.abs(rawBend) / 0.32F, 0.0F, 1.0F)
+         * smoothstep(0.12F, 0.28F, progress)
+         * (1.0F - smoothstep(0.68F, 0.88F, progress));
       float modelScale = Mth.clamp(effectiveRadius * 1.92F / MODEL_FULL_LENGTH, 0.34F, 1.52F);
       // 赋予刀体立体斜刺纵深与微侧身倾角（展现宽阔刀面与立体圆环刀镡，沉入段向奇点深处微俯冲）
       float divePhase = smoothstep(0.46F, 0.80F, progress);
@@ -177,7 +187,11 @@ public final class TerminusTooltipBladeRenderer {
             PoseStack poseStack = graphics.pose();
             poseStack.pushPose();
             try {
-               poseStack.translate(anchorX + dirX * guardOffset, anchorY + dirY * guardOffset, 0.0F);
+               poseStack.translate(
+                  anchorX + dirX * guardOffset + perpGuiX * lateralBendOffset,
+                  anchorY + dirY * guardOffset + perpGuiY * lateralBendOffset,
+                  0.0F
+               );
                poseStack.mulPose(Axis.ZP.rotation(angle));
                poseStack.mulPose(Axis.YP.rotation(yaw));
                poseStack.mulPose(Axis.XP.rotation(pitch));
@@ -211,6 +225,7 @@ public final class TerminusTooltipBladeRenderer {
                shader.safeGetUniform("BhHorizonMeta").set(bhCxFb, bhCyFb, fovScaleFb, horizonRadiusFb);
                shader.safeGetUniform("SlashSplitMeta").set(motion.dirX(), motion.dirY(), splitShiftFb, beatPulse);
                shader.safeGetUniform("BladeStyleMeta").set(bpMix, guiScale, bodyAlpha, glowAlpha);
+               shader.safeGetUniform("BendMeta").set(bendPulse, rawBend >= 0.0F ? 1.0F : -1.0F, 0.0F, 0.0F);
 
                // 1. 先写入实心刀身与刀柄（开启深度写入保证三维自遮挡正确）
                if (bodyVbo != null && bodyAlpha > 0.003F) {

@@ -235,9 +235,13 @@ public final class TerminusTooltipShowcaseController {
       }
    }
 
-   /** 独立于全屏法则的断空刀体状态，便于法则停止时完成一小段收势。 */
-   public record BladeMotionState(boolean active, float progress, float intensity, float dirX, float dirY) {
-      public static final BladeMotionState IDLE = new BladeMotionState(false, 0.0F, 0.0F, 0.7071F, 0.7071F);
+   /** 独立于全屏法则的断空刀体状态，便于法则停止时完成一小段收势并携带裂界引力弯折角。 */
+   public record BladeMotionState(boolean active, float progress, float intensity, float dirX, float dirY, float bendAngleRad) {
+      public static final BladeMotionState IDLE = new BladeMotionState(false, 0.0F, 0.0F, 0.7071F, 0.7071F, 0.0F);
+
+      public BladeMotionState(boolean active, float progress, float intensity, float dirX, float dirY) {
+         this(active, progress, intensity, dirX, dirY, 0.0F);
+      }
    }
 
    private final HitEntry[] hitPool = new HitEntry[MAX_HIT_ENTRIES];
@@ -250,6 +254,7 @@ public final class TerminusTooltipShowcaseController {
    private float originGuiY;
    private float dirX = 0.7071F;
    private float dirY = 0.7071F;
+   private float bendAngleRad;
    private boolean beatTriggered;
    private float lastCastClock = -10.0F;
    private float clockSec;
@@ -258,6 +263,7 @@ public final class TerminusTooltipShowcaseController {
    private float bladeReleaseStartIntensity;
    private float bladeReleaseDirX = 0.7071F;
    private float bladeReleaseDirY = 0.7071F;
+   private float bladeReleaseBendAngleRad;
    @Nullable
    private HitEntry hoveredEntry;
 
@@ -343,6 +349,19 @@ public final class TerminusTooltipShowcaseController {
       float directionY,
       @Nullable StageCallback cb
    ) {
+      return this.triggerLawWithBend(law, originX, originY, directionX, directionY, 0.0F, cb);
+   }
+
+   /** 以给定方向与引力弯折弧度触发法则（用于 T1.6-D「裂界 → 断空」弯折斩击同步驱动三维刀体）。 */
+   public boolean triggerLawWithBend(
+      LawType law,
+      float originX,
+      float originY,
+      float directionX,
+      float directionY,
+      float bendRad,
+      @Nullable StageCallback cb
+   ) {
       if (law == null || law == LawType.NONE) {
          return false;
       }
@@ -356,6 +375,7 @@ public final class TerminusTooltipShowcaseController {
       this.lawSeed = (this.lawSeed * 1.618034F + 0.731F) % 97.0F;
       this.originGuiX = originX;
       this.originGuiY = originY;
+      this.bendAngleRad = Float.isFinite(bendRad) ? Mth.clamp(bendRad, -0.52F, 0.52F) : 0.0F;
       float dirLenSq = directionX * directionX + directionY * directionY;
       if (Float.isFinite(dirLenSq) && dirLenSq > 1.0E-4F) {
          float invLen = 1.0F / Mth.sqrt(dirLenSq);
@@ -387,17 +407,20 @@ public final class TerminusTooltipShowcaseController {
             this.bladeReleaseStartIntensity = intensity;
             this.bladeReleaseDirX = this.dirX;
             this.bladeReleaseDirY = this.dirY;
+            this.bladeReleaseBendAngleRad = this.bendAngleRad;
             this.bladeReleaseElapsedSec = 0.0F;
          }
       }
       this.activeLaw = LawType.NONE;
       this.lawElapsed = 0.0F;
+      this.bendAngleRad = 0.0F;
       this.beatTriggered = false;
    }
 
    public void reset() {
       this.activeLaw = LawType.NONE;
       this.lawElapsed = 0.0F;
+      this.bendAngleRad = 0.0F;
       this.beatTriggered = false;
       this.clearBladeRelease();
       this.hitCount = 0;
@@ -421,7 +444,7 @@ public final class TerminusTooltipShowcaseController {
 
    private BladeMotionState snapshotBladeMotion(float progress, float intensity) {
       if (this.activeLaw == LawType.DANKONG) {
-         return new BladeMotionState(true, progress, intensity, this.dirX, this.dirY);
+         return new BladeMotionState(true, progress, intensity, this.dirX, this.dirY, this.bendAngleRad);
       }
       if (this.bladeReleaseElapsedSec >= BLADE_RELEASE_DURATION_SEC || this.bladeReleaseStartIntensity <= 0.002F) {
          return BladeMotionState.IDLE;
@@ -430,7 +453,7 @@ public final class TerminusTooltipShowcaseController {
       float easedRelease = release * release * (3.0F - 2.0F * release);
       float releaseProgress = Mth.lerp(easedRelease, this.bladeReleaseStartProgress, 1.0F);
       float releaseIntensity = this.bladeReleaseStartIntensity * (1.0F - easedRelease);
-      return new BladeMotionState(true, releaseProgress, releaseIntensity, this.bladeReleaseDirX, this.bladeReleaseDirY);
+      return new BladeMotionState(true, releaseProgress, releaseIntensity, this.bladeReleaseDirX, this.bladeReleaseDirY, this.bladeReleaseBendAngleRad);
    }
 
    private void clearBladeRelease() {
@@ -439,6 +462,7 @@ public final class TerminusTooltipShowcaseController {
       this.bladeReleaseStartIntensity = 0.0F;
       this.bladeReleaseDirX = this.dirX;
       this.bladeReleaseDirY = this.dirY;
+      this.bladeReleaseBendAngleRad = 0.0F;
    }
 
    public static float evalLawIntensity(float progress) {

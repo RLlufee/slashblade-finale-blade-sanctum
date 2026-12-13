@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.item.ItemAnnihilationBlade;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
@@ -287,8 +288,11 @@ public final class TerminusTooltipRenderer {
       }
 
       // T1.6-B：在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体；
-      // 深入奇点的前段刀身在着色器中按精确事件视界半径被引力红移吞没，视界外的刀身与圆环刀镡清晰呈现并同步刷新进碎镜折射源。
-      if (TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius())) {
+      // T1.6-D：紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜），
+      // 两者任意一方写入后统一刷新一次 screenCopy 供 Z2A/Z2B 万花筒碎镜真实折射（零活动 FBO 自采样、零压字）！
+      boolean bladeDrawn = TerminusTooltipBladeRenderer.render(graphics, inter, field.centerX(), field.centerY(), field.clusterRadius());
+      boolean causalDrawn = TerminusCausalVfxRenderer.INSTANCE.renderPersistentFieldPass(graphics, spec, field);
+      if (bladeDrawn || causalDrawn) {
          TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
       }
 
@@ -330,10 +334,13 @@ public final class TerminusTooltipRenderer {
          }
       }
 
-      // 物理火花 / 牵引光丝 / 潮汐电弧
+      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」黑金历史残影与因果逆溯丝带
       if (shardsVisible || dismissing) {
          float vfxAlpha = dismissing ? masterAlpha : (masterAlpha * inter.panelOpacity());
          TerminusLiquidGlassPass.INSTANCE.renderPhysicsVfx(graphics, field, vfxAlpha, bpVisual, timeSec, inter.singularityDismissProgress());
+         if (!dismissing) {
+            TerminusCausalVfxRenderer.INSTANCE.renderRewindOverlayVfx(graphics, field, vfxAlpha, bpVisual, timeSec);
+         }
       }
 
       // T1.6-C E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）

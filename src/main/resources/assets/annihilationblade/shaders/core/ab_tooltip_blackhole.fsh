@@ -31,12 +31,100 @@ uniform vec4 StateMeta;     // x=timeSec, y=blueprintMix(0..1), z=panelOpacity(0
 uniform vec4 QualityMeta;   // x=maxSteps(68..128), y=masterAlpha(0..1), z=bpScanEdge(0..1), w=pinFlash(0..1)
 uniform vec4 LawMeta;       // x=lawType(0..7), y=lawProg(0..1), z=lawInten(0..1), w=lawSeed
 uniform vec4 LawOrigin;     // xy=触发原点像素(GL Y-up), zw=主方向
-uniform vec4 RingPinMeta;   // x=pinProgress(0..1), y=pinLocked(0/1), z=ringHoverStrength(0..1), w=ringHoverAngleRad
-uniform vec4 RingPulseMeta; // x=ringPulseAge(0..1), y=ringPulseOriginAng, z=lockExpand(0..1), w=stickyEnabled(0/1)
+uniform vec4 RingPinMeta;     // x=pinProgress(0..1), y=pinLocked(0/1), z=ringHoverStrength(0..1), w=ringHoverAngleRad
+uniform vec4 RingPulseMeta;   // x=ringPulseAge(0..1), y=ringPulseOriginAng, z=lockExpand(0..1), w=stickyEnabled(0/1)
+uniform vec4 CausalCoordMeta; // xy=黑洞视界中心像素(GL Y-up), zw=clusterRadius 像素(rx, ry)
+uniform vec4 CausalGlobal;    // x=activeCutCount, y=activeVortexCount, z=fieldVisAlpha(0..1), w=echoFieldMix(0..1)
+uniform vec4 CutEnd0;
+uniform vec4 CutEnd1;
+uniform vec4 CutEnd2;
+uniform vec4 CutEnd3;
+uniform vec4 CutCtrl0;
+uniform vec4 CutCtrl1;
+uniform vec4 CutCtrl2;
+uniform vec4 CutCtrl3;
+uniform vec4 CutTag0;
+uniform vec4 CutTag1;
+uniform vec4 CutTag2;
+uniform vec4 CutTag3;
+uniform vec4 VortexPos0;
+uniform vec4 VortexPos1;
+uniform vec4 VortexPos2;
+uniform vec4 VortexTag0;
+uniform vec4 VortexTag1;
+uniform vec4 VortexTag2;
 
 in vec2 texCoord;
 out vec4 outColor;
 out vec4 outEmit;
+
+vec4 bhGetCutEnd(int idx) {
+    if (idx == 0) return CutEnd0;
+    if (idx == 1) return CutEnd1;
+    if (idx == 2) return CutEnd2;
+    return CutEnd3;
+}
+
+vec4 bhGetCutCtrl(int idx) {
+    if (idx == 0) return CutCtrl0;
+    if (idx == 1) return CutCtrl1;
+    if (idx == 2) return CutCtrl2;
+    return CutCtrl3;
+}
+
+vec4 bhGetCutTag(int idx) {
+    if (idx == 0) return CutTag0;
+    if (idx == 1) return CutTag1;
+    if (idx == 2) return CutTag2;
+    return CutTag3;
+}
+
+vec4 bhGetVortexPos(int idx) {
+    if (idx == 0) return VortexPos0;
+    if (idx == 1) return VortexPos1;
+    return VortexPos2;
+}
+
+vec4 bhGetVortexTag(int idx) {
+    if (idx == 0) return VortexTag0;
+    if (idx == 1) return VortexTag1;
+    return VortexTag2;
+}
+
+vec2 bhEvalQuadPt(vec2 p0, vec2 pc, vec2 p1, float t) {
+    float omt = 1.0 - t;
+    return (omt * omt) * p0 + (2.0 * omt * t) * pc + (t * t) * p1;
+}
+
+vec2 bhEvalQuadTan(vec2 p0, vec2 pc, vec2 p1, float t) {
+    vec2 v = 2.0 * (1.0 - t) * (pc - p0) + 2.0 * t * (p1 - pc);
+    return normalize(v + vec2(1.0e-5, 0.0));
+}
+
+// 与 Java / ab_tooltip_causal_field 严格同构的 16 段二次贝塞尔解析测距，保证高曲率弯折零折角
+vec3 bhEvalQuadBezierDistPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
+    float minD2 = 1.0e12;
+    float bestT = 0.5;
+    float bestSide = 1.0;
+    vec2 prev = p0;
+    for (int s = 1; s <= 16; s++) {
+        float u1 = float(s) * 0.0625;
+        vec2 cur = bhEvalQuadPt(p0, pc, p1, u1);
+        vec2 ba = cur - prev;
+        vec2 pa = p - prev;
+        float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1.0e-4), 0.0, 1.0);
+        vec2 diff = pa - ba * h;
+        float d2 = dot(diff, diff);
+        if (d2 < minD2) {
+            minD2 = d2;
+            float u0 = float(s - 1) * 0.0625;
+            bestT = u0 + (u1 - u0) * h;
+            bestSide = (ba.x * pa.y - ba.y * pa.x) >= 0.0 ? 1.0 : -1.0;
+        }
+        prev = cur;
+    }
+    return vec3(sqrt(minD2), bestT, bestSide);
+}
 
 float hash13(vec3 p3) {
     p3 = fract(p3 * 0.1031);
@@ -514,13 +602,105 @@ void main() {
     float inBp = bpWave.x;
     float scanLine = bpWave.y;
 
-    // 实时法则直接作用于黑洞光线空间（同时叠加角动量潮汐共鸣）
+    // T1.6-D 持久化空间因果干涉场直接改写黑洞光线空间（纯享观星时 fieldVis == 0 零影响零开销）
     vec2 workPx = pPx;
     float slashSeam = 0.0;
+    vec3 persistentSeamHdr = vec3(0.0);
     float energyPulse = pinFlash * 0.45 + spinEnergy * 0.42;
+
+    float causalVis = stSaturate(CausalGlobal.z);
+    if (causalVis > 0.002) {
+        int pCutCount = clamp(int(CausalGlobal.x + 0.5), 0, 4);
+        int pVortexCount = clamp(int(CausalGlobal.y + 0.5), 0, 3);
+        float cRefR = max(min(CausalCoordMeta.z, CausalCoordMeta.w), 24.0);
+
+        // 1. 持久裂界涡眼先拧卷光线空间，让周围星云吸积盘与光子环真实卷入神威涡心
+        for (int vi = 0; vi < 3; vi++) {
+            if (vi >= pVortexCount) {
+                break;
+            }
+            vec4 vPos = bhGetVortexPos(vi);
+            vec4 vTag = bhGetVortexTag(vi);
+            float vw = stSaturate(vPos.w) * causalVis;
+            if (vw <= 0.003) {
+                continue;
+            }
+            vec2 vcPx = CausalCoordMeta.xy + vPos.xy * CausalCoordMeta.zw;
+            float radPx = max(vPos.z * cRefR, 18.0);
+            float spinSign = vTag.w >= 0.0 ? 1.0 : -1.0;
+            vec2 relV = workPx - vcPx;
+            float rn = length(relV) / radPx;
+            if (rn < 2.25) {
+                float inf = exp(-(rn * rn) * 1.12) * vw;
+                float twist = spinSign * (1.58 * inf) / (0.34 + rn);
+                workPx = vcPx + abRot2(twist) * relV * mix(1.0, 0.78, inf * 0.65);
+                energyPulse += inf * 0.22;
+            }
+        }
+
+        // 2. 持久断空断口沿曲线局部切线双向错位撕开黑洞视界、光子环与吸积盘（直线或涡眼弯折弧）
+        vec2 cutTotalShift = vec2(0.0);
+        for (int ci = 0; ci < 4; ci++) {
+            if (ci >= pCutCount) {
+                break;
+            }
+            vec4 cEnd = bhGetCutEnd(ci);
+            vec4 cCtrl = bhGetCutCtrl(ci);
+            vec4 cTag = bhGetCutTag(ci);
+            float cw = stSaturate(cCtrl.w) * causalVis;
+            if (cw <= 0.003) {
+                continue;
+            }
+            vec2 p0 = CausalCoordMeta.xy + cEnd.xy * CausalCoordMeta.zw;
+            vec2 p1 = CausalCoordMeta.xy + cEnd.zw * CausalCoordMeta.zw;
+            vec2 pc = CausalCoordMeta.xy + cCtrl.xy * CausalCoordMeta.zw;
+            vec3 proj = bhEvalQuadBezierDistPx(pPx, p0, pc, p1);
+            float distPx = proj.x;
+            float t = proj.y;
+            float side = proj.z;
+
+            float spanHalf = mix(0.06, 0.50, smoothstep(0.0, 0.88, cw));
+            float spanMask = 1.0 - smoothstep(spanHalf - 0.06, spanHalf + 0.02, abs(t - 0.5));
+            float tipMask = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.91, 1.0, t));
+            // 距断口近处产生锐利真实错位台阶，远处平滑衰减防止边缘伪影与多刀互撕
+            float falloff = exp(-distPx / max(fovScalePx * 0.46, 36.0));
+            vec2 tanDir = bhEvalQuadTan(p0, pc, p1, t);
+            float shiftMag = fovScalePx * 0.046 * cw * spanMask * tipMask * falloff;
+            cutTotalShift += tanDir * (side * shiftMag);
+
+            // 线性 HDR 持久切缝微光（极克制收细：守住事件视界漆黑负空间，仅在光子环与吸积盘处泛出清冽寒芒）
+            float orderRank = clamp(cTag.y, 0.45, 1.0);
+            float revClose = stSaturate(cTag.z);
+            float bendStr = stSaturate(cCtrl.z);
+            float bhCoreCalm = mix(0.28, 1.0, smoothstep(0.32, 0.62, length(pPx - bhCenter) / fovScalePx));
+            // 瞬态断空正在收束或高潮时，将合缝/破界高光精准汇入最新一道持久断口，杜绝直线与弯弧并排双影！
+            float livePulse = 0.0;
+            if (lawType == 2 && lawInten > 0.005 && orderRank > 0.96) {
+                float pStart = smoothstep(0.05, 0.16, lawProg) * (1.0 - smoothstep(0.22, 0.34, lawProg));
+                float pSnap  = smoothstep(0.70, 0.76, lawProg) * (1.0 - smoothstep(0.76, 0.86, lawProg));
+                livePulse = (pStart * 0.90 + pSnap * 1.35) * lawInten;
+            }
+            float seamGlow = exp(-distPx / max(fovScalePx * 0.0036, 1.0)) * cw * spanMask * tipMask * mix(0.45, 0.92, orderRank);
+            vec3 sCol = mix(vec3(0.14, 0.88, 1.00), vec3(0.98, 0.76, 0.34), revClose * 0.90);
+            sCol = mix(sCol, vec3(0.96, 0.99, 1.00), inBp);
+            persistentSeamHdr += sCol * (seamGlow * ((0.30 + 0.16 * bendStr) * bhCoreCalm + livePulse * 0.95));
+        }
+        // 多道断口合成错位平滑限幅，兼顾锐度与满载稳定性
+        float totalShiftLen = length(cutTotalShift);
+        float maxShiftPx = fovScalePx * 0.088;
+        if (totalShiftLen > maxShiftPx) {
+            cutTotalShift *= (maxShiftPx / totalShiftLen);
+        }
+        workPx += cutTotalShift;
+    }
+
+    // 实时法则直接作用于黑洞光线空间（同时叠加角动量潮汐共鸣）
     if (lawInten > 0.005) {
         if (lawType == 2) {
-            float splitEnv = smoothstep(0.14, 0.34, lawProg) * (1.0 - smoothstep(0.72, 0.94, lawProg)) * lawInten;
+            // 若场中已写入持久断口（投入生效），由持久断口（含弯折弧刃）统一主导黑洞撕裂，彻底消灭瞬态直线与弯弧的双影！
+            // 单击芯片预演（场上无持久断口或未写入新断口）仍保留完整瞬态直切演出。
+            float persistentYield = (causalVis > 0.01 && CausalGlobal.x > 0.5) ? 0.0 : 1.0;
+            float splitEnv = smoothstep(0.14, 0.34, lawProg) * (1.0 - smoothstep(0.72, 0.94, lawProg)) * lawInten * persistentYield;
             vec2 slashDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
             vec2 slashN = vec2(-slashDir.y, slashDir.x);
             vec2 slashT = vec2(slashN.y, -slashN.x);
@@ -536,10 +716,12 @@ void main() {
             energyPulse += exp(-abs(lawProg - 0.76) * 20.0) * lawInten * 0.85;
         } else if (lawType == 3) {
             float env = sin(lawProg * ST_PI) * lawInten;
-            vec2 d = workPx - bhCenter;
+            // 裂界涡眼瞬态演出的中心与 LawOrigin.xy 严格同心（沿旧断口坍缩时精准咬住旧痕涡心！）
+            vec2 riftCenter = mix(bhCenter, LawOrigin.xy, step(1.0, length(LawOrigin.xy)));
+            vec2 d = workPx - riftCenter;
             float rn = length(d) / fovScalePx;
             float angTwist = (1.15 * env) / (rn + 0.45);
-            workPx = bhCenter + abRot2(angTwist) * d * mix(1.0, 0.86, env * exp(-rn * 0.85));
+            workPx = riftCenter + abRot2(angTwist) * d * mix(1.0, 0.86, env * exp(-rn * 0.85));
             energyPulse += env * 0.65;
         } else if (lawType == 1 || lawType == 4 || lawType == 5 || lawType == 6) {
             energyPulse += sin(lawProg * ST_PI) * lawInten * 0.75;
@@ -808,6 +990,7 @@ void main() {
     float totalBackCover = stSaturate(bgCover + diskOcc * 0.94 * (1.0 - bgCover));
 
     totalBackHdr += mix(vec3(0.24, 0.94, 1.00), vec3(0.98, 0.99, 1.00), inBp) * slashSeam;
+    totalBackHdr += persistentSeamHdr;
     totalBackHdr += vec3(0.96, 0.99, 1.00) * (scanLine * 1.45);
     outColor = vec4(stSanitize(totalBackHdr), totalBackCover);
 

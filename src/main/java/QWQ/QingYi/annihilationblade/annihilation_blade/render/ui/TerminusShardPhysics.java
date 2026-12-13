@@ -299,6 +299,30 @@ public final class TerminusShardPhysics {
          return;
       }
 
+      // T1.6-D「归墟回响」真实历史倒放期绝对硬隔离：
+      //   - 安全松手不甩飞、不触发吞噬；
+      //   - 仅允许触发本次回响的豁免碎镜继续完成视界弹出归位；
+      //   - 其余碎镜严格按真实环形缓冲插值倒放，完全跳过 SAT 碰撞、外环电弧与黑洞潮汐吞噬（0 二次触发！）。
+      TerminusCausalHistory history = TerminusCausalHistory.INSTANCE;
+      if (history.isRewinding()) {
+         if (this.draggingShard != null) {
+            this.draggingShard.dragged = false;
+            this.draggingShard = null;
+            field.setDraggedShard(null);
+         }
+         int exempt = history.exemptSlot();
+         if (exempt >= 0 && exempt < field.coreCount() + field.loreCount()) {
+            TerminusShardField.Shard exemptShard = field.shardAt(exempt);
+            if (exemptShard.active
+               && (exemptShard.swallowPhase == TerminusShardField.SwallowPhase.SWALLOWED
+                  || exemptShard.swallowPhase == TerminusShardField.SwallowPhase.EJECTING)) {
+               this.stepSwallowOrEject(field, exemptShard, dt, cx, cy, R, panelOp, sink);
+            }
+         }
+         history.stepRewind(field, dt, cx, cy, panelOp);
+         return;
+      }
+
       // 若进入观星甩飞态，安全释放正在拖拽的碎镜
       if ((inter.pureGazeActive() || inter.draggingOrbit()) && this.draggingShard != null) {
          this.endDrag(field, sink);
@@ -493,8 +517,10 @@ public final class TerminusShardPhysics {
 
       // ===================== 2. 精确凸多边形 SAT 刚体弹性碰撞（仅常规可见态） =====================
       if (centrifugal < 0.15F) {
-         this.solveShardCollisions(field, loreEnd, cx, cy, sink);
+         this.solveShardCollisions(field, loreEnd, cx, cy, timeSec, sink);
          this.applyMicroWakePush(field, loreEnd, dt);
+         // 常规物理求解完毕后按 60Hz 采样写入真实历史环形缓冲（纯享隐板与倒放期间不采样）
+         TerminusCausalHistory.INSTANCE.recordSample(field, timeSec);
       }
    }
 
@@ -504,6 +530,7 @@ public final class TerminusShardPhysics {
       int loreEnd,
       float cx,
       float cy,
+      float timeSec,
       TerminusTooltipFeedbackSink sink
    ) {
       for (int iter = 0; iter < 2; iter++) {
@@ -643,6 +670,7 @@ public final class TerminusShardPhysics {
                            float mixTint = (a.tintCode + b.tintCode) * 0.5F;
                            this.spawnCollisionSparks(contactX, contactY, nx, ny, hitStrength, mixTint, sparkN, a.effectiveFront || b.effectiveFront);
                            this.spawnImpactRing(contactX, contactY, 3.0F, 16.0F + hitStrength * 26.0F, mixTint, 0.45F + hitStrength * 0.55F, 0.28F + hitStrength * 0.14F);
+                           TerminusCausalHistory.INSTANCE.noteCollision(timeSec, a.slotIndex, b.slotIndex);
                            sink.onShardCollided(a, b, contactX, contactY, hitStrength);
                         }
                      }
@@ -1252,6 +1280,13 @@ public final class TerminusShardPhysics {
    /** 仅推进背景火星粒子与扩散光环（供 E 键奇点全吸闭幕演出期间维持粒子燃尽）。 */
    public void stepParticlesOnly(float dt, float cx, float cy, float R) {
       this.stepParticles(dt, cx, cy, R);
+   }
+
+   /** T1.6-D 空间因果共振节点（断空×裂界交点或归墟回响逆向合缝处）爆发精致光环与星火。 */
+   public void spawnCausalResonanceBurst(float guiX, float guiY, float tintCode, float ringEndR, int sparkCount) {
+      this.spawnImpactRing(guiX, guiY, 6.0F, Math.max(24.0F, ringEndR), tintCode, 0.88F, 0.48F);
+      this.spawnImpactRing(guiX, guiY, Math.max(12.0F, ringEndR * 0.45F), 4.0F, 0.96F, 0.52F, 0.34F);
+      this.spawnRadialBurstSparks(guiX, guiY, 10.0F, tintCode, Math.max(6, Math.min(28, sparkCount)));
    }
 
    /** E 键奇点全吸完毕瞬间，在黑洞中心爆发收束冲击环与 32 颗星火。 */

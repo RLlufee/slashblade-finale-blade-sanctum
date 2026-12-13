@@ -65,6 +65,9 @@ public final class TerminusLiquidGlassPass {
       CLASSIC,
       POEM,
       DISMISS,
+      CAUSAL_CUT_RIFT,
+      CAUSAL_RIFT_CUT,
+      CAUSAL_ECHO,
       LAW_SA,
       LAW_DANKONG,
       LAW_RIFT,
@@ -1461,6 +1464,21 @@ public final class TerminusLiquidGlassPass {
          Mth.clamp(inter.lockExpand(), 0.0F, 1.0F),
          inter.stickyEnabled() ? 1.0F : 0.0F
       );
+
+      // T1.6-D 持久化空间因果干涉场 Uniform（纯享观星/闭幕时 fieldVis == 0，零性能开销与画面干扰）
+      float rGui = TerminusShardField.INSTANCE.clusterRadius() > 8.0F
+         ? TerminusShardField.INSTANCE.clusterRadius()
+         : (spec.mainW() / 2.18F);
+      float rHdrX = (float)(rGui * scaleX);
+      float rHdrY = (float)(rGui * scaleY);
+      float causalVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
+      shader.safeGetUniform("CausalCoordMeta").set(bhCx, bhCy, rHdrX, rHdrY);
+      TerminusCausalVfxRenderer.bindCausalFieldUniforms(
+         shader,
+         TerminusCausalField.INSTANCE,
+         causalVis,
+         TerminusCausalHistory.INSTANCE.echoFieldMix()
+      );
    }
 
    private void runBloomAndAnamorphicFlare(ShaderInstance postShader, int srcTex, int srcW, int srcH, float threshold) {
@@ -1587,7 +1605,31 @@ public final class TerminusLiquidGlassPass {
       return "TerminusBlackHole=" + (this.degraded ? "DEGRADED" : (this.canRender() ? "READY(MRT)" : "OFF"))
          + " " + TerminusStickyTooltipController.INSTANCE.statusSummary()
          + " Law=" + TerminusTooltipShowcaseController.INSTANCE.statusTag()
+         + " Causal=(" + TerminusCausalField.INSTANCE.statusTag()
+         + (TerminusCausalHistory.INSTANCE.isRewinding() ? ",REWINDING" : "") + ")"
          + " FBO=" + this.targets.summary();
+   }
+
+   int screenCopyTexture() {
+      return this.targets.screenCopy.texture();
+   }
+
+   int blueNoiseTextureOrFallback() {
+      return ProceduralAssets.INSTANCE.ready()
+         ? ProceduralAssets.INSTANCE.blueNoiseTexture()
+         : this.targets.screenCopy.texture();
+   }
+
+   void ensureFullscreenVboReady() {
+      this.ensureFullscreenVbo();
+   }
+
+   void setupPremultAlphaBlendInternal() {
+      this.setupPremultAlphaBlend();
+   }
+
+   void drawFullscreenTriangleInternal(ShaderInstance shader) {
+      this.drawFullscreenTriangle(shader);
    }
 
    private float resolveEffectiveBlueprintMix(float liveMix) {

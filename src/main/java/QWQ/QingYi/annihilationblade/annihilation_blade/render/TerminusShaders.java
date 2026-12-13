@@ -39,6 +39,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance tooltipHdrPost;
    @Nullable public static ShaderInstance tooltipShards;
    @Nullable public static ShaderInstance tooltipBlade;
+   @Nullable public static ShaderInstance tooltipCausalField;
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
@@ -70,6 +71,7 @@ public final class TerminusShaders {
       register(event, "ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
       register(event, "ab_tooltip_shards", DefaultVertexFormat.NEW_ENTITY, s -> tooltipShards = s);
       register(event, "ab_tooltip_blade", DefaultVertexFormat.NEW_ENTITY, s -> tooltipBlade = s);
+      register(event, "ab_tooltip_causal_field", DefaultVertexFormat.POSITION, s -> tooltipCausalField = s);
       register(event, "ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
 
@@ -90,6 +92,10 @@ public final class TerminusShaders {
 
    public static boolean tooltipBladeReady() {
       return tooltipBlade != null;
+   }
+
+   public static boolean tooltipCausalFieldReady() {
+      return tooltipCausalField != null;
    }
 
    public static boolean tooltipLawPostReady() {

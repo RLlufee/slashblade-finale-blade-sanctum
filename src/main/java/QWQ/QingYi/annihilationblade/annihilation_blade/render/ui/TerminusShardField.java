@@ -459,6 +459,8 @@ public final class TerminusShardField {
    private final TerminusShardPhysics physics = new TerminusShardPhysics();
    private final int[] countScratch = new int[3];
    private final float[] projScratch = new float[2];
+   private final float[] causalMicroScratch = new float[4];
+   private float lastTimeSec;
    private final boolean[] hoveredCoreFlags = new boolean[MAX_TOTAL_SHARDS];
    private final float[] localUFlags = new float[MAX_TOTAL_SHARDS];
    private final float[] burstRotFlags = new float[MAX_TOTAL_SHARDS];
@@ -590,6 +592,10 @@ public final class TerminusShardField {
       return this.fractureSeed;
    }
 
+   public float lastTimeSec() {
+      return this.lastTimeSec;
+   }
+
    public TerminusShardPhysics physics() {
       return this.physics;
    }
@@ -657,9 +663,9 @@ public final class TerminusShardField {
       this.physics.spawnSingularityCollapseBurst(this.lastCenterX, this.lastCenterY, this.lastRadius);
    }
 
-   /** 检查当前是否有正在拖拽、正在被黑洞吞噬或刚被甩飞高速运动的碎镜（用于动态粘滞防误解锁）。 */
+   /** 检查当前是否有正在拖拽、正在被黑洞吞噬、刚被甩飞或正在执行归墟倒放的碎镜（用于动态粘滞防误解锁）。 */
    public boolean hasActivePhysicsInteraction() {
-      if (this.draggedShard != null) {
+      if (this.draggedShard != null || TerminusCausalHistory.INSTANCE.isRewinding()) {
          return true;
       }
       int limit = this.coreCount + this.loreCount;
@@ -692,6 +698,8 @@ public final class TerminusShardField {
       this.activePoemPresence = 0.0F;
       this.physics.resetAll();
       TerminusPoemDirector.INSTANCE.resetSession();
+      TerminusCausalField.INSTANCE.resetSessionImmediate();
+      TerminusCausalHistory.INSTANCE.clear();
    }
 
    /** 指定确定性种子（供离屏对比审片或固定调试复现使用）。 */
@@ -709,6 +717,7 @@ public final class TerminusShardField {
       this.activePoemHoldSec = 0.0F;
       this.activePoemPresence = 0.0F;
       this.physics.resetAll();
+      TerminusCausalHistory.INSTANCE.clear();
       for (int i = 0; i < MAX_TOTAL_SHARDS; i++) {
          this.shards[i].resetDynamicState();
       }
@@ -808,13 +817,15 @@ public final class TerminusShardField {
       this.lastRadius = Math.max(96.0F, clusterRadius);
       this.lastScreenW = Math.max(240, screenW);
       this.lastScreenH = Math.max(180, screenH);
+      this.lastTimeSec = timeSec;
 
       int targetMicro = resolveMicroShardBudget();
       if (layoutHash != this.lastLayoutHash
          || this.fractureSeed != this.lastAppliedSeed
          || targetMicro != this.lastQualityMicroTarget) {
-         // 布局重建会重置所有碎镜的吞噬状态：先把途中未走完的改字结算掉，确保切语言/改窗口尺寸不丢「无需胜利」
+         // 布局重建会重置所有碎镜的吞噬状态：先把途中未走完的改字结算掉，并清空历史轨防槽位错配
          TerminusPoemDirector.INSTANCE.finalizePendingMutationIfNeeded();
+         TerminusCausalHistory.INSTANCE.clear();
          this.activeCount = this.layoutSolver.rebuildAll(
             this.shards,
             this.lastCenterX,
@@ -1430,9 +1441,27 @@ public final class TerminusShardField {
             }
          }
 
-         s.curX = px + pulseOffX + s.cursorPushX + lawOffX;
-         s.curY = py + pulseOffY + s.cursorPushY + lawOffY;
-         s.curRotRad = targetRot + burstRotDelta + centRot + lawRot;
+         // 7b. T1.6-D 持久化空间断口与裂界涡眼对外围微镜（MICRO）的实时物理错位与螺旋牵引（纯享观星时严格为 0）
+         float causalMicroOffX = 0.0F;
+         float causalMicroOffY = 0.0F;
+         float causalMicroRot = 0.0F;
+         float causalMicroFlash = 0.0F;
+         if (s.kind == ShardKind.MICRO && localU > 0.78F && TerminusCausalField.INSTANCE.hasAnyVisualFeature()) {
+            float causalVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
+            if (causalVis > 0.01F) {
+               TerminusCausalField.INSTANCE.sampleMicroFieldResponse(
+                  px, py, centerX, centerY, this.lastRadius, causalVis, this.causalMicroScratch
+               );
+               causalMicroOffX = this.causalMicroScratch[0];
+               causalMicroOffY = this.causalMicroScratch[1];
+               causalMicroRot = this.causalMicroScratch[2];
+               causalMicroFlash = this.causalMicroScratch[3];
+            }
+         }
+
+         s.curX = px + pulseOffX + s.cursorPushX + lawOffX + causalMicroOffX;
+         s.curY = py + pulseOffY + s.cursorPushY + lawOffY + causalMicroOffY;
+         s.curRotRad = targetRot + burstRotDelta + centRot + lawRot + causalMicroRot;
 
          if (s.trailCount > 0) {
             float shiftX = s.curX - swirledOffX;
@@ -1476,7 +1505,7 @@ public final class TerminusShardField {
          }
          s.highlightEnergy = Mth.clamp(
             Math.max(s.focusWeight, s.poemArcWeight * 0.92F) * 0.95F + meteorGlow * 0.92F + s.cometFlash * 0.85F + cometBoost * 0.55F
-               + s.pulseKick * 0.78F + lockGlow + lawFlash + s.impactFlash + finalVerseBreath,
+               + s.pulseKick * 0.78F + lockGlow + lawFlash + causalMicroFlash + s.impactFlash + finalVerseBreath,
             0.0F, 1.0F
          );
 
