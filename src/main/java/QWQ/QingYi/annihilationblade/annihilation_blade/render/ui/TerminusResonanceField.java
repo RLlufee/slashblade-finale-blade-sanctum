@@ -100,13 +100,13 @@ public final class TerminusResonanceField {
          }
       }
 
-      /** 与 GLSL {@code ab_tooltip_resonance.fsh} 1:1 同构的拓扑分区编号求解（0..7）。 */
+      /** 与 GLSL {@code ab_tooltip_resonance.fsh} 1:1 同构的全 4 断口拓扑分区编号求解（0..7）。 */
       public int classifySector(float nx, float ny) {
          if (!this.active || this.cutCount <= 0) {
             return 0;
          }
          int mask = 0;
-         int limit = Math.min(this.cutCount, 3);
+         int limit = Math.min(this.cutCount, MAX_PARTITION_CUTS);
          for (int c = 0; c < limit; c++) {
             float side = evalBezierSignedSide(
                nx, ny,
@@ -115,7 +115,10 @@ public final class TerminusResonanceField {
                this.endX[c], this.endY[c]
             );
             if (side >= 0.0F) {
-               mask |= (1 << c);
+               if (c == 0) mask |= 1;
+               else if (c == 1) mask |= 2;
+               else if (c == 2) mask |= 4;
+               else mask = (mask + 5) & 7;
             }
          }
          return mask & 7;
@@ -136,13 +139,16 @@ public final class TerminusResonanceField {
       }
    }
 
-   /** 冻结于因果坍缩时窗内的单片过去碎镜位姿快照（0-GC）。 */
+   /** 冻结于因果坍缩时窗内的单片过去碎镜位姿快照（0-GC，含 T-0.9s 主冻结与 T-0.45s 中段弧轨）。 */
    public static final class FrozenPastShard {
       public boolean active;
       public int shardSlot;
       public float pastOffGuiX;
       public float pastOffGuiY;
       public float pastRotRad;
+      public float midOffGuiX;
+      public float midOffGuiY;
+      public float midRotRad;
       public float timeDeltaSec;
 
       void clear() {
@@ -151,6 +157,9 @@ public final class TerminusResonanceField {
          this.pastOffGuiX = 0.0F;
          this.pastOffGuiY = 0.0F;
          this.pastRotRad = 0.0F;
+         this.midOffGuiX = 0.0F;
+         this.midOffGuiY = 0.0F;
+         this.midRotRad = 0.0F;
          this.timeDeltaSec = 0.0F;
       }
    }
@@ -164,8 +173,8 @@ public final class TerminusResonanceField {
       public float cx;
       public float cy;
       public float angleRad;
-      public float halfLenNorm = 0.36F;
-      public float halfWidthNorm = 0.145F;
+      public float halfLenNorm = 0.46F;
+      public float halfWidthNorm = 0.195F;
       public float weight;
       public float birthAgeSec;
       public boolean closing;
@@ -194,8 +203,8 @@ public final class TerminusResonanceField {
          this.cx = 0.0F;
          this.cy = 0.0F;
          this.angleRad = 0.42F;
-         this.halfLenNorm = 0.36F;
-         this.halfWidthNorm = 0.145F;
+         this.halfLenNorm = 0.46F;
+         this.halfWidthNorm = 0.195F;
          this.weight = 0.0F;
          this.birthAgeSec = 0.0F;
          this.closing = false;
@@ -230,8 +239,12 @@ public final class TerminusResonanceField {
       public float p1x, p1y;
       public float p2x, p2y;
       public float p3x, p3y;
+      public float p0z, p1z, p2z, p3z;
       public float curNormX;
       public float curNormY;
+      public float curDepthZ;     // 真 3D 纵深 (-1=外环后 Z2A, +1=外环前 Z2B)
+      public float rollPhaseRad;  // 自旋滚转角（驱动 GPU 双折棱面迎光翻转）
+      public float rollSpeedRad;
       public float dirNormX = 1.0F;
       public float dirNormY;
       public float scale = 1.0F;
@@ -248,8 +261,15 @@ public final class TerminusResonanceField {
          this.sourceWindowId = 0;
          this.delaySec = 0.0F;
          this.durationSec = 1.2F;
+         this.p0z = 0.0F;
+         this.p1z = 0.0F;
+         this.p2z = 0.0F;
+         this.p3z = 0.0F;
          this.curNormX = 0.0F;
          this.curNormY = 0.0F;
+         this.curDepthZ = 0.0F;
+         this.rollPhaseRad = 0.0F;
+         this.rollSpeedRad = 3.2F;
          this.dirNormX = 1.0F;
          this.dirNormY = 0.0F;
          this.scale = 1.0F;
@@ -426,10 +446,13 @@ public final class TerminusResonanceField {
    }
 
    public boolean hasActiveResonancePassWork() {
-      if (this.partition.active && (this.partition.plateSplitMix > 0.002F || this.partition.seamGlow > 0.002F)) {
+      if (this.partition.active && (this.partition.plateSplitMix > 0.002F || this.partition.seamGlow > 0.002F || this.partition.snapFlash > 0.002F)) {
          return true;
       }
       if (this.activeTimeWindowCount() > 0) {
+         return true;
+      }
+      if (this.harmonicRevealBlend > 0.004F) {
          return true;
       }
       return this.hasActiveVoidZone();
@@ -555,30 +578,46 @@ public final class TerminusResonanceField {
       if (copied > 0) {
          this.partition.usedExistingCuts = true;
          this.partition.cutCount = copied;
+         // 六律共鸣态下自动升格：若场上少于 3 道断口，补出一道黄金斜角切面形成 6 板块万象镜界裂解（主动避开生硬 90° 竖线）！
+         if (this.partition.harmonicUpgraded && copied < 3) {
+            float baseAng = (float)Math.atan2(
+               this.partition.endY[0] - this.partition.startY[0],
+               this.partition.endX[0] - this.partition.startX[0]
+            );
+            float extraAng = baseAng + (copied == 1 ? 1.08F : 1.78F);
+            // 若过于接近纯垂直轴（±PI/2 ±0.26 rad），倾斜偏转 0.34 rad 保持凌厉动态斜劈构图
+            float distToVert = Math.abs(Math.abs(Mth.wrapDegrees((float)Math.toDegrees(extraAng))) - 90.0F);
+            if (distToVert < 15.0F) {
+               extraAng += 0.34F;
+            }
+            float halfL = 1.50F;
+            this.partition.startX[copied] = -Mth.cos(extraAng) * halfL;
+            this.partition.startY[copied] = -Mth.sin(extraAng) * halfL;
+            this.partition.endX[copied] = Mth.cos(extraAng) * halfL;
+            this.partition.endY[copied] = Mth.sin(extraAng) * halfL;
+            this.partition.ctrlX[copied] = -Mth.sin(extraAng) * 0.16F;
+            this.partition.ctrlY[copied] = Mth.cos(extraAng) * 0.16F;
+            this.partition.cutCount = copied + 1;
+         }
       } else {
-         // 无旧断口时生成 2 道优雅的非对称斜交主裂带（严格穿透视界外缘，绝不做死板十字）
+         // 无旧断口时生成 2 道（六律共鸣态升格为 3 道黄金六分角）优雅非对称斜交主裂带
          this.partition.usedExistingCuts = false;
-         this.partition.cutCount = 2;
+         this.partition.cutCount = this.partition.harmonicUpgraded ? 3 : 2;
          float baseAng = (float)Math.atan2(
             Float.isFinite(dirNormY) ? dirNormY : 0.62F,
             Float.isFinite(dirNormX) ? dirNormX : 0.78F
          );
-         float a0 = baseAng;
-         float a1 = baseAng + 1.38F;
          float halfL = 1.48F;
-         this.partition.startX[0] = -Mth.cos(a0) * halfL;
-         this.partition.startY[0] = -Mth.sin(a0) * halfL;
-         this.partition.endX[0] = Mth.cos(a0) * halfL;
-         this.partition.endY[0] = Mth.sin(a0) * halfL;
-         this.partition.ctrlX[0] = -Mth.sin(a0) * 0.14F;
-         this.partition.ctrlY[0] = Mth.cos(a0) * 0.14F;
-
-         this.partition.startX[1] = -Mth.cos(a1) * halfL;
-         this.partition.startY[1] = -Mth.sin(a1) * halfL;
-         this.partition.endX[1] = Mth.cos(a1) * halfL;
-         this.partition.endY[1] = Mth.sin(a1) * halfL;
-         this.partition.ctrlX[1] = Mth.sin(a1) * 0.12F;
-         this.partition.ctrlY[1] = -Mth.cos(a1) * 0.12F;
+         for (int c = 0; c < this.partition.cutCount; c++) {
+            float a = baseAng + (c == 0 ? 0.0F : (c == 1 ? 1.24F : 2.28F));
+            float curveSign = (c % 2 == 0) ? 1.0F : -1.0F;
+            this.partition.startX[c] = -Mth.cos(a) * halfL;
+            this.partition.startY[c] = -Mth.sin(a) * halfL;
+            this.partition.endX[c] = Mth.cos(a) * halfL;
+            this.partition.endY[c] = Mth.sin(a) * halfL;
+            this.partition.ctrlX[c] = -Mth.sin(a) * (0.14F * curveSign);
+            this.partition.ctrlY[c] = Mth.cos(a) * (0.14F * curveSign);
+         }
       }
 
       // 为每个拓扑板块（3-bit sectorMask）分配互异刚体错位向量（和谐共鸣态增幅 1.22x）
@@ -643,22 +682,22 @@ public final class TerminusResonanceField {
             Float.isFinite(dirNormY) ? -dirNormY : 0.45F,
             Float.isFinite(dirNormX) ? -dirNormX : 0.78F
          );
-      float bestX = Mth.cos(baseAng) * 0.74F;
-      float bestY = Mth.sin(baseAng) * 0.74F;
+      float bestX = Mth.cos(baseAng) * 0.78F;
+      float bestY = Mth.sin(baseAng) * 0.78F;
       float bestScore = Float.MAX_VALUE;
       for (int k = 0; k < 12; k++) {
          float ang = baseAng + (k == 0 ? 0.0F : ((k & 1) == 1 ? 1.0F : -1.0F) * ((k + 1) / 2) * 0.48F);
-         float cx = Mth.cos(ang) * 0.74F;
-         float cy = Mth.sin(ang) * 0.74F;
-         float cost = k * 0.18F;
+         float cx = Mth.cos(ang) * 0.78F;
+         float cy = Mth.sin(ang) * 0.78F;
+         float cost = k * 0.16F;
          for (int v = 0; v < TerminusCausalField.MAX_RIFT_VORTICES; v++) {
             TerminusCausalField.RiftVortex vor = causal.vortexAt(v);
             if (!vor.isLive()) {
                continue;
             }
             float d = Mth.sqrt((cx - vor.cx) * (cx - vor.cx) + (cy - vor.cy) * (cy - vor.cy));
-            if (d < 0.62F) {
-               cost += (0.62F - d) * 6.0F;
+            if (d < 0.72F) {
+               cost += (0.72F - d) * 7.5F;
             }
          }
          for (int w = 0; w < MAX_TIME_WINDOWS; w++) {
@@ -716,8 +755,8 @@ public final class TerminusResonanceField {
       slot.cy = bestY;
       // 狭缝主轴沿黑洞切线微微倾斜，呈现凌厉斜劈时空窗构图
       slot.angleRad = (float)Math.atan2(bestY, bestX) + (float)(Math.PI * 0.5) + 0.18F;
-      slot.halfLenNorm = 0.36F;
-      slot.halfWidthNorm = 0.145F;
+      slot.halfLenNorm = 0.46F;
+      slot.halfWidthNorm = 0.195F;
       slot.weight = 0.06F;
       slot.birthAgeSec = 0.0F;
       slot.linkedCutId = linkedCut;
@@ -787,12 +826,15 @@ public final class TerminusResonanceField {
             int wave = localIdx % 3;
             float frac = (float)localIdx / Math.max(1.0F, (float)(localTotal - 1));
 
-            b.tier = (i % 6 == 0) ? 0 : ((i % 2 == 0) ? 1 : 2);
+            b.tier = (i % 8 == 0) ? 0 : ((i % 2 == 0) ? 1 : 2);
             b.emergedFromWindow = true;
             b.sourceWindowId = src.id;
-            b.delaySec = wave * 0.24F + frac * 0.34F;
-            b.durationSec = 1.24F + (i % 4) * 0.08F;
-            b.scale = b.tier == 0 ? 1.28F : (b.tier == 1 ? 1.02F : 0.82F);
+            // 三波舒展错落发射，杜绝门框处多剑重叠爆白，清晰显露 Ψ-0k 钟表纵瞳与双翼太刀星河！
+            b.delaySec = wave * 0.42F + frac * 0.56F;
+            b.durationSec = 1.32F + (i % 4) * 0.09F;
+            b.scale = b.tier == 0 ? 1.24F : (b.tier == 1 ? 0.98F : 0.78F);
+            b.rollPhaseRad = i * 1.17F;
+            b.rollSpeedRad = (i % 2 == 0 ? 1.0F : -1.0F) * (2.6F + (i % 4) * 0.65F);
 
             // 起点严格落在 Ψ-0k 裂隙纵轴内部！
             float slitU = ((localIdx * 0.618034F) % 1.0F) * 2.0F - 1.0F;
@@ -801,32 +843,42 @@ public final class TerminusResonanceField {
             b.p0x = src.cx + cosA * (slitU * src.halfLenNorm * 0.68F);
             b.p0y = src.cy + sinA * (slitU * src.halfLenNorm * 0.68F);
 
-            // 破门扇形出射方向：三波拉开纵深层次（前波穿刺对侧、中波弧掠黑洞、后波刚自 Ψ-0k 门扉喷涌而出！）
-            float toCenterAng = (float)Math.atan2(-src.cy, -src.cx);
-            float fanSpread = (frac - 0.5F) * 2.35F + (wave - 1) * 0.22F;
-            float launchAng = toCenterAng + fanSpread;
-            float outDist = 0.52F + (i % 5) * 0.11F;
-            b.p1x = b.p0x + Mth.cos(launchAng) * outDist;
-            b.p1y = b.p0y + Mth.sin(launchAng) * outDist;
+            // 双翼宽阔绕行轨迹：彻底远离黑洞黑心负空间（保持 >= 0.86R 轨道），在 360° 外环前后夹层宏大展开！
+            float srcAng = (float)Math.atan2(src.cy, src.cx);
+            float wingSign = (localIdx % 2 == 0) ? 1.0F : -1.0F;
+            float radialLane = 0.92F + (wave * 0.16F) + ((localIdx % 5) - 2) * 0.075F;
+            float launchAng = srcAng + wingSign * (0.72F + (localIdx % 4) * 0.16F);
+            float p1R = 1.08F + (wave * 0.14F) + (localIdx % 3) * 0.09F;
+            b.p1x = Mth.cos(launchAng) * p1R;
+            b.p1y = Mth.sin(launchAng) * p1R;
 
-            // 中段绕视界偏弧收束，终段直刺黑洞对侧突破屏幕边界
-            float swirlSide = (fanSpread >= 0.0F) ? 1.0F : -1.0F;
-            float midAng = toCenterAng + swirlSide * (0.48F + (i % 3) * 0.16F);
-            b.p2x = Mth.cos(midAng) * 0.36F;
-            b.p2y = Mth.sin(midAng) * 0.36F;
+            float midAng = srcAng + wingSign * (1.96F + (frac - 0.5F) * 0.46F);
+            b.p2x = Mth.cos(midAng) * radialLane;
+            b.p2y = Mth.sin(midAng) * radialLane;
 
-            float exitAng = toCenterAng + (frac - 0.5F) * 0.92F;
-            float exitR = 1.26F + (i % 4) * 0.10F;
+            float exitAng = srcAng + wingSign * (3.04F + (frac - 0.5F) * 0.58F);
+            float exitR = 1.48F + (i % 4) * 0.10F;
             b.p3x = Mth.cos(exitAng) * exitR;
             b.p3y = Mth.sin(exitAng) * exitR;
 
+            // 真 3D 深度曲线：从时窗深处 (-0.45) 破门跃升前景 (+0.78) 或穿入外环后层 (-0.68) 形成立体环绕穿插！
+            boolean frontArc = (localIdx % 3 != 0);
+            b.p0z = -0.42F;
+            b.p1z = frontArc ? 0.58F : -0.58F;
+            b.p2z = frontArc ? 0.82F : -0.72F;
+            b.p3z = frontArc ? 0.25F : -0.35F;
+
             b.curNormX = b.p0x;
             b.curNormY = b.p0y;
-            b.dirNormX = Mth.cos(launchAng);
-            b.dirNormY = Mth.sin(launchAng);
+            b.curDepthZ = b.p0z;
+            float dx0 = b.p1x - b.p0x;
+            float dy0 = b.p1y - b.p0y;
+            float dl0 = Math.max(1.0E-4F, Mth.sqrt(dx0 * dx0 + dy0 * dy0));
+            b.dirNormX = dx0 / dl0;
+            b.dirNormY = dy0 / dl0;
          }
       } else {
-         // 独立模式：从 360° 外围微镜星环化刃向黑洞中心合围齐刺
+         // 独立模式：360° 立体星环三波螺旋切掠（外环亮锋蓄势 → 沿对数螺旋绕掠光子环外缘收束，前后夹层立体穿插！）
          this.phantomVolley.primarySourceWindowId = 0;
          this.phantomVolley.primaryOriginNormX = 0.0F;
          this.phantomVolley.primaryOriginNormY = 0.0F;
@@ -838,33 +890,42 @@ public final class TerminusResonanceField {
             b.clear();
             b.active = true;
             int wave = i % 3;
-            float ang = baseAng + (float)i * (Mth.TWO_PI / (float)MAX_PHANTOM_BLADES) + wave * 0.11F;
-            float startR = 1.24F + (i % 4) * 0.10F;
+            float ang = baseAng + (float)i * (Mth.TWO_PI / (float)MAX_PHANTOM_BLADES) + wave * 0.14F;
+            float startR = 1.32F + wave * 0.12F + (i % 4) * 0.05F;
 
-            b.tier = (i % 6 == 0) ? 0 : ((i % 2 == 0) ? 1 : 2);
+            b.tier = (i % 8 == 0) ? 0 : ((i % 2 == 0) ? 1 : 2);
             b.emergedFromWindow = false;
             b.sourceWindowId = 0;
-            b.delaySec = wave * 0.14F + ((i * 7) % 12) * 0.018F;
-            b.durationSec = 1.22F + (i % 3) * 0.08F;
-            b.scale = b.tier == 0 ? 1.20F : (b.tier == 1 ? 0.96F : 0.78F);
+            b.delaySec = wave * 0.22F + ((i * 7) % 12) * 0.022F;
+            b.durationSec = 1.30F + (i % 3) * 0.08F;
+            b.scale = b.tier == 0 ? 1.32F : (b.tier == 1 ? 0.98F : 0.76F);
+            b.rollPhaseRad = i * 0.91F;
+            b.rollSpeedRad = (i % 2 == 0 ? 1.0F : -1.0F) * (2.6F + wave * 0.7F);
 
             b.p0x = Mth.cos(ang) * startR;
             b.p0y = Mth.sin(ang) * startR;
-            float tangAng = ang + 0.52F;
-            b.p1x = Mth.cos(tangAng) * (startR * 0.84F);
-            b.p1y = Mth.sin(tangAng) * (startR * 0.84F);
-            float midAng = ang + 0.92F;
-            b.p2x = Mth.cos(midAng) * 0.42F;
-            b.p2y = Mth.sin(midAng) * 0.42F;
-            // 穿掠光子环外缘收束
-            float endAng = ang + 1.35F;
-            b.p3x = Mth.cos(endAng) * 0.18F;
-            b.p3y = Mth.sin(endAng) * 0.18F;
+            float tangAng = ang + 0.62F;
+            b.p1x = Mth.cos(tangAng) * (startR * 0.88F);
+            b.p1y = Mth.sin(tangAng) * (startR * 0.88F);
+            float midAng = ang + 1.24F;
+            b.p2x = Mth.cos(midAng) * 0.76F;
+            b.p2y = Mth.sin(midAng) * 0.76F;
+            // 切掠光子环外缘（保持 0.56R 以上不糊黑心！）
+            float endAng = ang + 1.88F;
+            b.p3x = Mth.cos(endAng) * 0.54F;
+            b.p3y = Mth.sin(endAng) * 0.54F;
+
+            boolean frontArc = (i % 3 != 0);
+            b.p0z = frontArc ? 0.35F : -0.55F;
+            b.p1z = frontArc ? 0.72F : -0.78F;
+            b.p2z = frontArc ? 0.58F : -0.45F;
+            b.p3z = frontArc ? 0.12F : -0.20F;
 
             b.curNormX = b.p0x;
             b.curNormY = b.p0y;
-            b.dirNormX = -Mth.cos(ang);
-            b.dirNormY = -Mth.sin(ang);
+            b.curDepthZ = b.p0z;
+            b.dirNormX = -Mth.sin(ang);
+            b.dirNormY = Mth.cos(ang);
          }
       }
 
@@ -1256,12 +1317,31 @@ public final class TerminusResonanceField {
       }
    }
 
+   /** 判断当前指定法则是否已由 T1.6-D/F 真空间共振管线接管，供 Pass Z4 协同退让禁止旧 2D 特效盖花。 */
+   public boolean shouldYieldLegacyLawPost(TerminusTooltipShowcaseController.LawType law, TerminusCausalField causal) {
+      if (law == null) {
+         return false;
+      }
+      return switch (law) {
+         case SPATIAL_FRACTURE -> this.partition.active;
+         case CAUSALITY_COLLAPSE -> this.activeTimeWindowCount() > 0;
+         case TERMINUS_ECHO -> this.echoChainMix() > 0.005F || TerminusCausalHistory.INSTANCE.isRewinding() || causal.liveCutCount() > 0;
+         case PHANTOM_JUDGEMENT -> this.phantomVolley.active && this.phantomVolley.bladeCount > 0;
+         case VOID_DOMINION -> this.hasActiveVoidZone();
+         default -> false;
+      };
+   }
+
    public void populateDebugTimePhantom(TerminusCausalField causal, TerminusShardField shards, TerminusCausalHistory history, float cycleU) {
-      causal.populateDebugCutThenRift();
-      this.resetSessionImmediate();
-      this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
-      this.forceFullBirthWeights();
-      this.commitPhantomJudgement(causal, shards, -0.65F, -0.30F);
+      boolean alreadySetup = this.activeTimeWindowCount() > 0 && this.phantomVolley.active
+         && this.phantomVolley.emergedFromTimeWindow && !this.hasActiveVoidZone() && !this.allSixLawsResonated;
+      if (!alreadySetup) {
+         causal.populateDebugCutThenRift();
+         this.resetSessionImmediate();
+         this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
+         this.forceFullBirthWeights();
+         this.commitPhantomJudgement(causal, shards, -0.65F, -0.30F);
+      }
       float t = Mth.clamp(cycleU, 0.05F, 0.95F) * PHANTOM_TOTAL_SEC;
       this.phantomVolley.elapsedSec = t;
       this.updatePhantomBladesAt(t);
@@ -1271,26 +1351,58 @@ public final class TerminusResonanceField {
    }
 
    public void populateDebugVoidZone(TerminusCausalField causal, TerminusShardField shards, TerminusCausalHistory history, float cycleU) {
-      this.populateDebugTimePhantom(causal, shards, history, cycleU);
-      this.commitVoidDominion(causal, -0.68F, -0.18F, 0.92F, 0.28F);
-      this.forceFullBirthWeights();
+      boolean alreadySetup = this.activeTimeWindowCount() > 0 && this.phantomVolley.active
+         && this.hasActiveVoidZone() && !this.allSixLawsResonated;
+      if (!alreadySetup) {
+         causal.populateDebugCutThenRift();
+         this.resetSessionImmediate();
+         this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
+         this.commitPhantomJudgement(causal, shards, -0.65F, -0.30F);
+         this.commitVoidDominion(causal, -0.68F, -0.18F, 0.92F, 0.28F);
+         this.forceFullBirthWeights();
+      }
+      float t = Mth.clamp(cycleU, 0.05F, 0.95F) * PHANTOM_TOTAL_SEC;
+      this.phantomVolley.elapsedSec = t;
+      this.updatePhantomBladesAt(t);
+      if (this.timeWindows[0].active) {
+         this.timeWindows[0].portalFlarePulse = 0.75F;
+      }
    }
 
    public void populateDebugEchoChain(TerminusCausalField causal, TerminusShardField shards, TerminusCausalHistory history, float cycleU) {
-      causal.populateDebugCutThenRift();
-      this.resetSessionImmediate();
-      this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
-      this.forceFullBirthWeights();
-      this.triggerEchoCausalChainIfResonant(causal, 0.0F, 0.0F);
+      boolean alreadySetup = this.activeTimeWindowCount() > 0 && !this.phantomVolley.active
+         && !this.hasActiveVoidZone() && this.echoChainElapsedSec < this.echoChainDurationSec + 1.0F;
+      if (!alreadySetup) {
+         causal.populateDebugCutThenRift();
+         this.resetSessionImmediate();
+         this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
+         this.forceFullBirthWeights();
+         this.triggerEchoCausalChainIfResonant(causal, 0.0F, 0.0F);
+      }
       this.echoChainElapsedSec = Mth.clamp(cycleU, 0.08F, 0.85F) * this.echoChainDurationSec;
    }
 
    public void populateDebugHarmonic(TerminusCausalField causal, TerminusShardField shards, TerminusCausalHistory history, float cycleU) {
-      this.populateDebugVoidZone(causal, shards, history, cycleU);
-      this.swallowedSeMask = 0x3F;
-      this.allSixLawsResonated = true;
-      this.harmonicRevealBlend = 1.0F;
-      this.pendingHarmonicBurst = false;
+      boolean alreadySetup = this.allSixLawsResonated && this.activeTimeWindowCount() > 0
+         && this.phantomVolley.active && this.hasActiveVoidZone();
+      if (!alreadySetup) {
+         causal.populateDebugCutThenRift();
+         this.resetSessionImmediate();
+         this.commitCausalityCollapse(causal, shards, history, 0.72F, 0.48F, -0.78F, -0.625F);
+         this.commitPhantomJudgement(causal, shards, -0.65F, -0.30F);
+         this.commitVoidDominion(causal, -0.68F, -0.18F, 0.92F, 0.28F);
+         this.forceFullBirthWeights();
+         this.swallowedSeMask = 0x3F;
+         this.allSixLawsResonated = true;
+         this.harmonicRevealBlend = 1.0F;
+         this.pendingHarmonicBurst = false;
+      }
+      float t = Mth.clamp(cycleU, 0.05F, 0.95F) * PHANTOM_TOTAL_SEC;
+      this.phantomVolley.elapsedSec = t;
+      this.updatePhantomBladesAt(t);
+      if (this.timeWindows[0].active) {
+         this.timeWindows[0].portalFlarePulse = 0.75F;
+      }
    }
 
    public void forceFullBirthWeights() {
@@ -1340,11 +1452,13 @@ public final class TerminusResonanceField {
             b.trailCount = 0;
             continue;
          }
-         // 破门加速后段高速穿刺曲线
+         // 破门加速后段高速穿刺曲线 + 真 3D 纵深插值与滚转自旋
          float u = localT * localT * (2.2F - 1.2F * localT);
          b.progress = u;
          b.curNormX = evalCubic(b.p0x, b.p1x, b.p2x, b.p3x, u);
          b.curNormY = evalCubic(b.p0y, b.p1y, b.p2y, b.p3y, u);
+         b.curDepthZ = Mth.clamp(evalCubic(b.p0z, b.p1z, b.p2z, b.p3z, u), -1.0F, 1.0F);
+         b.rollPhaseRad = (i * 1.17F) + elapsed * b.rollSpeedRad;
 
          float tx = evalCubicDeriv(b.p0x, b.p1x, b.p2x, b.p3x, u);
          float ty = evalCubicDeriv(b.p0y, b.p1y, b.p2y, b.p3y, u);
@@ -1357,7 +1471,7 @@ public final class TerminusResonanceField {
             * (1.0F - TerminusTooltipProjection.smoothstep(0.76F, 1.0F, localT));
 
          b.trailCount = PHANTOM_TRAIL_SAMPLES;
-         float trailSpan = 0.18F;
+         float trailSpan = 0.25F;
          for (int k = 0; k < PHANTOM_TRAIL_SAMPLES; k++) {
             float frac = (float)k / (float)(PHANTOM_TRAIL_SAMPLES - 1);
             float su = Math.max(0.0F, u - frac * trailSpan);
@@ -1397,22 +1511,44 @@ public final class TerminusResonanceField {
             dst.pastOffGuiY = this.pastSampleScratch.curOffY;
             dst.pastRotRad = this.pastSampleScratch.curRotRad;
             dst.timeDeltaSec = this.pastSampleScratch.deltaSec;
-            // 若玩家此前静置未移动，引入极克制轨道回溯微偏以便静态帧中同样清晰辨认“过去残影”
-            float diffSq = (dst.pastOffGuiX - (s.curX - bhCx)) * (dst.pastOffGuiX - (s.curX - bhCx))
-               + (dst.pastOffGuiY - (s.curY - bhCy)) * (dst.pastOffGuiY - (s.curY - bhCy));
-            if (diffSq < 25.0F) {
-               float retroAng = s.polarAngle - 0.14F;
-               float curR = Mth.sqrt((s.curX - bhCx) * (s.curX - bhCx) + (s.curY - bhCy) * (s.curY - bhCy));
+            // 若玩家此前静置未移动，按当前真实极角（修复拖离初位后极角错位 Bug！）引入克制轨道回溯微偏
+            float curOffX = s.curX - bhCx;
+            float curOffY = s.curY - bhCy;
+            float diffSq = (dst.pastOffGuiX - curOffX) * (dst.pastOffGuiX - curOffX)
+               + (dst.pastOffGuiY - curOffY) * (dst.pastOffGuiY - curOffY);
+            if (diffSq < 36.0F) {
+               float liveAng = (float)Math.atan2(-curOffY, curOffX);
+               float retroAng = liveAng - 0.16F;
+               float curR = Mth.sqrt(curOffX * curOffX + curOffY * curOffY);
                dst.pastOffGuiX = Mth.cos(retroAng) * curR;
                dst.pastOffGuiY = -Mth.sin(retroAng) * curR;
                dst.pastRotRad = s.curRotRad - 0.12F;
+               float midAng = liveAng - 0.08F;
+               dst.midOffGuiX = Mth.cos(midAng) * curR;
+               dst.midOffGuiY = -Mth.sin(midAng) * curR;
+               dst.midRotRad = s.curRotRad - 0.06F;
+            } else if (history.samplePastPose(i, 0.45F, this.pastSampleScratch)) {
+               dst.midOffGuiX = this.pastSampleScratch.curOffX;
+               dst.midOffGuiY = this.pastSampleScratch.curOffY;
+               dst.midRotRad = this.pastSampleScratch.curRotRad;
+            } else {
+               dst.midOffGuiX = (dst.pastOffGuiX + curOffX) * 0.5F;
+               dst.midOffGuiY = (dst.pastOffGuiY + curOffY) * 0.5F;
+               dst.midRotRad = (dst.pastRotRad + s.curRotRad) * 0.5F;
             }
          } else {
-            float retroAng = s.polarAngle - 0.15F;
-            float curR = Mth.sqrt((s.curX - bhCx) * (s.curX - bhCx) + (s.curY - bhCy) * (s.curY - bhCy));
+            float curOffX = s.curX - bhCx;
+            float curOffY = s.curY - bhCy;
+            float liveAng = (float)Math.atan2(-curOffY, curOffX);
+            float curR = Mth.sqrt(curOffX * curOffX + curOffY * curOffY);
+            float retroAng = liveAng - 0.17F;
+            float midAng = liveAng - 0.085F;
             dst.pastOffGuiX = Mth.cos(retroAng) * curR;
             dst.pastOffGuiY = -Mth.sin(retroAng) * curR;
             dst.pastRotRad = s.curRotRad - 0.13F;
+            dst.midOffGuiX = Mth.cos(midAng) * curR;
+            dst.midOffGuiY = -Mth.sin(midAng) * curR;
+            dst.midRotRad = s.curRotRad - 0.065F;
             dst.timeDeltaSec = 0.90F;
          }
          if (dst.timeDeltaSec > maxDelta) {

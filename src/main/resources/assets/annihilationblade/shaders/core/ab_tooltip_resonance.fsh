@@ -4,20 +4,21 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · Pass Z1.6（T1.6-F 七法则跨维度共振全分辨率合成 · OpenGL 3.2 Core · 预乘 Alpha）
-//   - 位于 Pass Z1.5（断空/裂界/归墟日晷）与 screenCopy 刷新之后、Z2A/Z2B 万花筒碎镜之前；
-//   - 严格零活动 FBO 自采样（读取 Z1.5 后 screenCopy = Sampler0 与冻结过去帧 texPastSnapshot = Sampler1）；
-//   - 统一承载三大真空间共振奇观（严守四阶 HDR 暗底压阵、零廉价方格贴纸、双色域分治）：
-//       1) SA「空间破碎·万象裂隙」真实拓扑分区：沿场上真实 16 段断口弧将画面切分为互异刚体板块平移错位，
-//          在真实裂界边界露出漆黑深渊切缝与三通道柯西棱镜折边，收束时精确归零无残留错层；
-//       2) SE 3「因果坍缩·时空裂痕（Ψ-01/02）」局部过去时窗：锯齿菱形时空狭缝内透出真实过去帧快照，
-//          施加冷峻琥珀黑金×星靛时序色温、深渊镜廊微纵深与喉心金色纵瞳；幻影审判破门时燃起金色剑门脉冲环；
-//       3) SE 6「虚无权域·万象湮灭（∅-01）」局部球壳测绘环与域内建筑图纸细格：
-//          1px 瓷白 72 刻度罗盘环 + 反相色散剪切缘 + 域内超清 CAD 工程细格，域外 100% 保持原彩！
+// 湮灭之刃掌中终焉终端 · Pass Z1.6 电影级精修版（T1.6-F 2.5 七法则跨维度共振全分辨率合成 · OpenGL 3.2 Core）
+//   - 严格零活动 FBO 自采样（读取 Z1.5 后 screenCopy = Sampler0 与真实 0.90s 冻结过去帧 = Sampler1）；
+//   - 四大核心奇观逐帧打磨至电影级构图：
+//       1) SA「空间破碎·万象裂隙」：全 4 断口真刚体平移+微旋板块 + 倾斜镜面冷光微差 + 刀锋薄切单侧 3D 现实断壁 +
+//          高对比视差星海深渊裂谷（蓝图/Ø-01 域内自动收细为 0.9px 精密建筑剖面线，彻底零粗白杠！）+ 合缝激光焊锋；
+//       2) SE 3「因果坍缩·时空裂痕（Ψ-01/02）」：外沿黑曜离焦护边（立体抠离亮背景）+ 窗内时渊回望景深缩放 0.90s 过去帧 +
+//          3 层凹陷深渊镜廊壁 + 清晰 12/60 刻度逆旋钟表纵瞳 + 克制星金剑门法阵；
+//       3) SE 6「虚无权域·万象湮灭（Ø-01）」：多尺度平滑去噪建筑主轮廓重构（过滤吸积盘高频噪纹，还原本真墨黑测绘图纸！）+
+//          真 3D 球面经纬测地弧网 + 球心精致 Ø 日蚀准星 + 72/12 方位刻度仪 + 故障微震撕裂边界；
+//       4) 隐藏「六律共鸣 · 终焉法典（HARMONIC // 6/6）」：外移至 1.15R..1.25R 暗星渊带的黑曜暗金底槽 ×
+//          纯正熔金双轨天文星仪冠冕 + 72 分度 + 6 枚双层旋转鎏金法则星印 + 神圣六芒弦线（零洗白！）。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 当前 screenCopy（Z1 + Z1.2 + Z1.5）
-uniform sampler2D Sampler1; // 冻结过去帧快照（texPastSnapshot，无时窗时回退至 screenCopy）
+uniform sampler2D Sampler1; // 真实 0.90s 冻结过去帧快照（pastFrozenTex）
 uniform sampler2D Sampler2; // 64x64 蓝噪声
 
 uniform vec2 OutSize;
@@ -32,14 +33,16 @@ uniform vec4 PartCutEnd0;
 uniform vec4 PartCutEnd1;
 uniform vec4 PartCutEnd2;
 uniform vec4 PartCutEnd3;
-uniform vec4 PartCutCtrl0; // xy=ctrlNorm, z=0, w=1
+uniform vec4 PartCutCtrl0;
 uniform vec4 PartCutCtrl1;
 uniform vec4 PartCutCtrl2;
 uniform vec4 PartCutCtrl3;
-uniform vec4 PartOffset0;  // xy=sector0 normOff, zw=sector1 normOff
-uniform vec4 PartOffset1;  // xy=sector2 normOff, zw=sector3 normOff
-uniform vec4 PartOffset2;  // xy=sector4 normOff, zw=sector5 normOff
-uniform vec4 PartOffset3;  // xy=sector6 normOff, zw=sector7 normOff
+uniform vec4 PartOffset0;  // xy=sector0, zw=sector1
+uniform vec4 PartOffset1;  // xy=sector2, zw=sector3
+uniform vec4 PartOffset2;  // xy=sector4, zw=sector5
+uniform vec4 PartOffset3;  // xy=sector6, zw=sector7
+uniform vec4 PartRot0;     // xyzw = sector 0..3 刚体旋转角 (rad)
+uniform vec4 PartRot1;     // xyzw = sector 4..7 刚体旋转角 (rad)
 
 uniform vec4 TimeWinPos0;  // xy=centerNorm, z=halfLenNorm, w=weight(0..1)
 uniform vec4 TimeWinPos1;
@@ -74,6 +77,17 @@ vec2 getSectorOffset(int sec) {
     return PartOffset3.zw;
 }
 
+float getSectorRot(int sec) {
+    if (sec == 0) return PartRot0.x;
+    if (sec == 1) return PartRot0.y;
+    if (sec == 2) return PartRot0.z;
+    if (sec == 3) return PartRot0.w;
+    if (sec == 4) return PartRot1.x;
+    if (sec == 5) return PartRot1.y;
+    if (sec == 6) return PartRot1.z;
+    return PartRot1.w;
+}
+
 vec4 getWinPos(int idx) {
     return (idx == 0) ? TimeWinPos0 : TimeWinPos1;
 }
@@ -91,11 +105,12 @@ vec2 evalQuadPt(vec2 p0, vec2 pc, vec2 p1, float t) {
     return (omt * omt) * p0 + (2.0 * omt * t) * pc + (t * t) * p1;
 }
 
-// 与 Java TerminusResonanceField.evalBezierSignedSide 1:1 同构的 16 段解析测距、侧向与沿线参数 t 判定
-vec3 evalPartBezierDistSideTPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
+// 与 Java TerminusResonanceField 1:1 同构的 16 段解析测距、侧向、沿线参数 t 及切向估计
+vec4 evalPartBezierFullPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
     float minD2 = 1.0e12;
     float bestSide = 1.0;
     float bestT = 0.5;
+    float bestSignT = 0.0;
     vec2 prev = p0;
     for (int s = 1; s <= 16; s++) {
         float u0 = float(s - 1) * 0.0625;
@@ -110,16 +125,73 @@ vec3 evalPartBezierDistSideTPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
             minD2 = d2;
             bestSide = (ba.x * pa.y - ba.y * pa.x) >= 0.0 ? 1.0 : -1.0;
             bestT = mix(u0, u1, h);
+            bestSignT = stSafeAtan(ba.y, ba.x);
         }
         prev = cur;
     }
-    return vec3(sqrt(minD2), bestSide, bestT);
+    return vec4(sqrt(minD2), bestSide, bestT, bestSignT);
+}
+
+// 深邃星渊裂谷：深海午夜暗底 + 清晰针尖钻石微星双层视差 + 极细腻冰青/流金星云丝
+vec3 evalCrevasseStarfield(vec2 pPx, float guiScale, float timeSec, float harmonicMix) {
+    vec2 q = pPx / max(13.0 * guiScale, 9.0);
+    vec2 cell = floor(q);
+    vec2 f = fract(q) - 0.5;
+    float h1 = abHash12(cell + vec2(11.7, 3.3));
+    float h2 = abHash12(cell + vec2(27.1, 19.4));
+    vec2 starPos = (vec2(h1, h2) - 0.5) * 0.68;
+    float dStar = length(f - starPos);
+    float twinkle = 0.68 + 0.32 * sin(timeSec * 4.2 + h1 * 41.0);
+    float star = exp(-dStar * dStar * 150.0) * smoothstep(0.46, 0.96, h1) * twinkle;
+
+    vec2 q2 = pPx / max(6.8 * guiScale, 5.2) + vec2(3.1, -1.7);
+    vec2 c2 = floor(q2);
+    vec2 f2 = fract(q2) - 0.5;
+    float h3 = abHash12(c2 + vec2(5.2, 41.9));
+    float star2 = exp(-dot(f2, f2) * 185.0) * smoothstep(0.62, 0.985, h3);
+
+    float wisp = 0.5 + 0.5 * sin(q.x * 1.15 + sin(q.y * 0.85 + timeSec * 0.40) * 1.6);
+    float wisp2 = stSafePow(wisp, 2.4);
+    vec3 abyssBg = mix(vec3(0.002, 0.004, 0.015), mix(vec3(0.018, 0.048, 0.125), vec3(0.075, 0.048, 0.014), harmonicMix * 0.65), wisp2 * 0.80);
+    vec3 starTint = mix(vec3(0.32, 0.90, 1.00), vec3(1.00, 0.78, 0.28), stSaturate(h2 * 0.30 + harmonicMix * 0.70));
+    return abyssBg + starTint * (star * 1.75 + star2 * 1.05) + vec3(0.96, 0.99, 1.00) * (star * 0.85);
+}
+
+// 多尺度形态学针管笔轮廓提取（用于 Ø-01 局部蓝图球壳）：
+//   - s2 宽尺度梯度负责屏蔽吸积盘高频碎横条；
+//   - s1 1px 窄尺度梯度负责把真正的主结构线（视界环、光环、断空刀痕、碎镜边框）死死锁在极纤细针管笔线宽，绝不扩宽成粗双白轨！
+vec2 evalBlueprintStructure(vec2 uv, vec2 invOut, float guiScale) {
+    const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
+    vec2 s1 = invOut * max(guiScale * 0.85, 0.9);
+    vec2 s2 = invOut * max(guiScale * 2.40, 2.4);
+
+    float c  = dot(textureLod(Sampler0, uv, 0.0).rgb, lumaW);
+    float l1 = dot(textureLod(Sampler0, clamp(uv + vec2(-s1.x, 0.0), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float r1 = dot(textureLod(Sampler0, clamp(uv + vec2( s1.x, 0.0), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float u1 = dot(textureLod(Sampler0, clamp(uv + vec2(0.0,  s1.y), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float d1 = dot(textureLod(Sampler0, clamp(uv + vec2(0.0, -s1.y), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+
+    float l2 = dot(textureLod(Sampler0, clamp(uv + vec2(-s2.x, 0.0), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float r2 = dot(textureLod(Sampler0, clamp(uv + vec2( s2.x, 0.0), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float u2 = dot(textureLod(Sampler0, clamp(uv + vec2(0.0,  s2.y), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+    float d2 = dot(textureLod(Sampler0, clamp(uv + vec2(0.0, -s2.y), vec2(0.002), vec2(0.998)), 0.0).rgb, lumaW);
+
+    float smoothLuma = (c * 2.0 + l1 + r1 + u1 + d1 + (l2 + r2 + u2 + d2) * 0.5) * 0.125;
+    float grad1 = sqrt((r1 - l1) * (r1 - l1) + (u1 - d1) * (u1 - d1));
+    float grad2 = sqrt((r2 - l2) * (r2 - l2) + (u2 - d2) * (u2 - d2));
+    // 窄尺度定位线宽 × 宽尺度阶跃门控 = 极细 1.2px 建筑图纸针管笔主轮廓（零高频吸积盘毛刺，零 11px 粗双白条！）
+    float fineEdge = smoothstep(0.11, 0.42, grad1);
+    float macroGate = smoothstep(0.10, 0.40, grad2);
+    float contour = fineEdge * (0.28 + 0.72 * macroGate);
+    return vec2(smoothLuma, contour);
 }
 
 void main() {
-    float masterAlpha = stSaturate(ResGlobal.w);
+    float rawMaster = stSaturate(ResGlobal.w);
     float fieldVis = stSaturate(ResGlobal.z);
-    if (masterAlpha <= 0.002 || fieldVis <= 0.002) {
+    // 超低透明平缓淡出包络（保证接近退场归零时绝无噪声/残影跳变！）
+    float masterAlpha = rawMaster * smoothstep(0.002, 0.025, rawMaster);
+    if (masterAlpha <= 0.001 || fieldVis <= 0.002) {
         fragColor = vec4(0.0);
         return;
     }
@@ -133,7 +205,6 @@ void main() {
 
     // 统一在分支外采样蓝噪声，严守 OpenGL 3.2 Core 纪律
     float bn = textureLod(Sampler2, pPx / 64.0, 0.0).r - 0.5;
-    vec3 currentBg = textureLod(Sampler0, texCoord, 0.0).rgb;
 
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, ResStyleMeta.y, ResStyleMeta.z, timeSec, texCoord.y);
     float globalBp = bpWave.x;
@@ -145,10 +216,13 @@ void main() {
     vec3 cCyan      = vec3(0.20, 0.90, 1.00);
     vec3 cIceWhite  = vec3(0.95, 0.99, 1.00);
     vec3 cIndigo    = vec3(0.46, 0.24, 1.00);
-    vec3 cMag       = vec3(0.94, 0.24, 0.82);
-    vec3 cGold      = vec3(0.96, 0.74, 0.34);
-    vec3 cGoldHi    = vec3(1.00, 0.93, 0.74);
-    vec3 cPorcelain = vec3(0.96, 0.99, 1.00);
+    // 纯正高贵黑曜熔金（克制蓝通道防 AgX 洗白！）
+    vec3 cGoldPure  = vec3(1.00, 0.66, 0.14);
+    vec3 cGoldWarm  = vec3(0.98, 0.78, 0.30);
+    vec3 cGoldHi    = vec3(1.00, 0.91, 0.58);
+    // 极纯净瓷白 + 极克制冷银（确保 Ø-01 与全局蓝图域零脏色、低色差、极度清冽）
+    vec3 cPorcelain = vec3(0.96, 0.98, 1.00);
+    vec3 cSilver    = vec3(0.84, 0.90, 0.97);
 
     float edgeMargin = min(min(texCoord.x, 1.0 - texCoord.x), min(texCoord.y, 1.0 - texCoord.y));
     float screenFade = smoothstep(0.004, 0.042, edgeMargin);
@@ -157,17 +231,19 @@ void main() {
     float coverAlpha = 0.0;
     vec3 addGlow = vec3(0.0);
 
-    // ===================== 1. SA「空间破碎」沿真实断口弧拓扑板块分区错位 =====================
+    float harmonicMix = stSaturate(PartMeta.w);
+
+    // ===================== 1. SA「空间破碎」2.5：刀锋级薄切镜面断层 × 视差星海裂谷 × 蓝图域内自动收细剖面线 =====================
     int partCutCount = clamp(int(ResGlobal.x + 0.5), 0, 4);
     float splitMix = stSaturate(PartMeta.x) * fieldVis;
     float seamGlow = stSaturate(PartMeta.y) * fieldVis;
     float snapFlash = stSaturate(PartMeta.z) * fieldVis;
-    float harmonicMix = stSaturate(PartMeta.w);
 
     if (partCutCount > 0 && (splitMix > 0.003 || seamGlow > 0.003 || snapFlash > 0.003)) {
         int sectorIdx = 0;
         float minBoundaryPx = 1.0e5;
         float bestCutT = 0.5;
+        float bestSide = 1.0;
         vec2 nearestDir = vec2(1.0, 0.0);
         for (int c = 0; c < 4; c++) {
             if (c >= partCutCount) {
@@ -178,31 +254,44 @@ void main() {
             vec2 p0 = normToPx(e.xy);
             vec2 p1 = normToPx(e.zw);
             vec2 pc = normToPx(ct.xy);
-            vec3 dst = evalPartBezierDistSideTPx(pPx, p0, pc, p1);
-            if (c < 3 && dst.y >= 0.0) {
-                sectorIdx += (c == 0 ? 1 : (c == 1 ? 2 : 4));
+            vec4 dst = evalPartBezierFullPx(pPx, p0, pc, p1);
+            if (dst.y >= 0.0) {
+                if (c == 0) sectorIdx += 1;
+                else if (c == 1) sectorIdx += 2;
+                else if (c == 2) sectorIdx += 4;
+                else sectorIdx = (sectorIdx + 5) & 7;
             }
             if (dst.x < minBoundaryPx) {
                 minBoundaryPx = dst.x;
+                bestSide = dst.y;
                 bestCutT = dst.z;
-                nearestDir = normalize(p1 - p0 + vec2(1.0e-4, 0.0));
+                nearestDir = vec2(cos(dst.w), sin(dst.w));
             }
         }
 
-        // 限制在合理星群视口圈内平滑衰减，且令割缝两端沿刀痕自然收尖归零（彻底杜绝胶囊圆钝头！）
         float bhDistNorm = length(pPx - CausalCoordMeta.xy) / rPx;
-        float plateRegion = (1.0 - smoothstep(1.38, 1.98, bhDistNorm)) * screenFade;
+        float plateRegion = (1.0 - smoothstep(1.42, 2.02, bhDistNorm)) * screenFade;
+        // 裂口两端极锐针锋收尖
         float endTaper = pow(stSaturate(sin(clamp(bestCutT, 0.0, 1.0) * ST_PI)), 0.72);
         vec2 secOffPx = getSectorOffset(sectorIdx) * CausalCoordMeta.zw * plateRegion;
+        float secRot = getSectorRot(sectorIdx) * plateRegion;
 
-        // 锐利刀锋级晶体割缝：中心最宽约 3~5px、两端尖锐收针，露出漆黑深渊切面与克制棱镜冷锋
-        float gapHalfW = max(0.35, (0.85 + 2.15 * splitMix) * guiScale * endTaper) * plateRegion;
-        float inGap = (1.0 - smoothstep(gapHalfW * 0.35, gapHalfW * 1.08, minBoundaryPx)) * max(splitMix, seamGlow * 0.42) * endTaper;
+        // 刀锋级裂谷缝宽（域外显露精巧星渊裂谷 + 单侧薄切 3D 玻璃断壁；蓝图/Ø-01 域内收细为 1px 极简剖面缝！）
+        float bpNarrow = mix(1.0, 0.36, inBp);
+        float gapHalfW = max(0.28, (0.68 + 2.18 * splitMix) * guiScale * endTaper * bpNarrow) * plateRegion;
+        float bevelBandW = (1.65 * guiScale) * splitMix * endTaper * plateRegion * (1.0 - inBp * 0.85);
+        float inGap = (1.0 - smoothstep(gapHalfW * 0.38, gapHalfW * 1.02, minBoundaryPx)) * max(splitMix, seamGlow * 0.32) * endTaper;
+        float onBevelWall = step(0.0, bestSide)
+                          * smoothstep(gapHalfW * 0.78, gapHalfW * 1.05, minBoundaryPx)
+                          * (1.0 - smoothstep(gapHalfW + bevelBandW * 0.30, gapHalfW + bevelBandW * 1.10, minBoundaryPx))
+                          * splitMix * endTaper * plateRegion * (1.0 - inBp);
 
         if (splitMix > 0.004 && plateRegion > 0.004) {
+            vec2 relBh = pPx - CausalCoordMeta.xy - secOffPx;
+            vec2 srcPx = CausalCoordMeta.xy + abRot2(-secRot) * relBh;
             vec2 caDir = vec2(-nearestDir.y, nearestDir.x);
-            float caPx = (0.55 + 1.35 * exp(-minBoundaryPx / max(12.0 * guiScale, 8.0))) * guiScale * splitMix * (0.35 + 0.65 * endTaper);
-            vec2 uvBase = clamp((pPx - secOffPx) * invOut, vec2(0.003), vec2(0.997));
+            float caPx = (0.35 + 1.35 * exp(-minBoundaryPx / max(10.0 * guiScale, 6.0)) + onBevelWall * 1.8) * guiScale * splitMix * (0.25 + 0.75 * endTaper) * (1.0 - inBp);
+            vec2 uvBase = clamp(srcPx * invOut, vec2(0.003), vec2(0.997));
             vec2 uvR = clamp(uvBase + caDir * (caPx * invOut), vec2(0.003), vec2(0.997));
             vec2 uvB = clamp(uvBase - caDir * (caPx * invOut), vec2(0.003), vec2(0.997));
             vec3 shiftedCol = vec3(
@@ -210,26 +299,53 @@ void main() {
                 textureLod(Sampler0, uvBase, 0.0).g,
                 textureLod(Sampler0, uvB, 0.0).b
             );
-            // 蓝图/局部球壳内板块画面自动剥色为高反差黑白建筑图纸切片
+
+            // 每块板块极微妙的倾斜镜片受光反差（强化真实碎镜立体切片感）
+            float secHash = abHash11(float(sectorIdx) * 13.7 + 1.9);
+            float tiltShade = mix(0.92, 1.08, secHash);
+            float sheenCoord = dot((pPx - CausalCoordMeta.xy) / rPx, vec2(cos(secHash * ST_TAU), sin(secHash * ST_TAU)));
+            float mirrorSheen = exp(-pow(sheenCoord - (0.32 * sin(timeSec * 0.7 + float(sectorIdx))), 2.0) * 16.0) * 0.048 * splitMix * (1.0 - inBp);
+            shiftedCol = shiftedCol * mix(1.0, tiltShade, splitMix * 0.72) + mix(cCyan, cIndigo, secHash) * mirrorSheen;
+
+            // 单侧超薄 3D 玻璃断壁折射（不厚重、绝非玻璃棍！）
+            if (onBevelWall > 0.01) {
+                vec3 wallTint = mix(mix(cCyan, cIndigo, 0.30), cGoldPure, harmonicMix * 0.55);
+                vec3 wallCol = mix(shiftedCol * 0.58, wallTint * 0.68 + cIceWhite * 0.24, 0.48);
+                shiftedCol = mix(shiftedCol, wallCol, onBevelWall * 0.80);
+            }
+
             float plateLuma = dot(shiftedCol, vec3(0.2126, 0.7152, 0.0722));
-            shiftedCol = mix(shiftedCol, vec3(plateLuma * 0.94), inBp * 0.92);
-            // 板块间裂隙压入墨黑深渊
-            vec3 plateFinal = mix(shiftedCol, vec3(0.003, 0.003, 0.010), inGap * 0.94);
-            float plateA = stSaturate(max(splitMix * plateRegion * 0.94, inGap * 0.96));
+            shiftedCol = mix(shiftedCol, vec3(plateLuma * 0.88), inBp * 0.96);
+
+            vec3 crevasseVoid = evalCrevasseStarfield(pPx - secOffPx * 0.48, guiScale, timeSec, harmonicMix);
+            vec3 crevasseBp   = vec3(0.002, 0.003, 0.005);
+            vec3 crevasseCol  = mix(crevasseVoid, crevasseBp, inBp);
+
+            vec3 plateFinal = mix(shiftedCol, crevasseCol, inGap * 0.97);
+            float plateA = stSaturate(max(splitMix * plateRegion * 0.95, inGap * 0.98));
             coverPremult = coverPremult * (1.0 - plateA) + plateFinal * plateA;
             coverAlpha = stSaturate(coverAlpha + plateA * (1.0 - coverAlpha));
         }
 
-        // 沿真实断口边界绘出极锐双晶锋边与重组瞬间的炽白合缝闪光（严格受 endTaper 约束，两端化针尖！）
-        float bevelRidge = exp(-abs(minBoundaryPx - gapHalfW * 0.96) / max(0.62 * guiScale, 0.55)) * max(seamGlow, splitMix) * plateRegion * (0.20 + 0.80 * endTaper);
-        float snapLine = exp(-minBoundaryPx / max(1.3 * guiScale, 0.95)) * snapFlash * plateRegion * endTaper;
-        vec3 seamTint = mix(mix(cCyan, cIndigo, 0.30), cGoldHi, harmonicMix * 0.45);
-        vec3 seamVoid = seamTint * (bevelRidge * 0.84) + cIceWhite * (bevelRidge * 0.42 + snapLine * 1.15);
-        vec3 seamBp = cPorcelain * (bevelRidge * 0.94 + snapLine * 1.12);
+        // 刀锋级发丝主切锋（沿线有自然流动高光起伏，告别呆板匀亮灯管；Ø-01/蓝图内自动蜕变为 0.85px 精密剖面线！）
+        float alongPulse = 0.72 + 0.28 * sin(bestCutT * 14.0 - timeSec * 2.2 + float(sectorIdx));
+        float primaryEdge = exp(-abs(minBoundaryPx - gapHalfW * 0.98) / max(0.46 * guiScale, 0.42))
+                          * mix(0.32, 1.0, step(0.0, bestSide)) * max(seamGlow, splitMix) * plateRegion * (0.08 + 0.92 * endTaper) * alongPulse;
+        float outerBevelEdge = exp(-abs(minBoundaryPx - (gapHalfW + bevelBandW)) / max(0.44 * guiScale, 0.40))
+                             * step(0.0, bestSide) * splitMix * plateRegion * endTaper * 0.42 * (1.0 - inBp);
+        float snapLine = exp(-minBoundaryPx / max(0.95 * guiScale, 0.75)) * snapFlash * plateRegion * endTaper;
+        vec3 seamTint = mix(mix(cCyan, cIndigo, 0.28), cGoldWarm, harmonicMix * 0.62);
+        vec3 seamVoid = seamTint * (primaryEdge * 0.74 + outerBevelEdge * 0.56)
+                      + cIceWhite * (primaryEdge * 0.42 + snapLine * 1.18);
+        // 蓝图/Ø-01 域内仅保留精致 0.85px 建筑剖面实线 + 极克制辅助微虚线（彻底根治粗白杠！）
+        float bpDash = 0.55 + 0.45 * smoothstep(0.0, 0.35, sin(bestCutT * 52.0));
+        float bpThinLine = exp(-abs(minBoundaryPx - gapHalfW * 0.98) / max(0.42 * guiScale, 0.38))
+                         * max(seamGlow, splitMix) * plateRegion * endTaper * bpDash;
+        vec3 seamBp = cPorcelain * (bpThinLine * 0.62 + snapLine * 0.95);
         addGlow += mix(seamVoid, seamBp, inBp);
     }
 
-    // ===================== 2. SE 3「因果坍缩」局部过去时窗（Ψ-01 / Ψ-02 · 真过去帧 + 喉心金色纵瞳 + 剑门脉冲） =====================
+    // ===================== 2. SE 3「因果坍缩」2.5：暗曜离焦护边 × 时渊回望过去帧 × 3 层凹陷镜廊 × 精密钟表纵瞳 =====================
     int winCount = clamp(int(ResGlobal.y + 0.5), 0, 2);
     float focusBlend = stSaturate(ResExtraMeta.w) * globalBp;
     for (int i = 0; i < 2; i++) {
@@ -243,8 +359,8 @@ void main() {
             continue;
         }
         vec2 wcPx = normToPx(wp.xy);
-        float halfLenPx = max(wp.z * rPx, 28.0 * guiScale);
-        float halfWidPx = max(wt.y * rPx, 12.0 * guiScale);
+        float halfLenPx = max(wp.z * rPx, 42.0 * guiScale);
+        float halfWidPx = max(wt.y * rPx, 20.0 * guiScale);
         float ang = wt.x;
         float portalFlare = stSaturate(wt.z);
         float revClose = stSaturate(wt.w);
@@ -252,71 +368,105 @@ void main() {
         float isWinPrimary = (abs(float(i) - ResExtraMeta.z) < 0.25) ? 1.0 : 0.0;
         float winFocusMul = mix(1.0, (isWinPrimary > 0.5) ? 1.24 : 0.36, focusBlend);
 
-        // 局部旋转坐标：lp.x 沿狭缝长轴，lp.y 沿狭缝短轴
         vec2 lp = abRot2(-ang) * (pPx - wcPx);
         float uX = lp.x / halfLenPx;
         float absUX = abs(uX);
-        if (absUX < 1.55 && abs(lp.y) < halfWidPx * 3.8) {
-            // 锐利棱晶时空裂口（折线晶面微错 + 锋利上下端尖刺，彻底摒弃圆润波浪树叶感！）
-            float openMul = (1.0 + 0.16 * portalFlare) * smoothstep(0.0, 0.85, w);
-            float triSaw = (abs(fract(uX * 3.5 + 0.25 + float(i) * 0.37) - 0.5) - 0.25) * 2.0;
-            float jag = triSaw * (0.95 * guiScale) * (1.0 - absUX * 0.82);
-            float diamondProfile = pow(stSaturate(1.0 - absUX), 1.18);
+        if (absUX < 1.68 && abs(lp.y) < halfWidPx * 4.2) {
+            float openMul = (1.0 + 0.14 * portalFlare) * smoothstep(0.0, 0.85, w);
+            float triSaw = (abs(fract(uX * 3.0 + 0.25 + float(i) * 0.37) - 0.5) - 0.25) * 2.0;
+            float jag = triSaw * (0.75 * guiScale) * (1.0 - absUX * 0.88);
+            float diamondProfile = pow(stSaturate(1.0 - absUX), 1.05);
             float localHalfW = halfWidPx * diamondProfile * openMul;
             float signedSlit = abs(lp.y - jag) - localHalfW;
 
-            float insideWin = (1.0 - smoothstep(-0.95 * guiScale, 0.95 * guiScale, signedSlit)) * step(absUX, 1.00) * w * screenFade;
-            float rimRazor = exp(-abs(signedSlit) / max(0.76 * guiScale, 0.65)) * step(absUX, 1.03) * w * screenFade;
-            float rimHalo = exp(-abs(signedSlit) / max(4.2 * guiScale, 2.6)) * step(absUX, 1.12) * w * screenFade;
-            // 上下两极极细针尖延长锋芒（强化刀劈次元裂口锐度）
-            float tipNeedle = exp(-abs(lp.y) / max(0.75 * guiScale, 0.60))
-                            * smoothstep(0.84, 1.00, absUX)
-                            * (1.0 - smoothstep(1.00, 1.38, absUX)) * w * screenFade;
+            // 外沿深黑曜离焦护边（Dark Rim Separation）：把时空裂隙硬生生从亮背景吸积盘中立体抠出！
+            float outerDarkRim = (1.0 - smoothstep(0.0, 5.8 * guiScale, max(signedSlit, 0.0)))
+                               * smoothstep(-1.0 * guiScale, 0.4 * guiScale, signedSlit)
+                               * step(absUX, 1.08) * w * screenFade * 0.72;
+            if (outerDarkRim > 0.005) {
+                vec3 darkSep = vec3(0.004, 0.004, 0.012);
+                coverPremult = coverPremult * (1.0 - outerDarkRim) + darkSep * outerDarkRim;
+                coverAlpha = stSaturate(coverAlpha + outerDarkRim * (1.0 - coverAlpha));
+            }
+
+            float insideWin = (1.0 - smoothstep(-0.80 * guiScale, 0.80 * guiScale, signedSlit)) * step(absUX, 1.00) * w * screenFade;
+            float rimRazor = exp(-abs(signedSlit) / max(0.72 * guiScale, 0.60)) * step(absUX, 1.03) * w * screenFade;
+            float rimHalo = exp(-abs(signedSlit) / max(3.6 * guiScale, 2.4)) * step(absUX, 1.14) * w * screenFade;
+            float tipNeedle = exp(-abs(lp.y) / max(0.62 * guiScale, 0.50))
+                            * smoothstep(0.78, 1.00, absUX)
+                            * (1.0 - smoothstep(1.00, 1.44, absUX)) * w * screenFade;
 
             if (insideWin > 0.002) {
-                // 窗内直接透视真实冻结过去帧（Sampler1）并施加高对比深渊靛×琥珀黑金时序色温
-                vec2 pastUv = clamp((pPx + vec2(sin(lp.y * 0.035 + timeSec) * 1.1, -2.0) * guiScale) * invOut, vec2(0.003), vec2(0.997));
+                float innerDepth = stSaturate(-signedSlit / max(localHalfW, 1.0));
+                // 时渊回望透视缩放：向黑洞暗核与光子环边界略微拉远偏移，令窗内同时呈现深邃过去暗核 + 流金光子弧光！
+                vec2 bhUv = CausalCoordMeta.xy * invOut;
+                vec2 zoomedUv = mix(texCoord, bhUv, 0.34) + vec2(-0.042, 0.028) * (1.0 - innerDepth * 0.30);
+                vec2 parallaxShift = vec2(sin(timeSec * 0.85 + float(i)) * 3.0, -2.2) * guiScale * invOut;
+                vec2 pastUv = clamp(zoomedUv + parallaxShift, vec2(0.004), vec2(0.996));
                 vec3 pastRaw = textureLod(Sampler1, pastUv, 0.0).rgb;
                 float pastLuma = dot(pastRaw, vec3(0.2126, 0.7152, 0.0722));
-                float pastContrast = smoothstep(0.08, 0.74, pastLuma);
-                float chronoScan = 0.92 + 0.08 * sin(lp.y * (1.35 / guiScale) - timeSec * 4.2);
-                float edgeVignette = smoothstep(-localHalfW, 0.0, signedSlit);
-                vec3 pastGraded = mix(vec3(0.012, 0.009, 0.036), mix(cGold * 0.96, cGoldHi, 0.28), pastContrast) * chronoScan;
-                pastGraded = mix(pastGraded, pastRaw * vec3(1.16, 0.88, 0.56), 0.30);
-                pastGraded *= mix(1.0, 0.24, edgeVignette * 0.86);
+                // 经典四阶暗底电影反差：压深中间灰进午夜靛黑 #06091A，仅让过去帧高光丝带化作纯正流金琥珀，杜绝整片亮黄糊窗！
+                float pastTone = pow(stSaturate(pastLuma * 0.96), 1.48);
+                vec3 deepIndigoPast = vec3(0.007, 0.009, 0.032);
+                vec3 darkObsGold    = vec3(0.18, 0.10, 0.018);
+                vec3 chronoTint = mix(deepIndigoPast, darkObsGold, smoothstep(0.04, 0.32, pastTone));
+                chronoTint = mix(chronoTint, cGoldPure * 0.88, smoothstep(0.28, 0.72, pastTone));
+                chronoTint = mix(chronoTint, cGoldHi * 0.95, smoothstep(0.70, 0.98, pastTone));
+                vec3 pastGraded = mix(chronoTint, pastRaw * vec3(0.72, 0.50, 0.22), 0.22);
 
-                // 狭缝喉心精密时计刻度微环 + 锐利金色纵瞳（深邃高级，绝不糊成亮团）
-                float slitDepth = length(vec2(lp.x / max(halfLenPx * 0.32, 8.0), (lp.y - jag) / max(halfWidPx * 0.70, 5.0)));
-                float eyeAng = stSafeAtan(lp.y - jag, lp.x);
-                float dialTicks = 0.72 + 0.28 * smoothstep(0.75, 0.95, cos(eyeAng * 12.0));
-                float irisRing = exp(-abs(slitDepth - 0.54) * 18.0) * 0.58 * dialTicks;
-                float pupilSlit = exp(-abs(lp.x) / max(0.88 * guiScale, 0.72)) * exp(-abs(lp.y - jag) / max(halfWidPx * 0.52, 4.0));
-                pastGraded += cGoldHi * (pupilSlit * 0.62 + irisRing * 0.46);
+                // 3 层极纤细凹陷时空镜廊阶梯壁（清晰立体，不把窗口底色照成一片浅黄！）
+                float wall1 = exp(-abs(innerDepth - 0.13) * 42.0) * 0.42;
+                float wall2 = exp(-abs(innerDepth - 0.31) * 46.0) * 0.25;
+                float wall3 = exp(-abs(innerDepth - 0.50) * 52.0) * 0.15;
+                float corridorWalls = wall1 + wall2 + wall3;
+                float chronoScan = 0.92 + 0.08 * sin(lp.y * (1.8 / guiScale) - timeSec * 4.2);
+                // 靠窗壁外沿压暗增强 3D 凹陷景深，喉心清晰通透
+                pastGraded *= chronoScan * mix(0.36, 0.96, smoothstep(0.0, 0.26, innerDepth));
+                pastGraded += mix(cGoldPure, cCyan, 0.18 + 0.30 * portalFlare) * corridorWalls;
 
-                // 处于 Ø-01 局部球壳或全局蓝图内时，窗内转为纯粹黑白时计剖面图（0% 杂色）
-                vec3 pastBp = vec3(0.006, 0.009, 0.014) + cPorcelain * stSaturate(pastContrast * 0.62 + irisRing * 0.80 + pupilSlit * 0.72);
+                // 喉心精密 12/60 刻度逆旋古金钟表时计仪 + 锐利垂直鎏金纵瞳
+                vec2 eyeP = vec2(lp.x, lp.y - jag);
+                float dialRad = min(halfWidPx * 0.68, halfLenPx * 0.28);
+                float eyeR = length(eyeP) / max(dialRad, 4.0);
+                float eyeAng = stSafeAtan(eyeP.y, eyeP.x);
+                float ticks12 = smoothstep(0.86, 0.988, cos(eyeAng * 12.0 - timeSec * 0.45));
+                float ticks60 = smoothstep(0.84, 0.98, cos(eyeAng * 60.0 + timeSec * 0.25));
+                float outerDial = exp(-abs(eyeR - 0.94) * 30.0) * (0.42 + 0.58 * ticks12);
+                float innerDial = exp(-abs(eyeR - 0.62) * 34.0) * (0.32 + 0.52 * ticks60);
+                float pupilSlit = exp(-abs(lp.x) / max(0.88 * guiScale, 0.72))
+                                * exp(-abs(lp.y - jag) / max(halfWidPx * 0.62, 5.0));
+                float pupilGlow = exp(-eyeR * eyeR * 8.5) * (0.14 + 0.22 * portalFlare);
+                pastGraded += cGoldPure * (outerDial * 0.62 + innerDial * 0.44 + pupilGlow * 0.38)
+                            + cGoldHi * (pupilSlit * 0.90 + outerDial * 0.18);
+
+                vec3 pastBp = vec3(0.003, 0.005, 0.008)
+                            + cPorcelain * stSaturate(pastTone * 0.36 + corridorWalls * 0.78 + outerDial * 0.85 + innerDial * 0.58 + pupilSlit * 0.84);
                 vec3 winInterior = mix(pastGraded, pastBp, inBp);
-                float winCoverA = stSaturate(insideWin * 0.96 * mix(1.0, (isWinPrimary > 0.5) ? 1.0 : 0.34, focusBlend));
+                float winCoverA = stSaturate(insideWin * 0.98 * mix(1.0, (isWinPrimary > 0.5) ? 1.0 : 0.34, focusBlend));
                 coverPremult = coverPremult * (1.0 - winCoverA) + winInterior * winCoverA;
                 coverAlpha = stSaturate(coverAlpha + winCoverA * (1.0 - coverAlpha));
             }
 
-            // 时窗裂缘锐金冷锋 + 两端针尖 + 幻影破门剑门脉冲环
-            vec3 rimColVoid = mix(mix(cGold, cCyan, 0.28 + 0.42 * portalFlare), cGoldHi, revClose * 0.75);
-            vec3 winRimVoid = rimColVoid * (rimRazor * (0.96 + 0.42 * portalFlare) + rimHalo * (0.14 + 0.20 * portalFlare) + tipNeedle * 0.92)
-                            + cIceWhite * (rimRazor * (0.36 + 0.40 * portalFlare) + tipNeedle * 0.45);
+            // 锐金冷锋边框 + 针尖 + 极其精致克制的双层星金剑门法阵环（不爆白！）
+            vec3 rimColVoid = mix(mix(cGoldWarm, cCyan, 0.18 + 0.34 * portalFlare), cGoldHi, revClose * 0.72);
+            vec3 winRimVoid = rimColVoid * (rimRazor * (1.05 + 0.36 * portalFlare) + rimHalo * (0.14 + 0.16 * portalFlare) + tipNeedle * 0.95)
+                            + cGoldHi * (rimRazor * (0.35 + 0.25 * portalFlare) + tipNeedle * 0.42);
             if (portalFlare > 0.02) {
                 float pDist = length(pPx - wcPx);
-                float gateR = halfLenPx * (0.72 + 0.38 * (1.0 - portalFlare));
-                float gateRing = exp(-abs(pDist - gateR) / max(1.4 * guiScale, 0.95)) * portalFlare * w * screenFade;
-                winRimVoid += mix(cCyan, cGoldHi, 0.50) * (gateRing * 0.90);
+                float pAng = stSafeAtan(pPx.y - wcPx.y, pPx.x - wcPx.x);
+                float gateR1 = halfLenPx * (0.68 + 0.34 * (1.0 - portalFlare));
+                float gateR2 = halfLenPx * (0.48 + 0.20 * (1.0 - portalFlare));
+                float gateTicks = 0.58 + 0.42 * smoothstep(0.75, 0.97, cos(pAng * 12.0 + timeSec * 1.8));
+                float gateRing1 = exp(-abs(pDist - gateR1) / max(0.82 * guiScale, 0.68)) * portalFlare * w * screenFade * gateTicks;
+                float gateRing2 = exp(-abs(pDist - gateR2) / max(0.68 * guiScale, 0.55)) * portalFlare * w * screenFade * 0.58;
+                winRimVoid += mix(cCyan, cGoldWarm, 0.58) * (gateRing1 * 0.68 + gateRing2 * 0.52);
             }
-            vec3 winRimBp = cPorcelain * ((rimRazor * 0.96 + rimHalo * 0.14 + tipNeedle * 0.88 + portalFlare * 0.32 * rimRazor) * winFocusMul);
+            vec3 winRimBp = cPorcelain * ((rimRazor * 0.92 + rimHalo * 0.10 + tipNeedle * 0.85 + portalFlare * 0.25 * rimRazor) * winFocusMul);
             addGlow += mix(winRimVoid, winRimBp, inBp);
         }
     }
 
-    // ===================== 3. SE 6「虚无权域」局部球壳 ∅-01 精密测绘环、域内建筑细格与反相边界 =====================
+    // ===================== 3. SE 6「虚无权域」2.5：绝对零度纯黑墨底 × 去噪建筑主轮廓 × 3D 球面经纬穹壳 × Ø 日蚀准星 =====================
     float zMix = stSaturate(VoidZonePx.w) * fieldVis;
     if (zMix > 0.003 && VoidZonePx.z > 2.0) {
         vec2 zRel = pPx - VoidZonePx.xy;
@@ -325,52 +475,145 @@ void main() {
         float zAng = stSafeAtan(zRel.y, zRel.x);
         float zPulse = stSaturate(ResExtraMeta.y);
 
-        // 域内极精细建筑测绘坐标网 + 极克制暗墨降噪护框（若已开启全局蓝图则转为高精度反相坐标标尺域）
         if (inZone > 0.004) {
-            float gridStep = max(22.0 * guiScale, 16.0);
-            vec2 gPos = abs(fract(zRel / gridStep + 0.5) - 0.5) * gridStep;
-            float fineGrid = exp(-min(gPos.x, gPos.y) / max(0.58 * guiScale, 0.50));
-            float majorStep = gridStep * 4.0;
-            vec2 mPos = abs(fract(zRel / majorStep + 0.5) - 0.5) * majorStep;
-            float majorGrid = exp(-min(mPos.x, mPos.y) / max(0.75 * guiScale, 0.62));
-            // 球心极轻十字准星（绝不糊心）
-            float crossHair = (exp(-abs(zRel.x) / max(0.60 * guiScale, 0.50)) * smoothstep(14.0 * guiScale, 0.0, abs(zRel.y))
-                             + exp(-abs(zRel.y) / max(0.60 * guiScale, 0.50)) * smoothstep(14.0 * guiScale, 0.0, abs(zRel.x))) * 0.45;
-            // 在全局蓝图下额外加密一道 45° 对角测绘斜纹以鲜明区分 ∅-01 域内外
-            float diagGrid = 0.0;
+            // 3a. 平滑降噪大结构轮廓（彻底过滤吸积盘高频细白横条！保留漆黑高贵底版与干净建筑线稿！）
+            vec2 stStruct = evalBlueprintStructure(texCoord, invOut, guiScale);
+            float bgLuma = stStruct.x;
+            float contour = stStruct.y;
+
+            // 3b. 真 3D 球面投影经纬测地弧网（在漆黑底版上清澈优雅地展现立体穹顶！）
+            vec2 spXY = zRel / max(zRad, 1.0);
+            float spR2 = dot(spXY, spXY);
+            float spZ = sqrt(max(1.0 - min(spR2, 0.999), 0.001));
+            vec3 spN = vec3(spXY.x, spXY.y, spZ);
+            float yawS = timeSec * 0.14;
+            float pitchS = 0.42;
+            vec2 rotXZ = abRot2(yawS) * vec2(spN.x, spN.z);
+            vec3 spR1 = vec3(rotXZ.x, spN.y, rotXZ.y);
+            vec2 rotYZ = abRot2(pitchS) * vec2(spR1.y, spR1.z);
+            vec3 spRot = vec3(spR1.x, rotYZ.x, rotYZ.y);
+
+            float lon = stSafeAtan(spRot.x, spRot.z);
+            float lat = asin(clamp(spRot.y, -0.999, 0.999));
+            float lonStep = ST_TAU / 12.0;
+            float latStep = ST_PI / 8.0;
+            float lonDist = abs(fract(lon / lonStep + 0.5) - 0.5) * lonStep * max(cos(lat), 0.18);
+            float latDist = abs(fract(lat / latStep + 0.5) - 0.5) * latStep;
+            float pxPerRad = zRad * max(spZ, 0.22);
+            float geoLon = exp(-(lonDist * pxPerRad) / max(0.58 * guiScale, 0.50));
+            float geoLat = exp(-(latDist * pxPerRad) / max(0.58 * guiScale, 0.50));
+            // 仅在大纬度/赤道与外缘强化立体弧网，清透绝不杂乱
+            float geodesicNet = stSaturate(max(geoLon, geoLat)) * (0.16 + 0.28 * (1.0 - spZ));
+
+            // 球心极纤细逆旋 Ø 日蚀精密准星（0.18R 精雕细琢）
+            float sealR = zRad * 0.18;
+            float sealRing = exp(-abs(zDist - sealR) / max(0.58 * guiScale, 0.50));
+            float sealOuterTicks = smoothstep(0.90, 0.99, cos(zAng * 24.0 + timeSec * 0.20))
+                                 * exp(-abs(zDist - sealR * 1.24) / max(0.90 * guiScale, 0.70)) * 0.35;
+            float slashD = abs(zRel.x * 0.7071 - zRel.y * 0.7071);
+            float sealSlash = exp(-slashD / max(0.56 * guiScale, 0.48)) * (1.0 - smoothstep(sealR * 1.18, sealR * 1.38, zDist));
+            float centerCross = (exp(-abs(zRel.x) / max(0.48 * guiScale, 0.42)) * smoothstep(sealR * 0.72, 0.0, abs(zRel.y))
+                               + exp(-abs(zRel.y) / max(0.48 * guiScale, 0.42)) * smoothstep(sealR * 0.72, 0.0, abs(zRel.x))) * 0.28;
+            float phiSeal = stSaturate(sealRing * 0.58 + sealSlash * 0.64 + sealOuterTicks + centerCross);
+
+            // 极纯粹漆黑建筑测绘图纸成色：75%+ 深邃 #020306 黑底，主轮廓锐白清晰，无高频白糊块！
+            float draftedLuma = pow(stSaturate(bgLuma), 2.15) * 0.16 + contour * 0.54;
+            float bpExtraDiag = 0.0;
             if (globalBp > 0.25) {
-                float dCoord = abs(fract((zRel.x + zRel.y) / (gridStep * 1.4142) + 0.5) - 0.5) * (gridStep * 1.4142);
-                diagGrid = exp(-dCoord / max(0.55 * guiScale, 0.48)) * 0.11 * globalBp;
+                float dStep = max(20.0 * guiScale, 16.0);
+                float dCoord = abs(fract((zRel.x + zRel.y) / dStep + 0.5) - 0.5) * dStep;
+                bpExtraDiag = exp(-dCoord / max(0.48 * guiScale, 0.42)) * 0.11 * globalBp;
+                draftedLuma = stSaturate(draftedLuma * 0.86 + contour * 0.22);
             }
-            float gridIntensity = (fineGrid * 0.075 + majorGrid * 0.14 + crossHair + diagGrid) * inZone * screenFade;
-            // 域内微压暗底衬使原本发亮的黑洞残余彩晕彻底净白沉静
-            float bgLuma = dot(currentBg, vec3(0.2126, 0.7152, 0.0722));
-            float bgChroma = max(max(currentBg.r, currentBg.g), currentBg.b) - min(min(currentBg.r, currentBg.g), currentBg.b);
-            if (bgChroma > 0.02) {
-                vec3 purified = vec3(bgLuma * 0.96);
-                float pA = stSaturate(inZone * 0.88);
-                coverPremult = coverPremult * (1.0 - pA) + purified * pA;
-                coverAlpha = stSaturate(coverAlpha + pA * (1.0 - coverAlpha));
-            }
-            addGlow += cPorcelain * gridIntensity;
+            float domeFresnel = pow(stSaturate(1.0 - spZ), 3.2) * 0.20;
+
+            vec3 blueprintDraft = vec3(0.002, 0.003, 0.005)
+                                + cPorcelain * stSaturate(draftedLuma + phiSeal * 0.48 + domeFresnel + bpExtraDiag)
+                                + cSilver * stSaturate(geodesicNet * 0.88);
+            float pA = stSaturate(inZone * 0.96);
+            // 球壳覆盖时一并收敛此前累加在球内的多余杂光，确保域内建筑测绘绝对清冽！
+            addGlow *= (1.0 - pA * 0.32);
+            coverPremult = coverPremult * (1.0 - pA) + blueprintDraft * pA;
+            coverAlpha = stSaturate(coverAlpha + pA * (1.0 - coverAlpha));
         }
 
-        // 球壳边界：1px 极锐瓷白主环 + 内侧 72 精密天文罗盘刻度 + 外侧极克制反相微色散剪切线
-        float innerTickBand = smoothstep(zRad - 6.5 * guiScale, zRad - 4.2 * guiScale, zDist)
+        // 3c. 维度降维精密边界环（72/12 旋转罗盘刻度 + 1px 刀锋瓷白主环 + 4 方位游标弧 + 微米反相切口）
+        float innerTickBand = smoothstep(zRad - 6.8 * guiScale, zRad - 4.2 * guiScale, zDist)
                             * (1.0 - smoothstep(zRad - 1.2 * guiScale, zRad + 0.4 * guiScale, zDist));
-        float tickFine = smoothstep(0.91, 0.992, cos(zAng * 72.0 - timeSec * 0.35));
-        float tickMajor = smoothstep(0.95, 0.996, cos(zAng * 12.0 - timeSec * 0.35));
-        float ticks = innerTickBand * (tickFine * 0.30 + tickMajor * 0.68) * zMix * screenFade;
+        float tickFine = smoothstep(0.90, 0.992, cos(zAng * 72.0 - timeSec * 0.32));
+        float tickMajor = smoothstep(0.95, 0.997, cos(zAng * 12.0 - timeSec * 0.32));
+        float ticks = innerTickBand * (tickFine * 0.32 + tickMajor * 0.78) * zMix * screenFade;
 
-        float outerEchoRing = exp(-abs(zDist - (zRad + 3.8 * guiScale)) / max(0.65 * guiScale, 0.55)) * 0.36 * zMix * screenFade;
-        float rimBoost = 0.86 + 0.34 * zPulse;
-        vec3 outerShearTint = mix(cPorcelain, mix(cCyan, cIndigo, 0.45), (1.0 - globalBp) * 0.42);
-        addGlow += cPorcelain * (zoneRim * rimBoost + ticks * 0.78) * screenFade
-                 + outerShearTint * outerEchoRing;
+        float arcQuad = smoothstep(0.96, 0.996, cos(zAng * 4.0 + timeSec * 0.22));
+        float outerCursorArc = exp(-abs(zDist - (zRad + 4.4 * guiScale)) / max(0.66 * guiScale, 0.54))
+                             * (0.26 + 0.74 * arcQuad) * zMix * screenFade;
+        float notchMask = smoothstep(0.93, 0.996, sin(zAng * 5.0 - timeSec * 0.9)) * exp(-abs(zDist - zRad) / max(1.8 * guiScale, 1.3));
+        float rimBoost = 0.88 + 0.32 * zPulse;
+        vec3 outerShearTint = mix(cPorcelain, mix(cCyan, cIndigo, 0.36), (1.0 - globalBp) * 0.46);
+        addGlow += cPorcelain * (zoneRim * rimBoost + ticks * 0.82 + notchMask * 0.38) * screenFade
+                 + outerShearTint * (outerCursorArc * 0.68);
     }
 
-    vec3 tonedGlow = (addGlow / (vec3(1.0) + addGlow * 0.45)) * masterAlpha;
-    vec3 premult = coverPremult * masterAlpha + tonedGlow + vec3(bn * (0.003 * masterAlpha));
+    // ===================== 4. 隐藏终极奇观：「六律共鸣 · 终焉法典（HARMONIC // 6/6）」黑曜鎏金星仪冠冕 =====================
+    if (harmonicMix > 0.004) {
+        vec2 hRel = pPx - CausalCoordMeta.xy;
+        float hR = length(hRel);
+        float hAng = stSafeAtan(hRel.y, hRel.x);
+        // 外移至 1.15R..1.25R 暗星渊过渡带：彻底避开光子环白光洗白，于漆黑宇宙中绽放尊贵纯正黑曜熔金！
+        float astR1 = rPx * 1.15;
+        float astR2 = rPx * 1.25;
+        float astMid = (astR1 + astR2) * 0.5;
+
+        if (hR > rPx * 1.00 && hR < rPx * 1.38) {
+            float harmEnv = harmonicMix * fieldVis * screenFade;
+            float rot1 = timeSec * 0.12;
+            float rot2 = -timeSec * 0.08;
+
+            // 极克制的半透明黑曜暗金底带（压住局部背后的亮吸积盘，令熔金刻度在任何角度都清晰尊贵、绝不洗白！）
+            float bandSoft = smoothstep(astR1 - 2.5 * guiScale, astR1 + 1.5 * guiScale, hR)
+                           * (1.0 - smoothstep(astR2 - 1.5 * guiScale, astR2 + 2.5 * guiScale, hR));
+            float darkBandA = bandSoft * 0.46 * harmEnv * (1.0 - inBp * 0.35);
+            if (darkBandA > 0.004) {
+                vec3 obsGoldBase = mix(vec3(0.018, 0.012, 0.004), vec3(0.004, 0.006, 0.009), inBp);
+                coverPremult = coverPremult * (1.0 - darkBandA) + obsGoldBase * darkBandA;
+                coverAlpha = stSaturate(coverAlpha + darkBandA * (1.0 - coverAlpha));
+            }
+
+            float ring1 = exp(-abs(hR - astR1) / max(0.68 * guiScale, 0.55));
+            float ring2 = exp(-abs(hR - astR2) / max(0.58 * guiScale, 0.48));
+            // 十二分与六分星象弧段呼吸留白
+            float arcGap1 = 0.38 + 0.62 * smoothstep(-0.18, 0.62, cos((hAng - rot1) * 6.0));
+            float arcGap2 = 0.28 + 0.72 * smoothstep(-0.15, 0.68, cos((hAng - rot2) * 6.0 + 0.5236));
+
+            // 72 精密天文分度 + 12 主星位粗刻度
+            float bandMask = smoothstep(astR1 - 0.5 * guiScale, astR1 + 2.0 * guiScale, hR)
+                           * (1.0 - smoothstep(astR2 - 2.0 * guiScale, astR2 + 0.5 * guiScale, hR));
+            float fineTicks = smoothstep(0.92, 0.994, cos((hAng - rot1) * 72.0)) * bandMask * 0.46;
+            float majorTicks = smoothstep(0.96, 0.997, cos((hAng - rot1) * 12.0)) * bandMask * 0.75;
+
+            // 6 枚等分双层旋转熔金法则星印节点
+            float sectorAng = mod(hAng - rot1 + ST_PI / 6.0, ST_TAU / 6.0) - ST_PI / 6.0;
+            vec2 nodeLocal = vec2(hR - astMid, sectorAng * astMid);
+            float nodeOuter = exp(-abs(abs(nodeLocal.x) + abs(nodeLocal.y) - 6.8 * guiScale) / max(0.66 * guiScale, 0.52));
+            vec2 nodeRot = abRot2(0.7854) * nodeLocal;
+            float nodeInner = exp(-abs(abs(nodeRot.x) + abs(nodeRot.y) - 4.2 * guiScale) / max(0.58 * guiScale, 0.48));
+            float nodeCore = exp(-dot(nodeLocal, nodeLocal) / max(3.0 * 3.0 * guiScale * guiScale, 7.0));
+            float nodeRay = exp(-abs(nodeLocal.y) / max(0.52 * guiScale, 0.44)) * exp(-abs(nodeLocal.x) / max(13.5 * guiScale, 9.0)) * 0.62;
+
+            // 闭合神圣六边形黄金弦线（极细极尊贵）
+            float hexCos = max(cos(sectorAng), 0.2);
+            float hexChordR = (astR1 * 0.99) * 0.8660254 / hexCos;
+            float hexChord = exp(-abs(hR - hexChordR) / max(0.50 * guiScale, 0.44)) * 0.34;
+
+            vec3 harmVoid = cGoldPure * ((ring1 * arcGap1 * 0.88 + ring2 * arcGap2 * 0.68 + fineTicks + majorTicks * 0.85 + hexChord + nodeOuter * 0.98 + nodeInner * 0.72) * harmEnv)
+                          + cGoldHi * ((nodeCore * 0.92 + nodeRay * 0.72 + nodeOuter * 0.24) * harmEnv);
+            vec3 harmBp   = cPorcelain * ((ring1 * arcGap1 * 0.65 + ring2 * arcGap2 * 0.48 + fineTicks * 0.85 + majorTicks * 0.75 + hexChord + nodeOuter * 0.88 + nodeInner * 0.65 + nodeCore * 0.82) * harmEnv);
+            addGlow += mix(harmVoid, harmBp, inBp);
+        }
+    }
+
+    vec3 tonedGlow = (addGlow / (vec3(1.0) + addGlow * 0.42)) * masterAlpha;
+    vec3 premult = coverPremult * masterAlpha + tonedGlow + vec3(bn * (0.0025 * masterAlpha * masterAlpha));
     float outA = stSaturate(coverAlpha * masterAlpha);
 
     fragColor = vec4(stSanitize(max(premult, vec3(0.0))), outA);

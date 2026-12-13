@@ -46,6 +46,7 @@
     { "name": "VortexTag0", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
     { "name": "VortexTag1", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
     { "name": "VortexTag2", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
-    { "name": "VoidZonePx", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+    { "name": "VoidZonePx", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "HarmonicMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
   ]
 }

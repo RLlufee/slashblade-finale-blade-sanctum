@@ -330,7 +330,9 @@ public final class TerminusTooltipRenderer {
       if (bladeDrawn || causalDrawn) {
          TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
       }
-      // T1.6-F Pass Z1.6：SA 拓扑分区板块错位 + Ψ-0k 冻结过去帧时空窗 + ∅-01 局部蓝图球壳环（零活动 FBO 自采样）
+      // 锁定交互期间以 0.30s 间隔低开销录制真过去帧环形快照（供「因果坍缩」冻结真实 T -0.90s 过去宇宙）
+      TerminusResonanceVfxRenderer.INSTANCE.recordHistoryRingIfDue(spec);
+      // T1.6-F Pass Z1.6：SA 全4断口真旋转拓扑板块 + Ψ-0k 立体镜廊与真过去帧 + Ø-01 3D 球面蓝图穹壳 + 六律法典星环
       boolean resonanceDrawn = TerminusResonanceVfxRenderer.INSTANCE.renderResonanceFieldPass(graphics, spec, field);
       if (resonanceDrawn) {
          TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
@@ -341,18 +343,21 @@ public final class TerminusTooltipRenderer {
       boolean shardsVisible = (dismissing && inter.shardDeployProgress() > 0.004F)
          || (!dismissing && inter.shardDeployProgress() > 0.004F && inter.panelOpacity() > 0.015F);
 
-      // ─────────── Pass Z2A：环后夹层流星光尾 + 万花筒碎镜 + 环后碎镜文字 ───────────
+      // ─────────── Pass Z2A：环后夹层流星光尾 + 环后 3D 幻影剑 + 万花筒碎镜 + 环后碎镜文字 ───────────
       if (shardsVisible) {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, false);
+         if (!dismissing) {
+            TerminusResonanceVfxRenderer.INSTANCE.renderResonanceGeometryLayer(graphics, spec, TerminusCausalField.INSTANCE, field, false);
+         }
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, false);
          renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, shakeX, false);
       }
       graphics.flush();
 
-      // ─────────── Pass Z3：360° 星渊外环前半圈饱满穿插（大胆劈过 Z2A 碎镜与流星雨！） ───────────
+      // ─────────── Pass Z3：360° 星渊外环前半圈饱满穿插（大胆劈过 Z2A 碎镜、流星雨与背半程 3D 幻影剑！） ───────────
       TerminusLiquidGlassPass.INSTANCE.renderBlackHoleFront(graphics, spec);
 
-      // ─────────── Pass Z2B：环前夹层流星光尾 + 万花筒碎镜 + 诗句顺序星丝 + 引力因果弧线 + 环前/悬停置顶文字 ───────────
+      // ─────────── Pass Z2B：环前流星 + 环前碎镜 + 诗句弧线 + 环前 3D 幻影剑/金属因果锁链/全息时序残影 + 核心文字（永不压字！） ───────────
       if (shardsVisible) {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, true);
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, true);
@@ -364,6 +369,9 @@ public final class TerminusTooltipRenderer {
                TerminusLiquidGlassPass.INSTANCE.renderCurvedCausalArcs(graphics, field, hoveredSeShard, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
             }
          }
+         if (!dismissing) {
+            TerminusResonanceVfxRenderer.INSTANCE.renderResonanceGeometryLayer(graphics, spec, TerminusCausalField.INSTANCE, field, true);
+         }
          renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, shakeX, true);
          if (!dismissing) {
             renderFinalVerseWhisper(graphics, font, field, bpVisual, masterAlpha * inter.panelOpacity());
@@ -371,14 +379,14 @@ public final class TerminusTooltipRenderer {
          }
       }
 
-      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」+ T1.6-F 过去残影 / 48 棱晶千刃 / 跨裂口黑金锁链
+      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」逆溯残影 + T1.6-F 精确避碰时差微标
       if (shardsVisible || dismissing) {
          float vfxAlpha = dismissing ? masterAlpha : (masterAlpha * inter.panelOpacity());
          TerminusLiquidGlassPass.INSTANCE.renderPhysicsVfx(graphics, field, vfxAlpha, bpVisual, timeSec, inter.singularityDismissProgress());
          if (!dismissing) {
             TerminusCausalVfxRenderer.INSTANCE.renderRewindOverlayVfx(graphics, field, vfxAlpha, bpVisual, timeSec);
-            TerminusResonanceVfxRenderer.INSTANCE.renderResonanceOverlayVfx(
-               graphics, font, TerminusCausalField.INSTANCE, field, inter, vfxAlpha, bpVisual, timeSec
+            TerminusResonanceVfxRenderer.INSTANCE.renderTimeWindowStamps(
+               graphics, font, field, inter, vfxAlpha, bpVisual
             );
          }
       }

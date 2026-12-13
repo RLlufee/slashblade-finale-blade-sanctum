@@ -1381,7 +1381,9 @@ public final class TerminusLiquidGlassPass {
                lawPost.safeGetUniform("LawOrigin").set(originX, originY, sc.dirX(), sc.dirY());
                lawPost.safeGetUniform("PanelCenterPx").set(panelCx, panelCy, panelHw, panelHh);
                lawPost.safeGetUniform("PodCenterPx").set(this.lastBhCxFb, this.lastBhCyFb, Math.max(panelHw, panelHh), 1.0F);
-               lawPost.safeGetUniform("ScreenMeta").set(spec.timeSec(), guiScale, masterAlpha, 0.0F);
+               float resonanceYield = TerminusResonanceField.INSTANCE.shouldYieldLegacyLawPost(sc.activeLaw(), TerminusCausalField.INSTANCE)
+                  ? 1.0F : 0.0F;
+               lawPost.safeGetUniform("ScreenMeta").set(spec.timeSec(), guiScale, masterAlpha, resonanceYield);
                this.drawFullscreenTriangle(lawPost);
             }
 
@@ -1516,6 +1518,10 @@ public final class TerminusLiquidGlassPass {
          this.voidZonePxScratch[1],
          this.voidZonePxScratch[2],
          this.voidZonePxScratch[3]
+      );
+      shader.safeGetUniform("HarmonicMeta").set(
+         TerminusResonanceField.INSTANCE.harmonicRevealBlend() * causalVis,
+         0.0F, 0.0F, 0.0F
       );
    }
 

@@ -34,6 +34,8 @@
     { "name": "PartOffset1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "PartOffset2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "PartOffset3", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "PartRot0", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "PartRot1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "TimeWinPos0", "type": "float", "count": 4, "values": [0.0, 0.0, 0.36, 0.0] },
     { "name": "TimeWinPos1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.36, 0.0] },
     { "name": "TimeWinTag0", "type": "float", "count": 4, "values": [0.42, 0.145, 0.0, 0.0] },

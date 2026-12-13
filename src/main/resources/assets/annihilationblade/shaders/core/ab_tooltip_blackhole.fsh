@@ -53,7 +53,8 @@ uniform vec4 VortexPos2;
 uniform vec4 VortexTag0;
 uniform vec4 VortexTag1;
 uniform vec4 VortexTag2;
-uniform vec4 VoidZonePx; // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=球壳半径像素, w=zoneMix(0..1)
+uniform vec4 VoidZonePx;   // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=球壳半径像素, w=zoneMix(0..1)
+uniform vec4 HarmonicMeta; // x=六律共鸣混合度(0..1), yzw=预留
 
 in vec2 texCoord;
 out vec4 outColor;
@@ -940,6 +941,15 @@ void main() {
         float a2 = exp(-abs(minR - 5.45) * 160.0) * stSafePow(0.5 + 0.5 * sin(prAng * 1.0 + orbitYaw * 0.9 - 0.55), 8.2);
         float fineArcs = (a1 * 0.095 + a2 * 0.068) * arcGate * (1.0 + spinEnergy * 0.45);
         vec3 arcHdr = mix(rimTint, ringCoreWhite, 0.78) * fineArcs;
+
+        // T1.6-F 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出纯正黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
+        float harmCorona = stSaturate(HarmonicMeta.x) * (1.0 - inBp);
+        if (harmCorona > 0.004) {
+            float coronaWave = 0.68 + 0.32 * sin(prAng * 6.0 - timeSec * 1.15);
+            float coronaLine = exp(-abs(dPhoton - 0.22) * 28.0) * coronaWave * harmCorona;
+            float coronaHalo = exp(-abs(dPhoton - 0.28) * 10.5) * 0.26 * harmCorona;
+            eclipseRing += vec3(1.00, 0.62, 0.12) * ((coronaLine * 1.85 + coronaHalo) * ringEnergyMul);
+        }
 
         // 蓝图态下光子环极锐利瓷白，保持极简建筑线稿质感
         if (inBp > 0.002) {
