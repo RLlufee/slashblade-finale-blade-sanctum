@@ -4,6 +4,8 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -25,7 +27,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TOOLTIP_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{
-         "default", "burst", "blueprint", "pinned", "orbit", "closeup", "classic",
+         "default", "burst", "blueprint", "pinned", "orbit", "closeup", "classic", "poem", "dismiss",
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
@@ -71,6 +73,9 @@ public final class TerminusDebugCommand {
                         .executes(ctx -> {
                            TerminusLiquidGlassPass.INSTANCE.clearDegraded();
                            TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(TerminusLiquidGlassPass.DebugPreviewMode.OFF);
+                           TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
+                           TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+                           TerminusPoemDirector.INSTANCE.resetSession();
                            TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
@@ -90,6 +95,8 @@ public final class TerminusDebugCommand {
          case "orbit", "gaze" -> TerminusLiquidGlassPass.DebugPreviewMode.ORBIT;
          case "closeup", "zoom" -> TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
          case "classic" -> TerminusLiquidGlassPass.DebugPreviewMode.CLASSIC;
+         case "poem" -> TerminusLiquidGlassPass.DebugPreviewMode.POEM;
+         case "dismiss" -> TerminusLiquidGlassPass.DebugPreviewMode.DISMISS;
          case "law_sa", "sa" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_SA;
          case "law_dankong", "dankong" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_DANKONG;
          case "law_rift", "rift" -> TerminusLiquidGlassPass.DebugPreviewMode.LAW_RIFT;
@@ -100,6 +107,10 @@ public final class TerminusDebugCommand {
          default -> TerminusLiquidGlassPass.DebugPreviewMode.OFF;
       };
       TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(mode);
+      if (mode != TerminusLiquidGlassPass.DebugPreviewMode.POEM) {
+         TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
+         TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+      }
       source.sendSuccess(() -> Component.literal("[Terminus] Tooltip preview -> " + mode.name()), false);
       return 1;
    }

@@ -63,6 +63,8 @@ public final class TerminusLiquidGlassPass {
       ORBIT,
       CLOSEUP,
       CLASSIC,
+      POEM,
+      DISMISS,
       LAW_SA,
       LAW_DANKONG,
       LAW_RIFT,
@@ -266,17 +268,21 @@ public final class TerminusLiquidGlassPass {
             // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度电影级 Bloom（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）+ 变形星芒
             this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.colorTexture(), hdrW, hdrH, 1.55F);
 
-            // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光）
+            // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光 + T1.6-C 闭幕暗幕细刃）
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._viewport(0, 0, fbW, fbH);
             RenderSystem.disableBlend();
+            float guiScaleFb = Math.max(1.0F, 0.5F * ((float)fbW / (float)spec.guiWidth() + (float)fbH / (float)spec.guiHeight()));
+            float bpMixEff = this.resolveEffectiveBlueprintMix(inter.blueprintMix());
             this.drawPostComposite(
                postShader,
                this.targets.hdrDual.colorTexture(),
                this.targets.screenCopy.texture(),
                fbW, fbH, blueTex,
                0.26F, 0.09F, 0.0F, 1.04F,
-               masterAlpha, inter.lockExpand(), inter.panelOpacity()
+               masterAlpha, inter.lockExpand(), inter.panelOpacity(),
+               TerminusPoemDirector.INSTANCE.hushEnvelope(),
+               inter.closing(), bpMixEff, guiScaleFb
             );
 
             // 5. 硬件 1:1 拷屏刚合成完毕的 Z1 黑洞画面至 screenCopy，供 Z2A/Z2B 万花筒碎镜做零自采样光学折射！
@@ -356,7 +362,8 @@ public final class TerminusLiquidGlassPass {
                blueTex,
                fbW, fbH, blueTex,
                0.19F, 0.07F, 1.0F, 1.02F,
-               masterAlpha, inter.lockExpand(), inter.panelOpacity()
+               masterAlpha, inter.lockExpand(), inter.panelOpacity(),
+               0.0F, TerminusPoemDirector.ClosingSnapshot.INACTIVE, 0.0F, 1.0F
             );
          } catch (Throwable throwable) {
             this.degraded = true;
@@ -564,6 +571,26 @@ public final class TerminusLiquidGlassPass {
             shardShader.safeGetUniform("CursorPx").set(cursorPxX, cursorPxY, guiScale, inter.pinFlash());
             shardShader.safeGetUniform("ShardState").set(spec.timeSec(), bpMix, inter.blueprintScanEdge(), frontLayer ? 1.0F : 0.0F);
 
+            // T1.6-C 终章诗句碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
+            TerminusShardField.Shard fv = field.finalVerseShard();
+            if (fv != null && fv.active && fv.effectiveFront == frontLayer && fv.shardAlpha > 0.01F) {
+               fv.projectLocalPoint3D(0.0F, 0.0F, 0.0F, this.shardProjTmp);
+               float fvCx = (float)((fv.curX + this.shardProjTmp[0] + poseTx) * scaleX);
+               float fvCy = (float)(fbH - (fv.curY + this.shardProjTmp[1] + poseTy) * scaleY);
+               float fvHalfW = Math.max(16.0F, (float)(fv.boxW * 0.5F * fv.curScale * scaleX));
+               TerminusPoemDirector pd = TerminusPoemDirector.INSTANCE;
+               shardShader.safeGetUniform("PoemEtchGeom").set(fvCx, fvCy, fvHalfW, 1.0F);
+               shardShader.safeGetUniform("PoemEtchMeta").set(
+                  pd.etchSweepProgress(),
+                  pd.isFinalVerseMutated() ? 1.0F : 0.0F,
+                  pd.isEtchSweepActive() ? 1.0F : 0.0F,
+                  pd.hushEnvelope()
+               );
+            } else {
+               shardShader.safeGetUniform("PoemEtchGeom").set(0.0F, 0.0F, 48.0F, 0.0F);
+               shardShader.safeGetUniform("PoemEtchMeta").set(0.0F, 0.0F, 0.0F, 0.0F);
+            }
+
             shardShader.apply();
             try {
                this.shardVbo.draw();
@@ -646,6 +673,8 @@ public final class TerminusLiquidGlassPass {
             r = Mth.lerp(u, 0.48F, 0.94F);
             g = Mth.lerp(u, 0.36F, 0.28F);
             b = Mth.lerp(u, 1.00F, 0.86F);
+         } else if (s.tintCode >= 0.76F && s.tintCode <= 0.88F) {
+            r = 0.98F; g = 0.84F; b = 0.52F;
          } else {
             r = 0.90F; g = 0.96F; b = 1.00F;
          }
@@ -847,6 +876,130 @@ public final class TerminusLiquidGlassPass {
       RenderSystem.defaultBlendFunc();
    }
 
+   /**
+    * T1.6-C：为当前沿短弧依次排开的同句诗句碎镜绘制极纤细的顺序阅读因果丝光（0 -> 1 -> 2）。
+    * 丝光顺阅读方向轻柔流淌，带极克制的星尘微光珠与句首四芒微标，自然引导阅读顺序且绝不压盖文字。
+    */
+   public void renderPoemSequenceArcs(
+      GuiGraphics graphics,
+      TerminusShardField field,
+      float masterAlpha,
+      boolean bpVisual,
+      float timeSec
+   ) {
+      float presence = field.activePoemPresence();
+      int count = field.activePoemLineCount();
+      if (presence <= 0.03F || count < 2 || masterAlpha <= 0.02F) {
+         return;
+      }
+
+      graphics.flush();
+      Matrix4f mat = graphics.pose().last().pose();
+      RenderSystem.enableBlend();
+      RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+      RenderSystem.disableDepthTest();
+      RenderSystem.disableCull();
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+      BufferBuilder bb = Tesselator.getInstance().getBuilder();
+      bb.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+      int triCount = 0;
+
+      float cr = bpVisual ? 0.95F : 0.34F;
+      float cg = bpVisual ? 0.98F : 0.90F;
+      float cb = 1.00F;
+      float lr = bpVisual ? 0.95F : 0.78F;
+      float lg = bpVisual ? 0.98F : 0.64F;
+      float lb = 1.00F;
+
+      final int segs = 14;
+      float flowHead = (timeSec * 0.62F) % 1.0F;
+
+      for (int i = 0; i < count - 1; i++) {
+         TerminusShardField.Shard a = field.activePoemLineShard(i);
+         TerminusShardField.Shard b = field.activePoemLineShard(i + 1);
+         if (a == null || b == null || !a.active || !b.active) {
+            continue;
+         }
+         float segAlpha = Math.min(a.poemArcWeight, b.poemArcWeight) * presence * masterAlpha;
+         if (segAlpha <= 0.02F) {
+            continue;
+         }
+         // 起止点落在相邻两片碎镜的内侧边缘附近，避免光丝穿透正文区域
+         float dirX = b.curX - a.curX;
+         float dirY = b.curY - a.curY;
+         float dist = Mth.sqrt(dirX * dirX + dirY * dirY);
+         if (dist < 14.0F) {
+            continue;
+         }
+         float ux = dirX / dist;
+         float uy = dirY / dist;
+         float trimA = Math.min(dist * 0.35F, a.boxW * 0.44F);
+         float trimB = Math.min(dist * 0.35F, b.boxW * 0.44F);
+         float x0 = a.curX + ux * trimA;
+         float y0 = a.curY + uy * trimA;
+         float x2 = b.curX - ux * trimB;
+         float y2 = b.curY - uy * trimB;
+         float midX = (x0 + x2) * 0.5F;
+         float midY = (y0 + y2) * 0.5F;
+         float outY = (midY <= field.centerY()) ? -5.0F : 5.0F;
+         float x1 = midX;
+         float y1 = midY + outY;
+
+         float prevX = x0;
+         float prevY = y0;
+         for (int s = 1; s <= segs; s++) {
+            float t = (float)s / segs;
+            float omt = 1.0F - t;
+            float px = omt * omt * x0 + 2.0F * omt * t * x1 + t * t * x2;
+            float py = omt * omt * y0 + 2.0F * omt * t * y1 + t * t * y2;
+            float dx = px - prevX;
+            float dy = py - prevY;
+            float len = Math.max(0.01F, Mth.sqrt(dx * dx + dy * dy));
+            float nx = -dy / len;
+            float ny = dx / len;
+
+            float globalT = ((float)i + t) / (count - 1);
+            float bead = (float)Math.exp(-Math.pow(((globalT - flowHead) + 1.5F) % 1.0F - 0.5F, 2.0) * 42.0);
+            float env = Mth.sin(t * (float)Math.PI);
+            float rr = Mth.lerp(globalT, cr, lr);
+            float gg = Mth.lerp(globalT, cg, lg);
+            float bbCol = Mth.lerp(globalT, cb, lb);
+
+            float haloA = (0.18F + 0.30F * bead) * env * segAlpha;
+            float coreA = (0.48F + 0.46F * bead) * env * segAlpha;
+            emitArcQuad(bb, mat, prevX, prevY, px, py, nx * 1.85F, ny * 1.85F, rr, gg, bbCol, haloA);
+            emitArcQuad(bb, mat, prevX, prevY, px, py, nx * 0.55F, ny * 0.55F, 0.96F, 0.99F, 1.0F, coreA);
+            triCount += 4;
+            prevX = px;
+            prevY = py;
+         }
+      }
+
+      // 句首极微弱四芒引星标（一眼识别诗句起点，极克制不喧宾夺主）
+      TerminusShardField.Shard first = field.activePoemLineShard(0);
+      if (first != null && first.active && first.poemArcWeight > 0.25F) {
+         float sx = first.curX - first.boxW * 0.54F - 5.5F;
+         float sy = first.curY;
+         float sa = first.poemArcWeight * presence * masterAlpha * 0.80F;
+         float rLong = 4.2F;
+         float rShort = 2.6F;
+         emitTaperedQuad(bb, mat, sx, sy, sx + rLong, sy, 0.0F, 1.0F, 0.72F, 0.0F, 0.96F, 0.99F, 1.0F, sa, 0.0F);
+         emitTaperedQuad(bb, mat, sx, sy, sx - rLong, sy, 0.0F, 1.0F, 0.72F, 0.0F, cr, cg, cb, sa * 0.85F, 0.0F);
+         emitTaperedQuad(bb, mat, sx, sy, sx, sy + rShort, 1.0F, 0.0F, 0.62F, 0.0F, 0.96F, 0.99F, 1.0F, sa * 0.8F, 0.0F);
+         emitTaperedQuad(bb, mat, sx, sy, sx, sy - rShort, 1.0F, 0.0F, 0.62F, 0.0F, 0.96F, 0.99F, 1.0F, sa * 0.8F, 0.0F);
+         triCount += 8;
+      }
+
+      BufferBuilder.RenderedBuffer rendered = bb.end();
+      if (triCount > 0) {
+         BufferUploader.drawWithShader(rendered);
+      } else {
+         rendered.release();
+      }
+      RenderSystem.defaultBlendFunc();
+   }
+
    private static void emitArcQuad(
       BufferBuilder bb, Matrix4f mat,
       float x0, float y0, float x1, float y1,
@@ -894,7 +1047,7 @@ public final class TerminusLiquidGlassPass {
       TerminusShardPhysics.ImpactRing[] rings = phys.impactRings();
       TerminusShardField.Shard dragging = phys.draggingShard();
 
-      boolean hasSingularityPinpoint = singularityDismissProgress > 0.44F && singularityDismissProgress < 0.995F;
+      boolean hasSingularityPinpoint = false; // T1.6-C 起闭幕白点与太刀细刃已由全分辨率 GPU ab_tooltip_hdr_post 接管渲染，防叠重影
       boolean anyVfx = (dragging != null) || hasSingularityPinpoint;
       if (!anyVfx) {
          for (int i = 0; i < sparks.length; i++) {
@@ -983,9 +1136,9 @@ public final class TerminusLiquidGlassPass {
          if (a <= 0.01F || rad <= 1.0F) {
             continue;
          }
-         float r = bpVisual ? 0.96F : (ring.tintCode < 0.34F ? 0.22F : 0.78F);
-         float g = bpVisual ? 0.99F : (ring.tintCode < 0.34F ? 0.92F : 0.36F);
-         float b = 1.00F;
+         float r = bpVisual ? 0.96F : (ring.tintCode >= 0.76F && ring.tintCode <= 0.88F ? 0.98F : (ring.tintCode < 0.34F ? 0.22F : 0.78F));
+         float g = bpVisual ? 0.99F : (ring.tintCode >= 0.76F && ring.tintCode <= 0.88F ? 0.84F : (ring.tintCode < 0.34F ? 0.92F : 0.36F));
+         float b = bpVisual ? 1.00F : (ring.tintCode >= 0.76F && ring.tintCode <= 0.88F ? 0.52F : 1.00F);
          float halfW = Math.max(0.55F, 1.35F * (1.0F - u * 0.55F));
 
          float prevX = ring.x + rad;
@@ -1356,7 +1509,9 @@ public final class TerminusLiquidGlassPass {
       postShader.safeGetUniform("PostMeta").set(mode, dx, dy, strength);
       postShader.safeGetUniform("CompMeta").set(0.0F, 0.0F, 0.0F, 1.0F);
       postShader.safeGetUniform("FadeLensMeta").set(1.0F, 0.0F, 1.0F, 0.0F);
-      postShader.safeGetUniform("BhLensMeta").set(this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb, 0.0F);
+      postShader.safeGetUniform("BhLensMeta").set(this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb, 1.0F);
+      postShader.safeGetUniform("DismissVeilMeta").set(0.0F, 0.0F, 0.0F, -0.25F);
+      postShader.safeGetUniform("DismissStyleMeta").set(0.0F, 0.0F, 1.0F, 0.0F);
       this.drawFullscreenTriangle(postShader);
    }
 
@@ -1373,7 +1528,11 @@ public final class TerminusLiquidGlassPass {
       float exposure,
       float masterAlpha,
       float lockExpand,
-      float panelOpacity
+      float panelOpacity,
+      float poemHushEnvelope,
+      TerminusPoemDirector.ClosingSnapshot closing,
+      float bpMix,
+      float guiScale
    ) {
       postShader.setSampler("Sampler0", hdrTex);
       postShader.setSampler("Sampler1", this.targets.bloomQuarterA.texture());
@@ -1386,8 +1545,29 @@ public final class TerminusLiquidGlassPass {
       postShader.safeGetUniform("TexelSize").set(1.0F / Math.max(1, outW), 1.0F / Math.max(1, outH));
       postShader.safeGetUniform("PostMeta").set(3.0F, 0.0F, 0.0F, 1.0F);
       postShader.safeGetUniform("CompMeta").set(bloomGain, flareGain, isFg, exposure);
-      postShader.safeGetUniform("FadeLensMeta").set(masterAlpha, lockExpand, panelOpacity, 0.0F);
-      postShader.safeGetUniform("BhLensMeta").set(this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb, 0.0F);
+      postShader.safeGetUniform("FadeLensMeta").set(masterAlpha, lockExpand, panelOpacity, poemHushEnvelope);
+      boolean closingBack = isFg < 0.5F && closing != null && closing.active();
+      postShader.safeGetUniform("BhLensMeta").set(
+         this.lastBhCxFb, this.lastBhCyFb, this.lastFovScaleFb,
+         closingBack ? closing.blackHoleOpacity() : 1.0F
+      );
+      if (closingBack) {
+         postShader.safeGetUniform("DismissVeilMeta").set(
+            closing.darkVeilAlpha(),
+            closing.pinpointIntensity(),
+            closing.bladeExtent(),
+            closing.bladeSweepPos()
+         );
+         postShader.safeGetUniform("DismissStyleMeta").set(
+            closing.goldEchoWeight(),
+            Mth.clamp(bpMix, 0.0F, 1.0F),
+            Math.max(1.0F, guiScale),
+            1.0F
+         );
+      } else {
+         postShader.safeGetUniform("DismissVeilMeta").set(0.0F, 0.0F, 0.0F, -0.25F);
+         postShader.safeGetUniform("DismissStyleMeta").set(0.0F, 0.0F, Math.max(1.0F, guiScale), 0.0F);
+      }
       this.drawFullscreenTriangle(postShader);
    }
 
@@ -1414,7 +1594,12 @@ public final class TerminusLiquidGlassPass {
       if (this.debugPreviewMode == DebugPreviewMode.BLUEPRINT) {
          return 1.0F;
       }
-      if (this.debugPreviewMode == DebugPreviewMode.DEFAULT || this.debugPreviewMode == DebugPreviewMode.BURST || this.debugPreviewMode == DebugPreviewMode.ORBIT || this.debugPreviewMode == DebugPreviewMode.CLOSEUP) {
+      if (this.debugPreviewMode == DebugPreviewMode.DEFAULT
+         || this.debugPreviewMode == DebugPreviewMode.BURST
+         || this.debugPreviewMode == DebugPreviewMode.ORBIT
+         || this.debugPreviewMode == DebugPreviewMode.CLOSEUP
+         || this.debugPreviewMode == DebugPreviewMode.POEM
+         || this.debugPreviewMode == DebugPreviewMode.DISMISS) {
          return 0.0F;
       }
       return Mth.clamp(liveMix, 0.0F, 1.0F);

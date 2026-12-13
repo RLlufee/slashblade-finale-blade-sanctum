@@ -202,15 +202,23 @@ public final class TerminusFractureLayoutSolver {
          s.kind = TerminusShardField.ShardKind.LORE;
          s.role = TerminusShardField.CoreRole.NONE;
          s.seIndex = -1;
-         s.hitId = "lore_" + i;
+         s.hitId = ls.category() == TerminusShardField.LoreCategory.POEM_FINAL_VERSE
+            ? "poem_final"
+            : (ls.category() == TerminusShardField.LoreCategory.POEM_VERSE
+               ? ("poem_" + ls.poemLine() + "_" + ls.poemClauseIndex())
+               : ("lore_" + i));
          s.badgeText = "";
          s.primaryText = ls.text();
-         s.secondaryText = "";
+         s.secondaryText = ls.altText();
          s.effectId = null;
          s.lawType = TerminusTooltipShowcaseController.LawType.NONE;
          s.boxW = ls.boxW();
          s.boxH = ls.boxH();
          s.isEnchantLore = ls.isEnchant();
+         s.loreCategory = ls.category();
+         s.poemLine = ls.poemLine();
+         s.poemClauseIndex = ls.poemClauseIndex();
+         s.poemClauseTotal = ls.poemClauseTotal();
          s.tintCode = ls.tintCode();
 
          rng = nextRng(rng);
@@ -223,10 +231,22 @@ public final class TerminusFractureLayoutSolver {
          boolean outerRing = ((i + frontParity) & 1) == 0;
          float u = (float)i / Math.max(1, loreCount);
          // 轨道半径根据屏幕可用半轴自适应，彻底杜绝铭文飘到屏幕外被截断
-         float rxNorm = outerRing ? (0.86F + h1 * 0.14F) : (0.72F + h1 * 0.13F);
-         s.orbitRadius = Math.max(clusterRadius * 1.12F, Math.min(loreMaxRx, loreMaxRy * 1.24F) * rxNorm);
-         s.orbitAngle = loreBaseSpin + u * Mth.TWO_PI + (h2 - 0.5F) * (Mth.TWO_PI / Math.max(6, loreCount)) * 0.55F;
-         s.orbitSpeed = (outerRing ? -1.0F : 1.0F) * (0.026F + h1 * 0.022F);
+         float rxNorm;
+         if (ls.category() == TerminusShardField.LoreCategory.POEM_FINAL_VERSE) {
+            // 终章孤片「执此刃者」沉稳慢行于黑洞中内环带，既不压视界，又具克制神秘的视觉引导
+            rxNorm = 0.72F + h1 * 0.11F;
+         } else {
+            rxNorm = outerRing ? (0.86F + h1 * 0.14F) : (0.73F + h1 * 0.13F);
+         }
+         s.orbitRadius = Math.max(clusterRadius * 1.10F, Math.min(loreMaxRx, loreMaxRy * 1.24F) * rxNorm);
+         float baseAng = ls.category() == TerminusShardField.LoreCategory.POEM_VERSE
+            ? (loreBaseSpin + i * 2.3999632F + (h2 - 0.5F) * 0.45F)
+            : (loreBaseSpin + u * Mth.TWO_PI + (h2 - 0.5F) * (Mth.TWO_PI / Math.max(6, loreCount)) * 0.55F);
+         s.orbitAngle = baseAng;
+         float baseSpeed = ls.category() == TerminusShardField.LoreCategory.POEM_FINAL_VERSE
+            ? (0.013F + h1 * 0.008F)
+            : (0.026F + h1 * 0.022F);
+         s.orbitSpeed = (outerRing ? -1.0F : 1.0F) * baseSpeed;
          s.restTiltRad = (h2 - 0.5F) * 0.52F;
          s.baseRotRad = s.restTiltRad;
          s.defaultFront = false;

@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.item.ItemAnnihilationBlade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
@@ -67,6 +68,8 @@ public final class TerminusTooltipRenderer {
    private static final int COLOR_LAVENDER        = 0xFFC29BFF;
    private static final int COLOR_SUBTLE_BLUE     = 0xFF9AB4D6;
    private static final int COLOR_RIFT_MAGENTA    = 0xFFF048D6;
+   private static final int COLOR_CAUSAL_GOLD_SOFT = 0xFFF4E6C8;
+   private static final int COLOR_CAUSAL_GOLD_BRIGHT = 0xFFFFE59E;
 
    // ── 极简黑白蓝图域（100% 纯黑瓷白苍银，0% 杂色） ──
    private static final int COLOR_BP_WHITE        = 0xFFF5FAFF;
@@ -78,13 +81,6 @@ public final class TerminusTooltipRenderer {
    private static final int COLOR_CLASSIC_BG_BOT  = 0xF2030510;
 
    private static final Pattern LEGACY_COLOR_PATTERN = Pattern.compile("§[0-9a-fA-Fk-oK-OrR]");
-
-   private static final String[] DESCRIPTION_KEYS = new String[]{
-      "item.annihilationblade.desc.line1",
-      "item.annihilationblade.desc.line2",
-      "item.annihilationblade.desc.line3",
-      "item.annihilationblade.desc.line4"
-   };
 
    private static final String[] ARCHIVE_CODES = new String[]{
       "[REDACTED]",
@@ -118,7 +114,7 @@ public final class TerminusTooltipRenderer {
       BladeStats stats,
       List<ResourceLocation> activeEffects,
       List<String> enchantTexts,
-      List<String> poemClauses,
+      List<TerminusPoemDirector.PoemClauseEntry> poemEntries,
       TerminusStickyTooltipController.PinnedGeometry geometry
    ) {
    }
@@ -193,12 +189,12 @@ public final class TerminusTooltipRenderer {
       BladeStats stats = readBladeStats(stack);
       List<ResourceLocation> activeEffects = readActiveSpecialEffects(stack);
       List<String> enchantTexts = readCleanEnchantTexts(stack);
-      List<String> poemClauses = readCleanPoemClauses();
+      List<TerminusPoemDirector.PoemClauseEntry> poemEntries = TerminusPoemDirector.INSTANCE.poemEntries();
 
       TerminusStickyTooltipController.PinnedGeometry geom = new TerminusStickyTooltipController.PinnedGeometry(
          mainX, mainY, mainW, mainH, screenW, screenH, mouseX, mouseY
       );
-      return new ComputedLayout(cx, cy, R, mainX, mainY, mainW, mainH, stats, activeEffects, enchantTexts, poemClauses, geom);
+      return new ComputedLayout(cx, cy, R, mainX, mainY, mainW, mainH, stats, activeEffects, enchantTexts, poemEntries, geom);
    }
 
    /** 居中调试布局（供 /terminus debug test tooltip 直接居中审片）。 */
@@ -213,7 +209,7 @@ public final class TerminusTooltipRenderer {
       );
       return new ComputedLayout(
          cx, cy, base.clusterRadius(), mainX, mainY, base.mainW(), base.mainH(),
-         base.stats(), base.activeEffects(), base.enchantTexts(), base.poemClauses(), geom
+         base.stats(), base.activeEffects(), base.enchantTexts(), base.poemEntries(), geom
       );
    }
 
@@ -233,7 +229,7 @@ public final class TerminusTooltipRenderer {
       float r = Mth.clamp(geom.mainW() / 2.18F, 100.0F, 144.0F);
       ComputedLayout locked = new ComputedLayout(
          cx, cy, r, (int)geom.mainX(), (int)geom.mainY(), (int)geom.mainW(), (int)geom.mainH(),
-         fresh.stats(), fresh.activeEffects(), fresh.enchantTexts(), fresh.poemClauses(), geom
+         fresh.stats(), fresh.activeEffects(), fresh.enchantTexts(), fresh.poemEntries(), geom
       );
       renderWithLayout(graphics, font, stack, titleLines, locked, mouseX, mouseY, inter);
    }
@@ -263,10 +259,10 @@ public final class TerminusTooltipRenderer {
          timeSec, inter
       );
 
-      // ── 1. 构建并步进万花筒碎镜物理星群（CORE + 流动 LORE + 200+ MICRO） ──
+      // ── 1. 构建并步进万花筒碎镜物理星群（CORE + 结构化诗句/附魔/档案 LORE + 200+ MICRO） ──
       String cleanTitle = stripLegacyColorCodes((titleLines.isEmpty() ? stack.getHoverName() : titleLines.get(0)).getString());
       List<TerminusShardField.CoreSpec> coreSpecs = buildCoreSpecs(font, layout, cleanTitle);
-      List<TerminusShardField.LoreSpec> loreSpecs = buildLoreSpecs(font, layout);
+      List<TerminusShardField.LoreSpec> loreSpecs = buildLoreSpecs(font, layout, graphics.guiWidth());
       int layoutHash = computeTopologyHash(layout, cleanTitle, coreSpecs, loreSpecs.size());
 
       TerminusShardField field = TerminusShardField.INSTANCE;
@@ -303,7 +299,8 @@ public final class TerminusTooltipRenderer {
          registerInteractiveShardHits(showcase, field, font, bpVisual, inter.pinned());
       }
 
-      boolean dismissing = inter.singularityDismissProgress() > 0.001F;
+      TerminusPoemDirector.ClosingSnapshot closing = inter.closing();
+      boolean dismissing = closing.active() || inter.singularityDismissProgress() > 0.001F;
       boolean shardsVisible = (dismissing && inter.shardDeployProgress() > 0.004F)
          || (!dismissing && inter.shardDeployProgress() > 0.004F && inter.panelOpacity() > 0.015F);
 
@@ -318,21 +315,30 @@ public final class TerminusTooltipRenderer {
       // ─────────── Pass Z3：360° 星渊外环前半圈饱满穿插（大胆劈过 Z2A 碎镜与流星雨！） ───────────
       TerminusLiquidGlassPass.INSTANCE.renderBlackHoleFront(graphics, spec);
 
-      // ─────────── Pass Z2B：环前夹层流星光尾 + 万花筒碎镜 + 弯曲引力因果弧线 + 环前/悬停置顶文字 ───────────
+      // ─────────── Pass Z2B：环前夹层流星光尾 + 万花筒碎镜 + 诗句顺序星丝 + 引力因果弧线 + 环前/悬停置顶文字 ───────────
       if (shardsVisible) {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, true);
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, true);
+         TerminusLiquidGlassPass.INSTANCE.renderPoemSequenceArcs(graphics, field, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
          TerminusShardField.Shard hoveredSeShard = findHoveredSeShard(field, inter);
          if (hoveredSeShard != null) {
             TerminusLiquidGlassPass.INSTANCE.renderCurvedCausalArcs(graphics, field, hoveredSeShard, masterAlpha * inter.panelOpacity(), bpVisual, timeSec);
          }
          renderShardLayerContent(graphics, font, stack, field, inter, bpVisual, masterAlpha, true);
+         if (!dismissing) {
+            renderFinalVerseWhisper(graphics, font, field, bpVisual, masterAlpha * inter.panelOpacity());
+         }
       }
 
-      // 物理火花 / 牵引光丝 / 潮汐电弧 / E 键奇点坍缩白炽星核（闭幕末段碎镜已吸尽时依然绘制奇点原点！）
+      // 物理火花 / 牵引光丝 / 潮汐电弧
       if (shardsVisible || dismissing) {
          float vfxAlpha = dismissing ? masterAlpha : (masterAlpha * inter.panelOpacity());
          TerminusLiquidGlassPass.INSTANCE.renderPhysicsVfx(graphics, field, vfxAlpha, bpVisual, timeSec, inter.singularityDismissProgress());
+      }
+
+      // T1.6-C E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）
+      if (closing.active() && (closing.quoteAlpha() > 0.008F || closing.preludeAlpha() > 0.008F)) {
+         renderClosingQuote(graphics, font, layout.clusterCx(), layout.clusterCy(), closing, bpVisual, masterAlpha);
       }
 
       // 纯享观星/惯性滑行底部极克制无框微字提示
@@ -425,33 +431,59 @@ public final class TerminusTooltipRenderer {
       return list;
    }
 
-   /** 构建中层千星散花流动铭文碎镜（4 句诗意短句 + 附魔短条 + 3 枚现实删档符）。 */
-   private static List<TerminusShardField.LoreSpec> buildLoreSpecs(Font font, ComputedLayout layout) {
-      List<TerminusShardField.LoreSpec> list = new ArrayList<>(22);
+   /** 构建中层千星散花流动铭文碎镜（结构化 4 句诗意分句 + 附魔短条 + 3 枚现实删档符）。 */
+   private static List<TerminusShardField.LoreSpec> buildLoreSpecs(Font font, ComputedLayout layout, int screenW) {
+      List<TerminusShardField.LoreSpec> list = new ArrayList<>(TerminusShardField.MAX_LORE_SHARDS);
+      float poemMaxBoxW = Mth.clamp(screenW * 0.44F, 128.0F, 206.0F);
+      boolean mutatedNow = TerminusPoemDirector.INSTANCE.isFinalVerseMutated();
 
-      // 1. 4 句诗意文案拆散为飘逸短句碎镜
-      List<String> clauses = layout.poemClauses();
-      int poemCap = Math.min(clauses.size(), 8);
-      for (int i = 0; i < poemCap; i++) {
-         String c = clauses.get(i);
-         float w = Mth.clamp(font.width(c) * 0.84F + 14.0F, 52.0F, 118.0F);
-         list.add(new TerminusShardField.LoreSpec(c, w, 14.0F, (i % 2 == 0) ? 0.44F : 0.66F, false));
+      // 1. 结构化四语言诗句（前三句 7 片漂流分句 + 第 4 句 1 片终章孤片，永不被附魔挤掉）
+      List<TerminusPoemDirector.PoemClauseEntry> poemEntries = layout.poemEntries();
+      for (int i = 0; i < poemEntries.size() && list.size() < TerminusShardField.MAX_LORE_SHARDS; i++) {
+         TerminusPoemDirector.PoemClauseEntry entry = poemEntries.get(i);
+         if (entry.finalVerse()) {
+            // 终章孤片预留「执此刃者 / 无需胜利」双态较宽者，吞噬改字时零布局重建、零物理丢失！
+            int maxPx = Math.max(font.width(entry.initialText()), font.width(entry.mutatedText()));
+            float w = Mth.clamp(maxPx * 0.88F + 16.0F, 56.0F, poemMaxBoxW);
+            String curText = entry.textForState(mutatedNow);
+            float tint = mutatedNow ? TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED : TerminusPoemDirector.FINAL_VERSE_TINT_INITIAL;
+            list.add(new TerminusShardField.LoreSpec(
+               curText, entry.initialText(), w, 15.0F, tint,
+               TerminusShardField.LoreCategory.POEM_FINAL_VERSE,
+               entry.poemLine(), entry.clauseIndex(), entry.totalClauses()
+            ));
+         } else {
+            String c = entry.initialText();
+            float w = Mth.clamp(font.width(c) * 0.86F + 14.0F, 52.0F, poemMaxBoxW);
+            float tint = (entry.poemLine() % 2 == 0) ? 0.44F : 0.64F;
+            list.add(new TerminusShardField.LoreSpec(
+               c, "", w, 14.0F, tint,
+               TerminusShardField.LoreCategory.POEM_VERSE,
+               entry.poemLine(), entry.clauseIndex(), entry.totalClauses()
+            ));
+         }
       }
 
       // 2. 常规附魔拆散为流动小词条碎镜（不再占据大块位置！）
       List<String> enchants = layout.enchantTexts();
-      int enchCap = Math.min(enchants.size(), 10);
-      for (int i = 0; i < enchCap; i++) {
+      int enchCap = Math.min(enchants.size(), 16);
+      for (int i = 0; i < enchCap && list.size() < TerminusShardField.MAX_LORE_SHARDS - ARCHIVE_CODES.length; i++) {
          String e = enchants.get(i);
-         float w = Mth.clamp(font.width(e) * 0.82F + 12.0F, 48.0F, 102.0F);
-         list.add(new TerminusShardField.LoreSpec(e, w, 13.0F, 0.14F + (i % 3) * 0.08F, true));
+         float w = Mth.clamp(font.width(e) * 0.82F + 12.0F, 48.0F, 108.0F);
+         list.add(new TerminusShardField.LoreSpec(
+            e, "", w, 13.0F, 0.14F + (i % 3) * 0.08F,
+            TerminusShardField.LoreCategory.ENCHANT, -1, -1, 0
+         ));
       }
 
       // 3. 现实删档与奇点物理微铭文
       for (int i = 0; i < ARCHIVE_CODES.length && list.size() < TerminusShardField.MAX_LORE_SHARDS; i++) {
          String code = ARCHIVE_CODES[i];
          float w = Mth.clamp(font.width(code) * 0.80F + 12.0F, 48.0F, 92.0F);
-         list.add(new TerminusShardField.LoreSpec(code, w, 12.0F, 0.92F, false));
+         list.add(new TerminusShardField.LoreSpec(
+            code, "", w, 12.0F, 0.92F,
+            TerminusShardField.LoreCategory.ARCHIVE, -1, -1, 0
+         ));
       }
 
       return list;
@@ -549,27 +581,60 @@ public final class TerminusTooltipRenderer {
       for (int dragPass = 0; dragPass < 2; dragPass++) {
          boolean wantDragged = (dragPass == 1);
 
-         // 1. 先绘制中层千星散花流动铭文碎镜（带 Z 轴悬浮视差 + 压按倾斜联动）
+         // 1. 先绘制中层千星散花流动铭文碎镜（带 Z 轴悬浮视差 + 压按倾斜联动 + T1.6-C 诗句全句防截断与终章蚀刻动画）
+         TerminusPoemDirector poemDir = TerminusPoemDirector.INSTANCE;
          for (int i = loreStart; i < loreEnd; i++) {
             TerminusShardField.Shard s = field.shardAt(i);
             if (!s.active || s.effectiveFront != frontLayer || s.dragged != wantDragged || s.textAlpha <= 0.04F) {
                continue;
             }
-            float textAlpha = masterAlpha * s.textAlpha * Mth.lerp(s.focusWeight, 0.78F, 1.0F);
+            float readFocus = Math.max(s.focusWeight, s.poemArcWeight);
+            float textAlpha = masterAlpha * s.textAlpha * Mth.lerp(readFocus, 0.78F, 1.0F);
             if (textAlpha <= 0.04F) {
                continue;
             }
-            float txtBaseScale = Mth.lerp(s.focusWeight, 0.76F, 0.90F);
-            int baseCol = bp
-               ? (s.focusWeight > 0.35F ? COLOR_BP_WHITE : COLOR_BP_SILVER)
-               : (s.focusWeight > 0.35F ? COLOR_PORCELAIN : (s.isEnchantLore ? COLOR_SILVER_ICE : COLOR_LAVENDER));
-            int col = withAlpha(baseCol, textAlpha);
+            float txtBaseScale = Mth.lerp(readFocus, 0.76F, 0.90F);
+            int baseCol;
+            if (bp) {
+               baseCol = readFocus > 0.35F ? COLOR_BP_WHITE : COLOR_BP_SILVER;
+            } else if (s.isFinalVerse()) {
+               boolean mutated = poemDir.isFinalVerseMutated();
+               baseCol = mutated
+                  ? (readFocus > 0.35F ? COLOR_PORCELAIN : COLOR_CAUSAL_GOLD_BRIGHT)
+                  : (readFocus > 0.35F ? COLOR_PORCELAIN : COLOR_CAUSAL_GOLD_SOFT);
+            } else {
+               baseCol = readFocus > 0.35F ? COLOR_PORCELAIN : (s.isEnchantLore ? COLOR_SILVER_ICE : COLOR_LAVENDER);
+            }
+
+            // 诗句碎镜在任何分辨率下优先微调缩放完整显示，绝不对最长英文分句打省略号！
+            String displayText = s.primaryText;
+            int rawW = Math.max(1, font.width(displayText));
+            float safeFitW = s.boxW * 0.96F;
+            if (s.isAnyPoem()) {
+               float neededScale = safeFitW / rawW;
+               if (neededScale < txtBaseScale) {
+                  txtBaseScale = Math.max(0.64F, neededScale);
+               }
+            } else {
+               displayText = ellipsize(font, displayText, Math.round(s.boxW * 1.18F));
+            }
 
             graphics.pose().pushPose();
             applyFloatingText3DPose(graphics, s, 3.6F, txtBaseScale);
-            String clipped = ellipsize(font, s.primaryText, Math.round(s.boxW * 1.18F));
-            int tw = font.width(clipped);
-            graphics.drawString(font, clipped, -tw / 2, -4, col, true);
+
+            if (s.isFinalVerse() && poemDir.isEtchSweepActive()) {
+               // 对侧滑出改字瞬间：随 GPU 蚀刻扫线从旧字柔隐过渡至炽亮新字「无需胜利」
+               float sweep = poemDir.etchSweepProgress();
+               float crossfade = (float)Math.exp(-Math.pow((sweep - 0.50F) / 0.16F, 2.0));
+               float dipAlpha = textAlpha * (1.0F - 0.42F * crossfade);
+               int etchCol = bp ? COLOR_BP_WHITE : (sweep >= 0.48F ? COLOR_CAUSAL_GOLD_BRIGHT : COLOR_CAUSAL_GOLD_SOFT);
+               int tw = font.width(displayText);
+               graphics.drawString(font, displayText, -tw / 2, -4, withAlpha(etchCol, Math.max(0.08F, dipAlpha)), true);
+            } else {
+               int col = withAlpha(baseCol, textAlpha);
+               int tw = font.width(displayText);
+               graphics.drawString(font, displayText, -tw / 2, -4, col, true);
+            }
             graphics.pose().popPose();
          }
 
@@ -841,6 +906,136 @@ public final class TerminusTooltipRenderer {
       bb.vertex(mat, x1 - nx, y1 - ny, 0.0F).color(r, g, b, a).endVertex();
    }
 
+   /**
+    * T1.6-C 常规阅读路径补全：悬停凝视「执此刃者 / 无需胜利」碎镜时，在碎镜身侧以无框星尘微影浮现余下诗句，
+    * 确保不触发拖拽吞噬彩蛋的玩家也能读全完整四句原诗，移走即无痕散去。
+    */
+   private static void renderFinalVerseWhisper(
+      GuiGraphics graphics, Font font, TerminusShardField field, boolean bp, float masterAlpha
+   ) {
+      TerminusPoemDirector pd = TerminusPoemDirector.INSTANCE;
+      float wAlpha = pd.finalWhisperAlpha() * masterAlpha;
+      TerminusShardField.Shard fv = field.finalVerseShard();
+      if (wAlpha <= 0.03F || fv == null || !fv.active || fv.swallowPhase != TerminusShardField.SwallowPhase.NORMAL) {
+         return;
+      }
+      String whisper = pd.currentWhisperText();
+      if (whisper.isEmpty()) {
+         return;
+      }
+      int sw = graphics.guiWidth();
+      int sh = graphics.guiHeight();
+      float scale = 0.78F;
+      int rawW = Math.max(1, font.width(whisper));
+      float maxAllowedW = sw * 0.76F;
+      if (rawW * scale > maxAllowedW) {
+         scale = Math.max(0.58F, maxAllowedW / rawW);
+      }
+      float drawW = rawW * scale;
+      float anchorX = Mth.clamp(fv.curX, drawW * 0.5F + 14.0F, Math.max(drawW * 0.5F + 14.0F, sw - drawW * 0.5F - 14.0F));
+      float belowY = fv.curY + fv.boxH * 0.5F + 13.0F;
+      float anchorY = (belowY + 14.0F > sh - 12.0F) ? Math.max(16.0F, fv.curY - fv.boxH * 0.5F - 16.0F) : belowY;
+      float liftOffset = (1.0F - pd.finalWhisperAlpha()) * 2.5F;
+
+      int textCol = bp ? COLOR_BP_SILVER : (pd.isFinalVerseMutated() ? COLOR_CAUSAL_GOLD_BRIGHT : COLOR_CAUSAL_GOLD_SOFT);
+      int lineCol = withAlpha(textCol, wAlpha * 0.42F);
+
+      // 两侧极克制星尘细饰线（10px 短渐隐微线，无任何方框或背景底板）
+      int lx = Math.round(anchorX - drawW * 0.5F);
+      int rx = Math.round(anchorX + drawW * 0.5F);
+      int ly = Math.round(anchorY + liftOffset + 3.0F);
+      graphics.fill(lx - 12, ly, lx - 4, ly + 1, lineCol);
+      graphics.fill(rx + 4, ly, rx + 12, ly + 1, lineCol);
+
+      graphics.pose().pushPose();
+      graphics.pose().translate(anchorX, anchorY + liftOffset, 0.0F);
+      graphics.pose().scale(scale, scale, 1.0F);
+      graphics.drawString(font, whisper, -rawW / 2, 0, withAlpha(textCol, wAlpha * 0.88F), true);
+      graphics.pose().popPose();
+   }
+
+   /**
+    * T1.6-C E 键闭幕落句「结局自会俯首。」：
+    * 紧贴全分辨率 GPU 炽白白点与微弧太刀细刃寒芒，随 1.55→2.02s 扫锋光点逐字浮现并沉稳驻留至 2.65s；
+    * 若本轮已亲手完成「执此刃者 → 无需胜利」吞噬改字，在细刃下方同步浮现克制暗金前韵形成三幕宿命闭环。
+    */
+   private static void renderClosingQuote(
+      GuiGraphics graphics,
+      Font font,
+      float anchorCx,
+      float anchorCy,
+      TerminusPoemDirector.ClosingSnapshot closing,
+      boolean bp,
+      float masterAlpha
+   ) {
+      TerminusPoemDirector pd = TerminusPoemDirector.INSTANCE;
+      int sw = graphics.guiWidth();
+      int sh = graphics.guiHeight();
+      float cx = Mth.clamp(anchorCx, sw * 0.22F, sw * 0.78F);
+      float cy = Mth.clamp(anchorCy, 42.0F, Math.max(42.0F, sh - 38.0F));
+
+      // 1. 主落句「结局自会俯首。」（位于白点与细刃正上方 22px 处，逐字随扫锋平滑揭幕）
+      float mainAlpha = closing.quoteAlpha() * masterAlpha;
+      String quote = pd.closingQuoteText();
+      if (mainAlpha > 0.015F && !quote.isEmpty()) {
+         float rawW = Math.max(1.0F, font.width(quote));
+         float scale = Math.min(1.06F, (sw * 0.78F) / rawW);
+         scale = Math.max(0.72F, scale);
+         float scaledW = rawW * scale;
+         float drawCx = Mth.clamp(cx, scaledW * 0.5F + 14.0F, Math.max(scaledW * 0.5F + 14.0F, sw - scaledW * 0.5F - 14.0F));
+         float drawY = Math.max(14.0F, cy - 23.0F);
+
+         int charCount = quote.codePointCount(0, quote.length());
+         float reveal = closing.quoteRevealFraction();
+         int mainColor = bp ? COLOR_BP_WHITE : COLOR_PORCELAIN;
+
+         graphics.pose().pushPose();
+         graphics.pose().translate(drawCx - scaledW * 0.5F, drawY, 0.0F);
+         graphics.pose().scale(scale, scale, 1.0F);
+
+         float penX = 0.0F;
+         int idx = 0;
+         int charIdx = 0;
+         while (idx < quote.length()) {
+            int cp = quote.codePointAt(idx);
+            int cpLen = Character.charCount(cp);
+            String ch = quote.substring(idx, idx + cpLen);
+            float frac = (charCount <= 1) ? 0.0F : ((float)charIdx / (charCount - 1));
+            // 每个字拥有独立平滑渐入窗口（宽度 0.24），呈现随寒芒细刃拂过的电影级显影质感
+            float localU = Mth.clamp((reveal * 1.24F - frac) / 0.24F, 0.0F, 1.0F);
+            float smoothU = localU * localU * (3.0F - 2.0F * localU);
+            float charA = mainAlpha * smoothU;
+            if (charA > 0.02F) {
+               float driftY = (1.0F - smoothU) * 1.8F;
+               graphics.drawString(font, ch, Math.round(penX), Math.round(driftY), withAlpha(mainColor, charA), true);
+            }
+            penX += font.width(ch);
+            idx += cpLen;
+            charIdx++;
+         }
+         graphics.pose().popPose();
+      }
+
+      // 2. 已完成「执此刃者 → 无需胜利」补完后的宿命前韵呼应（细刃下方 14px，克制暗金微字）
+      float preAlpha = closing.preludeAlpha() * masterAlpha;
+      String prelude = pd.closingPreludeText();
+      if (preAlpha > 0.015F && !prelude.isEmpty()) {
+         float rawW = Math.max(1.0F, font.width(prelude));
+         float scale = Math.min(0.78F, (sw * 0.72F) / rawW);
+         scale = Math.max(0.58F, scale);
+         float scaledW = rawW * scale;
+         float drawCx = Mth.clamp(cx, scaledW * 0.5F + 14.0F, Math.max(scaledW * 0.5F + 14.0F, sw - scaledW * 0.5F - 14.0F));
+         float drawY = Math.min(sh - 16.0F, cy + 14.0F);
+         int preColor = bp ? COLOR_BP_SILVER : COLOR_CAUSAL_GOLD_SOFT;
+
+         graphics.pose().pushPose();
+         graphics.pose().translate(drawCx, drawY, 0.0F);
+         graphics.pose().scale(scale, scale, 1.0F);
+         graphics.drawString(font, prelude, Math.round(-rawW * 0.5F), 0, withAlpha(preColor, preAlpha), true);
+         graphics.pose().popPose();
+      }
+   }
+
    /** 纯享观星/拖拽环绕隐板态下的极克制无框屏幕底部微字提示。 */
    private static void renderPureGazeHudHint(
       GuiGraphics graphics, Font font, TerminusStickyTooltipController.FrameInteraction inter, boolean bp, float masterAlpha
@@ -932,7 +1127,9 @@ public final class TerminusTooltipRenderer {
       if (dbg == TerminusLiquidGlassPass.DebugPreviewMode.DEFAULT
          || dbg == TerminusLiquidGlassPass.DebugPreviewMode.BURST
          || dbg == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
-         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP) {
+         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
+         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.POEM
+         || dbg == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS) {
          return false;
       }
       if (inter.showcase().isLawActive() && inter.showcase().activeLaw() == LawType.VOID_DOMINION
@@ -1017,26 +1214,6 @@ public final class TerminusTooltipRenderer {
          }
       }
       return effects;
-   }
-
-   /** 清洗并拆分 4 句诗意文案为 6~8 段飘逸短句，供千星散花铭文碎镜流转。 */
-   private static List<String> readCleanPoemClauses() {
-      List<String> out = new ArrayList<>(8);
-      for (String key : DESCRIPTION_KEYS) {
-         String clean = stripLegacyColorCodes(Component.translatable(key).getString())
-            .replace("「", "").replace("」", "").replace("。", "").trim();
-         if (clean.isEmpty()) {
-            continue;
-         }
-         String[] parts = clean.split("[，；,;]");
-         for (String p : parts) {
-            String trimmed = p.trim();
-            if (!trimmed.isEmpty()) {
-               out.add(trimmed);
-            }
-         }
-      }
-      return out;
    }
 
    /** 读取清洗后的附魔短词条列表（按语言与 NBT 缓存，零每帧分配）。 */

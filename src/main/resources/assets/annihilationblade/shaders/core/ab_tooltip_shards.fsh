@@ -19,8 +19,10 @@ uniform sampler2D Sampler1; // 64x64 蓝噪声
 
 uniform vec2 OutSize;
 uniform vec4 BhCenterPx; // xy=黑洞视界中心像素(GL Y-up), z=参考星群半径像素, w=masterAlpha
-uniform vec4 CursorPx;   // xy=光标像素(GL Y-up), z=guiScale, w=globalPulse
-uniform vec4 ShardState; // x=timeSec, y=blueprintMix(0..1), z=blueprintScanEdge(0..1), w=isFrontLayer(0/1)
+uniform vec4 CursorPx;     // xy=光标像素(GL Y-up), z=guiScale, w=globalPulse
+uniform vec4 ShardState;   // x=timeSec, y=blueprintMix(0..1), z=blueprintScanEdge(0..1), w=isFrontLayer(0/1)
+uniform vec4 PoemEtchGeom; // xy=终章诗句碎镜中心像素(GL Y-up), z=半宽像素, w=启用标志(0/1)
+uniform vec4 PoemEtchMeta; // x=etchSweepProgress(0..1), y=mutatedMix(0..1), z=etchActive(0/1), w=hushEnvelope(0..1)
 
 in vec2 vScreenPx;
 in vec2 vCenterPx;
@@ -96,6 +98,28 @@ void main() {
     vec3 envTint = mix(resolveShardTint(tintCode), clamp(envChroma * 0.92, vec3(0.08), vec3(1.15)), stSaturate(envLum * 1.35) * 0.68);
     vec3 tintCol = mix(resolveShardTint(tintCode), envTint, 0.58);
 
+    // T1.6-C 终章诗句碎镜（「执此刃者」→ 吞噬改写为「无需胜利」）精确识别与因果黑金蚀刻扫线
+    float finalShardMatch = step(0.5, PoemEtchGeom.w) * (1.0 - step(3.5, length(vCenterPx - PoemEtchGeom.xy))) * isLore;
+    float finalMutated = stSaturate(PoemEtchMeta.y) * finalShardMatch;
+    float finalEtchActive = step(0.5, PoemEtchMeta.z) * finalShardMatch;
+    float finalEtchSweep = stSaturate(PoemEtchMeta.x);
+    vec2 rotLocalCommon = abRot2(-rotRad) * localPx;
+    float etchHalfW = max(PoemEtchGeom.z, 24.0 * guiScale);
+    float etchU = (rotLocalCommon.x + rotLocalCommon.y * 0.22) / etchHalfW;
+    float etchFrontU = mix(-1.28, 1.28, finalEtchSweep);
+    float etchDist = etchU - etchFrontU;
+    float etchRazor = exp(-abs(etchDist) * 26.0) * finalEtchActive;
+    float etchGlow = exp(-abs(etchDist) * 6.5) * finalEtchActive;
+    float etchPassed = (1.0 - smoothstep(-0.18, 0.18, etchDist)) * finalEtchActive;
+    float goldWeight = max(finalMutated, etchPassed);
+    vec3 causalGold = vec3(0.96, 0.78, 0.44);
+    vec3 causalGoldBright = vec3(1.00, 0.94, 0.78);
+    if (finalShardMatch > 0.5) {
+        // 常态「执此刃者」透出一丝极克制暗金呼吸；改字「无需胜利」后镀上清晰因果黑金棱光
+        float initHint = 0.24 + 0.12 * sin(timeSec * 1.75);
+        tintCol = mix(tintCol, causalGold, mix(initHint, 0.86, goldWeight));
+    }
+
     // 统一纹理蓝噪抖动（所有分支外采样，严守 OpenGL 3.2 Core 纪律）
     float bn = textureLod(Sampler1, vScreenPx / 64.0, 0.0).r - 0.5;
 
@@ -142,6 +166,7 @@ void main() {
         vec3 sideColVoid = sideBody
                          + sideRimCol * (topEdgeLine * (0.98 + highlight * 0.58) + botEdgeLine * 0.68) * (0.48 + 0.52 * sideFacing)
                          + mix(tintCol, vec3(0.98, 0.99, 1.00), 0.58) * (sideSpec * 1.08)
+                         + causalGoldBright * (etchRazor * 1.25) + causalGold * (etchGlow * 0.42)
                          + vec3(bn * 0.003);
 
         float sideAlphaVoid = stSaturate((0.62 + 0.34 * sideFacing + topEdgeLine * 0.36 + botEdgeLine * 0.28)
@@ -161,6 +186,11 @@ void main() {
             outRgb += vec3(0.96, 0.99, 1.00) * (scanLine * 1.05);
             outA = max(outA, stSaturate(scanLine * 0.72 * shardAlpha));
         }
+        if (etchRazor > 0.01) {
+            vec3 etchBeamCol = mix(causalGoldBright, vec3(0.98, 0.99, 1.00), inBp);
+            outRgb += etchBeamCol * (etchRazor * 0.85);
+            outA = max(outA, stSaturate(etchRazor * 0.65 * shardAlpha));
+        }
 
         vec3 premult = stSanitize(outRgb * outA + sideRimCol * (sideSpec * 0.52 * shardAlpha * (1.0 - inBp)));
         fragColor = vec4(premult, outA);
@@ -172,7 +202,7 @@ void main() {
     float radialFrac = stSaturate(vEdgeMeta.y);
 
     // 1. 程序化片内晶面折痕（Internal Facet Crease：一片玻璃内切分两块微偏折法线晶面，压按倾斜时交替闪光！）
-    vec2 rotLocal = abRot2(-rotRad) * localPx;
+    vec2 rotLocal = rotLocalCommon;
     float facetAng = (seed - 0.5) * 1.45 + 0.48;
     vec2 facetDir = vec2(cos(facetAng), sin(facetAng));
     float facetShift = (fract(seed * 23.17) - 0.5) * (28.0 * guiScale);
@@ -265,6 +295,12 @@ void main() {
                  * mix(1.0, 0.84, isMicro);
 
     vec3 colorVoid = glassBody + glintCol + rimCol * rimStr + vec3(bn * 0.004);
+    if (finalShardMatch > 0.5) {
+        // 终章碎镜蚀刻斩线横扫与暗金细内棱（克制不炸白）
+        float innerEtchRim = exp(-abs(edgePx - 2.6 * pxUnit) / max(0.75 * pxUnit, 0.55)) * goldWeight;
+        colorVoid += causalGold * (innerEtchRim * 0.44 + etchGlow * 0.36)
+                   + causalGoldBright * (etchRazor * 1.32);
+    }
     float coreBodyOpac = mix(0.70, 0.88, centerGuard) + focusW * 0.07;
     float loreBodyOpac = mix(0.52, 0.82, centerGuard) + focusW * 0.14;
     float bodyOpac = isCore * coreBodyOpac
@@ -278,7 +314,8 @@ void main() {
     if (inBp > 0.002) {
         float cadCrease = facetRidge * (1.0 - isMicro) * 0.34;
         float cadDiag = exp(-abs(rotLocal.x - rotLocal.y) / max(0.75 * pxUnit, 0.55)) * (1.0 - isMicro) * 0.14;
-        float bpLine = stSaturate(rimSharp * (0.98 + highlight * 0.42 + focusW * 0.30) + cadCrease + cadDiag);
+        float bpFinalDouble = exp(-abs(edgePx - 2.8 * pxUnit) / max(0.75 * pxUnit, 0.55)) * goldWeight * 0.78;
+        float bpLine = stSaturate(rimSharp * (0.98 + highlight * 0.42 + focusW * 0.30) + cadCrease + cadDiag + bpFinalDouble + etchRazor * 1.15);
         vec3 bpBg = vec3(0.008, 0.011, 0.016) * (1.0 - isMicro * 0.72);
         vec3 bpRgb = bpBg + vec3(0.96, 0.99, 1.00) * bpLine;
         float bpAlpha = stSaturate(max(isMicro * 0.22 + (1.0 - isMicro) * (0.76 + focusW * 0.16), bpLine * 0.98) * edgeAA * shardAlpha);

@@ -4,6 +4,8 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.AnnihilationBladeDefinitions;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipShowcaseController;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
@@ -42,6 +44,7 @@ public final class TerminusTooltipEvents {
    private static final TooltipStackBridge STACK_BRIDGE = new TooltipStackBridge(TerminusTooltipRenderer::shouldRender);
    private static ItemStack debugPreviewStack = ItemStack.EMPTY;
    private static int lastDebugBurstCycleIdx = -1;
+   private static int lastDebugDismissCycleIdx = -1;
 
    private TerminusTooltipEvents() {
    }
@@ -215,6 +218,8 @@ public final class TerminusTooltipEvents {
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.POEM
+         || mode == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS
          || dbgLaw != TerminusTooltipShowcaseController.LawType.NONE;
       float tSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
       float orbitYaw = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
@@ -229,17 +234,56 @@ public final class TerminusTooltipEvents {
       boolean pureGaze = mode == TerminusLiquidGlassPass.DebugPreviewMode.ORBIT
          || mode == TerminusLiquidGlassPass.DebugPreviewMode.CLOSEUP;
 
-      // DEFAULT 调试模式循环演示 360° 外环顺时针蓄力；BURST 模式完整循环演示 4.4s 三幕电影演出（黑洞磅礴胀开 -> 炸碎流星雨 -> 引力归位 -> 坍缩）
+      // DEFAULT 调试模式循环演示 360° 外环顺时针蓄力；BURST 演示 4.8s 三幕；POEM 演示诗句短弧与蚀刻改字；DISMISS 演示 2.95s 闭幕落句
       float chargeProg = pinnedPreview ? 1.0F : ((tSec * 0.35F) % 1.0F);
       float bhBirthScale = 1.0F;
       float shardDeploy = 1.0F;
       float visAlpha = 1.0F;
       float burstPinFlash = 0.0F;
-      if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BURST) {
+      float ringAlpha = pureGaze ? 0.0F : 1.0F;
+      float dismissProg = 0.0F;
+      TerminusPoemDirector.ClosingSnapshot closingSnap = TerminusPoemDirector.ClosingSnapshot.INACTIVE;
+
+      if (mode == TerminusLiquidGlassPass.DebugPreviewMode.POEM) {
+         // 每 4.2s 轮播三句短弧排开 + 同步循环演示终章「执此刃者 → 无需胜利」金银刃线蚀刻改字
+         int lineIdx = ((int)(tSec / 4.2F)) % TerminusPoemDirector.DRIFTING_POEM_LINE_COUNT;
+         float etchCycle = (tSec % 4.2F) / 4.2F;
+         float etchP = net.minecraft.util.Mth.clamp((etchCycle - 0.15F) / 0.55F, 0.0F, 1.0F);
+         boolean mut = etchP >= 0.48F;
+         TerminusShardField.INSTANCE.setDebugPoemLineOverride(lineIdx);
+         TerminusPoemDirector.INSTANCE.setDebugOverride(etchP, mut);
+      } else {
+         TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
+         TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+      }
+
+      if (mode == TerminusLiquidGlassPass.DebugPreviewMode.DISMISS) {
+         // 每 4.2s 循环播放：前 0.6s 满展定格 -> 2.95s 完整闭幕五幕（全吸/坍缩/停顿细刃/落句/熄灭）-> 0.65s 静默重来
+         int dismissCycleIdx = (int)(tSec / 4.2F);
+         float cycle = tSec % 4.2F;
+         if (cycle >= 0.60F && cycle < 0.60F + TerminusPoemDirector.DISMISS_TOTAL_SEC) {
+            float dSec = cycle - 0.60F;
+            if (dismissCycleIdx != lastDebugDismissCycleIdx) {
+               lastDebugDismissCycleIdx = dismissCycleIdx;
+               TerminusShardField.INSTANCE.beginSingularityAbsorbAll();
+            }
+            closingSnap = TerminusPoemDirector.evaluateClosing(dSec, 1.0F, true);
+            dismissProg = closingSnap.progressNorm();
+            visAlpha = closingSnap.masterAlpha();
+            bhBirthScale = closingSnap.blackHoleScale();
+            shardDeploy = closingSnap.absorbPhase() < 0.999F ? 1.0F : 0.0F;
+            ringAlpha = closingSnap.ringAlphaScale();
+            float spinPhase = net.minecraft.util.Mth.clamp(dSec / TerminusPoemDirector.DISMISS_COLLAPSE_END_SEC, 0.0F, 1.0F);
+            orbitYaw += spinPhase * 2.4F;
+            camDist += spinPhase * 3.8F;
+         } else if (cycle >= 0.60F + TerminusPoemDirector.DISMISS_TOTAL_SEC) {
+            visAlpha = 0.0F;
+         }
+      } else if (mode == TerminusLiquidGlassPass.DebugPreviewMode.BURST) {
          int cycleIdx = (int)(tSec / 4.8F);
          if (cycleIdx != lastDebugBurstCycleIdx) {
             lastDebugBurstCycleIdx = cycleIdx;
-            QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField.INSTANCE.rollNewFractureSession();
+            TerminusShardField.INSTANCE.rollNewFractureSession();
          }
          float cycle = tSec % 4.8F;
          if (cycle < 4.0F) {
@@ -282,7 +326,7 @@ public final class TerminusTooltipEvents {
          0.0F,
          0.0F,
          pureGaze ? 0.0F : 1.0F,
-         pureGaze ? 0.0F : 1.0F,
+         ringAlpha,
          pureGaze,
          false,
          mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F,
@@ -291,7 +335,9 @@ public final class TerminusTooltipEvents {
          visAlpha,
          bhBirthScale,
          shardDeploy,
-         sc
+         sc,
+         dismissProg,
+         closingSnap
       );
       TerminusTooltipRenderer.renderWithLayout(
          event.getGuiGraphics(), mc.font, debugPreviewStack, List.of(debugPreviewStack.getHoverName()),

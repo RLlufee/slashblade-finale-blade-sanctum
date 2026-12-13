@@ -562,5 +562,18 @@
   "item.annihilationblade.terminus.tooltip.note.refine": "历经千锤百炼的刀身精炼阶数。",
   "item.annihilationblade.terminus.tooltip.note.enchant": "铭刻于虚空刃脉中的附魔回路。",
   "item.annihilationblade.terminus.tooltip.rift.label": "空间撕裂窗口 · 终焉黑洞",
-  "item.annihilationblade.terminus.tooltip.rift.hint": "点击激起引力脉冲 · 左键拖动深渊倾角 · 滚轮推拉视界"
+  "item.annihilationblade.terminus.tooltip.rift.hint": "点击激起引力脉冲 · 左键拖动深渊倾角 · 滚轮推拉视界",
+  "item.annihilationblade.terminus.poem.line1.c1": "群星归寂之刻",
+  "item.annihilationblade.terminus.poem.line1.c2": "此刃仍在虚空中低鸣",
+  "item.annihilationblade.terminus.poem.line2.c1": "它不斩血肉",
+  "item.annihilationblade.terminus.poem.line2.c2": "只删去存在被允许的理由",
+  "item.annihilationblade.terminus.poem.line3.c1": "断空踏影",
+  "item.annihilationblade.terminus.poem.line3.c2": "裂界封喉",
+  "item.annihilationblade.terminus.poem.line3.c3": "归墟余响为万物落款",
+  "item.annihilationblade.terminus.poem.line4.initial": "执此刃者",
+  "item.annihilationblade.terminus.poem.line4.mutated": "无需胜利",
+  "item.annihilationblade.terminus.poem.line4.whisper_initial": "无需胜利；结局自会俯首。",
+  "item.annihilationblade.terminus.poem.line4.whisper_mutated": "执此刃者，无需胜利；结局自会俯首。",
+  "item.annihilationblade.terminus.poem.line4.closing": "结局自会俯首。",
+  "item.annihilationblade.terminus.poem.line4.closing_prelude": "执此刃者，无需胜利"
 }

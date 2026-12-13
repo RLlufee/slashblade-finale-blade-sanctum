@@ -35,6 +35,7 @@ public final class TerminusShardPhysics {
    private static final float SWALLOW_SPIRAL_SEC = 0.34F;
    private static final float SWALLOW_HIDDEN_END_SEC = 1.02F;
    private static final float EJECT_FLIGHT_SEC = 0.78F;
+   private static final float FINAL_VERSE_EJECT_FLIGHT_SEC = 1.06F;
 
    /** 0-GC 碰撞/电弧/奇点碎晶火星粒子。 */
    public static final class SparkParticle {
@@ -261,6 +262,8 @@ public final class TerminusShardPhysics {
             any = true;
          }
       }
+      TerminusPoemDirector.INSTANCE.finalizePendingMutationIfNeeded();
+      TerminusPoemDirector.INSTANCE.clearTransientVisualsKeepMutation();
       if (any) {
          this.spawnImpactRing(field.centerX(), field.centerY(), field.clusterRadius() * 0.48F, field.clusterRadius() * 1.42F, 0.08F, 0.75F, 0.52F);
          sink.onClusterReassemble();
@@ -625,14 +628,23 @@ public final class TerminusShardPhysics {
                         b.tiltVelY = Mth.clamp(b.tiltVelY + nx * tiltKick, -6.5F, 6.5F);
                         b.tiltVelX = Mth.clamp(b.tiltVelX - ny * tiltKick, -6.5F, 6.5F);
 
-                        a.impactFlash = Math.max(a.impactFlash, 0.35F + hitStrength * 0.65F);
-                        b.impactFlash = Math.max(b.impactFlash, 0.35F + hitStrength * 0.65F);
+                        boolean hushedFinalVerse = (a.isFinalVerse() && (a.dragged || a.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL))
+                           || (b.isFinalVerse() && (b.dragged || b.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL));
+                        if (hushedFinalVerse) {
+                           // 送入视界途中的终章诗句碎镜收掉刺眼强闪与密集火星，保持沉静仪式感
+                           a.impactFlash = Math.max(a.impactFlash, 0.14F + hitStrength * 0.16F);
+                           b.impactFlash = Math.max(b.impactFlash, 0.14F + hitStrength * 0.16F);
+                           this.spawnImpactRing(contactX, contactY, 3.0F, 12.0F + hitStrength * 10.0F, TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.24F, 0.26F);
+                        } else {
+                           a.impactFlash = Math.max(a.impactFlash, 0.35F + hitStrength * 0.65F);
+                           b.impactFlash = Math.max(b.impactFlash, 0.35F + hitStrength * 0.65F);
 
-                        int sparkN = 4 + Math.round(hitStrength * 10.0F);
-                        float mixTint = (a.tintCode + b.tintCode) * 0.5F;
-                        this.spawnCollisionSparks(contactX, contactY, nx, ny, hitStrength, mixTint, sparkN, a.effectiveFront || b.effectiveFront);
-                        this.spawnImpactRing(contactX, contactY, 3.0F, 16.0F + hitStrength * 26.0F, mixTint, 0.45F + hitStrength * 0.55F, 0.28F + hitStrength * 0.14F);
-                        sink.onShardCollided(a, b, contactX, contactY, hitStrength);
+                           int sparkN = 4 + Math.round(hitStrength * 10.0F);
+                           float mixTint = (a.tintCode + b.tintCode) * 0.5F;
+                           this.spawnCollisionSparks(contactX, contactY, nx, ny, hitStrength, mixTint, sparkN, a.effectiveFront || b.effectiveFront);
+                           this.spawnImpactRing(contactX, contactY, 3.0F, 16.0F + hitStrength * 26.0F, mixTint, 0.45F + hitStrength * 0.55F, 0.28F + hitStrength * 0.14F);
+                           sink.onShardCollided(a, b, contactX, contactY, hitStrength);
+                        }
                      }
                   }
                }
@@ -834,10 +846,17 @@ public final class TerminusShardPhysics {
       s.velX = 0.0F;
       s.velY = 0.0F;
       s.angVel = 0.0F;
-      s.impactFlash = 1.0F;
-      // 吞噬边缘迸发向心吸附光弧粒子
-      this.spawnCollisionSparks(field.centerX() + s.freeOffX, field.centerY() + s.freeOffY,
-         -Mth.cos(s.swallowStartAng), -Mth.sin(s.swallowStartAng), 0.95F, s.tintCode, 12, true);
+      if (s.isFinalVerse()) {
+         // 终章诗句「执此刃者」静默没入视界：收掉强闪与爆发星火，仅留一道极克制的向心微涟漪
+         s.impactFlash = 0.26F;
+         this.spawnImpactRing(field.centerX() + s.freeOffX, field.centerY() + s.freeOffY, 16.0F, 3.0F,
+            TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.38F, 0.36F);
+      } else {
+         s.impactFlash = 1.0F;
+         // 吞噬边缘迸发向心吸附光弧粒子
+         this.spawnCollisionSparks(field.centerX() + s.freeOffX, field.centerY() + s.freeOffY,
+            -Mth.cos(s.swallowStartAng), -Mth.sin(s.swallowStartAng), 0.95F, s.tintCode, 12, true);
+      }
    }
 
    /** 步进黑洞吞噬（螺旋意大利面化吸入 → 引爆 SA/SE 法则 → 1 秒后自视界另一侧流星弹弓喷出归位）。 */
@@ -886,14 +905,20 @@ public final class TerminusShardPhysics {
                s.trailY[k] = cy + Mth.sin(pastAng) * pastR;
             }
          } else {
-            // 吞入奇点核心爆发瞬间：仅触发一次！命中 SA/SE 直接引爆对应法则全屏特效！
+            // 吞入奇点核心爆发瞬间：仅触发一次！命中 SA/SE 引爆法则；命中终章诗句则静默屏息、收掉强闪与密集星火！
             if (!s.swallowTriggeredLaw) {
                s.swallowTriggeredLaw = true;
-               boolean isLawShard = (s.role == TerminusShardField.CoreRole.SA || s.role == TerminusShardField.CoreRole.SE)
-                  && s.lawType != TerminusTooltipShowcaseController.LawType.NONE;
-               this.spawnImpactRing(cx, cy, R * 0.36F, R * 1.18F, s.tintCode, 1.0F, 0.46F);
-               this.spawnRadialBurstSparks(cx, cy, R * 0.42F, s.tintCode, isLawShard ? 28 : 18);
-               sink.onShardSwallowed(s, isLawShard);
+               if (s.isFinalVerse()) {
+                  TerminusPoemDirector.INSTANCE.onFinalVerseSwallowed();
+                  this.spawnImpactRing(cx, cy, R * 0.62F, R * 0.14F, TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.42F, 0.56F);
+                  sink.onShardSwallowed(s, false);
+               } else {
+                  boolean isLawShard = (s.role == TerminusShardField.CoreRole.SA || s.role == TerminusShardField.CoreRole.SE)
+                     && s.lawType != TerminusTooltipShowcaseController.LawType.NONE;
+                  this.spawnImpactRing(cx, cy, R * 0.36F, R * 1.18F, s.tintCode, 1.0F, 0.46F);
+                  this.spawnRadialBurstSparks(cx, cy, R * 0.42F, s.tintCode, isLawShard ? 28 : 18);
+                  sink.onShardSwallowed(s, isLawShard);
+               }
             }
             s.curX = cx;
             s.curY = cy;
@@ -939,15 +964,25 @@ public final class TerminusShardPhysics {
             s.ejectTargetX = targetOffX;
             s.ejectTargetY = targetOffY;
 
-            this.spawnImpactRing(cx + s.ejectP0X, cy + s.ejectP0Y, 8.0F, R * 0.78F, s.tintCode, 0.92F, 0.38F);
-            this.spawnCollisionSparks(cx + s.ejectP0X, cy + s.ejectP0Y, dx, dy, 1.0F, s.tintCode, 16, true);
-            sink.onShardEjected(s);
+            if (s.isFinalVerse()) {
+               TerminusPoemDirector.INSTANCE.onFinalVerseEjectStarted();
+               this.spawnImpactRing(cx + s.ejectP0X, cy + s.ejectP0Y, 6.0F, R * 0.48F, TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.45F, 0.48F);
+               sink.onShardEjected(s);
+            } else {
+               this.spawnImpactRing(cx + s.ejectP0X, cy + s.ejectP0Y, 8.0F, R * 0.78F, s.tintCode, 0.92F, 0.38F);
+               this.spawnCollisionSparks(cx + s.ejectP0X, cy + s.ejectP0Y, dx, dy, 1.0F, s.tintCode, 16, true);
+               sink.onShardEjected(s);
+            }
          }
          return;
       }
 
-      // EJECTING：0.78s 炽白流星弹弓吐出并舒展归位
-      float u = Mth.clamp(s.swallowTimer / EJECT_FLIGHT_SEC, 0.0F, 1.0F);
+      // EJECTING：普通碎镜 0.78s 炽白弹弓吐出；终章诗句 1.06s 从容滑出并同步推进金银刃线蚀刻改字！
+      float ejectDur = s.isFinalVerse() ? FINAL_VERSE_EJECT_FLIGHT_SEC : EJECT_FLIGHT_SEC;
+      float u = Mth.clamp(s.swallowTimer / ejectDur, 0.0F, 1.0F);
+      if (s.isFinalVerse()) {
+         TerminusPoemDirector.INSTANCE.advanceEjectEtchSweep(u, s);
+      }
       float inv = 1.0F - u;
       float bT = 1.0F - inv * inv * inv * (1.0F + 0.28F * u);
       float ox = evalCubic(s.ejectP0X, s.ejectP1X, s.ejectP2X, s.ejectTargetX, bT);
@@ -958,19 +993,24 @@ public final class TerminusShardPhysics {
       s.curY = cy + oy;
 
       float spinRemain = 1.0F - TerminusShardField.smoothstep(0.0F, 0.90F, u);
-      s.curRotRad = s.restTiltRad + spinRemain * spinRemain * 5.2F;
+      float spinTurns = s.isFinalVerse() ? 2.2F : 5.2F;
+      s.curRotRad = s.restTiltRad + spinRemain * spinRemain * spinTurns;
       s.freeRotRad = s.restTiltRad;
-      s.curStretchX = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), 1.48F, 1.0F);
-      s.curStretchY = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), 0.72F, 1.0F);
+      s.curStretchX = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), s.isFinalVerse() ? 1.26F : 1.48F, 1.0F);
+      s.curStretchY = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), s.isFinalVerse() ? 0.84F : 0.72F, 1.0F);
       s.curScale = 0.24F + 0.76F * TerminusShardField.smoothstep(0.0F, 0.65F, u);
       s.shardAlpha = TerminusShardField.smoothstep(0.0F, 0.12F, u) * panelOp;
-      s.textAlpha = s.shardAlpha * TerminusShardField.smoothstep(0.55F, 0.92F, u);
-      s.highlightEnergy = Mth.clamp((1.0F - u) * 1.15F, 0.0F, 1.0F);
+      // 终章碎镜提前清晰显出字面，让玩家清楚目睹金银刃线扫过「执此刃者」改写成「无需胜利」的完整瞬间！
+      float textReveal = s.isFinalVerse()
+         ? TerminusShardField.smoothstep(0.18F, 0.42F, u)
+         : TerminusShardField.smoothstep(0.55F, 0.92F, u);
+      s.textAlpha = s.shardAlpha * textReveal;
+      s.highlightEnergy = Mth.clamp((1.0F - u) * (s.isFinalVerse() ? 0.75F : 1.15F), 0.0F, 1.0F);
       s.effectiveFront = true;
 
       float tailFade = TerminusShardField.smoothstep(0.02F, 0.10F, u) * (1.0F - TerminusShardField.smoothstep(0.68F, 0.99F, u));
       if (tailFade > 0.02F) {
-         s.meteorIntensity = tailFade;
+         s.meteorIntensity = s.isFinalVerse() ? (tailFade * 0.58F) : tailFade;
          s.trailCount = TerminusShardField.TRAIL_SAMPLES;
          for (int k = 0; k < TerminusShardField.TRAIL_SAMPLES; k++) {
             float f = (float)k / (TerminusShardField.TRAIL_SAMPLES - 1);
@@ -983,6 +1023,14 @@ public final class TerminusShardPhysics {
       }
 
       if (u >= 0.999F) {
+         if (s.isFinalVerse()) {
+            TerminusPoemDirector.INSTANCE.finalizePendingMutationIfNeeded();
+            TerminusPoemDirector.INSTANCE.applyCurrentFinalVerseText(s);
+         }
+         if (s.kind == TerminusShardField.ShardKind.LORE) {
+            // 同步更新 LORE 轨角与半径，令吐出归位接管星轨时零瞬移
+            s.orbitAngle = (float)Math.atan2(s.ejectTargetY / 0.86F, s.ejectTargetX / 1.12F);
+         }
          s.swallowPhase = TerminusShardField.SwallowPhase.NORMAL;
          s.tidalIntensity = 0.0F;
          s.curStretchX = 1.0F;

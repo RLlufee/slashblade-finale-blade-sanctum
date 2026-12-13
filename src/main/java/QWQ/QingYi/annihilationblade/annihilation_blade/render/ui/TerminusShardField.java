@@ -25,7 +25,7 @@ public final class TerminusShardField {
    public static final TerminusShardField INSTANCE = new TerminusShardField();
 
    public static final int MAX_CORE_SHARDS = 16;
-   public static final int MAX_LORE_SHARDS = 24;
+   public static final int MAX_LORE_SHARDS = 32;
    public static final int MAX_MICRO_SHARDS = 260;
    public static final int MAX_TOTAL_SHARDS = MAX_CORE_SHARDS + MAX_LORE_SHARDS + MAX_MICRO_SHARDS;
    public static final int MAX_POLY_VERTS = 7;
@@ -84,14 +84,29 @@ public final class TerminusShardField {
    ) {
    }
 
-   /** 中层散花铭文碎镜载荷（诗意短句 / 附魔词条 / 蓝图删档符）。 */
+   /** 中层流动铭文分类（稳定结构标识，严禁依赖下标或汉字匹配）。 */
+   public enum LoreCategory {
+      POEM_VERSE,
+      POEM_FINAL_VERSE,
+      ENCHANT,
+      ARCHIVE
+   }
+
+   /** 中层散花铭文碎镜载荷（前三句诗意短句 / 第 4 句终章孤片 / 附魔词条 / 蓝图删档符）。 */
    public record LoreSpec(
       String text,
+      String altText,
       float boxW,
       float boxH,
       float tintCode,
-      boolean isEnchant
+      LoreCategory category,
+      int poemLine,
+      int poemClauseIndex,
+      int poemClauseTotal
    ) {
+      public boolean isEnchant() {
+         return this.category == LoreCategory.ENCHANT;
+      }
    }
 
    /** 预分配 0-GC 单片 3D 立体水晶碎镜对象。 */
@@ -147,6 +162,30 @@ public final class TerminusShardField {
       public float floatAmp;
       public boolean defaultFront;
       public boolean isEnchantLore;
+      public LoreCategory loreCategory = LoreCategory.ENCHANT;
+      public int poemLine = -1;
+      public int poemClauseIndex = -1;
+      public int poemClauseTotal;
+
+      // 诗句短弧联动排开插值态（0-GC，不破坏自由态 freeOffX/Y）
+      public float poemArcWeight;
+      public float poemArcTargetX;
+      public float poemArcTargetY;
+      public float poemArcCurX;
+      public float poemArcCurY;
+      public boolean poemArcPosInit;
+
+      public boolean isPoemVerse() {
+         return this.kind == ShardKind.LORE && this.loreCategory == LoreCategory.POEM_VERSE;
+      }
+
+      public boolean isFinalVerse() {
+         return this.kind == ShardKind.LORE && this.loreCategory == LoreCategory.POEM_FINAL_VERSE;
+      }
+
+      public boolean isAnyPoem() {
+         return this.isPoemVerse() || this.isFinalVerse();
+      }
 
       // 每帧实时求解的 2.5D/3D 姿态与输出
       public float curX;
@@ -298,6 +337,8 @@ public final class TerminusShardField {
          this.swallowTriggeredLaw = false;
          this.curStretchX = 1.0F;
          this.curStretchY = 1.0F;
+         this.poemArcWeight = 0.0F;
+         this.poemArcPosInit = false;
       }
 
       /**
@@ -442,6 +483,19 @@ public final class TerminusShardField {
 
    @Nullable private Shard focusedLoreShard;
    @Nullable private Shard draggedShard;
+   @Nullable private Shard finalVerseShard;
+
+   // T1.6-C：前三句同句诗句短弧顺序排开状态（0-GC）
+   private int activePoemLine = -1;
+   private int debugPoemLineOverride = -1;
+   private float activePoemAnchorX;
+   private float activePoemAnchorY;
+   private float activePoemHoldSec;
+   private float activePoemPresence;
+   private final Shard[] activePoemLineShards = new Shard[4];
+   private int activePoemLineCount;
+   private final float[] poemArcOutX = new float[4];
+   private final float[] poemArcOutY = new float[4];
 
    private TerminusShardField() {
       for (int i = 0; i < MAX_TOTAL_SHARDS; i++) {
@@ -479,6 +533,33 @@ public final class TerminusShardField {
    @Nullable
    public Shard draggedShard() {
       return this.draggedShard;
+   }
+
+   @Nullable
+   public Shard finalVerseShard() {
+      return this.finalVerseShard;
+   }
+
+   public int activePoemLine() {
+      return this.activePoemLine;
+   }
+
+   public int activePoemLineCount() {
+      return this.activePoemLineCount;
+   }
+
+   @Nullable
+   public Shard activePoemLineShard(int index) {
+      return (index >= 0 && index < this.activePoemLineCount) ? this.activePoemLineShards[index] : null;
+   }
+
+   public float activePoemPresence() {
+      return this.activePoemPresence;
+   }
+
+   /** 调试预览覆盖：固定展开指定诗行（0..2），传 -1 解除覆盖。 */
+   public void setDebugPoemLineOverride(int poemLine) {
+      this.debugPoemLineOverride = poemLine;
    }
 
    public void setDraggedShard(@Nullable Shard shard) {
@@ -536,6 +617,10 @@ public final class TerminusShardField {
    public void beginSingularityAbsorbAll() {
       this.draggedShard = null;
       this.focusedLoreShard = null;
+      this.activePoemLine = -1;
+      this.activePoemLineCount = 0;
+      this.activePoemHoldSec = 0.0F;
+      this.activePoemPresence = 0.0F;
       this.physics.resetAll();
       float cx = this.lastCenterX;
       float cy = this.lastCenterY;
@@ -601,7 +686,12 @@ public final class TerminusShardField {
    public void rollNewFractureSession() {
       this.fractureSeed = this.layoutSolver.nextFractureSeed();
       this.draggedShard = null;
+      this.activePoemLine = -1;
+      this.activePoemLineCount = 0;
+      this.activePoemHoldSec = 0.0F;
+      this.activePoemPresence = 0.0F;
       this.physics.resetAll();
+      TerminusPoemDirector.INSTANCE.resetSession();
    }
 
    /** 指定确定性种子（供离屏对比审片或固定调试复现使用）。 */
@@ -614,6 +704,10 @@ public final class TerminusShardField {
       this.prevChargeProgress = -1.0F;
       this.focusedLoreShard = null;
       this.draggedShard = null;
+      this.activePoemLine = -1;
+      this.activePoemLineCount = 0;
+      this.activePoemHoldSec = 0.0F;
+      this.activePoemPresence = 0.0F;
       this.physics.resetAll();
       for (int i = 0; i < MAX_TOTAL_SHARDS; i++) {
          this.shards[i].resetDynamicState();
@@ -719,6 +813,8 @@ public final class TerminusShardField {
       if (layoutHash != this.lastLayoutHash
          || this.fractureSeed != this.lastAppliedSeed
          || targetMicro != this.lastQualityMicroTarget) {
+         // 布局重建会重置所有碎镜的吞噬状态：先把途中未走完的改字结算掉，确保切语言/改窗口尺寸不丢「无需胜利」
+         TerminusPoemDirector.INSTANCE.finalizePendingMutationIfNeeded();
          this.activeCount = this.layoutSolver.rebuildAll(
             this.shards,
             this.lastCenterX,
@@ -740,15 +836,36 @@ public final class TerminusShardField {
          this.lastQualityMicroTarget = targetMicro;
          this.focusedLoreShard = null;
          this.draggedShard = null;
+         this.finalVerseShard = null;
+         this.activePoemLine = -1;
+         this.activePoemLineCount = 0;
+         this.activePoemHoldSec = 0.0F;
+         this.activePoemPresence = 0.0F;
+         for (int li = this.coreCount; li < this.coreCount + this.loreCount; li++) {
+            Shard ls = this.shards[li];
+            if (ls.active && ls.isFinalVerse()) {
+               this.finalVerseShard = ls;
+               TerminusPoemDirector.INSTANCE.applyCurrentFinalVerseText(ls);
+               break;
+            }
+         }
+      }
+
+      if (this.finalVerseShard != null && this.finalVerseShard.active) {
+         TerminusPoemDirector.INSTANCE.applyCurrentFinalVerseText(this.finalVerseShard);
       }
 
       float dt = this.prevClockSec < 0.0F ? (1.0F / 60.0F) : Mth.clamp(timeSec - this.prevClockSec, 0.001F, 0.05F);
       this.prevClockSec = timeSec;
 
-      // E 键奇点全吸闭幕演出分支：所有元素螺旋意大利面化坠入黑洞原点，随后黑洞本体坍缩成奇点熄灭！
-      float dismissProg = Mth.clamp(inter.singularityDismissProgress(), 0.0F, 1.0F);
-      if (dismissProg > 0.001F) {
-         this.stepAllShardsSingularityAbsorb(dismissProg, centerX, centerY, dt);
+      // E 键奇点全吸闭幕演出分支：0.00~0.74s 全元素螺旋吸入黑洞，随后坍缩成白点与细刃并落句！
+      TerminusPoemDirector.ClosingSnapshot closing = inter.closing();
+      if (closing.active() || inter.singularityDismissProgress() > 0.001F) {
+         float absorbPhase = closing.active()
+            ? closing.absorbPhase()
+            : Mth.clamp(inter.singularityDismissProgress() / 0.50F, 0.0F, 1.0F);
+         this.stepAllShardsSingularityAbsorb(absorbPhase, centerX, centerY, dt);
+         TerminusPoemDirector.INSTANCE.stepAmbient(dt, false);
          return;
       }
 
@@ -783,25 +900,143 @@ public final class TerminusShardField {
             || hoveredHit.kind() == TerminusTooltipShowcaseController.HitKind.TAG
             || hoveredHit.kind() == TerminusTooltipShowcaseController.HitKind.STAT);
 
-      // 判定中层流动铭文碎镜的「因果凝滞」聚焦对象（每次最多聚焦离光标最近且在 54px 内的 1 片）
+      // 判定中层流动铭文碎镜的「因果凝滞」与前三句诗句联动短弧排开（附 0.42s 阅读滞留宽限）
       int nearestLoreIdx = -1;
-      float nearestLoreDistSq = 54.0F * 54.0F;
-      if (interactiveReady && hoveredHit == null && this.draggedShard == null) {
+      float nearestLoreDistSq = 58.0F * 58.0F;
+      boolean cursorOnActivePoemLine = false;
+      if (this.debugPoemLineOverride >= 0 && this.debugPoemLineOverride < TerminusPoemDirector.DRIFTING_POEM_LINE_COUNT) {
+         if (this.activePoemLine != this.debugPoemLineOverride) {
+            this.activePoemLine = this.debugPoemLineOverride;
+            this.activePoemAnchorX = centerX;
+            this.activePoemAnchorY = centerY - this.lastRadius * 0.92F;
+         }
+         this.activePoemHoldSec = 0.50F;
+         cursorOnActivePoemLine = true;
+      } else if (interactiveReady && hoveredHit == null && this.draggedShard == null) {
+         // 若当前已有展开的诗句短弧，先检测光标是否仍在该句任意分句的舒适阅读带上，防止横扫读字时突然散开
+         if (this.activePoemLine >= 0 && this.activePoemLineCount > 0) {
+            float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+            float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (int pi = 0; pi < this.activePoemLineCount; pi++) {
+               Shard ps = this.activePoemLineShards[pi];
+               if (ps == null || !ps.active || ps.swallowPhase != SwallowPhase.NORMAL) {
+                  continue;
+               }
+               float hw = ps.boxW * 0.56F + 26.0F;
+               float hh = ps.boxH * 0.65F + 24.0F;
+               minX = Math.min(minX, ps.curX - hw);
+               maxX = Math.max(maxX, ps.curX + hw);
+               minY = Math.min(minY, ps.curY - hh);
+               maxY = Math.max(maxY, ps.curY + hh);
+               if (ps.containsGuiPoint(mouseGuiX, mouseGuiY, 24.0F)) {
+                  cursorOnActivePoemLine = true;
+               }
+            }
+            if (!cursorOnActivePoemLine && minX <= maxX
+               && mouseGuiX >= minX && mouseGuiX <= maxX
+               && mouseGuiY >= minY && mouseGuiY <= maxY) {
+               cursorOnActivePoemLine = true;
+            }
+         }
+
          for (int i = this.coreCount; i < this.coreCount + this.loreCount; i++) {
             Shard s = this.shards[i];
-            if (!s.active || s.shardAlpha < 0.15F) {
+            if (!s.active || s.shardAlpha < 0.15F || s.swallowPhase != SwallowPhase.NORMAL) {
                continue;
             }
             float dx = mouseGuiX - s.curX;
             float dy = mouseGuiY - s.curY;
             float d2 = dx * dx + dy * dy;
-            if (d2 < nearestLoreDistSq) {
+            boolean insidePad = s.containsGuiPoint(mouseGuiX, mouseGuiY, 12.0F);
+            // 正在阅读已展开诗句时，仅在同句分句内找最近焦点，避免底层掠过的附魔词条抢走焦点
+            if (cursorOnActivePoemLine && (!s.isPoemVerse() || s.poemLine != this.activePoemLine)) {
+               continue;
+            }
+            if ((insidePad || d2 < nearestLoreDistSq) && d2 < nearestLoreDistSq + (insidePad ? 1200.0F : 0.0F)) {
                nearestLoreDistSq = d2;
                nearestLoreIdx = i;
             }
          }
       }
       this.focusedLoreShard = nearestLoreIdx >= 0 ? this.shards[nearestLoreIdx] : null;
+
+      if (this.debugPoemLineOverride < 0) {
+         if (!interactiveReady || hoveredHit != null || this.draggedShard != null) {
+            this.activePoemHoldSec = Math.max(0.0F, this.activePoemHoldSec - dt * 2.5F);
+            if (this.activePoemHoldSec <= 0.0F) {
+               this.activePoemLine = -1;
+            }
+         } else if (cursorOnActivePoemLine) {
+            this.activePoemHoldSec = 0.42F;
+         } else if (this.focusedLoreShard != null && this.focusedLoreShard.isPoemVerse()) {
+            int hitLine = this.focusedLoreShard.poemLine;
+            if (hitLine != this.activePoemLine) {
+               this.activePoemLine = hitLine;
+               this.activePoemAnchorX = this.focusedLoreShard.curX;
+               this.activePoemAnchorY = this.focusedLoreShard.curY;
+            }
+            this.activePoemHoldSec = 0.42F;
+         } else if (this.focusedLoreShard != null && this.focusedLoreShard.isFinalVerse()) {
+            this.activePoemLine = -1;
+            this.activePoemHoldSec = 0.0F;
+         } else {
+            this.activePoemHoldSec = Math.max(0.0F, this.activePoemHoldSec - dt);
+            if (this.activePoemHoldSec <= 0.0F) {
+               this.activePoemLine = -1;
+            }
+         }
+      }
+
+      // 收集当前活跃诗行的全部分句并按 clauseIndex 升序求解阅读短弧坐标
+      this.activePoemLineCount = 0;
+      if (this.activePoemLine >= 0) {
+         for (int i = this.coreCount; i < this.coreCount + this.loreCount; i++) {
+            Shard s = this.shards[i];
+            if (s.active && s.isPoemVerse() && s.poemLine == this.activePoemLine
+               && this.activePoemLineCount < this.activePoemLineShards.length) {
+               this.activePoemLineShards[this.activePoemLineCount++] = s;
+            }
+         }
+         // 插入排序确保 100% 按 poemClauseIndex 升序（0 -> 1 -> 2）
+         for (int a = 1; a < this.activePoemLineCount; a++) {
+            Shard key = this.activePoemLineShards[a];
+            int b = a - 1;
+            while (b >= 0 && this.activePoemLineShards[b].poemClauseIndex > key.poemClauseIndex) {
+               this.activePoemLineShards[b + 1] = this.activePoemLineShards[b];
+               b--;
+            }
+            this.activePoemLineShards[b + 1] = key;
+         }
+         if (this.activePoemLineCount > 0) {
+            TerminusPoemDirector.solvePoemReadingArc(
+               this.activePoemLineShards, this.activePoemLineCount,
+               this.activePoemAnchorX, this.activePoemAnchorY,
+               centerX, centerY, this.lastRadius,
+               this.lastScreenW, this.lastScreenH,
+               this.poemArcOutX, this.poemArcOutY
+            );
+            for (int pi = 0; pi < this.activePoemLineCount; pi++) {
+               Shard ps = this.activePoemLineShards[pi];
+               ps.poemArcTargetX = this.poemArcOutX[pi];
+               ps.poemArcTargetY = this.poemArcOutY[pi];
+            }
+         } else {
+            this.activePoemLine = -1;
+         }
+      }
+
+      float targetPoemPres = (this.activePoemLine >= 0 && this.activePoemLineCount > 0 && interactiveReady) ? 1.0F : 0.0F;
+      float poemPresK = 1.0F - (float)Math.exp(-dt * (targetPoemPres > this.activePoemPresence ? 9.5F : 6.2F));
+      this.activePoemPresence = Mth.lerp(poemPresK, this.activePoemPresence, targetPoemPres);
+      if (Math.abs(this.activePoemPresence - targetPoemPres) < 0.004F) {
+         this.activePoemPresence = targetPoemPres;
+      }
+
+      boolean finalVerseHovered = interactiveReady && hoveredHit == null && this.draggedShard == null
+         && this.finalVerseShard != null && this.finalVerseShard.active
+         && this.finalVerseShard.swallowPhase == SwallowPhase.NORMAL
+         && (this.focusedLoreShard == this.finalVerseShard || this.finalVerseShard.containsGuiPoint(mouseGuiX, mouseGuiY, 10.0F));
+      TerminusPoemDirector.INSTANCE.stepAmbient(dt, finalVerseHovered);
 
       // 3D 视差微移（随光标营造前后夹层纵深差）
       float parX = Mth.clamp((mouseGuiX - centerX) / Math.max(this.lastRadius * 1.4F, 120.0F), -1.0F, 1.0F);
@@ -892,9 +1127,20 @@ public final class TerminusShardField {
             float restBreathTilt = s.restTiltRad + Mth.sin(timeSec * 0.70F + s.floatPhase) * 0.012F;
             targetRot = Mth.lerp(smoothstep(0.0F, 1.0F, s.straightenWeight), restBreathTilt, 0.0F);
          } else if (s.kind == ShardKind.LORE) {
-            boolean isFocusedLore = (i == nearestLoreIdx);
-            targetFocus = isFocusedLore ? 1.0F : 0.0F;
-            float speedScale = 1.0F - smoothstep(0.05F, 0.85F, s.focusWeight);
+            boolean inActivePoemArc = s.isPoemVerse() && s.poemLine == this.activePoemLine && this.activePoemLine >= 0
+               && !s.dragged && !s.reassembling && s.swallowPhase == SwallowPhase.NORMAL;
+            boolean isFocusedLore = (i == nearestLoreIdx)
+               || (s.isFinalVerse() && finalVerseHovered);
+            targetFocus = isFocusedLore ? 1.0F : (inActivePoemArc ? 0.88F : 0.0F);
+
+            float targetArcW = inActivePoemArc ? 1.0F : 0.0F;
+            float arcK = 1.0F - (float)Math.exp(-dt * (targetArcW > s.poemArcWeight ? 10.5F : 6.8F));
+            s.poemArcWeight = Mth.lerp(arcK, s.poemArcWeight, targetArcW);
+            if (Math.abs(s.poemArcWeight - targetArcW) < 0.004F) {
+               s.poemArcWeight = targetArcW;
+            }
+
+            float speedScale = 1.0F - smoothstep(0.05F, 0.85F, Math.max(s.focusWeight, s.poemArcWeight));
             s.orbitAngle += s.orbitSpeed * speedScale * dt;
             // 椭圆半轴自适应当前屏幕比例，防出屏裁断
             float maxRx = Math.max(this.lastRadius * 1.10F, Math.min(centerX, this.lastScreenW - centerX) - s.boxW * 0.5F - 18.0F);
@@ -905,8 +1151,9 @@ public final class TerminusShardField {
             targetOffX = Mth.cos(s.orbitAngle) * rx + bob * 0.45F;
             targetOffY = Mth.sin(s.orbitAngle) * ry + bob;
             float driftRot = s.restTiltRad + Mth.sin(timeSec * 0.55F + s.floatPhase) * 0.055F;
-            targetRot = Mth.lerp(smoothstep(0.0F, 1.0F, s.focusWeight), driftRot, 0.0F);
-            s.straightenWeight = s.focusWeight;
+            float straighten = Math.max(s.focusWeight, s.poemArcWeight);
+            targetRot = Mth.lerp(smoothstep(0.0F, 1.0F, straighten), driftRot, 0.0F);
+            s.straightenWeight = straighten;
          } else {
             s.orbitAngle += s.orbitSpeed * dt;
             float rx = s.orbitRadius * (1.16F + 0.12F * Mth.sin(s.floatPhase));
@@ -1204,7 +1451,7 @@ public final class TerminusShardField {
          } else {
             birthScale = 0.26F + 0.74F * smoothstep(0.0F, 0.22F, localU);
          }
-         float focusScale = 1.0F + s.focusWeight * (s.kind == ShardKind.LORE ? 0.16F : 0.055F);
+         float focusScale = 1.0F + Math.max(s.focusWeight, s.poemArcWeight) * (s.kind == ShardKind.LORE ? (s.poemArcWeight > 0.2F ? 0.11F : 0.15F) : 0.055F);
          s.curScale = birthScale * focusScale * (1.0F - centrifugal * 0.35F);
 
          // 缓存运动学中段参数，待物理引擎（自由悬浮/刚体碰撞/黑洞吞噬）完成后再统一求 3D 压按弹簧与投影！
@@ -1214,11 +1461,22 @@ public final class TerminusShardField {
          this.meteorGlowFlags[i] = meteorGlow;
 
          float depthDim = (hasAnyCoreHover && s.kind == ShardKind.CORE && !isHoveredCore && !isLinkedSe) ? 0.76F : 1.0F;
+         // 阅读某句诗句短弧时，非同句 LORE 碎镜柔退让出清爽画布，不干扰主读字体验
+         if (this.activePoemPresence > 0.03F && s.kind == ShardKind.LORE && s.poemArcWeight < 0.15F && !s.dragged) {
+            depthDim *= Mth.lerp(this.activePoemPresence, 1.0F, 0.44F);
+         }
          float lockGlow = inter.pinFlash() * 0.75F;
          s.impactFlash *= dampFast;
+         float finalVerseBreath = 0.0F;
+         if (s.isFinalVerse() && s.swallowPhase == SwallowPhase.NORMAL) {
+            float pulse = 0.5F + 0.5F * Mth.sin(timeSec * 1.65F + s.floatPhase);
+            finalVerseBreath = TerminusPoemDirector.INSTANCE.isFinalVerseMutated()
+               ? (0.28F + 0.16F * pulse)
+               : (0.10F + 0.10F * pulse);
+         }
          s.highlightEnergy = Mth.clamp(
-            s.focusWeight * 0.95F + meteorGlow * 0.92F + s.cometFlash * 0.85F + cometBoost * 0.55F
-               + s.pulseKick * 0.78F + lockGlow + lawFlash + s.impactFlash,
+            Math.max(s.focusWeight, s.poemArcWeight * 0.92F) * 0.95F + meteorGlow * 0.92F + s.cometFlash * 0.85F + cometBoost * 0.55F
+               + s.pulseKick * 0.78F + lockGlow + lawFlash + s.impactFlash + finalVerseBreath,
             0.0F, 1.0F
          );
 
@@ -1229,20 +1487,53 @@ public final class TerminusShardField {
             chargeVis = s.kind == ShardKind.CORE ? Mth.lerp(lit, 0.84F, 1.0F)
                : (s.kind == ShardKind.LORE ? Mth.lerp(lit, 0.58F, 0.95F) : Mth.lerp(lit, 0.42F, 1.0F));
          }
+         float effectiveOverlapFade = s.poemArcWeight > 0.15F ? Mth.lerp(s.poemArcWeight, coreOverlapFade, 1.0F) : coreOverlapFade;
          float baseAlpha = s.kind == ShardKind.CORE ? 0.98F
-            : (s.kind == ShardKind.LORE ? Mth.lerp(s.focusWeight, 0.74F, 1.0F) : (0.52F + 0.36F * s.kaleidoSeed));
+            : (s.kind == ShardKind.LORE ? Mth.lerp(Math.max(s.focusWeight, s.poemArcWeight), s.isFinalVerse() ? 0.84F : 0.74F, 1.0F) : (0.52F + 0.36F * s.kaleidoSeed));
          float deployAlpha = smoothstep(0.0F, 0.10F, localU);
-         s.shardAlpha = Mth.clamp(baseAlpha * deployAlpha * (1.0F - centrifugal * 0.96F) * chargeVis * depthDim * coreOverlapFade, 0.0F, 1.0F);
+         s.shardAlpha = Mth.clamp(baseAlpha * deployAlpha * (1.0F - centrifugal * 0.96F) * chargeVis * depthDim * effectiveOverlapFade, 0.0F, 1.0F);
          s.textAlpha = Mth.clamp(s.shardAlpha * settleTextVis, 0.0F, 1.0F);
 
          s.effectiveFront = (s.kind == ShardKind.LORE)
-            ? (s.focusWeight > 0.15F || s.dragged || s.freeMode)
+            ? (s.focusWeight > 0.15F || s.poemArcWeight > 0.12F || s.dragged || s.freeMode)
             : (s.defaultFront || s.focusWeight > 0.18F || isHoveredCore || isLinkedSe || s.dragged);
       }
 
       // 8. 步进 2.5D 自由太空悬浮、拖拽追随、SAT 刚体碰撞、破冰尾波、外环电弧与黑洞事件视界潮汐吞噬！
       TerminusTooltipFeedbackSink safeSink = sink != null ? sink : TerminusTooltipFeedbackSink.NOOP;
       this.physics.stepPostKinematics(this, dt, timeSec, mouseGuiX, mouseGuiY, inter, safeSink);
+
+      // 8b. T1.6-C 前三句短弧顺序排开融合（在物理步进之后执行，既让星轨与自由态分句优雅排开，又绝不篡改玩家自由摆布坐标）
+      for (int i = this.coreCount; i < this.coreCount + this.loreCount; i++) {
+         Shard s = this.shards[i];
+         if (!s.active || !s.isPoemVerse()) {
+            continue;
+         }
+         if (s.dragged || s.reassembling || s.swallowPhase != SwallowPhase.NORMAL || this.localUFlags[i] < 0.78F) {
+            s.poemArcWeight = 0.0F;
+            s.poemArcPosInit = false;
+            continue;
+         }
+         if (s.poemArcWeight > 0.003F) {
+            if (!s.poemArcPosInit) {
+               s.poemArcCurX = s.curX;
+               s.poemArcCurY = s.curY;
+               s.poemArcPosInit = true;
+            }
+            float followK = 1.0F - (float)Math.exp(-dt * 12.5);
+            s.poemArcCurX = Mth.lerp(followK, s.poemArcCurX, s.poemArcTargetX);
+            s.poemArcCurY = Mth.lerp(followK, s.poemArcCurY, s.poemArcTargetY);
+            float ease = smoothstep(0.0F, 1.0F, s.poemArcWeight);
+            s.curX = Mth.lerp(ease, s.curX, s.poemArcCurX);
+            s.curY = Mth.lerp(ease, s.curY, s.poemArcCurY);
+            s.curRotRad = Mth.lerp(ease, s.curRotRad, 0.0F);
+            s.effectiveFront = true;
+            s.shardAlpha = Math.max(s.shardAlpha, ease * (1.0F - centrifugal * 0.96F));
+            s.textAlpha = Math.max(s.textAlpha, s.shardAlpha);
+         } else {
+            s.poemArcPosInit = false;
+         }
+      }
 
       // 9. 在最终真实物理位置上统一求解 3D 实体压按二阶弹簧、法线与 3D 透视投影命中多边形
       for (int i = 0; i < this.activeCount; i++) {
@@ -1385,16 +1676,13 @@ public final class TerminusShardField {
    }
 
    /**
-    * E 键奇点全吸闭幕推进（dismissProg ∈ [0, 1]）：
-    * <ul>
-    *   <li>{@code 0.00 -> 0.50}：全部 280+ 片碎镜错峰高速螺旋坠向黑洞中心、沿向心轴意大利面化拉长并拖曳 10 点炽亮流星尾；</li>
-    *   <li>{@code 0.50 -> 1.00}：碎镜全部没入奇点归零，仅保留背景收束星火随黑洞本体坍缩为原点熄灭。</li>
-    * </ul>
+    * E 键奇点全吸闭幕推进（absorbPhase ∈ [0, 1]，对应 0.00 -> 0.74s）：
+    * 全部已出生碎镜错峰高速螺旋坠向黑洞中心、沿向心轴意大利面化拉长并拖曳 10 点炽亮流星尾；
+    * 0.74s 之后全部没入黑暗，交由白点、细刃与落句接棒。
     */
-   private void stepAllShardsSingularityAbsorb(float dismissProg, float centerX, float centerY, float dt) {
+   private void stepAllShardsSingularityAbsorb(float absorbPhaseIn, float centerX, float centerY, float dt) {
       this.physics.stepParticlesOnly(dt, centerX, centerY, this.lastRadius);
-      // 碎镜吸收占总闭幕演出前半程（0.00 -> 0.50 映射至 absorbPhase 0.0 -> 1.0）
-      float absorbPhase = Mth.clamp(dismissProg / 0.50F, 0.0F, 1.0F);
+      float absorbPhase = Mth.clamp(absorbPhaseIn, 0.0F, 1.0F);
 
       for (int i = 0; i < this.activeCount; i++) {
          Shard s = this.shards[i];

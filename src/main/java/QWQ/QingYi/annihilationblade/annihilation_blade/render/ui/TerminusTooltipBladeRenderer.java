@@ -98,8 +98,9 @@ public final class TerminusTooltipBladeRenderer {
          return false;
       }
 
-      float dismissProgress = Mth.clamp(interaction.singularityDismissProgress(), 0.0F, 1.0F);
-      float dismissSwallow = smoothstep(0.0F, 0.20F, dismissProgress);
+      float dismissSwallow = interaction.closing().active()
+         ? interaction.closing().bladeSwallowPhase()
+         : smoothstep(0.0F, 0.20F, Mth.clamp(interaction.singularityDismissProgress(), 0.0F, 1.0F));
       float progress = Mth.lerp(dismissSwallow, Mth.clamp(motion.progress(), 0.0F, 1.0F), 1.0F);
       float reveal = smoothstep(0.01F, 0.10F, progress) * (1.0F - smoothstep(0.74F, 0.88F, progress));
       if (reveal <= 0.004F) {

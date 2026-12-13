@@ -562,5 +562,18 @@
   "item.annihilationblade.terminus.tooltip.note.refine": "Refinement rank forged into the blade.",
   "item.annihilationblade.terminus.tooltip.note.enchant": "Enchantment circuits etched across the void edge.",
   "item.annihilationblade.terminus.tooltip.rift.label": "Spatial Rift · Terminus Singularity",
-  "item.annihilationblade.terminus.tooltip.rift.hint": "Click for gravity pulse · LMB drag parallax · Scroll horizon zoom"
+  "item.annihilationblade.terminus.tooltip.rift.hint": "Click for gravity pulse · LMB drag parallax · Scroll horizon zoom",
+  "item.annihilationblade.terminus.poem.line1.c1": "When the stars fall silent",
+  "item.annihilationblade.terminus.poem.line1.c2": "this blade still hums in the void",
+  "item.annihilationblade.terminus.poem.line2.c1": "It does not cut flesh",
+  "item.annihilationblade.terminus.poem.line2.c2": "it erases existence's permission to remain",
+  "item.annihilationblade.terminus.poem.line3.c1": "Severed space",
+  "item.annihilationblade.terminus.poem.line3.c2": "wounded worlds",
+  "item.annihilationblade.terminus.poem.line3.c3": "and the last refrain of the end",
+  "item.annihilationblade.terminus.poem.line4.initial": "The wielder",
+  "item.annihilationblade.terminus.poem.line4.mutated": "needs no victory",
+  "item.annihilationblade.terminus.poem.line4.whisper_initial": "needs no victory; the conclusion kneels first.",
+  "item.annihilationblade.terminus.poem.line4.whisper_mutated": "The wielder needs no victory; the conclusion kneels first.",
+  "item.annihilationblade.terminus.poem.line4.closing": "The conclusion kneels first.",
+  "item.annihilationblade.terminus.poem.line4.closing_prelude": "The wielder needs no victory"
 }
