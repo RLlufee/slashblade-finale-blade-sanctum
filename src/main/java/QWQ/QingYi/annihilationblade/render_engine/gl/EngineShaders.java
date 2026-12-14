@@ -176,10 +176,10 @@ public final class EngineShaders {
       veilDiagnostic = "pending";
       SCENE_DUAL_EMIT.clear();
 
-      register(event, "st_scene_ingest", DefaultVertexFormat.POSITION, s -> sceneIngest = s);
-      register(event, "st_geometry", DefaultVertexFormat.POSITION_COLOR_TEX, s -> geometry = s);
-      register(event, "st_rune_cache", DefaultVertexFormat.POSITION, s -> runeCache = s);
-      register(event, "st_relief", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/core/st_scene_ingest", DefaultVertexFormat.POSITION, s -> sceneIngest = s);
+      register(event, "stellaris/core/st_geometry", DefaultVertexFormat.POSITION_COLOR_TEX, s -> geometry = s);
+      register(event, "stellaris/core/st_rune_cache", DefaultVertexFormat.POSITION, s -> runeCache = s);
+      register(event, "stellaris/core/st_relief", DefaultVertexFormat.POSITION, s -> {
          relief = s;
          if (s != null) {
             String[] diag = new String[1];
@@ -189,37 +189,37 @@ public final class EngineShaders {
             reliefDiagnostic = "compile_failed";
          }
       });
-      register(event, "st_bloom_down", DefaultVertexFormat.POSITION, s -> bloomDown = s);
-      register(event, "st_bloom_up", DefaultVertexFormat.POSITION, s -> bloomUp = s);
-      register(event, "st_anamorphic", DefaultVertexFormat.POSITION, s -> anamorphic = s);
-      register(event, "st_godrays", DefaultVertexFormat.POSITION, s -> godRays = s);
-      register(event, "st_exposure", DefaultVertexFormat.POSITION, s -> exposure = s);
-      register(event, "st_composite", DefaultVertexFormat.POSITION, s -> composite = s);
-      register(event, "st_particle", DefaultVertexFormat.POSITION_COLOR_TEX, s -> particle = s);
-      register(event, "st_capture", DefaultVertexFormat.BLOCK, s -> capture = s);
-      register(event, "st_blade_cosmic", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/core/st_bloom_down", DefaultVertexFormat.POSITION, s -> bloomDown = s);
+      register(event, "stellaris/core/st_bloom_up", DefaultVertexFormat.POSITION, s -> bloomUp = s);
+      register(event, "stellaris/core/st_anamorphic", DefaultVertexFormat.POSITION, s -> anamorphic = s);
+      register(event, "stellaris/core/st_godrays", DefaultVertexFormat.POSITION, s -> godRays = s);
+      register(event, "stellaris/core/st_exposure", DefaultVertexFormat.POSITION, s -> exposure = s);
+      register(event, "stellaris/core/st_composite", DefaultVertexFormat.POSITION, s -> composite = s);
+      register(event, "stellaris/core/st_particle", DefaultVertexFormat.POSITION_COLOR_TEX, s -> particle = s);
+      register(event, "stellaris/core/st_capture", DefaultVertexFormat.BLOCK, s -> capture = s);
+      register(event, "stellaris/blade/st_blade_cosmic", DefaultVertexFormat.NEW_ENTITY, s -> {
          bladeCosmic = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_blade_luminous", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/blade/st_blade_luminous", DefaultVertexFormat.NEW_ENTITY, s -> {
          bladeLuminous = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/blade/st_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          bladeHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
-      register(event, "st_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
-      register(event, "st_warp_arc", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArc = s);
-      register(event, "st_warp_arc_body", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArcBody = s);
-      register(event, "st_warp_apply", DefaultVertexFormat.POSITION, s -> warpApply = s);
-      register(event, "st_armillary_body", DefaultVertexFormat.NEW_ENTITY, s -> armillaryBody = s);
-      register(event, "st_armillary_wing", DefaultVertexFormat.NEW_ENTITY, s -> armillaryWing = s);
-      register(event, "st_hand_composite", DefaultVertexFormat.POSITION, s -> handComposite = s);
-      register(event, "st_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
-      register(event, "st_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
-      register(event, "st_star_sea_veil_vol", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/blade/st_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
+      register(event, "stellaris/blade/st_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
+      register(event, "stellaris/blade/st_warp_arc", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArc = s);
+      register(event, "stellaris/blade/st_warp_arc_body", DefaultVertexFormat.POSITION_COLOR_TEX, s -> warpArcBody = s);
+      register(event, "stellaris/core/st_warp_apply", DefaultVertexFormat.POSITION, s -> warpApply = s);
+      register(event, "stellaris/blade/st_armillary_body", DefaultVertexFormat.NEW_ENTITY, s -> armillaryBody = s);
+      register(event, "stellaris/blade/st_armillary_wing", DefaultVertexFormat.NEW_ENTITY, s -> armillaryWing = s);
+      register(event, "stellaris/core/st_hand_composite", DefaultVertexFormat.POSITION, s -> handComposite = s);
+      register(event, "stellaris/blade/st_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "stellaris/blade/st_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
+      register(event, "stellaris/fx/star_sea/st_star_sea_veil_vol", DefaultVertexFormat.NEW_ENTITY, s -> {
          starSeaVeilVol = s;
          if (s != null) {
             String[] diag = new String[1];
@@ -230,218 +230,218 @@ public final class EngineShaders {
             veilDiagnostic = "compile_failed";
          }
       });
-      register(event, "st_star_sea_veil_resolve_body", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveBody = s);
-      register(event, "st_star_sea_veil_resolve_hdr", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveHdr = s);
-      register(event, "st_star_sea_veil_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/star_sea/st_star_sea_veil_resolve_body", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveBody = s);
+      register(event, "stellaris/fx/star_sea/st_star_sea_veil_resolve_hdr", DefaultVertexFormat.POSITION, s -> starSeaVeilResolveHdr = s);
+      register(event, "stellaris/fx/star_sea/st_star_sea_veil_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
          starSeaVeilWarp = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_star_sea_veil_relight", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/star_sea/st_star_sea_veil_relight", DefaultVertexFormat.POSITION, s -> {
          starSeaVeilRelight = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
          }
       });
-      register(event, "st_star_sea_skeleton", DefaultVertexFormat.POSITION_COLOR_TEX, s -> starSeaSkeleton = s);
-      register(event, "st_star_sea_sword_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/star_sea/st_star_sea_skeleton", DefaultVertexFormat.POSITION_COLOR_TEX, s -> starSeaSkeleton = s);
+      register(event, "stellaris/fx/star_sea/st_star_sea_sword_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          starSeaSwordBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_star_sea_sword_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/star_sea/st_star_sea_sword_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          starSeaSwordHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_entity_shatter_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/star_sea/st_entity_shatter_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          entityShatterBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_entity_shatter_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/star_sea/st_entity_shatter_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          entityShatterHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_entropy_hud_body", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudBody = s);
-      register(event, "st_entropy_hud_hdr", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudHdr = s);
-      register(event, "st_heat_death_bubble", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/entropy/st_entropy_hud_body", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudBody = s);
+      register(event, "stellaris/fx/entropy/st_entropy_hud_hdr", DefaultVertexFormat.NEW_ENTITY, s -> entropyHudHdr = s);
+      register(event, "stellaris/fx/entropy/st_heat_death_bubble", DefaultVertexFormat.POSITION, s -> {
          heatDeathBubble = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_heat_death_core_body", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreBody = s);
-      register(event, "st_heat_death_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreHdr = s);
-      register(event, "st_string_cut", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/entropy/st_heat_death_core_body", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreBody = s);
+      register(event, "stellaris/fx/entropy/st_heat_death_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> heatDeathCoreHdr = s);
+      register(event, "stellaris/fx/string/st_string_cut", DefaultVertexFormat.POSITION, s -> {
          stringCut = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      registerNoise3d(event, "st_string_rift_body", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftBody = s);
-      registerNoise3d(event, "st_string_rift_hdr", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftHdr = s);
-      registerNoise3d(event, "st_string_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftWarp = s);
-      registerNoise3d(event, "st_string_scar_body", DefaultVertexFormat.POSITION, s -> stringScarBody = s);
-      registerNoise3d(event, "st_string_scar_hdr", DefaultVertexFormat.POSITION, s -> stringScarHdr = s);
-      registerNoise3d(event, "st_string_modulate", DefaultVertexFormat.POSITION, s -> stringModulate = s);
-      register(event, "st_celestial_dome", DefaultVertexFormat.POSITION, s -> {
+      registerNoise3d(event, "stellaris/fx/string/st_string_rift_body", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftBody = s);
+      registerNoise3d(event, "stellaris/fx/string/st_string_rift_hdr", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftHdr = s);
+      registerNoise3d(event, "stellaris/fx/string/st_string_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> stringRiftWarp = s);
+      registerNoise3d(event, "stellaris/fx/string/st_string_scar_body", DefaultVertexFormat.POSITION, s -> stringScarBody = s);
+      registerNoise3d(event, "stellaris/fx/string/st_string_scar_hdr", DefaultVertexFormat.POSITION, s -> stringScarHdr = s);
+      registerNoise3d(event, "stellaris/fx/string/st_string_modulate", DefaultVertexFormat.POSITION, s -> stringModulate = s);
+      register(event, "stellaris/fx/string/st_celestial_dome", DefaultVertexFormat.POSITION, s -> {
          celestialDome = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_gamma_telemetry", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_telemetry", DefaultVertexFormat.POSITION, s -> {
          gammaTelemetry = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
          }
       });
-      register(event, "st_gamma_precursor_body", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorBody = s);
-      register(event, "st_gamma_precursor_hdr", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorHdr = s);
-      register(event, "st_gamma_beam_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_precursor_body", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorBody = s);
+      register(event, "stellaris/fx/gamma/st_gamma_precursor_hdr", DefaultVertexFormat.NEW_ENTITY, s -> gammaPrecursorHdr = s);
+      register(event, "stellaris/fx/gamma/st_gamma_beam_warp", DefaultVertexFormat.NEW_ENTITY, s -> {
          gammaBeamWarp = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_gamma_beam_core_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_beam_core_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          gammaBeamCoreBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_gamma_beam_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_beam_core_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          gammaBeamCoreHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_gamma_beam_fx_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_beam_fx_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          gammaBeamFxBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_gamma_beam_fx_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_beam_fx_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          gammaBeamFxHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_lightning", DefaultVertexFormat.POSITION, s -> lightning = s);
-      register(event, "st_gamma_dust_body", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/gamma/st_lightning", DefaultVertexFormat.POSITION, s -> lightning = s);
+      register(event, "stellaris/fx/gamma/st_gamma_dust_body", DefaultVertexFormat.POSITION, s -> {
          gammaDustBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_gamma_dust_hdr", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/gamma/st_gamma_dust_hdr", DefaultVertexFormat.POSITION, s -> {
          gammaDustHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_crater_abyss_body", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/gamma/st_crater_abyss_body", DefaultVertexFormat.POSITION, s -> {
          craterAbyssBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_crater_abyss_hdr", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/gamma/st_crater_abyss_hdr", DefaultVertexFormat.POSITION, s -> {
          craterAbyssHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_curvature_caustic", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_caustic", DefaultVertexFormat.POSITION, s -> {
          curvatureCaustic = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_curvature_domain", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_domain", DefaultVertexFormat.POSITION, s -> {
          curvatureDomain = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_curvature_ring_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingBody = s);
-      register(event, "st_curvature_ring_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingHdr = s);
-      register(event, "st_curvature_funnel_body", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_ring_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingBody = s);
+      register(event, "stellaris/fx/curvature/st_curvature_ring_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureRingHdr = s);
+      register(event, "stellaris/fx/curvature/st_curvature_funnel_body", DefaultVertexFormat.POSITION, s -> {
          curvatureFunnelBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_curvature_funnel_hdr", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_funnel_hdr", DefaultVertexFormat.POSITION, s -> {
          curvatureFunnelHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_curvature_cage_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageBody = s);
-      register(event, "st_curvature_cage_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageHdr = s);
-      register(event, "st_curvature_ghost", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_cage_body", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageBody = s);
+      register(event, "stellaris/fx/curvature/st_curvature_cage_hdr", DefaultVertexFormat.NEW_ENTITY, s -> curvatureCageHdr = s);
+      register(event, "stellaris/fx/curvature/st_curvature_ghost", DefaultVertexFormat.NEW_ENTITY, s -> {
          curvatureGhost = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_temporal_ghost", DefaultVertexFormat.POSITION, s -> temporalGhost = s);
-      register(event, "st_curvature_wormhole", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/core/st_temporal_ghost", DefaultVertexFormat.POSITION, s -> temporalGhost = s);
+      register(event, "stellaris/fx/curvature/st_curvature_wormhole", DefaultVertexFormat.POSITION, s -> {
          curvatureWormhole = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_curvature_shockwave_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_shockwave_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          curvatureShockwaveBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_curvature_shockwave_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/curvature/st_curvature_shockwave_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          curvatureShockwaveHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_verlet_step", DefaultVertexFormat.POSITION, s -> verletStep = s);
-      register(event, "st_verlet_apply", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/core/st_verlet_step", DefaultVertexFormat.POSITION, s -> verletStep = s);
+      register(event, "stellaris/core/st_verlet_apply", DefaultVertexFormat.POSITION, s -> {
          verletApply = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
          }
       });
-      register(event, "st_clouds_hole_trace", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/vacuum/st_clouds_hole_trace", DefaultVertexFormat.POSITION, s -> {
          cloudsHoleTrace = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_clouds_hole_composite", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/vacuum/st_clouds_hole_composite", DefaultVertexFormat.POSITION, s -> {
          cloudsHoleComposite = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
          }
       });
-      register(event, "st_vacuum_domain", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/vacuum/st_vacuum_domain", DefaultVertexFormat.POSITION, s -> {
          vacuumDomain = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      register(event, "st_vacuum_bubble_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/vacuum/st_vacuum_bubble_body", DefaultVertexFormat.NEW_ENTITY, s -> {
          vacuumBubbleBody = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_vacuum_bubble_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+      register(event, "stellaris/fx/vacuum/st_vacuum_bubble_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          vacuumBubbleHdr = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_vacuum_aurora", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/fx/vacuum/st_vacuum_aurora", DefaultVertexFormat.POSITION, s -> {
          vacuumAurora = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);
             bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
          }
       });
-      registerNoise3d(event, "st_star_spear_warp", DefaultVertexFormat.NEW_ENTITY, s -> starSpearWarp = s);
-      registerNoise3d(event, "st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> starSpearBody = s);
-      registerNoise3d(event, "st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> starSpearHdr = s);
-      register(event, "st_sky_lut", DefaultVertexFormat.POSITION, s -> skyLut = s);
-      registerSceneDualNoise3d(event, "st_cinematic_s1", s -> cinematicS1 = s);
-      registerSceneDualNoise3d(event, "st_cinematic_s2", s -> cinematicS2 = s);
-      registerSceneDualNoise3d(event, "st_cinematic_sanctum", s -> cinematicSanctum = s);
-      registerSceneDualNoise3d(event, "st_cinematic_s3", s -> cinematicS3 = s);
-      register(event, "st_cinematic_godrays", DefaultVertexFormat.POSITION, s -> cinematicGodRays = s);
-      register(event, "st_cinematic_composite", DefaultVertexFormat.POSITION, s -> cinematicComposite = s);
-      register(event, "st_liquid_glass_blur", DefaultVertexFormat.POSITION, s -> liquidGlassBlur = s);
-      register(event, "st_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
+      registerNoise3d(event, "stellaris/fx/star_sea/st_star_spear_warp", DefaultVertexFormat.NEW_ENTITY, s -> starSpearWarp = s);
+      registerNoise3d(event, "stellaris/fx/star_sea/st_star_spear_body", DefaultVertexFormat.NEW_ENTITY, s -> starSpearBody = s);
+      registerNoise3d(event, "stellaris/fx/star_sea/st_star_spear_hdr", DefaultVertexFormat.NEW_ENTITY, s -> starSpearHdr = s);
+      register(event, "stellaris/cinematic/st_sky_lut", DefaultVertexFormat.POSITION, s -> skyLut = s);
+      registerSceneDualNoise3d(event, "stellaris/cinematic/st_cinematic_s1", s -> cinematicS1 = s);
+      registerSceneDualNoise3d(event, "stellaris/cinematic/st_cinematic_s2", s -> cinematicS2 = s);
+      registerSceneDualNoise3d(event, "stellaris/cinematic/st_cinematic_sanctum", s -> cinematicSanctum = s);
+      registerSceneDualNoise3d(event, "stellaris/cinematic/st_cinematic_s3", s -> cinematicS3 = s);
+      register(event, "stellaris/cinematic/st_cinematic_godrays", DefaultVertexFormat.POSITION, s -> cinematicGodRays = s);
+      register(event, "stellaris/cinematic/st_cinematic_composite", DefaultVertexFormat.POSITION, s -> cinematicComposite = s);
+      register(event, "stellaris/tooltip/st_liquid_glass_blur", DefaultVertexFormat.POSITION, s -> liquidGlassBlur = s);
+      register(event, "stellaris/tooltip/st_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
          tooltipBlackHole = s;
          bindStaticSamplerUnit(s, "Noise3D", GlGuard.NOISE3D_UNIT);
       });
-      register(event, "st_tooltip_armillary", DefaultVertexFormat.POSITION, s -> tooltipArmillary = s);
-      register(event, "st_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
-      register(event, "st_tooltip_slice", DefaultVertexFormat.POSITION, s -> tooltipSlice = s);
-      registerNoise3d(event, "st_tooltip_curvature", DefaultVertexFormat.POSITION, s -> tooltipCurvature = s);
-      registerNoise3d(event, "st_tooltip_entropy", DefaultVertexFormat.POSITION, s -> tooltipEntropy = s);
-      registerNoise3d(event, "st_tooltip_gamma", DefaultVertexFormat.POSITION, s -> tooltipGamma = s);
-      registerNoise3d(event, "st_tooltip_vacuum", DefaultVertexFormat.POSITION, s -> tooltipVacuum = s);
-      register(event, "st_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
-      register(event, "st_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
-      register(event, "st_blackhole", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/tooltip/st_tooltip_armillary", DefaultVertexFormat.POSITION, s -> tooltipArmillary = s);
+      register(event, "stellaris/tooltip/st_tooltip_theater", DefaultVertexFormat.POSITION, s -> tooltipTheater = s);
+      register(event, "stellaris/tooltip/st_tooltip_slice", DefaultVertexFormat.POSITION, s -> tooltipSlice = s);
+      registerNoise3d(event, "stellaris/tooltip/st_tooltip_curvature", DefaultVertexFormat.POSITION, s -> tooltipCurvature = s);
+      registerNoise3d(event, "stellaris/tooltip/st_tooltip_entropy", DefaultVertexFormat.POSITION, s -> tooltipEntropy = s);
+      registerNoise3d(event, "stellaris/tooltip/st_tooltip_gamma", DefaultVertexFormat.POSITION, s -> tooltipGamma = s);
+      registerNoise3d(event, "stellaris/tooltip/st_tooltip_vacuum", DefaultVertexFormat.POSITION, s -> tooltipVacuum = s);
+      register(event, "stellaris/tooltip/st_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
+      register(event, "stellaris/tooltip/st_liquid_glass", DefaultVertexFormat.POSITION, s -> liquidGlass = s);
+      register(event, "stellaris/fx/vacuum/st_blackhole", DefaultVertexFormat.POSITION, s -> {
          blackHole = s;
          if (s != null) {
             String[] diag = new String[1];
@@ -451,7 +451,7 @@ public final class EngineShaders {
             blackHoleDiagnostic = "compile_failed";
          }
       });
-      register(event, "st_debug_heavy_mrt", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/debug/st_debug_heavy_mrt", DefaultVertexFormat.POSITION, s -> {
          debugHeavyMrt = s;
          if (s != null) {
             verifyMrtBindings(s);
@@ -459,7 +459,7 @@ public final class EngineShaders {
             mrtDiagnostic = "compile_failed";
          }
       });
-      register(event, "st_debug_scene", DefaultVertexFormat.POSITION, s -> {
+      register(event, "stellaris/debug/st_debug_scene", DefaultVertexFormat.POSITION, s -> {
          debugScene = s;
          if (s != null) {
             registerSceneDualEmitIfPresent(s);

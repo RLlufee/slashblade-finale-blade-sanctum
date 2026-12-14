@@ -38,10 +38,6 @@ public final class FxShaders {
    @Nullable public static ShaderInstance composite;
    @Nullable public static ShaderInstance fractureScene;
    @Nullable public static ShaderInstance fractureVolume;
-   @Nullable public static ShaderInstance vacuumScene;
-   @Nullable public static ShaderInstance vacuumVolume;
-   @Nullable public static ShaderInstance vacuumScorchScene;
-   @Nullable public static ShaderInstance vacuumScorchVolume;
    @Nullable public static ShaderInstance descentScene;
    @Nullable public static ShaderInstance descentVolume;
    @Nullable public static ShaderInstance bloodScene;
@@ -62,29 +58,25 @@ public final class FxShaders {
    @SubscribeEvent
    public static void onRegisterShaders(RegisterShadersEvent event) {
       failures = 0;
-      register(event, "fx_world", DefaultVertexFormat.POSITION_COLOR_TEX, shader -> world = shader);
+      register(event, "fx/fx_world", DefaultVertexFormat.POSITION_COLOR_TEX, shader -> world = shader);
       FxGeometry.setDefaultWorldShaderSupplier(() -> world);
-      register(event, "fx_depth_copy", DefaultVertexFormat.POSITION, shader -> depthCopy = shader);
-      register(event, "fx_bloom_down", DefaultVertexFormat.POSITION, shader -> bloomDown = shader);
-      register(event, "fx_bloom_up", DefaultVertexFormat.POSITION, shader -> bloomUp = shader);
-      register(event, "fx_composite", DefaultVertexFormat.POSITION, shader -> composite = shader);
-      register(event, "fx_fracture_scene", DefaultVertexFormat.POSITION, shader -> fractureScene = shader);
-      register(event, "fx_fracture_volume", DefaultVertexFormat.POSITION, shader -> fractureVolume = shader);
-      register(event, "fx_vacuum_scene", DefaultVertexFormat.POSITION, shader -> vacuumScene = shader);
-      register(event, "fx_vacuum_volume", DefaultVertexFormat.POSITION, shader -> vacuumVolume = shader);
-      register(event, "fx_vacuum_scorch_scene", DefaultVertexFormat.POSITION, shader -> vacuumScorchScene = shader);
-      register(event, "fx_vacuum_scorch_volume", DefaultVertexFormat.POSITION, shader -> vacuumScorchVolume = shader);
-      register(event, "fx_descent_scene", DefaultVertexFormat.POSITION, shader -> descentScene = shader);
-      register(event, "fx_descent_volume", DefaultVertexFormat.POSITION, shader -> descentVolume = shader);
-      register(event, "fx_blood_scene", DefaultVertexFormat.POSITION, shader -> bloodScene = shader);
-      register(event, "fx_blood_volume", DefaultVertexFormat.POSITION, shader -> bloodVolume = shader);
-      register(event, "fx_slice_scene", DefaultVertexFormat.POSITION, shader -> sliceScene = shader);
-      register(event, "fx_wound_scene", DefaultVertexFormat.POSITION, shader -> woundScene = shader);
-      register(event, "fx_wound_volume", DefaultVertexFormat.POSITION, shader -> woundVolume = shader);
-      register(event, "fx_fold_scene", DefaultVertexFormat.POSITION, shader -> foldScene = shader);
-      register(event, "fx_fold_volume", DefaultVertexFormat.POSITION, shader -> foldVolume = shader);
-      register(event, "fx_erase_scene", DefaultVertexFormat.POSITION, shader -> eraseScene = shader);
-      register(event, "fx_erase_volume", DefaultVertexFormat.POSITION, shader -> eraseVolume = shader);
+      register(event, "fx/fx_depth_copy", DefaultVertexFormat.POSITION, shader -> depthCopy = shader);
+      register(event, "fx/fx_bloom_down", DefaultVertexFormat.POSITION, shader -> bloomDown = shader);
+      register(event, "fx/fx_bloom_up", DefaultVertexFormat.POSITION, shader -> bloomUp = shader);
+      register(event, "fx/fx_composite", DefaultVertexFormat.POSITION, shader -> composite = shader);
+      register(event, "fx/fx_fracture_scene", DefaultVertexFormat.POSITION, shader -> fractureScene = shader);
+      register(event, "fx/fx_fracture_volume", DefaultVertexFormat.POSITION, shader -> fractureVolume = shader);
+      register(event, "fx/fx_descent_scene", DefaultVertexFormat.POSITION, shader -> descentScene = shader);
+      register(event, "fx/fx_descent_volume", DefaultVertexFormat.POSITION, shader -> descentVolume = shader);
+      register(event, "fx/fx_blood_scene", DefaultVertexFormat.POSITION, shader -> bloodScene = shader);
+      register(event, "fx/fx_blood_volume", DefaultVertexFormat.POSITION, shader -> bloodVolume = shader);
+      register(event, "fx/fx_slice_scene", DefaultVertexFormat.POSITION, shader -> sliceScene = shader);
+      register(event, "fx/fx_wound_scene", DefaultVertexFormat.POSITION, shader -> woundScene = shader);
+      register(event, "fx/fx_wound_volume", DefaultVertexFormat.POSITION, shader -> woundVolume = shader);
+      register(event, "fx/fx_fold_scene", DefaultVertexFormat.POSITION, shader -> foldScene = shader);
+      register(event, "fx/fx_fold_volume", DefaultVertexFormat.POSITION, shader -> foldVolume = shader);
+      register(event, "fx/fx_erase_scene", DefaultVertexFormat.POSITION, shader -> eraseScene = shader);
+      register(event, "fx/fx_erase_volume", DefaultVertexFormat.POSITION, shader -> eraseVolume = shader);
       if (failures == 0) {
          Annihilationblade.LOGGER.info("[AnnihilationBlade FX] All renderer shaders registered.");
       }

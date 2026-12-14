@@ -64,22 +64,22 @@ public final class TerminusShaders {
       loadedCount = 0;
       failures = 0;
 
-      // 湮灭之刃零测地线电影级 HDR Tooltip 4 组专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
-      register(event, "ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
+      // 湮灭之刃零测地线电影级 HDR Tooltip 专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
+      register(event, "terminus/tooltip/ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
          tooltipBlackHole = s;
          if (s != null) {
             EngineShaders.registerSceneDualEmitIfPresent(s);
          }
       });
-      register(event, "ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
-      register(event, "ab_tooltip_shards", DefaultVertexFormat.NEW_ENTITY, s -> tooltipShards = s);
-      register(event, "ab_tooltip_blade", DefaultVertexFormat.NEW_ENTITY, s -> tooltipBlade = s);
-      register(event, "ab_tooltip_blade_wire", DefaultVertexFormat.NEW_ENTITY, s -> tooltipBladeWire = s);
-      register(event, "ab_tooltip_causal_field", DefaultVertexFormat.POSITION, s -> tooltipCausalField = s);
-      register(event, "ab_tooltip_resonance", DefaultVertexFormat.POSITION, s -> tooltipResonance = s);
-      register(event, "ab_tooltip_resonance_geo", DefaultVertexFormat.NEW_ENTITY, s -> tooltipResonanceGeo = s);
-      register(event, "ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
-      register(event, "ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
+      register(event, "terminus/tooltip/ab_tooltip_hdr_post", DefaultVertexFormat.POSITION, s -> tooltipHdrPost = s);
+      register(event, "terminus/tooltip/ab_tooltip_shards", DefaultVertexFormat.NEW_ENTITY, s -> tooltipShards = s);
+      register(event, "terminus/tooltip/ab_tooltip_blade", DefaultVertexFormat.NEW_ENTITY, s -> tooltipBlade = s);
+      register(event, "terminus/tooltip/ab_tooltip_blade_wire", DefaultVertexFormat.NEW_ENTITY, s -> tooltipBladeWire = s);
+      register(event, "terminus/tooltip/ab_tooltip_causal_field", DefaultVertexFormat.POSITION, s -> tooltipCausalField = s);
+      register(event, "terminus/tooltip/ab_tooltip_resonance", DefaultVertexFormat.POSITION, s -> tooltipResonance = s);
+      register(event, "terminus/tooltip/ab_tooltip_resonance_geo", DefaultVertexFormat.NEW_ENTITY, s -> tooltipResonanceGeo = s);
+      register(event, "terminus/tooltip/ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
+      register(event, "terminus/tooltip/ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
