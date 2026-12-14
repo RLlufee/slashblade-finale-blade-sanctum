@@ -78,7 +78,12 @@ public final class TooltipStackBridge {
       @Nullable List<ClientTooltipComponent> components
    ) {
       if (eventStack != null && !eventStack.isEmpty()) {
-         return this.matcher.test(eventStack) ? eventStack : ItemStack.EMPTY;
+         if (this.matcher.test(eventStack)) {
+            return eventStack;
+         }
+         // 玩家已切到其他真实物品，立即清空旧缓存，防止 220ms 窗口内串台到无栈自定义控件
+         this.recentStack = ItemStack.EMPTY;
+         return ItemStack.EMPTY;
       }
       if (this.recentStack.isEmpty()) {
          return ItemStack.EMPTY;
@@ -96,7 +101,11 @@ public final class TooltipStackBridge {
          return ItemStack.EMPTY;
       }
       if (!this.recentPlainTitle.isEmpty()) {
-         String firstLine = extractFirstComponentText(components.get(0));
+         String firstLine = null;
+         int scanLimit = Math.min(2, components.size());
+         for (int i = 0; i < scanLimit && firstLine == null; i++) {
+            firstLine = extractFirstComponentText(components.get(i));
+         }
          if (firstLine != null && !firstLine.isEmpty() && !firstLine.contains(this.recentPlainTitle)) {
             return ItemStack.EMPTY;
          }

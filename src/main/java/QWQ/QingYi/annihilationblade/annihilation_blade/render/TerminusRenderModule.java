@@ -1,7 +1,11 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 
+import QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipEvents;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
@@ -82,6 +86,10 @@ public final class TerminusRenderModule implements RenderModule {
       this.bladePhase = 0.0F;
       TerminusStickyTooltipController.INSTANCE.reset();
       TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(TerminusLiquidGlassPass.DebugPreviewMode.OFF);
+      TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
+      TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
+      TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
+      TerminusTooltipEvents.clearDebugPreviewState();
    }
 
    @Override

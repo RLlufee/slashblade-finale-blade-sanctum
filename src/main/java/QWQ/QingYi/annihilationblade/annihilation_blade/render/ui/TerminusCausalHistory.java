@@ -33,6 +33,7 @@ public final class TerminusCausalHistory {
    private static final float REWIND_FREEZE_SEC = 0.08F;
    private static final float REWIND_PLAY_END_SEC = 0.88F;
    private static final float REWIND_TOTAL_SEC = 0.96F;
+   private static final TerminusShardField.SwallowPhase[] SWALLOW_PHASES = TerminusShardField.SwallowPhase.values();
 
    /** 单帧全部 CORE+LORE 碎镜的完整物理快照（纯原始数组，零对象碎片）。 */
    private static final class FrameRecord {
@@ -322,7 +323,7 @@ public final class TerminusCausalHistory {
       }
 
       int targetLogical;
-      if (latestCollisionClock > 0.0F) {
+      if (latestCollisionClock >= 0.0F) {
          float desiredClock = Math.max(this.frameByLogicalIndex(0).clockSec, latestCollisionClock - 0.28F);
          // 保底至少回退 0.55 秒，避免刚撞完瞬间回退过短看不出倒放轨迹
          desiredClock = Math.min(desiredClock, latestClock - 0.55F);
@@ -555,9 +556,8 @@ public final class TerminusCausalHistory {
          s.tidalIntensity = target.tidalIntensity[i];
 
          // 恢复吞噬阶段与计时器，但强保护 swallowTriggeredLaw 防止同一吞噬二次引爆
-         TerminusShardField.SwallowPhase[] phases = TerminusShardField.SwallowPhase.values();
-         int ord = Mth.clamp(target.swallowPhaseOrd[i], 0, phases.length - 1);
-         s.swallowPhase = phases[ord];
+         int ord = Mth.clamp(target.swallowPhaseOrd[i], 0, SWALLOW_PHASES.length - 1);
+         s.swallowPhase = SWALLOW_PHASES[ord];
          s.swallowTimer = target.swallowTimer[i];
          s.swallowTriggeredLaw = target.swallowTriggeredLaw[i]
             || s.swallowPhase == TerminusShardField.SwallowPhase.SWALLOWED

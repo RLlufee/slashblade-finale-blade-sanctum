@@ -287,7 +287,9 @@ final class TerminusTooltipSwallowDirector {
       }
       float dtDismiss = c.stepClock();
       TerminusCausalField.INSTANCE.tick(dtDismiss);
+      TerminusResonanceField.INSTANCE.tick(dtDismiss);
       TerminusCausalHistory.INSTANCE.tickPulse(dtDismiss);
+      TerminusTooltipShowcaseController.INSTANCE.tick(dtDismiss, -9999.0F, -9999.0F, false, null);
       float prevSec = c.singularityDismissSec;
       c.singularityDismissSec += dtDismiss;
       TerminusPoemDirector.ClosingSnapshot closing = c.closingSnapshot();

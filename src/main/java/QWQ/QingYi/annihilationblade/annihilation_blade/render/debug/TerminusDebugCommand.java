@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipEvents;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
@@ -88,6 +89,7 @@ public final class TerminusDebugCommand {
                            TerminusCausalHistory.INSTANCE.clear();
                            TerminusBlueprintInspector.INSTANCE.clearDebugFocusOverride();
                            TerminusBlueprintInspector.INSTANCE.reset();
+                           TerminusTooltipEvents.clearDebugPreviewState();
                            TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
@@ -130,6 +132,9 @@ public final class TerminusDebugCommand {
          default -> TerminusLiquidGlassPass.DebugPreviewMode.OFF;
       };
       TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(mode);
+      if (mode == TerminusLiquidGlassPass.DebugPreviewMode.OFF) {
+         TerminusTooltipEvents.clearDebugPreviewState();
+      }
       if (mode != TerminusLiquidGlassPass.DebugPreviewMode.POEM) {
          TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
          TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);

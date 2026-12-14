@@ -179,7 +179,9 @@ final class TerminusShardCollisionSolver {
    private boolean testConvexSAT(TerminusShardField.Shard a, TerminusShardField.Shard b) {
       int nA = Math.min(a.vertexCount, TerminusShardField.MAX_POLY_VERTS);
       int nB = Math.min(b.vertexCount, TerminusShardField.MAX_POLY_VERTS);
-      if (nA < 3 || nB < 3) {
+      if (nA < 3 || nB < 3
+         || !Float.isFinite(a.curX) || !Float.isFinite(a.curY)
+         || !Float.isFinite(b.curX) || !Float.isFinite(b.curY)) {
          return false;
       }
 
@@ -246,6 +248,10 @@ final class TerminusShardCollisionSolver {
                bestNy = ay;
             }
          }
+      }
+
+      if (minOverlap == Float.MAX_VALUE || !Float.isFinite(minOverlap)) {
+         return false;
       }
 
       // 确保法线指向由 A -> B
@@ -338,36 +344,40 @@ final class TerminusShardCollisionSolver {
    void resolveScreenWallBounce(TerminusShardPhysics physics, TerminusShardField.Shard s, float cx, float cy, float sw, float sh) {
       float padX = s.boxW * 0.50F + TerminusShardPhysics.SCREEN_WALL_MARGIN;
       float padY = s.boxH * 0.52F + TerminusShardPhysics.SCREEN_WALL_MARGIN;
+      float minX = Math.min(padX, sw * 0.5F);
+      float maxX = Math.max(sw - padX, sw * 0.5F);
+      float minY = Math.min(padY, sh * 0.5F);
+      float maxY = Math.max(sh - padY, sh * 0.5F);
       float wx = cx + s.freeOffX;
       float wy = cy + s.freeOffY;
       boolean hit = false;
       float nx = 0.0F, ny = 0.0F;
       float hitSpeed = 0.0F;
 
-      if (wx < padX) {
-         wx = padX;
+      if (wx < minX) {
+         wx = minX;
          if (s.velX < 0.0F) {
             hitSpeed = Math.abs(s.velX);
             s.velX = -s.velX * 0.55F;
             nx = 1.0F; hit = true;
          }
-      } else if (wx > sw - padX) {
-         wx = sw - padX;
+      } else if (wx > maxX) {
+         wx = maxX;
          if (s.velX > 0.0F) {
             hitSpeed = Math.abs(s.velX);
             s.velX = -s.velX * 0.55F;
             nx = -1.0F; hit = true;
          }
       }
-      if (wy < padY) {
-         wy = padY;
+      if (wy < minY) {
+         wy = minY;
          if (s.velY < 0.0F) {
             hitSpeed = Math.max(hitSpeed, Math.abs(s.velY));
             s.velY = -s.velY * 0.55F;
             ny = 1.0F; hit = true;
          }
-      } else if (wy > sh - padY) {
-         wy = sh - padY;
+      } else if (wy > maxY) {
+         wy = maxY;
          if (s.velY > 0.0F) {
             hitSpeed = Math.max(hitSpeed, Math.abs(s.velY));
             s.velY = -s.velY * 0.55F;

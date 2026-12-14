@@ -217,6 +217,7 @@ final class TerminusShardBatchRenderer {
          return;
       }
 
+      boolean uploaded = false;
       try (RenderFence ignoredFence = RenderFence.enterWithProjection(frontLayer ? "TerminusShardsFront" : "TerminusShardsBack")) {
          GlGuard guard = GlGuard.capture();
          try {
@@ -226,6 +227,7 @@ final class TerminusShardBatchRenderer {
             }
             this.shardVbo.bind();
             this.shardVbo.upload(rendered);
+            uploaded = true;
 
             pass.setupPremultAlphaBlendInternal();
             int blueTex = pass.blueNoiseTextureOrFallback();
@@ -286,6 +288,9 @@ final class TerminusShardBatchRenderer {
             pass.markDegraded();
             Annihilationblade.LOGGER.error("[Terminus UI] Kaleidoscope shard pass degraded safely until F3+T reload.", throwable);
          } finally {
+            if (!uploaded) {
+               rendered.release();
+            }
             guard.restore();
             GlGuard.syncBlendCache();
          }
@@ -293,9 +298,14 @@ final class TerminusShardBatchRenderer {
    }
 
    void release() {
-      if (this.shardVbo != null && RenderSystem.isOnRenderThread()) {
-         this.shardVbo.close();
-      }
+      VertexBuffer vbo = this.shardVbo;
       this.shardVbo = null;
+      if (vbo != null) {
+         if (RenderSystem.isOnRenderThread()) {
+            vbo.close();
+         } else {
+            RenderSystem.recordRenderCall(vbo::close);
+         }
+      }
    }
 }

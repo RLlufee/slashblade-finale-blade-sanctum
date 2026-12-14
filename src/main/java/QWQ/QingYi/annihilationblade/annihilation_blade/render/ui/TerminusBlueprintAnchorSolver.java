@@ -168,7 +168,7 @@ final class TerminusBlueprintAnchorSolver {
          float ay = wn.centerGuiY + uy * (wn.halfLenGuiPx * 0.62F);
          float lx = ax + ux * 18.0F;
          float ly = ay + uy * 13.0F;
-         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, -1) + k * 0.14F;
+         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, -1, wn.entityId) + k * 0.14F;
          if (cost < bestCost) {
             bestCost = cost;
             bestAx = ax;
@@ -206,7 +206,7 @@ final class TerminusBlueprintAnchorSolver {
          float ay = zn.centerGuiY + uy * zn.radiusGuiPx;
          float lx = ax + ux * 17.0F;
          float ly = ay + uy * 13.0F;
-         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, -1) + k * 0.15F;
+         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, -1, -1) + k * 0.15F;
          if (cost < bestCost) {
             bestCost = cost;
             bestAx = ax;
@@ -245,7 +245,7 @@ final class TerminusBlueprintAnchorSolver {
          float ay = vn.centerGuiY + uy * (vn.radiusGuiPx * 0.56F);
          float lx = ax + ux * 16.0F;
          float ly = ay + uy * 12.0F;
-         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, vn.entityId) + k * 0.12F;
+         float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, -1, vn.entityId, -1) + k * 0.12F;
          if (cost < bestCost) {
             bestCost = cost;
             bestAx = ax;
@@ -285,7 +285,7 @@ final class TerminusBlueprintAnchorSolver {
          for (int side = -1; side <= 1; side += 2) {
             float lx = ax + perpGuiX * (side * 19.0F);
             float ly = ay + perpGuiY * (side * 16.0F);
-            float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, cn.entityId, -1) + k * 0.14F;
+            float cost = this.evalLabelPlacementCost(inspector, lx, ly, shards, cn.entityId, -1, -1) + k * 0.14F;
             if (cost < bestCost) {
                bestCost = cost;
                bestAx = ax;
@@ -307,7 +307,8 @@ final class TerminusBlueprintAnchorSolver {
       float ly,
       TerminusShardField shards,
       int selfCutId,
-      int selfVortexId
+      int selfVortexId,
+      int selfTimeWindowId
    ) {
       float cost = 0.0F;
       // 1. 远离屏幕四边
@@ -364,6 +365,9 @@ final class TerminusBlueprintAnchorSolver {
       }
       for (int i = 0; i < inspector.activeTimeWindowNodeCount; i++) {
          TerminusBlueprintInspector.TimeWindowScreenNode wn = inspector.timeWindowNodes[i];
+         if (wn.entityId == selfTimeWindowId) {
+            continue;
+         }
          float dL = Mth.sqrt((lx - wn.labelGuiX) * (lx - wn.labelGuiX) + (ly - wn.labelGuiY) * (ly - wn.labelGuiY));
          if (dL < 36.0F) {
             cost += (36.0F - dL) * 0.25F + 4.0F;
@@ -378,37 +382,31 @@ final class TerminusBlueprintAnchorSolver {
       float mx,
       float my
    ) {
-      // 1. 最优先：直接悬停在编号微标上（视觉文字与热区 1:1 严格同位）
+      // 1. 最优先：直接悬停在编号微标上（按 dirSign 向外侧对齐绘制文字实际矩形，确保 Δ-01 · 24° / Ψ-01 · -0.9s 尾段同样可点中）
       for (int i = inspector.activeVortexNodeCount - 1; i >= 0; i--) {
          TerminusBlueprintInspector.VortexScreenNode vn = inspector.vortexNodes[i];
-         if (vn.waveAlpha > 0.25F
-            && Math.abs(mx - vn.labelGuiX) <= TerminusBlueprintInspector.LABEL_HIT_HALF_W_GUI_PX
-            && Math.abs(my - vn.labelGuiY) <= TerminusBlueprintInspector.LABEL_HIT_HALF_H_GUI_PX) {
+         if (vn.waveAlpha > 0.25F && hitDirectedLabel(mx, my, vn.labelGuiX, vn.labelGuiY, vn.anchorGuiX, 28.0F)) {
             inspector.setHoveredInternal(TerminusBlueprintInspector.FocusKind.VORTEX, vn.entityId);
             return;
          }
       }
       for (int i = inspector.activeCutNodeCount - 1; i >= 0; i--) {
          TerminusBlueprintInspector.CutScreenNode cn = inspector.cutNodes[i];
-         if (cn.waveAlpha > 0.25F
-            && Math.abs(mx - cn.labelGuiX) <= TerminusBlueprintInspector.LABEL_HIT_HALF_W_GUI_PX
-            && Math.abs(my - cn.labelGuiY) <= TerminusBlueprintInspector.LABEL_HIT_HALF_H_GUI_PX) {
+         float labelSpan = cn.bendStrength > 0.12F ? 46.0F : 28.0F;
+         if (cn.waveAlpha > 0.25F && hitDirectedLabel(mx, my, cn.labelGuiX, cn.labelGuiY, cn.anchorGuiX, labelSpan)) {
             inspector.setHoveredInternal(TerminusBlueprintInspector.FocusKind.CUT, cn.entityId);
             return;
          }
       }
       for (int i = inspector.activeTimeWindowNodeCount - 1; i >= 0; i--) {
          TerminusBlueprintInspector.TimeWindowScreenNode wn = inspector.timeWindowNodes[i];
-         if (wn.waveAlpha > 0.25F
-            && Math.abs(mx - wn.labelGuiX) <= TerminusBlueprintInspector.LABEL_HIT_HALF_W_GUI_PX + 8.0F
-            && Math.abs(my - wn.labelGuiY) <= TerminusBlueprintInspector.LABEL_HIT_HALF_H_GUI_PX) {
+         if (wn.waveAlpha > 0.25F && hitDirectedLabel(mx, my, wn.labelGuiX, wn.labelGuiY, wn.anchorGuiX, 50.0F)) {
             inspector.setHoveredInternal(TerminusBlueprintInspector.FocusKind.TIME_WINDOW, wn.entityId);
             return;
          }
       }
       if (inspector.voidZoneNode.active && inspector.voidZoneNode.waveAlpha > 0.25F
-         && Math.abs(mx - inspector.voidZoneNode.labelGuiX) <= TerminusBlueprintInspector.LABEL_HIT_HALF_W_GUI_PX
-         && Math.abs(my - inspector.voidZoneNode.labelGuiY) <= TerminusBlueprintInspector.LABEL_HIT_HALF_H_GUI_PX) {
+         && hitDirectedLabel(mx, my, inspector.voidZoneNode.labelGuiX, inspector.voidZoneNode.labelGuiY, inspector.voidZoneNode.anchorGuiX, 28.0F)) {
          inspector.setHoveredInternal(TerminusBlueprintInspector.FocusKind.VOID_ZONE, inspector.voidZoneNode.entityId);
          return;
       }
@@ -488,5 +486,16 @@ final class TerminusBlueprintAnchorSolver {
             inspector.setHoveredInternal(TerminusBlueprintInspector.FocusKind.VOID_ZONE, inspector.voidZoneNode.entityId);
          }
       }
+   }
+
+   /** 与 TerminusBlueprintOverlayRenderer 绘制偏移方向（dirSign）1:1 对齐的编号标签定向热区检测。 */
+   private static boolean hitDirectedLabel(float mx, float my, float labelX, float labelY, float anchorX, float labelSpanPx) {
+      if (Math.abs(my - labelY) > TerminusBlueprintInspector.LABEL_HIT_HALF_H_GUI_PX) {
+         return false;
+      }
+      boolean rightDir = labelX >= anchorX;
+      float minX = rightDir ? (labelX - 10.0F) : (labelX - labelSpanPx - 4.0F);
+      float maxX = rightDir ? (labelX + labelSpanPx + 4.0F) : (labelX + 10.0F);
+      return mx >= minX && mx <= maxX;
    }
 }

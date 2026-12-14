@@ -72,32 +72,14 @@ public final class TerminusResonanceVfxRenderer {
    private TerminusResonanceVfxRenderer() {
    }
 
-   /** 释放全部离屏历史帧目标、持久读 FBO 与动态 VBO（零显存泄漏）。 */
+   /** 释放全部离屏历史帧目标、持久读 FBO 与动态 VBO（零显存泄漏，非渲染线程安全延后销毁）。 */
    public void release() {
-      if (RenderSystem.isOnRenderThread()) {
-         if (this.blitReadFbo != 0) {
-            GL30.glDeleteFramebuffers(this.blitReadFbo);
-         }
-         if (this.pastFbo != 0) {
-            GL30.glDeleteFramebuffers(this.pastFbo);
-         }
-         if (this.pastTex != 0) {
-            GL11.glDeleteTextures(this.pastTex);
-         }
-         for (int i = 0; i < PAST_RING_SLOTS; i++) {
-            if (this.ringFbos[i] != 0) {
-               GL30.glDeleteFramebuffers(this.ringFbos[i]);
-            }
-            if (this.ringTexs[i] != 0) {
-               GL11.glDeleteTextures(this.ringTexs[i]);
-            }
-            this.ringFbos[i] = 0;
-            this.ringTexs[i] = 0;
-         }
-         if (this.geoVbo != null) {
-            this.geoVbo.close();
-         }
-      }
+      int rFbo = this.blitReadFbo;
+      int pFbo = this.pastFbo;
+      int pTex = this.pastTex;
+      int[] rfCopy = this.ringFbos.clone();
+      int[] rtCopy = this.ringTexs.clone();
+      VertexBuffer vbo = this.geoVbo;
       this.blitReadFbo = 0;
       this.pastFbo = 0;
       this.pastTex = 0;
@@ -110,6 +92,37 @@ public final class TerminusResonanceVfxRenderer {
       this.ringFilledCount = 0;
       this.lastRingCaptureSec = -99.0F;
       this.geoVbo = null;
+      for (int i = 0; i < PAST_RING_SLOTS; i++) {
+         this.ringFbos[i] = 0;
+         this.ringTexs[i] = 0;
+      }
+      Runnable cleanup = () -> {
+         if (rFbo != 0) {
+            GL30.glDeleteFramebuffers(rFbo);
+         }
+         if (pFbo != 0) {
+            GL30.glDeleteFramebuffers(pFbo);
+         }
+         if (pTex != 0) {
+            GL11.glDeleteTextures(pTex);
+         }
+         for (int i = 0; i < PAST_RING_SLOTS; i++) {
+            if (rfCopy[i] != 0) {
+               GL30.glDeleteFramebuffers(rfCopy[i]);
+            }
+            if (rtCopy[i] != 0) {
+               GL11.glDeleteTextures(rtCopy[i]);
+            }
+         }
+         if (vbo != null) {
+            vbo.close();
+         }
+      };
+      if (RenderSystem.isOnRenderThread()) {
+         cleanup.run();
+      } else {
+         RenderSystem.recordRenderCall(cleanup::run);
+      }
    }
 
    public void invalidatePastSnapshot() {
@@ -158,6 +171,7 @@ public final class TerminusResonanceVfxRenderer {
          GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, srcTex, 0);
          GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.ringFbos[slot]);
          GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, targetW, targetH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+         GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
 
          GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
          GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
@@ -559,6 +573,7 @@ public final class TerminusResonanceVfxRenderer {
          GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, fallbackScreenTex, 0);
          GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.pastFbo);
          GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+         GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
          this.pastSnapshotValid = true;
       } finally {
          GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, restoreDrawFbo);

@@ -198,6 +198,7 @@ final class TerminusTooltipCameraDynamics {
          && c.lastRenderedGeometry != null
          && !c.lastRenderedStack.isEmpty()
          && c.lastRenderedScreen == screen) {
+         TerminusTooltipShowcaseController.INSTANCE.tick(dt, -9999.0F, -9999.0F, false, null);
          this.advanceAmbientDynamics(c, dt, c.lastRenderedGeometry, mouseX, mouseY, false);
          float fadeSec = wasOther ? TerminusStickyTooltipController.FAST_FADE_OUT_DURATION_SEC : TerminusStickyTooltipController.FADE_OUT_DURATION_SEC;
          c.visibilityProgress = Math.max(0.0F, c.visibilityProgress - dt / fadeSec);
@@ -507,6 +508,10 @@ final class TerminusTooltipCameraDynamics {
       }
       // 动态碎镜保持区：即使碎镜被拖到原面板之外自由悬浮，光标指向它们时也绝不误触发解锁！
       if (TerminusShardField.INSTANCE.containsAnyInteractiveShard(mx - c.shakeOffsetX, my - c.shakeOffsetY, panelPad)) {
+         return true;
+      }
+      // 蓝图空间结构标注保持区：光标悬停外围 Δ/Ω/Ψ/∅ 标签或结构线时不触发 0.22s 自动解锁
+      if (!c.pureGazeLocked && !c.dragCoasting && TerminusBlueprintInspector.INSTANCE.isHoveringSpatialStructure()) {
          return true;
       }
       if (g.containsMain(mx - c.shakeOffsetX, my - c.shakeOffsetY, panelPad)) {

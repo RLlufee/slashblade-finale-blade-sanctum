@@ -251,7 +251,7 @@ final class TerminusTooltipContentBuilder {
 
    static int computeTopologyHash(TerminusTooltipRenderer.ComputedLayout layout, String cleanTitle, List<TerminusShardField.CoreSpec> coreSpecs, int loreN) {
       int h = Math.round(layout.clusterRadius()) * 31 + cleanTitle.hashCode();
-      h = h * 31 + Minecraft.getInstance().getLanguageManager().getSelected().hashCode();
+      h = h * 31 + safeSelectedLanguage().hashCode();
       h = h * 31 + Float.floatToIntBits(coreSpecs.get(0).boxW());
       h = h * 31 + coreSpecs.size() * 17 + loreN;
       h = h * 31 + layout.stats().killCount() + layout.stats().proudSoul() * 7 + layout.stats().refine() * 13;
@@ -344,7 +344,7 @@ final class TerminusTooltipContentBuilder {
    /** 读取清洗后的附魔短词条列表（按语言与 NBT 缓存，零每帧分配）。 */
    private static List<String> readCleanEnchantTexts(ItemStack stack) {
       CompoundTag tag = stack.getTag();
-      String lang = Minecraft.getInstance().getLanguageManager().getSelected();
+      String lang = safeSelectedLanguage();
       if (Objects.equals(cachedEnchantLang, lang)
          && ItemStack.matches(cachedEnchantStack, stack)
          && Objects.equals(cachedEnchantTag, tag)) {
@@ -401,6 +401,15 @@ final class TerminusTooltipContentBuilder {
 
    static boolean isBladeAsset(String path) {
       return path != null && path.toLowerCase(Locale.ROOT).contains("annihilation_blade");
+   }
+
+   private static String safeSelectedLanguage() {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc == null || mc.getLanguageManager() == null) {
+         return "zh_cn";
+      }
+      String sel = mc.getLanguageManager().getSelected();
+      return sel != null ? sel : "zh_cn";
    }
 
    static String formatNumber(int value) {

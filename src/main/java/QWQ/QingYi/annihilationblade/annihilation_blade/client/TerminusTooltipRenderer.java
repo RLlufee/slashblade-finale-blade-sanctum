@@ -154,6 +154,17 @@ public final class TerminusTooltipRenderer {
       }
       float timeSec = (float)(System.currentTimeMillis() % 3600000L) / 1000.0F;
       boolean bpVisual = isBlueprintVisual(inter);
+      String cleanTitle = stripLegacyColorCodes((titleLines.isEmpty() ? stack.getHoverName() : titleLines.get(0)).getString());
+
+      // Classic / Fallback / 熔断降级态直接短路，避免无谓驱动 280+ 碎镜物理与蓝图探针
+      if (!TerminusLiquidGlassPass.INSTANCE.canRender()) {
+         graphics.pose().pushPose();
+         graphics.pose().translate(0.0F, 0.0F, 720.0F);
+         TerminusTooltipTextPainter.renderClassicFallback(graphics, font, stack, cleanTitle, layout, bpVisual, masterAlpha);
+         graphics.pose().popPose();
+         return;
+      }
+
       float shakeX = Math.abs(inter.shakeOffsetX()) > 0.02F ? inter.shakeOffsetX() : 0.0F;
       float shakeY = Math.abs(inter.shakeOffsetY()) > 0.02F ? inter.shakeOffsetY() : 0.0F;
 
@@ -164,7 +175,6 @@ public final class TerminusTooltipRenderer {
       );
 
       // ── 1. 构建并步进万花筒碎镜物理星群（CORE + 结构化诗句/附魔/档案 LORE + 200+ MICRO） ──
-      String cleanTitle = stripLegacyColorCodes((titleLines.isEmpty() ? stack.getHoverName() : titleLines.get(0)).getString());
       List<TerminusShardField.CoreSpec> coreSpecs = TerminusTooltipContentBuilder.buildCoreSpecs(font, layout, cleanTitle);
       List<TerminusShardField.LoreSpec> loreSpecs = TerminusTooltipContentBuilder.buildLoreSpecs(font, layout, graphics.guiWidth());
       int layoutHash = TerminusTooltipContentBuilder.computeTopologyHash(layout, cleanTitle, coreSpecs, loreSpecs.size());

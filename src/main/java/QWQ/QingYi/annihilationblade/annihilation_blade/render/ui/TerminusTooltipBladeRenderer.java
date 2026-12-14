@@ -591,21 +591,34 @@ public final class TerminusTooltipBladeRenderer {
       release();
    }
 
-   /** 释放全部静态 GPU VBO 资源（零显存泄漏）。 */
+   /** 释放全部静态 GPU VBO 资源（零显存泄漏，非渲染线程自动排队至渲染线程销毁）。 */
    public static void release() {
-      if (RenderSystem.isOnRenderThread()) {
-         closeVbo(bodyVbo);
-         closeVbo(glowVbo);
-         closeVbo(sheathBodyVbo);
-         closeVbo(bladeWireVbo);
-         closeVbo(sheathWireVbo);
-      }
+      VertexBuffer b = bodyVbo;
+      VertexBuffer g = glowVbo;
+      VertexBuffer sb = sheathBodyVbo;
+      VertexBuffer bw = bladeWireVbo;
+      VertexBuffer sw = sheathWireVbo;
       bodyVbo = null;
       glowVbo = null;
       sheathBodyVbo = null;
       bladeWireVbo = null;
       sheathWireVbo = null;
       vboUploaded = false;
+      if (b == null && g == null && sb == null && bw == null && sw == null) {
+         return;
+      }
+      Runnable cleanup = () -> {
+         closeVbo(b);
+         closeVbo(g);
+         closeVbo(sb);
+         closeVbo(bw);
+         closeVbo(sw);
+      };
+      if (RenderSystem.isOnRenderThread()) {
+         cleanup.run();
+      } else {
+         RenderSystem.recordRenderCall(cleanup::run);
+      }
    }
 
    private static void closeVbo(@Nullable VertexBuffer vbo) {
@@ -675,10 +688,21 @@ public final class TerminusTooltipBladeRenderer {
 
    private static VertexBuffer uploadStatic(BufferBuilder.RenderedBuffer buf) {
       VertexBuffer vbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
-      vbo.bind();
-      vbo.upload(buf);
-      VertexBuffer.unbind();
-      return vbo;
+      boolean uploaded = false;
+      try {
+         vbo.bind();
+         vbo.upload(buf);
+         uploaded = true;
+         return vbo;
+      } catch (Throwable throwable) {
+         if (!uploaded) {
+            buf.release();
+         }
+         vbo.close();
+         throw throwable;
+      } finally {
+         VertexBuffer.unbind();
+      }
    }
 
    @Nullable

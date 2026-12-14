@@ -794,7 +794,8 @@ public final class TerminusBlueprintInspector {
          focus.isPrimaryFocus = true;
          focus.isLinkedHighlight = true;
          this.highlightCausalitySe = true;
-         if (focus.phantomVolleyCount > 0 || TerminusResonanceField.INSTANCE.phantomVolley().emergedFromTimeWindow) {
+         TerminusResonanceField.PhantomVolley pv = TerminusResonanceField.INSTANCE.phantomVolley();
+         if (focus.phantomVolleyCount > 0 || (pv.active && pv.emergedFromTimeWindow && pv.primarySourceWindowId == focus.entityId)) {
             this.highlightPhantomSe = true;
          }
          // 点亮直接邻接的断口或涡眼以便因果读清（SE 总数严格 ≤ 2）

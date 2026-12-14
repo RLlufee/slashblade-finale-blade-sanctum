@@ -1,5 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render.ui;
 
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
+import QWQ.QingYi.annihilationblade.config.ModConfig;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.screens.Screen;
@@ -739,12 +741,29 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       return this.inputHandler.onKeyReleased(this, keyCode);
    }
 
+   /** 闭幕演出期间若窗口尺寸 / GUI 缩放变化，将缓存几何无缝重居中至新画布中心，防止白核与细刃偏位。 */
+   public void recenterDismissGeometry(int guiW, int guiH) {
+      PinnedGeometry g = this.lastRenderedGeometry;
+      if (g == null || guiW <= 2 || guiH <= 2) {
+         return;
+      }
+      float nx = (guiW - g.mainW()) * 0.5F;
+      float ny = (guiH - g.mainH()) * 0.5F;
+      PinnedGeometry updated = new PinnedGeometry(nx, ny, g.mainW(), g.mainH(), guiW, guiH, guiW * 0.5F, guiH * 0.5F);
+      this.lastRenderedGeometry = updated;
+      if (this.lockedGeometry != null) {
+         this.lockedGeometry = updated;
+      }
+   }
+
    public FrameInteraction snapshotInteraction() {
       TerminusTooltipShowcaseController.ShowcaseState showcase = TerminusTooltipShowcaseController.INSTANCE.snapshot();
       float effYaw = this.effectiveOrbitYaw();
       float effPitch = this.effectiveOrbitPitch();
       boolean pinnedNow = this.isPinned();
       boolean shiftNow = this.visibilityProgress > 0.002F && Screen.hasShiftDown();
+      boolean configDefaultBp = TerminusConfigSnapshot.current().tooltipStyle() == ModConfig.TerminusTooltipStyle.BLUEPRINT_ARCHIVE;
+      boolean effectiveBpLocked = configDefaultBp ^ (this.blueprintToggled || shiftNow);
       return new FrameInteraction(
          this.chargeProgress,
          pinnedNow,
@@ -770,7 +789,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.draggingOrbit,
          this.blueprintMix,
          this.blueprintScanEdge,
-         this.blueprintToggled || shiftNow,
+         effectiveBpLocked,
          this.visibilityAlpha(),
          this.blackHoleBirthScale(),
          this.shardDeployProgress(),

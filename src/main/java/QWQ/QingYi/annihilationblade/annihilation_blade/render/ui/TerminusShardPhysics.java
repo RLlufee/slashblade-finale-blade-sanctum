@@ -347,7 +347,7 @@ public final class TerminusShardPhysics {
 
          // B. 正在执行「引力重聚复原」（R 键 / 双击黑洞）
          if (s.reassembling) {
-            this.stepReassemble(s, dt, cx, cy, R, panelOp);
+            this.stepReassemble(field, s, dt, cx, cy, R, panelOp);
             continue;
          }
 
@@ -658,8 +658,14 @@ public final class TerminusShardPhysics {
             }
             float marginX = s.boxW * 0.54F + SCREEN_WALL_MARGIN;
             float marginY = s.boxH * 0.58F + SCREEN_WALL_MARGIN;
-            targetOffX = Mth.clamp(cx + targetOffX, marginX, Math.max(marginX, field.screenWidth() - marginX)) - cx;
-            targetOffY = Mth.clamp(cy + targetOffY, marginY, Math.max(marginY, field.screenHeight() - marginY)) - cy;
+            float swF = field.screenWidth();
+            float shF = field.screenHeight();
+            float minX = Math.min(marginX, swF * 0.5F);
+            float maxX = Math.max(swF - marginX, swF * 0.5F);
+            float minY = Math.min(marginY, shF * 0.5F);
+            float maxY = Math.max(shF - marginY, shF * 0.5F);
+            targetOffX = Mth.clamp(cx + targetOffX, minX, maxX) - cx;
+            targetOffY = Mth.clamp(cy + targetOffY, minY, maxY) - cy;
 
             s.ejectP0X = dx * (R * 0.28F);
             s.ejectP0Y = dy * (R * 0.28F);
@@ -751,6 +757,7 @@ public final class TerminusShardPhysics {
 
    /** 步进一键「引力重聚复原」（螺旋拉回星轨并带清雅流星光丝）。 */
    private void stepReassemble(
+      TerminusShardField field,
       TerminusShardField.Shard s,
       float dt,
       float cx,
@@ -761,8 +768,19 @@ public final class TerminusShardPhysics {
       s.reassembleT = Math.min(1.0F, s.reassembleT + dt / 0.68F);
       float u = s.reassembleT;
       float ease = 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
-      float targetOffX = s.kind == TerminusShardField.ShardKind.CORE ? s.homeOffX : (Mth.cos(s.orbitAngle) * s.orbitRadius);
-      float targetOffY = s.kind == TerminusShardField.ShardKind.CORE ? s.homeOffY : (Mth.sin(s.orbitAngle) * s.orbitRadius * 0.86F);
+      float targetOffX;
+      float targetOffY;
+      if (s.kind == TerminusShardField.ShardKind.CORE) {
+         targetOffX = s.homeOffX;
+         targetOffY = s.homeOffY;
+      } else {
+         float maxRx = Math.max(R * 1.10F, Math.min(cx, field.screenWidth() - cx) - s.boxW * 0.5F - 18.0F);
+         float maxRy = Math.max(R * 0.92F, Math.min(cy, field.screenHeight() - cy) - s.boxH * 0.5F - 14.0F);
+         float rx = Math.min(s.orbitRadius * 1.12F, maxRx);
+         float ry = Math.min(s.orbitRadius * 0.86F, maxRy);
+         targetOffX = Mth.cos(s.orbitAngle) * rx;
+         targetOffY = Mth.sin(s.orbitAngle) * ry;
+      }
 
       // 旋涡弧度偏移（中段略微绕黑洞弯折再丝滑归位）
       float swirlAmp = Mth.sin(u * (float)Math.PI) * 0.36F;
@@ -884,6 +902,9 @@ public final class TerminusShardPhysics {
    }
 
    private void stepParticles(float dt, float cx, float cy, float R) {
+      if (dt <= 0.0F) {
+         return;
+      }
       float damp = (float)Math.exp(-dt * 3.8);
       for (int i = 0; i < MAX_SPARKS; i++) {
          SparkParticle p = this.sparks[i];
@@ -891,7 +912,7 @@ public final class TerminusShardPhysics {
             continue;
          }
          p.age += dt;
-         if (p.age >= p.maxAge) {
+         if (p.maxAge <= 0.0F || p.age >= p.maxAge) {
             p.active = false;
             continue;
          }
@@ -911,7 +932,7 @@ public final class TerminusShardPhysics {
             continue;
          }
          r.age += dt;
-         if (r.age >= r.maxAge) {
+         if (r.maxAge <= 0.0F || r.age >= r.maxAge) {
             r.active = false;
          }
       }

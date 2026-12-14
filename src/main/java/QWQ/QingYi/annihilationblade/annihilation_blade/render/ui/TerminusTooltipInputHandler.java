@@ -82,9 +82,11 @@ final class TerminusTooltipInputHandler {
          ? TerminusShardField.INSTANCE.findInteractiveShardAt(mx - c.shakeOffsetX, my - c.shakeOffsetY, 4.0F)
          : null;
       boolean hitAnyShard = isControlBadge || uiHit != null || hitShardObj != null;
-      boolean inMainOrReadout = hitAnyShard || g.containsMain(mx - c.shakeOffsetX, my - c.shakeOffsetY, TerminusStickyTooltipController.PANEL_CLICK_PAD);
+      boolean hoveringBpStructure = !inGazeOrCoast && TerminusBlueprintInspector.INSTANCE.isHoveringSpatialStructure();
+      boolean inMainOrReadout = hitAnyShard || hoveringBpStructure
+         || g.containsMain(mx - c.shakeOffsetX, my - c.shakeOffsetY, TerminusStickyTooltipController.PANEL_CLICK_PAD);
       TerminusStickyTooltipController.RingSample ringSample = c.cameraDynamics.sampleOuterRing(c, g, mx - c.shakeOffsetX, my - c.shakeOffsetY);
-      boolean onOuterRing = !hitAnyShard && !TerminusBlueprintInspector.INSTANCE.isHoveringSpatialStructure()
+      boolean onOuterRing = !hitAnyShard && !hoveringBpStructure
          && c.ringAlphaScale > 0.25F && ringSample.distGuiPx() <= TerminusStickyTooltipController.RING_HIT_HALF_WIDTH_GUI_PX;
 
       // 右键：纯享观星或惯性滑行下立即刹停唤回面板；常规态在面板/外环/碎镜内扫描波切蓝图；外部直接解锁并放行！
@@ -308,6 +310,9 @@ final class TerminusTooltipInputHandler {
       double delta,
       boolean stickyEnabled
    ) {
+      if (c.singularityDismissActive) {
+         return true;
+      }
       if (!stickyEnabled || !c.isPinned() || screen != c.ownerScreen || c.lockedGeometry == null) {
          return false;
       }
@@ -360,7 +365,7 @@ final class TerminusTooltipInputHandler {
          return false;
       }
 
-      if (c.isPinned()) {
+      if (c.isPinned() && (screen == null || screen == c.ownerScreen)) {
          // 锁定状态下按 E 键：启动「万象归墟 · 奇点全吸坍缩」闭幕演出，结束后暂时禁用特殊 Tooltip！
          if (keyCode == GLFW.GLFW_KEY_E) {
             c.swallowDirector.beginSingularityDismiss(c);

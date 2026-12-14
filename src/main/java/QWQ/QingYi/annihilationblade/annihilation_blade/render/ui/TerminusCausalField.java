@@ -540,7 +540,9 @@ public final class TerminusCausalField {
             float ease = u * u * (3.0F - 2.0F * u);
             c.weight = c.closeStartWeight * (1.0F - ease);
             if (u >= 1.0F) {
+               int removedId = c.id;
                c.clear();
+               this.clearCutBackReferences(removedId);
                anyFreed = true;
             }
          } else {
@@ -570,7 +572,9 @@ public final class TerminusCausalField {
             float ease = u * u * (3.0F - 2.0F * u);
             v.weight = v.closeStartWeight * (1.0F - ease);
             if (u >= 1.0F) {
+               int removedId = v.id;
                v.clear();
+               this.clearVortexBackReferences(removedId);
                anyFreed = true;
             }
          } else {
@@ -675,6 +679,7 @@ public final class TerminusCausalField {
          }
       }
       if (bestClosing != null) {
+         this.clearCutBackReferences(bestClosing.id);
          return bestClosing;
       }
       // 全满时令最旧的活跃断口优雅合缝退场，同时若无其他空槽则覆盖最早槽并把次旧推进合缝，保证上限严格受控
@@ -684,13 +689,8 @@ public final class TerminusCausalField {
             oldest = this.cuts[i];
          }
       }
-      // 同步清理任何指向被淘汰断口的涡眼吸附引用
-      int evictedId = oldest.id;
-      for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
-         if (this.vortices[i].active && this.vortices[i].anchoredCutId == evictedId) {
-            this.vortices[i].anchoredCutId = 0;
-         }
-      }
+      // 同步清理任何指向被淘汰断口的涡眼吸附与切穿引用
+      this.clearCutBackReferences(oldest.id);
       return oldest;
    }
 
@@ -709,6 +709,7 @@ public final class TerminusCausalField {
          }
       }
       if (bestClosing != null) {
+         this.clearVortexBackReferences(bestClosing.id);
          return bestClosing;
       }
       RiftVortex oldest = this.vortices[0];
@@ -717,13 +718,46 @@ public final class TerminusCausalField {
             oldest = this.vortices[i];
          }
       }
-      int evictedId = oldest.id;
-      for (int i = 0; i < MAX_CUT_SCARS; i++) {
-         if (this.cuts[i].active && this.cuts[i].capturedByVortexId == evictedId) {
-            this.cuts[i].capturedByVortexId = 0;
+      this.clearVortexBackReferences(oldest.id);
+      return oldest;
+   }
+
+   /** 断口淘汰或软闭归零后，统一解除全部涡眼对该断口 ID 的反向引用（杜绝幽灵谱系与残余吸附状态）。 */
+   private void clearCutBackReferences(int removedCutId) {
+      if (removedCutId == 0) {
+         return;
+      }
+      for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
+         RiftVortex v = this.vortices[i];
+         if (!v.active) {
+            continue;
+         }
+         if (v.anchoredCutId == removedCutId) {
+            v.anchoredCutId = 0;
+         }
+         if (v.slicedByCutId == removedCutId) {
+            v.slicedByCutId = 0;
          }
       }
-      return oldest;
+   }
+
+   /** 涡眼淘汰或软闭归零后，统一解除全部断口对该涡眼 ID 的反向引用（杜绝幽灵谱系与残余偏折/吸附标记）。 */
+   private void clearVortexBackReferences(int removedVortexId) {
+      if (removedVortexId == 0) {
+         return;
+      }
+      for (int i = 0; i < MAX_CUT_SCARS; i++) {
+         CutScar c = this.cuts[i];
+         if (!c.active) {
+            continue;
+         }
+         if (c.capturedByVortexId == removedVortexId) {
+            c.capturedByVortexId = 0;
+         }
+         if (c.deflectedByVortexId == removedVortexId) {
+            c.deflectedByVortexId = 0;
+         }
+      }
    }
 
    void pushActionRecordInternal(ActionKind kind, int createdId, int linkedId, int prevLinkedFieldId) {

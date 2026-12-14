@@ -24,6 +24,7 @@ public final class TerminusTooltipProjection {
    public static final float MICRO_TAG_BOT_OFFSET_Y = 10.5F;
 
    private static final float[] TMP_ORIGIN = new float[2];
+   private static final float[] TMP_QUAD_PT = new float[2];
 
    private TerminusTooltipProjection() {
    }
@@ -175,7 +176,7 @@ public final class TerminusTooltipProjection {
       float ly0 = tagY + MICRO_TAG_TOP_OFFSET_Y;
       float ly1 = tagY + MICRO_TAG_BOT_OFFSET_Y;
 
-      float[] tmp = new float[2];
+      float[] tmp = TMP_QUAD_PT;
       projectFloatingTextLocalPoint(titleShard, floatLiftZ, 1.0F, lx0, ly0, shakeX, shakeY, tmp);
       outQuadX[0] = tmp[0]; outQuadY[0] = tmp[1];
       projectFloatingTextLocalPoint(titleShard, floatLiftZ, 1.0F, lx1, ly0, shakeX, shakeY, tmp);

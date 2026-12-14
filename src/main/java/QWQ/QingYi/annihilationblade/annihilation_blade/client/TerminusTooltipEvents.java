@@ -57,6 +57,21 @@ public final class TerminusTooltipEvents {
    private TerminusTooltipEvents() {
    }
 
+   /** 清理全部调试预览静态游标与缓存栈（切回 OFF、切换模式或登出世界时调用，杜绝同模式再次开启失灵）。 */
+   public static void clearDebugPreviewState() {
+      debugPreviewStack = ItemStack.EMPTY;
+      lastDebugBurstCycleIdx = -1;
+      lastDebugDismissCycleIdx = -1;
+      lastDebugCausalMode = TerminusLiquidGlassPass.DebugPreviewMode.OFF;
+      lastDebugEchoCycleIdx = -1;
+      lastDebugCausalTimeSec = -1.0F;
+   }
+
+   private static boolean isInteractiveTooltipAvailable() {
+      return ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()
+         && TerminusLiquidGlassPass.INSTANCE.canRender();
+   }
+
    @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
       if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
@@ -108,6 +123,10 @@ public final class TerminusTooltipEvents {
       }
 
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
+      boolean liquidReady = TerminusLiquidGlassPass.INSTANCE.canRender();
+      if (!liquidReady && (ctrl.phase() != TerminusStickyTooltipController.PinPhase.IDLE || ctrl.isSingularityDismissActive())) {
+         ctrl.reset();
+      }
       float chargeSec = EngineConfigSnapshot.current().tooltipStickyChargeSeconds();
       List<Component> titleOnly = List.of(stack.getHoverName());
       TerminusTooltipRenderer.ComputedLayout layout = TerminusTooltipRenderer.computeLayout(
@@ -126,7 +145,7 @@ public final class TerminusTooltipEvents {
          layout.geometry(),
          event.getX(),
          event.getY(),
-         cfg.tooltipStickyPinEnabled(),
+         liquidReady && cfg.tooltipStickyPinEnabled(),
          chargeSec
       );
       if (delegatedToPinnedPost) {
@@ -145,9 +164,10 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
-         if (TerminusStickyTooltipController.INSTANCE.phase() != TerminusStickyTooltipController.PinPhase.IDLE) {
-            TerminusStickyTooltipController.INSTANCE.reset();
+      if (!isInteractiveTooltipAvailable()) {
+         TerminusStickyTooltipController ctrl = TerminusStickyTooltipController.INSTANCE;
+         if (ctrl.phase() != TerminusStickyTooltipController.PinPhase.IDLE || ctrl.isSingularityDismissActive()) {
+            ctrl.reset();
          }
          return;
       }
@@ -167,6 +187,22 @@ public final class TerminusTooltipEvents {
       if (geom == null || postStack.isEmpty() || mc == null || mc.font == null) {
          ctrl.unpin();
          return;
+      }
+
+      // 窗口缩放 / F11 切换全屏 / 修改 GUI 缩放时，避免旧分辨率坐标造成黑洞与命中盒错位
+      int curGuiW = event.getGuiGraphics().guiWidth();
+      int curGuiH = event.getGuiGraphics().guiHeight();
+      if (geom.screenW() != curGuiW || geom.screenH() != curGuiH) {
+         if (ctrl.isSingularityDismissActive()) {
+            ctrl.recenterDismissGeometry(curGuiW, curGuiH);
+            geom = ctrl.renderPostGeometry();
+            if (geom == null) {
+               return;
+            }
+         } else {
+            ctrl.reset();
+            return;
+         }
       }
 
       try (ModernUiCompat.Guard ignored = ModernUiCompat.suppressTooltip()) {
@@ -192,6 +228,13 @@ public final class TerminusTooltipEvents {
       }
       TerminusLiquidGlassPass.DebugPreviewMode mode = TerminusLiquidGlassPass.INSTANCE.debugPreviewMode();
       if (mode == TerminusLiquidGlassPass.DebugPreviewMode.OFF) {
+         if (lastDebugCausalMode != TerminusLiquidGlassPass.DebugPreviewMode.OFF
+            || !debugPreviewStack.isEmpty()
+            || lastDebugBurstCycleIdx != -1
+            || lastDebugDismissCycleIdx != -1
+            || lastDebugEchoCycleIdx != -1) {
+            clearDebugPreviewState();
+         }
          return;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -526,7 +569,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onRawMouseButtonPre(InputEvent.MouseButton.Pre event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
+      if (!isInteractiveTooltipAvailable()) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -554,7 +597,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenMousePressedPre(ScreenEvent.MouseButtonPressed.Pre event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
+      if (!isInteractiveTooltipAvailable()) {
          return;
       }
       if (TerminusStickyTooltipController.INSTANCE.onMouseButtonPressed(
@@ -567,7 +610,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenMouseReleasedPre(ScreenEvent.MouseButtonReleased.Pre event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
+      if (!isInteractiveTooltipAvailable()) {
          return;
       }
       if (TerminusStickyTooltipController.INSTANCE.onMouseButtonReleased(
@@ -579,7 +622,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenMouseDraggedPre(ScreenEvent.MouseDragged.Pre event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
+      if (!isInteractiveTooltipAvailable()) {
          return;
       }
       if (TerminusStickyTooltipController.INSTANCE.onMouseDragged(
@@ -591,7 +634,7 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenMouseScrolledPre(ScreenEvent.MouseScrolled.Pre event) {
-      if (!ModConfig.CLIENT.clientTooltips.enableAnnihilationBladeRenderer.getValue()) {
+      if (!isInteractiveTooltipAvailable()) {
          return;
       }
       if (TerminusStickyTooltipController.INSTANCE.onMouseScrolled(
@@ -604,6 +647,9 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenKeyPressedPre(ScreenEvent.KeyPressed.Pre event) {
+      if (!isInteractiveTooltipAvailable()) {
+         return;
+      }
       if (TerminusStickyTooltipController.INSTANCE.onKeyPressed(event.getScreen(), event.getKeyCode())) {
          event.setCanceled(true);
       }
@@ -611,6 +657,9 @@ public final class TerminusTooltipEvents {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onScreenKeyReleasedPre(ScreenEvent.KeyReleased.Pre event) {
+      if (!isInteractiveTooltipAvailable()) {
+         return;
+      }
       if (TerminusStickyTooltipController.INSTANCE.onKeyReleased(event.getKeyCode())) {
          event.setCanceled(true);
       }

@@ -457,7 +457,7 @@ public final class TerminusLiquidGlassPass {
    /** Pass Z4：点击 1 SA + 6 SE 芯片时的全屏空间变形/错位/蓝图归零后处理与顶层星芒叠加。 */
    public void renderPostLawAndOverlay(GuiGraphics graphics, LayoutSpec spec) {
       TerminusTooltipShowcaseController.ShowcaseState sc = spec.interaction().showcase();
-      if (this.degraded || !sc.isLawActive() || !TerminusShaders.tooltipLawPostReady()) {
+      if (!this.canRender() || !sc.isLawActive() || !TerminusShaders.tooltipLawPostReady()) {
          return;
       }
       float masterAlpha = Mth.clamp(spec.interaction().visibilityAlpha(), 0.0F, 1.0F);
@@ -773,11 +773,16 @@ public final class TerminusLiquidGlassPass {
 
    public void release() {
       this.targets.destroyAll();
-      if (this.fullscreenVbo != null && RenderSystem.isOnRenderThread()) {
-         this.fullscreenVbo.close();
+      VertexBuffer vbo = this.fullscreenVbo;
+      this.fullscreenVbo = null;
+      if (vbo != null) {
+         if (RenderSystem.isOnRenderThread()) {
+            vbo.close();
+         } else {
+            RenderSystem.recordRenderCall(vbo::close);
+         }
       }
       this.shardBatchRenderer.release();
-      this.fullscreenVbo = null;
    }
 
    public String statusSummary() {

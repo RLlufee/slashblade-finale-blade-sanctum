@@ -35,6 +35,8 @@ public final class TerminusBlueprintOverlayRenderer {
    private static final int COLOR_BP_PORCELAIN = 0xFFF5FAFF;
    private static final int COLOR_BP_SILVER = 0xFFB8CBE8;
    private static final int COLOR_BP_MUTED = 0xFF8C9BB2;
+   private static final String[] SA_SECTOR_NAMES = {"SEC-I", "SEC-II", "SEC-III", "SEC-IV"};
+   private static final float[][] SA_SECTOR_DIRS = {{-0.58F, 0.56F}, {0.58F, 0.56F}, {0.58F, -0.56F}, {-0.58F, -0.56F}};
 
    private final float[] tmpP0 = new float[2];
    private final float[] tmpP1 = new float[2];
@@ -197,8 +199,11 @@ public final class TerminusBlueprintOverlayRenderer {
          triCount += emitLine(bb, mat, elbowX, ly + 4.0F, shelfEnd, ly + 4.0F, lineW, 0.96F, 0.98F, 1.00F, alpha * bright * 0.90F);
          triCount += emitHollowDiamond(bb, mat, ax, ay, wn.isPrimaryFocus ? 3.1F : 2.3F, 0.65F, 0.98F, 0.99F, 1.00F, alpha * bright);
 
-         // 若发生过「因果坍缩 × 幻影审判」门扉齐射，在时窗裂口绘出 3 条精密 CAD 出射扇角向量箭头
-         if (wn.phantomVolleyCount > 0 || (resField.phantomVolley().active && resField.phantomVolley().emergedFromTimeWindow)) {
+         // 若发生过「因果坍缩 × 幻影审判」门扉齐射，仅在对应出射时窗裂口绘出 3 条精密 CAD 出射扇角向量箭头
+         TerminusResonanceField.PhantomVolley volley = resField.phantomVolley();
+         boolean isPortalForVolley = wn.phantomVolleyCount > 0
+            || (volley.active && volley.emergedFromTimeWindow && volley.primarySourceWindowId == wn.entityId);
+         if (isPortalForVolley) {
             float wcx = wn.centerGuiX - shakeX;
             float wcy = wn.centerGuiY - shakeY;
             float bhCx = inspector.bhGuiCx() - shakeX;
@@ -371,7 +376,7 @@ public final class TerminusBlueprintOverlayRenderer {
          float dirSign = (cn.labelGuiX >= cn.anchorGuiX) ? 1.0F : -1.0F;
          float scale = cn.isPrimaryFocus ? 0.78F : 0.70F;
          float tw = font.width(code) * scale;
-         float drawX = dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F);
+         float drawX = Mth.clamp(dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F), 6.0F, Math.max(6.0F, guiW - tw - 6.0F));
          int col = cn.isPrimaryFocus ? COLOR_BP_PORCELAIN : (cn.isLinkedHighlight ? COLOR_BP_PORCELAIN : COLOR_BP_SILVER);
          graphics.fill(Math.round(drawX - 2.5F), Math.round(ly - 4.8F), Math.round(drawX + tw + 2.5F), Math.round(ly + 3.2F),
             withAlpha(0xFF03060B, alpha * (cn.isPrimaryFocus ? 0.78F : 0.66F)));
@@ -395,7 +400,7 @@ public final class TerminusBlueprintOverlayRenderer {
          float dirSign = (vn.labelGuiX >= vn.anchorGuiX) ? 1.0F : -1.0F;
          float scale = vn.isPrimaryFocus ? 0.78F : 0.70F;
          float tw = font.width(code) * scale;
-         float drawX = dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F);
+         float drawX = Mth.clamp(dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F), 6.0F, Math.max(6.0F, guiW - tw - 6.0F));
          int col = vn.isPrimaryFocus ? COLOR_BP_PORCELAIN : (vn.isLinkedHighlight ? COLOR_BP_PORCELAIN : COLOR_BP_SILVER);
          graphics.fill(Math.round(drawX - 2.5F), Math.round(ly - 4.8F), Math.round(drawX + tw + 2.5F), Math.round(ly + 3.2F),
             withAlpha(0xFF03060B, alpha * (vn.isPrimaryFocus ? 0.78F : 0.66F)));
@@ -420,7 +425,7 @@ public final class TerminusBlueprintOverlayRenderer {
          float dirSign = (wn.labelGuiX >= wn.anchorGuiX) ? 1.0F : -1.0F;
          float scale = wn.isPrimaryFocus ? 0.78F : 0.70F;
          float tw = font.width(code) * scale;
-         float drawX = dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F);
+         float drawX = Mth.clamp(dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F), 6.0F, Math.max(6.0F, guiW - tw - 6.0F));
          int col = wn.isPrimaryFocus ? COLOR_BP_PORCELAIN : COLOR_BP_SILVER;
          graphics.fill(Math.round(drawX - 2.5F), Math.round(ly - 4.8F), Math.round(drawX + tw + 2.5F), Math.round(ly + 3.2F),
             withAlpha(0xFF03060B, alpha * (wn.isPrimaryFocus ? 0.80F : 0.68F)));
@@ -438,7 +443,7 @@ public final class TerminusBlueprintOverlayRenderer {
             float dirSign = (zn.labelGuiX >= zn.anchorGuiX) ? 1.0F : -1.0F;
             float scale = zn.isPrimaryFocus ? 0.78F : 0.70F;
             float tw = font.width(code) * scale;
-            float drawX = dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F);
+            float drawX = Mth.clamp(dirSign > 0.0F ? (lx - 4.0F) : (lx - tw + 4.0F), 6.0F, Math.max(6.0F, guiW - tw - 6.0F));
             int col = zn.isPrimaryFocus ? COLOR_BP_PORCELAIN : COLOR_BP_SILVER;
             graphics.fill(Math.round(drawX - 2.5F), Math.round(ly - 4.8F), Math.round(drawX + tw + 2.5F), Math.round(ly + 3.2F),
                withAlpha(0xFF03060B, alpha * (zn.isPrimaryFocus ? 0.80F : 0.68F)));
@@ -446,25 +451,23 @@ public final class TerminusBlueprintOverlayRenderer {
          }
       }
 
-      // 2C-4. T1.6-F SA 拓扑分区悬浮期轻标板块编号（SEC-I .. SEC-IV，严格限量 ≤4 枚不杂乱）
+      // 2C-4. T1.6-F SA 拓扑分区悬浮期轻标板块编号（SEC-I .. SEC-IV，严格限量 ≤4 枚不杂乱，0-GC 复用静态数组）
       TerminusResonanceField.SpatialPartition part = resField.partition();
       if (part.active && part.plateSplitMix > 0.14F && !hasFocus) {
-         String[] secNames = new String[]{"SEC-I", "SEC-II", "SEC-III", "SEC-IV"};
-         float[][] sampleDirs = new float[][]{{-0.58F, 0.56F}, {0.58F, 0.56F}, {0.58F, -0.56F}, {-0.58F, -0.56F}};
          float bhCx = inspector.bhGuiCx() - shakeX;
          float bhCy = inspector.bhGuiCy() - shakeY;
          float cR = inspector.clusterRadius();
          for (int sIdx = 0; sIdx < 4; sIdx++) {
-            float sx = bhCx + sampleDirs[sIdx][0] * cR * 0.96F;
-            float sy = bhCy - sampleDirs[sIdx][1] * cR * 0.96F;
+            String tag = SA_SECTOR_NAMES[sIdx];
+            float tw = font.width(tag) * 0.64F;
+            float sx = Mth.clamp(bhCx + SA_SECTOR_DIRS[sIdx][0] * cR * 0.96F, tw * 0.5F + 8.0F, Math.max(tw * 0.5F + 8.0F, guiW - tw * 0.5F - 8.0F));
+            float sy = Mth.clamp(bhCy - SA_SECTOR_DIRS[sIdx][1] * cR * 0.96F, 10.0F, Math.max(10.0F, guiH - 10.0F));
             float uSec = Mth.clamp((sx + shakeX) / (float)guiW, 0.0F, 1.0F);
             float sWave = TerminusTooltipProjection.evalBlueprintWave(uSec, bpMix, bpScan);
             float sA = masterVis * part.plateSplitMix * sWave * 0.72F;
             if (sA <= 0.05F) {
                continue;
             }
-            String tag = secNames[sIdx];
-            float tw = font.width(tag) * 0.64F;
             graphics.fill(Math.round(sx - tw * 0.5F - 2.0F), Math.round(sy - 4.0F),
                Math.round(sx + tw * 0.5F + 2.0F), Math.round(sy + 3.5F),
                withAlpha(0xFF03060B, sA * 0.68F));
@@ -574,7 +577,10 @@ public final class TerminusBlueprintOverlayRenderer {
          String lawName = Component.translatable("item.annihilationblade.terminus.bp.law_causality").getString();
          line1 = Component.translatable("item.annihilationblade.terminus.bp.win_header",
             winCode, lawName, wn.sequenceOrder, String.format(Locale.ROOT, "%.1f", wn.capturedDeltaSec)).getString();
-         if (wn.phantomVolleyCount > 0 || TerminusResonanceField.INSTANCE.phantomVolley().emergedFromTimeWindow) {
+         TerminusResonanceField.PhantomVolley volley = TerminusResonanceField.INSTANCE.phantomVolley();
+         boolean winUsedAsPortal = wn.phantomVolleyCount > 0
+            || (volley.active && volley.emergedFromTimeWindow && volley.primarySourceWindowId == wn.entityId);
+         if (winUsedAsPortal) {
             line2 = Component.translatable("item.annihilationblade.terminus.bp.win_portal",
                Component.translatable("item.annihilationblade.terminus.bp.law_phantom").getString()).getString();
          } else {
@@ -604,9 +610,12 @@ public final class TerminusBlueprintOverlayRenderer {
       }
 
       float scale = 0.74F;
-      float w1 = font.width(line1) * scale;
-      float w2 = font.width(line2) * scale;
-      float blockW = Math.max(w1, w2);
+      float rawMaxW = Math.max(1.0F, Math.max(font.width(line1), font.width(line2)));
+      float maxAllowedW = Math.max(100.0F, guiW - 28.0F);
+      if (rawMaxW * scale > maxAllowedW) {
+         scale = Mth.clamp(maxAllowedW / rawMaxW, 0.56F, 0.74F);
+      }
+      float blockW = rawMaxW * scale;
       float bhCx = inspector.bhGuiCx() - shakeX;
       float bhCy = inspector.bhGuiCy() - shakeY;
 

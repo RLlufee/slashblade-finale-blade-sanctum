@@ -603,7 +603,9 @@ public final class TerminusResonanceField {
       float dirNormX,
       float dirNormY
    ) {
-      float ang = Mth.sqrt(entryNormX * entryNormX + entryNormY * entryNormY) > 0.12F
+      boolean validEntry = Float.isFinite(entryNormX) && Float.isFinite(entryNormY)
+         && Mth.sqrt(entryNormX * entryNormX + entryNormY * entryNormY) > 0.12F;
+      float ang = validEntry
          ? (float)Math.atan2(entryNormY, entryNormX)
          : (float)Math.atan2(
             Float.isFinite(dirNormY) ? -dirNormY : 0.16F,

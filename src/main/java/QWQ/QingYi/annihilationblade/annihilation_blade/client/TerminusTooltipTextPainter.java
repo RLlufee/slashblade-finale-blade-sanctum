@@ -249,6 +249,7 @@ final class TerminusTooltipTextPainter {
                localBp = Math.max(localBp, zoneBp);
             }
             boolean shardBp = localBp >= 0.5F || (effBpMix >= 0.99F && bpFallback);
+            boolean globalBp = effBpMix >= 0.5F || (effBpMix >= 0.99F && bpFallback);
 
             graphics.pose().pushPose();
             applyFloatingText3DPose(graphics, s, 4.2F, 1.0F);
@@ -256,7 +257,7 @@ final class TerminusTooltipTextPainter {
             float hw = s.boxW * 0.5F;
             float hh = s.boxH * 0.5F;
             switch (s.role) {
-               case TITLE -> drawTitleShardContent(graphics, font, stack, s, hw, hh, inter, hovered, shardBp, localBp, alpha);
+               case TITLE -> drawTitleShardContent(graphics, font, stack, s, hw, hh, inter, hovered, globalBp, shardBp, localBp, alpha);
                case SA -> drawSaShardContent(graphics, font, s, hw, localBp, alpha);
                case AUTH_DMG -> drawAuthDmgShardContent(graphics, font, s, hw, localBp, alpha);
                case STAT_KILLS, STAT_SOULS, STAT_REFINE -> drawStatShardContent(graphics, font, s, hw, localBp, alpha);
@@ -310,10 +311,12 @@ final class TerminusTooltipTextPainter {
    private static void drawTitleShardContent(
       GuiGraphics graphics, Font font, ItemStack stack, TerminusShardField.Shard s,
       float hw, float hh, TerminusStickyTooltipController.FrameInteraction inter,
-      @Nullable HitEntry hovered, boolean bp, float localBp, float alpha
+      @Nullable HitEntry hovered, boolean globalBp, boolean bp, float localBp, float alpha
    ) {
       // 左侧独立高浮空 3D 悬浮刀体图标（蓝图态仍刻意保留小刀原色线索，与场景 3D 解剖刀身呼应）
       if (alpha >= 0.16F) {
+         // 必须在修改 ShaderColor 前先 flush 已缓冲的 LORE / CORE 文字批次，防止 renderItem 触发 flush 时把先前文字错误乘上 TITLE 的 alpha！
+         graphics.flush();
          float iconT = Mth.clamp((alpha - 0.16F) / 0.78F, 0.0F, 1.0F);
          float iconScale = 1.24F * (0.68F + 0.32F * (iconT * iconT * (3.0F - 2.0F * iconT)));
          float iconParX = Mth.sin(s.tiltY) * 4.8F;
@@ -333,12 +336,12 @@ final class TerminusTooltipTextPainter {
          }
       }
 
-      // 右上裂边伴生的锐角斜切微晶开关（「观星」「蓝图」与碎镜同源水晶语言！）
+      // 右上裂边伴生的锐角斜切微晶开关（「观星」「蓝图」与碎镜同源水晶语言；文案严格跟全局蓝图态对齐，视觉随 Ø-01 局部蓝图变色！）
       int rightLimitX = Math.round(hw + 2.0F);
       int badgeY = Math.round(-hh + 1.0F);
       if (inter.pinned()) {
          String bpTxt = TerminusTooltipContentBuilder.stripLegacyColorCodes(Component.translatable(
-            bp ? "item.annihilationblade.terminus.tooltip.badge.void" : "item.annihilationblade.terminus.tooltip.badge.blueprint"
+            globalBp ? "item.annihilationblade.terminus.tooltip.badge.void" : "item.annihilationblade.terminus.tooltip.badge.blueprint"
          ).getString());
          String gazeTxt = TerminusTooltipContentBuilder.stripLegacyColorCodes(Component.translatable(
             "item.annihilationblade.terminus.tooltip.badge.gaze"
@@ -476,6 +479,7 @@ final class TerminusTooltipTextPainter {
       emitThinEdgeQuad(bb, mat, x2, y1, x3, y1, 0.85F, rr, rg, rb, ra);
       emitThinEdgeQuad(bb, mat, x3, y1, x0, y0, 0.75F, rr, rg, rb, ra * 0.85F);
       BufferUploader.drawWithShader(bb.end());
+      RenderSystem.enableCull();
 
       int tx = x + (w - font.width(text)) / 2;
       graphics.drawString(font, text, tx, Math.round(y + 1 + liftY), withAlpha(hovered ? COLOR_PORCELAIN : accent, alpha), true);
@@ -762,18 +766,32 @@ final class TerminusTooltipTextPainter {
       if (hudAlpha <= 0.03F) {
          return;
       }
-      graphics.drawCenteredString(font, hint, sw / 2, sh - 18, withAlpha(bp ? COLOR_BP_WHITE : COLOR_SILVER_ICE, hudAlpha));
+      int rawW = Math.max(1, font.width(hint));
+      int maxW = Math.max(120, sw - 24);
+      int col = withAlpha(bp ? COLOR_BP_WHITE : COLOR_SILVER_ICE, hudAlpha);
+      if (rawW <= maxW) {
+         graphics.drawCenteredString(font, hint, sw / 2, sh - 18, col);
+      } else {
+         float scale = Mth.clamp((float)maxW / (float)rawW, 0.62F, 1.0F);
+         graphics.pose().pushPose();
+         graphics.pose().translate(sw * 0.5F, sh - 18.0F, 0.0F);
+         graphics.pose().scale(scale, scale, 1.0F);
+         graphics.drawString(font, hint, Math.round(-rawW * 0.5F), 0, col, true);
+         graphics.pose().popPose();
+      }
    }
 
-   /** Classic / Fallback 安全降级视图（同步清洗老式彩虹色，保持极简清晰）。 */
+   /** Classic / Fallback 安全降级视图（同步清洗老式彩虹色，保持极简清晰与窄屏不溢出）。 */
    static void renderClassicFallback(
       GuiGraphics graphics, Font font, ItemStack stack, String cleanTitle, TerminusTooltipRenderer.ComputedLayout layout, boolean bp, float alpha
    ) {
-      int w = 236;
-      int x = Math.max(10, Math.min(graphics.guiWidth() - w - 10, Math.round(layout.clusterCx() - w * 0.5F)));
+      int guiW = Math.max(140, graphics.guiWidth());
+      int guiH = Math.max(110, graphics.guiHeight());
+      int w = Math.min(236, Math.max(120, guiW - 20));
+      int x = Math.max(10, Math.min(Math.max(10, guiW - w - 10), Math.round(layout.clusterCx() - w * 0.5F)));
       int seCount = layout.activeEffects().size();
       int h = 74 + Math.min(seCount, 6) * 12;
-      int y = Math.max(10, Math.min(graphics.guiHeight() - h - 10, Math.round(layout.clusterCy() - h * 0.5F)));
+      int y = Math.max(10, Math.min(Math.max(10, guiH - h - 10), Math.round(layout.clusterCy() - h * 0.5F)));
 
       graphics.fillGradient(x, y, x + w, y + h, withAlpha(COLOR_CLASSIC_BG_TOP, alpha), withAlpha(COLOR_CLASSIC_BG_BOT, alpha));
       int edge = withAlpha(bp ? COLOR_BP_WHITE : COLOR_ICE_CYAN, alpha * 0.75F);
