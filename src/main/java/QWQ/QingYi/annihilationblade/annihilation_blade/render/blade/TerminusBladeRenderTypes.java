@@ -166,7 +166,7 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
    }
 
    public static boolean allowFirstPersonDepthSlice() {
-      return !FxCompat.shaderPackActive() && !HandCompat.renderingLateHand;
+      return !FxCompat.shaderPackActive() || HandCompat.renderingLateHand;
    }
 
    private static float wrapTau(float rad) {
@@ -190,11 +190,11 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
       float clampedDt = Math.min(dt, 0.05F);
       float m = Math.max(0.0F, Math.min(1.0F, momentum));
       float s = Math.max(0.0F, Math.min(1.0F, sheathPulse));
-      ringPhaseOuter = wrapTau(ringPhaseOuter + clampedDt * (0.46F + m * 1.15F));
-      ringPhaseCounter = wrapTau(ringPhaseCounter + clampedDt * (1.18F + m * 2.10F));
-      bladePulsePhase = wrapTau(bladePulsePhase + clampedDt * (3.60F + m * 7.20F));
-      sheathSweepPhase = wrapTau(sheathSweepPhase + clampedDt * (2.60F + s * 3.40F));
-      shellWavePhase = wrapTau(shellWavePhase + clampedDt * (4.40F + m * 5.60F));
+      ringPhaseOuter = wrapTau(ringPhaseOuter + clampedDt * (0.34F + m * 0.95F));
+      ringPhaseCounter = wrapTau(ringPhaseCounter + clampedDt * (0.58F + m * 1.45F));
+      bladePulsePhase = wrapTau(bladePulsePhase + clampedDt * (1.65F + m * 4.80F));
+      sheathSweepPhase = wrapTau(sheathSweepPhase + clampedDt * (1.80F + s * 2.80F));
+      shellWavePhase = wrapTau(shellWavePhase + clampedDt * (1.85F + m * 4.20F));
    }
 
    private static RenderType createBladeType(BladeKey key) {
@@ -240,13 +240,14 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
             .setWriteMaskState(COLOR_DEPTH_WRITE);
       }
 
+      // 加法发光层满足交换律，关闭无意义的 CPU 逐帧排序（避免 348 对共面双面频繁重排）
       return RenderType.create(
          "terminus_blade_void_" + v.name().toLowerCase() + "_" + key.texture,
          DefaultVertexFormat.NEW_ENTITY,
          VertexFormat.Mode.TRIANGLES,
          512,
          !v.additiveLuminous,
-         v.additiveLuminous,
+         false,
          builder.createCompositeState(!v.additiveLuminous)
       );
    }
@@ -326,8 +327,12 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
       boolean hasLut = ProceduralAssets.INSTANCE.ensureUploaded();
       boolean hasNoise3D = hasLut && ProceduralAssets.INSTANCE.noise3dTexture() != 0;
       if (!hdrPass && hasLut) {
-         RenderSystem.setShaderTexture(3, ProceduralAssets.INSTANCE.blackbodyLutTexture());
-         RenderSystem.setShaderTexture(4, ProceduralAssets.INSTANCE.blueNoiseTexture());
+         int bbTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
+         int bnTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
+         RenderSystem.setShaderTexture(3, bbTex);
+         RenderSystem.setShaderTexture(4, bnTex);
+         shader.setSampler("Sampler3", bbTex);
+         shader.setSampler("Sampler4", bnTex);
       }
 
       if (isGui) {

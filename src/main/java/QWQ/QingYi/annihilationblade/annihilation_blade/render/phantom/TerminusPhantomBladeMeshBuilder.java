@@ -29,7 +29,18 @@ final class TerminusPhantomBladeMeshBuilder {
 
    void beginFrame() {
       this.uploadedVerts = 0;
+      // 记得做熔断保护
+      if (this.builder.building()) {
+         this.builder.discard();
+      }
       this.builder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+   }
+
+   void discardFrame() {
+      this.uploadedVerts = 0;
+      if (this.builder.building()) {
+         this.builder.discard();
+      }
    }
 
    /**

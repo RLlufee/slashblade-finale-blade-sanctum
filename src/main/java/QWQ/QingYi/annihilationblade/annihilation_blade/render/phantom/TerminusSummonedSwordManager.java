@@ -240,7 +240,11 @@ public final class TerminusSummonedSwordManager {
          count++;
       }
 
-      return count > 0 && builder.uploadFrame();
+      if (count <= 0) {
+         builder.discardFrame();
+         return false;
+      }
+      return builder.uploadFrame();
    }
 
    void submitSwordRibbons(FxFrame frame, RibbonParticles ribbons) {

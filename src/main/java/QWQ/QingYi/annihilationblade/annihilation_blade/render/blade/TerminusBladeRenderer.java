@@ -25,6 +25,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -126,9 +128,9 @@ public final class TerminusBladeRenderer {
             enableGlint
          );
 
-         // 2. 实时捕捉 3D 刀身精确刀尖/刀根世界坐标喂给三阶段空间玻璃撕裂刀光管理器
+         // 2. 实时捕捉 3D 刀身精确刀尖/刀根世界坐标喂给三阶段空间玻璃撕裂刀光管理器（稳定槽位键防 NBT 同步重置断流）
          if (!isGui && ("blade".equals(lower) || "blade_damaged".equals(lower))) {
-            int stackKey = System.identityHashCode(event.getStack()) ^ (isFirstPerson ? 0x3C3C3C3C : 0);
+            int stackKey = resolveStableStackKey(event.getStack(), isFirstPerson);
             captureBladeTipForTrail(stackKey, currentPose, isFirstPerson);
          }
 
@@ -229,6 +231,37 @@ public final class TerminusBladeRenderer {
          return TerminusBladeRenderTypes.BladeVariant.WORLD_ITEM;
       }
       return null;
+   }
+
+   /**
+    * 为刀光轨迹分配跨 NBT 同步稳定的追踪键：避免 SlashBlade 连斩期间服务端同步 {@code lastActionTime/comboSeq}
+    * 重建 {@link ItemStack} 实例导致 {@code System.identityHashCode} 跳变、把连续刀光拦腰斩断。
+    */
+   private static int resolveStableStackKey(ItemStack stack, boolean isFirstPerson) {
+      Minecraft mc = Minecraft.getInstance();
+      if (isFirstPerson) {
+         if (mc.player != null && stack == mc.player.getOffhandItem()) {
+            return 0x3C3C0002;
+         }
+         return 0x3C3C0001;
+      }
+      if (mc.level != null) {
+         for (Player p : mc.level.players()) {
+            if (p == null) {
+               continue;
+            }
+            if (stack == p.getMainHandItem()) {
+               return (p.getId() << 3) | 1;
+            }
+            if (stack == p.getOffhandItem()) {
+               return (p.getId() << 3) | 2;
+            }
+            if (stack == p.getInventory().getItem(0)) {
+               return (p.getId() << 3) | 3;
+            }
+         }
+      }
+      return System.identityHashCode(stack) | 0x40000000;
    }
 
    private static void captureBladeTipForTrail(int stackKey, Matrix4f poseInView, boolean isFirstPerson) {

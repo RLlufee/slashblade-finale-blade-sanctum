@@ -83,7 +83,7 @@ public final class TerminusSlashTrailFx extends EngineEffect {
 
    @Override
    public boolean hasWarpGeometry() {
-      return TerminusSlashTrailManager.INSTANCE.hasActiveArcs() && TerminusShaders.slashReady();
+      return TerminusSlashTrailManager.INSTANCE.hasActiveWarp() && TerminusShaders.slashReady();
    }
 
    @Override

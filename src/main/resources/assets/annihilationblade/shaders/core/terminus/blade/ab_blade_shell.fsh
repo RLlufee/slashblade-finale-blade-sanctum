@@ -40,18 +40,25 @@ void main() {
         if (sceneDepth < 0.9999) {
             float ndc = sceneDepth * 2.0 - 1.0;
             float sceneLinear = ProjMat[3][2] / (ndc + ProjMat[2][2]);
-            if (vViewDist > sceneLinear + 0.16) {
+            if (vViewDist > sceneLinear + 0.045) {
                 discard;
             }
         }
+    }
+
+    // 3D 刃壳严格限定在刃身本体（X < -42.5），在刀镡根部平滑归零，绝不包覆刀镡与刀柄制造闪壳
+    float bladeRootMask = (shellMode == 1) ? 1.0 : smoothstep(-41.5, -52.0, vObjPos.x);
+    if (bladeRootMask <= 0.004) {
+        discard;
     }
 
     vec3 N = normalize(vViewNormal);
     vec3 V = (shellMode == 1) ? vec3(0.0, 0.0, 1.0) : normalize(-vViewPos);
     float ndv = abs(dot(N, V));
 
-    float wave = 0.58 + 0.42 * sin(vObjPos.x * 0.052 + BladeSpin.x);
-    float surge = stSafePow(0.5 + 0.5 * sin(vObjPos.x * 0.036 - StTime * 6.4), 6.0);
+    // 平滑连贯的空间微辉（去除 6 次方 ~1Hz 脉冲爆闪，改由挥刀动量与解放相变自然提亮）
+    float wave = 0.88 + 0.12 * sin(vObjPos.x * 0.032 + BladeSpin.x);
+    float surge = momentum * (0.45 + 0.55 * (0.5 + 0.5 * sin(vObjPos.x * 0.028 - BladeSpin.x * 1.4)));
 
     vec3 cCyan = abPhaseCyan(phase);
     vec3 cIndigo = abPhaseElectricIndigo(phase);
@@ -59,19 +66,19 @@ void main() {
     vec3 cWhite = abPhaseIceWhite(phase);
 
     vec3 tint = mix(cCyan, cIndigo, 0.34);
-    tint = mix(tint, cMagenta, surge * (0.22 + 0.58 * phase));
-    tint = mix(tint, cWhite, surge * momentum * 0.45);
+    tint = mix(tint, cMagenta, stSaturate(phase * 0.62 + surge * 0.25));
+    tint = mix(tint, cWhite, surge * 0.42);
     tint = mix(tint, vec3(0.965, 0.982, 1.0), blueprint);
 
     float rim;
     if (shellMode == 1) {
-        float diag = stSafePow(0.5 + 0.5 * sin((texCoord0.x + texCoord0.y) * 10.0 - StTime * 2.8), 4.0);
+        float diag = stSafePow(0.5 + 0.5 * sin((texCoord0.x + texCoord0.y) * 10.0 - StTime * 2.4), 4.0);
         rim = 0.38 + 0.42 * diag;
     } else {
         rim = stSafePow(1.0 - ndv, 4.0);
     }
 
-    float intensity = rim * (0.44 + 0.32 * wave + 0.48 * surge) * (1.0 + momentum * 0.85) * energy;
+    float intensity = rim * (0.52 * wave + 0.38 * surge) * (1.0 + momentum * 0.72) * energy * bladeRootMask;
 
     if (shellMode == 2) {
         float outAlpha = stSaturate(rim * (0.26 + 0.24 * momentum) * vertexColor.a);

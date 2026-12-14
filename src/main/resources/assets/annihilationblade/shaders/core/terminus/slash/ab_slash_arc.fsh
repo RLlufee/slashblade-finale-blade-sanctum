@@ -50,20 +50,21 @@ void main() {
     float blueprint = stSaturate(PhaseState.y);
 
     float lifeFade = stSaturate(vArcMeta.r);
-    float energyBoost = 0.5 + vArcMeta.g * 1.5;
-    float isCompanion = step(0.5, vArcMeta.b);
+    float energyBoost = 0.35 + vArcMeta.g * 1.45;
+    bool isRibbon = (vArcMeta.b > 0.25 && vArcMeta.b < 0.75);
+    float isCompanion = step(0.75, vArcMeta.b);
     float warpWeight = vArcMeta.a;
 
     if (lifeFade <= 0.004) {
         discard;
     }
 
-    float u = vArcUv.x; // 0 = 尾端, 1 = 锋尖前端
+    float u = vArcUv.x; // 0 = 尾端, 1 = 锋尖前端（连续丝带时紧贴实时刀锋）
     float v = vArcUv.y; // 0 = 碎裂内缘, 1 = 极锐外刀锋
 
-    // 非对称月牙居合包络：前段极快收尖如切先，尾端拖出锐利破碎星轨
-    float headTaper = 1.0 - smoothstep(0.86, 1.0, u);
-    float tailTaper = smoothstep(0.0, 0.22, u);
+    // 连续贴刃丝带前端贴紧刀尖（96%..100% 柔收），大月牙斩弧前段收尖如切先
+    float headTaper = isRibbon ? (1.0 - smoothstep(0.965, 1.0, u)) : (1.0 - smoothstep(0.86, 1.0, u));
+    float tailTaper = isRibbon ? smoothstep(0.0, 0.32, u) : smoothstep(0.0, 0.22, u);
     float arcEnv = headTaper * tailTaper;
 
     // 多尺度非周期 3D 玻璃撕裂噪波（双八度域扭曲，彻底杜绝周期斑马纹！）
@@ -88,8 +89,10 @@ void main() {
         microShard = smoothstep(0.74, 0.92, n2);
     }
 
-    // 阶梯状玻璃崩裂内锯齿（外锋 v=0.95 笔直如刀，内缘随寿命碎成冰晶尖刺退隐）
-    float innerThresh = 0.10 + (1.0 - lifeFade) * 0.34 + shardNoise * 0.28 + (1.0 - u) * 0.16;
+    // 阶梯状玻璃崩裂内锯齿（外锋 v=0.95 笔直如刀；连续丝带保持连贯流线不中断）
+    float innerThresh = isRibbon
+        ? (0.08 + (1.0 - lifeFade) * 0.26 + shardNoise * 0.20 + (1.0 - u) * 0.14)
+        : (0.10 + (1.0 - lifeFade) * 0.34 + shardNoise * 0.28 + (1.0 - u) * 0.16);
     float jaggedInner = smoothstep(innerThresh, innerThresh + 0.14, v);
     float outerCut = 1.0 - smoothstep(0.962, 1.0, v);
     float companionTight = mix(1.0, exp(-pow((v - 0.84) / 0.055, 2.0)), isCompanion);
@@ -106,8 +109,11 @@ void main() {
     vec3 cMagenta = abPhaseMagenta(phase);
     vec3 cWhite = abPhaseIceWhite(phase);
 
-    // ── Stage 2：阶跃式空间玻璃剪切 WARP ──
+    // ── Stage 2：阶跃式空间玻璃剪切 WARP（步行丝带 warpWeight=0 自动跳过，零画面晃动） ──
     if (stageMode == 2) {
+        if (warpWeight <= 0.01) {
+            discard;
+        }
         vec2 t2 = normalize(vViewTangent.xy + vec2(1.0e-5, 0.0));
         vec2 perp = vec2(-t2.y, t2.x);
         float shearSign = (v >= 0.80) ? 1.0 : -1.0;
@@ -119,10 +125,11 @@ void main() {
         return;
     }
 
-    // ── Stage 0：白昼超高反差漆黑冷靛空间切口（真正的空间黑洞伤口，内部幽现深蓝裂隙与碎星！） ──
+    // ── Stage 0：白昼超高反差漆黑冷靛空间切口（步行轻盈流光带自动收敛暗核不脏脚底，挥斩满开黑洞伤口！） ──
     if (stageMode == 0) {
         float coreBand = smoothstep(0.18, 0.56, v) * (1.0 - smoothstep(0.91, 0.98, v));
-        float darkAlpha = stSaturate(shapeMask * lifeFade * mix(0.95, 0.48, isCompanion) * (0.62 + 0.38 * coreBand));
+        float ribbonDarkScale = isRibbon ? mix(0.36, 0.92, smoothstep(0.22, 0.82, vArcMeta.g)) : 1.0;
+        float darkAlpha = stSaturate(shapeMask * lifeFade * mix(0.95, 0.48, isCompanion) * ribbonDarkScale * (0.62 + 0.38 * coreBand));
         // 深渊暗腔里稀疏闪烁圆形针尖碎星（乘圆形径向高斯，彻底告别方块马赛克）
         vec2 starGrid = vec2(u * 96.0, v * 32.0);
         vec2 starLocal = fract(starGrid) - 0.5;

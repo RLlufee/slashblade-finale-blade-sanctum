@@ -42,8 +42,12 @@ in float vViewDist;
 out vec4 fragColor;
 
 void main() {
-    // ── 一致控制流导数预求值（严禁放在分支或 discard 之后） ──
+    // ── 一致控制流导数预求值（严禁放在分支或 discard 之后；使用单位向量导数彻底杜绝 ±π 缝线跳变） ──
     float creaseSignal = length(dFdx(vObjNormal)) + length(dFdy(vObjNormal));
+    vec2 ringUnitYZ = normalize(vObjPos.yz + vec2(1.0e-5, 0.0));
+    float ringAngFw = length(fwidth(ringUnitYZ));
+    vec3 orbUnitDir = normalize(vObjPos - vec3(-10.2, 1.8, 0.0) + vec3(1.0e-5));
+    float orbDirFw = length(fwidth(orbUnitDir));
     vec4 rawTex = texture(Sampler0, texCoord0);
 
     bool isGui = BladeConfig.z > 0.5;
@@ -63,7 +67,7 @@ void main() {
         discard;
     }
 
-    // HDR Pass 深度自遮挡
+    // HDR Pass 深度自遮挡（收紧 3D 世界容差至 0.05m，杜绝归鞘后刀身/护手透穿刀鞘闪光）
     if (hdrPass) {
         ivec2 dim = textureSize(Sampler1, 0);
         ivec2 px = clamp(ivec2(gl_FragCoord.xy), ivec2(0), dim - ivec2(1));
@@ -75,7 +79,7 @@ void main() {
         } else if (sceneDepth < 0.9999) {
             float ndc = sceneDepth * 2.0 - 1.0;
             float sceneLinear = ProjMat[3][2] / (ndc + ProjMat[2][2]);
-            if (vViewDist > sceneLinear + 0.14) {
+            if (vViewDist > sceneLinear + 0.05) {
                 discard;
             }
         }
@@ -93,15 +97,21 @@ void main() {
     vec3 cMagenta = abPhaseMagenta(phase);
     vec3 cWhite = abPhaseIceWhite(phase);
     vec3 baseLin = stSaturate3(stSrgbToLinear(rawTex.rgb * vertexColor.rgb * ColorModulator.rgb));
-    float baseLuma = stLuma(baseLin);
 
+    // ── 100% 无重叠精确子件判定（依据 annihilation_blade.obj 实测 44 连通分量 UV + X 坐标） ──
+    //   1. 沿刃透明光膜 (248 面): texCoord0.y ∈ [0.064, 0.084], X ∈ [-294.5, -37.1]（含弯曲刀尖 R_yz=23.3，绝不再误判为护手环！）
+    //   2. 护手双正交大环 (640 面): 退化 UV 塌缩至 (0.506, 0.456), R_yz ∈ [25.4, 45.4], X ∈ [-77.7, -10.4]
+    //   3. 柄侧悬浮奇点球 (76 面): texCoord0.y ∈ [0.512, 0.573], X ∈ [-11.5, -5.1]
+    //   4. 护手三瓣能翼与环内星饰 (72 面): 其余全部护手构件
     float radialYZ = length(vObjPos.yz);
-    bool isOuterRings = !isGui && (radialYZ > 20.0);
-    bool isBladeSheathFilm = !isGui && !isOuterRings && (vObjPos.x < -50.0);
-    bool isOrbCluster = !isGui && !isOuterRings && (vObjPos.x > -25.0);
+    bool isBladeSheathFilm = !isGui && (texCoord0.y < 0.20 || vObjPos.x < -82.0);
+    bool isOuterRings = !isGui && !isBladeSheathFilm && (radialYZ > 24.5)
+        && (abs(texCoord0.x - 0.506) < 0.015) && (abs(texCoord0.y - 0.456) < 0.015);
+    bool isOrbCluster = !isGui && !isBladeSheathFilm && !isOuterRings
+        && (texCoord0.y > 0.510) && (vObjPos.x > -14.0);
     bool isGuardPart = isOuterRings || (!isBladeSheathFilm && !isGui);
 
-    // 第一人称护手 HIDDEN 护眼开关：彻底隐藏巨大双光环、三瓣与核球，保留刃部清透覆膜
+    // 第一人称护手 HIDDEN 护眼开关：彻底隐藏巨大双光环、三瓣与核球，完整保留沿刃与刀尖清透光膜
     if (isFirstPerson && guardHideInFp && isGuardPart) {
         discard;
     }
@@ -114,92 +124,102 @@ void main() {
     float outAlpha = cleanAlpha;
 
     if (isOuterRings) {
-        // ── 子件 1：护手双正交立体大光环（深电光蓝紫半透水晶底 + 极锐纤细 72/12 铂银刻度） ──
+        // ── 子件 1：护手双正交立体大光环（Nyquist 抗锯齿平滑刻度 + 恒稳深电光蓝紫极光，彻底杜绝亚像素频闪与开关式爆闪） ──
         float ringAng = stSafeAtan(vObjPos.y, vObjPos.z);
         float spinA = ringAng + BladeSpin.x;
         float spinB = ringAng - BladeSpin.y;
         float axialPos = (vObjPos.x + 38.0) * 0.045;
 
-        vec3 nCoord = vec3(cos(spinA) * 1.4, sin(spinA) * 1.4, axialPos + StTime * 0.06);
+        vec3 nCoord = vec3(cos(spinA) * 1.25, sin(spinA) * 1.25, axialPos + StTime * 0.035);
         float nVal = (hasNoise3D > 0.5)
             ? textureLod(Noise3D, nCoord * 0.35 + vec3(0.5), 0.0).g
-            : stNoise3(nCoord * 2.4);
-        float crystalVeins = stSafePow(smoothstep(0.45, 0.92, nVal), 2.2);
+            : stNoise3(nCoord * 2.2);
+        float crystalVeins = smoothstep(0.40, 0.90, nVal);
 
-        // 极锐精密分度线（避免宽白块糊环）
-        float ticks72 = smoothstep(0.92, 0.992, cos(spinB * 72.0));
-        float ticks12 = smoothstep(0.975, 0.999, cos(spinB * 12.0));
-        float nodes6 = stSafePow(0.5 + 0.5 * cos(spinA * 6.0), 48.0);
-        float sweepWave = stSafePow(0.5 + 0.5 * cos(ringAng - StTime * 2.4), 11.0);
+        // 基于屏幕空间角导数的 Nyquist 带宽滤波：远距/斜视自动平滑淡出超细刻度，零频闪零跳格
+        float aa72 = 1.0 - smoothstep(0.010, 0.026, ringAngFw);
+        float aa12 = 1.0 - smoothstep(0.055, 0.150, ringAngFw);
+        float ticks72 = smoothstep(0.52, 0.94, cos(spinB * 72.0)) * aa72;
+        float ticks12 = stSafePow(0.5 + 0.5 * cos(spinB * 12.0), 6.0) * aa12;
+        float nodes6 = stSafePow(0.5 + 0.5 * cos(spinA * 6.0), 8.0);
+        // 柔和连贯的环绕极光（0.70..1.00 丝滑过渡，不再出现 11 次方周期强闪）
+        float sweepWave = 0.70 + 0.30 * (0.5 + 0.5 * cos(ringAng - BladeSpin.x * 0.85));
 
-        vec3 bodyTint = mix(cRoyal * 0.30, cIndigo * 0.52, crystalVeins) * (0.28 + 0.58 * fresnel);
-        vec3 scaleTint = cSilver * (ticks72 * 0.24 + ticks12 * 0.72)
-            + cCyan * (fresnel * 0.44 + sweepWave * 0.62)
-            + cMagenta * (nodes6 * (0.35 + 1.10 * phase) + sweepWave * phase * 0.55)
-            + cWhite * (nodes6 * 0.85);
+        vec3 bodyTint = mix(cRoyal * 0.34, cIndigo * 0.62, crystalVeins) * (0.34 + 0.54 * fresnel);
+        vec3 scaleTint = cSilver * (ticks72 * 0.16 + ticks12 * 0.40)
+            + cCyan * (fresnel * 0.44 + sweepWave * 0.32)
+            + cMagenta * (nodes6 * (0.22 + 0.85 * phase) + sweepWave * phase * 0.38)
+            + cWhite * (nodes6 * 0.36);
 
-        float gain = (0.58 + momentum * 0.25) * energyScale * mix(0.32, 0.78, fpSoft);
-        colLin = stSoftKneeClamp((bodyTint + scaleTint) * gain, 0.52);
-        // 加法渲染严格压低基础 Alpha，仅高光棱边、刻度与极光游标清晰浮现
-        outAlpha = stSaturate((0.14 + 0.26 * fresnel + 0.32 * max(ticks12, max(nodes6, sweepWave * 0.75)))
-            * (isFirstPerson ? mix(0.18, 0.48, fpSoft) : 0.64));
+        float gain = (0.56 + momentum * 0.20) * energyScale * mix(0.32, 0.72, fpSoft);
+        colLin = stSoftKneeClamp((bodyTint + scaleTint) * gain, 0.56);
+        outAlpha = stSaturate((0.12 + 0.22 * fresnel + 0.14 * max(ticks12, nodes6))
+            * (isFirstPerson ? mix(0.18, 0.44, fpSoft) : 0.56));
 
-        hdrSig = (cSilver * (ticks12 * 0.85) + cCyan * (sweepWave * 0.88) + cMagenta * (nodes6 * (0.40 + 1.15 * phase)) + cWhite * (nodes6 * 1.25)) * gain;
+        // 稳定平滑的 HDR 信号（不加高底噪、不在 0.65 Bloom 阈值边缘剧烈反复跳进跳出）
+        hdrSig = (cCyan * (0.30 + 0.32 * fresnel + 0.20 * sweepWave)
+            + cSilver * (ticks12 * 0.34)
+            + cMagenta * (nodes6 * (0.22 + 0.85 * phase))
+            + cWhite * (nodes6 * 0.42)) * gain;
     } else if (isBladeSheathFilm) {
-        // ── 子件 4：沿刃极清透宝蓝空间薄纱（常态绝不洗白原画斜纹，拔刀波/挥斩瞬间锋锐燃起！） ──
-        float along = stSaturate((-50.0 - vObjPos.x) / 244.5);
+        // ── 子件 4：沿刃及刀尖清透宝蓝空间光膜（彻底去除 7/9 次方高频闪烁，常态沉静流光，拔刀波与挥斩顺滑增强） ──
+        float along = stSaturate((-37.1 - vObjPos.x) / 257.4);
         float drawBand = (drawWavePos >= 0.0)
             ? exp(-pow((along - drawWavePos) / 0.085, 2.0)) * (1.0 - smoothstep(1.16, 1.35, drawWavePos))
             : 0.0;
-        float flowA = stSafePow(0.5 + 0.5 * sin(along * 16.0 - BladeSpin.z), 7.0);
-        float flowB = stSafePow(0.5 + 0.5 * sin(along * 32.0 + StTime * 6.8), 9.0);
+        // 柔和连贯的沿刃深蓝冷靛丝滑流光（波动幅度仅 ±10%，绝不明暗频闪）
+        float calmFlow = 0.90 + 0.10 * sin(along * 6.5 - BladeSpin.z * 0.65);
+        float tipSheen = smoothstep(0.76, 0.98, along) * 0.18;
 
-        vec3 sheathTint = mix(cRoyal * 0.55, cCyan * 0.85, 0.30 + 0.50 * flowA)
-            + cMagenta * (flowB * (0.12 + 0.62 * phase))
-            + cWhite * (drawBand * 1.15 + flowB * momentum * 0.42);
+        vec3 sheathTint = mix(cRoyal * 0.55, cCyan * 0.78, 0.24 + 0.28 * fresnel + tipSheen)
+            + cIndigo * (0.22 * calmFlow)
+            + cMagenta * ((0.06 + 0.42 * phase) * calmFlow)
+            + cWhite * (drawBand * 0.85 + momentum * tipSheen * 0.32);
 
-        float activeDrive = 0.14 + 0.32 * momentum + 0.24 * phase + 0.92 * drawBand;
-        colLin = stSoftKneeClamp(sheathTint * activeDrive * energyScale, 0.48);
-        // 关键：仅在掠射边、拔刀波与高速挥斩时显形，常态几乎完全透明保护底层刀纹！
-        outAlpha = stSaturate(cleanAlpha * (0.04 + 0.14 * fresnel + 0.16 * flowA * momentum + 0.48 * drawBand));
-        hdrSig = (cCyan * (flowA * momentum * 0.85 + drawBand * 1.15) + cWhite * (drawBand * 1.25) + cMagenta * (flowB * phase * 0.85)) * energyScale;
+        float activeDrive = (0.14 + 0.22 * momentum + 0.16 * phase + 0.62 * drawBand) * calmFlow;
+        colLin = stSoftKneeClamp(sheathTint * activeDrive * energyScale, 0.52);
+        // 保持高通透度护住底层原画斜纹与暗腔对比，绝不在解放态/拔刀波洗白刀身
+        outAlpha = stSaturate(cleanAlpha * (0.035 + 0.12 * fresnel + 0.08 * momentum + 0.30 * drawBand));
+        hdrSig = (cCyan * (momentum * 0.48 + drawBand * 0.88)
+            + cWhite * (drawBand * 0.92)
+            + cMagenta * (phase * 0.52)) * energyScale;
     } else if (isOrbCluster) {
-        // ── 子件 3：柄侧悬浮微缩深渊奇点核球（核心压黑，仅外缘爱因斯坦环 + 1px 旋转经纬线发光！） ──
-        vec3 localDir = normalize(vObjPos - vec3(-10.2, 1.8, 0.0) + vec3(1.0e-5));
-        float lon = stSafeAtan(localDir.z, localDir.x) + BladeSpin.w;
-        float lat = asin(clamp(localDir.y, -1.0, 1.0));
+        // ── 子件 3：柄侧悬浮微缩深渊奇点核球（球心 0 基础透明防 24 层叠面爆白，仅爱因斯坦环 + 抗锯齿柔化经纬发光） ──
+        float lon = stSafeAtan(orbUnitDir.z, orbUnitDir.x) + BladeSpin.w * 0.55;
+        float lat = asin(clamp(orbUnitDir.y, -1.0, 1.0));
+        float orbAa = 1.0 - smoothstep(0.08, 0.24, orbDirFw);
         float gridLine = max(
-            smoothstep(0.972, 0.998, abs(cos(lon * 6.0))),
-            smoothstep(0.975, 0.999, abs(cos(lat * 6.0)))
-        );
+            stSafePow(abs(cos(lon * 4.0)), 8.0),
+            stSafePow(abs(cos(lat * 4.0)), 8.0)
+        ) * orbAa;
         float einsteinRim = stSafePow(1.0 - ndv, 3.6);
-        float eqRing = exp(-pow(abs(lat) / 0.10, 2.0));
-        vec3 irid = stThinFilmIridescence6Band(ndv, 410.0 + 70.0 * sin(lon * 2.0), 1.50);
+        float eqRing = exp(-pow(abs(lat) / 0.12, 2.0));
+        vec3 irid = stThinFilmIridescence6Band(ndv, 415.0 + 45.0 * sin(lon * 2.0), 1.48);
 
-        vec3 orbCol = (cIndigo * 0.38 + irid * 0.22) * einsteinRim
-            + cCyan * (einsteinRim * 0.52 + gridLine * 0.30 + eqRing * 0.26)
-            + cMagenta * ((einsteinRim + eqRing) * (0.12 + 0.58 * phase))
-            + cWhite * (einsteinRim * eqRing * 0.55);
+        vec3 orbCol = (cIndigo * 0.38 + irid * 0.18) * einsteinRim
+            + cCyan * (einsteinRim * 0.46 + gridLine * 0.18 + eqRing * 0.20)
+            + cMagenta * ((einsteinRim + eqRing) * (0.10 + 0.48 * phase))
+            + cWhite * (einsteinRim * eqRing * 0.38);
 
-        float gain = (0.42 + momentum * 0.18) * energyScale * mix(0.32, 0.64, fpSoft);
-        colLin = stSoftKneeClamp(orbCol * gain, 0.68);
-        // 球心透明、仅爱因斯坦光圈与 1px 极细经纬线在加法 Pass 勾勒微缩黑洞奇点球，彻底杜绝爆白
-        outAlpha = stSaturate(cleanAlpha * (einsteinRim * 0.44 + gridLine * 0.22 + eqRing * 0.18) * mix(0.24, 0.58, fpSoft));
-        hdrSig = (cCyan * (einsteinRim * 0.72 + eqRing * 0.48) + cMagenta * (eqRing * phase * 0.78) + cWhite * (einsteinRim * eqRing * 0.92)) * gain;
+        float gain = (0.38 + momentum * 0.14) * energyScale * mix(0.28, 0.56, fpSoft);
+        colLin = stSoftKneeClamp(orbCol * gain, 0.72);
+        // 严禁加常底 Alpha：球心保持 0 透明，彻底根治 24 层交叉球壳加法叠白
+        outAlpha = stSaturate(cleanAlpha * (einsteinRim * 0.36 + gridLine * 0.12 + eqRing * 0.14) * mix(0.22, 0.50, fpSoft));
+        hdrSig = (cCyan * (einsteinRim * 0.55 + eqRing * 0.36) + cMagenta * (eqRing * phase * 0.62) + cWhite * (einsteinRim * eqRing * 0.68)) * gain;
     } else {
-        // ── 子件 2：护手中心三瓣星渊能翼（压去白团，转为半透深电光靛紫薄晶 + 极锐冰青锋脉） ──
+        // ── 子件 2：护手中心三瓣星渊能翼（沉稳深电光靛紫薄晶 + 恒定冰青锋脉，去除急促呼吸闪） ──
         float petalAng = stSafeAtan(vObjPos.y, vObjPos.z);
-        float breath = 0.76 + 0.24 * sin(petalAng * 3.0 - StTime * 3.2);
-        float veinRim = stSaturate(fresnel * 1.15 + smoothstep(0.22, 0.56, creaseSignal));
-        vec3 wingCol = mix(cIndigo * 0.48, cRoyal * 0.62, 0.5) * (0.40 + 0.35 * breath)
-            + cCyan * (veinRim * 0.72)
-            + cMagenta * (veinRim * (0.18 + 0.68 * phase))
-            + cWhite * (stSafePow(veinRim, 2.5) * (0.45 + 0.35 * momentum));
+        float breath = 0.92 + 0.08 * sin(petalAng * 3.0 - BladeSpin.x * 1.15);
+        float veinRim = stSaturate(fresnel * 1.05 + smoothstep(0.24, 0.58, creaseSignal) * 0.68);
+        vec3 wingCol = mix(cIndigo * 0.46, cRoyal * 0.60, 0.5) * (0.42 + 0.22 * breath)
+            + cCyan * (veinRim * 0.58)
+            + cMagenta * (veinRim * (0.14 + 0.58 * phase))
+            + cWhite * (stSafePow(veinRim, 2.5) * (0.28 + 0.24 * momentum));
 
-        float gain = (0.52 + momentum * 0.28) * energyScale * mix(0.30, 0.72, fpSoft);
-        colLin = stSoftKneeClamp(wingCol * gain, 0.52);
-        outAlpha = stSaturate(cleanAlpha * (0.14 + 0.46 * veinRim) * (isFirstPerson ? mix(0.20, 0.50, fpSoft) : 0.62));
-        hdrSig = (cCyan * (veinRim * 0.82) + cMagenta * (veinRim * phase * 0.85) + cWhite * (stSafePow(veinRim, 2.5) * 0.95)) * gain;
+        float gain = (0.46 + momentum * 0.22) * energyScale * mix(0.28, 0.64, fpSoft);
+        colLin = stSoftKneeClamp(wingCol * gain, 0.56);
+        outAlpha = stSaturate(cleanAlpha * (0.11 + 0.38 * veinRim) * (isFirstPerson ? mix(0.18, 0.44, fpSoft) : 0.52));
+        hdrSig = (cCyan * (veinRim * 0.62) + cMagenta * (veinRim * phase * 0.72) + cWhite * (stSafePow(veinRim, 2.5) * 0.68)) * gain;
     }
 
     // ── 态 III：虚无权域蓝图抹除态（刀身覆膜自动消隐护纯黑刀体，双环与奇点球切为极锐瓷白测绘线框） ──
@@ -208,7 +228,8 @@ void main() {
             outAlpha *= (1.0 - blueprint * 0.94);
         }
         float cadEdge = stSaturate(smoothstep(0.18, 0.52, creaseSignal) + stSafePow(1.0 - ndv, 3.8) * 0.92);
-        float ringTickCad = isOuterRings ? smoothstep(0.95, 0.996, cos((stSafeAtan(vObjPos.y, vObjPos.z) - BladeSpin.y) * 24.0)) * 0.65 : 0.0;
+        float cadAa24 = 1.0 - smoothstep(0.030, 0.090, ringAngFw);
+        float ringTickCad = isOuterRings ? stSafePow(0.5 + 0.5 * cos((stSafeAtan(vObjPos.y, vObjPos.z) - BladeSpin.y) * 24.0), 8.0) * cadAa24 * 0.65 : 0.0;
         float wire = stSaturate(max(cadEdge, ringTickCad));
         vec3 bpCol = vec3(0.965, 0.982, 1.0) * (wire * 0.78);
         vec3 bpHdr = vec3(0.965, 0.982, 1.0) * (wire * 0.85);

@@ -166,10 +166,15 @@ public final class TerminusBladeShellCache {
          return EMPTY;
       }
 
+      // 仅对刃身段（质心 X < -42.5）构建微扩外刃壳，彻底剔除刀镡（84 面）与刀柄，避免刀镡泛壳闪烁
+      boolean bladeOnlyFilter = "blade".equalsIgnoreCase(target) || "blade_damaged".equalsIgnoreCase(target);
       Long2ObjectOpenHashMap<float[]> weldedNormals = new Long2ObjectOpenHashMap<>(256);
       int triCount = 0;
       for (Face face : faces) {
          if (face == null || face.vertices == null || face.vertices.length < 3) {
+            continue;
+         }
+         if (bladeOnlyFilter && !isBladeBodyFace(face.vertices)) {
             continue;
          }
          Vertex v0 = face.vertices[0];
@@ -217,6 +222,9 @@ public final class TerminusBladeShellCache {
          if (face == null || face.vertices == null || face.vertices.length < 3) {
             continue;
          }
+         if (bladeOnlyFilter && !isBladeBodyFace(face.vertices)) {
+            continue;
+         }
          Vertex[] vs = face.vertices;
          TextureCoordinate[] uvs = face.textureCoordinates;
          for (int t = 1; t < vs.length - 1; t++) {
@@ -226,6 +234,14 @@ public final class TerminusBladeShellCache {
          }
       }
       return new ShellMesh(out);
+   }
+
+   private static boolean isBladeBodyFace(Vertex[] vertices) {
+      float sumX = 0.0F;
+      for (Vertex v : vertices) {
+         sumX += v.x;
+      }
+      return (sumX / vertices.length) < -42.5F;
    }
 
    private static int writeInflatedVertex(

@@ -179,7 +179,7 @@ void main() {
         } else if (sceneDepth < 0.9999) {
             float ndc = sceneDepth * 2.0 - 1.0;
             float sceneLinear = ProjMat[3][2] / (ndc + ProjMat[2][2]);
-            if (vViewDist > sceneLinear + 0.14) {
+            if (vViewDist > sceneLinear + 0.045) {
                 discard;
             }
         }
@@ -294,17 +294,17 @@ void main() {
             phase, hasNoise3D, StTime, drawWaveBand, volTrans
         );
 
-        // 2. 忠实强化原画青/洋红交错斜脉与漆黑斜带反差：暗带压黑，青/紫脉流动闪耀
-        float pulseWave = stSafePow(0.5 + 0.5 * sin(alongBlade * 16.0 - BladeSpin.z), 6.0);
+        // 2. 忠实强化原画青/洋红交错斜脉与漆黑斜带反差：丝滑流动不跳闪（告别 6 次方尖峰越过 Bloom 门控频闪）
+        float pulseWave = 0.72 + 0.28 * (0.5 + 0.5 * sin(alongBlade * 10.0 - BladeSpin.z));
         float veinZone = 1.0 - darkBandMask * 0.85;
-        vec3 cyanVein = cCyan * (cyanTrace * (0.42 + 0.58 * pulseWave + momentum * 0.45 + phase * 0.25));
-        vec3 magentaVein = cMagenta * (magentaTrace * (0.35 + 0.45 * (1.0 - pulseWave) + phase * 1.15 + momentum * 0.38));
+        vec3 cyanVein = cCyan * (cyanTrace * (0.52 + 0.26 * pulseWave + momentum * 0.42 + phase * 0.25));
+        vec3 magentaVein = cMagenta * (magentaTrace * (0.42 + 0.22 * (1.0 - pulseWave) + phase * 1.10 + momentum * 0.36));
 
-        // 3. 沿刃下缘极细 1.5px 冰青→恒星白单侧锋脊（绝不变成宽白灯管！）
+        // 3. 沿刃下缘极细 1.5px 冰青→恒星白单侧锋脊（常态稳定泛辉，挥斩顺滑增强）
         float bladeU = stSaturate((texCoord0.x - 0.815) / 0.155);
         float razorSpine = exp(-pow((bladeU - 0.92) / 0.028, 2.0)) * smoothstep(0.02, 0.12, alongBlade);
         float tipFocus = smoothstep(0.86, 0.99, alongBlade);
-        vec3 spineEmit = mix(cCyan, cWhite, 0.38 + 0.48 * tipFocus) * (razorSpine * (0.58 + 0.48 * pulseWave + momentum * 0.65));
+        vec3 spineEmit = mix(cCyan, cWhite, 0.38 + 0.42 * tipFocus) * (razorSpine * (0.72 + 0.18 * pulseWave + momentum * 0.62));
 
         // 4. 拔刀切割点亮波 + POM 阶梯冷银微倒角
         vec3 drawEmit = mix(cCyan, cWhite, 0.42) * (drawWaveBand * 1.35)
