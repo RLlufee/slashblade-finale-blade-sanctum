@@ -303,8 +303,7 @@ public final class TerminusCausalField {
    private int nextVortexDisplayIndex = 1;
 
    private final float[] scratchXY = new float[2];
-   private final float[] scratchTan = new float[2];
-   private final float[] scratchProj = new float[3];
+   private final TerminusCausalSolver solver = new TerminusCausalSolver();
 
    private TerminusCausalField() {
       for (int i = 0; i < MAX_CUT_SCARS; i++) {
@@ -328,7 +327,7 @@ public final class TerminusCausalField {
 
    public void pushExternalAction(ActionKind kind, int entityId, int linkedEntityId) {
       if (kind != null && kind != ActionKind.NONE && entityId > 0) {
-         this.pushActionRecord(kind, entityId, linkedEntityId, 0);
+         this.pushActionRecordInternal(kind, entityId, linkedEntityId, 0);
       }
    }
 
@@ -404,152 +403,7 @@ public final class TerminusCausalField {
     * 若斩线经过或擦过既有裂界涡眼的引力阱，则求解非退化相对论弯折控制点并标记双向血缘。
     */
    public DankongCommitResult commitDankong(float entryNormX, float entryNormY, float dirNormX, float dirNormY) {
-      float dx = dirNormX;
-      float dy = dirNormY;
-      float len = Mth.sqrt(dx * dx + dy * dy);
-      if (!Float.isFinite(len) || len < 1.0E-4F) {
-         dx = 0.70710677F;
-         dy = 0.70710677F;
-      } else {
-         dx /= len;
-         dy /= len;
-      }
-      // 左侧法线（GL Y-up 逆时针旋转 90°）
-      float nx = -dy;
-      float ny = dx;
-
-      // 保留适度偏心位置，确保两道不同方向或不同入射侧的断空清晰错开且始终穿透事件视界与光子环
-      float rawOff = Float.isFinite(entryNormX) && Float.isFinite(entryNormY)
-         ? (entryNormX * nx + entryNormY * ny)
-         : 0.0F;
-      float signedOff = Mth.clamp(rawOff * 0.38F, -0.30F, 0.30F);
-      float midX = nx * signedOff;
-      float midY = ny * signedOff;
-
-      float p0x = midX - dx * CUT_HALF_LEN;
-      float p0y = midY - dy * CUT_HALF_LEN;
-      float p1x = midX + dx * CUT_HALF_LEN;
-      float p1y = midY + dy * CUT_HALF_LEN;
-
-      // 检查是否经过既有活跃裂界涡眼的引力阱（顺序 B：裂界 → 断空）
-      RiftVortex bestVortex = null;
-      float bestDist = Float.MAX_VALUE;
-      float bestS = 0.0F;
-      float bestDPerp = 0.0F;
-      for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
-         RiftVortex v = this.vortices[i];
-         if (!v.isLive()) {
-            continue;
-         }
-         float rx = v.cx - midX;
-         float ry = v.cy - midY;
-         float s = rx * dx + ry * dy;
-         float dPerp = rx * nx + ry * ny;
-         float absPerp = Math.abs(dPerp);
-         float captureR = Math.max(v.radius * 2.35F, 1.08F);
-         if (Math.abs(s) <= CUT_HALF_LEN * 0.88F && absPerp <= captureR && absPerp < bestDist) {
-            bestDist = absPerp;
-            bestVortex = v;
-            bestS = s;
-            bestDPerp = dPerp;
-         }
-      }
-
-      float ctrlX = midX;
-      float ctrlY = midY;
-      float bendStrength = 0.0F;
-      float bendT = 0.5F;
-      int deflectedByVortexId = 0;
-      int prevVortexSlicedBy = 0;
-      float bendAngleRad = 0.0F;
-      float impactX = midX;
-      float impactY = midY;
-
-      if (bestVortex != null) {
-         deflectedByVortexId = bestVortex.id;
-         prevVortexSlicedBy = bestVortex.slicedByCutId;
-         bendT = Mth.clamp((bestS + CUT_HALF_LEN) / (2.0F * CUT_HALF_LEN), 0.24F, 0.76F);
-         float baseX = p0x + (p1x - p0x) * bendT;
-         float baseY = p0y + (p1y - p0y) * bendT;
-
-         // 非退化相对论引力偏折：
-         //   - 侧擦涡眼时被强烈拉向涡心一侧（并叠加微旋切向扭曲）；
-         //   - 正穿涡心（|dPerp| < 0.14）时按涡眼 spinSign 向切向绕偏，杜绝“正好过中心反而不弯”的退化！
-         float bendSign = Math.abs(bestDPerp) >= 0.14F
-            ? (bestDPerp >= 0.0F ? 1.0F : -1.0F)
-            : (bestVortex.spinSign >= 0.0F ? 1.0F : -1.0F);
-         float captureR = Math.max(bestVortex.radius * 2.35F, 1.08F);
-         float prox = 1.0F - Mth.clamp(Math.abs(bestDPerp) / captureR, 0.0F, 1.0F);
-         float pullDist = Math.abs(bestDPerp) >= 0.14F
-            ? Mth.clamp(Math.abs(bestDPerp) * 0.86F + 0.16F * prox, 0.34F, 0.62F)
-            : 0.48F;
-
-         float qx = baseX + nx * (bendSign * pullDist) + dx * (bestVortex.spinSign * 0.05F);
-         float qy = baseY + ny * (bendSign * pullDist) + dy * (bestVortex.spinSign * 0.05F);
-
-         // 反解二次贝塞尔控制点，使 B(bendT) 严格穿过目标弯折峰点 Q
-         float omt = 1.0F - bendT;
-         float denom = Math.max(2.0F * bendT * omt, 0.25F);
-         ctrlX = (qx - omt * omt * p0x - bendT * bendT * p1x) / denom;
-         ctrlY = (qy - omt * omt * p0y - bendT * bendT * p1y) / denom;
-         // 限制控制点在合理可视边界内，避免尖刺折返
-         float ctrlOffX = ctrlX - midX;
-         float ctrlOffY = ctrlY - midY;
-         float ctrlOffLen = Mth.sqrt(ctrlOffX * ctrlOffX + ctrlOffY * ctrlOffY);
-         if (ctrlOffLen > 1.08F) {
-            float clampScale = 1.08F / ctrlOffLen;
-            ctrlX = midX + ctrlOffX * clampScale;
-            ctrlY = midY + ctrlOffY * clampScale;
-         }
-
-         bendStrength = Mth.clamp(pullDist / 0.52F, 0.55F, 1.0F);
-         // 计算出口相对入射的折偏角，供 3D 太刀同步偏转
-         float outTx = p1x - ctrlX;
-         float outTy = p1y - ctrlY;
-         float outLen = Math.max(Mth.sqrt(outTx * outTx + outTy * outTy), 1.0E-4F);
-         outTx /= outLen;
-         outTy /= outLen;
-         float cross = dx * outTy - dy * outTx;
-         float dot = Mth.clamp(dx * outTx + dy * outTy, -1.0F, 1.0F);
-         bendAngleRad = Mth.clamp((float)Math.atan2(cross, dot), -0.46F, 0.46F);
-         impactX = (qx + bestVortex.cx) * 0.5F;
-         impactY = (qy + bestVortex.cy) * 0.5F;
-      }
-
-      CutScar slot = this.allocateCutSlot();
-      slot.clear();
-      slot.active = true;
-      slot.id = this.nextEntityId++;
-      slot.displayIndex = this.nextCutDisplayIndex++;
-      slot.sequenceOrder = this.nextSequenceOrder++;
-      slot.startX = p0x;
-      slot.startY = p0y;
-      slot.endX = p1x;
-      slot.endY = p1y;
-      slot.ctrlX = ctrlX;
-      slot.ctrlY = ctrlY;
-      slot.dirX = dx;
-      slot.dirY = dy;
-      slot.bendStrength = bendStrength;
-      slot.bendAngleRad = bendAngleRad;
-      slot.bendT = bendT;
-      slot.deflectedByVortexId = deflectedByVortexId;
-      slot.capturedByVortexId = 0;
-      slot.capturedSmooth = 0.0F;
-      slot.weight = 0.06F;
-      slot.birthAgeSec = 0.0F;
-
-      if (bestVortex != null) {
-         bestVortex.slicedByCutId = slot.id;
-         bestVortex.slicePulse = 1.0F;
-      }
-
-      this.pushActionRecord(ActionKind.DANKONG_CUT, slot.id, deflectedByVortexId, prevVortexSlicedBy);
-      this.refreshOrderNorms();
-
-      return new DankongCommitResult(
-         slot.id, bestVortex != null, deflectedByVortexId, bendAngleRad, dx, dy, impactX, impactY
-      );
+      return this.solver.commitDankong(this, this.vortices, CUT_HALF_LEN, entryNormX, entryNormY, dirNormX, dirNormY);
    }
 
    /**
@@ -558,114 +412,11 @@ public final class TerminusCausalField {
     * 若场上无可用旧断口，则在投掷入射侧黄金环带独立成形。
     */
    public WorldRiftCommitResult commitWorldRift(float entryNormX, float entryNormY, float dirNormX, float dirNormY) {
-      float dx = dirNormX;
-      float dy = dirNormY;
-      float dLen = Mth.sqrt(dx * dx + dy * dy);
-      if (!Float.isFinite(dLen) || dLen < 1.0E-4F) {
-         dx = 0.70710677F;
-         dy = 0.70710677F;
-      } else {
-         dx /= dLen;
-         dy /= dLen;
-      }
-
-      float ex = Float.isFinite(entryNormX) ? entryNormX : -dx * 0.55F;
-      float ey = Float.isFinite(entryNormY) ? entryNormY : -dy * 0.55F;
-
-      // 选取最佳可吸附旧断口（优先未吸附断口，且优先最新断口/近入点断口）
-      CutScar bestCut = null;
-      float bestScore = Float.MAX_VALUE;
-      float bestT = 0.30F;
-      for (int i = 0; i < MAX_CUT_SCARS; i++) {
-         CutScar c = this.cuts[i];
-         if (!c.isLive()) {
-            continue;
-         }
-         c.projectPoint(ex, ey, this.scratchProj);
-         float distToEntry = this.scratchProj[0];
-         float projT = this.scratchProj[1];
-         float candidateT = this.pickBestAnchorTOnCut(c, projT);
-         // 优先选择尚未被涡眼吸附的断口；其次更偏好较新的断口与靠近入点的断口
-         float capturedPenalty = c.capturedByVortexId != 0 ? 1.85F : 0.0F;
-         float agePenalty = (1.0F - c.orderNorm) * 0.35F;
-         float score = distToEntry * 0.55F + capturedPenalty + agePenalty;
-         if (score < bestScore) {
-            bestScore = score;
-            bestCut = c;
-            bestT = candidateT;
-         }
-      }
-
-      float vx;
-      float vy;
-      float radius;
-      int anchoredCutId = 0;
-      int prevCutCapturedBy = 0;
-      float guideX = dx;
-      float guideY = dy;
-
-      if (bestCut != null) {
-         bestCut.evalPoint(bestT, this.scratchXY);
-         bestCut.evalTangent(bestT, this.scratchTan);
-         vx = this.scratchXY[0];
-         vy = this.scratchXY[1];
-         guideX = this.scratchTan[0];
-         guideY = this.scratchTan[1];
-         radius = DEFAULT_VORTEX_RADIUS;
-         anchoredCutId = bestCut.id;
-         prevCutCapturedBy = bestCut.capturedByVortexId;
-      } else {
-         // 无旧痕：沿入射侧黄金环带（半径 ~0.62R）落位，确保清晰避开纯黑视界极心并远离已有涡眼
-         float baseAng = Mth.sqrt(ex * ex + ey * ey) > 0.12F
-            ? (float)Math.atan2(ey, ex)
-            : (float)Math.atan2(-dy, -dx);
-         float bestAng = baseAng;
-         float bestClear = -1.0F;
-         for (int k = 0; k < 8; k++) {
-            float candAng = baseAng + (k == 0 ? 0.0F : ((k & 1) == 1 ? 1.0F : -1.0F) * ((k + 1) / 2) * 0.58F);
-            float candX = Mth.cos(candAng) * 0.62F;
-            float candY = Mth.sin(candAng) * 0.62F;
-            float minD = this.minDistToLiveVortices(candX, candY);
-            if (minD > 0.64F) {
-               bestAng = candAng;
-               break;
-            }
-            if (minD > bestClear) {
-               bestClear = minD;
-               bestAng = candAng;
-            }
-         }
-         vx = Mth.cos(bestAng) * 0.62F;
-         vy = Mth.sin(bestAng) * 0.62F;
-         radius = INDEPENDENT_VORTEX_RADIUS;
-      }
-
-      RiftVortex slot = this.allocateVortexSlot();
-      slot.clear();
-      slot.active = true;
-      slot.id = this.nextEntityId++;
-      slot.displayIndex = this.nextVortexDisplayIndex++;
-      slot.sequenceOrder = this.nextSequenceOrder++;
-      slot.cx = vx;
-      slot.cy = vy;
-      slot.radius = radius;
-      slot.spinSign = (ex * dy - ey * dx) >= 0.0F ? 1.0F : -1.0F;
-      slot.anchoredCutId = anchoredCutId;
-      slot.anchoredSmooth = anchoredCutId != 0 ? 0.15F : 0.0F;
-      slot.guideDirX = guideX;
-      slot.guideDirY = guideY;
-      slot.slicedByCutId = 0;
-      slot.slicePulse = 0.0F;
-      slot.weight = 0.06F;
-      slot.birthAgeSec = 0.0F;
-
-      if (bestCut != null) {
-         bestCut.capturedByVortexId = slot.id;
-      }
-
-      this.pushActionRecord(ActionKind.WORLD_RIFT_VORTEX, slot.id, anchoredCutId, prevCutCapturedBy);
-
-      return new WorldRiftCommitResult(slot.id, bestCut != null, anchoredCutId, vx, vy, guideX, guideY);
+      return this.solver.commitWorldRift(
+         this, this.cuts, this.vortices,
+         DEFAULT_VORTEX_RADIUS, INDEPENDENT_VORTEX_RADIUS,
+         entryNormX, entryNormY, dirNormX, dirNormY
+      );
    }
 
    /**
@@ -696,7 +447,7 @@ public final class TerminusCausalField {
                   }
                }
                cut.evalPoint(cut.bendT, this.scratchXY);
-               this.refreshOrderNorms();
+               this.refreshOrderNormsInternal();
                return new UndoResult(true, kind, createdId, this.scratchXY[0], this.scratchXY[1]);
             }
          } else if (kind == ActionKind.WORLD_RIFT_VORTEX) {
@@ -829,7 +580,7 @@ public final class TerminusCausalField {
       }
 
       if (anyFreed) {
-         this.refreshOrderNorms();
+         this.refreshOrderNormsInternal();
       }
    }
 
@@ -853,64 +604,9 @@ public final class TerminusCausalField {
       if (visAlpha <= 0.01F || clusterR <= 8.0F || !this.hasAnyVisualFeature()) {
          return;
       }
-
-      float nx = (shardGuiX - bhCenterX) / clusterR;
-      float ny = -(shardGuiY - bhCenterY) / clusterR;
-      float offNx = 0.0F;
-      float offNy = 0.0F;
-      float rot = 0.0F;
-      float flash = 0.0F;
-
-      for (int i = 0; i < MAX_CUT_SCARS; i++) {
-         CutScar c = this.cuts[i];
-         if (!c.active || c.weight <= 0.01F) {
-            continue;
-         }
-         c.projectPoint(nx, ny, this.scratchProj);
-         float dist = this.scratchProj[0];
-         float t = this.scratchProj[1];
-         float side = this.scratchProj[2];
-         if (dist < 0.34F) {
-            float band = (1.0F - dist / 0.34F);
-            float w = band * band * c.weight * visAlpha;
-            c.evalTangent(t, this.scratchTan);
-            // 沿切线双侧微微错开并泛起锐利寒芒
-            offNx += this.scratchTan[0] * (side * 0.11F * w);
-            offNy += this.scratchTan[1] * (side * 0.11F * w);
-            rot += side * 0.28F * w;
-            flash = Math.max(flash, w * 0.72F);
-         }
-      }
-
-      for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
-         RiftVortex v = this.vortices[i];
-         if (!v.active || v.weight <= 0.01F) {
-            continue;
-         }
-         float dx = nx - v.cx;
-         float dy = ny - v.cy;
-         float r = Mth.sqrt(dx * dx + dy * dy);
-         float reach = v.radius * 2.1F;
-         if (r > 0.02F && r < reach) {
-            float fall = 1.0F - r / reach;
-            float w = fall * fall * v.weight * visAlpha;
-            float invR = 1.0F / r;
-            float rx = dx * invR;
-            float ry = dy * invR;
-            float tx = -ry * v.spinSign;
-            float ty = rx * v.spinSign;
-            // 温和向心牵引 + 对数螺旋绕转
-            offNx += (-rx * 0.14F + tx * 0.18F) * w;
-            offNy += (-ry * 0.14F + ty * 0.18F) * w;
-            rot += v.spinSign * 0.85F * w;
-            flash = Math.max(flash, w * 0.65F);
-         }
-      }
-
-      outOffRotFlash[0] = offNx * clusterR;
-      outOffRotFlash[1] = -offNy * clusterR;
-      outOffRotFlash[2] = rot;
-      outOffRotFlash[3] = flash;
+      this.solver.sampleMicroFieldResponse(
+         this.cuts, this.vortices, shardGuiX, shardGuiY, bhCenterX, bhCenterY, clusterR, visAlpha, outOffRotFlash
+      );
    }
 
    /** 供调试指令构造确定的「断空 → 裂界」或「裂界 → 断空」审片场景，同时标注当前处于调试场景态。 */
@@ -946,7 +642,7 @@ public final class TerminusCausalField {
             v.anchoredSmooth = v.anchoredCutId != 0 ? 1.0F : 0.0F;
          }
       }
-      this.refreshOrderNorms();
+      this.refreshOrderNormsInternal();
    }
 
    public String statusTag() {
@@ -955,47 +651,15 @@ public final class TerminusCausalField {
          + ",stack=" + this.actionCount;
    }
 
-   /** 在已有断口曲线上挑选避开纯黑视界中心且尽量贴近入射投影的黄金涡眼锚点参数 {@code t}。 */
-   private float pickBestAnchorTOnCut(CutScar cut, float preferredT) {
-      float clampedPref = Mth.clamp(preferredT, 0.22F, 0.78F);
-      float bestT = clampedPref;
-      float bestCost = Float.MAX_VALUE;
-      for (int k = 0; k <= 14; k++) {
-         float t = 0.22F + (0.56F * k) / 14.0F;
-         cut.evalPoint(t, this.scratchXY);
-         float r = Mth.sqrt(this.scratchXY[0] * this.scratchXY[0] + this.scratchXY[1] * this.scratchXY[1]);
-         // 避免落在纯黑事件视界极心内（r < 0.44 施加高惩罚），确保涡眼骑在光子环/吸积盘亮带的旧断口上
-         float centerPenalty = r < 0.44F ? (0.44F - r) * 5.2F : (r > 0.92F ? (r - 0.92F) * 2.2F : 0.0F);
-         float minVortexDist = this.minDistToLiveVortices(this.scratchXY[0], this.scratchXY[1]);
-         float overlapPenalty = minVortexDist < 0.56F ? (0.56F - minVortexDist) * 4.5F : 0.0F;
-         float prefCost = Math.abs(t - clampedPref) * 0.55F;
-         float totalCost = centerPenalty + overlapPenalty + prefCost;
-         if (totalCost < bestCost) {
-            bestCost = totalCost;
-            bestT = t;
-         }
-      }
-      return bestT;
+   int allocateCutDisplayIndexInternal() {
+      return this.nextCutDisplayIndex++;
    }
 
-   private float minDistToLiveVortices(float nx, float ny) {
-      float minD = Float.MAX_VALUE;
-      for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
-         RiftVortex v = this.vortices[i];
-         if (!v.isLive()) {
-            continue;
-         }
-         float dx = nx - v.cx;
-         float dy = ny - v.cy;
-         float d = Mth.sqrt(dx * dx + dy * dy);
-         if (d < minD) {
-            minD = d;
-         }
-      }
-      return minD;
+   int allocateVortexDisplayIndexInternal() {
+      return this.nextVortexDisplayIndex++;
    }
 
-   private CutScar allocateCutSlot() {
+   CutScar allocateCutSlotInternal() {
       for (int i = 0; i < MAX_CUT_SCARS; i++) {
          if (!this.cuts[i].active) {
             return this.cuts[i];
@@ -1030,7 +694,7 @@ public final class TerminusCausalField {
       return oldest;
    }
 
-   private RiftVortex allocateVortexSlot() {
+   RiftVortex allocateVortexSlotInternal() {
       for (int i = 0; i < MAX_RIFT_VORTICES; i++) {
          if (!this.vortices[i].active) {
             return this.vortices[i];
@@ -1062,7 +726,7 @@ public final class TerminusCausalField {
       return oldest;
    }
 
-   private void pushActionRecord(ActionKind kind, int createdId, int linkedId, int prevLinkedFieldId) {
+   void pushActionRecordInternal(ActionKind kind, int createdId, int linkedId, int prevLinkedFieldId) {
       if (this.actionCount >= MAX_ACTION_HISTORY) {
          // 环形左移淘汰最久远记录，零堆分配
          for (int i = 1; i < MAX_ACTION_HISTORY; i++) {
@@ -1128,7 +792,7 @@ public final class TerminusCausalField {
       return latest;
    }
 
-   private void refreshOrderNorms() {
+   void refreshOrderNormsInternal() {
       int minSeq = Integer.MAX_VALUE;
       int maxSeq = Integer.MIN_VALUE;
       int liveCount = 0;

@@ -187,23 +187,16 @@ public final class TerminusBlueprintInspector {
       }
    }
 
-   private static final float[] CUT_CANDIDATE_TS = new float[]{0.08F, 0.92F, 0.14F, 0.86F, 0.22F, 0.78F, 0.30F, 0.70F};
-   private static final float[] VORTEX_CANDIDATE_ANGS = new float[]{-0.52F, 0.52F, -1.25F, 1.25F, -2.55F, 2.55F, 0.0F, 3.14159F};
+   final CutScreenNode[] cutNodes = new CutScreenNode[TerminusCausalField.MAX_CUT_SCARS];
+   final VortexScreenNode[] vortexNodes = new VortexScreenNode[TerminusCausalField.MAX_RIFT_VORTICES];
+   final TimeWindowScreenNode[] timeWindowNodes = new TimeWindowScreenNode[TerminusResonanceField.MAX_TIME_WINDOWS];
+   final VoidZoneScreenNode voidZoneNode = new VoidZoneScreenNode();
+   int activeCutNodeCount;
+   int activeVortexNodeCount;
+   int activeTimeWindowNodeCount;
 
-   private final CutScreenNode[] cutNodes = new CutScreenNode[TerminusCausalField.MAX_CUT_SCARS];
-   private final VortexScreenNode[] vortexNodes = new VortexScreenNode[TerminusCausalField.MAX_RIFT_VORTICES];
-   private final TimeWindowScreenNode[] timeWindowNodes = new TimeWindowScreenNode[TerminusResonanceField.MAX_TIME_WINDOWS];
-   private final VoidZoneScreenNode voidZoneNode = new VoidZoneScreenNode();
-   private int activeCutNodeCount;
-   private int activeVortexNodeCount;
-   private int activeTimeWindowNodeCount;
-
+   private final TerminusBlueprintAnchorSolver anchorSolver = new TerminusBlueprintAnchorSolver();
    private final float[] tmpBhGui = new float[2];
-   private final float[] tmpNorm = new float[2];
-   private final float[] tmpGui = new float[2];
-   private final float[] tmpPt = new float[2];
-   private final float[] tmpTan = new float[2];
-   private final float[] tmpProj = new float[3];
 
    private FocusKind hoveredKind = FocusKind.NONE;
    private int hoveredEntityId;
@@ -218,11 +211,11 @@ public final class TerminusBlueprintInspector {
    private float blueprintVisualMix;
    private float blueprintScanEdge;
    private float fieldVisAlpha;
-   private float bhGuiCx;
-   private float bhGuiCy;
-   private float clusterRadius = 120.0F;
-   private int lastGuiW = 640;
-   private int lastGuiH = 360;
+   float bhGuiCx;
+   float bhGuiCy;
+   float clusterRadius = 120.0F;
+   int lastGuiW = 640;
+   int lastGuiH = 360;
 
    private boolean highlightDankongSe;
    private boolean highlightWorldRiftSe;
@@ -342,7 +335,7 @@ public final class TerminusBlueprintInspector {
       }
 
       // 1. 投影全部活跃断口与涡眼并择优分配无重叠可追溯编号微标坐标
-      this.rebuildScreenNodes(causal, shards, bpMix, bpScan);
+      this.anchorSolver.rebuildScreenNodes(this, causal, shards, bpMix, bpScan);
 
       // 校验已锁定目标是否依然存活
       if (this.pinnedKind == FocusKind.CUT && this.findCutNodeById(this.pinnedEntityId) == null) {
@@ -359,7 +352,7 @@ public final class TerminusBlueprintInspector {
       this.hoveredKind = FocusKind.NONE;
       this.hoveredEntityId = 0;
       if (bpInteractive && !blockedByShardOrButton && shards.physics().draggingShard() == null) {
-         this.performSpatialHitTest(causal, mouseGuiX, mouseGuiY);
+         this.anchorSolver.performSpatialHitTest(this, causal, mouseGuiX, mouseGuiY);
       }
 
       // 3. 决策当前生效聚焦目标（调试覆盖 > 实时悬停 > 单击锁定）
@@ -720,442 +713,9 @@ public final class TerminusBlueprintInspector {
       return false;
    }
 
-   private void rebuildScreenNodes(TerminusCausalField causal, TerminusShardField shards, float bpMix, float bpScan) {
-      this.activeCutNodeCount = 0;
-      this.activeVortexNodeCount = 0;
-      this.activeTimeWindowNodeCount = 0;
-      for (int i = 0; i < this.cutNodes.length; i++) {
-         this.cutNodes[i].clear();
-      }
-      for (int i = 0; i < this.vortexNodes.length; i++) {
-         this.vortexNodes[i].clear();
-      }
-      for (int i = 0; i < this.timeWindowNodes.length; i++) {
-         this.timeWindowNodes[i].clear();
-      }
-      this.voidZoneNode.clear();
-
-      // 先投影全部活跃涡眼
-      for (int i = 0; i < TerminusCausalField.MAX_RIFT_VORTICES; i++) {
-         TerminusCausalField.RiftVortex v = causal.vortexAt(i);
-         if (!v.active || v.weight <= 0.04F) {
-            continue;
-         }
-         VortexScreenNode vn = this.vortexNodes[this.activeVortexNodeCount++];
-         vn.active = true;
-         vn.slotIndex = i;
-         vn.entityId = v.id;
-         vn.displayIndex = Math.max(1, v.displayIndex);
-         vn.sequenceOrder = v.sequenceOrder;
-         vn.weight = v.weight;
-         vn.anchoredCutId = v.anchoredCutId;
-         vn.slicedByCutId = v.slicedByCutId;
-         TerminusTooltipProjection.normToGui(v.cx, v.cy, this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpGui);
-         vn.centerGuiX = this.tmpGui[0];
-         vn.centerGuiY = this.tmpGui[1];
-         vn.radiusGuiPx = Math.max(20.0F, v.radius * this.clusterRadius);
-         this.pickBestVortexLabelPos(vn, shards);
-         float uAxis = Mth.clamp(vn.labelGuiX / (float)this.lastGuiW, 0.0F, 1.0F);
-         vn.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
-      }
-
-      // 再投影全部活跃断口并避让已有涡眼和核心碎镜
-      for (int i = 0; i < TerminusCausalField.MAX_CUT_SCARS; i++) {
-         TerminusCausalField.CutScar c = causal.cutAt(i);
-         if (!c.active || c.weight <= 0.04F) {
-            continue;
-         }
-         CutScreenNode cn = this.cutNodes[this.activeCutNodeCount++];
-         cn.active = true;
-         cn.slotIndex = i;
-         cn.entityId = c.id;
-         cn.displayIndex = Math.max(1, c.displayIndex);
-         cn.sequenceOrder = c.sequenceOrder;
-         cn.bendAngleRad = c.bendAngleRad;
-         cn.bendStrength = c.bendStrength;
-         cn.weight = c.weight;
-         cn.deflectedByVortexId = c.deflectedByVortexId;
-         cn.capturedByVortexId = c.capturedByVortexId;
-
-         c.evalPoint(c.bendT, this.tmpPt);
-         TerminusTooltipProjection.normToGui(this.tmpPt[0], this.tmpPt[1], this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpGui);
-         cn.bendPeakGuiX = this.tmpGui[0];
-         cn.bendPeakGuiY = this.tmpGui[1];
-
-         this.pickBestCutLabelPos(cn, c, shards);
-         float uAxis = Mth.clamp(cn.labelGuiX / (float)this.lastGuiW, 0.0F, 1.0F);
-         cn.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
-      }
-
-      // T1.6-F 投影全部活跃局部过去时窗（Ψ-0k）
-      TerminusResonanceField res = TerminusResonanceField.INSTANCE;
-      for (int i = 0; i < TerminusResonanceField.MAX_TIME_WINDOWS; i++) {
-         TerminusResonanceField.TimeWindow tw = res.timeWindowAt(i);
-         if (!tw.active || tw.weight <= 0.04F) {
-            continue;
-         }
-         TimeWindowScreenNode wn = this.timeWindowNodes[this.activeTimeWindowNodeCount++];
-         wn.active = true;
-         wn.slotIndex = i;
-         wn.entityId = tw.id;
-         wn.displayIndex = Math.max(1, tw.displayIndex);
-         wn.sequenceOrder = tw.sequenceOrder;
-         wn.weight = tw.weight;
-         wn.angleRad = tw.angleRad;
-         wn.capturedDeltaSec = tw.capturedDeltaSec;
-         wn.linkedCutId = tw.linkedCutId;
-         wn.linkedVortexId = tw.linkedVortexId;
-         wn.phantomVolleyCount = tw.phantomVolleyCount;
-         TerminusTooltipProjection.normToGui(tw.cx, tw.cy, this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpGui);
-         wn.centerGuiX = this.tmpGui[0];
-         wn.centerGuiY = this.tmpGui[1];
-         wn.halfLenGuiPx = Math.max(18.0F, tw.halfLenNorm * this.clusterRadius);
-         wn.halfWidthGuiPx = Math.max(9.0F, tw.halfWidthNorm * this.clusterRadius);
-         this.pickBestTimeWindowLabelPos(wn, shards);
-         float uAxis = Mth.clamp(wn.labelGuiX / (float)this.lastGuiW, 0.0F, 1.0F);
-         wn.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
-      }
-
-      // T1.6-F 投影虚无权域局部球壳（∅-01）
-      TerminusResonanceField.VoidZone vz = res.voidZone();
-      if (vz.active && vz.weight > 0.04F && vz.curRadiusNorm > 0.04F) {
-         this.voidZoneNode.active = true;
-         this.voidZoneNode.entityId = vz.id;
-         this.voidZoneNode.displayIndex = Math.max(1, vz.displayIndex);
-         this.voidZoneNode.sequenceOrder = vz.sequenceOrder;
-         this.voidZoneNode.weight = vz.weight;
-         TerminusTooltipProjection.normToGui(vz.cx, vz.cy, this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpGui);
-         this.voidZoneNode.centerGuiX = this.tmpGui[0];
-         this.voidZoneNode.centerGuiY = this.tmpGui[1];
-         this.voidZoneNode.radiusGuiPx = Math.max(24.0F, vz.curRadiusNorm * this.clusterRadius);
-         this.pickBestVoidZoneLabelPos(this.voidZoneNode, shards);
-         float uAxis = Mth.clamp(this.voidZoneNode.labelGuiX / (float)this.lastGuiW, 0.0F, 1.0F);
-         this.voidZoneNode.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
-      }
-   }
-
-   private void pickBestTimeWindowLabelPos(TimeWindowScreenNode wn, TerminusShardField shards) {
-      float bestCost = Float.MAX_VALUE;
-      float outDx = wn.centerGuiX - this.bhGuiCx;
-      float outDy = wn.centerGuiY - this.bhGuiCy;
-      float outLen = Mth.sqrt(outDx * outDx + outDy * outDy);
-      float baseAng = outLen > 4.0F ? (float)Math.atan2(outDy, outDx) : -0.62F;
-      float bestAx = wn.centerGuiX + Mth.cos(baseAng) * wn.halfWidthGuiPx;
-      float bestAy = wn.centerGuiY + Mth.sin(baseAng) * wn.halfWidthGuiPx;
-      float bestLx = bestAx + Mth.cos(baseAng) * 18.0F;
-      float bestLy = bestAy + Mth.sin(baseAng) * 14.0F;
-
-      for (int k = 0; k < VORTEX_CANDIDATE_ANGS.length; k++) {
-         float ang = (k == 0) ? baseAng : VORTEX_CANDIDATE_ANGS[k];
-         float ux = Mth.cos(ang);
-         float uy = Mth.sin(ang);
-         float ax = wn.centerGuiX + ux * (wn.halfLenGuiPx * 0.62F);
-         float ay = wn.centerGuiY + uy * (wn.halfLenGuiPx * 0.62F);
-         float lx = ax + ux * 18.0F;
-         float ly = ay + uy * 13.0F;
-         float cost = this.evalLabelPlacementCost(lx, ly, shards, -1, -1) + k * 0.14F;
-         if (cost < bestCost) {
-            bestCost = cost;
-            bestAx = ax;
-            bestAy = ay;
-            bestLx = lx;
-            bestLy = ly;
-         }
-      }
-      wn.anchorGuiX = bestAx;
-      wn.anchorGuiY = bestAy;
-      wn.labelGuiX = Mth.clamp(bestLx, 34.0F, Math.max(34.0F, this.lastGuiW - 34.0F));
-      wn.labelGuiY = Mth.clamp(bestLy, 18.0F, Math.max(18.0F, this.lastGuiH - 18.0F));
-   }
-
-   private void pickBestVoidZoneLabelPos(VoidZoneScreenNode zn, TerminusShardField shards) {
-      float bestCost = Float.MAX_VALUE;
-      float outDx = zn.centerGuiX - this.bhGuiCx;
-      float outDy = zn.centerGuiY - this.bhGuiCy;
-      float outLen = Mth.sqrt(outDx * outDx + outDy * outDy);
-      float baseAng = outLen > 4.0F ? (float)Math.atan2(outDy, outDx) : -2.2F;
-      float bestAx = zn.centerGuiX + Mth.cos(baseAng) * zn.radiusGuiPx;
-      float bestAy = zn.centerGuiY + Mth.sin(baseAng) * zn.radiusGuiPx;
-      float bestLx = bestAx + Mth.cos(baseAng) * 16.0F;
-      float bestLy = bestAy + Mth.sin(baseAng) * 12.0F;
-
-      for (int k = 0; k < VORTEX_CANDIDATE_ANGS.length; k++) {
-         float ang = (k == 0) ? baseAng : VORTEX_CANDIDATE_ANGS[k];
-         float ux = Mth.cos(ang);
-         float uy = Mth.sin(ang);
-         float ax = zn.centerGuiX + ux * zn.radiusGuiPx;
-         float ay = zn.centerGuiY + uy * zn.radiusGuiPx;
-         float lx = ax + ux * 17.0F;
-         float ly = ay + uy * 13.0F;
-         float cost = this.evalLabelPlacementCost(lx, ly, shards, -1, -1) + k * 0.15F;
-         if (cost < bestCost) {
-            bestCost = cost;
-            bestAx = ax;
-            bestAy = ay;
-            bestLx = lx;
-            bestLy = ly;
-         }
-      }
-      zn.anchorGuiX = bestAx;
-      zn.anchorGuiY = bestAy;
-      zn.labelGuiX = Mth.clamp(bestLx, 34.0F, Math.max(34.0F, this.lastGuiW - 34.0F));
-      zn.labelGuiY = Mth.clamp(bestLy, 18.0F, Math.max(18.0F, this.lastGuiH - 18.0F));
-   }
-
-   private void pickBestVortexLabelPos(VortexScreenNode vn, TerminusShardField shards) {
-      float bestCost = Float.MAX_VALUE;
-      float bestAx = vn.centerGuiX + vn.radiusGuiPx * 0.52F;
-      float bestAy = vn.centerGuiY - vn.radiusGuiPx * 0.42F;
-      float bestLx = bestAx + 16.0F;
-      float bestLy = bestAy - 10.0F;
-
-      float outDirX = vn.centerGuiX - this.bhGuiCx;
-      float outDirY = vn.centerGuiY - this.bhGuiCy;
-      float outLen = Mth.sqrt(outDirX * outDirX + outDirY * outDirY);
-      float baseAng = outLen > 4.0F ? (float)Math.atan2(outDirY, outDirX) : -0.72F;
-
-      for (int k = 0; k < VORTEX_CANDIDATE_ANGS.length; k++) {
-         float ang = (k == 0) ? baseAng : VORTEX_CANDIDATE_ANGS[k];
-         float ux = Mth.cos(ang);
-         float uy = Mth.sin(ang);
-         float ax = vn.centerGuiX + ux * (vn.radiusGuiPx * 0.56F);
-         float ay = vn.centerGuiY + uy * (vn.radiusGuiPx * 0.56F);
-         float lx = ax + ux * 16.0F;
-         float ly = ay + uy * 12.0F;
-         float cost = this.evalLabelPlacementCost(lx, ly, shards, -1, vn.entityId) + k * 0.12F;
-         if (cost < bestCost) {
-            bestCost = cost;
-            bestAx = ax;
-            bestAy = ay;
-            bestLx = lx;
-            bestLy = ly;
-         }
-      }
-      vn.anchorGuiX = bestAx;
-      vn.anchorGuiY = bestAy;
-      vn.labelGuiX = Mth.clamp(bestLx, 30.0F, Math.max(30.0F, this.lastGuiW - 30.0F));
-      vn.labelGuiY = Mth.clamp(bestLy, 18.0F, Math.max(18.0F, this.lastGuiH - 18.0F));
-   }
-
-   private void pickBestCutLabelPos(CutScreenNode cn, TerminusCausalField.CutScar cut, TerminusShardField shards) {
-      float bestCost = Float.MAX_VALUE;
-      float bestAx = this.bhGuiCx;
-      float bestAy = this.bhGuiCy;
-      float bestLx = this.bhGuiCx + 48.0F;
-      float bestLy = this.bhGuiCy - 48.0F;
-
-      for (int k = 0; k < CUT_CANDIDATE_TS.length; k++) {
-         float t = CUT_CANDIDATE_TS[k];
-         cut.evalPoint(t, this.tmpPt);
-         cut.evalTangent(t, this.tmpTan);
-         TerminusTooltipProjection.normToGui(this.tmpPt[0], this.tmpPt[1], this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpGui);
-         float ax = this.tmpGui[0];
-         float ay = this.tmpGui[1];
-         // 沿垂直于切线的两侧各测试一个候选微标点
-         float perpGuiX = this.tmpTan[1];
-         float perpGuiY = this.tmpTan[0];
-         for (int side = -1; side <= 1; side += 2) {
-            float lx = ax + perpGuiX * (side * 19.0F);
-            float ly = ay + perpGuiY * (side * 16.0F);
-            float cost = this.evalLabelPlacementCost(lx, ly, shards, cn.entityId, -1) + k * 0.14F;
-            if (cost < bestCost) {
-               bestCost = cost;
-               bestAx = ax;
-               bestAy = ay;
-               bestLx = lx;
-               bestLy = ly;
-            }
-         }
-      }
-      cn.anchorGuiX = bestAx;
-      cn.anchorGuiY = bestAy;
-      cn.labelGuiX = Mth.clamp(bestLx, 30.0F, Math.max(30.0F, this.lastGuiW - 30.0F));
-      cn.labelGuiY = Mth.clamp(bestLy, 18.0F, Math.max(18.0F, this.lastGuiH - 18.0F));
-   }
-
-   private float evalLabelPlacementCost(float lx, float ly, TerminusShardField shards, int selfCutId, int selfVortexId) {
-      float cost = 0.0F;
-      // 1. 远离屏幕四边
-      if (lx < 36.0F || lx > this.lastGuiW - 36.0F || ly < 22.0F || ly > this.lastGuiH - 22.0F) {
-         cost += 12.0F;
-      }
-      // 2. 保护中央纯黑事件视界负空间，并轻度避让最亮的光子/外环亮带（优先落于清透暗区）
-      float bhDist = Mth.sqrt((lx - this.bhGuiCx) * (lx - this.bhGuiCx) + (ly - this.bhGuiCy) * (ly - this.bhGuiCy));
-      float coreGuard = this.clusterRadius * 0.62F;
-      if (bhDist < coreGuard) {
-         cost += (coreGuard - bhDist) * 0.24F + 5.0F;
-      }
-      float ringDist = Math.abs(bhDist - this.clusterRadius * 0.96F);
-      if (ringDist < this.clusterRadius * 0.13F) {
-         cost += (1.0F - ringDist / (this.clusterRadius * 0.13F)) * 4.2F;
-      }
-      // 3. 严苛避让核心碎镜（扩大安全边距，杜绝编号贴边撞上标题或 SA/SE 碎镜）
-      int coreN = shards.coreCount();
-      for (int i = 0; i < coreN; i++) {
-         TerminusShardField.Shard s = shards.shardAt(i);
-         if (!s.active || s.shardAlpha < 0.1F) {
-            continue;
-         }
-         float dx = Math.abs(lx - s.curX) - (s.boxW * 0.5F + 30.0F);
-         float dy = Math.abs(ly - s.curY) - (s.boxH * 0.5F + 15.0F);
-         if (dx < 0.0F && dy < 0.0F) {
-            cost += 18.0F + Math.min(-dx, -dy) * 0.28F;
-         }
-      }
-      // 4. 避让已摆放的涡眼与断口编号，防止编号互压
-      for (int i = 0; i < this.activeVortexNodeCount; i++) {
-         VortexScreenNode vn = this.vortexNodes[i];
-         if (vn.entityId == selfVortexId) {
-            continue;
-         }
-         float dV = Mth.sqrt((lx - vn.centerGuiX) * (lx - vn.centerGuiX) + (ly - vn.centerGuiY) * (ly - vn.centerGuiY));
-         if (dV < vn.radiusGuiPx * 0.52F) {
-            cost += 6.0F;
-         }
-         float dL = Mth.sqrt((lx - vn.labelGuiX) * (lx - vn.labelGuiX) + (ly - vn.labelGuiY) * (ly - vn.labelGuiY));
-         if (dL < 34.0F) {
-            cost += (34.0F - dL) * 0.25F + 4.0F;
-         }
-      }
-      for (int i = 0; i < this.activeCutNodeCount; i++) {
-         CutScreenNode cn = this.cutNodes[i];
-         if (cn.entityId == selfCutId) {
-            continue;
-         }
-         float dL = Mth.sqrt((lx - cn.labelGuiX) * (lx - cn.labelGuiX) + (ly - cn.labelGuiY) * (ly - cn.labelGuiY));
-         if (dL < 34.0F) {
-            cost += (34.0F - dL) * 0.25F + 4.0F;
-         }
-      }
-      for (int i = 0; i < this.activeTimeWindowNodeCount; i++) {
-         TimeWindowScreenNode wn = this.timeWindowNodes[i];
-         float dL = Mth.sqrt((lx - wn.labelGuiX) * (lx - wn.labelGuiX) + (ly - wn.labelGuiY) * (ly - wn.labelGuiY));
-         if (dL < 36.0F) {
-            cost += (36.0F - dL) * 0.25F + 4.0F;
-         }
-      }
-      return cost;
-   }
-
-   private void performSpatialHitTest(TerminusCausalField causal, float mx, float my) {
-      // 1. 最优先：直接悬停在编号微标上（视觉文字与热区 1:1 严格同位）
-      for (int i = this.activeVortexNodeCount - 1; i >= 0; i--) {
-         VortexScreenNode vn = this.vortexNodes[i];
-         if (vn.waveAlpha > 0.25F
-            && Math.abs(mx - vn.labelGuiX) <= LABEL_HIT_HALF_W_GUI_PX
-            && Math.abs(my - vn.labelGuiY) <= LABEL_HIT_HALF_H_GUI_PX) {
-            this.hoveredKind = FocusKind.VORTEX;
-            this.hoveredEntityId = vn.entityId;
-            return;
-         }
-      }
-      for (int i = this.activeCutNodeCount - 1; i >= 0; i--) {
-         CutScreenNode cn = this.cutNodes[i];
-         if (cn.waveAlpha > 0.25F
-            && Math.abs(mx - cn.labelGuiX) <= LABEL_HIT_HALF_W_GUI_PX
-            && Math.abs(my - cn.labelGuiY) <= LABEL_HIT_HALF_H_GUI_PX) {
-            this.hoveredKind = FocusKind.CUT;
-            this.hoveredEntityId = cn.entityId;
-            return;
-         }
-      }
-      for (int i = this.activeTimeWindowNodeCount - 1; i >= 0; i--) {
-         TimeWindowScreenNode wn = this.timeWindowNodes[i];
-         if (wn.waveAlpha > 0.25F
-            && Math.abs(mx - wn.labelGuiX) <= LABEL_HIT_HALF_W_GUI_PX + 8.0F
-            && Math.abs(my - wn.labelGuiY) <= LABEL_HIT_HALF_H_GUI_PX) {
-            this.hoveredKind = FocusKind.TIME_WINDOW;
-            this.hoveredEntityId = wn.entityId;
-            return;
-         }
-      }
-      if (this.voidZoneNode.active && this.voidZoneNode.waveAlpha > 0.25F
-         && Math.abs(mx - this.voidZoneNode.labelGuiX) <= LABEL_HIT_HALF_W_GUI_PX
-         && Math.abs(my - this.voidZoneNode.labelGuiY) <= LABEL_HIT_HALF_H_GUI_PX) {
-         this.hoveredKind = FocusKind.VOID_ZONE;
-         this.hoveredEntityId = this.voidZoneNode.entityId;
-         return;
-      }
-
-      // 1b. 悬停在 Ψ-0k 过去时窗椭圆内部
-      for (int i = this.activeTimeWindowNodeCount - 1; i >= 0; i--) {
-         TimeWindowScreenNode wn = this.timeWindowNodes[i];
-         if (wn.waveAlpha <= 0.20F) {
-            continue;
-         }
-         float dx = mx - wn.centerGuiX;
-         float dy = -(my - wn.centerGuiY);
-         float cosA = Mth.cos(-wn.angleRad);
-         float sinA = Mth.sin(-wn.angleRad);
-         float lx = dx * cosA - dy * sinA;
-         float ly = dx * sinA + dy * cosA;
-         float rx = Math.max(12.0F, wn.halfLenGuiPx);
-         float ry = Math.max(8.0F, wn.halfWidthGuiPx * 1.15F);
-         if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1.05F) {
-            this.hoveredKind = FocusKind.TIME_WINDOW;
-            this.hoveredEntityId = wn.entityId;
-            return;
-         }
-      }
-
-      // 2. 其次：悬停在裂界涡眼圆盘上
-      float bestVortexDist = Float.MAX_VALUE;
-      int bestVortexId = 0;
-      for (int i = 0; i < this.activeVortexNodeCount; i++) {
-         VortexScreenNode vn = this.vortexNodes[i];
-         if (vn.waveAlpha <= 0.20F) {
-            continue;
-         }
-         float dx = mx - vn.centerGuiX;
-         float dy = my - vn.centerGuiY;
-         float d = Mth.sqrt(dx * dx + dy * dy);
-         if (d <= vn.radiusGuiPx * 0.68F && d < bestVortexDist) {
-            bestVortexDist = d;
-            bestVortexId = vn.entityId;
-         }
-      }
-      if (bestVortexId > 0) {
-         this.hoveredKind = FocusKind.VORTEX;
-         this.hoveredEntityId = bestVortexId;
-         return;
-      }
-
-      // 3. 再其次：悬停在任意断口的 16 段解析二次贝塞尔曲线 ±9.5 GUI px 范围内
-      TerminusTooltipProjection.guiToNorm(mx, my, this.bhGuiCx, this.bhGuiCy, this.clusterRadius, this.tmpNorm);
-      float bestCutDistPx = CUT_HIT_HALF_WIDTH_GUI_PX;
-      int bestCutId = 0;
-      for (int i = 0; i < this.activeCutNodeCount; i++) {
-         CutScreenNode cn = this.cutNodes[i];
-         if (cn.waveAlpha <= 0.20F) {
-            continue;
-         }
-         TerminusCausalField.CutScar cut = causal.cutAt(cn.slotIndex);
-         if (!cut.active) {
-            continue;
-         }
-         cut.projectPoint(this.tmpNorm[0], this.tmpNorm[1], this.tmpProj);
-         float distGuiPx = this.tmpProj[0] * this.clusterRadius;
-         if (distGuiPx <= bestCutDistPx) {
-            bestCutDistPx = distGuiPx;
-            bestCutId = cn.entityId;
-         }
-      }
-      if (bestCutId > 0) {
-         this.hoveredKind = FocusKind.CUT;
-         this.hoveredEntityId = bestCutId;
-         return;
-      }
-
-      // 4. 最后：悬停在 ∅-01 虚无权域球壳边界圆环（±11 GUI px）
-      if (this.voidZoneNode.active && this.voidZoneNode.waveAlpha > 0.20F) {
-         float dx = mx - this.voidZoneNode.centerGuiX;
-         float dy = my - this.voidZoneNode.centerGuiY;
-         float d = Mth.sqrt(dx * dx + dy * dy);
-         if (Math.abs(d - this.voidZoneNode.radiusGuiPx) <= 11.0F) {
-            this.hoveredKind = FocusKind.VOID_ZONE;
-            this.hoveredEntityId = this.voidZoneNode.entityId;
-         }
-      }
+   void setHoveredInternal(FocusKind kind, int entityId) {
+      this.hoveredKind = kind;
+      this.hoveredEntityId = entityId;
    }
 
    private void solveCausalLineage() {

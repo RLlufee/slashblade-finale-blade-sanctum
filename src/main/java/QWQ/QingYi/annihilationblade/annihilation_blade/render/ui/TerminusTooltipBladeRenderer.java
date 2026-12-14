@@ -17,15 +17,12 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import com.mojang.math.Axis;
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -68,11 +65,6 @@ public final class TerminusTooltipBladeRenderer {
    private static final int PART_HANDLE = 1;
    private static final int PART_LUMINOUS = 2;
    private static final int PART_SHEATH = 3;
-
-   private static final float CREASE_COS_SOLID = (float)Math.cos(Math.toRadians(30.0));
-   private static final float MAJOR_COS_SOLID = (float)Math.cos(Math.toRadians(55.0));
-   private static final float CREASE_COS_LUM = (float)Math.cos(Math.toRadians(58.0));
-   private static final float MAJOR_COS_LUM = (float)Math.cos(Math.toRadians(78.0));
 
    /** 蓝图常态下刀体测绘引导参数（由 TerminusBlueprintInspector 平滑求解）。 */
    public record BlueprintBladeGuide(
@@ -636,30 +628,30 @@ public final class TerminusTooltipBladeRenderer {
 
       // 1. 实心刀身 + 刀柄
       bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      appendPartVertices(bb, m.blade(), PART_BLADE, 206, 228, 255);
-      appendPartVertices(bb, m.handle(), PART_HANDLE, 224, 234, 255);
+      TerminusBladeObjMeshLoader.appendPartVertices(bb, m.blade(), PART_BLADE, 206, 228, 255);
+      TerminusBladeObjMeshLoader.appendPartVertices(bb, m.handle(), PART_HANDLE, 224, 234, 255);
       bodyVbo = uploadStatic(bb.end());
 
       // 2. 半透明发光刃纹 + 星环刀镡
       if (m.bladeLuminous().vertexCount() > 0) {
          bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-         appendPartVertices(bb, m.bladeLuminous(), PART_LUMINOUS, 170, 234, 255);
+         TerminusBladeObjMeshLoader.appendPartVertices(bb, m.bladeLuminous(), PART_LUMINOUS, 170, 234, 255);
          glowVbo = uploadStatic(bb.end());
       }
 
       // 3. 刀鞘消隐实体（仅蓝图态写入深度供隐藏线消隐）
       if (m.sheath().vertexCount() > 0) {
          bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-         appendPartVertices(bb, m.sheath(), PART_SHEATH, 220, 230, 245);
+         TerminusBladeObjMeshLoader.appendPartVertices(bb, m.sheath(), PART_SHEATH, 220, 230, 245);
          sheathBodyVbo = uploadStatic(bb.end());
       }
 
       // 4. 刀身/刀柄/发光星环 CAD 特征边线框 VBO（剔除共面对角线！）
       bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       int bladeEdges = 0;
-      bladeEdges += appendFeatureEdges(bb, m.bladeEdges(), PART_BLADE, 1.02F, 245, 252, 255, 255);
-      bladeEdges += appendFeatureEdges(bb, m.handleEdges(), PART_HANDLE, 0.96F, 230, 242, 255, 242);
-      bladeEdges += appendFeatureEdges(bb, m.luminousEdges(), PART_LUMINOUS, 0.78F, 180, 236, 255, 210);
+      bladeEdges += TerminusBladeObjMeshLoader.appendFeatureEdges(bb, m.bladeEdges(), PART_BLADE, 1.02F, 245, 252, 255, 255);
+      bladeEdges += TerminusBladeObjMeshLoader.appendFeatureEdges(bb, m.handleEdges(), PART_HANDLE, 0.96F, 230, 242, 255, 242);
+      bladeEdges += TerminusBladeObjMeshLoader.appendFeatureEdges(bb, m.luminousEdges(), PART_LUMINOUS, 0.78F, 180, 236, 255, 210);
       BufferBuilder.RenderedBuffer bladeWireBuf = bb.end();
       if (bladeEdges > 0) {
          bladeWireVbo = uploadStatic(bladeWireBuf);
@@ -669,7 +661,7 @@ public final class TerminusTooltipBladeRenderer {
 
       // 5. 刀鞘纯黑白 CAD 特征边线框 VBO
       bb.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      int sheathEdges = appendFeatureEdges(bb, m.sheathEdges(), PART_SHEATH, 1.00F, 244, 250, 255, 245);
+      int sheathEdges = TerminusBladeObjMeshLoader.appendFeatureEdges(bb, m.sheathEdges(), PART_SHEATH, 1.00F, 244, 250, 255, 245);
       BufferBuilder.RenderedBuffer sheathWireBuf = bb.end();
       if (sheathEdges > 0) {
          sheathWireVbo = uploadStatic(sheathWireBuf);
@@ -687,82 +679,6 @@ public final class TerminusTooltipBladeRenderer {
       vbo.upload(buf);
       VertexBuffer.unbind();
       return vbo;
-   }
-
-   private static void appendPartVertices(
-      BufferBuilder consumer,
-      MeshPart part,
-      int partKind,
-      int red,
-      int green,
-      int blue
-   ) {
-      float[] vertices = part.vertices();
-      for (int offset = 0; offset + 7 < vertices.length; offset += 8) {
-         consumer.vertex(vertices[offset], vertices[offset + 1], vertices[offset + 2])
-            .color(red, green, blue, 255)
-            .uv(vertices[offset + 3], 1.0F - vertices[offset + 4])
-            .overlayCoords(partKind, 0)
-            .uv2(LightTexture.FULL_BRIGHT)
-            .normal(vertices[offset + 5], vertices[offset + 6], vertices[offset + 7])
-            .endVertex();
-      }
-   }
-
-   /** 将提取出的锐角特征边扩展为屏幕空间自适应扩宽退化 Quad（每边 2 三角形 / 6 顶点）。 */
-   private static int appendFeatureEdges(
-      BufferBuilder consumer,
-      FeatureEdge[] edges,
-      int partKind,
-      float widthFactor,
-      int red,
-      int green,
-      int blue,
-      int alpha
-   ) {
-      int count = 0;
-      for (int i = 0; i < edges.length; i++) {
-         FeatureEdge e = edges[i];
-         float dx = e.bx() - e.ax();
-         float dy = e.by() - e.ay();
-         float dz = e.bz() - e.az();
-         float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-         if (len < 1.0E-3F) {
-            continue;
-         }
-         float tx = dx / len;
-         float ty = dy / len;
-         float tz = dz / len;
-         int major = e.major() ? 1 : 0;
-
-         // 三角形 1: (A, -1) -> (A, +1) -> (B, +1)
-         emitWireVert(consumer, e.ax(), e.ay(), e.az(), red, green, blue, alpha, widthFactor, -1.0F, partKind, major, tx, ty, tz);
-         emitWireVert(consumer, e.ax(), e.ay(), e.az(), red, green, blue, alpha, widthFactor,  1.0F, partKind, major, tx, ty, tz);
-         emitWireVert(consumer, e.bx(), e.by(), e.bz(), red, green, blue, alpha, widthFactor,  1.0F, partKind, major, tx, ty, tz);
-         // 三角形 2: (A, -1) -> (B, +1) -> (B, -1)
-         emitWireVert(consumer, e.ax(), e.ay(), e.az(), red, green, blue, alpha, widthFactor, -1.0F, partKind, major, tx, ty, tz);
-         emitWireVert(consumer, e.bx(), e.by(), e.bz(), red, green, blue, alpha, widthFactor,  1.0F, partKind, major, tx, ty, tz);
-         emitWireVert(consumer, e.bx(), e.by(), e.bz(), red, green, blue, alpha, widthFactor, -1.0F, partKind, major, tx, ty, tz);
-         count++;
-      }
-      return count;
-   }
-
-   private static void emitWireVert(
-      BufferBuilder consumer,
-      float x, float y, float z,
-      int r, int g, int b, int a,
-      float widthFactor, float sideSign,
-      int partKind, int major,
-      float tx, float ty, float tz
-   ) {
-      consumer.vertex(x, y, z)
-         .color(r, g, b, a)
-         .uv(widthFactor, sideSign)
-         .overlayCoords(partKind, major)
-         .uv2(LightTexture.FULL_BRIGHT)
-         .normal(tx, ty, tz)
-         .endVertex();
    }
 
    @Nullable
@@ -787,220 +703,16 @@ public final class TerminusTooltipBladeRenderer {
 
    /** 解析 OBJ 四组（blade/blade_luminous/handle/sheath）并提取二面角 CAD 特征边（公开供生产字节码测试调用）。 */
    public static Mesh parse(BufferedReader reader) throws IOException {
-      List<float[]> positions = new ArrayList<>(3000);
-      List<float[]> texCoords = new ArrayList<>(3000);
-      List<float[]> normals = new ArrayList<>(700);
-      PartBuilder blade = new PartBuilder();
-      PartBuilder bladeLuminous = new PartBuilder();
-      PartBuilder handle = new PartBuilder();
-      PartBuilder sheath = new PartBuilder();
-      PartBuilder activePart = null;
-
-      String line;
-      while ((line = reader.readLine()) != null) {
-         String trimmed = line.trim();
-         if (trimmed.isEmpty() || trimmed.charAt(0) == '#') {
-            continue;
-         }
-         String[] fields = trimmed.split("\\s+");
-         switch (fields[0]) {
-            case "v" -> {
-               if (fields.length >= 4) {
-                  positions.add(new float[]{parseFloat(fields[1]), parseFloat(fields[2]), parseFloat(fields[3])});
-               }
-            }
-            case "vt" -> {
-               if (fields.length >= 3) {
-                  texCoords.add(new float[]{parseFloat(fields[1]), parseFloat(fields[2])});
-               }
-            }
-            case "vn" -> {
-               if (fields.length >= 4) {
-                  normals.add(new float[]{parseFloat(fields[1]), parseFloat(fields[2]), parseFloat(fields[3])});
-               }
-            }
-            case "g" -> activePart = fields.length > 1 ? switch (fields[1]) {
-               case "blade" -> blade;
-               case "blade_luminous" -> bladeLuminous;
-               case "handle" -> handle;
-               case "sheath" -> sheath;
-               default -> null;
-            } : null;
-            case "f" -> {
-               if (activePart != null && fields.length >= 4) {
-                  ObjIndex first = parseIndex(fields[1], positions.size(), texCoords.size(), normals.size());
-                  ObjIndex previous = parseIndex(fields[2], positions.size(), texCoords.size(), normals.size());
-                  for (int i = 3; i < fields.length; i++) {
-                     ObjIndex current = parseIndex(fields[i], positions.size(), texCoords.size(), normals.size());
-                     appendVertex(activePart, first, positions, texCoords, normals);
-                     appendVertex(activePart, previous, positions, texCoords, normals);
-                     appendVertex(activePart, current, positions, texCoords, normals);
-                     previous = current;
-                  }
-               }
-            }
-            default -> {
-            }
-         }
-      }
-      MeshPart bladePart = blade.toPart();
-      MeshPart lumPart = bladeLuminous.toPart();
-      MeshPart handlePart = handle.toPart();
-      MeshPart sheathPart = sheath.toPart();
-      return new Mesh(
-         bladePart,
-         lumPart,
-         handlePart,
-         sheathPart,
-         extractFeatureEdges(bladePart, CREASE_COS_SOLID, MAJOR_COS_SOLID, 0.05F),
-         extractFeatureEdges(handlePart, CREASE_COS_SOLID, MAJOR_COS_SOLID, 0.05F),
-         extractFeatureEdges(lumPart, CREASE_COS_LUM, MAJOR_COS_LUM, 5.2F),
-         extractFeatureEdges(sheathPart, CREASE_COS_SOLID, MAJOR_COS_SOLID, 0.05F)
-      );
+      return TerminusBladeObjMeshLoader.parse(reader);
    }
 
-   /** 按量化焊接顶点、二面角阈值与最小边长从三角网格中提取真实 CAD 轮廓/折棱特征边（彻底剔除共面对角线与亚像素微碎短边）。 */
    static FeatureEdge[] extractFeatureEdges(MeshPart part, float creaseCosThreshold, float majorCosThreshold, float minEdgeLen) {
-      float[] verts = part.vertices();
-      int triCount = verts.length / 24;
-      if (triCount <= 0) {
-         return new FeatureEdge[0];
-      }
-      float minLen2 = Math.max(1.0E-6F, minEdgeLen * minEdgeLen);
-      Map<EdgeKey, EdgeAccum> map = new HashMap<>(triCount * 2);
-      for (int t = 0; t < triCount; t++) {
-         int o0 = t * 24;
-         int o1 = o0 + 8;
-         int o2 = o0 + 16;
-         float x0 = verts[o0], y0 = verts[o0 + 1], z0 = verts[o0 + 2];
-         float x1 = verts[o1], y1 = verts[o1 + 1], z1 = verts[o1 + 2];
-         float x2 = verts[o2], y2 = verts[o2 + 1], z2 = verts[o2 + 2];
-
-         float ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
-         float vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
-         float nx = uy * vz - uz * vy;
-         float ny = uz * vx - ux * vz;
-         float nz = ux * vy - uy * vx;
-         float nLen = Mth.sqrt(nx * nx + ny * ny + nz * nz);
-         if (nLen < 1.0E-6F) {
-            continue;
-         }
-         nx /= nLen;
-         ny /= nLen;
-         nz /= nLen;
-
-         accumEdge(map, x0, y0, z0, x1, y1, z1, nx, ny, nz);
-         accumEdge(map, x1, y1, z1, x2, y2, z2, nx, ny, nz);
-         accumEdge(map, x2, y2, z2, x0, y0, z0, nx, ny, nz);
-      }
-
-      List<FeatureEdge> result = new ArrayList<>(map.size() / 2);
-      for (EdgeAccum acc : map.values()) {
-         float dx = acc.bx - acc.ax;
-         float dy = acc.by - acc.ay;
-         float dz = acc.bz - acc.az;
-         if (dx * dx + dy * dy + dz * dz < minLen2) {
-            continue;
-         }
-         if (acc.faceCount == 1) {
-            result.add(new FeatureEdge(acc.ax, acc.ay, acc.az, acc.bx, acc.by, acc.bz, true));
-         } else if (acc.minNormalDot < creaseCosThreshold) {
-            boolean major = acc.minNormalDot < majorCosThreshold;
-            result.add(new FeatureEdge(acc.ax, acc.ay, acc.az, acc.bx, acc.by, acc.bz, major));
-         }
-      }
-      return result.toArray(new FeatureEdge[0]);
-   }
-
-   private static void accumEdge(
-      Map<EdgeKey, EdgeAccum> map,
-      float ax, float ay, float az,
-      float bx, float by, float bz,
-      float nx, float ny, float nz
-   ) {
-      long ka = quantizeKey(ax, ay, az);
-      long kb = quantizeKey(bx, by, bz);
-      if (ka == kb) {
-         return;
-      }
-      EdgeKey key = ka < kb ? new EdgeKey(ka, kb) : new EdgeKey(kb, ka);
-      EdgeAccum acc = map.get(key);
-      if (acc == null) {
-         acc = new EdgeAccum(ax, ay, az, bx, by, bz, nx, ny, nz);
-         map.put(key, acc);
-      } else {
-         float dot = acc.firstNx * nx + acc.firstNy * ny + acc.firstNz * nz;
-         if (dot < acc.minNormalDot) {
-            acc.minNormalDot = dot;
-         }
-         acc.faceCount++;
-      }
-   }
-
-   private static long quantizeKey(float x, float y, float z) {
-      long qx = Math.round(x * 100.0F) + 500000L;
-      long qy = Math.round(y * 100.0F) + 500000L;
-      long qz = Math.round(z * 100.0F) + 500000L;
-      return (qx & 0x1FFFFFL) | ((qy & 0x1FFFFFL) << 21) | ((qz & 0x1FFFFFL) << 42);
-   }
-
-   private static ObjIndex parseIndex(String token, int positionCount, int uvCount, int normalCount) {
-      String[] fields = token.split("/", -1);
-      return new ObjIndex(
-         resolveIndex(fields[0], positionCount),
-         fields.length > 1 && !fields[1].isEmpty() ? resolveIndex(fields[1], uvCount) : -1,
-         fields.length > 2 && !fields[2].isEmpty() ? resolveIndex(fields[2], normalCount) : -1
-      );
-   }
-
-   private static int resolveIndex(String value, int count) {
-      int index = Integer.parseInt(value);
-      return index > 0 ? index - 1 : count + index;
-   }
-
-   private static void appendVertex(
-      PartBuilder target,
-      ObjIndex index,
-      List<float[]> positions,
-      List<float[]> texCoords,
-      List<float[]> normals
-   ) {
-      if (index.position() < 0 || index.position() >= positions.size()) {
-         return;
-      }
-      float[] position = positions.get(index.position());
-      float[] uv = index.uv() >= 0 && index.uv() < texCoords.size() ? texCoords.get(index.uv()) : PartBuilder.ZERO_UV;
-      float[] normal = index.normal() >= 0 && index.normal() < normals.size() ? normals.get(index.normal()) : PartBuilder.DEFAULT_NORMAL;
-      target.add(position[0], position[1], position[2], uv[0], uv[1], normal[0], normal[1], normal[2]);
-   }
-
-   private static float parseFloat(String value) {
-      return Float.parseFloat(value);
+      return TerminusBladeObjMeshLoader.extractFeatureEdges(part, creaseCosThreshold, majorCosThreshold, minEdgeLen);
    }
 
    private static float smoothstep(float edge0, float edge1, float value) {
       float t = Mth.clamp((value - edge0) / (edge1 - edge0), 0.0F, 1.0F);
       return t * t * (3.0F - 2.0F * t);
-   }
-
-   private record ObjIndex(int position, int uv, int normal) {
-   }
-
-   private record EdgeKey(long a, long b) {
-   }
-
-   private static final class EdgeAccum {
-      final float ax, ay, az;
-      final float bx, by, bz;
-      final float firstNx, firstNy, firstNz;
-      float minNormalDot = 1.0F;
-      int faceCount = 1;
-
-      EdgeAccum(float ax, float ay, float az, float bx, float by, float bz, float nx, float ny, float nz) {
-         this.ax = ax; this.ay = ay; this.az = az;
-         this.bx = bx; this.by = by; this.bz = bz;
-         this.firstNx = nx; this.firstNy = ny; this.firstNz = nz;
-      }
    }
 
    public record FeatureEdge(float ax, float ay, float az, float bx, float by, float bz, boolean major) {
@@ -1021,40 +733,6 @@ public final class TerminusTooltipBladeRenderer {
    public record MeshPart(float[] vertices) {
       public int vertexCount() {
          return this.vertices.length / 8;
-      }
-   }
-
-   private static final class PartBuilder {
-      private static final float[] ZERO_UV = new float[]{0.0F, 0.0F};
-      private static final float[] DEFAULT_NORMAL = new float[]{0.0F, 0.0F, 1.0F};
-      private float[] values = new float[1024];
-      private int size;
-
-      void add(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
-         this.ensureCapacity(8);
-         this.values[this.size++] = x;
-         this.values[this.size++] = y;
-         this.values[this.size++] = z;
-         this.values[this.size++] = u;
-         this.values[this.size++] = v;
-         this.values[this.size++] = nx;
-         this.values[this.size++] = ny;
-         this.values[this.size++] = nz;
-      }
-
-      MeshPart toPart() {
-         float[] exact = new float[this.size];
-         System.arraycopy(this.values, 0, exact, 0, this.size);
-         return new MeshPart(exact);
-      }
-
-      private void ensureCapacity(int additional) {
-         if (this.size + additional <= this.values.length) {
-            return;
-         }
-         float[] grown = new float[Math.max(this.values.length * 2, this.size + additional)];
-         System.arraycopy(this.values, 0, grown, 0, this.size);
-         this.values = grown;
       }
    }
 }
