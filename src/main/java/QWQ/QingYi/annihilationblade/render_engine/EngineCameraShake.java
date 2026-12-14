@@ -28,7 +28,14 @@ public final class EngineCameraShake {
       void contribute(float partialTick, float[] out);
    }
 
+   /** 低频电影运镜来源（拔刀呼吸 FOV、顺斩向阻尼微倾，与高频震屏解耦）：out = {rollDeg, fovScaleDelta}。 */
+   @FunctionalInterface
+   public interface CinematicMotionSource {
+      void contribute(float partialTick, float[] outRollAndFov);
+   }
+
    private static final List<Source> SOURCES = new CopyOnWriteArrayList<>();
+   private static final List<CinematicMotionSource> CINEMATIC_SOURCES = new CopyOnWriteArrayList<>();
    @Nullable
    private static volatile Supplier<Float> legacyFovKickSupplier;
 
@@ -38,6 +45,12 @@ public final class EngineCameraShake {
    public static void addSource(Source source) {
       if (source != null && !SOURCES.contains(source)) {
          SOURCES.add(source);
+      }
+   }
+
+   public static void addCinematicMotionSource(CinematicMotionSource source) {
+      if (source != null && !CINEMATIC_SOURCES.contains(source)) {
+         CINEMATIC_SOURCES.add(source);
       }
    }
 
@@ -55,8 +68,20 @@ public final class EngineCameraShake {
       if (directorActive) {
          event.setRoll(event.getRoll() + EngineCutsceneBridge.currentRollDeg());
       }
-      float[] offsets = new float[3];
       float partialTick = (float)event.getPartialTick();
+      if (!directorActive && !CINEMATIC_SOURCES.isEmpty()) {
+         float screenScale = (float)Math.max(0.0, Math.min(1.0, minecraft.options.screenEffectScale().get()));
+         if (screenScale > 1.0E-4F) {
+            float[] motion = new float[2];
+            for (CinematicMotionSource source : CINEMATIC_SOURCES) {
+               source.contribute(partialTick, motion);
+            }
+            if (Math.abs(motion[0]) > 1.0E-4F) {
+               event.setRoll(event.getRoll() + clamp(motion[0] * screenScale, 3.5F));
+            }
+         }
+      }
+      float[] offsets = new float[3];
       for (Source source : SOURCES) {
          source.contribute(partialTick, offsets);
       }
@@ -83,15 +108,27 @@ public final class EngineCameraShake {
          return;
       }
       float screenScale = (float)Math.max(0.0, Math.min(1.0, minecraft.options.screenEffectScale().get()));
+      float cinematicFovDelta = 0.0F;
+      if (screenScale > 1.0E-4F && !CINEMATIC_SOURCES.isEmpty() && event.usedConfiguredFov()) {
+         float[] motion = new float[2];
+         float partialTick = (float)event.getPartialTick();
+         for (CinematicMotionSource source : CINEMATIC_SOURCES) {
+            source.contribute(partialTick, motion);
+         }
+         cinematicFovDelta = Math.max(-0.06F, Math.min(0.06F, motion[1] * screenScale));
+      }
       Supplier<Float> legacySupplier = legacyFovKickSupplier;
       float legacyKick = legacySupplier != null ? legacySupplier.get() : 0.0F;
       float stellarisKick = EngineManager.fovKick() * screenScale;
       float kick = Math.abs(stellarisKick) > Math.abs(legacyKick) ? stellarisKick : legacyKick;
-      if (Math.abs(kick) < 1.0E-4F || !event.usedConfiguredFov()) {
+      if (!event.usedConfiguredFov()) {
          return;
       }
       float multiplier = (float)Math.min(1.0, ModConfig.CLIENT.clientRenderer.screenShake.getValue());
-      float clampedKick = Math.max(-0.25F, Math.min(0.25F, kick * multiplier));
+      float clampedKick = Math.max(-0.25F, Math.min(0.25F, kick * multiplier + cinematicFovDelta));
+      if (Math.abs(clampedKick) < 1.0E-4F) {
+         return;
+      }
       event.setFOV(event.getFOV() * (1.0 + clampedKick));
    }
 

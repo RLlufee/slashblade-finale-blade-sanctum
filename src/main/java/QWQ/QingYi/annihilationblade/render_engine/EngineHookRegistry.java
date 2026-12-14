@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.render_engine;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
@@ -7,6 +8,8 @@ import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -85,11 +88,32 @@ public final class EngineHookRegistry {
       );
    }
 
+   /** 第一人称手持武器拔刀 / 居合蓄力 / 挥斩回弹姿态钩子（Step T2 · 能力 B5）。 */
+   @OnlyIn(Dist.CLIENT)
+   public interface FirstPersonHandHook {
+      String hookId();
+
+      /**
+       * 若命中本武器且需要叠加手部变换，实现方须先调用 {@code poseStack.pushPose()} 再应用变换并返回 {@code true}；
+       * 调用方将在 {@code renderArmWithItem} 退出时严格对称 {@code poseStack.popPose()}。
+       */
+      boolean tryPushPose(
+         AbstractClientPlayer player,
+         float partialTicks,
+         InteractionHand hand,
+         float swingProgress,
+         ItemStack stack,
+         float equipProgress,
+         PoseStack poseStack
+      );
+   }
+
    private static final List<GuiItemHaloHook> GUI_HALO_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SlashEffectHook> SLASH_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SummonedSwordHook> SWORD_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<EntitySuppressionHook> ENTITY_SUPPRESSION_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<PlayerPoseHook> PLAYER_POSE_HOOKS = new CopyOnWriteArrayList<>();
+   private static final List<FirstPersonHandHook> FIRST_PERSON_HAND_HOOKS = new CopyOnWriteArrayList<>();
 
    private EngineHookRegistry() {
    }
@@ -132,6 +156,14 @@ public final class EngineHookRegistry {
       }
       PLAYER_POSE_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
       PLAYER_POSE_HOOKS.add(hook);
+   }
+
+   public static void registerFirstPersonHand(@Nullable FirstPersonHandHook hook) {
+      if (hook == null) {
+         return;
+      }
+      FIRST_PERSON_HAND_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
+      FIRST_PERSON_HAND_HOOKS.add(hook);
    }
 
    public static void renderGuiHaloUnderlay(
@@ -217,11 +249,32 @@ public final class EngineHookRegistry {
       }
    }
 
+   public static boolean tryPushFirstPersonHandPose(
+      AbstractClientPlayer player,
+      float partialTicks,
+      InteractionHand hand,
+      float swingProgress,
+      ItemStack stack,
+      float equipProgress,
+      PoseStack poseStack
+   ) {
+      if (player == null || stack == null || stack.isEmpty() || poseStack == null || FIRST_PERSON_HAND_HOOKS.isEmpty()) {
+         return false;
+      }
+      for (int i = 0; i < FIRST_PERSON_HAND_HOOKS.size(); i++) {
+         if (FIRST_PERSON_HAND_HOOKS.get(i).tryPushPose(player, partialTicks, hand, swingProgress, stack, equipProgress, poseStack)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    public static int registeredHookSummaryCount() {
       return GUI_HALO_HOOKS.size()
          + SLASH_HOOKS.size()
          + SWORD_HOOKS.size()
          + ENTITY_SUPPRESSION_HOOKS.size()
-         + PLAYER_POSE_HOOKS.size();
+         + PLAYER_POSE_HOOKS.size()
+         + FIRST_PERSON_HAND_HOOKS.size();
    }
 }

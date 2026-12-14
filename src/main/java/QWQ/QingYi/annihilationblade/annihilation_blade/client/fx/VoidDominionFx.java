@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.client.fx;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.VoidDominionPattern;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
 import QWQ.QingYi.annihilationblade.annihilation_blade.visual.AnnihilationFxEvents;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render.client.core.FxInstance;
@@ -204,6 +205,15 @@ public final class VoidDominionFx extends FxInstance {
 
    @Override
    public void tick(ClientLevel level) {
+      if (!this.aborted && !this.finished() && this.center != null) {
+         int curAge = this.ageTicks();
+         float activeWeight = curAge < VoidDominionPattern.RESTORE_START_TICK
+            ? Mth.clamp(curAge / 8.0F, 0.0F, 1.0F)
+            : Mth.clamp(1.0F - (curAge - VoidDominionPattern.RESTORE_START_TICK) / 14.0F, 0.0F, 1.0F);
+         if (activeWeight > 0.02F) {
+            TerminusPhaseState.reportActiveVoidDominion(this.center, this.radius, activeWeight);
+         }
+      }
       int age = this.ageTicks();
       if (age == 0 && this.phase == AnnihilationFxEvents.VOID_PHASE_START) {
          play(level, this.center, SoundEvents.CONDUIT_ACTIVATE, 1.15F, 0.52F);

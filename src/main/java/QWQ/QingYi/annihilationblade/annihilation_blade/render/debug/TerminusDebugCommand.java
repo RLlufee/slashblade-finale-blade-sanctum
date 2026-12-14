@@ -4,6 +4,11 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipEvents;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderTypes;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.presence.TerminusPresenceFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.slash.TerminusSlashTrailManager;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusCausalHistory;
@@ -12,21 +17,26 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDir
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonanceVfxRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
+import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃客户端实机验收与调试沙盒指令（{@code /terminus debug ...}）。
+ * 湮灭之刃客户端实机验收与调试沙盒指令（{@code /terminus debug ...} · Step T1 + Step T2 全套支持）。
  */
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class TerminusDebugCommand {
@@ -39,6 +49,18 @@ public final class TerminusDebugCommand {
          "law_sa", "law_dankong", "law_rift", "law_causality", "law_echo", "law_phantom", "law_void", "off"
       },
       builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> PHASE_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"auto", "idle", "awakened", "blueprint", "0.0", "0.5", "1.0"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> STYLE_VARIANTS = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"idle", "awakened", "blueprint"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> GUARD_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"refined", "hidden", "config"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> BOOL_CONFIG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"on", "off", "config"}, builder
    );
 
    private TerminusDebugCommand() {
@@ -65,6 +87,48 @@ public final class TerminusDebugCommand {
                         })
                   )
                   .then(
+                     Commands.literal("phase")
+                        .then(
+                           Commands.argument("mode", StringArgumentType.word())
+                              .suggests(PHASE_MODES)
+                              .executes(ctx -> setPhase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                        )
+                  )
+                  .then(
+                     Commands.literal("guard")
+                        .then(
+                           Commands.argument("mode", StringArgumentType.word())
+                              .suggests(GUARD_MODES)
+                              .executes(ctx -> setGuard(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                        )
+                  )
+                  .then(
+                     Commands.literal("handbloom")
+                        .then(
+                           Commands.argument("mode", StringArgumentType.word())
+                              .suggests(BOOL_CONFIG_MODES)
+                              .executes(ctx -> setHandBloom(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                        )
+                  )
+                  .then(
+                     Commands.literal("unsheathe")
+                        .executes(ctx -> {
+                           LocalPlayer player = Minecraft.getInstance().player;
+                           TerminusPhaseState.triggerUnsheathe(player);
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Unsheathe spatial burst triggered."), false);
+                           return 1;
+                        })
+                  )
+                  .then(
+                     Commands.literal("sheathe")
+                        .executes(ctx -> {
+                           LocalPlayer player = Minecraft.getInstance().player;
+                           TerminusPhaseState.triggerSheathe(player);
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Sheathe seal flash triggered."), false);
+                           return 1;
+                        })
+                  )
+                  .then(
                      Commands.literal("test")
                         .then(
                            Commands.literal("tooltip")
@@ -75,10 +139,50 @@ public final class TerminusDebugCommand {
                                     .executes(ctx -> setTooltipMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
+                        .then(
+                           Commands.literal("presence")
+                              .executes(ctx -> spawnPresenceShowcase(ctx.getSource(), "idle"))
+                              .then(
+                                 Commands.argument("variant", StringArgumentType.word())
+                                    .suggests(STYLE_VARIANTS)
+                                    .executes(ctx -> spawnPresenceShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "variant")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("slash")
+                              .executes(ctx -> spawnSlashShowcase(ctx.getSource(), "idle"))
+                              .then(
+                                 Commands.argument("variant", StringArgumentType.word())
+                                    .suggests(STYLE_VARIANTS)
+                                    .executes(ctx -> spawnSlashShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "variant")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("phantom")
+                              .executes(ctx -> spawnPhantomShowcase(ctx.getSource(), "idle"))
+                              .then(
+                                 Commands.argument("variant", StringArgumentType.word())
+                                    .suggests(STYLE_VARIANTS)
+                                    .executes(ctx -> spawnPhantomShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "variant")))
+                              )
+                        )
+                  )
+                  .then(
+                     Commands.literal("clear")
+                        .executes(ctx -> {
+                           TerminusSlashTrailManager.INSTANCE.clear();
+                           TerminusSummonedSwordManager.INSTANCE.clear();
+                           EngineManager.clear();
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Cleared active showcase instances."), false);
+                           return 1;
+                        })
                   )
                   .then(
                      Commands.literal("reset")
                         .executes(ctx -> {
+                           TerminusPhaseState.setDebugPhaseMode(TerminusPhaseState.DebugPhaseMode.AUTO);
+                           TerminusBladeRenderTypes.setDebugGuardModeOverride(null);
+                           TerminusBladeRenderTypes.setDebugHandBloomOverride(null);
                            TerminusLiquidGlassPass.INSTANCE.clearDegraded();
                            TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(TerminusLiquidGlassPass.DebugPreviewMode.OFF);
                            TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
@@ -92,12 +196,107 @@ public final class TerminusDebugCommand {
                            TerminusTooltipEvents.clearDebugPreviewState();
                            TerminusStickyTooltipController.INSTANCE.setTemporarilyDisabled(false);
                            TerminusRenderModule.INSTANCE.onResetDiagnostics();
-                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & glass circuit reset (" + TerminusShaders.statusSummary() + ")."), false);
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Debug state & GPU caches reset (" + TerminusShaders.statusSummary() + ")."), false);
                            return 1;
                         })
                   )
             )
       );
+   }
+
+   private static int setPhase(CommandSourceStack source, String raw) {
+      String lower = raw.toLowerCase(Locale.ROOT);
+      switch (lower) {
+         case "auto" -> TerminusPhaseState.setDebugPhaseMode(TerminusPhaseState.DebugPhaseMode.AUTO);
+         case "idle" -> TerminusPhaseState.setDebugPhaseMode(TerminusPhaseState.DebugPhaseMode.IDLE);
+         case "awakened", "liberation" -> TerminusPhaseState.setDebugPhaseMode(TerminusPhaseState.DebugPhaseMode.AWAKENED);
+         case "blueprint", "bp" -> TerminusPhaseState.setDebugPhaseMode(TerminusPhaseState.DebugPhaseMode.BLUEPRINT);
+         default -> {
+            try {
+               float val = Float.parseFloat(lower);
+               TerminusPhaseState.setDebugLiberationNumeric(val);
+            } catch (NumberFormatException ex) {
+               source.sendFailure(Component.literal("[Terminus] Invalid phase: " + raw + " (use auto|idle|awakened|blueprint|0..1)"));
+               return 0;
+            }
+         }
+      }
+      source.sendSuccess(() -> Component.literal("[Terminus] Phase override -> " + lower), false);
+      return 1;
+   }
+
+   private static int setGuard(CommandSourceStack source, String raw) {
+      String lower = raw.toLowerCase(Locale.ROOT);
+      switch (lower) {
+         case "refined" -> TerminusBladeRenderTypes.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.REFINED);
+         case "hidden" -> TerminusBladeRenderTypes.setDebugGuardModeOverride(ModConfig.FirstPersonGuardRingMode.HIDDEN);
+         default -> TerminusBladeRenderTypes.setDebugGuardModeOverride(null);
+      }
+      source.sendSuccess(() -> Component.literal("[Terminus] First-person guard mode -> " + TerminusBladeRenderTypes.effectiveGuardMode().name()), false);
+      return 1;
+   }
+
+   private static int setHandBloom(CommandSourceStack source, String raw) {
+      String lower = raw.toLowerCase(Locale.ROOT);
+      switch (lower) {
+         case "on", "true" -> TerminusBladeRenderTypes.setDebugHandBloomOverride(Boolean.TRUE);
+         case "off", "false" -> TerminusBladeRenderTypes.setDebugHandBloomOverride(Boolean.FALSE);
+         default -> TerminusBladeRenderTypes.setDebugHandBloomOverride(null);
+      }
+      source.sendSuccess(() -> Component.literal("[Terminus] First-person Hand HDR Bloom -> " + TerminusBladeRenderTypes.effectiveHandBloomEnabled()), false);
+      return 1;
+   }
+
+   private static int spawnPresenceShowcase(CommandSourceStack source, String rawVariant) {
+      LocalPlayer player = Minecraft.getInstance().player;
+      if (player == null) {
+         return 0;
+      }
+      float[] lp = parseVariantPhase(rawVariant);
+      Vec3 look = player.getLookAngle();
+      Vec3 flatFwd = new Vec3(look.x, 0.0, look.z);
+      if (flatFwd.lengthSqr() < 1.0E-4) {
+         flatFwd = new Vec3(0.0, 0.0, 1.0);
+      } else {
+         flatFwd = flatFwd.normalize();
+      }
+      Vec3 feet = player.position().add(flatFwd.scale(3.1));
+      // 令破碎镜界正对玩家视野方便 360° 贴脸审片
+      float yawFacingPlayer = player.getYRot();
+      EngineManager.add(TerminusPresenceFx.createShowcase(feet, yawFacingPlayer, 220, lp[0], lp[1]));
+      source.sendSuccess(() -> Component.literal("[Terminus] Spawned Fractured Mirror Halo showcase (" + rawVariant + ", 11s)."), false);
+      return 1;
+   }
+
+   private static int spawnSlashShowcase(CommandSourceStack source, String rawVariant) {
+      LocalPlayer player = Minecraft.getInstance().player;
+      if (player == null) {
+         return 0;
+      }
+      float[] lp = parseVariantPhase(rawVariant);
+      TerminusSlashTrailManager.INSTANCE.spawnDebugShowcaseArc(player, lp[0], lp[1]);
+      source.sendSuccess(() -> Component.literal("[Terminus] Spawned Spatial Shear Slash showcase (" + rawVariant + ")."), false);
+      return 1;
+   }
+
+   private static int spawnPhantomShowcase(CommandSourceStack source, String rawVariant) {
+      LocalPlayer player = Minecraft.getInstance().player;
+      if (player == null) {
+         return 0;
+      }
+      float[] lp = parseVariantPhase(rawVariant);
+      TerminusSummonedSwordManager.INSTANCE.spawnDebugShowcaseFormation(player, lp[0], lp[1]);
+      source.sendSuccess(() -> Component.literal("[Terminus] Spawned 6x 3D Obsidian-Amethyst Phantom Blades showcase (" + rawVariant + ", 7s)."), false);
+      return 1;
+   }
+
+   private static float[] parseVariantPhase(String rawVariant) {
+      String lower = rawVariant == null ? "idle" : rawVariant.toLowerCase(Locale.ROOT);
+      return switch (lower) {
+         case "awakened", "liberation" -> new float[]{1.0F, 0.0F};
+         case "blueprint", "bp" -> new float[]{0.0F, 1.0F};
+         default -> new float[]{0.0F, 0.0F};
+      };
    }
 
    private static int setTooltipMode(CommandSourceStack source, String rawMode) {

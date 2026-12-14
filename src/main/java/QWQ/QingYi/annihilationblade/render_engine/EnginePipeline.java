@@ -61,7 +61,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
  */
 @OnlyIn(Dist.CLIENT)
 public final class EnginePipeline {
-   /** Step 3+ 统一渲染上下文：将已摄入的线性场景图、共享深度、浮雕元数据、硬件自遮挡 D24 状态及 5 项程序化 GPU 纹理一次性透传给自定义几何与扭曲通道。 */
+   /** Step 3+ → T2 统一渲染上下文：将已摄入的线性场景图、共享深度、浮雕元数据、硬件自遮挡 D24、B1 世界环境图集及 5 项程序化 GPU 纹理透传给自定义几何与扭曲通道。 */
    public record RenderContext(
       int width,
       int height,
@@ -77,6 +77,12 @@ public final class EnginePipeline {
       int blueNoiseTex,
       int diskNoiseTex,
       int wingAtlasTex,
+      boolean worldCaptureReady,
+      int worldCaptureTex,
+      float worldCaptureFaceSize,
+      double worldCaptureCenterX,
+      double worldCaptureCenterY,
+      double worldCaptureCenterZ,
       EngineQuality.Spec quality,
       int frameCounter
    ) {
@@ -387,10 +393,12 @@ public final class EnginePipeline {
       boolean allowSky = this.skyDomeAllowed(spec);
       boolean allowCloudHole = this.cloudHoleAllowed(spec);
 
-      // 提前收集三轨世界捕获请求、3D 浮雕法阵、天空穹顶/云洞请求、重型 MRT Pass（同屏上限 1 座主黑洞）、全屏场景 Pass 与 3D 丝带
+      // 提前收集三轨世界捕获请求（优先级：主黑洞 HEAVY_MRT > 过场预热 > B1 常驻镜面折射）、3D 浮雕法阵、天空穹顶/云洞请求、全屏场景 Pass 与 3D 丝带
       WorldCapture.Request captureReq = null;
       WorldCapture.Request prewarmCaptureReq = null;
+      WorldCapture.Request ambientCaptureReq = null;
       double bestPrewarmScore = Double.MAX_VALUE;
+      double bestAmbientScore = Double.MAX_VALUE;
       EnginePass primaryHeavyPass = null;
       double bestHeavyScore = Double.MAX_VALUE;
       List<ReliefArray> rawRelief = new ArrayList<>();
@@ -404,9 +412,14 @@ public final class EnginePipeline {
          double fxPenalty = effect.isCancelling() ? 9.0 : 1.0;
          WorldCapture.Request fxCaptureReq = allowHeavy ? effect.worldCaptureRequest(frame, spec) : null;
          if (fxCaptureReq != null) {
-            double preScore = fxCaptureReq.center().distanceToSqr(frame.camera) * fxPenalty;
-            if (preScore < bestPrewarmScore) {
-               bestPrewarmScore = preScore;
+            double reqScore = fxCaptureReq.center().distanceToSqr(frame.camera) * fxPenalty;
+            if (fxCaptureReq.ambientMirror()) {
+               if (reqScore < bestAmbientScore) {
+                  bestAmbientScore = reqScore;
+                  ambientCaptureReq = fxCaptureReq;
+               }
+            } else if (reqScore < bestPrewarmScore) {
+               bestPrewarmScore = reqScore;
                prewarmCaptureReq = fxCaptureReq;
             }
          }
@@ -420,12 +433,12 @@ public final class EnginePipeline {
             EnginePass pass = effectPasses.get(pIdx);
             if (pass.kind() == EnginePass.Kind.HEAVY_MRT) {
                if (allowHeavy && pass.shader().get() != null && (pass.scissorRect() == null || !pass.scissorRect().empty())) {
-                  Vec3 anchor = fxCaptureReq != null ? fxCaptureReq.center() : effect.focus();
+                  Vec3 anchor = (fxCaptureReq != null && !fxCaptureReq.ambientMirror()) ? fxCaptureReq.center() : effect.focus();
                   double score = anchor.distanceToSqr(frame.camera) * fxPenalty;
                   if (score < bestHeavyScore) {
                      bestHeavyScore = score;
                      primaryHeavyPass = pass;
-                     captureReq = fxCaptureReq;
+                     captureReq = (fxCaptureReq != null && !fxCaptureReq.ambientMirror()) ? fxCaptureReq : null;
                   }
                }
             } else {
@@ -438,6 +451,9 @@ public final class EnginePipeline {
       }
       if (captureReq == null && prewarmCaptureReq != null) {
          captureReq = prewarmCaptureReq;
+      }
+      if (captureReq == null && ambientCaptureReq != null) {
+         captureReq = ambientCaptureReq;
       }
 
       List<EnginePass> skyPasses = new ArrayList<>();
@@ -589,8 +605,8 @@ public final class EnginePipeline {
             ProceduralAssets.INSTANCE.wingAtlasTexture()
          );
 
-         // 阶段 0a：三轨自适应世界捕获（仅黑洞激活或 Step 8.2 过场 58t 预热时摊销刷新）
-         if (captureReq != null && (!heavyPasses.isEmpty() || (hasCutscene && cutsceneSnap.opacity() >= 0.995F))) {
+         // 阶段 0a：三轨自适应世界捕获（主黑洞激活、B1 常驻镜面折射或过场 58t 预热时按预算摊销刷新）
+         if (captureReq != null && (!heavyPasses.isEmpty() || captureReq.ambientMirror() || (hasCutscene && cutsceneSnap.opacity() >= 0.995F))) {
             this.gpuTimer.begin(GpuTimer.Stage.WORLD_CAPTURE);
             try {
                this.frameState.worldCaptureReady = WorldCapture.INSTANCE.update(frame, captureReq, spec);

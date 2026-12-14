@@ -1,0 +1,266 @@
+package QWQ.QingYi.annihilationblade.annihilation_blade.render.blade;
+
+import QWQ.QingYi.annihilationblade.render_engine.gl.SlashBladeRenderCompat;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Face;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.GroupObject;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.TextureCoordinate;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.Vertex;
+import mods.flammpfeil.slashblade.client.renderer.model.obj.WavefrontObject;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * 湮灭之刃 3.0 外轮廓冷锐刃壳预烘焙缓存（Step T2.1 · 空间哈希顶点焊接 + 面积加权平滑法线微扩）。
+ * <p>
+ * 仅用于 3D 世界 HDR 细锋壳与光影包/关闭手部真 Bloom 时的第一人称极克制冷锐退让壳，彻底拒绝糊白雾壳。
+ */
+@OnlyIn(Dist.CLIENT)
+public final class TerminusBladeShellCache {
+   public static final TerminusBladeShellCache INSTANCE = new TerminusBladeShellCache();
+
+   private static final int STRIDE = 8; // px, py, pz, u, v, nx, ny, nz
+   private static final BufferBuilder VBO_BAKE_BUILDER = new BufferBuilder(65536);
+
+   public static final class ShellMesh {
+      final float[] verts;
+      final int vertexCount;
+      @Nullable VertexBuffer vbo;
+
+      ShellMesh(float[] verts) {
+         this.verts = verts;
+         this.vertexCount = verts.length / STRIDE;
+      }
+
+      public boolean empty() {
+         return this.vertexCount < 3;
+      }
+
+      public void emitTo(VertexConsumer consumer, PoseStack poseStack, int r, int g, int b, int a) {
+         if (this.empty()) {
+            return;
+         }
+         Matrix4f pose = poseStack.last().pose();
+         Matrix3f normalMat = poseStack.last().normal();
+         Vector3f nScratch = new Vector3f();
+         for (int i = 0; i < this.verts.length; i += STRIDE) {
+            nScratch.set(this.verts[i + 5], this.verts[i + 6], this.verts[i + 7]).mul(normalMat);
+            float nLen2 = nScratch.lengthSquared();
+            if (nLen2 > 1.0E-8F) {
+               nScratch.mul(1.0F / (float)Math.sqrt(nLen2));
+            } else {
+               nScratch.set(0.0F, 0.0F, 1.0F);
+            }
+            consumer.vertex(pose, this.verts[i], this.verts[i + 1], this.verts[i + 2])
+               .color(r, g, b, a)
+               .uv(this.verts[i + 3], this.verts[i + 4])
+               .overlayCoords(OverlayTexture.NO_OVERLAY)
+               .uv2(LightTexture.FULL_BRIGHT)
+               .normal(nScratch.x, nScratch.y, nScratch.z)
+               .endVertex();
+         }
+      }
+
+      @Nullable
+      public VertexBuffer ensureVbo() {
+         if (this.empty()) {
+            return null;
+         }
+         if (this.vbo != null) {
+            return this.vbo;
+         }
+         RenderSystem.assertOnRenderThread();
+         BufferBuilder.RenderedBuffer rb = null;
+         VBO_BAKE_BUILDER.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+         try {
+            for (int i = 0; i < this.verts.length; i += STRIDE) {
+               VBO_BAKE_BUILDER.vertex(this.verts[i], this.verts[i + 1], this.verts[i + 2])
+                  .color(185, 240, 255, 255)
+                  .uv(this.verts[i + 3], this.verts[i + 4])
+                  .overlayCoords(OverlayTexture.NO_OVERLAY)
+                  .uv2(LightTexture.FULL_BRIGHT)
+                  .normal(this.verts[i + 5], this.verts[i + 6], this.verts[i + 7])
+                  .endVertex();
+            }
+            rb = VBO_BAKE_BUILDER.endOrDiscardIfEmpty();
+         } catch (Throwable throwable) {
+            if (VBO_BAKE_BUILDER.building()) {
+               BufferBuilder.RenderedBuffer stray = VBO_BAKE_BUILDER.endOrDiscardIfEmpty();
+               if (stray != null) {
+                  stray.release();
+               }
+            }
+            throw throwable;
+         }
+         if (rb == null) {
+            return null;
+         }
+         VertexBuffer created = new VertexBuffer(VertexBuffer.Usage.STATIC);
+         try {
+            created.bind();
+            created.upload(rb);
+         } finally {
+            VertexBuffer.unbind();
+         }
+         this.vbo = created;
+         return created;
+      }
+
+      void closeGpu() {
+         if (this.vbo != null) {
+            VertexBuffer toClose = this.vbo;
+            this.vbo = null;
+            if (RenderSystem.isOnRenderThread()) {
+               toClose.close();
+            } else {
+               RenderSystem.recordRenderCall(toClose::close);
+            }
+         }
+      }
+   }
+
+   private static final ShellMesh EMPTY = new ShellMesh(new float[0]);
+   private final Map<String, ShellMesh> shell3dCache = new HashMap<>();
+
+   private TerminusBladeShellCache() {
+   }
+
+   /** 按 {@code (model, target, inflate)} 惰性构建平滑法线微扩 3D 刃壳。 */
+   public ShellMesh getOrBuild3DShell(@Nullable WavefrontObject model, @Nullable String target, float inflate) {
+      if (model == null || target == null || target.isEmpty()) {
+         return EMPTY;
+      }
+      String key = System.identityHashCode(model) + ":" + target + ":" + Math.round(inflate * 100.0F);
+      ShellMesh existing = this.shell3dCache.get(key);
+      if (existing != null) {
+         return existing;
+      }
+      ShellMesh built = buildSmoothShell(model, target, inflate);
+      this.shell3dCache.put(key, built);
+      return built;
+   }
+
+   private static ShellMesh buildSmoothShell(WavefrontObject model, String target, float inflate) {
+      GroupObject group = SlashBladeRenderCompat.findGroup(model, target);
+      if (group == null) {
+         return EMPTY;
+      }
+      List<Face> faces = SlashBladeRenderCompat.getGroupFaces(group);
+      if (faces.isEmpty()) {
+         return EMPTY;
+      }
+
+      Long2ObjectOpenHashMap<float[]> weldedNormals = new Long2ObjectOpenHashMap<>(256);
+      int triCount = 0;
+      for (Face face : faces) {
+         if (face == null || face.vertices == null || face.vertices.length < 3) {
+            continue;
+         }
+         Vertex v0 = face.vertices[0];
+         Vertex v1 = face.vertices[1];
+         Vertex v2 = face.vertices[2];
+         float e1x = v1.x - v0.x, e1y = v1.y - v0.y, e1z = v1.z - v0.z;
+         float e2x = v2.x - v0.x, e2y = v2.y - v0.y, e2z = v2.z - v0.z;
+         float fnx = e1y * e2z - e1z * e2y;
+         float fny = e1z * e2x - e1x * e2z;
+         float fnz = e1x * e2y - e1y * e2x;
+         for (Vertex v : face.vertices) {
+            long posKey = quantizeKey(v.x, v.y, v.z);
+            float[] acc = weldedNormals.get(posKey);
+            if (acc == null) {
+               acc = new float[3];
+               weldedNormals.put(posKey, acc);
+            }
+            acc[0] += fnx;
+            acc[1] += fny;
+            acc[2] += fnz;
+         }
+         triCount += face.vertices.length - 2;
+      }
+      if (triCount <= 0) {
+         return EMPTY;
+      }
+
+      for (float[] acc : weldedNormals.values()) {
+         float l2 = acc[0] * acc[0] + acc[1] * acc[1] + acc[2] * acc[2];
+         if (l2 > 1.0E-10F) {
+            float inv = 1.0F / (float)Math.sqrt(l2);
+            acc[0] *= inv;
+            acc[1] *= inv;
+            acc[2] *= inv;
+         } else {
+            acc[0] = 0.0F;
+            acc[1] = 1.0F;
+            acc[2] = 0.0F;
+         }
+      }
+
+      float[] out = new float[triCount * 3 * STRIDE];
+      int cursor = 0;
+      for (Face face : faces) {
+         if (face == null || face.vertices == null || face.vertices.length < 3) {
+            continue;
+         }
+         Vertex[] vs = face.vertices;
+         TextureCoordinate[] uvs = face.textureCoordinates;
+         for (int t = 1; t < vs.length - 1; t++) {
+            cursor = writeInflatedVertex(out, cursor, vs[0], uvs, 0, weldedNormals, inflate);
+            cursor = writeInflatedVertex(out, cursor, vs[t], uvs, t, weldedNormals, inflate);
+            cursor = writeInflatedVertex(out, cursor, vs[t + 1], uvs, t + 1, weldedNormals, inflate);
+         }
+      }
+      return new ShellMesh(out);
+   }
+
+   private static int writeInflatedVertex(
+      float[] out, int cursor, Vertex v, @Nullable TextureCoordinate[] uvs, int idx,
+      Long2ObjectOpenHashMap<float[]> weldedNormals, float inflate
+   ) {
+      float[] n = weldedNormals.get(quantizeKey(v.x, v.y, v.z));
+      float nx = n != null ? n[0] : 0.0F;
+      float ny = n != null ? n[1] : 1.0F;
+      float nz = n != null ? n[2] : 0.0F;
+      float u = (uvs != null && idx < uvs.length && uvs[idx] != null) ? uvs[idx].u : 0.0F;
+      float tv = (uvs != null && idx < uvs.length && uvs[idx] != null) ? uvs[idx].v : 0.0F;
+
+      out[cursor++] = v.x + nx * inflate;
+      out[cursor++] = v.y + ny * inflate;
+      out[cursor++] = v.z + nz * inflate;
+      out[cursor++] = u;
+      out[cursor++] = tv;
+      out[cursor++] = nx;
+      out[cursor++] = ny;
+      out[cursor++] = nz;
+      return cursor;
+   }
+
+   private static long quantizeKey(float x, float y, float z) {
+      long qx = Math.round(x * 20.0F) & 0x1FFFFFL;
+      long qy = Math.round(y * 20.0F) & 0x1FFFFFL;
+      long qz = Math.round(z * 20.0F) & 0x1FFFFFL;
+      return (qx << 42) | (qy << 21) | qz;
+   }
+
+   public void clear() {
+      for (ShellMesh mesh : this.shell3dCache.values()) {
+         mesh.closeGpu();
+      }
+      this.shell3dCache.clear();
+   }
+}

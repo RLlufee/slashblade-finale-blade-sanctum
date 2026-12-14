@@ -66,8 +66,20 @@ public final class WorldCapture {
       }
    }
 
-   /** 特效向管线提交的本帧世界捕获请求（同屏取最近/最强的 1 座主黑洞）。 */
-   public record Request(Vec3 center, float captureRadius, boolean allowEntities) {
+   /**
+    * 特效向管线提交的本帧世界捕获请求。
+    * <p>
+    * {@code ambientMirror == false} 代表主黑洞/重型通道高优先级独占请求；
+    * {@code ambientMirror == true} 代表破碎镜界光轮等常驻多平面实景折射（B1）的低载 1 面/帧请求，重型黑洞激活时自动让权。
+    */
+   public record Request(Vec3 center, float captureRadius, boolean allowEntities, boolean ambientMirror) {
+      public Request(Vec3 center, float captureRadius, boolean allowEntities) {
+         this(center, captureRadius, allowEntities, false);
+      }
+
+      public static Request ambientMirror(Vec3 center, float captureRadius) {
+         return new Request(center, captureRadius, false, true);
+      }
    }
 
    // 严格右手正交基（cross(F, U) = R），与 st_relativity.glsl stSampleCaptureAtlas 100% 互逆对齐
@@ -128,6 +140,7 @@ public final class WorldCapture {
 
    private Vec3 captureCenter = Vec3.ZERO;
    private float captureRadius = 80.0F;
+   private boolean lastRequestAmbientMirror;
    private int doneMask;
    private int nextFaceCursor;
    private int facesUpdatedThisFrame;
@@ -180,8 +193,10 @@ public final class WorldCapture {
 
       this.detectChunkOptimizationMods();
       this.frameCounter++;
-      int targetFace = spec.captureFaceSize();
-      float targetRadius = Math.min(Math.max(24.0F, request.captureRadius()), (float)spec.captureRadius());
+      boolean ambient = request.ambientMirror();
+      int targetFace = ambient ? Math.min(spec.captureFaceSize(), 256) : spec.captureFaceSize();
+      float maxAllowedRad = ambient ? Math.min(48.0F, (float)spec.captureRadius()) : (float)spec.captureRadius();
+      float targetRadius = Math.min(Math.max(20.0F, request.captureRadius()), maxAllowedRad);
       Vec3 reqCenter = request.center();
 
       boolean useMeshCache = this.chunkModDetected || this.forcedMeshFallback;
@@ -189,10 +204,16 @@ public final class WorldCapture {
 
       try (RenderFence ignoredFence = RenderFence.enterWithProjection("world_capture")) {
          boolean resized = this.ensureAtlas(targetFace);
-         if (resized || this.doneMask == 0 || reqCenter.distanceToSqr(this.captureCenter) > 4.0) {
+         boolean modeSwitched = (ambient != this.lastRequestAmbientMirror);
+         this.lastRequestAmbientMirror = ambient;
+         double movedSq = reqCenter.distanceToSqr(this.captureCenter);
+         if (resized || this.doneMask == 0 || modeSwitched || (!ambient && movedSq > 4.0) || (ambient && movedSq > 144.0)) {
             this.captureCenter = reqCenter;
             this.doneMask = 0;
             Arrays.fill(this.lastUpdatedFrame, 0);
+         } else if (ambient && movedSq > 2.25) {
+            // 常驻镜面折射随玩家移动平滑更新捕获中心但不清空 6 面掩码，恒定维持 1 面/帧零抖动微开销
+            this.captureCenter = reqCenter;
          }
          this.captureRadius = targetRadius;
 
@@ -201,9 +222,9 @@ public final class WorldCapture {
             newlyBaked = this.meshCache.update(frame.level, this.captureCenter, this.captureRadius);
          }
 
-         // 计算本帧要刷新的面集合：未满 6 面时首帧直接填满，稳态摊销 1~2 面/帧（优先视角背向面）
-         int facesToRender = (this.doneMask != 0x3F) ? 6 : Math.max(1, spec.captureFacesPerFrame());
-         if (useMeshCache && newlyBaked && facesToRender < 2) {
+         // 计算本帧要刷新的面集合：未满 6 面时首帧直接填满，稳态摊销 1~2 面/帧（常驻镜面固定 1 面/帧）
+         int facesToRender = (this.doneMask != 0x3F) ? 6 : (ambient ? 1 : Math.max(1, spec.captureFacesPerFrame()));
+         if (!ambient && useMeshCache && newlyBaked && facesToRender < 2) {
             facesToRender = 2;
          }
 

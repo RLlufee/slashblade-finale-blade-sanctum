@@ -66,6 +66,11 @@ public final class ShadowProxy {
    private final PlayerSlot[] slots = new PlayerSlot[MAX_PLAYERS];
    private int frameCounter;
    private int lastTotalFrontQuads;
+   /** Step T2：多武器同帧共享写影会话状态（防止无尽星空与湮灭之刃同屏/双持互相清空阴影）。 */
+   private boolean frameSessionOpen;
+   private int frameSessionSeq = Integer.MIN_VALUE;
+   private boolean frameSessionDirty;
+   private long lastWriteNs;
 
    private ShadowProxy() {
       for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -73,8 +78,42 @@ public final class ShadowProxy {
       }
    }
 
-   /** 每帧主场景开始向后台缓冲记录轮廓前调用，自动淘汰超过 120 帧未更新的离场玩家槽位。 */
+   /** 由 {@code EngineManager} 在渲染帧或 tick 周期开启多武器共享写影会话；同序号内重复调用幂等。 */
+   public void beginFrameSession(int frameSeq) {
+      if (this.frameSessionOpen && this.frameSessionSeq == frameSeq) {
+         return;
+      }
+      this.frameSessionOpen = true;
+      this.frameSessionSeq = frameSeq;
+      this.frameSessionDirty = false;
+      this.resetBackBuffersForFrame();
+   }
+
+   /** 由 {@code EngineManager} 在渲染帧或 tick 周期结束时统一翻面；超过 0.55s 无任何武器写入时自动清空残影（抗低帧率闪烁）。 */
+   public void commitFrameSession() {
+      if (!this.frameSessionOpen) {
+         return;
+      }
+      this.frameSessionOpen = false;
+      if (this.frameSessionDirty) {
+         this.lastWriteNs = System.nanoTime();
+         this.performSwap();
+         this.frameSessionDirty = false;
+      } else if (this.lastTotalFrontQuads > 0 && this.lastWriteNs != 0L && (System.nanoTime() - this.lastWriteNs) > 550_000_000L) {
+         this.clear();
+      }
+   }
+
+   /** 每帧主场景开始向后台缓冲记录轮廓前调用；若引擎已开启共享帧会话则仅标记脏位不重复清零。 */
    public void beginRecordFrame() {
+      if (this.frameSessionOpen) {
+         this.frameSessionDirty = true;
+         return;
+      }
+      this.resetBackBuffersForFrame();
+   }
+
+   private void resetBackBuffersForFrame() {
       this.frameCounter++;
       for (PlayerSlot slot : this.slots) {
          if (slot.active) {
@@ -165,8 +204,16 @@ public final class ShadowProxy {
       );
    }
 
-   /** 主帧全部玩家浑天仪与极星翼构建完成后原子翻面，使下一帧光影 Shadow Pass 读到完整无撕裂轮廓。 */
+   /** 主帧全部玩家浑天仪与破碎镜界构建完成后原子翻面；处于共享帧会话中时延后至帧末统一翻面。 */
    public void commitAndSwap() {
+      if (this.frameSessionOpen) {
+         this.frameSessionDirty = true;
+         return;
+      }
+      this.performSwap();
+   }
+
+   private void performSwap() {
       int total = 0;
       for (PlayerSlot slot : this.slots) {
          if (slot.active) {
@@ -196,6 +243,9 @@ public final class ShadowProxy {
    }
 
    public void clear() {
+      this.frameSessionOpen = false;
+      this.frameSessionDirty = false;
+      this.lastWriteNs = 0L;
       for (PlayerSlot slot : this.slots) {
          slot.active = false;
          slot.entityId = Integer.MIN_VALUE;

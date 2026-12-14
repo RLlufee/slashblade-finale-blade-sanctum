@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
@@ -92,6 +93,7 @@ final class EnginePipelineGeometryStage {
             st.reliefUvMaxX, st.reliefUvMaxY, st.reliefRendered,
             false,
             st.noise3dTex, st.blackbodyTex, st.blueNoiseTex, st.diskNoiseTex, st.wingAtlasTex,
+            false, 0, 0.0F, 0.0, 0.0, 0.0,
             spec, st.frameCounter
          );
 
@@ -135,6 +137,10 @@ final class EnginePipelineGeometryStage {
          targets.body.ensure(st.width, st.height);
          hasGeoDepth = targets.ensureGeoDepthShared(st.width, st.height);
       }
+      boolean wcReady = st.worldCaptureReady && WorldCapture.INSTANCE.ready();
+      int wcTex = wcReady ? WorldCapture.INSTANCE.atlasTexture() : st.blueNoiseTex;
+      float wcFace = wcReady ? (float)WorldCapture.INSTANCE.faceSize() : 64.0F;
+      net.minecraft.world.phys.Vec3 wcCenter = wcReady ? WorldCapture.INSTANCE.captureCenter() : net.minecraft.world.phys.Vec3.ZERO;
       st.renderCtx = new EnginePipeline.RenderContext(
          st.width, st.height,
          st.currentSceneTex, st.depthTex,
@@ -142,6 +148,7 @@ final class EnginePipelineGeometryStage {
          st.reliefUvMaxX, st.reliefUvMaxY, st.reliefRendered,
          hasGeoDepth,
          st.noise3dTex, st.blackbodyTex, st.blueNoiseTex, st.diskNoiseTex, st.wingAtlasTex,
+         wcReady, wcTex, wcFace, wcCenter.x, wcCenter.y, wcCenter.z,
          spec, st.frameCounter
       );
 
@@ -317,6 +324,8 @@ final class EnginePipelineGeometryStage {
                      st.reliefUvMaxX, st.reliefUvMaxY, st.reliefRendered,
                      false,
                      st.noise3dTex, st.blackbodyTex, st.blueNoiseTex, st.diskNoiseTex, st.wingAtlasTex,
+                     st.renderCtx.worldCaptureReady(), st.renderCtx.worldCaptureTex(), st.renderCtx.worldCaptureFaceSize(),
+                     st.renderCtx.worldCaptureCenterX(), st.renderCtx.worldCaptureCenterY(), st.renderCtx.worldCaptureCenterZ(),
                      spec, st.frameCounter
                   );
                int veilVolSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.VEIL_VOL);
@@ -525,6 +534,8 @@ final class EnginePipelineGeometryStage {
                st.reliefUvMaxX, st.reliefUvMaxY, st.reliefRendered,
                false,
                st.noise3dTex, st.blackbodyTex, st.blueNoiseTex, st.diskNoiseTex, st.wingAtlasTex,
+               st.renderCtx.worldCaptureReady(), st.renderCtx.worldCaptureTex(), st.renderCtx.worldCaptureFaceSize(),
+               st.renderCtx.worldCaptureCenterX(), st.renderCtx.worldCaptureCenterY(), st.renderCtx.worldCaptureCenterZ(),
                spec, st.frameCounter
             );
 

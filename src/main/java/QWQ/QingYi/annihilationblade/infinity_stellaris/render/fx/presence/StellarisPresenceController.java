@@ -132,9 +132,7 @@ public final class StellarisPresenceController {
          }
       } else {
          this.lastVisibleCount = 0;
-         if (ShadowProxy.INSTANCE.activeShadowQuads() > 0) {
-            ShadowProxy.INSTANCE.clear();
-         }
+         // 不再越权清空全局 ShadowProxy，由 ShadowProxy 共享帧会话在所有武器均无记录时自动清理，确保多武器阴影共存
       }
    }
 

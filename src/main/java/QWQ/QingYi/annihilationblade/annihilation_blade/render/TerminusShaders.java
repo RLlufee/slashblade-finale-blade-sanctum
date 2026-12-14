@@ -46,6 +46,26 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
+   // Step T2.1：刀体美学 3.0 × 4 子件护手精雕 × 锐锋退让刃壳
+   @Nullable public static ShaderInstance bladeVoid;
+   @Nullable public static ShaderInstance bladeHdr;
+   @Nullable public static ShaderInstance bladeLuminous;
+   @Nullable public static ShaderInstance bladeLuminousHdr;
+   @Nullable public static ShaderInstance bladeShell;
+   @Nullable public static ShaderInstance bladeShellHdr;
+
+   // Step T2.2：破碎镜界光轮 × 逆向空间因果日晷 × 拔/纳刀震荡
+   @Nullable public static ShaderInstance mirrorHaloBody;
+   @Nullable public static ShaderInstance mirrorHaloHdr;
+
+   // Step T2.4：三阶段空间玻璃撕裂刀光 × 3D 黑曜紫晶反曲幻影刃 × 45° 菱形圣物 GUI 光环
+   @Nullable public static ShaderInstance slashArcBody;
+   @Nullable public static ShaderInstance slashArc;
+   @Nullable public static ShaderInstance phantomBladeBody;
+   @Nullable public static ShaderInstance phantomBladeHdr;
+   @Nullable public static ShaderInstance guiHalo;
+   @Nullable public static ShaderInstance guiHaloOverlay;
+
    private static int loadedCount;
    private static int failures;
 
@@ -80,6 +100,26 @@ public final class TerminusShaders {
       register(event, "terminus/tooltip/ab_tooltip_resonance_geo", DefaultVertexFormat.NEW_ENTITY, s -> tooltipResonanceGeo = s);
       register(event, "terminus/tooltip/ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "terminus/tooltip/ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
+
+      // Step T2.1：刀体美学 3.0（静态绑定 GL_TEXTURE12 64³ Noise3D）
+      registerNoise3d(event, "terminus/blade/ab_blade_void", DefaultVertexFormat.NEW_ENTITY, s -> bladeVoid = s);
+      registerNoise3d(event, "terminus/blade/ab_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeHdr = s);
+      registerNoise3d(event, "terminus/blade/ab_blade_luminous", DefaultVertexFormat.NEW_ENTITY, s -> bladeLuminous = s);
+      registerNoise3d(event, "terminus/blade/ab_blade_luminous_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeLuminousHdr = s);
+      register(event, "terminus/blade/ab_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
+      register(event, "terminus/blade/ab_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
+
+      // Step T2.2：破碎镜界常驻奇观（静态绑定 GL_TEXTURE12 64³ Noise3D）
+      registerNoise3d(event, "terminus/presence/ab_mirror_halo_body", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloBody = s);
+      registerNoise3d(event, "terminus/presence/ab_mirror_halo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloHdr = s);
+
+      // Step T2.4：空间玻璃撕裂刀光 × 3D 反曲幻影刃 × 45° 菱形圣物 GUI 光环
+      registerNoise3d(event, "terminus/slash/ab_slash_arc_body", DefaultVertexFormat.NEW_ENTITY, s -> slashArcBody = s);
+      registerNoise3d(event, "terminus/slash/ab_slash_arc", DefaultVertexFormat.NEW_ENTITY, s -> slashArc = s);
+      registerNoise3d(event, "terminus/phantom/ab_phantom_blade_body", DefaultVertexFormat.NEW_ENTITY, s -> phantomBladeBody = s);
+      registerNoise3d(event, "terminus/phantom/ab_phantom_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> phantomBladeHdr = s);
+      register(event, "terminus/gui/ab_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "terminus/gui/ab_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -118,6 +158,30 @@ public final class TerminusShaders {
 
    public static boolean tooltipLawPostReady() {
       return tooltipLawPost != null && tooltipOverlay != null;
+   }
+
+   public static boolean bladeReady() {
+      return bladeVoid != null && bladeHdr != null && bladeLuminous != null && bladeLuminousHdr != null;
+   }
+
+   public static boolean bladeShellReady() {
+      return bladeShell != null && bladeShellHdr != null;
+   }
+
+   public static boolean presenceReady() {
+      return mirrorHaloBody != null && mirrorHaloHdr != null;
+   }
+
+   public static boolean slashReady() {
+      return slashArcBody != null && slashArc != null;
+   }
+
+   public static boolean phantomBladeReady() {
+      return phantomBladeBody != null && phantomBladeHdr != null;
+   }
+
+   public static boolean guiHaloReady() {
+      return guiHalo != null && guiHaloOverlay != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

@@ -21,6 +21,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
+import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
 import QWQ.QingYi.annihilationblade.render_engine.gl.SkyRenderBudget;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
@@ -281,8 +282,13 @@ public final class EngineManager {
          clear();
       }
       AudioSilencer.tick();
-      for (RenderModule module : MODULES) {
-         module.onClientTick(level, paused);
+      ShadowProxy.INSTANCE.beginFrameSession(-1 - (int)(level != null ? level.getGameTime() : 0L));
+      try {
+         for (RenderModule module : MODULES) {
+            module.onClientTick(level, paused);
+         }
+      } finally {
+         ShadowProxy.INSTANCE.commitFrameSession();
       }
       if (level == null || paused) {
          return;
@@ -380,7 +386,12 @@ public final class EngineManager {
       fovKick = OPTICS.fovKick;
       rollKickDeg = OPTICS.rollKickDeg;
 
-      EnginePipeline.INSTANCE.render(frame, visible, OPTICS, PARTICLES, RIBBONS);
+      ShadowProxy.INSTANCE.beginFrameSession(renderFrameSeq);
+      try {
+         EnginePipeline.INSTANCE.render(frame, visible, OPTICS, PARTICLES, RIBBONS);
+      } finally {
+         ShadowProxy.INSTANCE.commitFrameSession();
+      }
    }
 
    private static void contributeShake(float partialTick, float[] out) {

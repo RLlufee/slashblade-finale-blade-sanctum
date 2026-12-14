@@ -23,7 +23,8 @@
     "StellarisStringSliceEntityMixin",
     "StellarisCameraMixin",
     "StellarisMouseLockMixin",
-    "StellarisPlayerPoseMixin"
+    "StellarisPlayerPoseMixin",
+    "TerminusFirstPersonHandMixin"
   ],
   "server": []
 }

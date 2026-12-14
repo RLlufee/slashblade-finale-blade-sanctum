@@ -1,6 +1,19 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipEvents;
+import QWQ.QingYi.annihilationblade.annihilation_blade.item.AnnihilationBladeItemSupport;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderQueue;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderTypes;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeShellCache;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.gui.TerminusGuiHaloRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusCameraDynamics;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusFirstPersonHandDynamics;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusPoseController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.presence.TerminusPresenceController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.slash.TerminusSlashTrailManager;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusBlueprintInspector;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusLiquidGlassPass;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusPoemDirector;
@@ -8,41 +21,52 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonan
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
+import QWQ.QingYi.annihilationblade.render_engine.EngineCameraShake;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
 import QWQ.QingYi.annihilationblade.render_engine.capture.CinemaTextures;
+import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import javax.annotation.Nullable;
+import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
+import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃（Annihilation Blade 3.0）向通用渲染引擎 {@code render_engine} 注册的主业务模块入口（Step T0.4）。
+ * 湮灭之刃（Annihilation Blade 3.0）向通用渲染引擎 {@code render_engine} 注册的主业务模块入口（Step T0 ~ T2 全量接入）。
  * <p>
  * 负责统一协调：
  * <ul>
- *   <li>帧级配置快照 {@link TerminusConfigSnapshot} 刷新；</li>
- *   <li>专属着色器 {@link TerminusShaders} 热重载与 GPU 资源回收；</li>
- *   <li>旧版 7 个超千行 {@code *Fx.java} 巨石类向新管线的逐技能平滑迁移开关（T0.7）；</li>
- *   <li>后续 Step T1 ~ Step T5.5 接入的 Tooltip 2.0、刀体美学与破碎镜界常驻奇观、6 SE 破界重铸、
- *       SA 五幕电影过场及「镜面蓝图夹层」隐藏奇观的生命周期托管。</li>
+ *   <li>Step T1：掌中终焉 6.0 Tooltip 生命周期与 GPU 回收；</li>
+ *   <li>Step T2：刀体美学 3.0 × 第一人称独立真 HDR Bloom（{@code HandPostPass}）、破碎镜界光轮 B1 常驻奇观、
+ *       三/一人称居合姿态与电影运镜（B5）、三阶段空间玻璃撕裂刀光、3D 黑曜紫晶反曲幻影刃与 45° 菱形圣物 GUI 光环；</li>
+ *   <li>Step T3 ~ T5：旧版 7 个超千行 {@code *Fx.java} 巨石类渐进退役开关（T0.7）。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-public final class TerminusRenderModule implements RenderModule {
+public final class TerminusRenderModule implements RenderModule, RenderModule.HandHdrCapability {
    public static final String MODULE_ID = "annihilation_blade";
    public static final String HAND_RENDERER_KEY = "terminus";
    public static final String DIRECTOR_ID = "terminus";
 
    public static final TerminusRenderModule INSTANCE = new TerminusRenderModule();
 
-   /**
-    * 逐技能新管线就绪标志（T0.7 渐进退役开关）：
-    * 在对应阶段完成高规格重铸与真机审片前保持 {@code false}，确保旧版 7 个巨石类 100% 稳定运行零回归；
-    * 每完成一个技能的重铸验收后打开对应开关并彻底删除对应旧巨石类。
-    */
+   /** 逐技能新管线就绪标志（T0.7 渐进退役开关，Step T3 ~ T5 逐项验收开启）。 */
    public static final boolean USE_NEW_DANKONG = false;
    public static final boolean USE_NEW_WORLD_RIFT = false;
    public static final boolean USE_NEW_CAUSALITY_COLLAPSE = false;
@@ -50,8 +74,6 @@ public final class TerminusRenderModule implements RenderModule {
    public static final boolean USE_NEW_PHANTOM_JUDGEMENT = false;
    public static final boolean USE_NEW_VOID_DOMINION = false;
    public static final boolean USE_NEW_SPATIAL_FRACTURE = false;
-
-   private float bladePhase;
 
    private TerminusRenderModule() {
    }
@@ -68,22 +90,198 @@ public final class TerminusRenderModule implements RenderModule {
    @Override
    public void onRegister() {
       TerminusConfigSnapshot.refresh();
-      // 后台静默预解码银河全景图与 MHD 磁流体细节图，确保首次悬停湮灭之刃即刻呈现电影级黑洞零卡顿
       CinemaTextures.INSTANCE.startBackgroundPreload();
-      // Step T2 ~ T5 将在此向 EngineClientDispatcher / EngineHookRegistry / HandPostPass / EngineCutsceneBridge 注册湮灭之刃专属处理器。
+
+      // 1. 拔刀/纳刀仪式与实时刀尖轨迹通道绑定
+      TerminusBladeRenderer.setBladeEdgeSink(TerminusSlashTrailManager.INSTANCE);
+      TerminusPhaseState.addCeremonyListener(TerminusPresenceController.INSTANCE);
+      TerminusPhaseState.addCeremonyListener(TerminusPoseController.INSTANCE);
+      TerminusPhaseState.addCeremonyListener(TerminusFirstPersonHandDynamics.INSTANCE);
+      TerminusPhaseState.addCeremonyListener(TerminusCameraDynamics.INSTANCE);
+
+      // 2. 低频电影运镜通道（顺斩微倾 + 呼吸 FOV）
+      EngineCameraShake.addCinematicMotionSource(TerminusCameraDynamics.INSTANCE);
+
+      // 3. 通用客户端 Mixin 多武器钩子注册（GUI 菱形圣物光环 / 虚空刀光 / 3D 幻影刃 / 第三人称居合 / 第一人称手部动势）
+      EngineHookRegistry.registerGuiItemHalo(new EngineHookRegistry.GuiItemHaloHook() {
+         @Override
+         public String hookId() {
+            return "terminus";
+         }
+
+         @Override
+         public boolean matches(ItemStack stack) {
+            return AnnihilationBladeItemSupport.isAnnihilationBlade(stack);
+         }
+
+         @Override
+         public void renderUnderlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            TerminusGuiHaloRenderer.renderUnderlay(graphics, x, y, guiOffset);
+         }
+
+         @Override
+         public void renderOverlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            TerminusGuiHaloRenderer.renderOverlay(graphics, x, y, guiOffset);
+         }
+      });
+
+      EngineHookRegistry.registerSlashEffect(new EngineHookRegistry.SlashEffectHook() {
+         @Override
+         public String hookId() {
+            return "terminus";
+         }
+
+         @Override
+         public boolean tryIntercept(EntitySlashEffect entity) {
+            if (!TerminusConfigSnapshot.current().replaceVanillaSlashEffect() || !TerminusShaders.slashReady()) {
+               return false;
+            }
+            Entity owner = entity.getOwner() != null ? entity.getOwner() : entity.getShooter();
+            if (owner instanceof LivingEntity living && AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(living)) {
+               TerminusSlashTrailManager.INSTANCE.onEntitySlashObserved(entity);
+               TerminusSlashTrailManager.INSTANCE.recordVanillaSlashIntercepted();
+               return true;
+            }
+            return false;
+         }
+      });
+
+      EngineHookRegistry.registerSummonedSword(new EngineHookRegistry.SummonedSwordHook() {
+         @Override
+         public String hookId() {
+            return "terminus";
+         }
+
+         @Override
+         public boolean tryIntercept(EntityAbstractSummonedSword entity, float partialTicks) {
+            if (!TerminusConfigSnapshot.current().replaceVanillaSummonedSword() || !TerminusShaders.phantomBladeReady()) {
+               return false;
+            }
+            if (!TerminusSummonedSwordManager.INSTANCE.isTerminusOwnedSword(entity)) {
+               return false;
+            }
+            TerminusSummonedSwordManager.INSTANCE.onSummonedSwordRender(entity, partialTicks);
+            TerminusSummonedSwordManager.INSTANCE.recordVanillaSwordIntercepted();
+            return true;
+         }
+      });
+
+      EngineHookRegistry.registerPlayerPose(TerminusPoseController.INSTANCE);
+      EngineHookRegistry.registerFirstPersonHand(TerminusFirstPersonHandDynamics.INSTANCE);
+
+      // 4. 第一人称独立真 HDR Bloom 通道注册（支持 bladeVoid + bladeLuminous 双专属 HDR 着色器与冷靛/洋红/蓝图定制星芒色）
+      HandPostPass.INSTANCE.registerEntryRenderer(HAND_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
+         @Override
+         public boolean allowDepthSlice() {
+            return TerminusBladeRenderTypes.allowFirstPersonDepthSlice();
+         }
+
+         @Override
+         public boolean isShaderReady() {
+            return TerminusShaders.bladeReady();
+         }
+
+         @Nullable
+         @Override
+         public ShaderInstance resolveBladeHdrShader() {
+            return TerminusShaders.bladeHdr;
+         }
+
+         @Override
+         public boolean resolveStreakTint(float[] outRgb) {
+            if (outRgb == null || outRgb.length < 3) {
+               return false;
+            }
+            float lib = TerminusPhaseState.liberationPhase();
+            float bp = TerminusPhaseState.blueprintPhase();
+            float r = 0.20F * (1.0F - lib) + 0.96F * lib;
+            float g = 0.90F * (1.0F - lib) + 0.24F * lib;
+            float b = 1.00F * (1.0F - lib) + 0.85F * lib;
+            outRgb[0] = r * (1.0F - bp) + 0.965F * bp;
+            outRgb[1] = g * (1.0F - bp) + 0.982F * bp;
+            outRgb[2] = b * (1.0F - bp) + 1.000F * bp;
+            return true;
+         }
+
+         @Override
+         public boolean drawHandEntry(
+            HandPostPass.HandEntry entry,
+            ShaderInstance defaultBladeHdr,
+            int handDepthTex,
+            int blackbodyTex,
+            int blueNoiseTex,
+            int noise3dTex
+         ) {
+            ShaderInstance shader = (entry.shaderMode == 1) ? TerminusShaders.bladeLuminousHdr : defaultBladeHdr;
+            if (shader == null) {
+               return false;
+            }
+            VertexBuffer vbo = TerminusBladeRenderQueue.getOrBakeBladeVbo(entry.model, entry.target);
+            if (vbo == null) {
+               return false;
+            }
+            int texId = Minecraft.getInstance().getTextureManager().getTexture(entry.texture).getId();
+            shader.setSampler("Sampler0", texId);
+            shader.setSampler("Sampler1", handDepthTex);
+            shader.setSampler("Sampler2", texId);
+            shader.setSampler("Sampler3", blackbodyTex);
+            shader.setSampler("Sampler4", blueNoiseTex);
+            TerminusBladeRenderTypes.applyBladeUniforms(shader, entry.shaderMode, false, true, true, entry.momentum);
+            if (shader.MODEL_VIEW_MATRIX != null) {
+               shader.MODEL_VIEW_MATRIX.set(entry.modelView);
+            }
+            if (shader.PROJECTION_MATRIX != null) {
+               shader.PROJECTION_MATRIX.set(entry.projection);
+            }
+            vbo.bind();
+            shader.apply();
+            try {
+               EnginePipeline.bindNoise3D(shader.getId(), noise3dTex);
+               vbo.draw();
+               return true;
+            } finally {
+               GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+               shader.clear();
+               VertexBuffer.unbind();
+            }
+         }
+      });
    }
 
    @Override
    public void onClientTick(ClientLevel level, boolean paused) {
       TerminusConfigSnapshot.refresh();
+      TerminusPhaseState.tick(level, paused);
       if (level == null) {
-         this.bladePhase = 0.0F;
+         TerminusPresenceController.INSTANCE.clear();
+         TerminusSlashTrailManager.INSTANCE.clear();
+         TerminusSummonedSwordManager.INSTANCE.clear();
+         TerminusPoseController.INSTANCE.reset();
+         TerminusFirstPersonHandDynamics.INSTANCE.reset();
+         TerminusCameraDynamics.INSTANCE.reset();
+         return;
+      }
+      if (!paused) {
+         TerminusPresenceController.INSTANCE.tick(level);
+         TerminusSlashTrailManager.INSTANCE.tick(level);
+         TerminusSummonedSwordManager.INSTANCE.tick(level);
       }
    }
 
    @Override
+   public void onBeginWorldFrame() {
+      TerminusBladeRenderQueue.beginWorldFrame();
+   }
+
+   @Override
    public void onLoggingOut() {
-      this.bladePhase = 0.0F;
+      TerminusPhaseState.reset();
+      TerminusPresenceController.INSTANCE.clear();
+      TerminusSlashTrailManager.INSTANCE.clear();
+      TerminusSummonedSwordManager.INSTANCE.clear();
+      TerminusPoseController.INSTANCE.reset();
+      TerminusFirstPersonHandDynamics.INSTANCE.reset();
+      TerminusCameraDynamics.INSTANCE.reset();
       TerminusStickyTooltipController.INSTANCE.reset();
       TerminusLiquidGlassPass.INSTANCE.setDebugPreviewMode(TerminusLiquidGlassPass.DebugPreviewMode.OFF);
       TerminusShardField.INSTANCE.setDebugPoemLineOverride(-1);
@@ -94,7 +292,13 @@ public final class TerminusRenderModule implements RenderModule {
 
    @Override
    public void onResetDiagnostics() {
-      this.bladePhase = 0.0F;
+      TerminusPhaseState.reset();
+      TerminusPresenceController.INSTANCE.clear();
+      TerminusSlashTrailManager.INSTANCE.clear();
+      TerminusSummonedSwordManager.INSTANCE.clear();
+      TerminusPoseController.INSTANCE.reset();
+      TerminusFirstPersonHandDynamics.INSTANCE.reset();
+      TerminusCameraDynamics.INSTANCE.reset();
       TerminusStickyTooltipController.INSTANCE.reset();
    }
 
@@ -105,6 +309,10 @@ public final class TerminusRenderModule implements RenderModule {
 
    /** 响应 {@link TerminusShaders} 自身着色器重载回调。 */
    public void onTerminusShadersReloaded() {
+      TerminusBladeRenderTypes.clearCaches();
+      TerminusBladeRenderQueue.clearVboCache();
+      TerminusBladeShellCache.INSTANCE.clear();
+      TerminusGuiHaloRenderer.destroy();
       TerminusLiquidGlassPass.INSTANCE.clearDegraded();
       TerminusTooltipBladeRenderer.invalidate();
       TerminusStickyTooltipController.INSTANCE.reset();
@@ -112,6 +320,10 @@ public final class TerminusRenderModule implements RenderModule {
 
    @Override
    public void onDestroyGpuResources() {
+      TerminusBladeRenderTypes.clearCaches();
+      TerminusBladeRenderQueue.clearVboCache();
+      TerminusBladeShellCache.INSTANCE.clear();
+      TerminusGuiHaloRenderer.destroy();
       TerminusTooltipBladeRenderer.release();
       TerminusResonanceVfxRenderer.INSTANCE.release();
       TerminusLiquidGlassPass.INSTANCE.release();
@@ -119,7 +331,8 @@ public final class TerminusRenderModule implements RenderModule {
 
    @Override
    public boolean hasWorkToRender(Vec3 cameraPos) {
-      return false;
+      return TerminusBladeRenderQueue.hasPending()
+         || TerminusPresenceController.INSTANCE.hasVisibleGeometry();
    }
 
    @Override
@@ -129,17 +342,32 @@ public final class TerminusRenderModule implements RenderModule {
 
    @Override
    public float activeBladePhase() {
-      return this.bladePhase;
+      return TerminusPhaseState.liberationPhase();
    }
 
-   public void setBladePhase(float phase) {
-      this.bladePhase = Math.max(0.0F, Math.min(1.0F, phase));
+   @Override
+   public HandHdrCapability handHdrCapability() {
+      return this;
+   }
+
+   @Override
+   public boolean hasPendingHandHdr() {
+      return TerminusBladeRenderQueue.hasPending();
+   }
+
+   @Override
+   public boolean flushIntoHdrGeo(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return TerminusBladeRenderQueue.flushIntoHdrGeo(frame, ctx);
    }
 
    public String statusSummary() {
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
-      return "Terminus[T0-Ready, " + TerminusShaders.statusSummary()
-         + ", saMode=" + cfg.saCinematicMode().name()
+      return "Terminus[T2-Ready, " + TerminusShaders.statusSummary()
+         + ", phase=" + String.format("%.2f/bp=%.2f", TerminusPhaseState.liberationPhase(), TerminusPhaseState.blueprintPhase())
+         + ", guard=" + TerminusBladeRenderTypes.effectiveGuardMode().name()
+         + ", presence=" + TerminusPresenceController.INSTANCE.lastVisibleCount()
+         + ", slashes=" + TerminusSlashTrailManager.INSTANCE.interceptedVanillaSlashes()
+         + ", swords=" + TerminusSummonedSwordManager.INSTANCE.interceptedCount()
          + ", tooltip=" + cfg.tooltipStyle().name() + "]";
    }
 }
