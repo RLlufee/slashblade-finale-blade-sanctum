@@ -27,12 +27,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃纯客户端常驻奇观「破碎镜界光轮 × 逆向空间因果日晷 × 拔/纳刀震荡」总控制器（Step T2.2）。
+ * 湮灭之刃纯客户端常驻奇观「裂隙牵引的游动碎镜群 × 倾斜破缺断轨」总控制器（Step T2.2 重铸版）。
  * <p>
  * <ul>
  *   <li>零服务端发包，每 tick 扫描 96m 内最多 8 位持有湮灭之刃的玩家，由单一 {@link TerminusPresenceFx} 批处理合绘；</li>
- *   <li>第一人称本地玩家自动柔和隐去背后镜片（0% 准星遮挡），拔/纳刀空间震荡波依然可感知，开启光影时持续向共享 {@link ShadowProxy} 投射脚下碎镜真阴影；</li>
- *   <li>与无尽星空常驻奇观在多武器/双持同屏下 100% 和谐共存不互清阴影。</li>
+ *   <li>4 / 6 / 8 画质档分别取优先级均衡的非对称子集，彻底告别旧版低配偏斜一侧的问题；</li>
+ *   <li>彻底取消碎片之间的僵硬直棍连线，改为仅在拔刀/蓄力或某片碎镜游近裂口边缘时，从裂口向该片闪现极纤细弯曲牵引微丝。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -46,6 +46,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
       final int entityId;
       final TerminusPresencePhysics physics = new TerminusPresencePhysics();
       final Vec3[] shardAnchors = new Vec3[TerminusPresencePhysics.MAX_SHARDS];
+      final Vec3[] riftCenter = new Vec3[1];
       Player player;
       boolean holdingBlade;
       int missingTicks;
@@ -144,7 +145,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
             boolean animDone = entry.physics.deploySpring.value <= 0.015F
                && entry.physics.unsheatheWaveProgress() < 0.0F
                && entry.physics.sheatheSealStrength() <= 0.01F;
-            if (removed || (animDone && entry.missingTicks > 6) || entry.missingTicks > 40) {
+            if (removed || (animDone && entry.missingTicks > 6) || entry.missingTicks > 48) {
                it.remove();
             }
          }
@@ -152,7 +153,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
 
       if (!this.tracked.isEmpty()) {
          this.ensureLiveFx();
-         // 第一人称开光影包且背后镜片已淡出时，同步刷新共享 ShadowProxy 纯碎镜阴影，低头仍见脚下真实碎镜剪影
+         // 第一人称开光影包且背后镜群淡出时，同步刷新共享 ShadowProxy 非对称游动碎镜真阴影
          if (FxCompat.shaderPackActive() && !this.hasVisibleGeometry()) {
             ShadowProxy.INSTANCE.beginRecordFrame();
             for (TrackedEntry entry : this.tracked.values()) {
@@ -160,7 +161,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
                   entry.physics.updateForPlayer(entry.player, entry.holdingBlade, true, 1.0F);
                   if (entry.physics.deploySpring.value > 0.05F) {
                      ShadowProxy.PlayerSlot slot = ShadowProxy.INSTANCE.acquireForRecord(entry.entityId);
-                     recordShadowOnlyShards(slot, entry.physics);
+                     recordShadowOnlyShards(slot, entry.physics, 6);
                   }
                }
             }
@@ -210,7 +211,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
       return false;
    }
 
-   /** 返回距离相机最近的活跃第三人称可见镜界中心（供 B1 低载实景折射环境捕获使用）。 */
+   /** 返回距离相机最近的活跃第三人称可见裂隙中心（供 B1 低载实景折射环境捕获使用）。 */
    @Nullable
    public Vec3 primaryMirrorCaptureCenter(Vec3 cameraPos) {
       if (this.tracked.isEmpty()) {
@@ -231,7 +232,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
          if (entry.physics.effectiveAlpha() <= 0.05F) {
             continue;
          }
-         Vec3 c = entry.player.position().add(0.0, 1.38, 0.0);
+         Vec3 c = entry.player.position().add(0.0, TerminusPresenceMeshBuilder.RIFT_BASE_UP, 0.0);
          double dSq = c.distanceToSqr(cameraPos);
          if (dSq < bestDistSq) {
             bestDistSq = dSq;
@@ -239,6 +240,16 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
          }
       }
       return best;
+   }
+
+   /** 返回当前画质档位下均衡且非对称的碎片数量（4 / 6 / 8 片）。 */
+   public static int resolveShardBudget(EngineQuality.Spec spec) {
+      return switch (spec.preset()) {
+         case ULTIMATE -> 8;
+         case CINEMATIC -> 8;
+         case BALANCED -> 6;
+         default -> 4;
+      };
    }
 
    boolean buildFrameBatch(FxFrame frame, TerminusPresenceMeshBuilder builder, EngineQuality.Spec spec) {
@@ -250,12 +261,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
       boolean isFirstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON && !EngineCutsceneBridge.isCameraActive();
       int localId = mc.player != null ? mc.player.getId() : Integer.MIN_VALUE;
       float alphaCfg = TerminusConfigSnapshot.current().presenceAlpha();
-      int shardBudget = switch (spec.preset()) {
-         case ULTIMATE -> 8;
-         case CINEMATIC -> 8;
-         case BALANCED -> 6;
-         default -> 4;
-      };
+      int shardBudget = resolveShardBudget(spec);
 
       ShadowProxy.INSTANCE.beginRecordFrame();
       builder.beginFrame();
@@ -285,10 +291,13 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
 
             ShadowProxy.PlayerSlot shadowSlot = needShadow ? ShadowProxy.INSTANCE.acquireForRecord(entry.entityId) : null;
             if (visibleInCam) {
-               builder.appendPresence(frame, feet, bodyYaw, entry.physics, alphaCfg, shardBudget, shadowSlot, entry.shardAnchors);
+               builder.appendPresence(
+                  frame, feet, bodyYaw, entry.physics, alphaCfg, shardBudget,
+                  shadowSlot, entry.shardAnchors, entry.riftCenter
+               );
                visible++;
             } else if (shadowSlot != null) {
-               recordShadowOnlyShards(shadowSlot, entry.physics);
+               recordShadowOnlyShards(shadowSlot, entry.physics, shardBudget);
             }
          }
 
@@ -307,40 +316,73 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
       return uploaded;
    }
 
-   void submitCausalFilaments(FxFrame frame, RibbonParticles ribbons) {
+   /**
+    * 仅在拔刀、蓄力或某片碎镜游近裂口边缘的短暂瞬间，由中心裂口向该碎片发出极纤细弯曲牵引微丝；
+    * 常态下完全不把碎片用直线串成僵硬框架。
+    */
+   void submitRiftTethers(FxFrame frame, RibbonParticles ribbons) {
       float alphaCfg = TerminusConfigSnapshot.current().presenceAlpha();
       float phase = TerminusPhaseState.liberationPhase();
       float bp = TerminusPhaseState.blueprintPhase();
-      int baseRgb = (bp > 0.5F) ? 0xF2F8FF : lerpRgb(0x32E6FF, 0xE83CD8, phase * 0.65F);
+      int baseRgb = (bp > 0.5F) ? 0xF2F8FF : lerpRgb(0x32E6FF, 0xE83CD8, phase * 0.60F);
 
       for (TrackedEntry entry : this.tracked.values()) {
          float vis = entry.physics.effectiveAlpha() * alphaCfg;
-         if (vis <= 0.08F) {
+         Vec3 rift = entry.riftCenter[0];
+         if (vis <= 0.08F || rift == null) {
             continue;
          }
-         float combat = entry.physics.combatSpring.value;
-         // 仅在相邻的破碎空间镜片之间牵连极纤细的断续空间张力细丝
-         for (int i = 0; i < TerminusPresencePhysics.MAX_SHARDS - 1; i++) {
-            if (i == 3) {
-               continue; // 保留左右翼上方负空间开口
-            }
-            Vec3 a = entry.shardAnchors[i];
-            Vec3 b = entry.shardAnchors[i + 1];
-            if (a == null || b == null) {
-               continue;
-            }
-            float w = 0.012F * (0.85F + 0.35F * combat);
-            float emit = (0.85F + 0.55F * combat) * vis;
-            ribbons.addSegmentRel(
-               (float)(a.x - frame.camera.x), (float)(a.y - frame.camera.y), (float)(a.z - frame.camera.z),
-               w, vis * 0.58F, 0.0F,
-               (float)(b.x - frame.camera.x), (float)(b.y - frame.camera.y), (float)(b.z - frame.camera.z),
-               w, vis * 0.58F, 1.0F,
-               baseRgb, emit,
-               RibbonParticles.Style.FLOWING_PULSE,
-               i * 0.21F
-            );
+         emitRiftTethersForActor(frame, ribbons, rift, entry.shardAnchors, entry.physics, vis, baseRgb);
+      }
+   }
+
+   static void emitRiftTethersForActor(
+      FxFrame frame,
+      RibbonParticles ribbons,
+      Vec3 rift,
+      Vec3[] shardAnchors,
+      TerminusPresencePhysics phys,
+      float vis,
+      int rgb
+   ) {
+      float combat = phys.combatSpring.value;
+      float burst = (phys.unsheatheWaveProgress() >= 0.0F) ? (1.0F - phys.unsheatheWaveProgress()) : 0.0F;
+      int emitted = 0;
+
+      for (int i = 0; i < TerminusPresencePhysics.MAX_SHARDS && emitted < 2; i++) {
+         Vec3 shard = shardAnchors[i];
+         if (shard == null) {
+            continue;
          }
+         float aff = phys.shardRiftAffinity[i];
+         // 门控：仅在真正游近裂口、蓄力连斩或拔刀弹射瞬间短暂闪现，绝非常驻硬框
+         float strength = Mth.clamp((aff - 0.56F) * 2.2F + combat * 0.45F + burst * 0.85F, 0.0F, 1.0F);
+         if (strength <= 0.12F) {
+            continue;
+         }
+         emitted++;
+         // 2 段轻微弯曲的裂口牵引细丝（避免直铁丝观感）
+         double midX = 0.5 * (rift.x + shard.x);
+         double midY = 0.5 * (rift.y + shard.y) + ((i & 1) == 0 ? 0.065 : -0.055);
+         double midZ = 0.5 * (rift.z + shard.z) + 0.03 * Mth.sin(phys.simTimeSec * 2.4F + i * 1.7F);
+
+         float w = 0.0075F * (0.75F + 0.45F * strength);
+         float emit = (0.55F + 0.65F * strength) * vis;
+         float alpha = vis * 0.44F * strength;
+         ribbons.addSegmentRel(
+            (float)(rift.x - frame.camera.x), (float)(rift.y - frame.camera.y), (float)(rift.z - frame.camera.z),
+            w * 0.65F, alpha * 0.85F, 0.0F,
+            (float)(midX - frame.camera.x), (float)(midY - frame.camera.y), (float)(midZ - frame.camera.z),
+            w, alpha, 0.5F,
+            rgb, emit, RibbonParticles.Style.FLOWING_PULSE, i * 0.27F
+         );
+         ribbons.addSegmentRel(
+            (float)(midX - frame.camera.x), (float)(midY - frame.camera.y), (float)(midZ - frame.camera.z),
+            w, alpha, 0.5F,
+            (float)(shard.x - frame.camera.x), (float)(shard.y - frame.camera.y), (float)(shard.z - frame.camera.z),
+            w * 0.55F, alpha * 0.72F, 1.0F,
+            rgb, emit * 0.88F, RibbonParticles.Style.FLOWING_PULSE, i * 0.27F
+         );
       }
    }
 
@@ -358,63 +400,66 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
             continue;
          }
          entry.particleTick++;
-         if ((entry.particleTick % 3) != 0) {
+         if ((entry.particleTick % 4) != 0) {
             continue;
          }
-         int idx = (entry.particleTick / 3) % TerminusPresencePhysics.MAX_SHARDS;
-         Vec3 anchor = entry.shardAnchors[idx];
+         int slot = (entry.particleTick / 4) % (TerminusPresencePhysics.MAX_SHARDS + 2);
+         Vec3 anchor = (slot < TerminusPresencePhysics.MAX_SHARDS) ? entry.shardAnchors[slot] : entry.riftCenter[0];
          if (anchor == null) {
             continue;
          }
-         boolean cyan = (idx & 1) == 0;
+         boolean cyan = (slot & 1) == 0;
          particles.spawn(
             anchor.x, anchor.y, anchor.z,
-            0.0F, 0.014F, 0.0F,
-            entry.player.getX(), entry.player.getY() + 1.35, entry.player.getZ(),
-            0.0F, 1.0F, 0.0F, 0.35F,
-            0.024F, 0.12F,
+            0.0F, 0.011F, 0.0F,
+            entry.player.getX(), entry.player.getY() + TerminusPresenceMeshBuilder.RIFT_BASE_UP, entry.player.getZ(),
+            0.0F, 1.0F, 0.0F, 0.28F,
+            0.020F, 0.10F,
             cyan ? colA : colB,
-            1.85F, 24,
+            1.45F, 22,
             GpuParticles.Operator.KEPLER_VORTEX,
             GpuParticles.Shape.DIAMOND_CRYSTAL
          );
       }
    }
 
-   private static void recordShadowOnlyShards(ShadowProxy.PlayerSlot slot, TerminusPresencePhysics phys) {
+   private static void recordShadowOnlyShards(ShadowProxy.PlayerSlot slot, TerminusPresencePhysics phys, int shardBudget) {
       float deploy = Mth.clamp(phys.deploySpring.value, 0.0F, 1.0F);
       if (deploy < 0.05F) {
          return;
       }
-      float[] angles = new float[]{-140.0F, -90.0F, -45.0F, 45.0F, 90.0F, 140.0F};
-      for (float deg : angles) {
-         float rad = (float)Math.toRadians(deg);
-         float l = Mth.sin(rad) * 1.08F * deploy;
-         float u = 1.38F + Mth.cos(rad) * 0.88F * deploy;
-         float b = 0.56F;
-         float s = 0.24F * deploy;
+      int count = Math.max(4, Math.min(TerminusPresencePhysics.MAX_SHARDS, shardBudget));
+      for (int i = 0; i < count; i++) {
+         TerminusPresencePhysics.ShardSpec spec = TerminusPresencePhysics.SHARD_SPECS[i];
+         float l = phys.shardLocalLeft[i];
+         float u = phys.shardLocalUp[i];
+         float b = phys.shardLocalBack[i];
+         float sw = spec.halfW * 0.80F * deploy;
+         float sh = spec.halfH * 0.80F * deploy;
          ShadowProxy.INSTANCE.addQuadBodyLocal(
             slot,
-            l - s, u - s, b,
-            l + s, u - s, b + 0.02F,
-            l + s, u + s, b,
-            l - s, u + s, b - 0.02F
+            l - sw, u - sh * 0.85F, b,
+            l + sw, u - sh * 0.65F, b + 0.02F,
+            l + sw * 0.85F, u + sh, b,
+            l - sw * 0.75F, u + sh * 0.85F, b - 0.02F
          );
       }
    }
 
-   public float primaryDialSpinA() {
+   public float primaryArcSweepBoost() {
+      float max = 0.0F;
       for (TrackedEntry entry : this.tracked.values()) {
-         return entry.physics.dialSpinA;
+         max = Math.max(max, entry.physics.arcSweepBoost);
       }
-      return 0.0F;
+      return max;
    }
 
-   public float primaryDialSpinB() {
+   public float primaryRiftOpenness() {
+      float max = 0.18F;
       for (TrackedEntry entry : this.tracked.values()) {
-         return entry.physics.dialSpinB;
+         max = Math.max(max, entry.physics.slitOpenness);
       }
-      return 0.0F;
+      return max;
    }
 
    public float primaryCombatEnergy() {
@@ -427,7 +472,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
 
    public boolean hasActiveWarpPulse() {
       for (TrackedEntry entry : this.tracked.values()) {
-         if (entry.physics.unsheatheWaveProgress() >= 0.0F) {
+         if (entry.physics.effectiveAlpha() > 0.05F || entry.physics.unsheatheWaveProgress() >= 0.0F) {
             return true;
          }
       }

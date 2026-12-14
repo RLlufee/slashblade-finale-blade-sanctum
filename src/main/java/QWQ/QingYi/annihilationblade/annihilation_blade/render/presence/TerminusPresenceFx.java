@@ -20,7 +20,6 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -28,12 +27,12 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃「破碎镜界光轮（B1 实景折射）× 逆向空间因果日晷 × 拔/纳刀震荡」特效承载器（Step T2.2）。
+ * 湮灭之刃「裂隙牵引的游动碎镜群 × 倾斜破缺断轨 × 拔/纳刀演出」特效承载器（Step T2.2 重铸版）。
  * <p>
  * <ul>
- *   <li>通过低优先级 {@link WorldCapture.Request#ambientMirror} 为 8 块厚晶镜片提供 360° 实时真实世界折射，重型黑洞激活时无条件礼让退回 SSR；</li>
- *   <li>共享 D24 硬件深度自遮挡：Body Pass 写入日晷与 8 块镜片 D24 深度，HDR Pass 开启 {@code GL_LEQUAL + depthMask(false)} 零透穿绘制高能切锋；</li>
- *   <li>支持 {@code /terminus debug test presence [idle|awakened|blueprint]} 独立 360° 审片沙盒。</li>
+ *   <li>低载 {@link WorldCapture.Request#ambientMirror} 为中心裂口与游动碎镜提供实时错位实景折射，重型黑洞激活时无条件礼让并退回带深度防鬼影的 SSR；</li>
+ *   <li>共享 D24 硬件深度自遮挡：Body Pass 先写入断轨弧片与裂口深黑凹槽腔，再写入 8 片游动碎镜，最后以只读深度绘制前后错位双层裂口切面与分叉；</li>
+ *   <li>支持 {@code /terminus debug test presence [idle|awakened|blueprint]} 自动轮播「待机 → 转身惯性 → 蓄力翻面 → 拔刀」360° 审片。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -45,6 +44,7 @@ public final class TerminusPresenceFx extends EngineEffect {
    private final float showcaseBlueprint;
    @Nullable private final TerminusPresencePhysics showcasePhysics;
    @Nullable private final Vec3[] showcaseAnchors;
+   @Nullable private final Vec3[] showcaseRiftCenter;
 
    private final TerminusPresenceMeshBuilder meshBuilder = new TerminusPresenceMeshBuilder();
    private int lastBuiltFrame = -1;
@@ -66,6 +66,7 @@ public final class TerminusPresenceFx extends EngineEffect {
       this.showcaseBlueprint = showcaseBlueprint;
       this.showcasePhysics = liveMode ? null : new TerminusPresencePhysics();
       this.showcaseAnchors = liveMode ? null : new Vec3[TerminusPresencePhysics.MAX_SHARDS];
+      this.showcaseRiftCenter = liveMode ? null : new Vec3[1];
       if (this.showcasePhysics != null) {
          this.showcasePhysics.triggerUnsheatheBurst();
       }
@@ -118,7 +119,7 @@ public final class TerminusPresenceFx extends EngineEffect {
       }
       Vec3 center = this.liveMode
          ? TerminusPresenceController.INSTANCE.primaryMirrorCaptureCenter(frame.camera)
-         : this.showcaseFeetPos.add(0.0, 1.38, 0.0);
+         : this.showcaseFeetPos.add(0.0, TerminusPresenceMeshBuilder.RIFT_BASE_UP, 0.0);
       if (center == null) {
          return null;
       }
@@ -141,7 +142,8 @@ public final class TerminusPresenceFx extends EngineEffect {
       if (this.liveMode) {
          return TerminusPresenceController.INSTANCE.hasActiveWarpPulse();
       }
-      return this.showcasePhysics != null && this.showcasePhysics.unsheatheWaveProgress() >= 0.0F;
+      return this.showcasePhysics != null
+         && (this.showcasePhysics.effectiveAlpha() > 0.05F || this.showcasePhysics.unsheatheWaveProgress() >= 0.0F);
    }
 
    @Override
@@ -160,11 +162,12 @@ public final class TerminusPresenceFx extends EngineEffect {
          float ageSec = this.age(frame.partialTick) / 20.0F;
          float remainSec = Math.max(0.0F, (this.lifetime - this.age(frame.partialTick)) / 20.0F);
          float deployTarget = Math.min(1.0F, remainSec * 2.2F) * this.cancelAlpha(frame.partialTick);
-         this.showcasePhysics.updateForShowcase(ageSec, deployTarget, Math.max(this.showcaseLiberation, 0.25F));
+         this.showcasePhysics.updateForShowcase(ageSec, deployTarget, this.showcaseLiberation);
+         int budget = TerminusPresenceController.resolveShardBudget(spec);
          this.meshBuilder.beginFrame();
          this.meshBuilder.appendPresence(
             frame, this.showcaseFeetPos, this.showcaseYawDeg, this.showcasePhysics,
-            1.0F, 8, null, this.showcaseAnchors
+            1.0F, budget, null, this.showcaseAnchors, this.showcaseRiftCenter
          );
          this.meshBuiltThisFrame = this.meshBuilder.uploadFrame();
       }
@@ -180,34 +183,22 @@ public final class TerminusPresenceFx extends EngineEffect {
          return;
       }
       if (this.liveMode) {
-         TerminusPresenceController.INSTANCE.submitCausalFilaments(frame, ribbons);
+         TerminusPresenceController.INSTANCE.submitRiftTethers(frame, ribbons);
          return;
       }
-      if (this.showcaseAnchors == null || this.showcasePhysics == null) {
+      if (this.showcaseAnchors == null || this.showcaseRiftCenter == null || this.showcaseRiftCenter[0] == null || this.showcasePhysics == null) {
          return;
       }
       float vis = this.showcasePhysics.effectiveAlpha();
       if (vis <= 0.08F) {
          return;
       }
-      int rgb = (this.showcaseBlueprint > 0.5F) ? 0xF2F8FF : TerminusPresenceController.lerpRgb(0x32E6FF, 0xE83CD8, this.showcaseLiberation * 0.65F);
-      for (int i = 0; i < TerminusPresencePhysics.MAX_SHARDS - 1; i++) {
-         if (i == 3) {
-            continue;
-         }
-         Vec3 a = this.showcaseAnchors[i];
-         Vec3 b = this.showcaseAnchors[i + 1];
-         if (a == null || b == null) {
-            continue;
-         }
-         ribbons.addSegmentRel(
-            (float)(a.x - frame.camera.x), (float)(a.y - frame.camera.y), (float)(a.z - frame.camera.z),
-            0.014F, vis * 0.62F, 0.0F,
-            (float)(b.x - frame.camera.x), (float)(b.y - frame.camera.y), (float)(b.z - frame.camera.z),
-            0.014F, vis * 0.62F, 1.0F,
-            rgb, 1.10F * vis, RibbonParticles.Style.FLOWING_PULSE, i * 0.21F
-         );
-      }
+      int rgb = (this.showcaseBlueprint > 0.5F)
+         ? 0xF2F8FF
+         : TerminusPresenceController.lerpRgb(0x32E6FF, 0xE83CD8, this.showcaseLiberation * 0.60F);
+      TerminusPresenceController.emitRiftTethersForActor(
+         frame, ribbons, this.showcaseRiftCenter[0], this.showcaseAnchors, this.showcasePhysics, vis, rgb
+      );
    }
 
    @Override
@@ -216,19 +207,22 @@ public final class TerminusPresenceFx extends EngineEffect {
          TerminusPresenceController.INSTANCE.emitAmbientParticles(level, particles);
          return;
       }
-      if (this.showcaseAnchors == null || (this.age % 3) != 0) {
+      if (this.showcaseAnchors == null || (this.age % 4) != 0) {
          return;
       }
-      Vec3 anchor = this.showcaseAnchors[(this.age / 3) % TerminusPresencePhysics.MAX_SHARDS];
+      int slot = (this.age / 4) % (TerminusPresencePhysics.MAX_SHARDS + 2);
+      Vec3 anchor = (slot < TerminusPresencePhysics.MAX_SHARDS)
+         ? this.showcaseAnchors[slot]
+         : (this.showcaseRiftCenter != null ? this.showcaseRiftCenter[0] : null);
       if (anchor == null) {
          return;
       }
       int col = (this.showcaseBlueprint > 0.5F) ? 0xF5FAFF : (((this.age & 1) == 0) ? 0x32E6FF : 0x5C2EE8);
       particles.spawn(
-         anchor.x, anchor.y, anchor.z, 0.0F, 0.016F, 0.0F,
-         this.showcaseFeetPos.x, this.showcaseFeetPos.y + 1.38, this.showcaseFeetPos.z,
-         0.0F, 1.0F, 0.0F, 0.42F,
-         0.028F, 0.14F, col, 2.0F, 26,
+         anchor.x, anchor.y, anchor.z, 0.0F, 0.012F, 0.0F,
+         this.showcaseFeetPos.x, this.showcaseFeetPos.y + TerminusPresenceMeshBuilder.RIFT_BASE_UP, this.showcaseFeetPos.z,
+         0.0F, 1.0F, 0.0F, 0.28F,
+         0.020F, 0.10F, col, 1.45F, 22,
          GpuParticles.Operator.KEPLER_VORTEX, GpuParticles.Shape.DIAMOND_CRYSTAL
       );
    }
@@ -243,10 +237,10 @@ public final class TerminusPresenceFx extends EngineEffect {
       if (!this.meshBuiltThisFrame) {
          return false;
       }
-      VertexBuffer dial = this.meshBuilder.dialVbo();
+      VertexBuffer orbitCavity = this.meshBuilder.orbitCavityVbo();
       VertexBuffer shards = this.meshBuilder.shardVbo();
-      VertexBuffer pulse = this.meshBuilder.pulseVbo();
-      if (dial == null && shards == null && pulse == null) {
+      VertexBuffer riftLip = this.meshBuilder.riftLipVbo();
+      if (orbitCavity == null && shards == null && riftLip == null) {
          return false;
       }
 
@@ -271,21 +265,21 @@ public final class TerminusPresenceFx extends EngineEffect {
 
       boolean drew = false;
       try {
-         // 1. 逆向双层日晷实体环写入 D24
-         if (dial != null) {
-            drawVboWithNoise(shader, dial, ctx.noise3dTex());
+         // 1. 倾斜断轨弧片 + 背后交错短弧 + 中心裂口深黑空间腔底壳写入 D24（彼此精确前后遮挡）
+         if (orbitCavity != null) {
+            drawVboWithNoise(shader, orbitCavity, ctx.noise3dTex());
             drew = true;
          }
-         // 2. 8 块破碎空间镜片（B1 实景折射 + 厚晶柯西色散侧壁）写入 D24
+         // 2. 游动碎镜群写入 D24（掠过裂口前方的自然盖住裂口、游到后方的被断轨与裂口遮挡）
          if (shards != null) {
             drawVboWithNoise(shader, shards, ctx.noise3dTex());
             drew = true;
          }
-         // 3. 中心裂隙暗核双面绘制（不写深度免遮挡自身切锋）
-         if (pulse != null) {
+         // 3. 中心裂口前后错位双层切面、短分叉与拔/纳刀瞬态带（读 D24 不写深度，双面可见）
+         if (riftLip != null) {
             RenderSystem.disableCull();
             RenderSystem.depthMask(false);
-            drawVboWithNoise(shader, pulse, ctx.noise3dTex());
+            drawVboWithNoise(shader, riftLip, ctx.noise3dTex());
             drew = true;
          }
       } finally {
@@ -306,10 +300,10 @@ public final class TerminusPresenceFx extends EngineEffect {
       if (!this.meshBuiltThisFrame) {
          return false;
       }
-      VertexBuffer dial = this.meshBuilder.dialVbo();
+      VertexBuffer orbitCavity = this.meshBuilder.orbitCavityVbo();
       VertexBuffer shards = this.meshBuilder.shardVbo();
-      VertexBuffer pulse = this.meshBuilder.pulseVbo();
-      if (dial == null && shards == null && pulse == null) {
+      VertexBuffer riftLip = this.meshBuilder.riftLipVbo();
+      if (orbitCavity == null && shards == null && riftLip == null) {
          return false;
       }
 
@@ -329,16 +323,16 @@ public final class TerminusPresenceFx extends EngineEffect {
 
       boolean drew = false;
       try {
-         if (dial != null) {
-            drawVboWithNoise(shader, dial, ctx.noise3dTex());
+         if (orbitCavity != null) {
+            drawVboWithNoise(shader, orbitCavity, ctx.noise3dTex());
             drew = true;
          }
          if (shards != null) {
             drawVboWithNoise(shader, shards, ctx.noise3dTex());
             drew = true;
          }
-         if (pulse != null) {
-            drawVboWithNoise(shader, pulse, ctx.noise3dTex());
+         if (riftLip != null) {
+            drawVboWithNoise(shader, riftLip, ctx.noise3dTex());
             drew = true;
          }
       } finally {
@@ -351,8 +345,8 @@ public final class TerminusPresenceFx extends EngineEffect {
    @Override
    public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       ShaderInstance shader = TerminusShaders.mirrorHaloHdr;
-      VertexBuffer pulse = this.meshBuilder.pulseVbo();
-      if (shader == null || !this.meshBuiltThisFrame || pulse == null) {
+      VertexBuffer riftLip = this.meshBuilder.riftLipVbo();
+      if (shader == null || !this.meshBuiltThisFrame || riftLip == null) {
          return false;
       }
       RenderSystem.disableDepthTest();
@@ -363,7 +357,7 @@ public final class TerminusPresenceFx extends EngineEffect {
 
       applyCommonUniforms(shader, frame, ctx, true, true);
       shader.setSampler("Sampler0", ctx.depthTex());
-      drawVboWithNoise(shader, pulse, ctx.noise3dTex());
+      drawVboWithNoise(shader, riftLip, ctx.noise3dTex());
       return true;
    }
 
@@ -381,12 +375,12 @@ public final class TerminusPresenceFx extends EngineEffect {
       float combat = this.liveMode
          ? TerminusPresenceController.INSTANCE.primaryCombatEnergy()
          : (this.showcasePhysics != null ? this.showcasePhysics.combatSpring.value : 0.25F);
-      float spinA = this.liveMode
-         ? TerminusPresenceController.INSTANCE.primaryDialSpinA()
-         : (this.showcasePhysics != null ? this.showcasePhysics.dialSpinA : 0.0F);
-      float spinB = this.liveMode
-         ? TerminusPresenceController.INSTANCE.primaryDialSpinB()
-         : (this.showcasePhysics != null ? this.showcasePhysics.dialSpinB : 0.0F);
+      float sweepBoost = this.liveMode
+         ? TerminusPresenceController.INSTANCE.primaryArcSweepBoost()
+         : (this.showcasePhysics != null ? this.showcasePhysics.arcSweepBoost : 0.0F);
+      float openness = this.liveMode
+         ? TerminusPresenceController.INSTANCE.primaryRiftOpenness()
+         : (this.showcasePhysics != null ? this.showcasePhysics.slitOpenness : 0.20F);
 
       shader.safeGetUniform("StTime").set(frame.time);
       shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
@@ -400,8 +394,8 @@ public final class TerminusPresenceFx extends EngineEffect {
       shader.safeGetUniform("CaptureMeta").set(
          (ctx.worldCaptureReady() && TerminusConfigSnapshot.current().multiPortalRefractionEnabled()) ? 1.0F : 0.0F,
          Math.max(64.0F, ctx.worldCaptureFaceSize()),
-         spinA,
-         spinB
+         sweepBoost,
+         openness
       );
    }
 

@@ -2,66 +2,74 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.presence;
 
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import javax.annotation.Nullable;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃背后常驻奇观「破碎镜界光轮 × 逆向空间因果日晷 × 拔/纳刀空间震荡」零 GC 动态 VBO 构建器（Step T2.2）。
+ * 湮灭之刃「裂隙牵引的游动碎镜群 × 倾斜破缺断轨」高层几何组装器（Step T2.2 重铸版）。
  * <p>
- * 构建 3 组硬件 D24 深度分层动态 VBO：
+ * 继承 {@link TerminusPresencePrimitives}，按硬件 D24 深度自遮挡分层组装：
  * <ol>
- *   <li>{@code dialVbo}：逆向双层 3D 立体斜切棱环（非平面纸片，带真实径向厚度与截面法线）；</li>
- *   <li>{@code shardVbo}：8 块不规则锐角五/六边形破碎空间镜片（正面 + 背面 + 斜切厚晶侧壁三通道柯西色散）；</li>
- *   <li>{@code pulseVbo}：中心竖向微缩空间裂隙 + 拔刀 3D 水平空间涟漪环 & 斜向微缩刀痕 + 纳刀冷白垂直合缝封刃线。</li>
+ *   <li>中心空间撕裂口（纵向微倾 13.5°、非对称折线 + 2 条带暗缝短分叉 + 深黑凹槽腔写 D24 + 前/后不重合双层切面）；</li>
+ *   <li>倾斜椭圆主断轨（3 段大气错落厚弧片）+ 3 段不同深度掠过裂口背后的修长交错短弧；</li>
+ *   <li>8 片形态/尺度差异显著的不规则游动碎镜（精确多边形边缘距离 + 方向性局部切边权重 + 极薄暗晶侧壁）。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
-public final class TerminusPresenceMeshBuilder {
-   private static final int DIAL_SEGMENTS = 56;
-   // 8 块破碎镜片围绕背后圆弧的非对称黄金排布参数：{角(度), 半径(m), 后移(m), 半尺寸(m), 厚晶厚度(m), 边数(5或6), 局部滚转(度)}
-   private static final float[][] SHARD_LAYOUT = new float[][]{
-      { -152.0F, 1.18F, 0.56F, 0.34F, 0.032F, 6.0F,  18.0F },
-      { -118.0F, 0.96F, 0.48F, 0.28F, 0.026F, 5.0F, -24.0F },
-      {  -82.0F, 1.28F, 0.62F, 0.38F, 0.034F, 6.0F,  11.0F },
-      {  -44.0F, 0.92F, 0.44F, 0.25F, 0.024F, 5.0F, -32.0F },
-      {   38.0F, 1.02F, 0.50F, 0.30F, 0.028F, 5.0F,  28.0F },
-      {   76.0F, 1.32F, 0.64F, 0.40F, 0.036F, 6.0F, -14.0F },
-      {  116.0F, 0.98F, 0.52F, 0.27F, 0.025F, 5.0F,  22.0F },
-      {  154.0F, 1.15F, 0.58F, 0.33F, 0.030F, 6.0F, -19.0F }
+public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitives {
+   // 中心裂口定位基准（与 TerminusPresencePhysics 严格一致）
+   public static final float RIFT_BASE_UP = 1.30F;
+   public static final float RIFT_BASE_BACK = 0.56F;
+   private static final float RIFT_TILT_RAD = 0.235F;
+
+   // 中心裂口非对称 17 节点骨架：t ∈ [0=下尖端 .. 1=上尖端]，含两处清晰错折且左右唇宽不对称
+   private static final float[] RIFT_T = new float[]{
+      0.00F, 0.06F, 0.13F, 0.20F, 0.26F, 0.31F, 0.37F, 0.44F,
+      0.50F, 0.56F, 0.62F, 0.68F, 0.74F, 0.80F, 0.87F, 0.94F, 1.00F
+   };
+   private static final float[] RIFT_SPINE_X = new float[]{
+      -0.018F, -0.011F, -0.004F, +0.009F, +0.022F, +0.030F, +0.014F, +0.003F,
+      -0.005F, -0.014F, -0.024F, -0.032F, -0.014F, -0.003F, +0.008F, +0.016F, +0.022F
+   };
+   private static final float[] RIFT_W_LEFT = new float[]{
+      0.00F, 0.09F, 0.22F, 0.42F, 0.62F, 0.88F, 0.74F, 0.96F,
+      1.00F, 0.86F, 0.72F, 0.90F, 0.58F, 0.38F, 0.20F, 0.08F, 0.00F
+   };
+   private static final float[] RIFT_W_RIGHT = new float[]{
+      0.00F, 0.06F, 0.18F, 0.34F, 0.56F, 0.64F, 0.84F, 0.92F,
+      0.88F, 0.98F, 0.80F, 0.58F, 0.48F, 0.30F, 0.16F, 0.06F, 0.00F
    };
 
-   // 5/6 边形不规则自然崩裂极径比例（拒绝呆板正多边形！）
-   private static final float[][] POLY_RADII = new float[][]{
-      { 1.08F, 0.72F, 1.16F, 0.68F, 0.96F, 0.82F },
-      { 1.15F, 0.78F, 0.92F, 1.12F, 0.66F, 0.90F },
-      { 0.94F, 1.22F, 0.70F, 1.06F, 0.84F, 1.10F },
-      { 1.18F, 0.64F, 1.02F, 0.86F, 1.12F, 0.74F }
+   // 8 片碎镜高度差异化的锐利不规则多边形顶点表（归一化 [-1, 1] 局部坐标，CCW 逆时针）
+   private static final float[][][] SHARD_POLYS = new float[][][]{
+      { { -0.62F, -0.84F }, { +0.44F, -0.96F }, { +0.92F, -0.18F }, { +0.58F, +0.86F }, { -0.34F, +1.00F }, { -0.88F, +0.16F } },
+      { { -0.46F, -1.00F }, { +0.74F, -0.58F }, { +0.86F, +0.34F }, { +0.06F, +1.00F }, { -0.78F, +0.12F } },
+      { { -0.18F, -0.98F }, { +0.88F, -0.26F }, { +0.54F, +0.76F }, { -0.52F, +0.96F }, { -0.82F, -0.14F } },
+      { { -0.74F, -0.68F }, { +0.32F, -0.94F }, { +0.96F, -0.10F }, { +0.62F, +0.78F }, { -0.48F, +0.92F }, { -0.94F, +0.28F } },
+      { { -0.28F, -1.00F }, { +0.66F, -0.44F }, { +0.78F, +0.26F }, { -0.08F, +1.00F }, { -0.74F, -0.10F } },
+      { { -0.12F, -1.00F }, { +0.82F, -0.12F }, { +0.14F, +0.98F }, { -0.76F, +0.26F } },
+      { { -0.58F, -0.90F }, { +0.52F, -0.82F }, { +0.94F, +0.06F }, { +0.38F, +0.96F }, { -0.62F, +0.74F }, { -0.86F, -0.18F } },
+      { { -0.34F, -0.94F }, { +0.86F, -0.22F }, { +0.22F, +1.00F }, { -0.72F, +0.34F } }
    };
 
-   private final BufferBuilder dialBuf = new BufferBuilder(131072);
-   private final BufferBuilder shardBuf = new BufferBuilder(131072);
-   private final BufferBuilder pulseBuf = new BufferBuilder(65536);
+   // 倾斜主椭圆断轨 3 段大气错落弧片规格：{起始角(deg), 跨度(deg), 宽(m), 厚(m), 局部起点u0, 局部终点u1}
+   private static final float[][] MAIN_ARC_SEGMENTS = new float[][]{
+      {   8.0F, 88.0F, 0.019F, 0.009F, 0.00F, 0.30F },
+      { 142.0F, 54.0F, 0.016F, 0.008F, 0.42F, 0.63F },
+      { 252.0F, 34.0F, 0.014F, 0.007F, 0.76F, 0.92F }
+   };
 
-   @Nullable private VertexBuffer dialVbo;
-   @Nullable private VertexBuffer shardVbo;
-   @Nullable private VertexBuffer pulseVbo;
+   // 背后深景掠过裂口的 3 段修长交错残弧：{rotX, rotY, rotZ(rad), rx, ry, backOff, upOff, startDeg, spanDeg, hw, th, speedSign}
+   private static final float[][] SUB_ARC_SPECS = new float[][]{
+      { -0.44F, +0.54F, -0.34F, 0.78F, 0.56F, 0.76F, 1.34F, 198.0F, 58.0F, 0.011F, 0.006F, +1.0F },
+      { +0.56F, -0.46F, +0.62F, 0.96F, 0.64F, 0.88F, 1.38F,  28.0F, 50.0F, 0.010F, 0.005F, -1.0F },
+      { -0.24F, -0.62F, -0.82F, 0.68F, 0.50F, 0.72F, 1.24F, 108.0F, 44.0F, 0.009F, 0.005F, +0.8F }
+   };
 
-   private boolean hasDial;
-   private boolean hasShards;
-   private boolean hasPulse;
-   private boolean building;
-
-   // 预分配每片镜片顶点缓冲（最多 6 顶点 × 3 坐标），零每帧数组分配
+   // 碎片顶点暂存（最多 6 边，零 GC）
    private final float[] polyFrontX = new float[6];
    private final float[] polyFrontY = new float[6];
    private final float[] polyFrontZ = new float[6];
@@ -70,37 +78,9 @@ public final class TerminusPresenceMeshBuilder {
    private final float[] polyBackZ = new float[6];
    private final float[] polyU = new float[6];
    private final float[] polyV = new float[6];
+   private final float[] polyDirRim = new float[6];
 
-   public void beginFrame() {
-      if (this.building || this.dialBuf.building() || this.shardBuf.building() || this.pulseBuf.building()) {
-         this.discardFrame();
-      }
-      this.hasDial = false;
-      this.hasShards = false;
-      this.hasPulse = false;
-      this.dialBuf.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      this.shardBuf.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      this.pulseBuf.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-      this.building = true;
-   }
-
-   public boolean isBuilding() {
-      return this.building;
-   }
-
-   public void discardFrame() {
-      discardQuiet(this.dialBuf);
-      discardQuiet(this.shardBuf);
-      discardQuiet(this.pulseBuf);
-      this.building = false;
-      this.hasDial = false;
-      this.hasShards = false;
-      this.hasPulse = false;
-   }
-
-   /**
-    * 向动态缓冲追加一位玩家的破碎镜界光轮、逆向日晷、拔/纳刀震荡波，并同步写入光影阴影代理与镜片世界锚点。
-    */
+   /** 向动态缓冲追加一位玩家的「中心空间撕口 × 游动碎镜群 × 倾斜断轨弧片 × 拔/纳刀演出」。 */
    public void appendPresence(
       FxFrame frame,
       Vec3 feetPos,
@@ -109,9 +89,10 @@ public final class TerminusPresenceMeshBuilder {
       float alphaScale,
       int shardBudget,
       @Nullable ShadowProxy.PlayerSlot shadowSlot,
-      @Nullable Vec3[] outShardWorldAnchors
+      @Nullable Vec3[] outShardWorldAnchors,
+      @Nullable Vec3[] outRiftCenterHolder
    ) {
-      float deploy = Mth.clamp(phys.deploySpring.value, 0.0F, 1.18F);
+      float deploy = Mth.clamp(phys.deploySpring.value, 0.0F, 1.15F);
       float vis = phys.effectiveAlpha() * alphaScale;
       float waveP = phys.unsheatheWaveProgress();
       float sealStr = phys.sheatheSealStrength();
@@ -120,7 +101,6 @@ public final class TerminusPresenceMeshBuilder {
       }
 
       float yawRad = (float)Math.toRadians(bodyYawDeg);
-      // 玩家朝向基：fwd = (-sin(yaw), 0, cos(yaw))，back = -fwd，left = (cos(yaw), 0, sin(yaw))
       float fwdX = -Mth.sin(yawRad);
       float fwdZ = Mth.cos(yawRad);
       float backX = -fwdX;
@@ -132,429 +112,414 @@ public final class TerminusPresenceMeshBuilder {
       double baseY = feetPos.y - frame.camera.y;
       double baseZ = feetPos.z - frame.camera.z;
       float combat = Mth.clamp(phys.combatSpring.value, 0.0F, 1.0F);
-      float lagBack = phys.lagPitchSpring.value * 0.25F;
+      float open = Mth.clamp(phys.slitOpenness, 0.12F, 1.15F);
 
-      // 中心点位于背心后方（up=1.36m, back=0.44m）
-      float hubUp = 1.36F;
-      float hubBack = 0.44F + lagBack;
-      float hubX = (float)baseX + backX * hubBack;
-      float hubY = (float)baseY + hubUp;
-      float hubZ = (float)baseZ + backZ * hubBack;
-
-      if (vis > 0.005F) {
-         // 1. 逆向双层空间因果日晷（外环 r=0.58m + 内微偏心环 r=0.40m，纤细冷峻 3D 立体双壁精密环）
-         float dialScale = 0.25F + 0.75F * Math.min(deploy, 1.12F);
-         this.emit3dDialRing(
-            hubX, hubY, hubZ, leftX, 0.0F, leftZ, 0.0F, 1.0F, 0.0F, backX, 0.0F, backZ,
-            0.58F * dialScale, 0.022F * dialScale, 0.014F * dialScale,
-            0.25F, 0.65F + 0.35F * combat, vis, phys.dialSpinA * 0.15F
-         );
-         this.emit3dDialRing(
-            hubX + leftX * 0.025F + backX * 0.045F, hubY - 0.015F, hubZ + leftZ * 0.025F + backZ * 0.045F,
-            leftX, 0.0F, leftZ, 0.0F, 1.0F, 0.0F, backX, 0.0F, backZ,
-            0.40F * dialScale, 0.017F * dialScale, 0.011F * dialScale,
-            0.75F, 0.72F + 0.28F * combat, vis, -phys.dialSpinB * 0.18F
-         );
-
-         // 2. 环心竖向微缩深渊菱形裂隙（上下针尖收束，中间压黑透星尘）
-         float slitH = (0.38F + 0.20F * phys.slitOpenness) * dialScale;
-         float slitW = (0.046F + 0.048F * phys.slitOpenness) * dialScale;
-         this.emitBillboardStrip(
-            hubX + backX * 0.02F, hubY, hubZ + backZ * 0.02F,
-            leftX, 0.0F, leftZ,
-            0.0F, 1.0F, 0.0F,
-            backX, 0.0F, backZ,
-            slitW, slitH, 0.76F, 0.22F, 0.85F + 0.45F * combat, vis
-         );
-
-         // 3. 8 块（随画质档 6~8 块）不规则锐角厚晶破碎空间镜片（B1 实景折射 + 柯西色散切壁）
-         int count = Math.max(4, Math.min(SHARD_LAYOUT.length, shardBudget));
-         float expandGain = 0.18F + 0.82F * deploy + combat * 0.16F;
-         for (int i = 0; i < count; i++) {
-            float[] spec = SHARD_LAYOUT[i];
-            float arcRad = (float)Math.toRadians(spec[0]) + phys.swayYawSpring.value * 0.35F;
-            float ringR = spec[1] * expandGain;
-            float backOff = spec[2] + lagBack + (1.0F - Math.min(deploy, 1.0F)) * 0.18F;
-            float localLeft = Mth.sin(arcRad) * ringR + phys.shardOffsetX[i];
-            float localUp = 1.38F + Mth.cos(arcRad) * ringR * 0.82F + phys.shardOffsetY[i];
-            float localBack = backOff + Math.abs(Mth.sin(arcRad)) * 0.14F;
-
-            float cx = (float)baseX + leftX * localLeft + backX * localBack;
-            float cy = (float)baseY + localUp;
-            float cz = (float)baseZ + leftZ * localLeft + backZ * localBack;
-
-            if (outShardWorldAnchors != null && i < outShardWorldAnchors.length) {
-               outShardWorldAnchors[i] = new Vec3(cx + frame.camera.x, cy + frame.camera.y, cz + frame.camera.z);
-            }
-
-            // 每块镜片向圆弧外微微后倾呈环抱扇形，并叠加独立自旋与转向偏摆
-            float flareAngle = Mth.sin(arcRad) * 0.42F + phys.shardTiltRad[i];
-            float pitchAngle = -Mth.cos(arcRad) * 0.24F;
-            float cosF = Mth.cos(flareAngle), sinF = Mth.sin(flareAngle);
-            float cosP = Mth.cos(pitchAngle), sinP = Mth.sin(pitchAngle);
-
-            // 构造镜片局部正交基 (uAxis, vAxis, nAxis)
-            float nX = backX * cosF + leftX * sinF;
-            float nZ = backZ * cosF + leftZ * sinF;
-            float nY = sinP;
-            nX *= cosP;
-            nZ *= cosP;
-            float nLen = Mth.sqrt(nX * nX + nY * nY + nZ * nZ);
-            if (nLen > 1.0E-5F) {
-               nX /= nLen; nY /= nLen; nZ /= nLen;
-            }
-            // uAxis = normalize(cross(worldUp, n))
-            float uX = nZ;
-            float uY = 0.0F;
-            float uZ = -nX;
-            float uLen = Mth.sqrt(uX * uX + uZ * uZ);
-            if (uLen > 1.0E-5F) {
-               uX /= uLen; uZ /= uLen;
-            } else {
-               uX = leftX; uZ = leftZ;
-            }
-            // vAxis = cross(n, u)
-            float vX = nY * uZ - nZ * uY;
-            float vY = nZ * uX - nX * uZ;
-            float vZ = nX * uY - nY * uX;
-
-            float rollRad = (float)Math.toRadians(spec[6]) + phys.shardSpinRad[i] * 0.35F;
-            float cR = Mth.cos(rollRad), sR = Mth.sin(rollRad);
-            float ruX = uX * cR + vX * sR;
-            float ruY = uY * cR + vY * sR;
-            float ruZ = uZ * cR + vZ * sR;
-            float rvX = -uX * sR + vX * cR;
-            float rvY = -uY * sR + vY * cR;
-            float rvZ = -uZ * sR + vZ * cR;
-
-            float halfSize = spec[3] * (0.28F + 0.72F * Math.min(deploy, 1.08F));
-            float halfThick = spec[4] * 0.5F * Math.min(deploy, 1.0F);
-            int sides = (int)spec[5];
-            float seed = (i + 0.37F) / (float)SHARD_LAYOUT.length;
-
-            this.emitThickPolygonShard(
-               cx, cy, cz,
-               ruX, ruY, ruZ, rvX, rvY, rvZ, nX, nY, nZ,
-               halfSize, halfThick, sides, POLY_RADII[i & 3],
-               seed, 0.70F + 0.45F * combat, vis
-            );
-
-            // 向共享 ShadowProxy 写入躯干局部空间碎镜剪影四边形（支持多武器零冲突实时光影阴影）
-            if (shadowSlot != null) {
-               float sl = localLeft;
-               float su = localUp;
-               float sb = localBack;
-               float sr = halfSize * 0.78F;
-               ShadowProxy.INSTANCE.addQuadBodyLocal(
-                  shadowSlot,
-                  sl - sr, su - sr * 0.85F, sb,
-                  sl + sr, su - sr * 0.65F, sb + 0.04F,
-                  sl + sr * 0.85F, su + sr, sb + 0.02F,
-                  sl - sr * 0.75F, su + sr * 0.90F, sb - 0.02F
-               );
-            }
-         }
+      float riftCx = (float)baseX + backX * RIFT_BASE_BACK;
+      float riftCy = (float)baseY + RIFT_BASE_UP;
+      float riftCz = (float)baseZ + backZ * RIFT_BASE_BACK;
+      if (outRiftCenterHolder != null && outRiftCenterHolder.length > 0) {
+         outRiftCenterHolder[0] = new Vec3(riftCx + frame.camera.x, riftCy + frame.camera.y, riftCz + frame.camera.z);
       }
 
-      // 4. 拔刀空间震荡反馈：身侧水平扩张空间剪切涟漪环 + 一道短促斜向微缩空间刀痕（0.44s）
-      if (waveP >= 0.0F && waveP < 1.0F) {
-         float fade = (1.0F - waveP) * (1.0F - waveP);
-         float waveR = 0.55F + waveP * 1.95F;
-         float waveBand = 0.14F * (1.0F - waveP * 0.45F);
+      if (vis > 0.005F) {
+         float scale = 0.28F + 0.72F * Math.min(deploy, 1.10F);
+         this.buildCenterSpatialRift(riftCx, riftCy, riftCz, leftX, leftZ, backX, backZ, scale, open, combat, vis, phys.simTimeSec);
+         this.buildBrokenOrbitalArcs(baseX, baseY, baseZ, leftX, leftZ, backX, backZ, scale, combat, vis, phys);
+         this.buildDriftingShards(
+            frame, baseX, baseY, baseZ, leftX, leftZ, backX, backZ,
+            riftCx, riftCy, riftCz, phys, deploy, scale, combat, vis, shardBudget, shadowSlot, outShardWorldAnchors
+         );
+      }
+
+      // 拔刀短促空间震荡波（极克制细锐双轨涟漪 + 短斜刀痕）
+      if (waveP >= 0.0F && waveP < 0.72F) {
+         float wNorm = waveP / 0.72F;
+         float fade = (1.0F - wNorm) * (1.0F - wNorm);
          this.emitHorizontalRippleRing(
             (float)baseX, (float)baseY + 1.08F, (float)baseZ,
-            waveR, waveBand, 0.78F, 0.31F, 1.35F, fade * alphaScale
+            0.52F + wNorm * 1.75F, 0.10F * (1.0F - wNorm * 0.45F), 0.31F, 1.25F, fade * alphaScale * 0.85F
          );
-         // 斜向微缩刀痕裂隙（35° 斜切展开）
-         float slashLen = (0.45F + 1.25F * (float)Math.sin(Math.min(1.0F, waveP * 1.6F) * Math.PI * 0.5));
-         float slashW = 0.085F * fade;
-         float sx = (float)baseX + fwdX * 0.48F - leftX * 0.18F;
-         float sy = (float)baseY + 1.24F;
-         float sz = (float)baseZ + fwdZ * 0.48F - leftZ * 0.18F;
-         this.emitBillboardStrip(
-            sx, sy, sz,
+         float slashLen = 0.42F + 1.10F * (float)Math.sin(Math.min(1.0F, wNorm * 1.7F) * Math.PI * 0.5);
+         this.emitTransientStrip(
+            (float)baseX + fwdX * 0.44F - leftX * 0.14F, (float)baseY + 1.24F, (float)baseZ + fwdZ * 0.44F - leftZ * 0.14F,
             leftX * 0.82F, 0.57F, leftZ * 0.82F,
             -leftX * 0.57F, 0.82F, -leftZ * 0.57F,
             fwdX, 0.0F, fwdZ,
-            slashW, slashLen, 0.82F, 0.63F, 1.55F, fade * alphaScale
+            0.052F * fade, slashLen, 0, 0.63F, 1.45F, fade * alphaScale
          );
       }
 
-      // 5. 纳刀合缝冷白封刃线（0.34s 极锐竖向合缝白金冷光）
+      // 纳刀合缝极细冷白封刃线（与中心裂口保持同倾角 13.5° 贴合压闭）
       if (sealStr > 0.01F) {
-         this.emitBillboardStrip(
-            hubX + backX * 0.04F, hubY, hubZ + backZ * 0.04F,
-            leftX, 0.0F, leftZ,
-            0.0F, 1.0F, 0.0F,
+         float cosT = Mth.cos(RIFT_TILT_RAD);
+         float sinT = Mth.sin(RIFT_TILT_RAD);
+         this.emitTransientStrip(
+            riftCx + backX * 0.025F, riftCy, riftCz + backZ * 0.025F,
+            leftX * cosT, -sinT, leftZ * cosT,
+            leftX * sinT, cosT, leftZ * sinT,
             backX, 0.0F, backZ,
-            0.055F * (0.4F + 0.6F * sealStr), 1.65F * (0.55F + 0.45F * sealStr),
-            0.96F, 0.91F, 1.45F, sealStr * alphaScale
+            0.028F * (0.35F + 0.65F * sealStr), 0.72F * (0.55F + 0.45F * sealStr),
+            1, 0.91F, 1.55F, sealStr * alphaScale
          );
       }
    }
 
-   /** 构建 3D 立体双壁斜切日晷环（正反双面 + 内外厚壁，绝非单层纸片）。 */
-   private void emit3dDialRing(
-      float cx, float cy, float cz,
-      float uX, float uY, float uZ,
-      float vX, float vY, float vZ,
-      float nX, float nY, float nZ,
-      float radius, float halfWidth, float halfThick,
-      float ringSeed, float energy, float alpha, float angleOffset
+   private void buildDriftingShards(
+      FxFrame frame,
+      double baseX, double baseY, double baseZ,
+      float leftX, float leftZ, float backX, float backZ,
+      float riftCx, float riftCy, float riftCz,
+      TerminusPresencePhysics phys, float deploy, float scale, float combat, float vis, int shardBudget,
+      @Nullable ShadowProxy.PlayerSlot shadowSlot, @Nullable Vec3[] outShardWorldAnchors
    ) {
-      float rIn = Math.max(0.04F, radius - halfWidth);
-      float rOut = radius + halfWidth;
-      int segs = DIAL_SEGMENTS;
-      for (int i = 0; i < segs; i++) {
-         float t0 = (float)i / (float)segs;
-         float t1 = (float)(i + 1) / (float)segs;
-         float a0 = t0 * (float)(Math.PI * 2.0) + angleOffset;
-         float a1 = t1 * (float)(Math.PI * 2.0) + angleOffset;
-         float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-         float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+      int count = Math.max(4, Math.min(TerminusPresencePhysics.MAX_SHARDS, shardBudget));
+      for (int i = 0; i < count; i++) {
+         TerminusPresencePhysics.ShardSpec spec = TerminusPresencePhysics.SHARD_SPECS[i];
+         float locL = phys.shardLocalLeft[i];
+         float locU = phys.shardLocalUp[i];
+         float locB = phys.shardLocalBack[i];
 
-         float d0x = uX * c0 + vX * s0, d0y = uY * c0 + vY * s0, d0z = uZ * c0 + vZ * s0;
-         float d1x = uX * c1 + vX * s1, d1y = uY * c1 + vY * s1, d1z = uZ * c1 + vZ * s1;
+         float cx = (float)baseX + leftX * locL + backX * locB;
+         float cy = (float)baseY + locU;
+         float cz = (float)baseZ + leftZ * locL + backZ * locB;
 
-         // 正面环带（+n * halfThick）
-         float fi0x = cx + d0x * rIn + nX * halfThick, fi0y = cy + d0y * rIn + nY * halfThick, fi0z = cz + d0z * rIn + nZ * halfThick;
-         float fo0x = cx + d0x * rOut + nX * halfThick, fo0y = cy + d0y * rOut + nY * halfThick, fo0z = cz + d0z * rOut + nZ * halfThick;
-         float fo1x = cx + d1x * rOut + nX * halfThick, fo1y = cy + d1y * rOut + nY * halfThick, fo1z = cz + d1z * rOut + nZ * halfThick;
-         float fi1x = cx + d1x * rIn + nX * halfThick, fi1y = cy + d1y * rIn + nY * halfThick, fi1z = cz + d1z * rIn + nZ * halfThick;
-         emitQuad(this.dialBuf, fi0x, fi0y, fi0z, fo0x, fo0y, fo0z, fo1x, fo1y, fo1z, fi1x, fi1y, fi1z,
-            t0, 0.0F, t0, 1.0F, t1, 1.0F, t1, 0.0F, nX, nY, nZ, 0.04F, ringSeed, energy, alpha);
+         if (outShardWorldAnchors != null && i < outShardWorldAnchors.length) {
+            outShardWorldAnchors[i] = new Vec3(cx + frame.camera.x, cy + frame.camera.y, cz + frame.camera.z);
+         }
 
-         // 背面环带（-n * halfThick）
-         float bi0x = cx + d0x * rIn - nX * halfThick, bi0y = cy + d0y * rIn - nY * halfThick, bi0z = cz + d0z * rIn - nZ * halfThick;
-         float bo0x = cx + d0x * rOut - nX * halfThick, bo0y = cy + d0y * rOut - nY * halfThick, bo0z = cz + d0z * rOut - nZ * halfThick;
-         float bo1x = cx + d1x * rOut - nX * halfThick, bo1y = cy + d1y * rOut - nY * halfThick, bo1z = cz + d1z * rOut - nZ * halfThick;
-         float bi1x = cx + d1x * rIn - nX * halfThick, bi1y = cy + d1y * rIn - nY * halfThick, bi1z = cz + d1z * rIn - nZ * halfThick;
-         emitQuad(this.dialBuf, bi1x, bi1y, bi1z, bo1x, bo1y, bo1z, bo0x, bo0y, bo0z, bi0x, bi0y, bi0z,
-            t1, 0.0F, t1, 1.0F, t0, 1.0F, t0, 0.0F, -nX, -nY, -nZ, 0.04F, ringSeed, energy, alpha);
+         this.tmpRot.identity()
+            .rotateY(phys.shardYawRad[i])
+            .rotateX(phys.shardPitchRad[i])
+            .rotateZ(phys.shardRollRad[i]);
 
-         // 外侧壁（赋予 3D 环真实侧视厚度）
-         emitQuad(this.dialBuf, fo0x, fo0y, fo0z, bo0x, bo0y, bo0z, bo1x, bo1y, bo1z, fo1x, fo1y, fo1z,
-            t0, 0.0F, t0, 1.0F, t1, 1.0F, t1, 0.0F, d0x, d0y, d0z, 0.04F, ringSeed, energy, alpha);
+         this.tmpV0.set(1.0F, 0.0F, 0.0F);
+         this.tmpRot.transform(this.tmpV0);
+         float uX = this.tmpV0.x * leftX + this.tmpV0.z * backX;
+         float uY = this.tmpV0.y;
+         float uZ = this.tmpV0.x * leftZ + this.tmpV0.z * backZ;
+
+         this.tmpV1.set(0.0F, 1.0F, 0.0F);
+         this.tmpRot.transform(this.tmpV1);
+         float vX = this.tmpV1.x * leftX + this.tmpV1.z * backX;
+         float vY = this.tmpV1.y;
+         float vZ = this.tmpV1.x * leftZ + this.tmpV1.z * backZ;
+
+         this.tmpV2.set(0.0F, 0.0F, 1.0F);
+         this.tmpRot.transform(this.tmpV2);
+         float nX = this.tmpV2.x * leftX + this.tmpV2.z * backX;
+         float nY = this.tmpV2.y;
+         float nZ = this.tmpV2.x * leftZ + this.tmpV2.z * backZ;
+
+         // 指向中心裂口的局部切光方向，驱动“每片只突出一部分切边、其余边沉入暗部”
+         float toRx = riftCx - cx, toRy = riftCy - cy, toRz = riftCz - cz;
+         float toRiftU = toRx * uX + toRy * uY + toRz * uZ;
+         float toRiftV = toRx * vX + toRy * vY + toRz * vZ;
+         float toRiftLen = Mth.sqrt(toRiftU * toRiftU + toRiftV * toRiftV);
+         if (toRiftLen > 1.0E-4F) {
+            toRiftU /= toRiftLen;
+            toRiftV /= toRiftLen;
+         } else {
+            toRiftU = 0.7F;
+            toRiftV = 0.7F;
+         }
+         float biasAng = (spec.seed - 0.5F) * 0.75F;
+         float cb = Mth.cos(biasAng), sb = Mth.sin(biasAng);
+         float rimDirU = toRiftU * cb - toRiftV * sb;
+         float rimDirV = toRiftU * sb + toRiftV * cb;
+
+         float hw = spec.halfW * scale;
+         float hh = spec.halfH * scale;
+         float halfThick = spec.thickness * 0.5F * Math.min(deploy, 1.0F);
+         float affinity = phys.shardRiftAffinity[i];
+
+         this.emitDriftingShard(
+            i, cx, cy, cz, uX, uY, uZ, vX, vY, vZ, nX, nY, nZ,
+            hw, hh, halfThick, SHARD_POLYS[spec.polyProfile],
+            rimDirU, rimDirV, spec.seed, affinity,
+            0.62F + 0.55F * combat + 0.25F * affinity, vis
+         );
+
+         if (shadowSlot != null) {
+            float srW = hw * 0.82F, srH = hh * 0.82F;
+            ShadowProxy.INSTANCE.addQuadBodyLocal(
+               shadowSlot,
+               locL - srW, locU - srH * 0.85F, locB,
+               locL + srW, locU - srH * 0.65F, locB + 0.03F,
+               locL + srW * 0.85F, locU + srH, locB + 0.02F,
+               locL - srW * 0.75F, locU + srH * 0.88F, locB - 0.02F
+            );
+         }
       }
-      this.hasDial = true;
+      if (outShardWorldAnchors != null) {
+         for (int i = count; i < outShardWorldAnchors.length; i++) {
+            outShardWorldAnchors[i] = null;
+         }
+      }
    }
 
-   /** 构建带斜切厚晶侧壁的不规则多面体破碎空间镜片（正面折射面 + 背面折射面 + 一圈柯西色散切壁）。 */
-   private void emitThickPolygonShard(
+   private void buildCenterSpatialRift(
       float cx, float cy, float cz,
-      float uX, float uY, float uZ,
-      float vX, float vY, float vZ,
-      float nX, float nY, float nZ,
-      float halfSize, float halfThick, int sides, float[] radiiProfile,
-      float seed, float energy, float alpha
+      float leftX, float leftZ, float backX, float backZ,
+      float scale, float openness, float combat, float alpha, float simTime
    ) {
-      int n = Math.max(5, Math.min(6, sides));
-      float bevelShrink = 0.89F;
+      float cosT = Mth.cos(RIFT_TILT_RAD), sinT = Mth.sin(RIFT_TILT_RAD);
+      float rUx = leftX * cosT, rUy = -sinT, rUz = leftZ * cosT;
+      float rVx = leftX * sinT, rVy = cosT, rVz = leftZ * sinT;
+      float rNx = backX, rNy = 0.0F, rNz = backZ;
+
+      float halfH = (0.44F + 0.13F * openness) * scale;
+      float maxHalfW = (0.042F + 0.056F * openness) * scale;
+      float cavityDepth = (0.018F + 0.010F * openness) * scale;
+      float energy = 0.85F + 0.60F * combat + 0.30F * openness;
+      float breathe = Mth.sin(simTime * 1.9F) * 0.0025F * scale;
+
+      int n = RIFT_T.length;
+      for (int i = 0; i < n - 1; i++) {
+         float t0 = RIFT_T[i], t1 = RIFT_T[i + 1];
+         float y0 = (t0 * 2.0F - 1.0F) * halfH, y1 = (t1 * 2.0F - 1.0F) * halfH;
+         float sx0 = RIFT_SPINE_X[i] * scale + breathe * Mth.sin(t0 * 6.28F);
+         float sx1 = RIFT_SPINE_X[i + 1] * scale + breathe * Mth.sin(t1 * 6.28F);
+
+         float wl0 = RIFT_W_LEFT[i] * maxHalfW, wr0 = RIFT_W_RIGHT[i] * maxHalfW;
+         float wl1 = RIFT_W_LEFT[i + 1] * maxHalfW, wr1 = RIFT_W_RIGHT[i + 1] * maxHalfW;
+         float env0 = Math.max(RIFT_W_LEFT[i], RIFT_W_RIGHT[i]);
+         float env1 = Math.max(RIFT_W_LEFT[i + 1], RIFT_W_RIGHT[i + 1]);
+         float dep0 = cavityDepth * env0, dep1 = cavityDepth * env1;
+
+         float m0x = cx + rUx * sx0 + rVx * y0 - rNx * dep0;
+         float m0y = cy + rUy * sx0 + rVy * y0 - rNy * dep0;
+         float m0z = cz + rUz * sx0 + rVz * y0 - rNz * dep0;
+         float m1x = cx + rUx * sx1 + rVx * y1 - rNx * dep1;
+         float m1y = cy + rUy * sx1 + rVy * y1 - rNy * dep1;
+         float m1z = cz + rUz * sx1 + rVz * y1 - rNz * dep1;
+
+         float l0x = cx + rUx * (sx0 - wl0) + rVx * y0, l0y = cy + rUy * (sx0 - wl0) + rVy * y0, l0z = cz + rUz * (sx0 - wl0) + rVz * y0;
+         float l1x = cx + rUx * (sx1 - wl1) + rVx * y1, l1y = cy + rUy * (sx1 - wl1) + rVy * y1, l1z = cz + rUz * (sx1 - wl1) + rVz * y1;
+         float rt0x = cx + rUx * (sx0 + wr0) + rVx * y0, rt0y = cy + rUy * (sx0 + wr0) + rVy * y0, rt0z = cz + rUz * (sx0 + wr0) + rVz * y0;
+         float rt1x = cx + rUx * (sx1 + wr1) + rVx * y1, rt1y = cy + rUy * (sx1 + wr1) + rVy * y1, rt1z = cz + rUz * (sx1 + wr1) + rVz * y1;
+
+         this.emitDoubleSidedCavityQuad(l0x, l0y, l0z, 0.0F, t0, m0x, m0y, m0z, 0.5F, t0, m1x, m1y, m1z, 0.5F, t1, l1x, l1y, l1z, 0.0F, t1, rNx, rNy, rNz, energy, alpha, openness);
+         this.emitDoubleSidedCavityQuad(m0x, m0y, m0z, 0.5F, t0, rt0x, rt0y, rt0z, 1.0F, t0, rt1x, rt1y, rt1z, 1.0F, t1, m1x, m1y, m1z, 0.5F, t1, rNx, rNy, rNz, energy, alpha, openness);
+
+         // 前层切面 (+rN * 0.017m)：靠视角一侧勾勒极细冰青冷白锋刃，两端收尖
+         float frontOff = 0.017F * scale;
+         float rimW0 = (0.026F + 0.014F * openness) * scale * (0.08F + 0.92F * Mth.sqrt(env0));
+         float rimW1 = (0.026F + 0.014F * openness) * scale * (0.08F + 0.92F * Mth.sqrt(env1));
+         this.emitRiftLipQuad(
+            rt0x - rUx * (wr0 * 0.20F) + rNx * frontOff, rt0y - rUy * (wr0 * 0.20F) + rNy * frontOff, rt0z - rUz * (wr0 * 0.20F) + rNz * frontOff,
+            rt0x + rUx * rimW0 + rNx * frontOff, rt0y + rUy * rimW0 + rNy * frontOff, rt0z + rUz * rimW0 + rNz * frontOff,
+            rt1x + rUx * rimW1 + rNx * frontOff, rt1y + rUy * rimW1 + rNy * frontOff, rt1z + rUz * rimW1 + rNz * frontOff,
+            rt1x - rUx * (wr1 * 0.20F) + rNx * frontOff, rt1y - rUy * (wr1 * 0.20F) + rNy * frontOff, rt1z - rUz * (wr1 * 0.20F) + rNz * frontOff,
+            t0, t1, rNx, rNy, rNz, 0, 1.0F, energy, alpha, openness
+         );
+         this.emitRiftLipQuad(
+            l0x + rUx * (wl0 * 0.20F) + rNx * frontOff, l0y + rUy * (wl0 * 0.20F) + rNy * frontOff, l0z + rUz * (wl0 * 0.20F) + rNz * frontOff,
+            l0x - rUx * (rimW0 * 0.85F) + rNx * frontOff, l0y - rUy * (rimW0 * 0.85F) + rNy * frontOff, l0z - rUz * (rimW0 * 0.85F) + rNz * frontOff,
+            l1x - rUx * (rimW1 * 0.85F) + rNx * frontOff, l1y - rUy * (rimW1 * 0.85F) + rNy * frontOff, l1z - rUz * (rimW1 * 0.85F) + rNz * frontOff,
+            l1x + rUx * (wl1 * 0.20F) + rNx * frontOff, l1y + rUy * (wl1 * 0.20F) + rNy * frontOff, l1z + rUz * (wl1 * 0.20F) + rNz * frontOff,
+            t0, t1, rNx, rNy, rNz, 0, 0.38F, energy, alpha, openness
+         );
+
+         // 后层不重合错位切面 (-rN * 0.030m，横向错开 -0.022m，沉入深靛紫)
+         float bShiftX = -rUx * (0.022F * scale) - rVx * (0.018F * scale) - rNx * (0.030F * scale);
+         float bShiftY = -rUy * (0.022F * scale) - rVy * (0.018F * scale) - rNy * (0.030F * scale);
+         float bShiftZ = -rUz * (0.022F * scale) - rVz * (0.018F * scale) - rNz * (0.030F * scale);
+         float backRim0 = rimW0 * 1.15F, backRim1 = rimW1 * 1.15F;
+         this.emitRiftLipQuad(
+            l0x + bShiftX, l0y + bShiftY, l0z + bShiftZ,
+            l0x - rUx * backRim0 + bShiftX, l0y - rUy * backRim0 + bShiftY, l0z - rUz * backRim0 + bShiftZ,
+            l1x - rUx * backRim1 + bShiftX, l1y - rUy * backRim1 + bShiftY, l1z - rUz * backRim1 + bShiftZ,
+            l1x + bShiftX, l1y + bShiftY, l1z + bShiftZ,
+            t0, t1, rNx, rNy, rNz, 1, 0.85F, energy * 0.92F, alpha, openness
+         );
+         this.emitRiftLipQuad(
+            rt0x - bShiftX * 0.45F - rNx * (0.032F * scale), rt0y - bShiftY * 0.45F - rNy * (0.032F * scale), rt0z - bShiftZ * 0.45F - rNz * (0.032F * scale),
+            rt0x + rUx * (backRim0 * 0.75F) - bShiftX * 0.45F - rNx * (0.032F * scale), rt0y + rUy * (backRim0 * 0.75F) - bShiftY * 0.45F - rNy * (0.032F * scale), rt0z + rUz * (backRim0 * 0.75F) - bShiftZ * 0.45F - rNz * (0.032F * scale),
+            rt1x + rUx * (backRim1 * 0.75F) - bShiftX * 0.45F - rNx * (0.032F * scale), rt1y + rUy * (backRim1 * 0.75F) - bShiftY * 0.45F - rNy * (0.032F * scale), rt1z + rUz * (backRim1 * 0.75F) - bShiftZ * 0.45F - rNz * (0.032F * scale),
+            rt1x - bShiftX * 0.45F - rNx * (0.032F * scale), rt1y - bShiftY * 0.45F - rNy * (0.032F * scale), rt1z - bShiftZ * 0.45F - rNz * (0.032F * scale),
+            t0, t1, rNx, rNy, rNz, 1, 0.45F, energy * 0.85F, alpha, openness
+         );
+      }
+
+      // 两条明确短分叉裂痕（从主脊两个错折点 t=0.31 与 t=0.68 斜裂而出）
+      this.emitRiftBranch(
+         cx + rUx * (RIFT_SPINE_X[5] * scale + RIFT_W_RIGHT[5] * maxHalfW * 0.62F) + rVx * ((RIFT_T[5] * 2.0F - 1.0F) * halfH) + rNx * (0.016F * scale),
+         cy + rUy * (RIFT_SPINE_X[5] * scale + RIFT_W_RIGHT[5] * maxHalfW * 0.62F) + rVy * ((RIFT_T[5] * 2.0F - 1.0F) * halfH) + rNy * (0.016F * scale),
+         cz + rUz * (RIFT_SPINE_X[5] * scale + RIFT_W_RIGHT[5] * maxHalfW * 0.62F) + rVz * ((RIFT_T[5] * 2.0F - 1.0F) * halfH) + rNz * (0.016F * scale),
+         rUx * 0.80F + rVx * 0.60F, rUy * 0.80F + rVy * 0.60F, rUz * 0.80F + rVz * 0.60F,
+         rNx, rNy, rNz, 0.215F * scale * (0.85F + 0.30F * openness), 0.024F * scale * (0.80F + 0.40F * openness),
+         0, 0.96F, energy * 1.05F, alpha, openness
+      );
+      this.emitRiftBranch(
+         cx + rUx * (RIFT_SPINE_X[11] * scale - RIFT_W_LEFT[11] * maxHalfW * 0.62F) + rVx * ((RIFT_T[11] * 2.0F - 1.0F) * halfH) + rNx * (0.014F * scale),
+         cy + rUy * (RIFT_SPINE_X[11] * scale - RIFT_W_LEFT[11] * maxHalfW * 0.62F) + rVy * ((RIFT_T[11] * 2.0F - 1.0F) * halfH) + rNy * (0.014F * scale),
+         cz + rUz * (RIFT_SPINE_X[11] * scale - RIFT_W_LEFT[11] * maxHalfW * 0.62F) + rVz * ((RIFT_T[11] * 2.0F - 1.0F) * halfH) + rNz * (0.014F * scale),
+         -rUx * 0.86F + rVx * 0.51F, -rUy * 0.86F + rVy * 0.51F, -rUz * 0.86F + rVz * 0.51F,
+         rNx, rNy, rNz, 0.180F * scale * (0.85F + 0.30F * openness), 0.021F * scale * (0.80F + 0.40F * openness),
+         1, 0.88F, energy * 0.95F, alpha, openness
+      );
+      this.hasOrbitCavity = true;
+      this.hasRiftLip = true;
+   }
+
+   private void emitRiftBranch(
+      float ox, float oy, float oz,
+      float dirX, float dirY, float dirZ,
+      float nX, float nY, float nZ,
+      float length, float baseW,
+      int layerIdx, float rimBright, float energy, float alpha, float openness
+   ) {
+      float dLen = Mth.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+      if (dLen < 1.0E-4F) {
+         return;
+      }
+      dirX /= dLen; dirY /= dLen; dirZ /= dLen;
+      float latX = nY * dirZ - nZ * dirY, latY = nZ * dirX - nX * dirZ, latZ = nX * dirY - nY * dirX;
+      float lLen = Mth.sqrt(latX * latX + latY * latY + latZ * latZ);
+      if (lLen < 1.0E-4F) {
+         return;
+      }
+      latX /= lLen; latY /= lLen; latZ /= lLen;
+
+      float[] sArr = new float[]{ 0.00F, 0.36F, 0.72F, 1.00F };
+      float[] kArr = new float[]{ 0.00F, +0.016F, -0.008F, +0.012F };
+      float[] wArr = new float[]{ 1.00F, 0.68F, 0.32F, 0.00F };
+      for (int i = 0; i < 3; i++) {
+         float p0x = ox + dirX * (sArr[i] * length) + latX * kArr[i];
+         float p0y = oy + dirY * (sArr[i] * length) + latY * kArr[i];
+         float p0z = oz + dirZ * (sArr[i] * length) + latZ * kArr[i];
+         float p1x = ox + dirX * (sArr[i + 1] * length) + latX * kArr[i + 1];
+         float p1y = oy + dirY * (sArr[i + 1] * length) + latY * kArr[i + 1];
+         float p1z = oz + dirZ * (sArr[i + 1] * length) + latZ * kArr[i + 1];
+         float w0 = baseW * wArr[i], w1 = baseW * wArr[i + 1];
+
+         this.emitDoubleSidedCavityQuad(
+            p0x - latX * (w0 * 0.45F) - nX * 0.008F, p0y - latY * (w0 * 0.45F) - nY * 0.008F, p0z - latZ * (w0 * 0.45F) - nZ * 0.008F, 0.1F, 0.25F + sArr[i] * 0.5F,
+            p0x + latX * (w0 * 0.45F) - nX * 0.008F, p0y + latY * (w0 * 0.45F) - nY * 0.008F, p0z + latZ * (w0 * 0.45F) - nZ * 0.008F, 0.9F, 0.25F + sArr[i] * 0.5F,
+            p1x + latX * (w1 * 0.45F) - nX * 0.008F, p1y + latY * (w1 * 0.45F) - nY * 0.008F, p1z + latZ * (w1 * 0.45F) - nZ * 0.008F, 0.9F, 0.25F + sArr[i + 1] * 0.5F,
+            p1x - latX * (w1 * 0.45F) - nX * 0.008F, p1y - latY * (w1 * 0.45F) - nY * 0.008F, p1z - latZ * (w1 * 0.45F) - nZ * 0.008F, 0.1F, 0.25F + sArr[i + 1] * 0.5F,
+            nX, nY, nZ, energy * 0.85F, alpha * 0.95F, openness
+         );
+         this.emitRiftLipQuad(
+            p0x - latX * (w0 * 0.25F), p0y - latY * (w0 * 0.25F), p0z - latZ * (w0 * 0.25F),
+            p0x + latX * w0, p0y + latY * w0, p0z + latZ * w0,
+            p1x + latX * w1, p1y + latY * w1, p1z + latZ * w1,
+            p1x - latX * (w1 * 0.25F), p1y - latY * (w1 * 0.25F), p1z - latZ * (w1 * 0.25F),
+            0.18F + sArr[i] * 0.70F, 0.18F + sArr[i + 1] * 0.70F,
+            nX, nY, nZ, layerIdx, rimBright, energy, alpha * 0.96F, openness
+         );
+      }
+   }
+
+   private void buildBrokenOrbitalArcs(
+      double baseX, double baseY, double baseZ,
+      float leftX, float leftZ, float backX, float backZ,
+      float scale, float combat, float alpha, TerminusPresencePhysics phys
+   ) {
+      float pulsePos = phys.arcPulsePhase;
+      float mainEnergy = 0.55F + 0.52F * combat + 0.45F * phys.arcSweepBoost;
+
+      this.tmpRot.identity().rotateX(0.32F).rotateY(-0.30F).rotateZ(0.26F);
+      for (int s = 0; s < MAIN_ARC_SEGMENTS.length; s++) {
+         float[] seg = MAIN_ARC_SEGMENTS[s];
+         this.emitClosedArcSegment(
+            baseX, baseY, baseZ, leftX, leftZ, backX, backZ,
+            0.02F, 1.32F, 0.68F,
+            this.tmpRot, 0.90F * scale, 0.68F * scale,
+            (float)Math.toRadians(seg[0]) + phys.mainArcAngle, (float)Math.toRadians(seg[1]),
+            seg[2] * scale, seg[3] * scale, 18,
+            s, true, seg[4], seg[5], pulsePos, mainEnergy, alpha
+         );
+      }
+
+      for (int k = 0; k < SUB_ARC_SPECS.length; k++) {
+         float[] sp = SUB_ARC_SPECS[k];
+         this.tmpRot.identity().rotateX(sp[0]).rotateY(sp[1]).rotateZ(sp[2]);
+         float spin = (k == 1) ? phys.subArcAngleB : (phys.subArcAngleA * sp[11]);
+         float subU0 = (k * 0.33F + 0.08F) % 1.0F;
+         this.emitClosedArcSegment(
+            baseX, baseY, baseZ, leftX, leftZ, backX, backZ,
+            0.0F, sp[6], sp[5],
+            this.tmpRot, sp[3] * scale, sp[4] * scale,
+            (float)Math.toRadians(sp[7]) + spin, (float)Math.toRadians(sp[8]),
+            sp[9] * scale, sp[10] * scale, 12,
+            4 + k, false, subU0, subU0 + 0.16F, (pulsePos + 0.37F * (k + 1)) % 1.0F,
+            0.38F + 0.36F * combat, alpha * 0.90F
+         );
+      }
+      this.hasOrbitCavity = true;
+   }
+
+   private void emitDriftingShard(
+      int shardIdx, float cx, float cy, float cz,
+      float uX, float uY, float uZ, float vX, float vY, float vZ, float nX, float nY, float nZ,
+      float halfW, float halfH, float halfThick, float[][] poly,
+      float rimDirU, float rimDirV, float seed, float affinity, float energy, float alpha
+   ) {
+      int n = poly.length;
+      float bevelShrink = 0.965F;
       for (int i = 0; i < n; i++) {
-         float ang = (float)(i * Math.PI * 2.0 / n) + seed * 1.1F;
-         float r = halfSize * radiiProfile[i % radiiProfile.length];
-         float lx = Mth.cos(ang) * r;
-         float ly = Mth.sin(ang) * r;
+         float px = poly[i][0], py = poly[i][1];
+         float lx = px * halfW, ly = py * halfH;
          this.polyFrontX[i] = cx + uX * lx * bevelShrink + vX * ly * bevelShrink + nX * halfThick;
          this.polyFrontY[i] = cy + uY * lx * bevelShrink + vY * ly * bevelShrink + nY * halfThick;
          this.polyFrontZ[i] = cz + uZ * lx * bevelShrink + vZ * ly * bevelShrink + nZ * halfThick;
-
          this.polyBackX[i] = cx + uX * lx + vX * ly - nX * halfThick;
          this.polyBackY[i] = cy + uY * lx + vY * ly - nY * halfThick;
          this.polyBackZ[i] = cz + uZ * lx + vZ * ly - nZ * halfThick;
+         this.polyU[i] = 0.5F + px * 0.48F;
+         this.polyV[i] = 0.5F + py * 0.48F;
 
-         this.polyU[i] = 0.5F + (lx / (halfSize * 2.4F));
-         this.polyV[i] = 0.5F + (ly / (halfSize * 2.4F));
+         float pLen = Mth.sqrt(px * px + py * py);
+         float dirDot = (pLen > 1.0E-4F) ? ((px / pLen) * rimDirU + (py / pLen) * rimDirV) : 0.0F;
+         float dirW = Mth.clamp((dirDot + 0.12F) * 0.95F, 0.0F, 1.0F);
+         this.polyDirRim[i] = dirW * dirW;
       }
 
-      // 1. 正面多边形（partKind = 0.25）
+      int faceUv1x = PART_SHARD_FACE | ((shardIdx & 15) << 4);
+      int wallUv1x = PART_SHARD_WALL | ((shardIdx & 15) << 4);
+      int uv2yAff = packUnit16(affinity);
+      int edgeCenter = packUnit16(0.0F);
+      int edgeBorder = packUnit16(1.0F);
+
       float fCx = cx + nX * halfThick, fCy = cy + nY * halfThick, fCz = cz + nZ * halfThick;
-      for (int i = 0; i < n; i++) {
-         int j = (i + 1) % n;
-         emitTri(this.shardBuf,
-            fCx, fCy, fCz, 0.5F, 0.5F,
-            this.polyFrontX[i], this.polyFrontY[i], this.polyFrontZ[i], this.polyU[i], this.polyV[i],
-            this.polyFrontX[j], this.polyFrontY[j], this.polyFrontZ[j], this.polyU[j], this.polyV[j],
-            nX, nY, nZ, 0.25F, seed, energy, alpha);
-      }
-
-      // 2. 背面多边形（partKind = 0.25，法线反转，任意角度零单面透穿）
       float bCx = cx - nX * halfThick, bCy = cy - nY * halfThick, bCz = cz - nZ * halfThick;
       for (int i = 0; i < n; i++) {
          int j = (i + 1) % n;
-         emitTri(this.shardBuf,
-            bCx, bCy, bCz, 0.5F, 0.5F,
-            this.polyBackX[j], this.polyBackY[j], this.polyBackZ[j], this.polyU[j], this.polyV[j],
-            this.polyBackX[i], this.polyBackY[i], this.polyBackZ[i], this.polyU[i], this.polyV[i],
-            -nX, -nY, -nZ, 0.25F, seed, energy, alpha);
-      }
+         emitTriOutwardPerVertexMeta(this.shardBuf,
+            fCx, fCy, fCz, 0.5F, 0.5F, edgeCenter, packUnit16(0.08F),
+            this.polyFrontX[i], this.polyFrontY[i], this.polyFrontZ[i], this.polyU[i], this.polyV[i], edgeBorder, packUnit16(this.polyDirRim[i]),
+            this.polyFrontX[j], this.polyFrontY[j], this.polyFrontZ[j], this.polyU[j], this.polyV[j], edgeBorder, packUnit16(this.polyDirRim[j]),
+            nX, nY, nZ, seed, 1.0F, energy, alpha, faceUv1x, uv2yAff
+         );
+         emitTriOutwardPerVertexMeta(this.shardBuf,
+            bCx, bCy, bCz, 0.5F, 0.5F, edgeCenter, packUnit16(0.06F),
+            this.polyBackX[j], this.polyBackY[j], this.polyBackZ[j], this.polyU[j], this.polyV[j], edgeBorder, packUnit16(this.polyDirRim[j] * 0.85F),
+            this.polyBackX[i], this.polyBackY[i], this.polyBackZ[i], this.polyU[i], this.polyV[i], edgeBorder, packUnit16(this.polyDirRim[i] * 0.85F),
+            -nX, -nY, -nZ, seed, 0.65F, energy * 0.88F, alpha, faceUv1x, uv2yAff
+         );
 
-      // 3. 斜切厚晶侧壁（partKind = 0.50，呈现强烈柯西色散玻璃棱边）
-      for (int i = 0; i < n; i++) {
-         int j = (i + 1) % n;
-         float midAng = (float)((i + 0.5) * Math.PI * 2.0 / n) + seed * 1.1F;
-         float edgeNX = (uX * Mth.cos(midAng) + vX * Mth.sin(midAng)) * 0.88F + nX * 0.47F;
-         float edgeNY = (uY * Mth.cos(midAng) + vY * Mth.sin(midAng)) * 0.88F + nY * 0.47F;
-         float edgeNZ = (uZ * Mth.cos(midAng) + vZ * Mth.sin(midAng)) * 0.88F + nZ * 0.47F;
-         float t0 = (float)i / (float)n;
-         float t1 = (float)(i + 1) / (float)n;
-         emitQuad(this.shardBuf,
-            this.polyFrontX[i], this.polyFrontY[i], this.polyFrontZ[i],
-            this.polyBackX[i], this.polyBackY[i], this.polyBackZ[i],
-            this.polyBackX[j], this.polyBackY[j], this.polyBackZ[j],
-            this.polyFrontX[j], this.polyFrontY[j], this.polyFrontZ[j],
-            t0, 0.0F, t0, 1.0F, t1, 1.0F, t1, 0.0F,
-            edgeNX, edgeNY, edgeNZ, 0.50F, seed, energy, alpha);
+         float ex = poly[j][0] - poly[i][0], ey = poly[j][1] - poly[i][1];
+         float oLen = Mth.sqrt(ex * ex + ey * ey);
+         float outLx = (oLen > 1.0E-4F) ? (ey / oLen) : 0.0F;
+         float outLy = (oLen > 1.0E-4F) ? (-ex / oLen) : 1.0F;
+         float edgeNX = (uX * outLx + vX * outLy) * 0.94F + nX * 0.34F;
+         float edgeNY = (uY * outLx + vY * outLy) * 0.94F + nY * 0.34F;
+         float edgeNZ = (uZ * outLx + vZ * outLy) * 0.94F + nZ * 0.34F;
+         float eLen = Mth.sqrt(edgeNX * edgeNX + edgeNY * edgeNY + edgeNZ * edgeNZ);
+         if (eLen > 1.0E-4F) {
+            edgeNX /= eLen; edgeNY /= eLen; edgeNZ /= eLen;
+         }
+         float t0 = (float)i / (float)n, t1 = (float)(i + 1) / (float)n;
+         float wallRim = 0.5F * (this.polyDirRim[i] + this.polyDirRim[j]);
+         emitQuadOutward(this.shardBuf,
+            this.polyFrontX[i], this.polyFrontY[i], this.polyFrontZ[i], t0, 0.0F, edgeBorder,
+            this.polyBackX[i], this.polyBackY[i], this.polyBackZ[i], t0, 1.0F, edgeBorder,
+            this.polyBackX[j], this.polyBackY[j], this.polyBackZ[j], t1, 1.0F, edgeBorder,
+            this.polyFrontX[j], this.polyFrontY[j], this.polyFrontZ[j], t1, 0.0F, edgeBorder,
+            edgeNX, edgeNY, edgeNZ, seed, wallRim, energy, alpha, wallUv1x, packUnit16(wallRim), uv2yAff
+         );
       }
       this.hasShards = true;
-   }
-
-   private void emitHorizontalRippleRing(
-      float cx, float cy, float cz, float radius, float halfBand, float partKind, float seed, float energy, float alpha
-   ) {
-      int segs = 40;
-      float rIn = Math.max(0.05F, radius - halfBand);
-      float rOut = radius + halfBand;
-      for (int i = 0; i < segs; i++) {
-         float t0 = (float)i / (float)segs;
-         float t1 = (float)(i + 1) / (float)segs;
-         float a0 = t0 * (float)(Math.PI * 2.0);
-         float a1 = t1 * (float)(Math.PI * 2.0);
-         float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-         float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-         emitQuad(this.pulseBuf,
-            cx + c0 * rIn, cy, cz + s0 * rIn,
-            cx + c0 * rOut, cy, cz + s0 * rOut,
-            cx + c1 * rOut, cy, cz + s1 * rOut,
-            cx + c1 * rIn, cy, cz + s1 * rIn,
-            t0, 0.0F, t0, 1.0F, t1, 1.0F, t1, 0.0F,
-            0.0F, 1.0F, 0.0F, partKind, seed, energy, alpha);
-      }
-      this.hasPulse = true;
-   }
-
-   private void emitBillboardStrip(
-      float cx, float cy, float cz,
-      float uX, float uY, float uZ,
-      float vX, float vY, float vZ,
-      float nX, float nY, float nZ,
-      float halfW, float halfH, float partKind, float seed, float energy, float alpha
-   ) {
-      float x0 = cx - uX * halfW - vX * halfH, y0 = cy - uY * halfW - vY * halfH, z0 = cz - uZ * halfW - vZ * halfH;
-      float x1 = cx + uX * halfW - vX * halfH, y1 = cy + uY * halfW - vY * halfH, z1 = cz + uZ * halfW - vZ * halfH;
-      float x2 = cx + uX * halfW + vX * halfH, y2 = cy + uY * halfW + vY * halfH, z2 = cz + uZ * halfW + vZ * halfH;
-      float x3 = cx - uX * halfW + vX * halfH, y3 = cy - uY * halfW + vY * halfH, z3 = cz - uZ * halfW + vZ * halfH;
-      emitQuad(this.pulseBuf, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3,
-         0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, nX, nY, nZ, partKind, seed, energy, alpha);
-      this.hasPulse = true;
-   }
-
-   private static void emitQuad(
-      BufferBuilder buf,
-      float x0, float y0, float z0, float x1, float y1, float z1,
-      float x2, float y2, float z2, float x3, float y3, float z3,
-      float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
-      float nx, float ny, float nz,
-      float partKind, float seed, float energy, float alpha
-   ) {
-      emitTri(buf, x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, nx, ny, nz, partKind, seed, energy, alpha);
-      emitTri(buf, x0, y0, z0, u0, v0, x2, y2, z2, u2, v2, x3, y3, z3, u3, v3, nx, ny, nz, partKind, seed, energy, alpha);
-   }
-
-   private static void emitTri(
-      BufferBuilder buf,
-      float x0, float y0, float z0, float u0, float v0,
-      float x1, float y1, float z1, float u1, float v1,
-      float x2, float y2, float z2, float u2, float v2,
-      float nx, float ny, float nz,
-      float partKind, float seed, float energy, float alpha
-   ) {
-      int r = Mth.clamp(Math.round(partKind * 255.0F), 0, 255);
-      int g = Mth.clamp(Math.round(seed * 255.0F), 0, 255);
-      int b = Mth.clamp(Math.round(Mth.clamp(energy * 0.5F, 0.0F, 1.0F) * 255.0F), 0, 255);
-      int a = Mth.clamp(Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F), 0, 255);
-      buf.vertex(x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nx, ny, nz).endVertex();
-      buf.vertex(x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nx, ny, nz).endVertex();
-      buf.vertex(x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nx, ny, nz).endVertex();
-   }
-
-   public boolean uploadFrame() {
-      try {
-         this.hasDial = uploadBuffer(this.dialBuf, true, 0);
-         this.hasShards = uploadBuffer(this.shardBuf, true, 1);
-         this.hasPulse = uploadBuffer(this.pulseBuf, true, 2);
-         return this.hasDial || this.hasShards || this.hasPulse;
-      } finally {
-         discardQuiet(this.dialBuf);
-         discardQuiet(this.shardBuf);
-         discardQuiet(this.pulseBuf);
-         this.building = false;
-      }
-   }
-
-   private boolean uploadBuffer(BufferBuilder builder, boolean keep, int slot) {
-      if (!builder.building()) {
-         return false;
-      }
-      BufferBuilder.RenderedBuffer rb = builder.endOrDiscardIfEmpty();
-      if (rb == null) {
-         return false;
-      }
-      if (!keep) {
-         rb.release();
-         return false;
-      }
-      VertexBuffer target = (slot == 0) ? this.dialVbo : (slot == 1 ? this.shardVbo : this.pulseVbo);
-      if (target == null) {
-         target = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-         if (slot == 0) {
-            this.dialVbo = target;
-         } else if (slot == 1) {
-            this.shardVbo = target;
-         } else {
-            this.pulseVbo = target;
-         }
-      }
-      try {
-         target.bind();
-         target.upload(rb);
-      } finally {
-         VertexBuffer.unbind();
-      }
-      return true;
-   }
-
-   @Nullable public VertexBuffer dialVbo() { return this.hasDial ? this.dialVbo : null; }
-   @Nullable public VertexBuffer shardVbo() { return this.hasShards ? this.shardVbo : null; }
-   @Nullable public VertexBuffer pulseVbo() { return this.hasPulse ? this.pulseVbo : null; }
-
-   public void destroy() {
-      this.discardFrame();
-      closeSafe(this.dialVbo);
-      closeSafe(this.shardVbo);
-      closeSafe(this.pulseVbo);
-      this.dialVbo = null;
-      this.shardVbo = null;
-      this.pulseVbo = null;
-   }
-
-   private static void discardQuiet(BufferBuilder builder) {
-      if (builder.building()) {
-         BufferBuilder.RenderedBuffer stray = builder.endOrDiscardIfEmpty();
-         if (stray != null) {
-            stray.release();
-         }
-      }
-   }
-
-   private static void closeSafe(@Nullable VertexBuffer vbo) {
-      if (vbo == null) {
-         return;
-      }
-      if (RenderSystem.isOnRenderThread()) {
-         vbo.close();
-      } else {
-         RenderSystem.recordRenderCall(vbo::close);
-      }
    }
 }
