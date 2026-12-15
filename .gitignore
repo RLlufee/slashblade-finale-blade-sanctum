@@ -7,7 +7,6 @@ out/
 
 # IDE / 本地工具状态
 .idea/
-.vscode/
 .VSCodeCounter/
 *.iml
 

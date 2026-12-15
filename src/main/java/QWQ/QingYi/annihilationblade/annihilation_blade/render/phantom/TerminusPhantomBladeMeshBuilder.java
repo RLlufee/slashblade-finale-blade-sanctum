@@ -28,18 +28,18 @@ final class TerminusPhantomBladeMeshBuilder {
    private int uploadedVerts;
 
    void beginFrame() {
-      this.uploadedVerts = 0;
-      // 记得做熔断保护
-      if (this.builder.building()) {
-         this.builder.discard();
-      }
+      this.discardFrame();
       this.builder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
    }
 
    void discardFrame() {
       this.uploadedVerts = 0;
       if (this.builder.building()) {
-         this.builder.discard();
+         // 1.20.1 中 BufferBuilder.discard() 仅清零计数而不会把 building 置为 false，必须通过 endOrDiscardIfEmpty() 闭合
+         BufferBuilder.RenderedBuffer leftover = this.builder.endOrDiscardIfEmpty();
+         if (leftover != null) {
+            leftover.release();
+         }
       }
    }
 
