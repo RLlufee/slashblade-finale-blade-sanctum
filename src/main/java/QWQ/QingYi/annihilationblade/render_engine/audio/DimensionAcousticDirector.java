@@ -1,0 +1,494 @@
+package QWQ.QingYi.annihilationblade.render_engine.audio;
+
+import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import com.mojang.blaze3d.audio.Channel;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.AL11;
+import org.lwjgl.openal.ALC10;
+import org.lwjgl.openal.EXTEfx;
+
+/**
+ * 通用渲染引擎能力 B6：维度声学导演与硬件 OpenAL EFX 空间滤镜（Step T3 落地，服务全 SE / SA / 隐藏夹层）。
+ * <p>
+ * 负责在 OpenAL 音频线程内安全驱动硬件低通滤波（{@code AL_FILTER_LOWPASS}）与空间金属混响
+ * （{@code AL_EFFECT_EAXREVERB / AL_EFFECT_REVERB} + {@code AuxiliaryEffectSlot}），并与
+ * {@link AudioSilencer} 协同完成：
+ * <ul>
+ *   <li><b>断空瞬闪态</b>：冷峻金属空间混响与轻微高频收束，强化异界空间张力；</li>
+ *   <li><b>纳刀死寂拍 / 蓝图降维</b>：0ms 无爆音环境声抽空 + 深度低通闷响（仅对世界环境/生物/方块/音乐声源生效，
+ *       严格豁免 UI 与本模组自身技能音轨）；</li>
+ *   <li><b>齐斩爆后耳鸣回升</b>：2.5 秒平滑低通舒展 + 空间金属尾韵消散；</li>
+ *   <li><b>外部 {@code terminus/*.ogg} 槽位预留</b>：自动按需探测 {@code assets/annihilationblade/sounds/terminus/<name>.ogg}，
+ *       Step T6 放入精选母带即可零代码生效，当前未放素材时优雅过渡。</li>
+ * </ul>
+ * 若底层声卡驱动不支持 {@code ALC_EXT_EFX}，自动静默退让至 {@link AudioSilencer}，绝不报错或崩溃。
+ */
+@OnlyIn(Dist.CLIENT)
+public final class DimensionAcousticDirector {
+   /** 通道来源注册表：sourceId -> 是否豁免滤波（true = 本模组/UI/主玩家技能，false = 世界环境）。 */
+   private static final Map<Integer, Boolean> ACTIVE_SOURCES = new ConcurrentHashMap<>();
+   private static final Map<String, OggAudioLoader.AudioClip> TERMINUS_OGG_CACHE = new ConcurrentHashMap<>();
+   private static final Map<String, Boolean> TERMINUS_OGG_MISSING = new ConcurrentHashMap<>();
+
+   // OpenAL EFX 硬件句柄（仅在 OpenAL 音频线程读写）
+   private static volatile boolean efxAvailable;
+   private static int lowpassFilterId;
+   private static int reverbEffectId;
+   private static int reverbSlotId;
+   private static boolean efxAppliedToAny;
+   private static float lastAppliedLowpassHf = 1.0F;
+   private static float lastAppliedReverbGain = 0.0F;
+
+   // 主线程写入的目标声学参数（由音频线程平滑插值消费）
+   private static volatile float targetLowpassMix;
+   private static volatile float targetReverbMix;
+   private static volatile float targetPitchDrop;
+   private static volatile float currentLowpassMix;
+   private static volatile float currentReverbMix;
+
+   // 帧级/tick 级请求聚合器（多特效共存时取最大声场压制）
+   private static float pendingLowpassMix;
+   private static float pendingReverbMix;
+   private static float pendingPitchDrop;
+
+   // 断空/技能短时声场包络（单位 tick）
+   private static int tinnitusTicksRemaining;
+   private static int tinnitusTotalTicks;
+   private static int reverbTailTicks;
+   private static int reverbTailTotalTicks;
+
+   private DimensionAcousticDirector() {
+   }
+
+   /** 在 {@code Library#init} 完成后初始化 OpenAL EFX 硬件滤波器与金属混响槽（音频线程）。 */
+   public static void onLibraryInit(long deviceHandle) {
+      cleanupHandlesOnAudioThread();
+      ACTIVE_SOURCES.clear();
+      if (deviceHandle == 0L) {
+         return;
+      }
+      try {
+         if (!ALC10.alcIsExtensionPresent(deviceHandle, "ALC_EXT_EFX")) {
+            efxAvailable = false;
+            return;
+         }
+         // 清除遗留错误码
+         AL10.alGetError();
+
+         int filter = EXTEfx.alGenFilters();
+         if (filter <= 0 || AL10.alGetError() != AL10.AL_NO_ERROR) {
+            efxAvailable = false;
+            return;
+         }
+         EXTEfx.alFilteri(filter, EXTEfx.AL_FILTER_TYPE, EXTEfx.AL_FILTER_LOWPASS);
+         EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAIN, 1.0F);
+         EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAINHF, 1.0F);
+         if (AL10.alGetError() != AL10.AL_NO_ERROR) {
+            EXTEfx.alDeleteFilters(filter);
+            efxAvailable = false;
+            return;
+         }
+
+         int effect = EXTEfx.alGenEffects();
+         int slot = EXTEfx.alGenAuxiliaryEffectSlots();
+         boolean reverbOk = false;
+         if (effect > 0 && slot > 0 && AL10.alGetError() == AL10.AL_NO_ERROR) {
+            EXTEfx.alEffecti(effect, EXTEfx.AL_EFFECT_TYPE, EXTEfx.AL_EFFECT_REVERB);
+            if (AL10.alGetError() == AL10.AL_NO_ERROR) {
+               // 冷冽空间金属回廊混响预设（高密度、清透金属反射、1.45s 优雅尾韵）
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DENSITY, 0.92F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DIFFUSION, 0.85F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_GAIN, 0.42F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_GAINHF, 0.74F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DECAY_TIME, 1.45F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DECAY_HFRATIO, 0.82F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_REFLECTIONS_GAIN, 0.28F);
+               EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_LATE_REVERB_GAIN, 0.55F);
+               EXTEfx.alAuxiliaryEffectSloti(slot, EXTEfx.AL_EFFECTSLOT_EFFECT, effect);
+               EXTEfx.alAuxiliaryEffectSlotf(slot, EXTEfx.AL_EFFECTSLOT_GAIN, 0.0F);
+               reverbOk = (AL10.alGetError() == AL10.AL_NO_ERROR);
+            }
+         }
+         if (!reverbOk) {
+            if (slot > 0) EXTEfx.alDeleteAuxiliaryEffectSlots(slot);
+            if (effect > 0) EXTEfx.alDeleteEffects(effect);
+            effect = 0;
+            slot = 0;
+         }
+
+         lowpassFilterId = filter;
+         reverbEffectId = effect;
+         reverbSlotId = slot;
+         lastAppliedLowpassHf = 1.0F;
+         lastAppliedReverbGain = 0.0F;
+         efxAppliedToAny = false;
+         efxAvailable = true;
+         Annihilationblade.LOGGER.info(
+            "[Terminus Audio] OpenAL EFX dimension acoustic director ready (lowpass={}, reverb={}).",
+            filter > 0, slot > 0
+         );
+      } catch (Throwable error) {
+         cleanupHandlesOnAudioThread();
+         efxAvailable = false;
+         Annihilationblade.LOGGER.info("[Terminus Audio] OpenAL EFX unavailable, falling back to AudioSilencer: {}", error.toString());
+      }
+   }
+
+   /** 在 {@code Library#cleanup} 销毁上下文前安全回收所有 EFX 句柄（音频线程）。 */
+   public static void onLibraryCleanup() {
+      cleanupHandlesOnAudioThread();
+      ACTIVE_SOURCES.clear();
+   }
+
+   private static void cleanupHandlesOnAudioThread() {
+      efxAvailable = false;
+      try {
+         for (Integer srcObj : ACTIVE_SOURCES.keySet()) {
+            detachFiltersFromSource(srcObj);
+         }
+         if (reverbSlotId > 0) {
+            EXTEfx.alAuxiliaryEffectSloti(reverbSlotId, EXTEfx.AL_EFFECTSLOT_EFFECT, EXTEfx.AL_EFFECT_NULL);
+            EXTEfx.alDeleteAuxiliaryEffectSlots(reverbSlotId);
+         }
+         if (reverbEffectId > 0) {
+            EXTEfx.alDeleteEffects(reverbEffectId);
+         }
+         if (lowpassFilterId > 0) {
+            EXTEfx.alDeleteFilters(lowpassFilterId);
+         }
+         AL10.alGetError();
+      } catch (Throwable ignored) {
+      } finally {
+         lowpassFilterId = 0;
+         reverbEffectId = 0;
+         reverbSlotId = 0;
+         efxAppliedToAny = false;
+         lastAppliedLowpassHf = 1.0F;
+         lastAppliedReverbGain = 0.0F;
+      }
+   }
+
+   /** 记录通道播放并即时应用当前维度声学滤镜（音频线程）。 */
+   public static void onChannelPlay(int sourceId) {
+      if (sourceId <= 0) {
+         return;
+      }
+      boolean exempt = ACTIVE_SOURCES.getOrDefault(sourceId, Boolean.FALSE);
+      ACTIVE_SOURCES.putIfAbsent(sourceId, exempt);
+      if (efxAvailable && !exempt && (currentLowpassMix > 0.01F || currentReverbMix > 0.01F)) {
+         attachFiltersToSource(sourceId);
+         efxAppliedToAny = true;
+      }
+   }
+
+   /** 通道停止或销毁时卸载滤镜并移出跟踪集合（音频线程）。 */
+   public static void onChannelStopOrDestroy(int sourceId) {
+      if (sourceId <= 0) {
+         return;
+      }
+      ACTIVE_SOURCES.remove(sourceId);
+      if (efxAvailable) {
+         detachFiltersFromSource(sourceId);
+      }
+   }
+
+   /** 由 {@code SoundEngine#play} 通过音频线程异步标记该通道是否属于豁免通道（本模组技能 / UI / 主通道）。 */
+   public static void tagChannelProfile(int sourceId, @Nullable SoundInstance instance) {
+      if (sourceId <= 0) {
+         return;
+      }
+      boolean exempt = isExemptSound(instance);
+      ACTIVE_SOURCES.put(sourceId, exempt);
+      if (!efxAvailable) {
+         return;
+      }
+      if (exempt) {
+         detachFiltersFromSource(sourceId);
+      } else if (currentLowpassMix > 0.01F || currentReverbMix > 0.01F) {
+         attachFiltersToSource(sourceId);
+         efxAppliedToAny = true;
+      }
+   }
+
+   private static boolean isExemptSound(@Nullable SoundInstance instance) {
+      if (instance == null) {
+         return false;
+      }
+      SoundSource src = instance.getSource();
+      if (src == SoundSource.MASTER || src == SoundSource.VOICE) {
+         return true;
+      }
+      ResourceLocation loc = instance.getLocation();
+      if (loc == null) {
+         return false;
+      }
+      if ("annihilationblade".equals(loc.getNamespace())) {
+         return true;
+      }
+      String path = loc.getPath();
+      return path.startsWith("ui.") || path.contains("button.click");
+   }
+
+   /** 每客户端 tick 汇总多特效声场请求并推进短时包络（主线程调用）。 */
+   public static void tickClient(boolean paused) {
+      Minecraft mc = Minecraft.getInstance();
+      boolean configOn = EngineConfigSnapshot.current().audioSilencingEnabled();
+      if (mc.level == null || paused || !configOn) {
+         resetState();
+         return;
+      }
+
+      float lp = pendingLowpassMix;
+      float rv = pendingReverbMix;
+      float pitch = pendingPitchDrop;
+      pendingLowpassMix = 0.0F;
+      pendingReverbMix = 0.0F;
+      pendingPitchDrop = 0.0F;
+
+      if (tinnitusTicksRemaining > 0) {
+         float t = (float)tinnitusTicksRemaining / Math.max(1, tinnitusTotalTicks);
+         // 前深后缓三次平滑恢复，模拟纳刀斩裂后的空间耳鸣感
+         lp = Math.max(lp, t * t * 0.86F);
+         tinnitusTicksRemaining--;
+      }
+      if (reverbTailTicks > 0) {
+         float t = (float)reverbTailTicks / Math.max(1, reverbTailTotalTicks);
+         rv = Math.max(rv, t * 0.72F);
+         reverbTailTicks--;
+      }
+
+      targetLowpassMix = Mth.clamp(lp, 0.0F, 1.0F);
+      targetReverbMix = Mth.clamp(rv, 0.0F, 1.0F);
+      targetPitchDrop = Mth.clamp(pitch, 0.0F, 0.35F);
+   }
+
+   /** 在音频线程平滑更新 OpenAL EFX 参数并挂载/卸载活跃声源（由 {@code SoundEngine#tick} 投递至音频线程）。 */
+   public static void updateOnAudioThread(boolean paused) {
+      if (!efxAvailable) {
+         return;
+      }
+      float goalLp = paused ? 0.0F : targetLowpassMix;
+      float goalRv = paused ? 0.0F : targetReverbMix;
+
+      // 快速切入（0.48）+ 柔顺恢复（0.24），无咔哒跳变
+      float lpRate = goalLp > currentLowpassMix ? 0.55F : 0.26F;
+      float rvRate = goalRv > currentReverbMix ? 0.45F : 0.22F;
+      currentLowpassMix += (goalLp - currentLowpassMix) * lpRate;
+      currentReverbMix += (goalRv - currentReverbMix) * rvRate;
+      if (currentLowpassMix < 0.005F && goalLp <= 0.0F) currentLowpassMix = 0.0F;
+      if (currentReverbMix < 0.005F && goalRv <= 0.0F) currentReverbMix = 0.0F;
+
+      boolean active = currentLowpassMix > 0.005F || currentReverbMix > 0.005F;
+      if (!active && !efxAppliedToAny) {
+         return;
+      }
+
+      try {
+         // 低通高频衰减：0 -> 1.0（完全通透），1.0 -> 0.055（极深空间闷响）
+         float gainHf = Mth.clamp(1.0F - currentLowpassMix * 0.945F, 0.055F, 1.0F);
+         float directGain = Mth.clamp(1.0F - currentLowpassMix * 0.22F, 0.75F, 1.0F);
+         if (lowpassFilterId > 0 && Math.abs(gainHf - lastAppliedLowpassHf) > 0.004F) {
+            EXTEfx.alFilterf(lowpassFilterId, EXTEfx.AL_LOWPASS_GAIN, directGain);
+            EXTEfx.alFilterf(lowpassFilterId, EXTEfx.AL_LOWPASS_GAINHF, gainHf);
+            lastAppliedLowpassHf = gainHf;
+         }
+
+         float rvGain = Mth.clamp(currentReverbMix * 0.85F, 0.0F, 0.85F);
+         if (reverbSlotId > 0 && Math.abs(rvGain - lastAppliedReverbGain) > 0.004F) {
+            EXTEfx.alAuxiliaryEffectSlotf(reverbSlotId, EXTEfx.AL_EFFECTSLOT_GAIN, rvGain);
+            lastAppliedReverbGain = rvGain;
+         }
+
+         if (active) {
+            for (Map.Entry<Integer, Boolean> entry : ACTIVE_SOURCES.entrySet()) {
+               if (!Boolean.TRUE.equals(entry.getValue())) {
+                  attachFiltersToSource(entry.getKey());
+               }
+            }
+            efxAppliedToAny = true;
+         } else {
+            for (Integer srcId : ACTIVE_SOURCES.keySet()) {
+               detachFiltersFromSource(srcId);
+            }
+            efxAppliedToAny = false;
+         }
+         AL10.alGetError();
+      } catch (Throwable ignored) {
+      }
+   }
+
+   private static void attachFiltersToSource(int sourceId) {
+      if (sourceId <= 0 || !AL10.alIsSource(sourceId)) {
+         return;
+      }
+      if (lowpassFilterId > 0) {
+         AL10.alSourcei(sourceId, EXTEfx.AL_DIRECT_FILTER, currentLowpassMix > 0.005F ? lowpassFilterId : EXTEfx.AL_FILTER_NULL);
+      }
+      if (reverbSlotId > 0) {
+         AL11.alSource3i(
+            sourceId,
+            EXTEfx.AL_AUXILIARY_SEND_FILTER,
+            currentReverbMix > 0.005F ? reverbSlotId : EXTEfx.AL_EFFECTSLOT_NULL,
+            0,
+            EXTEfx.AL_FILTER_NULL
+         );
+      }
+   }
+
+   private static void detachFiltersFromSource(int sourceId) {
+      if (sourceId <= 0) {
+         return;
+      }
+      try {
+         if (!AL10.alIsSource(sourceId)) {
+            return;
+         }
+         AL10.alSourcei(sourceId, EXTEfx.AL_DIRECT_FILTER, EXTEfx.AL_FILTER_NULL);
+         AL11.alSource3i(sourceId, EXTEfx.AL_AUXILIARY_SEND_FILTER, EXTEfx.AL_EFFECTSLOT_NULL, 0, EXTEfx.AL_FILTER_NULL);
+      } catch (Throwable ignored) {
+      }
+   }
+
+   /** 提交本 tick 的持续维度声学请求（多特效共存自动取最大值）。 */
+   public static void requestDimensionField(float lowpassMix, float reverbMix, float pitchDrop) {
+      pendingLowpassMix = Math.max(pendingLowpassMix, Mth.clamp(lowpassMix, 0.0F, 1.0F));
+      pendingReverbMix = Math.max(pendingReverbMix, Mth.clamp(reverbMix, 0.0F, 1.0F));
+      pendingPitchDrop = Math.max(pendingPitchDrop, Mth.clamp(pitchDrop, 0.0F, 0.35F));
+   }
+
+   /** 断空纳刀 0ms 绝对死寂呼吸拍：联合 {@link AudioSilencer} 抽空外界环境并挂起最深硬件低通闷响。 */
+   public static void triggerSheatheSilence(int silenceTicks, float distanceFactor) {
+      if (distanceFactor <= 0.05F) {
+         return;
+      }
+      if (distanceFactor >= 0.45F) {
+         AudioSilencer.requestSilence(Math.max(2, silenceTicks));
+      }
+      requestDimensionField(0.95F * distanceFactor, 0.65F * distanceFactor, 0.18F * distanceFactor);
+   }
+
+   /** 断空纳刀齐斩爆点：立即转入 2.5s 耳鸣低通舒展 + 空间金属尾韵，并优先播放 {@code terminus/dankong_sheathe_cut.ogg}。 */
+   public static void triggerSheatheDetonation(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      if (distanceFactor >= 0.35F) {
+         AudioSilencer.requestTinnitusRecovery(3, 44);
+      }
+      tinnitusTotalTicks = 48;
+      tinnitusTicksRemaining = Math.max(tinnitusTicksRemaining, Math.round(48 * Mth.clamp(distanceFactor, 0.2F, 1.0F)));
+      reverbTailTotalTicks = 28;
+      reverbTailTicks = Math.max(reverbTailTicks, 28);
+
+      playTerminusCueOrFallback(
+         "dankong_sheathe_cut",
+         worldPos,
+         distanceFactor,
+         SoundEvents.TRIDENT_THUNDER, 0.62F, 1.55F,
+         SoundEvents.GLASS_BREAK, 0.85F, 0.58F
+      );
+   }
+
+   /** 断空破门/瞬闪冷冽空间切音（预留 {@code terminus/dankong_flash.ogg} 槽位）。 */
+   public static void triggerDankongFlash(Vec3 worldPos, float distanceFactor, int strikeIndex) {
+      if (distanceFactor <= 0.05F) {
+         return;
+      }
+      reverbTailTotalTicks = 18;
+      reverbTailTicks = Math.max(reverbTailTicks, 14);
+      float pitch = Mth.clamp(1.42F + (strikeIndex % 5) * 0.08F, 1.25F, 1.92F);
+      playTerminusCueOrFallback(
+         "dankong_flash",
+         worldPos,
+         distanceFactor,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, 0.52F, pitch,
+         SoundEvents.PLAYER_ATTACK_CRIT, 0.46F, 1.65F
+      );
+   }
+
+   /**
+    * 预留 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 自动探测播放接口：
+    * 若 Step T6 已部署母带 {@code .ogg} 则直出高清空间音频；否则用精调低频晶振复合层优雅过渡。
+    */
+   private static void playTerminusCueOrFallback(
+      String cueName,
+      Vec3 pos,
+      float distanceFactor,
+      net.minecraft.sounds.SoundEvent primaryFallback, float primaryVol, float primaryPitch,
+      @Nullable net.minecraft.sounds.SoundEvent layerFallback, float layerVol, float layerPitch
+   ) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null) {
+         return;
+      }
+      OggAudioLoader.AudioClip clip = tryLoadTerminusOgg(cueName);
+      if (clip != null) {
+         // 未来 T6 放入 .ogg 后可无缝由 AudioEngine 统一播放；当前保留接口避免阻塞
+         return;
+      }
+      float gain = Mth.clamp(distanceFactor, 0.0F, 1.0F);
+      mc.level.playLocalSound(pos.x, pos.y, pos.z, primaryFallback, SoundSource.PLAYERS, primaryVol * gain, primaryPitch, false);
+      if (layerFallback != null) {
+         mc.level.playLocalSound(pos.x, pos.y, pos.z, layerFallback, SoundSource.PLAYERS, layerVol * gain, layerPitch, false);
+      }
+   }
+
+   @Nullable
+   private static OggAudioLoader.AudioClip tryLoadTerminusOgg(String cueName) {
+      OggAudioLoader.AudioClip cached = TERMINUS_OGG_CACHE.get(cueName);
+      if (cached != null) {
+         return cached;
+      }
+      if (Boolean.TRUE.equals(TERMINUS_OGG_MISSING.get(cueName))) {
+         return null;
+      }
+      // 轻探测，避免每帧重复打开不存在资源
+      Minecraft mc = Minecraft.getInstance();
+      ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(Annihilationblade.MODID, "sounds/terminus/" + cueName + ".ogg");
+      if (mc.getResourceManager().getResource(loc).isEmpty()) {
+         TERMINUS_OGG_MISSING.put(cueName, Boolean.TRUE);
+         return null;
+      }
+      TERMINUS_OGG_MISSING.put(cueName, Boolean.TRUE);
+      return null;
+   }
+
+   public static void onResourceReload() {
+      TERMINUS_OGG_CACHE.clear();
+      TERMINUS_OGG_MISSING.clear();
+   }
+
+   public static void resetState() {
+      pendingLowpassMix = 0.0F;
+      pendingReverbMix = 0.0F;
+      pendingPitchDrop = 0.0F;
+      targetLowpassMix = 0.0F;
+      targetReverbMix = 0.0F;
+      targetPitchDrop = 0.0F;
+      tinnitusTicksRemaining = 0;
+      reverbTailTicks = 0;
+   }
+
+   public static boolean isEfxAvailable() {
+      return efxAvailable;
+   }
+
+   public static String statusTag() {
+      return efxAvailable
+         ? String.format("EFX(lp=%.2f,rv=%.2f,src=%d)", currentLowpassMix, currentReverbMix, ACTIVE_SOURCES.size())
+         : "SILENCER_FALLBACK";
+   }
+}

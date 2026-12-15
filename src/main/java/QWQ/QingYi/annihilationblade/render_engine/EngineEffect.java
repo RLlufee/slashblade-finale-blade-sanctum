@@ -165,6 +165,10 @@ public abstract class EngineEffect {
       return null;
    }
 
+   /** 可选（Step T3 能力 B2）：在 {@code AFTER_SKY}（区块渲染前）向 {@code WorldSliceController} 提交本帧精确插值的 3D 世界空间切片。 */
+   public void prepareWorldSlice(Vec3 cameraPos, float partialTicks) {
+   }
+
    /** 可选：在 {@code AFTER_BLOCK_ENTITIES}（不透明世界刚画完、水与半透明块前）执行的前置钩子。 */
    public void renderPreTranslucent(FxFrame frame) {
    }

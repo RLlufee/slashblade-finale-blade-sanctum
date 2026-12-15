@@ -23,7 +23,8 @@ public final class ImpactFrameSequencer {
       STRING_SNAP,
       GAMMA_IMPACT,
       CURVATURE_COLLAPSE,
-      VACUUM_CLIMAX
+      VACUUM_CLIMAX,
+      DANKONG_SNAP
    }
 
    public record ResolvedBeat(
@@ -76,6 +77,12 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 0.75F, 0.25F, 0.002F, 0xEFFBFF, 0x02040D)
    };
 
+   private static final BeatDef[] DANKONG_BEATS = new BeatDef[]{
+      new BeatDef(false, 1.58F, 0.50F, 0.020F, 0xF0FBFF, 0x020616),
+      new BeatDef(true,  1.66F, 0.62F, 0.026F, 0x2CE8FF, 0x050B24),
+      new BeatDef(false, 1.28F, 0.38F, 0.010F, 0x6236F0, 0x020616)
+   };
+
    // SAFE 档独立光敏安全拍表：背景恒锁深空暗色 #02040D、零极性反转、零水平撕裂、前景色限定窄亮度区间，
    // 以 6fps 平稳推进线稿权重与细腻半调网点变化，既杜绝 >3Hz 明暗闪变又避免短高潮锁死首帧。
    private static final BeatDef[] STRING_SAFE_BEATS = new BeatDef[]{
@@ -105,6 +112,12 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.08F, 0.38F, 0.0F, 0x8DF4FF, 0x02040D),
       new BeatDef(false, 0.94F, 0.30F, 0.0F, 0x68DBFF, 0x02040D),
       new BeatDef(false, 0.78F, 0.22F, 0.0F, 0x7CEAFF, 0x02040D)
+   };
+
+   private static final BeatDef[] DANKONG_SAFE_BEATS = new BeatDef[]{
+      new BeatDef(false, 1.52F, 0.44F, 0.0F, 0x9CF5FF, 0x020512),
+      new BeatDef(false, 1.60F, 0.54F, 0.0F, 0xDCF4FF, 0x020512),
+      new BeatDef(false, 1.18F, 0.32F, 0.0F, 0x6B8EFF, 0x020512)
    };
 
    private boolean fullWarningSentThisSession;
@@ -139,6 +152,7 @@ public final class ImpactFrameSequencer {
             case GAMMA_IMPACT -> GAMMA_BEATS;
             case CURVATURE_COLLAPSE -> CURVATURE_BEATS;
             case VACUUM_CLIMAX -> CLIMAX_BEATS;
+            case DANKONG_SNAP -> DANKONG_BEATS;
          };
       } else {
          table = switch (optics.impactPreset) {
@@ -146,6 +160,7 @@ public final class ImpactFrameSequencer {
             case GAMMA_IMPACT -> GAMMA_SAFE_BEATS;
             case CURVATURE_COLLAPSE -> CURVATURE_SAFE_BEATS;
             case VACUUM_CLIMAX -> CLIMAX_SAFE_BEATS;
+            case DANKONG_SNAP -> DANKONG_SAFE_BEATS;
          };
       }
 

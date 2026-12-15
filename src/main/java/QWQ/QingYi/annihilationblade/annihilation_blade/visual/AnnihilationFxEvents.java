@@ -21,6 +21,8 @@ public final class AnnihilationFxEvents {
    public static final int DANKONG_OPEN = 0;
    /** 断空事件种类（intParam 低 4 位）：一次闪现斩击，高位为斩序号。 */
    public static final int DANKONG_STRIKE = 1;
+   /** 断空附加标志位（intParam bit 4）：本次断空收刀后将联动裂界·神威。 */
+   public static final int DANKONG_FLAG_RIFT_LINKAGE = 1 << 4;
 
    /** 虚无权域持续阶段：宣言与领域展开。 */
    public static final int VOID_PHASE_START = 0;
@@ -53,13 +55,24 @@ public final class AnnihilationFxEvents {
     * @return 持续特效句柄
     */
    public static int dankongOpen(ServerLevel level, Player player, Vec3 chest, double range, double visualScale, int duration, int[] targetIds) {
+      return dankongOpen(level, player, chest, range, visualScale, duration, targetIds, false);
+   }
+
+   /**
+    * 断空 3.0 开场（持续特效 START，接入 {@link FxTypes#TERMINUS_DANKONG}）。
+    * origin = 起点胸口，direction = 视线，radius = 搜索范围，scale = 视觉倍率，entityIds = 全部锁定目标。
+    */
+   public static int dankongOpen(
+      ServerLevel level, Player player, Vec3 chest, double range, double visualScale, int duration, int[] targetIds, boolean riftLinkage
+   ) {
+      int param = DANKONG_OPEN | (riftLinkage ? DANKONG_FLAG_RIFT_LINKAGE : 0);
       return FxSustained.start(level, new FxEventPacket(
-         FxTypes.DANKONG,
+         FxTypes.TERMINUS_DANKONG,
          chest,
          player.getLookAngle(),
          (float)range,
          (float)visualScale,
-         DANKONG_OPEN,
+         param,
          level.getRandom().nextLong(),
          player.getId(),
          targetIds
@@ -71,17 +84,66 @@ public final class AnnihilationFxEvents {
     * origin = 落点胸口，direction = 落点 − 出发点，radius = 目标体高（兜底），scale = 视觉倍率。
     */
    public static void dankongStrike(int handle, ServerLevel level, Player player, Vec3 fromChest, Vec3 toChest, LivingEntity target, int index, double visualScale) {
+      dankongStrikeBatch(handle, level, player, fromChest, toChest, new int[]{target.getId()}, target.getBbHeight(), index, visualScale);
+   }
+
+   /** 断空批量单次闪现（主目标 + 沿途顺斩收编目标），支持零红尸同步定格与剖分。 */
+   public static void dankongStrikeBatch(
+      int handle, ServerLevel level, Player player, Vec3 fromChest, Vec3 toChest,
+      int[] entityIds, float targetHeight, int index, double visualScale
+   ) {
+      dankongStrikeBatch(handle, level, player, fromChest, toChest, entityIds, new int[0], targetHeight, index, visualScale);
+   }
+
+   /**
+    * 断空批量单次闪现（主目标 + 沿途顺斩收编目标），并在 {@code targetTicks} 复用携带每个命中目标相对 {@code toChest}
+    * 的量化 3D 坐标（10 bit/轴，精度 0.1m，范围 ±51.1m），保证客户端即使因追踪边界未解析到实体句柄也能在精确原位生成一分为二切片。
+    */
+   public static void dankongStrikeBatch(
+      int handle, ServerLevel level, Player player, Vec3 fromChest, Vec3 toChest,
+      int[] entityIds, int[] packedOffsets, float targetHeight, int index, double visualScale
+   ) {
       FxSustained.update(handle, new FxEventPacket(
-         FxTypes.DANKONG,
+         FxTypes.TERMINUS_DANKONG,
          toChest,
          toChest.subtract(fromChest),
-         target.getBbHeight(),
+         targetHeight,
          (float)visualScale,
          DANKONG_STRIKE | (index << 4),
          level.getRandom().nextLong(),
          player.getId(),
-         new int[]{target.getId()}
+         entityIds,
+         packedOffsets != null ? packedOffsets : new int[0]
       ));
+   }
+
+   /** 将目标脚底相对 {@code anchor} 的 3D 偏移量化编码至单个非负 int（精度 0.1m，范围 [-51.1, +51.1]m，最高 2 位保留标志位 1）。 */
+   public static int packDankongTargetOffset(Vec3 targetFeet, Vec3 anchor) {
+      int qx = clamp10((int)Math.round((targetFeet.x - anchor.x) * 10.0) + 512);
+      int qy = clamp10((int)Math.round((targetFeet.y - anchor.y) * 10.0) + 512);
+      int qz = clamp10((int)Math.round((targetFeet.z - anchor.z) * 10.0) + 512);
+      return (1 << 30) | qx | (qy << 10) | (qz << 20);
+   }
+
+   /** 判断 {@code targetTicks} 中对应槽位是否携带有效的断空量化偏移编码。 */
+   public static boolean hasDankongTargetOffset(int packed) {
+      return (packed & (1 << 30)) != 0;
+   }
+
+   /** 解码断空目标脚底世界坐标。 */
+   public static Vec3 unpackDankongTargetFeet(int packed, Vec3 anchor) {
+      int qx = packed & 0x3FF;
+      int qy = (packed >>> 10) & 0x3FF;
+      int qz = (packed >>> 20) & 0x3FF;
+      return new Vec3(
+         anchor.x + (qx - 512) * 0.1,
+         anchor.y + (qy - 512) * 0.1,
+         anchor.z + (qz - 512) * 0.1
+      );
+   }
+
+   private static int clamp10(int value) {
+      return Math.max(0, Math.min(1023, value));
    }
 
    /** 裂界神威阶段（intParam 低 4 位）：独立模式开启首个单链节点（活体定身扭曲）。 */

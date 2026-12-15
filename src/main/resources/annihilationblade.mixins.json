@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "QWQ.QingYi.annihilationblade.mixin",
+  "plugin": "QWQ.QingYi.annihilationblade.mixin.AnnihilationMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "annihilationblade.refmap.json",
   "mixins": [
@@ -24,7 +25,11 @@
     "StellarisCameraMixin",
     "StellarisMouseLockMixin",
     "StellarisPlayerPoseMixin",
-    "TerminusFirstPersonHandMixin"
+    "TerminusFirstPersonHandMixin",
+    "TerminusWorldSliceMixin",
+    "TerminusOpenAlLibraryMixin",
+    "TerminusOpenAlChannelMixin",
+    "TerminusSoundEngineMixin"
   ],
   "server": []
 }

@@ -136,6 +136,7 @@ public final class AudioEngine {
    /** {@code F3+T} 资源重载钩子：停止活跃流、清空旧解码缓存并重新自生效资源包加载 {@code .ogg}。 */
    public static void onResourceReload() {
       stopAllLoops();
+      DimensionAcousticDirector.onResourceReload();
       for (Runnable listener : RELOAD_LISTENERS) {
          listener.run();
       }

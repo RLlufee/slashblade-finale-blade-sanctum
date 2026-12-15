@@ -6,6 +6,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModu
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderTypes;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.presence.TerminusPresenceFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.slash.TerminusSlashTrailManager;
@@ -61,6 +62,9 @@ public final class TerminusDebugCommand {
    );
    private static final SuggestionProvider<CommandSourceStack> BOOL_CONFIG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"on", "off", "config"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> DANKONG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"multi", "single", "worldslice", "blueprint", "linkage"}, builder
    );
 
    private TerminusDebugCommand() {
@@ -164,6 +168,15 @@ public final class TerminusDebugCommand {
                                  Commands.argument("variant", StringArgumentType.word())
                                     .suggests(STYLE_VARIANTS)
                                     .executes(ctx -> spawnPhantomShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "variant")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("dankong")
+                              .executes(ctx -> spawnDankongShowcase(ctx.getSource(), "multi"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(DANKONG_MODES)
+                                    .executes(ctx -> spawnDankongShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
                   )
@@ -287,6 +300,27 @@ public final class TerminusDebugCommand {
       float[] lp = parseVariantPhase(rawVariant);
       TerminusSummonedSwordManager.INSTANCE.spawnDebugShowcaseFormation(player, lp[0], lp[1]);
       source.sendSuccess(() -> Component.literal("[Terminus] Spawned 6x 3D Obsidian-Amethyst Phantom Blades showcase (" + rawVariant + ", 7s)."), false);
+      return 1;
+   }
+
+   private static int spawnDankongShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      TerminusDankongFx.DebugMode mode = switch (rawMode == null ? "multi" : rawMode.toLowerCase(Locale.ROOT)) {
+         case "single" -> TerminusDankongFx.DebugMode.SINGLE;
+         case "worldslice", "slice" -> TerminusDankongFx.DebugMode.WORLD_SLICE;
+         case "blueprint", "bp" -> TerminusDankongFx.DebugMode.BLUEPRINT;
+         case "linkage", "rift" -> TerminusDankongFx.DebugMode.LINKAGE;
+         default -> TerminusDankongFx.DebugMode.MULTI;
+      };
+      EngineManager.add(TerminusDankongFx.createDebugShowcase(mc.level, player, mode));
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Spawned SE 1 Dankong 3.0 showcase (" + mode.name() + ", B1+B2+B3+B6 active)."),
+         false
+      );
       return 1;
    }
 

@@ -48,15 +48,15 @@ public final class TerminusCameraDynamics implements EngineCameraShake.Cinematic
       this.fovVel = Math.min(this.fovVel, -0.18F);
    }
 
-   /** 挥出高速空间撕裂斩弧时按斩击方向施加顺向镜头微倾（dirSign = ±1）与极轻 FOV 抽拉。 */
+   /** 挥出高速空间撕裂斩弧时按斩击方向施加干脆顺向镜头冲击倾斜（dirSign = ±1）与呼吸 FOV 冲量。 */
    public void kickSlashTilt(float dirSign, float strength) {
       if (!TerminusConfigSnapshot.current().customPoseMixinEnabled()) {
          return;
       }
-      float s = Mth.clamp(strength, 0.15F, 1.0F);
+      float s = Mth.clamp(strength, 0.15F, 1.25F);
       float sign = (dirSign >= 0.0F) ? 1.0F : -1.0F;
-      this.rollVel += sign * (18.0F * s);
-      this.fovVel = Math.max(this.fovVel, 0.16F * s);
+      this.rollVel += sign * (26.0F * s);
+      this.fovVel = Math.max(this.fovVel, 0.28F * s);
    }
 
    @Override
@@ -74,17 +74,17 @@ public final class TerminusCameraDynamics implements EngineCameraShake.Cinematic
          // 右键居合蓄力时极轻微内收视野（-2.2%）凝聚前方空间焦点
          float chargeFovTarget = -TerminusPhaseState.chargeRatio() * 0.022F;
 
-         float aRoll = 11.0F * 11.0F * (0.0F - this.rollDeg) - 2.0F * 0.92F * 11.0F * this.rollVel;
+         float aRoll = 13.5F * 13.5F * (0.0F - this.rollDeg) - 2.0F * 0.84F * 13.5F * this.rollVel;
          this.rollVel += aRoll * dt;
-         this.rollDeg = Mth.clamp(this.rollDeg + this.rollVel * dt, -2.6F, 2.6F);
+         this.rollDeg = Mth.clamp(this.rollDeg + this.rollVel * dt, -3.4F, 3.4F);
          if (Math.abs(this.rollDeg) < 0.002F && Math.abs(this.rollVel) < 0.01F) {
             this.rollDeg = 0.0F;
             this.rollVel = 0.0F;
          }
 
-         float aFov = 10.5F * 10.5F * (chargeFovTarget - this.fovDelta) - 2.0F * 0.94F * 10.5F * this.fovVel;
+         float aFov = 12.5F * 12.5F * (chargeFovTarget - this.fovDelta) - 2.0F * 0.88F * 12.5F * this.fovVel;
          this.fovVel += aFov * dt;
-         this.fovDelta = Mth.clamp(this.fovDelta + this.fovVel * dt, -0.035F, 0.032F);
+         this.fovDelta = Mth.clamp(this.fovDelta + this.fovVel * dt, -0.055F, 0.055F);
          if (Math.abs(this.fovDelta - chargeFovTarget) < 1.0E-4F && Math.abs(this.fovVel) < 0.001F) {
             this.fovDelta = chargeFovTarget;
             this.fovVel = 0.0F;

@@ -3,13 +3,18 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.specialeffect;
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.WorldRiftChain;
 import QWQ.QingYi.annihilationblade.annihilation_blade.visual.AnnihilationFxEvents;
+import QWQ.QingYi.annihilationblade.common.EntitySuspensionManager;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
@@ -32,6 +37,11 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 @EventBusSubscriber(modid = "annihilationblade")
 public class Dankong extends SpecialEffect {
+   private static final String SUSPENSION_PREFIX = "dankong:";
+   /** 客户端 SHEATHE_FREEZE_END = 4.5F，服务端纳刀 5 tick 同步齐斩处决，音画与掉落物 0 割裂。 */
+   private static final int SHEATHE_DETONATE_TICKS = 5;
+   private static final int MAX_SWEEP_BONUS = 24;
+
    private static final Map<UUID, Dankong.Sequence> ACTIVE = new HashMap<>();
    private static final Map<UUID, Long> LAST_TRIGGER = new HashMap<>();
    private static final Map<UUID, Boolean> BLINK_ENABLED = new HashMap<>();
@@ -41,7 +51,12 @@ public class Dankong extends SpecialEffect {
    }
 
    public static boolean isActive(Player player) {
-      return ACTIVE.containsKey(player.getUUID());
+      return player != null && ACTIVE.containsKey(player.getUUID());
+   }
+
+   /** 目标当前是否正被断空索敌因果定身/锁血等待齐斩处决（供外部伤害拦截防红尸）。 */
+   public static boolean isEntityHeldByDankong(UUID entityUuid) {
+      return EntitySuspensionManager.isHeldByPrefix(entityUuid, SUSPENSION_PREFIX);
    }
 
    public static boolean isBlinkEnabled(Player player) {
@@ -81,7 +96,7 @@ public class Dankong extends SpecialEffect {
       if (!enabled && player instanceof ServerPlayer serverPlayer) {
          Dankong.Sequence sequence = ACTIVE.get(player.getUUID());
          if (sequence != null) {
-            finishSequence(serverPlayer, sequence);
+            abortOrDetonateSequence(serverPlayer, sequence);
          }
       }
    }
@@ -98,6 +113,7 @@ public class Dankong extends SpecialEffect {
    @SubscribeEvent
    public static void onServerStopping(ServerStoppingEvent event) {
       for (Dankong.Sequence sequence : ACTIVE.values()) {
+         releaseAllSuspensions(sequence);
          AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
       }
       ACTIVE.clear();
@@ -108,7 +124,7 @@ public class Dankong extends SpecialEffect {
    /**
     * 由 {@code AnnihilationInputRouter} 在确认非左+右虚无权域双键后调用。
     *
-    * @return 若成功启动断空闪斩序列则返回 true（阻断同次挥刀触发独立空气版因果坍缩）
+    * @return 若成功启动断空闪斩序列则返回 true（阻断同次挥刀触发独立空气版因果坍缩与原生刀光误杀）
     */
    public static boolean tryTriggerFromSlash(ServerPlayer player, ISlashBladeState state) {
       if (player == null || state == null || player.level().isClientSide() || !ModConfig.COMMON.annihilationBlade.dankong.enabled.getValue()) {
@@ -127,9 +143,10 @@ public class Dankong extends SpecialEffect {
          return false;
       }
 
+      ServerLevel level = player.serverLevel();
       Vec3 origin = player.position();
-      List<UUID> targets = collectTargets(player, origin);
-      if (targets.isEmpty()) {
+      List<LivingEntity> lockedEntities = collectTargets(player, origin);
+      if (lockedEntities.isEmpty()) {
          return false;
       }
 
@@ -137,56 +154,98 @@ public class Dankong extends SpecialEffect {
       boolean linkWorldRift = state.hasSpecialEffect(ModSpecialEffects.WORLD_RIFT.getId())
          && ModConfig.COMMON.annihilationBlade.worldRift.enabled.getValue()
          && ModConfig.COMMON.annihilationBlade.worldRift.dankongLinkage.getValue();
-      Dankong.Sequence sequence = new Dankong.Sequence(origin, player.getYRot(), player.getXRot(), targets, linkWorldRift);
+
+      List<UUID> targets = new ArrayList<>(lockedEntities.size());
+      String token = SUSPENSION_PREFIX + player.getUUID();
+      Dankong.Sequence sequence = new Dankong.Sequence(level, origin, player.getYRot(), player.getXRot(), targets, token, linkWorldRift);
+
+      // 索敌即刻禁用所有锁定目标 AI + 重力（玩家豁免），冻结位置与速度，杜绝排队期乱跑乱跳
+      int[] ids = new int[Math.min(lockedEntities.size(), 256)];
+      int idCount = 0;
+      for (LivingEntity target : lockedEntities) {
+         targets.add(target.getUUID());
+         sequence.knownUuids.add(target.getUUID());
+         suspendTarget(sequence, target);
+         if (idCount < ids.length) {
+            ids[idCount++] = target.getId();
+         }
+      }
+      int[] openIds = (idCount == ids.length) ? ids : java.util.Arrays.copyOf(ids, idCount);
+
       ACTIVE.put(player.getUUID(), sequence);
       int stepInterval = ModConfig.COMMON.annihilationBlade.dankong.stepInterval.getValue();
       sequence.fxHandle = AnnihilationFxEvents.dankongOpen(
-         player.serverLevel(),
+         level,
          player,
          chestOf(player, origin),
          ModConfig.COMMON.annihilationBlade.dankong.range.getValue(),
          ModConfig.COMMON.annihilationBlade.dankong.visualScale.getValue(),
-         targets.size() * stepInterval + stepInterval * 2 + 20,
-         entityIds(player.serverLevel(), targets)
+         targets.size() * stepInterval + stepInterval * 2 + 28,
+         openIds,
+         linkWorldRift
       );
-      player.level()
-         .playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.2F, 1.8F);
+      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.2F, 1.8F);
       return true;
    }
 
    @SubscribeEvent
    public static void onPlayerTick(PlayerTickEvent event) {
-      if (event.phase == Phase.END) {
-         if (event.player instanceof ServerPlayer player) {
-            Dankong.Sequence sequence = ACTIVE.get(player.getUUID());
-            if (sequence != null) {
-               if (!ModConfig.COMMON.annihilationBlade.dankong.enabled.getValue() || player.isShiftKeyDown() || !isBlinkEnabled(player)) {
-                  finishSequence(player, sequence);
-                  return;
-               }
+      if (event.phase != Phase.END || !(event.player instanceof ServerPlayer player)) {
+         return;
+      }
+      Dankong.Sequence sequence = ACTIVE.get(player.getUUID());
+      if (sequence == null) {
+         return;
+      }
 
-               sequence.age++;
-               if (sequence.age % ModConfig.COMMON.annihilationBlade.dankong.stepInterval.getValue() == 0) {
-                  ServerLevel level = player.serverLevel();
+      ServerLevel level = player.serverLevel();
+      if (level != sequence.level || !player.isAlive() || player.isRemoved()) {
+         abortOrDetonateSequence(player, sequence);
+         return;
+      }
 
-                  while (sequence.index < sequence.targets.size()) {
-                     LivingEntity target = findTarget(level, sequence.targets.get(sequence.index++));
-                     if (target != null && canTarget(player, target)) {
-                        strikeTarget(level, player, target, sequence);
-                        return;
-                     }
-                  }
+      // 维持全部受控锁定目标速度归零，防外部推挤或水流漂移
+      maintainSuspendedTargets(level, sequence);
 
-                  finishSequence(player, sequence);
-               }
-            }
+      if (sequence.sheathing) {
+         sequence.sheatheTicksRemaining--;
+         if (sequence.sheatheTicksRemaining <= 0) {
+            detonateAndComplete(player, sequence);
          }
+         return;
+      }
+
+      if (!ModConfig.COMMON.annihilationBlade.dankong.enabled.getValue() || player.isShiftKeyDown() || !isBlinkEnabled(player)) {
+         abortOrDetonateSequence(player, sequence);
+         return;
+      }
+
+      sequence.age++;
+      int stepInterval = Math.max(1, ModConfig.COMMON.annihilationBlade.dankong.stepInterval.getValue());
+      if (sequence.age % stepInterval == 0) {
+         while (sequence.index < sequence.targets.size()) {
+            UUID targetUuid = sequence.targets.get(sequence.index++);
+            LivingEntity target = findTarget(level, targetUuid);
+            if (target != null && canTarget(player, target)) {
+               strikeTarget(level, player, target, sequence);
+               return;
+            }
+            sequence.suspendedUuids.remove(targetUuid);
+            EntitySuspensionManager.release(targetUuid, target, sequence.suspensionToken);
+         }
+         beginSheathePhase(player, sequence);
       }
    }
 
    private static void cancelActiveSequence(UUID playerId) {
       Dankong.Sequence sequence = ACTIVE.remove(playerId);
       if (sequence != null) {
+         // 若已有已斩中目标且玩家可解析，优先补全终焉处决（防止吞伤害）；释放其余目标 AI
+         ServerPlayer owner = sequence.level.getServer() != null ? sequence.level.getServer().getPlayerList().getPlayer(playerId) : null;
+         if (owner != null && !sequence.pendingExecutions.isEmpty()) {
+            executePendingTargets(sequence.level, owner, sequence);
+         }
+         releaseAllSuspensions(sequence);
          AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
          if (sequence.riftLinkage) {
             WorldRiftChain.cancelDankongLinkage(playerId);
@@ -194,12 +253,16 @@ public class Dankong extends SpecialEffect {
       }
    }
 
-   private static void finishSequence(ServerPlayer player, Dankong.Sequence sequence) {
-      ServerLevel level = player.serverLevel();
-      player.teleportTo(level, sequence.origin.x, sequence.origin.y, sequence.origin.z, sequence.yRot, sequence.xRot);
-      player.setDeltaMovement(Vec3.ZERO);
-      level.playSound(null, sequence.origin.x, sequence.origin.y, sequence.origin.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.4F, 0.6F);
-      AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
+   /** 中途主动中断：对已斩中目标立即补清算处决，未斩中目标全部安全解锁 AI。 */
+   private static void abortOrDetonateSequence(ServerPlayer player, Dankong.Sequence sequence) {
+      ServerLevel level = sequence.level;
+      if (!sequence.sheathing) {
+         player.teleportTo(level, sequence.origin.x, sequence.origin.y, sequence.origin.z, sequence.yRot, sequence.xRot);
+         player.setDeltaMovement(Vec3.ZERO);
+         AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
+      }
+      executePendingTargets(level, player, sequence);
+      releaseAllSuspensions(sequence);
       ACTIVE.remove(player.getUUID());
       if (sequence.riftLinkage) {
          if (sequence.strikes > 0) {
@@ -210,27 +273,92 @@ public class Dankong extends SpecialEffect {
       }
    }
 
-   /** 锁定目标的实体 ID（仅用于客户端视觉：死兆星）。 */
-   private static int[] entityIds(ServerLevel level, List<UUID> targets) {
-      int[] ids = new int[Math.min(targets.size(), 256)];
-      int count = 0;
-      for (UUID uuid : targets) {
-         if (count >= ids.length) {
-            break;
-         }
-         LivingEntity entity = findTarget(level, uuid);
-         if (entity != null) {
-            ids[count++] = entity.getId();
+   /** 所有瞬闪结束，瞬回原点并触发客户端 4.5t 纳刀死寂拍；第 5 tick 由服务端统一齐斩处决。 */
+   private static void beginSheathePhase(ServerPlayer player, Dankong.Sequence sequence) {
+      ServerLevel level = sequence.level;
+      player.teleportTo(level, sequence.origin.x, sequence.origin.y, sequence.origin.z, sequence.yRot, sequence.xRot);
+      player.setDeltaMovement(Vec3.ZERO);
+      level.playSound(null, sequence.origin.x, sequence.origin.y, sequence.origin.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.4F, 0.6F);
+      AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
+      sequence.sheathing = true;
+      sequence.sheatheTicksRemaining = SHEATHE_DETONATE_TICKS;
+   }
+
+   /** 纳刀齐斩「咔！」爆点：全员统一 TerminusLogic.executeSilent（0 红尸、掉落物与实体劈裂同帧爆发）。 */
+   private static void detonateAndComplete(ServerPlayer player, Dankong.Sequence sequence) {
+      ServerLevel level = sequence.level;
+      executePendingTargets(level, player, sequence);
+      releaseAllSuspensions(sequence);
+      ACTIVE.remove(player.getUUID());
+      if (sequence.riftLinkage) {
+         if (sequence.strikes > 0) {
+            WorldRiftChain.scheduleDankongLinkage(player, sequence.origin);
+         } else {
+            WorldRiftChain.cancelDankongLinkage(player.getUUID());
          }
       }
-      return count == ids.length ? ids : java.util.Arrays.copyOf(ids, count);
+   }
+
+   private static void executePendingTargets(ServerLevel level, ServerPlayer player, Dankong.Sequence sequence) {
+      for (UUID uuid : sequence.pendingExecutions) {
+         LivingEntity target = findTarget(level, uuid);
+         sequence.suspendedUuids.remove(uuid);
+         EntitySuspensionManager.release(uuid, target, sequence.suspensionToken);
+         if (target != null && target.isAlive() && !target.isRemoved() && canTarget(player, target)) {
+            TerminusLogic.executeSilent(target, player);
+         }
+      }
+      sequence.pendingExecutions.clear();
+   }
+
+   private static void suspendTarget(Dankong.Sequence sequence, LivingEntity target) {
+      if (target instanceof Player) {
+         return;
+      }
+      EntitySuspensionManager.acquire(target, sequence.suspensionToken, true, true);
+      target.setDeltaMovement(Vec3.ZERO);
+      target.fallDistance = 0.0F;
+      target.hurtMarked = true;
+      sequence.suspendedUuids.add(target.getUUID());
+   }
+
+   private static void maintainSuspendedTargets(ServerLevel level, Dankong.Sequence sequence) {
+      if (sequence.suspendedUuids.isEmpty()) {
+         return;
+      }
+      for (UUID uuid : sequence.suspendedUuids) {
+         LivingEntity entity = findTarget(level, uuid);
+         if (entity != null && entity.isAlive() && !(entity instanceof Player)) {
+            if (entity.getDeltaMovement().lengthSqr() > 1.0E-5) {
+               entity.setDeltaMovement(Vec3.ZERO);
+               entity.hurtMarked = true;
+            }
+            entity.fallDistance = 0.0F;
+         }
+      }
+   }
+
+   private static void releaseAllSuspensions(Dankong.Sequence sequence) {
+      if (sequence.suspendedUuids.isEmpty()) {
+         return;
+      }
+      for (UUID uuid : sequence.suspendedUuids) {
+         LivingEntity resolved = findTarget(sequence.level, uuid);
+         EntitySuspensionManager.release(uuid, resolved, sequence.suspensionToken);
+      }
+      sequence.suspendedUuids.clear();
    }
 
    private static Vec3 chestOf(Player player, Vec3 feet) {
       return feet.add(0.0, player.getBbHeight() * 0.5, 0.0);
    }
 
-   private static List<UUID> collectTargets(ServerPlayer player, Vec3 origin) {
+   /**
+    * 索敌改进（P3）：
+    * 1. 先按【从近到远】排序截取前 maxTargets 个目标，确保面前最扎堆的近身敌人 100% 入锁；
+    * 2. 再将已锁定列表反转为由远及近或保持连贯路线演出，避免扎堆时丢弃近身怪。
+    */
+   private static List<LivingEntity> collectTargets(ServerPlayer player, Vec3 origin) {
       double range = ModConfig.COMMON.annihilationBlade.dankong.range.getValue();
       int maxTargets = ModConfig.COMMON.annihilationBlade.dankong.maxTargets.getValue();
       AABB area = new AABB(origin, origin).inflate(range);
@@ -240,21 +368,14 @@ public class Dankong extends SpecialEffect {
             area,
             entityx -> SpecialEffectSupport.canTarget(player, entityx) && SpecialEffectSupport.distanceToBoxSqr(origin, entityx.getBoundingBox()) <= range * range
          );
-      entities.sort(
-         (a, b) -> Double.compare(
-            SpecialEffectSupport.distanceToBoxSqr(origin, b.getBoundingBox()), SpecialEffectSupport.distanceToBoxSqr(origin, a.getBoundingBox())
-         )
-      );
-      List<UUID> result = new ArrayList<>();
-
-      for (LivingEntity entity : entities) {
-         result.add(entity.getUUID());
-         if (result.size() >= maxTargets) {
-            break;
-         }
+      // 由近到远优先锁定
+      entities.sort(Comparator.comparingDouble(a -> SpecialEffectSupport.distanceToBoxSqr(origin, a.getBoundingBox())));
+      if (entities.size() > maxTargets) {
+         entities = new ArrayList<>(entities.subList(0, maxTargets));
       }
-
-      return result;
+      // 闪现演出保持由远及近拉回重心（或单怪无影响）
+      java.util.Collections.reverse(entities);
+      return entities;
    }
 
    private static LivingEntity findTarget(ServerLevel level, UUID uuid) {
@@ -273,24 +394,96 @@ public class Dankong extends SpecialEffect {
       float yaw = yawToFace(attackPos, targetCenter);
       float pitch = pitchToFace(attackPos, targetCenter);
       Vec3 travelStart = chestOf(player, player.position());
+      Vec3 travelEnd = chestOf(player, attackPos);
       player.teleportTo(level, attackPos.x, attackPos.y, attackPos.z, yaw, pitch);
       player.setDeltaMovement(Vec3.ZERO);
-      // 先发事件再斩击：客户端需要在目标被处决前解析到它
-      AnnihilationFxEvents.dankongStrike(
-         sequence.fxHandle, level, player, travelStart, chestOf(player, attackPos), target, sequence.strikes++,
-         ModConfig.COMMON.annihilationBlade.dankong.visualScale.getValue()
-      );
+
+      // 沿途顺斩收编（D3）：若超限扎堆，沿本次瞬闪轨迹与落点至主目标段 1.85m 碰到的其他未锁定敌人一并收编同步零红尸处决！
+      List<LivingEntity> sweptExtras = collectSweptCollateral(level, player, sequence, travelStart, travelEnd, targetCenter);
+      int[] hitIds = new int[1 + sweptExtras.size()];
+      int[] packedOffsets = new int[hitIds.length];
+      hitIds[0] = target.getId();
+      packedOffsets[0] = AnnihilationFxEvents.packDankongTargetOffset(target.position(), travelEnd);
+      sequence.pendingExecutions.add(target.getUUID());
+
       if (sequence.riftLinkage) {
          WorldRiftChain.recordDankongStrike(player, level, target, sequence.origin, targetCenter.subtract(attackPos));
       }
-      level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.9F);
-      // 仅播挥手动画而不生成高伤范围 EntitySlashEffect，防止首闪提前劈死相邻排队目标、破坏多目标瞬闪与裂界/因果联动
-      player.swing(InteractionHand.MAIN_HAND, true);
-      if (sequence.riftLinkage) {
-         TerminusLogic.executeSilent(target, player);
-      } else {
-         TerminusLogic.execute(target, player);
+      for (int i = 0; i < sweptExtras.size(); i++) {
+         LivingEntity extra = sweptExtras.get(i);
+         hitIds[1 + i] = extra.getId();
+         packedOffsets[1 + i] = AnnihilationFxEvents.packDankongTargetOffset(extra.position(), travelEnd);
+         sequence.knownUuids.add(extra.getUUID());
+         sequence.pendingExecutions.add(extra.getUUID());
+         suspendTarget(sequence, extra);
+         if (sequence.riftLinkage) {
+            Vec3 exCenter = extra.position().add(0.0, extra.getBbHeight() * 0.5, 0.0);
+            WorldRiftChain.recordDankongStrike(player, level, extra, sequence.origin, exCenter.subtract(attackPos));
+         }
       }
+
+      // 下发单次瞬闪包（entityIds[0] 为主目标，[1..N] 为沿途顺带劈中之敌；packedOffsets 兜底精确世界坐标防远距追踪空指针消失）
+      AnnihilationFxEvents.dankongStrikeBatch(
+         sequence.fxHandle, level, player, travelStart, travelEnd, hitIds, packedOffsets, target.getBbHeight(),
+         sequence.strikes++, ModConfig.COMMON.annihilationBlade.dankong.visualScale.getValue()
+      );
+      level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.9F);
+      player.swing(InteractionHand.MAIN_HAND, true);
+   }
+
+   private static List<LivingEntity> collectSweptCollateral(
+      ServerLevel level,
+      ServerPlayer player,
+      Dankong.Sequence sequence,
+      Vec3 segStart,
+      Vec3 segEnd,
+      Vec3 targetCenter
+   ) {
+      int maxTotal = ModConfig.COMMON.annihilationBlade.dankong.maxTargets.getValue() + MAX_SWEEP_BONUS;
+      int remainingBudget = maxTotal - sequence.pendingExecutions.size();
+      if (remainingBudget <= 0) {
+         return List.of();
+      }
+      double sweepRadius = 1.85;
+      double sweepRadiusSqr = sweepRadius * sweepRadius;
+      AABB box = new AABB(
+         Math.min(Math.min(segStart.x, segEnd.x), targetCenter.x),
+         Math.min(Math.min(segStart.y, segEnd.y), targetCenter.y),
+         Math.min(Math.min(segStart.z, segEnd.z), targetCenter.z),
+         Math.max(Math.max(segStart.x, segEnd.x), targetCenter.x),
+         Math.max(Math.max(segStart.y, segEnd.y), targetCenter.y),
+         Math.max(Math.max(segStart.z, segEnd.z), targetCenter.z)
+      ).inflate(sweepRadius);
+
+      List<LivingEntity> candidates = level.getEntitiesOfClass(
+         LivingEntity.class,
+         box,
+         e -> {
+            if (sequence.knownUuids.contains(e.getUUID())
+               || sequence.pendingExecutions.contains(e.getUUID())
+               || !canTarget(player, e)) {
+               return false;
+            }
+            Vec3 c = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
+            return distancePointToSegmentSqr(c, segStart, segEnd) <= sweepRadiusSqr
+               || distancePointToSegmentSqr(c, segEnd, targetCenter) <= sweepRadiusSqr;
+         }
+      );
+      if (candidates.size() > remainingBudget) {
+         return new ArrayList<>(candidates.subList(0, remainingBudget));
+      }
+      return candidates;
+   }
+
+   private static double distancePointToSegmentSqr(Vec3 p, Vec3 a, Vec3 b) {
+      Vec3 ab = b.subtract(a);
+      double len2 = ab.lengthSqr();
+      if (len2 < 1.0E-6) {
+         return p.distanceToSqr(a);
+      }
+      double t = Mth.clamp(p.subtract(a).dot(ab) / len2, 0.0, 1.0);
+      Vec3 proj = a.add(ab.scale(t));
+      return p.distanceToSqr(proj);
    }
 
    private static boolean canTarget(Player player, LivingEntity candidate) {
@@ -341,22 +534,34 @@ public class Dankong extends SpecialEffect {
       return (float)(-(Mth.atan2(diff.y, horizontal) * 180.0F / (float)Math.PI));
    }
 
-   private static class Sequence {
+   private static final class Sequence {
+      private final ServerLevel level;
       private final Vec3 origin;
       private final float yRot;
       private final float xRot;
       private final List<UUID> targets;
+      private final String suspensionToken;
       private final boolean riftLinkage;
+      private final Set<UUID> knownUuids = new HashSet<>();
+      private final Set<UUID> suspendedUuids = new HashSet<>();
+      private final Set<UUID> pendingExecutions = new LinkedHashSet<>();
       private int index;
       private int age;
       private int strikes;
       private int fxHandle = -1;
+      private boolean sheathing;
+      private int sheatheTicksRemaining;
 
-      private Sequence(Vec3 origin, float yRot, float xRot, List<UUID> targets, boolean riftLinkage) {
+      private Sequence(
+         ServerLevel level, Vec3 origin, float yRot, float xRot,
+         List<UUID> targets, String suspensionToken, boolean riftLinkage
+      ) {
+         this.level = level;
          this.origin = origin;
          this.yRot = yRot;
          this.xRot = xRot;
          this.targets = targets;
+         this.suspensionToken = suspensionToken;
          this.riftLinkage = riftLinkage;
       }
    }

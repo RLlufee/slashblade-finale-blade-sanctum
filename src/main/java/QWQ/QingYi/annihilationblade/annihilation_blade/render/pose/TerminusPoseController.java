@@ -160,6 +160,24 @@ public final class TerminusPoseController implements EngineHookRegistry.PlayerPo
             model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, -0.42F);
             model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, -0.34F);
          }
+         case DANKONG_FLASH -> {
+            // 断空瞬狱连闪：低重心前倾突进居合斩势，左臂后甩蓄劲、肩线凌厉切入
+            model.body.xRot = Mth.lerp(0.75F, model.body.xRot, 0.26F);
+            model.body.yRot = Mth.lerp(0.78F, model.body.yRot, -0.34F);
+            model.head.xRot = Mth.lerp(0.45F, model.head.xRot, model.head.xRot + 0.08F);
+            model.leftArm.xRot = Mth.lerp(0.86F, model.leftArm.xRot, 0.42F);
+            model.leftArm.yRot = Mth.lerp(0.86F, model.leftArm.yRot, -0.22F);
+            model.leftArm.zRot = Mth.lerp(0.86F, model.leftArm.zRot, -0.36F);
+         }
+         case SHEATHE -> {
+            // 断空纳刀合鞘：沉肩微侧立身、左手稳按腰间刀鞘口定格处决
+            model.body.xRot = Mth.lerp(0.68F, model.body.xRot, 0.08F);
+            model.body.yRot = Mth.lerp(0.82F, model.body.yRot, -0.28F);
+            model.head.xRot = Mth.lerp(0.42F, model.head.xRot, model.head.xRot + 0.09F);
+            model.leftArm.xRot = Mth.lerp(0.90F, model.leftArm.xRot, -0.68F);
+            model.leftArm.yRot = Mth.lerp(0.90F, model.leftArm.yRot, 0.48F);
+            model.leftArm.zRot = Mth.lerp(0.90F, model.leftArm.zRot, 0.22F);
+         }
          case VOID_DOMINION_CAST, SA_CANON_CAST -> {
             // 领域压境 / SA 双环起阵预留姿态：左手舒展抬掌压界
             model.head.xRot = Mth.lerp(0.65F, model.head.xRot, -0.14F);

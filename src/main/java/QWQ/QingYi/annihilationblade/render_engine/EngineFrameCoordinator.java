@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
+import QWQ.QingYi.annihilationblade.render_engine.world.WorldSliceController;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -109,6 +110,8 @@ public final class EngineFrameCoordinator {
             lastCameraPos = event.getCamera().getPosition();
             matricesCaptured = true;
             inLevelRender = true;
+            WorldSliceController.beginWorldFrame();
+            EngineManager.prepareWorldSlice(lastCameraPos, event.getPartialTick());
             for (RenderModule module : EngineManager.modules()) {
                module.onBeginWorldFrame();
             }
@@ -150,6 +153,7 @@ public final class EngineFrameCoordinator {
          } finally {
             matricesCaptured = false;
             inLevelRender = false;
+            WorldSliceController.endWorldFrame();
             if (legacy != null) {
                legacy.endWorldFrame();
             }

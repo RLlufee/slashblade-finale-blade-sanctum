@@ -38,6 +38,10 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
    private float chargeSinkVel;
    private float slashRecoilPos;
    private float slashRecoilVel;
+   private float slashRollPos;
+   private float slashRollVel;
+   private float sheatheSnapPos;
+   private float sheatheSnapVel;
    private long lastNs;
 
    private TerminusFirstPersonHandDynamics() {
@@ -65,7 +69,22 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
 
    /** 供虚空刀光管理器在高速重斩触发时注入一记极轻脆的手腕收劲回弹。 */
    public void kickSlashRecoil(float strength) {
-      this.slashRecoilVel = Math.max(this.slashRecoilVel, Mth.clamp(strength, 0.1F, 1.0F) * 5.2F);
+      this.slashRecoilVel = Math.max(this.slashRecoilVel, Mth.clamp(strength, 0.1F, 1.0F) * 5.8F);
+   }
+
+   /** 供断空瞬闪连斩注入带方向的爆裂劈砍手腕压刃与强力回弹，消除第一人称挥空轻飘感。 */
+   public void kickDankongSlash(float dirSign, float strength) {
+      float s = Mth.clamp(strength, 0.2F, 1.25F);
+      float sign = (dirSign >= 0.0F) ? 1.0F : -1.0F;
+      this.slashRecoilVel = Math.max(this.slashRecoilVel, 9.6F * s);
+      this.slashRollVel += sign * 11.5F * s;
+   }
+
+   /** 供断空纳刀合鞘齐斩爆点注入干脆的“压柄锁刃”顿挫冲击。 */
+   public void kickSheatheSnap(float strength) {
+      float s = Mth.clamp(strength, 0.25F, 1.25F);
+      this.sheatheSnapVel = Math.max(this.sheatheSnapVel, 10.5F * s);
+      this.slashRecoilVel = Math.max(this.slashRecoilVel, 7.2F * s);
    }
 
    public boolean isAllowed() {
@@ -129,15 +148,18 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
       float tremorX = Mth.sin(t * 58.0F) * tremorAmp;
       float tremorY = Mth.cos(t * 71.0F) * tremorAmp;
 
-      // 4. 斩击收劲微回弹
-      float recoilZ = this.slashRecoilPos * 0.036F;
-      float recoilPitch = this.slashRecoilPos * 5.2F;
+      // 4. 斩击收劲强回弹 + 断空斜劈压腕 + 纳刀合鞘顿挫锁刃
+      float recoilX = -sideSign * this.slashRollPos * 0.048F;
+      float recoilY = -this.sheatheSnapPos * 0.046F - Math.abs(this.slashRollPos) * 0.018F;
+      float recoilZ = this.slashRecoilPos * 0.062F + this.sheatheSnapPos * 0.032F;
+      float recoilPitch = this.slashRecoilPos * 9.2F - this.sheatheSnapPos * 12.5F;
+      float recoilRoll = sideSign * this.slashRollPos * 14.5F;
 
       poseStack.pushPose();
-      poseStack.translate(drawX + chargeX + tremorX, hoverY + drawY + chargeY + tremorY, drawZ + chargeZ + recoilZ);
+      poseStack.translate(drawX + chargeX + tremorX + recoilX, hoverY + drawY + chargeY + tremorY + recoilY, drawZ + chargeZ + recoilZ);
       poseStack.mulPose(Axis.XP.rotationDegrees(drawPitch + chargePitch + recoilPitch));
-      poseStack.mulPose(Axis.YP.rotationDegrees(chargeYaw));
-      poseStack.mulPose(Axis.ZP.rotationDegrees(hoverRoll + drawRoll));
+      poseStack.mulPose(Axis.YP.rotationDegrees(chargeYaw - sideSign * this.slashRollPos * 7.5F));
+      poseStack.mulPose(Axis.ZP.rotationDegrees(hoverRoll + drawRoll + recoilRoll));
       return true;
    }
 
@@ -156,13 +178,31 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
       this.chargeSinkVel += aCharge * dt;
       this.chargeSinkPos = Mth.clamp(this.chargeSinkPos + this.chargeSinkVel * dt, 0.0F, 1.05F);
 
-      // 斩击回弹：快速衰减回正
-      float aRec = 18.0F * 18.0F * (0.0F - this.slashRecoilPos) - 2.0F * 0.88F * 18.0F * this.slashRecoilVel;
+      // 斩击回弹：略欠阻尼 (zeta=0.72) 赋予斩入后弹出的金属韧性感
+      float aRec = 20.0F * 20.0F * (0.0F - this.slashRecoilPos) - 2.0F * 0.72F * 20.0F * this.slashRecoilVel;
       this.slashRecoilVel += aRec * dt;
-      this.slashRecoilPos = Mth.clamp(this.slashRecoilPos + this.slashRecoilVel * dt, -0.15F, 1.0F);
+      this.slashRecoilPos = Mth.clamp(this.slashRecoilPos + this.slashRecoilVel * dt, -0.22F, 1.25F);
       if (Math.abs(this.slashRecoilPos) < 0.001F && Math.abs(this.slashRecoilVel) < 0.005F) {
          this.slashRecoilPos = 0.0F;
          this.slashRecoilVel = 0.0F;
+      }
+
+      // 断空斜劈手腕侧压回弹
+      float aRoll = 22.0F * 22.0F * (0.0F - this.slashRollPos) - 2.0F * 0.74F * 22.0F * this.slashRollVel;
+      this.slashRollVel += aRoll * dt;
+      this.slashRollPos = Mth.clamp(this.slashRollPos + this.slashRollVel * dt, -1.25F, 1.25F);
+      if (Math.abs(this.slashRollPos) < 0.001F && Math.abs(this.slashRollVel) < 0.005F) {
+         this.slashRollPos = 0.0F;
+         this.slashRollVel = 0.0F;
+      }
+
+      // 纳刀合鞘锁刃顿挫弹簧
+      float aSnap = 24.0F * 24.0F * (0.0F - this.sheatheSnapPos) - 2.0F * 0.68F * 24.0F * this.sheatheSnapVel;
+      this.sheatheSnapVel += aSnap * dt;
+      this.sheatheSnapPos = Mth.clamp(this.sheatheSnapPos + this.sheatheSnapVel * dt, -0.20F, 1.15F);
+      if (Math.abs(this.sheatheSnapPos) < 0.001F && Math.abs(this.sheatheSnapVel) < 0.005F) {
+         this.sheatheSnapPos = 0.0F;
+         this.sheatheSnapVel = 0.0F;
       }
    }
 
@@ -185,6 +225,10 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
       this.chargeSinkVel = 0.0F;
       this.slashRecoilPos = 0.0F;
       this.slashRecoilVel = 0.0F;
+      this.slashRollPos = 0.0F;
+      this.slashRollVel = 0.0F;
+      this.sheatheSnapPos = 0.0F;
+      this.sheatheSnapVel = 0.0F;
       this.lastNs = 0L;
    }
 }

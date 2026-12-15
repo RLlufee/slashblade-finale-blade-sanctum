@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.world.WorldSliceController;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
@@ -66,6 +67,16 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance guiHalo;
    @Nullable public static ShaderInstance guiHaloOverlay;
 
+   // Step T3.1：B2 真 3D 区块世界切片 × B1 空间断面门 × B3 因果骨骼残影 × A3 实体单平面刚体剖分（SE 1 断空）
+   @Nullable public static ShaderInstance worldSliceChunk;
+   @Nullable public static ShaderInstance dankongWorldSlice;
+   @Nullable public static ShaderInstance dankongPortalBody;
+   @Nullable public static ShaderInstance dankongPortalHdr;
+   @Nullable public static ShaderInstance dankongGeoBody;
+   @Nullable public static ShaderInstance dankongGeoHdr;
+   @Nullable public static ShaderInstance dankongEntityBody;
+   @Nullable public static ShaderInstance dankongEntityHdr;
+
    private static int loadedCount;
    private static int failures;
 
@@ -120,6 +131,19 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/phantom/ab_phantom_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> phantomBladeHdr = s);
       register(event, "terminus/gui/ab_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
       register(event, "terminus/gui/ab_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
+
+      // Step T3.1：SE 1 断空全套破界着色器（B2 区块切片 + 双输出世界切片 + B1 断面门 + B3 残影斩线 + 3D 实体剖分）
+      register(event, "terminus/world/ab_world_slice_chunk", DefaultVertexFormat.BLOCK, s -> {
+         worldSliceChunk = s;
+         WorldSliceController.bindChunkShader(s);
+      });
+      registerSceneDualNoise3d(event, "terminus/dankong/ab_dankong_world_slice", s -> dankongWorldSlice = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_portal_body", DefaultVertexFormat.NEW_ENTITY, s -> dankongPortalBody = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_portal_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongPortalHdr = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> dankongGeoBody = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongGeoHdr = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityBody = s);
+      registerNoise3d(event, "terminus/dankong/ab_dankong_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityHdr = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -182,6 +206,23 @@ public final class TerminusShaders {
 
    public static boolean guiHaloReady() {
       return guiHalo != null && guiHaloOverlay != null;
+   }
+
+   public static boolean dankongPortalReady() {
+      return dankongPortalBody != null && dankongPortalHdr != null;
+   }
+
+   public static boolean dankongWorldSliceReady() {
+      return dankongWorldSlice != null && EngineShaders.hasSceneDualEmit(dankongWorldSlice);
+   }
+
+   public static boolean dankongReady() {
+      return dankongPortalBody != null
+         && dankongPortalHdr != null
+         && dankongGeoBody != null
+         && dankongGeoHdr != null
+         && dankongEntityBody != null
+         && dankongEntityHdr != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

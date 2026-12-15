@@ -102,6 +102,19 @@ public final class AnnihilationInputRouter {
       STATES.remove(playerId);
    }
 
+   /** 处于虚无权域 2t 双键等待窗且断空就绪时，暂护面前生物不被第 0t 原生挥砍误杀露红尸。 */
+   public static boolean isPendingDankongWindow(ServerPlayer player) {
+      if (player == null) {
+         return false;
+      }
+      PlayerInputState input = STATES.get(player.getUUID());
+      if (input == null || input.pendingSlashExpireTick < 0L) {
+         return false;
+      }
+      ISlashBladeState state = activeBladeState(player);
+      return state != null && !Dankong.isDisabledFor(player, state);
+   }
+
    @SubscribeEvent
    public static void onServerStopping(ServerStoppingEvent event) {
       STATES.clear();
@@ -221,7 +234,10 @@ public final class AnnihilationInputRouter {
          return;
       }
 
-      dispatchSlashEffects(player, state);
+      // 断空成功启动后立刻取消本次原生 DoSlashEvent，防止起手大范围 EntitySlashEffect 把面前怪直接砍死露红尸！
+      if (dispatchSlashEffects(player, state)) {
+         event.setCanceled(true);
+      }
    }
 
    @SubscribeEvent
@@ -269,16 +285,17 @@ public final class AnnihilationInputRouter {
 
    /**
     * 确认非左右键双按后，按优先级派发普通挥刀系 SE：
-    * 1) 优先尝试启动「断空」（若有合法目标且断空开启，后续收刀后将自动衔接裂界神威与因果坍缩联动）；
+    * 1) 优先尝试启动「断空」（若有合法目标且断空开启，返回 true 以取消原生高伤范围刀光）；
     * 2) 若断空未启动且当前未处于「裂界」单链跳跃中，则派发「因果坍缩」独立挥刀（智能准星锁敌或自由空挥）。
     */
-   private static void dispatchSlashEffects(ServerPlayer player, ISlashBladeState state) {
+   private static boolean dispatchSlashEffects(ServerPlayer player, ISlashBladeState state) {
       if (Dankong.tryTriggerFromSlash(player, state)) {
-         return;
+         return true;
       }
       if (!WorldRiftChain.isActiveFor(player)) {
          CausalityCollapse.tryStandaloneSlash(player, state);
       }
+      return false;
    }
 
    private static ISlashBladeState activeBladeState(ServerPlayer player) {

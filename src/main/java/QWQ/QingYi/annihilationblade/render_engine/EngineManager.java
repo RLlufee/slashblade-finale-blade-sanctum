@@ -3,6 +3,8 @@ package QWQ.QingYi.annihilationblade.render_engine;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
+import QWQ.QingYi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
+import QWQ.QingYi.annihilationblade.render_engine.world.WorldSliceController;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
@@ -245,6 +247,8 @@ public final class EngineManager {
       CloudSuppression.clear();
       WorldCapture.INSTANCE.destroy();
       AudioSilencer.restoreNow();
+      DimensionAcousticDirector.resetState();
+      WorldSliceController.clear();
       AudioEngine.stopAllLoops();
       for (RenderModule module : MODULES) {
          module.onResetDiagnostics();
@@ -282,6 +286,7 @@ public final class EngineManager {
          clear();
       }
       AudioSilencer.tick();
+      DimensionAcousticDirector.tickClient(paused);
       ShadowProxy.INSTANCE.beginFrameSession(-1 - (int)(level != null ? level.getGameTime() : 0L));
       try {
          for (RenderModule module : MODULES) {
@@ -331,6 +336,18 @@ public final class EngineManager {
             for (EngineEffect child : spawned) {
                addNow(child);
             }
+         }
+      }
+   }
+
+   /** 于 {@code AFTER_SKY}（区块层渲染前）汇总全部活跃特效的 B2 真实世界 3D 空间切片状态。 */
+   public static void prepareWorldSlice(Vec3 cameraPos, float partialTicks) {
+      if (ACTIVE.isEmpty() || !EnginePipeline.INSTANCE.active()) {
+         return;
+      }
+      for (EngineEffect effect : ACTIVE) {
+         if (effect.focus().distanceTo(cameraPos) <= effect.cullDistance()) {
+            effect.prepareWorldSlice(cameraPos, partialTicks);
          }
       }
    }
