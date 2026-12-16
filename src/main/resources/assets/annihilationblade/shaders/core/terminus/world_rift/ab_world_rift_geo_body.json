@@ -1,0 +1,28 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:terminus/world_rift/ab_world_rift_geo",
+  "fragment": "annihilationblade:terminus/world_rift/ab_world_rift_geo_body",
+  "attributes": [
+    "Position",
+    "Color",
+    "UV0",
+    "UV1",
+    "UV2",
+    "Normal"
+  ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920.0, 1080.0] },
+    { "name": "StTime", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "GeoMeta", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 0.0] }
+  ]
+}

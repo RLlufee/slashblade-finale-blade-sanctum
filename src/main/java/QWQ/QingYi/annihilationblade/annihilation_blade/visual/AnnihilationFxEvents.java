@@ -203,7 +203,7 @@ public final class AnnihilationFxEvents {
       int kind, int hopIndex, int maxChain, boolean causalityHandoff, long seed, int[] entityIds, int[] targetTicks, int duration
    ) {
       return FxSustained.start(level, new FxEventPacket(
-         FxTypes.WORLD_RIFT,
+         FxTypes.TERMINUS_WORLD_RIFT,
          origin,
          direction,
          (float)radius,
@@ -231,7 +231,7 @@ public final class AnnihilationFxEvents {
       int kind, int hopIndex, int maxChain, boolean causalityHandoff, long seed, int[] entityIds, int[] targetTicks
    ) {
       FxSustained.update(handle, new FxEventPacket(
-         FxTypes.WORLD_RIFT,
+         FxTypes.TERMINUS_WORLD_RIFT,
          origin,
          direction,
          (float)radius,

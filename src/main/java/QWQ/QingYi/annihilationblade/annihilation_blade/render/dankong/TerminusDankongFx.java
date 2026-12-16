@@ -9,6 +9,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.portal.TerminusSpa
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusCameraDynamics;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusFirstPersonHandDynamics;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.pose.TerminusPoseController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusDankongRiftBridge;
 import QWQ.QingYi.annihilationblade.annihilation_blade.visual.AnnihilationFxEvents;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEventPacket;
@@ -109,6 +110,7 @@ public final class TerminusDankongFx extends EngineEffect {
    private boolean sheatheSilenceFired;
    private boolean sheatheDetonateFired;
    private boolean ripplePulseEmitted;
+   private boolean cutRailsPublished;
    private boolean debugShowcase;
    private int debugScriptStep;
    private int debugMaxSteps;
@@ -785,25 +787,33 @@ public final class TerminusDankongFx extends EngineEffect {
       }
       this.geoBuilder.uploadFrame();
 
-      // 3. 构建 A3 极致居合 3D 实体刚体单平面剖分 VBO（所有锁定与沿途波及目标 100% 真身一分为二！）
+      // 3. 构建 A3 极致居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠！）
+      if (this.worldRiftLinkage && !this.cutRailsPublished && st >= TerminusDankongPattern.SHEATHE_FREEZE_END) {
+         this.cutRailsPublished = true;
+         for (int i = 0; i < this.lines.size(); i++) {
+            SlashLine l = this.lines.get(i);
+            if (l.isTargetCut && !l.isSubCut) TerminusDankongRiftBridge.publishCutRail(l.start, l.end, l.anchor);
+         }
+      }
       this.entitySliceRenderer.beginFrame();
       for (SlicedTarget target : this.slicedTargets) {
+         if (this.worldRiftLinkage && target.entityId >= 0 && TerminusDankongRiftBridge.isClaimedByRift(target.entityId)) continue;
          float splitProg = TerminusDankongPattern.entitySplitProgress(st, target.staggerTicks);
-         float dissolveProg = TerminusDankongPattern.entityDissolveProgress(st, target.staggerTicks);
+         float dissolveProg = this.worldRiftLinkage
+            ? (st < 21.5F ? 0.0F : Mth.clamp((st - 21.5F) / 9.5F, 0.0F, 1.0F))
+            : TerminusDankongPattern.entityDissolveProgress(st, target.staggerTicks);
+         if (this.worldRiftLinkage && st >= TerminusDankongPattern.SHEATHE_FREEZE_END && target.entityId >= 0) {
+            TerminusDankongRiftBridge.publishCorpse(target.entityId, target.feetPos, target.centerPos, target.bodyRadius,
+               target.splitMesh, target.skinTexture, target.slashNormal, target.slideDir, splitProg);
+         }
          float alpha = cancelFade * (1.0F - dissolveProg * dissolveProg);
          if (alpha > 0.006F) {
-            if (target.entityId >= 0) {
-               TerminusEntitySliceRenderer.markEntitySuppressed(target.entityId, frameSeq);
-            }
+            if (target.entityId >= 0) TerminusEntitySliceRenderer.markEntitySuppressed(target.entityId, frameSeq);
             float hitAge = Math.max(0.0F, ageF - target.bornTick);
             float hitPulse = (st < 0.0F) ? Math.max(0.0F, 1.0F - hitAge / 3.4F) : 0.0F;
-            float seamCharge = 0.65F + freezeW * 1.25F + detFlash * 1.35F + hitPulse * 1.65F;
-            this.entitySliceRenderer.addSlicedTarget(
-               frame, target.splitMesh, target.skinTexture, target.feetPos, target.slideDir,
-               seamCharge, splitProg, dissolveProg,
-               Math.min(1.0F, baseMag + (splitProg > 0.05F ? detFlash * 0.35F : 0.0F)),
-               bp, alpha
-            );
+            float seamCharge = 0.65F + freezeW * 1.25F + detFlash * 1.35F + hitPulse * 1.65F + (this.worldRiftLinkage && st >= 10.0F ? 0.45F : 0.0F);
+            this.entitySliceRenderer.addSlicedTarget(frame, target.splitMesh, target.skinTexture, target.feetPos, target.slideDir,
+               seamCharge, splitProg, dissolveProg, Math.min(1.0F, baseMag + (splitProg > 0.05F ? detFlash * 0.35F : 0.0F)), bp, alpha);
          }
       }
       this.entitySliceRenderer.uploadFrame();

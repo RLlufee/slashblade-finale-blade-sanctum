@@ -917,92 +917,28 @@ public final class EngineShaders {
       return vacuumBubbleBody != null && vacuumBubbleHdr != null;
    }
 
-   public static boolean vacuumAuroraReady() {
-      return vacuumAurora != null && hasSceneDualEmit(vacuumAurora);
-   }
-
-   public static boolean starSpearReady() {
-      return starSpearBody != null && starSpearHdr != null;
-   }
-
-   public static boolean starSpearWarpReady() {
-      return starSpearWarp != null && warpApply != null;
-   }
-
-   public static boolean cutsceneS1Ready() {
-      return skyLut != null && cinematicS1 != null && hasSceneDualEmit(cinematicS1);
-   }
-
-   public static boolean cutsceneS2Ready() {
-      return cinematicS2 != null && hasSceneDualEmit(cinematicS2);
-   }
-
-   public static boolean cutsceneSanctumReady() {
-      return cinematicSanctum != null && hasSceneDualEmit(cinematicSanctum);
-   }
-
-   public static boolean cutsceneS3Ready() {
-      return cinematicS3 != null && hasSceneDualEmit(cinematicS3);
-   }
-
-   public static boolean cutsceneAnyReady() {
-      return cutsceneS1Ready() || cutsceneS2Ready() || cutsceneSanctumReady() || cutsceneS3Ready();
-   }
-
-   public static boolean cutsceneFullReady() {
-      return cutsceneS1Ready() && cutsceneS2Ready() && cutsceneSanctumReady() && cutsceneS3Ready();
-   }
-
-   public static boolean cutscenePostReady() {
-      return cinematicComposite != null;
-   }
-
-   public static boolean liquidGlassReady() {
-      return liquidGlassBlur != null && liquidGlass != null;
-   }
-
-   public static boolean tooltipBlackHoleReady() {
-      return tooltipBlackHole != null;
-   }
-
-   public static boolean tooltipArmillaryReady() {
-      return tooltipArmillary != null;
-   }
-
-   public static boolean tooltipTheaterReady() {
-      return tooltipTheater != null;
-   }
-
-   public static boolean tooltipSliceReady() {
-      return tooltipSlice != null;
-   }
-
+   public static boolean vacuumAuroraReady() { return vacuumAurora != null && hasSceneDualEmit(vacuumAurora); }
+   public static boolean starSpearReady() { return starSpearBody != null && starSpearHdr != null; }
+   public static boolean starSpearWarpReady() { return starSpearWarp != null && warpApply != null; }
+   public static boolean cutsceneS1Ready() { return skyLut != null && cinematicS1 != null && hasSceneDualEmit(cinematicS1); }
+   public static boolean cutsceneS2Ready() { return cinematicS2 != null && hasSceneDualEmit(cinematicS2); }
+   public static boolean cutsceneSanctumReady() { return cinematicSanctum != null && hasSceneDualEmit(cinematicSanctum); }
+   public static boolean cutsceneS3Ready() { return cinematicS3 != null && hasSceneDualEmit(cinematicS3); }
+   public static boolean cutsceneAnyReady() { return cutsceneS1Ready() || cutsceneS2Ready() || cutsceneSanctumReady() || cutsceneS3Ready(); }
+   public static boolean cutsceneFullReady() { return cutsceneS1Ready() && cutsceneS2Ready() && cutsceneSanctumReady() && cutsceneS3Ready(); }
+   public static boolean cutscenePostReady() { return cinematicComposite != null; }
+   public static boolean liquidGlassReady() { return liquidGlassBlur != null && liquidGlass != null; }
+   public static boolean tooltipBlackHoleReady() { return tooltipBlackHole != null; }
+   public static boolean tooltipArmillaryReady() { return tooltipArmillary != null; }
+   public static boolean tooltipTheaterReady() { return tooltipTheater != null; }
+   public static boolean tooltipSliceReady() { return tooltipSlice != null; }
    public static boolean tooltipLawPostReady() {
-      return tooltipSlice != null
-         && tooltipCurvature != null
-         && tooltipEntropy != null
-         && tooltipGamma != null
-         && tooltipVacuum != null
-         && tooltipOverlay != null;
+      return tooltipSlice != null && tooltipCurvature != null && tooltipEntropy != null
+         && tooltipGamma != null && tooltipVacuum != null && tooltipOverlay != null;
    }
-
-   public static int failureCount() {
-      return failures;
-   }
-
-   public static String mrtDiagnostic() {
-      return mrtDiagnostic;
-   }
-
-   public static String blackHoleDiagnostic() {
-      return blackHoleDiagnostic;
-   }
-
-   public static String reliefDiagnostic() {
-      return reliefDiagnostic;
-   }
-
-   public static String veilDiagnostic() {
-      return veilDiagnostic;
-   }
+   public static int failureCount() { return failures; }
+   public static String mrtDiagnostic() { return mrtDiagnostic; }
+   public static String blackHoleDiagnostic() { return blackHoleDiagnostic; }
+   public static String reliefDiagnostic() { return reliefDiagnostic; }
+   public static String veilDiagnostic() { return veilDiagnostic; }
 }

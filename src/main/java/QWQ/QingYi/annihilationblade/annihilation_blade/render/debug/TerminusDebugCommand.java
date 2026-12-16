@@ -7,6 +7,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderTypes;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.presence.TerminusPresenceFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.slash.TerminusSlashTrailManager;
@@ -62,6 +63,9 @@ public final class TerminusDebugCommand {
    );
    private static final SuggestionProvider<CommandSourceStack> BOOL_CONFIG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"on", "off", "config"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> WORLD_RIFT_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"single", "chain", "linkage", "blueprint", "handoff"}, builder
    );
    private static final SuggestionProvider<CommandSourceStack> DANKONG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"multi", "single", "worldslice", "blueprint", "linkage"}, builder
@@ -177,6 +181,15 @@ public final class TerminusDebugCommand {
                                  Commands.argument("mode", StringArgumentType.word())
                                     .suggests(DANKONG_MODES)
                                     .executes(ctx -> spawnDankongShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("world_rift")
+                              .executes(ctx -> spawnWorldRiftShowcase(ctx.getSource(), "single"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(WORLD_RIFT_MODES)
+                                    .executes(ctx -> spawnWorldRiftShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
                   )
@@ -319,6 +332,27 @@ public final class TerminusDebugCommand {
       EngineManager.add(TerminusDankongFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
          () -> Component.literal("[Terminus] Spawned SE 1 Dankong 3.0 showcase (" + mode.name() + ", B1+B2+B3+B6 active)."),
+         false
+      );
+      return 1;
+   }
+
+   private static int spawnWorldRiftShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      TerminusWorldRiftFx.DebugMode mode = switch (rawMode == null ? "single" : rawMode.toLowerCase(Locale.ROOT)) {
+         case "chain" -> TerminusWorldRiftFx.DebugMode.CHAIN;
+         case "linkage", "dankong" -> TerminusWorldRiftFx.DebugMode.LINKAGE;
+         case "blueprint", "bp" -> TerminusWorldRiftFx.DebugMode.BLUEPRINT;
+         case "handoff", "causality" -> TerminusWorldRiftFx.DebugMode.HANDOFF;
+         default -> TerminusWorldRiftFx.DebugMode.SINGLE;
+      };
+      EngineManager.add(TerminusWorldRiftFx.createDebugShowcase(mc.level, player, mode));
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Spawned SE 2 World Rift 3.0 showcase (" + mode.name() + ", B1 3D Vortex + Voronoi Entity + B6 EFX)."),
          false
       );
       return 1;

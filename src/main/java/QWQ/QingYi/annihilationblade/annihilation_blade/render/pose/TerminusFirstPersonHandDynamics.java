@@ -87,6 +87,14 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
       this.slashRecoilVel = Math.max(this.slashRecoilVel, 7.2F * s);
    }
 
+   /** 供 SE 2 裂界·神威临界拧断注入短促的“空间回弹震手”微反馈。 */
+   public void kickWorldRiftSnap(float spinSign, float strength) {
+      float s = Mth.clamp(strength, 0.2F, 1.15F);
+      float sign = (spinSign >= 0.0F) ? 1.0F : -1.0F;
+      this.slashRecoilVel = Math.max(this.slashRecoilVel, 6.4F * s);
+      this.slashRollVel += sign * 7.8F * s;
+   }
+
    public boolean isAllowed() {
       if (!TerminusConfigSnapshot.current().customPoseMixinEnabled()) {
          return false;

@@ -77,6 +77,13 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance dankongEntityBody;
    @Nullable public static ShaderInstance dankongEntityHdr;
 
+   // Step T3.2：SE 2 裂界·因果伤痕（神威）真 3D 非欧奇点 × 共享 D24 立体雕塑 × 活体 3D 螺旋 Voronoi 实体
+   @Nullable public static ShaderInstance worldRiftVortex;
+   @Nullable public static ShaderInstance worldRiftGeoBody;
+   @Nullable public static ShaderInstance worldRiftGeoHdr;
+   @Nullable public static ShaderInstance worldRiftEntityBody;
+   @Nullable public static ShaderInstance worldRiftEntityHdr;
+
    private static int loadedCount;
    private static int failures;
 
@@ -144,6 +151,13 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/dankong/ab_dankong_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongGeoHdr = s);
       registerNoise3d(event, "terminus/dankong/ab_dankong_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityBody = s);
       registerNoise3d(event, "terminus/dankong/ab_dankong_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityHdr = s);
+
+      // Step T3.2：SE 2 裂界·神威破界着色器（Stage 4 双输出真 3D 非欧奇点 + 共享 D24 奇点雕塑 + 3D 螺旋 Voronoi 实体）
+      registerSceneDualNoise3d(event, "terminus/world_rift/ab_world_rift_vortex", s -> worldRiftVortex = s);
+      registerNoise3d(event, "terminus/world_rift/ab_world_rift_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftGeoBody = s);
+      registerNoise3d(event, "terminus/world_rift/ab_world_rift_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftGeoHdr = s);
+      registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityBody = s);
+      registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityHdr = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -223,6 +237,17 @@ public final class TerminusShaders {
          && dankongGeoHdr != null
          && dankongEntityBody != null
          && dankongEntityHdr != null;
+   }
+
+   public static boolean worldRiftVortexReady() {
+      return worldRiftVortex != null && EngineShaders.hasSceneDualEmit(worldRiftVortex);
+   }
+
+   public static boolean worldRiftReady() {
+      return worldRiftGeoBody != null
+         && worldRiftGeoHdr != null
+         && worldRiftEntityBody != null
+         && worldRiftEntityHdr != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

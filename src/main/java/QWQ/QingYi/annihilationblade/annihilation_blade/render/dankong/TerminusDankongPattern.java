@@ -507,23 +507,22 @@ public final class TerminusDankongPattern {
          }
       }
 
-      // 第一人称瞬闪重击打击感：短促干脆的径向冲刺模糊 + 冷色撕裂色差 + FOV 冲击 + 瞬时高能刀闪
+      // 第一人称瞬闪重击打击感：短促干脆的冷色刀闪与微幅模糊（移除连闪期每刀抽风式 FOV 晃动）
       if (strikePulse > 0.01F && localCaster) {
-         optics.zoomBlur = Math.max(optics.zoomBlur, strikePulse * 0.28F * cancelFade);
-         optics.aberration = Math.max(optics.aberration, strikePulse * 0.44F * cancelFade);
-         optics.fovKick += 0.038F * strikePulse * cancelFade;
-         optics.flash = Math.max(optics.flash, 0.095F * strikeSharp * cancelFade);
+         optics.zoomBlur = Math.max(optics.zoomBlur, strikePulse * 0.18F * cancelFade);
+         optics.aberration = Math.max(optics.aberration, strikePulse * 0.26F * cancelFade);
+         optics.flash = Math.max(optics.flash, 0.085F * strikeSharp * cancelFade);
          optics.flashR = 0.68F; optics.flashG = 0.95F; optics.flashB = 1.00F;
-         optics.bloomMultiplier = Math.max(optics.bloomMultiplier, 1.0F + 0.28F * strikePulse * cancelFade);
+         optics.bloomMultiplier = Math.max(optics.bloomMultiplier, 1.0F + 0.24F * strikePulse * cancelFade);
       }
 
-      // 纳刀死寂拍保高光极冷黑丝绒深压暗帷幕 + 强抽色 + FOV 深内收蓄压（-5.8%）
+      // 纳刀死寂拍保高光极冷黑丝绒深压暗帷幕 + 强抽色 + 极克制微呼吸收束（-2.0%）
       if (freezeW > 0.01F) {
          optics.desaturate = Math.max(optics.desaturate, freezeW * 0.92F * distAttn * cancelFade);
          optics.selectiveDarkVeil = Math.max(optics.selectiveDarkVeil, freezeW * 0.76F * distAttn * cancelFade);
          optics.vignette = Math.max(optics.vignette, freezeW * 0.54F * distAttn * cancelFade);
          optics.vignetteR = 0.006F; optics.vignetteG = 0.014F; optics.vignetteB = 0.048F;
-         optics.fovKick -= 0.058F * freezeW * distAttn * cancelFade;
+         optics.fovKick -= 0.020F * freezeW * distAttn * cancelFade;
       }
 
       // 齐斩爆点：冷靛专属 DANKONG_SNAP 高反差冲击帧（仅施法者生效，严格遵循 OFF/SAFE/FULL 光敏分级）
@@ -540,13 +539,13 @@ public final class TerminusDankongPattern {
       }
 
       if (detFlash > 0.01F) {
-         optics.zoomBlur = Math.max(optics.zoomBlur, detFlash * 0.48F * distAttn * cancelFade);
-         optics.aberration = Math.max(optics.aberration, detFlash * 0.84F * distAttn * cancelFade);
-         optics.bloomMultiplier = Math.max(optics.bloomMultiplier, 1.0F + 0.62F * detFlash * distAttn * cancelFade);
-         optics.flash = Math.max(optics.flash, 0.18F * detFlash * detFlash * distAttn * cancelFade);
+         optics.zoomBlur = Math.max(optics.zoomBlur, detFlash * 0.34F * distAttn * cancelFade);
+         optics.aberration = Math.max(optics.aberration, detFlash * 0.42F * distAttn * cancelFade);
+         optics.bloomMultiplier = Math.max(optics.bloomMultiplier, 1.0F + 0.52F * detFlash * distAttn * cancelFade);
+         optics.flash = Math.max(optics.flash, 0.14F * detFlash * detFlash * distAttn * cancelFade);
          optics.flashR = 0.82F; optics.flashG = 0.97F; optics.flashB = 1.00F;
-         optics.fovKick += 0.072F * detFlash * distAttn * cancelFade;
-         optics.rollKickDeg += 3.35F * detFlash * distAttn * cancelFade;
+         optics.fovKick += 0.024F * detFlash * distAttn * cancelFade;
+         optics.rollKickDeg += 1.85F * detFlash * distAttn * cancelFade;
       }
    }
 

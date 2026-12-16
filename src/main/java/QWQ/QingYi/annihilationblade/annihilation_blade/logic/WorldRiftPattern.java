@@ -10,31 +10,31 @@ import net.minecraft.world.phys.Vec3;
  * 仅引用双端通用的 Minecraft 数学与实体坐标类型，禁止引用任何客户端渲染类。
  */
 public final class WorldRiftPattern {
-   // ───────── 独立模式（断空关闭）：单链神威跳跃 Route A 单节点节拍 ─────────
-   /** 奇点涡眼急剧张开完成（tick）。 */
+   // ───────── 独立模式（断空关闭）：单链神威跳跃 Route A 四拍电影节拍（收 → 凝 → 裂 → 寂） ─────────
+   /** 第 1 拍：真空骤收 —— 空间猛然向奇点内攥完成（tick）。 */
    public static final int OPEN_END_TICK = 3;
-   /** 活体强扭达到临界点，服务端在此 tick 同步抹除目标、客户端切换 3D 螺旋躯壳暴拧（tick，相对初版加长 0.2s）。 */
+   /** 第 3 拍：临界裂界斩断 —— 活体强扭达极限并沿斜轴撕开空间断口，服务端同步抹除目标（tick）。 */
    public static final int SNAP_TICK = 14;
-   /** 单链向下一个最近目标发射空间裂线并跃迁的节拍（tick）。 */
-   public static final int HOP_TICK = 16;
-   /** 被拧断的 3D 残骸完全抽缩归零进入奇点黑洞（tick）。 */
-   public static final int SUCK_END_TICK = 25;
-   /** 奇点内爆归零与空间弹性回弹余波起点（tick）。 */
-   public static final int SEAL_START_TICK = 24;
-   /** 单节点自开眼至奇点归零与回弹淡出完毕总时长（tick）。 */
-   public static final int NODE_LIFETIME = 32;
+   /** 单链跃迁拍点：待前一枚目标完成裂界斩断并吞噬大半残骸后（+7t 清晰呼吸拍）再射出空间裂丝猎杀下一目标（tick）。 */
+   public static final int HOP_TICK = 21;
+   /** 第 4 拍：被拧断的 3D Voronoi 残骸完全抽缩归零进入纯黑视界（tick）。 */
+   public static final int SUCK_END_TICK = 24;
+   /** 奇点坍缩成冷青光针熄灭与空间弹性复原起点（tick）。 */
+   public static final int SEAL_START_TICK = 23;
+   /** 单节点自真空骤收至空间归寂淡出完毕总时长（tick）。 */
+   public static final int NODE_LIFETIME = 29;
 
-   // ───────── 断空联动模式：齐斩收尾接力群体神威尸骸扭杀节拍 ─────────
-   /** 断空收刀（finishSequence）后等待 DankongFx 齐斩错位结束（SLIDE_END = 11）再接力引爆的延迟（tick）。 */
+   // ───────── 断空联动模式：两幕分明（第一幕断空齐斩合缝后间隔 11 tick 开启第二幕群体神威） ─────────
+   /** 断空齐斩处决后延迟 11 tick（对应断空客户端 sheatheT = 5 + 11 = 16t，世界切片刚合缝完毕），开启清晰可辨的第二幕群体神威。 */
    public static final int LINKAGE_DELAY_TICKS = 11;
    /** 断空联动群体目标按距离由近到远错峰展开神威的最大跨度（tick）。 */
    public static final int LINKAGE_STAGGER_MAX = 5;
-   /** 断空联动单个残骸奇点急剧张开并开始反向暴拧的时间点（相对该目标起爆 tick）。 */
-   public static final int LINKAGE_SNAP_OFFSET = 2;
-   /** 断空联动单个残骸完全被吸穿归零的时间点（相对该目标起爆 tick，相对初版加长 0.2s）。 */
-   public static final int LINKAGE_SUCK_END = 21;
+   /** 断空联动单个残骸奇点短暂蓄压卷吸后触发裂界斩断的时间点（相对该目标起爆 tick）。 */
+   public static final int LINKAGE_SNAP_OFFSET = 3;
+   /** 断空联动单个残骸完全被吸穿归零的时间点（相对该目标起爆 tick）。 */
+   public static final int LINKAGE_SUCK_END = 20;
    /** 断空联动单个残骸自爆发至奇点归零回弹淡出完毕总时长（tick）。 */
-   public static final int LINKAGE_NODE_LIFETIME = 30;
+   public static final int LINKAGE_NODE_LIFETIME = 27;
 
    private WorldRiftPattern() {
    }
@@ -61,16 +61,56 @@ public final class WorldRiftPattern {
       return Mth.clamp((int)Math.round(norm * LINKAGE_STAGGER_MAX), 0, LINKAGE_STAGGER_MAX);
    }
 
-   /** 独立模式活体扭曲阶段进度（0..1，平滑加速向临界点飙升）。 */
+   /** 独立模式活体扭曲阶段进度（0..1，前段沉稳蓄压、后段急剧加速冲向临界裂界斩断）。 */
    public static float liveTwistProgress(float localAge) {
       float t = Mth.clamp(localAge / (float)SNAP_TICK, 0.0F, 1.0F);
-      return t * t * (0.35F + 0.65F * t);
+      return t * (0.38F + 0.62F * t);
+   }
+
+   /** 临界裂界前的“绷弦预备拍”张力曲线（0..1，在抵达 SNAP_TICK 前最后 3.5 tick 急剧绷紧赤道空间裂线）。 */
+   public static float preSnapTension(float localAge, boolean linkage) {
+      float snapAt = linkage ? (float)LINKAGE_SNAP_OFFSET : (float)SNAP_TICK;
+      float lead = linkage ? 2.2F : 3.6F;
+      if (localAge >= snapAt || localAge <= snapAt - lead) {
+         return 0.0F;
+      }
+      float k = Mth.clamp((localAge - (snapAt - lead)) / lead, 0.0F, 1.0F);
+      return k * k * (3.0F - 2.0F * k);
    }
 
    /** 拧断后 3D 躯壳沿螺旋急速抽缩进奇点黑洞的进度（0..1）。 */
    public static float implodeProgress(float sinceSnap, float duration) {
       float t = Mth.clamp(sinceSnap / Math.max(1.0F, duration), 0.0F, 1.0F);
       return t * t * (2.2F - 1.2F * t);
+   }
+
+   /** 临界拧断后的 3D Voronoi 晶胞外崩包络（前 18% 短促爆裂微崩，随后被奇点引力强行拉回归零）。 */
+   public static float voronoiExplodeEnvelope(float sinceSnap, float duration) {
+      float t = Mth.clamp(sinceSnap / Math.max(1.0F, duration), 0.0F, 1.0F);
+      if (t <= 0.0F || t >= 1.0F) {
+         return 0.0F;
+      }
+      if (t < 0.22F) {
+         float k = t / 0.22F;
+         return 1.0F - (1.0F - k) * (1.0F - k) * (1.0F - k);
+      }
+      float k = (t - 0.22F) / 0.78F;
+      float inv = 1.0F - k;
+      return inv * inv * (0.45F + 0.55F * inv);
+   }
+
+   /** 奇点吞噬归零后（无因果接管时）的空间弹性回弹波包络（0..1）。 */
+   public static float sealReboundPulse(float localAge, boolean linkage, boolean causalityHandoff) {
+      if (causalityHandoff) {
+         return 0.0F;
+      }
+      float sealStart = linkage ? (LINKAGE_SUCK_END - 1.0F) : (float)SEAL_START_TICK;
+      float dt = localAge - sealStart;
+      if (dt < 0.0F || dt > 8.0F) {
+         return 0.0F;
+      }
+      float k = dt / 8.0F;
+      return (float)Math.sin(k * Math.PI) * (1.0F - 0.45F * k);
    }
 
    /** 单链跃迁折线弧采样点：在两点间加入轻微偏置弧度，增强空间裂线折跃感。 */

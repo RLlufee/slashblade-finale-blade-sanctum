@@ -2,7 +2,6 @@ package QWQ.QingYi.annihilationblade.render.client;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.CausalityCollapseFx;
-import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.DankongFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.PhantomJudgementFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.SpatialFractureFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.TerminusEchoFx;
@@ -47,7 +46,7 @@ public final class FxClientDispatcher {
       FACTORIES.put(FxTypes.JUDGEMENT_CUT, JudgementCutFx::new);
       FACTORIES.put(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
       FACTORIES.put(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
-      FACTORIES.put(FxTypes.DANKONG, DankongFx::new);
+      // FxTypes.DANKONG (12) 已由 Step T3.1e 全面迁至 TERMINUS_DANKONG (29)，旧巨石类 DankongFx 已正式退役。
       FACTORIES.put(FxTypes.WORLD_RIFT, WorldRiftFx::new);
       FACTORIES.put(FxTypes.CAUSALITY_COLLAPSE, CausalityCollapseFx::createOrAbsorb);
       FACTORIES.put(FxTypes.TERMINUS_ECHO, TerminusEchoFx::new);

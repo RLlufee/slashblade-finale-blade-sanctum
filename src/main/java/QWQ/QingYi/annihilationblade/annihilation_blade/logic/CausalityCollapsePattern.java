@@ -48,14 +48,14 @@ public final class CausalityCollapsePattern {
    private CausalityCollapsePattern() {
    }
 
-   /** 神威独立单链模式：在目标被拧断处决（SNAP_TICK）后，等待 3D 躯壳即将吸穿奇点并由因果坍缩接管的延迟（tick）。 */
+   /** 神威独立单链模式：严格等待神威节点彻底收束归寂后再在原位展开因果裂痕，100% 根绝两套扭曲着色器同帧叠加产生彩虹色散炸屏。 */
    public static int singleRiftScarDelay() {
-      return Math.max(2, WorldRiftPattern.SUCK_END_TICK - WorldRiftPattern.SNAP_TICK - 2);
+      return Math.max(4, WorldRiftPattern.NODE_LIFETIME - WorldRiftPattern.SNAP_TICK + 1);
    }
 
-   /** 断空 + 神威群体联动模式：在引爆群体残骸神威后，于奇点吸穿残骸瞬间无缝接管的基准延迟（tick；各裂痕再叠加自身 stagger）。 */
+   /** 断空 + 神威群体联动模式：严格等待神威奇点完全归寂后再展开余威因果裂痕（零重叠帧）。 */
    public static int groupRiftScarDelay() {
-      return Math.max(4, WorldRiftPattern.LINKAGE_SUCK_END - 2);
+      return Math.max(6, WorldRiftPattern.LINKAGE_NODE_LIFETIME + 1);
    }
 
    /** 计算单道裂痕的活跃物理吸扯时长（在临终合缝尾声最后 10 tick 前平滑停吸放行）。 */

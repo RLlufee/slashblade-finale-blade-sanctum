@@ -62,6 +62,7 @@ public final class EngineCameraShake {
    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
       Minecraft minecraft = Minecraft.getInstance();
       if (minecraft.player == null || minecraft.isPaused()) {
+         CameraShakeImpulse.INSTANCE.syncClockOnPause();
          return;
       }
       boolean directorActive = EngineCutsceneBridge.isCameraActive();
@@ -85,6 +86,7 @@ public final class EngineCameraShake {
       for (Source source : SOURCES) {
          source.contribute(partialTick, offsets);
       }
+      CameraShakeImpulse.INSTANCE.contribute(partialTick, offsets);
       if (offsets[0] == 0.0F && offsets[1] == 0.0F && offsets[2] == 0.0F) {
          return;
       }

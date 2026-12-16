@@ -1542,8 +1542,7 @@ public final class CausalityCollapseFx extends FxInstance {
          }
       }
       if (peakOpen > 0.02F || peakDevour > 0.02F) {
-         screen.addAberration(Math.min(0.45F, 0.26F * peakOpen + 0.30F * peakDevour));
-         screen.addFovKick(-Math.min(0.040F, 0.022F * peakOpen + 0.028F * peakDevour));
+         screen.addAberration(Math.min(0.24F, 0.14F * peakOpen + 0.16F * peakDevour));
       }
    }
 

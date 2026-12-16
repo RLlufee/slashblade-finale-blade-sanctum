@@ -419,6 +419,64 @@ public final class DimensionAcousticDirector {
       );
    }
 
+   /** SE 2 裂界·神威活体/残骸非欧抽吸声场：渐进低通压迫与空间金属共鸣（预留 {@code terminus/world_rift_twist.ogg} 槽位）。 */
+   public static void triggerWorldRiftTwist(Vec3 worldPos, float distanceFactor, float tension01, boolean playCue) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      float t = Mth.clamp(tension01, 0.0F, 1.0F);
+      requestDimensionField((0.24F + 0.56F * t) * distanceFactor, (0.36F + 0.42F * t) * distanceFactor, 0.14F * t * distanceFactor);
+      if (playCue) {
+         reverbTailTotalTicks = 22;
+         reverbTailTicks = Math.max(reverbTailTicks, 16);
+         playTerminusCueOrFallback(
+            "world_rift_twist",
+            worldPos,
+            distanceFactor,
+            SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.62F, 0.68F + 0.16F * t,
+            SoundEvents.AMETHYST_BLOCK_RESONATE, 0.55F, 0.56F + 0.24F * t
+         );
+      }
+   }
+
+   /** SE 2 裂界·神威临界拧断拍点：极短促 2t 空间抽空切口 + 晶裂重响（预留 {@code terminus/world_rift_snap.ogg} 槽位）。 */
+   public static void triggerWorldRiftSnap(Vec3 worldPos, float distanceFactor, boolean linkage) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      if (distanceFactor >= 0.42F) {
+         AudioSilencer.requestSilence(2);
+      }
+      tinnitusTotalTicks = 24;
+      tinnitusTicksRemaining = Math.max(tinnitusTicksRemaining, Math.round((linkage ? 22 : 16) * Mth.clamp(distanceFactor, 0.25F, 1.0F)));
+      reverbTailTotalTicks = 26;
+      reverbTailTicks = Math.max(reverbTailTicks, 24);
+      float volScale = linkage ? 0.78F : 0.96F;
+      playTerminusCueOrFallback(
+         "world_rift_snap",
+         worldPos,
+         distanceFactor,
+         SoundEvents.WARDEN_SONIC_BOOM, 0.48F * volScale, 1.48F,
+         SoundEvents.GLASS_BREAK, 0.72F * volScale, 0.64F
+      );
+   }
+
+   /** SE 2 裂界·神威奇点归零内爆与弹性回弹尾韵（预留 {@code terminus/world_rift_implode.ogg} 槽位）。 */
+   public static void triggerWorldRiftImplode(Vec3 worldPos, float distanceFactor, boolean linkage) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      reverbTailTotalTicks = 18;
+      reverbTailTicks = Math.max(reverbTailTicks, 14);
+      playTerminusCueOrFallback(
+         "world_rift_implode",
+         worldPos,
+         distanceFactor,
+         SoundEvents.SCULK_CATALYST_BLOOM, linkage ? 0.42F : 0.58F, 1.72F,
+         SoundEvents.AMETHYST_BLOCK_CHIME, 0.40F, 1.88F
+      );
+   }
+
    /**
     * 预留 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 自动探测播放接口：
     * 若 Step T6 已部署母带 {@code .ogg} 则直出高清空间音频；否则用精调低频晶振复合层优雅过渡。

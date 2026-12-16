@@ -256,6 +256,7 @@ public final class EngineManager {
       shake = 0.0F;
       fovKick = 0.0F;
       rollKickDeg = 0.0F;
+      CameraShakeImpulse.INSTANCE.clear();
    }
 
    public static boolean hasWorkToRender(Vec3 cameraPos) {
