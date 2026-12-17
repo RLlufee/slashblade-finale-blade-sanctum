@@ -84,6 +84,13 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance worldRiftEntityBody;
    @Nullable public static ShaderInstance worldRiftEntityHdr;
 
+   // Step T3.3：SE 3 因果坍缩·时空裂痕真 3D 视差异界镜廊 × 冷靛纵瞳 × 碎镜折射 × 真皮肤潮汐拉丝吞噬
+   @Nullable public static ShaderInstance causalityRiftBody;
+   @Nullable public static ShaderInstance causalityRiftHdr;
+   @Nullable public static ShaderInstance causalityRiftWarp;
+   @Nullable public static ShaderInstance causalityDevourBody;
+   @Nullable public static ShaderInstance causalityDevourHdr;
+
    private static int loadedCount;
    private static int failures;
 
@@ -158,6 +165,13 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftGeoHdr = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityBody = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityHdr = s);
+
+      // Step T3.3：SE 3 因果坍缩·时空裂痕破界着色器（真 3D 视差镜廊 + 冷靛纵瞳 + 碎镜折射 + 真皮肤潮汐吞噬）
+      registerNoise3d(event, "terminus/causality/ab_causality_rift_body", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftBody = s);
+      registerNoise3d(event, "terminus/causality/ab_causality_rift_hdr", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftHdr = s);
+      registerNoise3d(event, "terminus/causality/ab_causality_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftWarp = s);
+      registerNoise3d(event, "terminus/causality/ab_causality_devour_body", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourBody = s);
+      registerNoise3d(event, "terminus/causality/ab_causality_devour_hdr", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourHdr = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -248,6 +262,17 @@ public final class TerminusShaders {
          && worldRiftGeoHdr != null
          && worldRiftEntityBody != null
          && worldRiftEntityHdr != null;
+   }
+
+   public static boolean causalityReady() {
+      return causalityRiftBody != null
+         && causalityRiftHdr != null
+         && causalityDevourBody != null
+         && causalityDevourHdr != null;
+   }
+
+   public static boolean causalityWarpReady() {
+      return causalityRiftWarp != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

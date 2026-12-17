@@ -6,7 +6,6 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.PhantomJudgemen
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.SpatialFractureFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.TerminusEchoFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.VoidDominionFx;
-import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.WorldRiftFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodBurstFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDashFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDomainFx;
@@ -47,7 +46,7 @@ public final class FxClientDispatcher {
       FACTORIES.put(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
       FACTORIES.put(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
       // FxTypes.DANKONG (12) 已由 Step T3.1e 全面迁至 TERMINUS_DANKONG (29)，旧巨石类 DankongFx 已正式退役。
-      FACTORIES.put(FxTypes.WORLD_RIFT, WorldRiftFx::new);
+      // FxTypes.WORLD_RIFT (13) 已由 Step T3.2e 验收封板迁至 TERMINUS_WORLD_RIFT (30)，旧巨石类 WorldRiftFx 已于 Step T3.3 正式退役。
       FACTORIES.put(FxTypes.CAUSALITY_COLLAPSE, CausalityCollapseFx::createOrAbsorb);
       FACTORIES.put(FxTypes.TERMINUS_ECHO, TerminusEchoFx::new);
       FACTORIES.put(FxTypes.PHANTOM_JUDGEMENT, PhantomJudgementFx::new);

@@ -6,6 +6,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModu
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusBladeRenderTypes;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.causality.TerminusCausalityFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
@@ -66,6 +67,9 @@ public final class TerminusDebugCommand {
    );
    private static final SuggestionProvider<CommandSourceStack> WORLD_RIFT_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"single", "chain", "linkage", "blueprint", "handoff"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> CAUSALITY_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"single", "multi", "devour", "scar", "blueprint", "oblique"}, builder
    );
    private static final SuggestionProvider<CommandSourceStack> DANKONG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"multi", "single", "worldslice", "blueprint", "linkage"}, builder
@@ -190,6 +194,15 @@ public final class TerminusDebugCommand {
                                  Commands.argument("mode", StringArgumentType.word())
                                     .suggests(WORLD_RIFT_MODES)
                                     .executes(ctx -> spawnWorldRiftShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("causality")
+                              .executes(ctx -> spawnCausalityShowcase(ctx.getSource(), "single"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(CAUSALITY_MODES)
+                                    .executes(ctx -> spawnCausalityShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
                   )
@@ -353,6 +366,28 @@ public final class TerminusDebugCommand {
       EngineManager.add(TerminusWorldRiftFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
          () -> Component.literal("[Terminus] Spawned SE 2 World Rift 3.0 showcase (" + mode.name() + ", B1 3D Vortex + Voronoi Entity + B6 EFX)."),
+         false
+      );
+      return 1;
+   }
+
+   private static int spawnCausalityShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      TerminusCausalityFx.DebugMode mode = switch (rawMode == null ? "single" : rawMode.toLowerCase(Locale.ROOT)) {
+         case "multi", "swarm", "group" -> TerminusCausalityFx.DebugMode.MULTI;
+         case "devour", "crush" -> TerminusCausalityFx.DebugMode.DEVOUR;
+         case "scar", "heal", "residual" -> TerminusCausalityFx.DebugMode.SCAR;
+         case "blueprint", "bp" -> TerminusCausalityFx.DebugMode.BLUEPRINT;
+         case "oblique", "side" -> TerminusCausalityFx.DebugMode.OBLIQUE;
+         default -> TerminusCausalityFx.DebugMode.SINGLE;
+      };
+      EngineManager.add(TerminusCausalityFx.createDebugShowcase(mc.level, player, mode));
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Spawned SE 3 Causality Collapse 3.0 showcase (" + mode.name() + ", 3D Mirror Gallery + Cold Slit Eye + Warp + Devour)."),
          false
       );
       return 1;

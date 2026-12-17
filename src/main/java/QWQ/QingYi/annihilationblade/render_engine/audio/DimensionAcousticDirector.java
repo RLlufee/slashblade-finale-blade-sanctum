@@ -477,6 +477,74 @@ public final class DimensionAcousticDirector {
       );
    }
 
+   /** SE 3 因果坍缩·时空裂痕初裂空间撕鸣（含 14..72 格远程 Shift 狙杀虚拟声源中继，预留 {@code terminus/causality_rift_open.ogg}）。 */
+   public static void triggerCausalityRiftOpen(Vec3 worldPos, float distanceFactor, float seedPhase) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      reverbTailTotalTicks = 18;
+      reverbTailTicks = Math.max(reverbTailTicks, 12);
+      Vec3 relayPos = resolveLongRangeRelay(worldPos);
+      float jitter = (Math.abs(seedPhase) % 1.0F) * 0.14F;
+      playTerminusCueOrFallback(
+         "causality_rift_open",
+         relayPos,
+         distanceFactor,
+         SoundEvents.GLASS_BREAK, 0.54F, 1.30F + jitter,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, 0.56F, 1.12F + jitter
+      );
+   }
+
+   /** SE 3 因果坍缩喉心潮汐拉丝吞噬处决声景（预留 {@code terminus/causality_devour.ogg}）。 */
+   public static void triggerCausalityDevour(Vec3 worldPos, float distanceFactor, float seedPhase) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      requestDimensionField(0.32F * distanceFactor, 0.48F * distanceFactor, 0.08F * distanceFactor);
+      reverbTailTotalTicks = 22;
+      reverbTailTicks = Math.max(reverbTailTicks, 18);
+      Vec3 relayPos = resolveLongRangeRelay(worldPos);
+      float jitter = (Math.abs(seedPhase) % 1.0F) * 0.14F;
+      playTerminusCueOrFallback(
+         "causality_devour",
+         relayPos,
+         distanceFactor,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, 0.68F, 1.42F + jitter,
+         SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.52F, 1.16F + jitter * 0.5F
+      );
+   }
+
+   /** SE 3 因果坍缩裂痕合缝封刃轻鸣（预留 {@code terminus/causality_rift_close.ogg}）。 */
+   public static void triggerCausalityClose(Vec3 worldPos, float distanceFactor, float seedPhase) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relayPos = resolveLongRangeRelay(worldPos);
+      float jitter = (Math.abs(seedPhase) % 0.16F);
+      playTerminusCueOrFallback(
+         "causality_rift_close",
+         relayPos,
+         distanceFactor,
+         SoundEvents.AMETHYST_BLOCK_CHIME, 0.44F, 1.80F + jitter,
+         SoundEvents.SCULK_CATALYST_BLOOM, 0.34F, 1.76F
+      );
+   }
+
+   /** 远程 Shift 狙杀（14..72 格）时沿原方向拉近虚拟声源以绕过原版 16 格硬听距衰减，同时保留真实三维方位感。 */
+   private static Vec3 resolveLongRangeRelay(Vec3 worldPos) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.gameRenderer == null || mc.gameRenderer.getMainCamera() == null) {
+         return worldPos;
+      }
+      Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
+      Vec3 delta = worldPos.subtract(camPos);
+      double dist = delta.length();
+      if (dist > 14.0 && dist <= 72.0) {
+         return camPos.add(delta.scale(6.0 / dist));
+      }
+      return worldPos;
+   }
+
    /**
     * 预留 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 自动探测播放接口：
     * 若 Step T6 已部署母带 {@code .ogg} 则直出高清空间音频；否则用精调低频晶振复合层优雅过渡。

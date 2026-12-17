@@ -282,7 +282,7 @@ public final class AnnihilationFxEvents {
       int mode, int scarDurationTicks, long seed, int[] packedXZ, int[] packedYMeta
    ) {
       FxEvents.send(level, new FxEventPacket(
-         FxTypes.CAUSALITY_COLLAPSE,
+         FxTypes.TERMINUS_CAUSALITY_COLLAPSE,
          origin,
          direction,
          (float)envelopeRadius,
@@ -306,7 +306,7 @@ public final class AnnihilationFxEvents {
       Vec3 targetCenter = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
       int heightDeci = Math.max(6, Math.min(120, Math.round(target.getBbHeight() * 10.0F)));
       FxEvents.send(level, new FxEventPacket(
-         FxTypes.CAUSALITY_COLLAPSE,
+         FxTypes.TERMINUS_CAUSALITY_COLLAPSE,
          scarCenter,
          targetCenter,
          Math.max(0.5F, target.getBbWidth()),

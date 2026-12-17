@@ -41,7 +41,8 @@ public final class CinemaTextures {
       NEBULA_PILLAR("nebula_pillar.jpg", false, false),
       NEBULA_HORSEHEAD("nebula_horsehead.jpg", false, false),
       DISK_MHD_DETAIL("disk_mhd_detail.png", true, true),
-      TERMINUS_NEBULA_DISK("terminus_nebula_disk.png", true, true);
+      TERMINUS_NEBULA_DISK("terminus_nebula_disk.png", true, true),
+      TERMINUS_CAUSALITY_NEBULA("terminus_causality_nebula.png", true, true);
 
       public final String fileName;
       public final boolean repeatU;
