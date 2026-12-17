@@ -12,6 +12,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.causal.TerminusEnt
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.causality.TerminusCausalityFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.causality.TerminusCausalityRiftRegistry;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.echo.TerminusEchoV3Fx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusDankongRiftBridge;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.gui.TerminusGuiHaloRenderer;
@@ -82,7 +83,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    public static final boolean USE_NEW_DANKONG = true;
    public static final boolean USE_NEW_WORLD_RIFT = true;
    public static final boolean USE_NEW_CAUSALITY_COLLAPSE = true;
-   public static final boolean USE_NEW_ECHO = false;
+   public static final boolean USE_NEW_ECHO = true;
    public static final boolean USE_NEW_PHANTOM_JUDGEMENT = false;
    public static final boolean USE_NEW_VOID_DOMINION = false;
    public static final boolean USE_NEW_SPATIAL_FRACTURE = false;
@@ -181,11 +182,13 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       EngineHookRegistry.registerPlayerPose(TerminusPoseController.INSTANCE);
       EngineHookRegistry.registerFirstPersonHand(TerminusFirstPersonHandDynamics.INSTANCE);
       EngineHookRegistry.registerEntitySuppression(TerminusEntitySliceRenderer.SUPPRESSION_HOOK);
+      EngineHookRegistry.registerEntityStasis(TerminusEchoV3Fx.STASIS_HOOK);
 
       // 3.5 注册湮灭之刃 3.0 新管线网络特效事件工厂（Step T3+）
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_DANKONG, TerminusDankongFx::new);
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_WORLD_RIFT, TerminusWorldRiftFx::new);
       EngineClientDispatcher.registerPooledHandler(FxTypes.TERMINUS_CAUSALITY_COLLAPSE, TerminusCausalityFx::acceptPacket);
+      EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_ECHO_V3, TerminusEchoV3Fx::new);
 
       // 4. 第一人称独立真 HDR Bloom 通道注册（支持 bladeVoid + bladeLuminous 双专属 HDR 着色器与冷靛/洋红/蓝图定制星芒色）
       HandPostPass.INSTANCE.registerEntryRenderer(HAND_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
@@ -276,6 +279,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
          TerminusSummonedSwordManager.INSTANCE.clear();
          TerminusCausalPoseHistory.INSTANCE.clear();
          TerminusEntitySliceRenderer.clearAllSuppressions();
+         TerminusEchoV3Fx.clearStasis();
          TerminusPoseController.INSTANCE.reset();
          TerminusFirstPersonHandDynamics.INSTANCE.reset();
          TerminusCameraDynamics.INSTANCE.reset();
@@ -302,6 +306,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusSummonedSwordManager.INSTANCE.clear();
       TerminusCausalPoseHistory.INSTANCE.clear();
       TerminusEntitySliceRenderer.clearAllSuppressions();
+      TerminusEchoV3Fx.clearStasis();
       TerminusDankongRiftBridge.clear();
       TerminusCausalityFx.clearPool();
       EntityMeshCapture.resetDiagnostics();
@@ -326,6 +331,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusSummonedSwordManager.INSTANCE.clear();
       TerminusCausalPoseHistory.INSTANCE.clear();
       TerminusEntitySliceRenderer.clearAllSuppressions();
+      TerminusEchoV3Fx.clearStasis();
       TerminusDankongRiftBridge.clear();
       TerminusCausalityFx.clearPool();
       EntityMeshCapture.resetDiagnostics();
@@ -398,7 +404,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
 
    public String statusSummary() {
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
-      return "Terminus[T3.3-Dankong+WorldRift+Causality, " + TerminusShaders.statusSummary()
+      return "Terminus[T4.1-Dankong+WorldRift+Causality+Echo, " + TerminusShaders.statusSummary()
          + ", phase=" + String.format("%.2f/bp=%.2f", TerminusPhaseState.liberationPhase(), TerminusPhaseState.blueprintPhase())
          + ", guard=" + TerminusBladeRenderTypes.effectiveGuardMode().name()
          + ", presence=" + TerminusPresenceController.INSTANCE.lastVisibleCount()

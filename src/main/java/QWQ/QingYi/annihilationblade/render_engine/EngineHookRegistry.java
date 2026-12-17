@@ -108,12 +108,25 @@ public final class EngineHookRegistry {
       );
    }
 
+   /** 因果定格 / 打击停帧实体渲染偏移钩子（Step T4.1 · 归墟回响）。 */
+   @OnlyIn(Dist.CLIENT)
+   public interface EntityStasisHook {
+      String hookId();
+
+      /**
+       * 若命中受因果定格的实体，实现方须先调用 {@code poseStack.pushPose()} 再施加微颤/停帧姿态并返回 {@code true}；
+       * 调用方将在 {@code EntityRenderDispatcher#render} 退出时严格对称 {@code poseStack.popPose()}。
+       */
+      boolean tryPushStasis(Entity entity, int renderFrameSeq, PoseStack poseStack);
+   }
+
    private static final List<GuiItemHaloHook> GUI_HALO_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SlashEffectHook> SLASH_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SummonedSwordHook> SWORD_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<EntitySuppressionHook> ENTITY_SUPPRESSION_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<PlayerPoseHook> PLAYER_POSE_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<FirstPersonHandHook> FIRST_PERSON_HAND_HOOKS = new CopyOnWriteArrayList<>();
+   private static final List<EntityStasisHook> ENTITY_STASIS_HOOKS = new CopyOnWriteArrayList<>();
 
    private EngineHookRegistry() {
    }
@@ -164,6 +177,14 @@ public final class EngineHookRegistry {
       }
       FIRST_PERSON_HAND_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
       FIRST_PERSON_HAND_HOOKS.add(hook);
+   }
+
+   public static void registerEntityStasis(@Nullable EntityStasisHook hook) {
+      if (hook == null) {
+         return;
+      }
+      ENTITY_STASIS_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
+      ENTITY_STASIS_HOOKS.add(hook);
    }
 
    public static void renderGuiHaloUnderlay(
@@ -269,12 +290,25 @@ public final class EngineHookRegistry {
       return false;
    }
 
+   public static boolean tryPushEntityStasis(@Nullable Entity entity, int renderFrameSeq, @Nullable PoseStack poseStack) {
+      if (entity == null || poseStack == null || ENTITY_STASIS_HOOKS.isEmpty()) {
+         return false;
+      }
+      for (int i = 0; i < ENTITY_STASIS_HOOKS.size(); i++) {
+         if (ENTITY_STASIS_HOOKS.get(i).tryPushStasis(entity, renderFrameSeq, poseStack)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    public static int registeredHookSummaryCount() {
       return GUI_HALO_HOOKS.size()
          + SLASH_HOOKS.size()
          + SWORD_HOOKS.size()
          + ENTITY_SUPPRESSION_HOOKS.size()
          + PLAYER_POSE_HOOKS.size()
-         + FIRST_PERSON_HAND_HOOKS.size();
+         + FIRST_PERSON_HAND_HOOKS.size()
+         + ENTITY_STASIS_HOOKS.size();
    }
 }

@@ -177,6 +177,34 @@ public class CausalityCollapse extends SpecialEffect {
    }
 
    /**
+    * 归墟回响（SE 4）反噬斩杀联动入口：
+    * 被反弹斩杀的敌人死亡后，在双半模型错位滑开并化为粒子消散的节拍（约 {@code delayTicks} 后），
+    * 于其精确死亡原位撕开一道同源 3D 时空裂痕（兼具高维裂缝视觉与后续残余星尘虹吸/周边引力吞噬）。
+    */
+   public static void scheduleEchoCounterScar(
+      ServerPlayer player, ServerLevel level, Vec3 center, float entityHeight, Vec3 slashDir, int delayTicks
+   ) {
+      if (player == null || level == null || !player.isAlive() || player.isRemoved()) {
+         return;
+      }
+      ModConfig.CausalityCollapse config = ModConfig.COMMON.annihilationBlade.causalityCollapse;
+      if (!config.enabled.getValue()) {
+         return;
+      }
+      List<ScarSpec> specs = List.of(new ScarSpec(center, Math.max(1.0F, entityHeight), 0));
+      boolean enablePhysics = config.linkageDevour.getValue();
+      PENDING_BURSTS.add(new PendingScarBurst(
+         player, level, center, safeDir(slashDir), specs,
+         AnnihilationFxEvents.CAUSALITY_MODE_LINKED_SINGLE,
+         config.scarDurationTicks.getValue(), config.visualScale.getValue(),
+         enablePhysics ? config.suctionRadius.getValue() : 0.0,
+         config.maxSuctionTargets.getValue(),
+         enablePhysics && config.devourExecution.getValue(),
+         level.getGameTime() + Math.max(0, delayTicks)
+      ));
+   }
+
+   /**
     * 断空 + 神威群体联动入口：预约在每个残骸神威奇点吸穿的错峰瞬间，于全战场各敌人原位绽开一片时空裂痕群。
     */
    public static void scheduleGroupRiftScars(

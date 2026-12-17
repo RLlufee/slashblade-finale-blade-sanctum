@@ -530,6 +530,57 @@ public final class DimensionAcousticDirector {
       );
    }
 
+   /** SE 4 归墟回响·六芒偏折镜展开与弹幕吞噬声景（预留 {@code terminus/echo_deflect.ogg}）。 */
+   public static void triggerEchoDeflect(Vec3 worldPos, float distanceFactor, boolean projectileIntercepted) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      requestDimensionField(0.24F * distanceFactor, 0.42F * distanceFactor, 0.06F * distanceFactor);
+      reverbTailTotalTicks = 16;
+      reverbTailTicks = Math.max(reverbTailTicks, 12);
+      playTerminusCueOrFallback(
+         "echo_deflect",
+         worldPos,
+         distanceFactor,
+         SoundEvents.AMETHYST_BLOCK_CHIME, projectileIntercepted ? 0.85F : 0.72F, projectileIntercepted ? 1.56F : 1.38F,
+         SoundEvents.SHIELD_BLOCK, 0.56F, 1.48F
+      );
+   }
+
+   /** SE 4 归墟回响·因果溯源钉锁声景（预留 {@code terminus/echo_trace_lock.ogg}）。 */
+   public static void triggerEchoTraceLock(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relayPos = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "echo_trace_lock",
+         relayPos,
+         distanceFactor,
+         SoundEvents.END_PORTAL_FRAME_FILL, 0.60F, 1.62F,
+         SoundEvents.AMETHYST_BLOCK_RESONATE, 0.58F, 1.72F
+      );
+   }
+
+   /** SE 4 归墟回响·因果反斩瞬步与 2t 呼吸死寂爆发（预留 {@code terminus/echo_counter_slash.ogg}）。 */
+   public static void triggerEchoCounterSlash(Vec3 worldPos, float distanceFactor, boolean multiRiftLinkage) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      triggerSheatheSilence(2, distanceFactor);
+      requestDimensionField(0.36F * distanceFactor, 0.62F * distanceFactor, 0.10F * distanceFactor);
+      reverbTailTotalTicks = 24;
+      reverbTailTicks = Math.max(reverbTailTicks, 20);
+      Vec3 relayPos = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "echo_counter_slash",
+         relayPos,
+         distanceFactor,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, multiRiftLinkage ? 0.88F : 0.76F, 1.52F,
+         SoundEvents.TRIDENT_RIPTIDE_1, 0.66F, 1.68F
+      );
+   }
+
    /** 远程 Shift 狙杀（14..72 格）时沿原方向拉近虚拟声源以绕过原版 16 格硬听距衰减，同时保留真实三维方位感。 */
    private static Vec3 resolveLongRangeRelay(Vec3 worldPos) {
       Minecraft mc = Minecraft.getInstance();

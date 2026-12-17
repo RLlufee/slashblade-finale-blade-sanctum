@@ -394,6 +394,12 @@ public class TerminusEcho extends SpecialEffect {
          counterExecutionDepth--;
       }
 
+      // 跨 SE 联动（归墟回响 × 因果坍缩时空裂痕）：被反弹斩杀的目标死亡后，延迟 10t 于原位撕开一道真 3D 时空裂缝
+      if ((!target.isAlive() || target.isRemoved())
+            && hasEligibleCausalityBlade(defender, ModConfig.COMMON.annihilationBlade.terminusEcho.requireHeld.getValue())) {
+         CausalityCollapse.scheduleEchoCounterScar(defender, level, targetCenter, target.getBbHeight(), slashDir, 10);
+      }
+
       // 服务端占位结束；客户端在已收到 ECHO_EXECUTE 后会继续播完斩裂与余烬尾韵
       AnnihilationFxEvents.echoEnd(sequence.fxHandle);
    }
@@ -515,6 +521,33 @@ public class TerminusEcho extends SpecialEffect {
          && !state.isBroken()
          && !state.isSealed()
          && state.hasSpecialEffect(ModSpecialEffects.TERMINUS_ECHO.getId());
+   }
+
+   /** 校验防御者是否同时持有挂载了 CAUSALITY_COLLAPSE 的有效拔刀剑，以触发反杀原位生缝联动。 */
+   private static boolean hasEligibleCausalityBlade(ServerPlayer player, boolean requireHeld) {
+      if (isEligibleCausalityBlade(player.getMainHandItem()) || isEligibleCausalityBlade(player.getOffhandItem())) {
+         return true;
+      }
+      if (requireHeld) {
+         return false;
+      }
+      for (ItemStack stack : player.getInventory().items) {
+         if (isEligibleCausalityBlade(stack)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private static boolean isEligibleCausalityBlade(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return false;
+      }
+      ISlashBladeState state = stack.getCapability(ItemSlashBlade.BLADESTATE).orElse(null);
+      return state != null
+         && !state.isBroken()
+         && !state.isSealed()
+         && state.hasSpecialEffect(ModSpecialEffects.CAUSALITY_COLLAPSE.getId());
    }
 
    /**

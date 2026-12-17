@@ -29,7 +29,8 @@
     "TerminusWorldSliceMixin",
     "TerminusOpenAlLibraryMixin",
     "TerminusOpenAlChannelMixin",
-    "TerminusSoundEngineMixin"
+    "TerminusSoundEngineMixin",
+    "TerminusEchoEntityMixin"
   ],
   "server": []
 }

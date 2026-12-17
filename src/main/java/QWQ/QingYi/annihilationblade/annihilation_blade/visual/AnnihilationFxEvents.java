@@ -464,7 +464,7 @@ public final class AnnihilationFxEvents {
       Vec3 delta = targetCenter.subtract(mirrorCenter);
       float broadcastRadius = (float)Math.max(12.0, delta.length() + 16.0);
       return FxSustained.start(level, new FxEventPacket(
-         FxTypes.TERMINUS_ECHO,
+         FxTypes.TERMINUS_ECHO_V3,
          mirrorCenter,
          delta,
          broadcastRadius,
@@ -485,7 +485,7 @@ public final class AnnihilationFxEvents {
       double visualScale, boolean projectileIntercepted, LivingEntity target, long seed
    ) {
       FxSustained.update(handle, new FxEventPacket(
-         FxTypes.TERMINUS_ECHO,
+         FxTypes.TERMINUS_ECHO_V3,
          targetCenter,
          slashDir,
          Math.max(0.6F, target.getBbWidth()),
@@ -505,7 +505,7 @@ public final class AnnihilationFxEvents {
       double visualScale, boolean projectileIntercepted
    ) {
       FxEvents.send(level, new FxEventPacket(
-         FxTypes.TERMINUS_ECHO,
+         FxTypes.TERMINUS_ECHO_V3,
          mirrorCenter,
          incomingDir,
          6.0F,

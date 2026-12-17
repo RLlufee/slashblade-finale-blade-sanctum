@@ -91,6 +91,18 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance causalityDevourBody;
    @Nullable public static ShaderInstance causalityDevourHdr;
 
+   // Step T4.1：SE 4 归墟回响·因果反噬破界着色器（薄膜干涉六芒偏折镜 + 因果锁链光网 + B3 过去/玩家虚影 + 暗芯曲面刀弧）
+   @Nullable public static ShaderInstance echoMirrorBody;
+   @Nullable public static ShaderInstance echoMirrorHdr;
+   @Nullable public static ShaderInstance echoMirrorWarp;
+   @Nullable public static ShaderInstance echoChainBody;
+   @Nullable public static ShaderInstance echoChainHdr;
+   @Nullable public static ShaderInstance echoGhostBody;
+   @Nullable public static ShaderInstance echoGhostHdr;
+   @Nullable public static ShaderInstance echoSlashBody;
+   @Nullable public static ShaderInstance echoSlashHdr;
+   @Nullable public static ShaderInstance echoSlashWarp;
+
    private static int loadedCount;
    private static int failures;
 
@@ -172,6 +184,18 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/causality/ab_causality_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftWarp = s);
       registerNoise3d(event, "terminus/causality/ab_causality_devour_body", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourBody = s);
       registerNoise3d(event, "terminus/causality/ab_causality_devour_hdr", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourHdr = s);
+
+      // Step T4.1：SE 4 归墟回响·因果反噬着色器
+      registerNoise3d(event, "terminus/echo/ab_echo_mirror_body", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorBody = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_mirror_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorHdr = s);
+      register(event, "terminus/echo/ab_echo_mirror_warp", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorWarp = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_chain_body", DefaultVertexFormat.NEW_ENTITY, s -> echoChainBody = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_chain_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoChainHdr = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_ghost_body", DefaultVertexFormat.NEW_ENTITY, s -> echoGhostBody = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_ghost_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoGhostHdr = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_slash_body", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashBody = s);
+      registerNoise3d(event, "terminus/echo/ab_echo_slash_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashHdr = s);
+      register(event, "terminus/echo/ab_echo_slash_warp", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashWarp = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -273,6 +297,21 @@ public final class TerminusShaders {
 
    public static boolean causalityWarpReady() {
       return causalityRiftWarp != null;
+   }
+
+   public static boolean echoReady() {
+      return echoMirrorBody != null
+         && echoMirrorHdr != null
+         && echoChainBody != null
+         && echoChainHdr != null
+         && echoGhostBody != null
+         && echoGhostHdr != null
+         && echoSlashBody != null
+         && echoSlashHdr != null;
+   }
+
+   public static boolean echoWarpReady() {
+      return echoMirrorWarp != null && echoSlashWarp != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */
