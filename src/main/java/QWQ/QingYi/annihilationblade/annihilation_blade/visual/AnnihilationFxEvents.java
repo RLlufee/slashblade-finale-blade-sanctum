@@ -397,7 +397,7 @@ public final class AnnihilationFxEvents {
       ModConfig.PhantomJudgement config = ModConfig.COMMON.annihilationBlade.phantomJudgement;
       int duration = QWQ.QingYi.annihilationblade.annihilation_blade.logic.PhantomJudgementPattern.DETONATE_TICK + 6;
       return FxSustained.start(level, new FxEventPacket(
-         FxTypes.PHANTOM_JUDGEMENT, center, player.getLookAngle(), config.range.getValue().floatValue(), config.visualScale.getValue().floatValue(),
+         FxTypes.TERMINUS_PHANTOM_JUDGEMENT, center, player.getLookAngle(), config.range.getValue().floatValue(), config.visualScale.getValue().floatValue(),
          packPhantom(PHANTOM_START), phantomSeed(level, color), player.getId(), lockedIds
       ), duration);
    }
@@ -411,7 +411,7 @@ public final class AnnihilationFxEvents {
          ids[i] = targets.get(i).getId();
       }
       FxSustained.update(handle, new FxEventPacket(
-         FxTypes.PHANTOM_JUDGEMENT, center, player.getLookAngle(), config.range.getValue().floatValue(), config.visualScale.getValue().floatValue(),
+         FxTypes.TERMINUS_PHANTOM_JUDGEMENT, center, player.getLookAngle(), config.range.getValue().floatValue(), config.visualScale.getValue().floatValue(),
          packPhantom(PHANTOM_DETONATE), phantomSeed(level, color), player.getId(), ids
       ));
    }

@@ -581,6 +581,123 @@ public final class DimensionAcousticDirector {
       );
    }
 
+   /** SE 5 幻影审判·千刃星流第一幕解离晶鸣（预留 {@code terminus/judgement_unsheathe.ogg}）。 */
+   public static void triggerJudgementUnsheathe(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      playTerminusCueOrFallback(
+         "judgement_unsheathe", worldPos, distanceFactor,
+         SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 1.24F,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, 0.72F, 1.72F
+      );
+   }
+
+   /** SE 5 幻影审判离弦与阶梯裂变（stage: 0=离弦, 1=子刃裂变, 2=追踪刃裂变）。 */
+   public static void triggerJudgementSplit(Vec3 worldPos, float distanceFactor, int stage, boolean riftLinked) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      if (stage == 0) {
+         playTerminusCueOrFallback(
+            "judgement_launch", relay, distanceFactor,
+            SoundEvents.TRIDENT_RIPTIDE_1, 0.92F, 1.62F, null, 0.0F, 1.0F
+         );
+      } else if (stage == 1) {
+         playTerminusCueOrFallback(
+            "judgement_split_sub", relay, distanceFactor,
+            SoundEvents.AMETHYST_BLOCK_CHIME, 1.08F, riftLinked ? 1.62F : 1.48F,
+            SoundEvents.GLASS_BREAK, 0.48F, 1.82F
+         );
+      } else {
+         playTerminusCueOrFallback(
+            "judgement_split_tracker", relay, distanceFactor,
+            SoundEvents.AMETHYST_BLOCK_CHIME, 1.12F, 1.82F,
+            SoundEvents.AMETHYST_CLUSTER_PLACE, 0.62F, 1.92F
+         );
+      }
+   }
+
+   /** SE 5 幻影审判星牢合围与 48~56t 临界收弦抽气（末尾 2t 切入极短死寂呼吸拍）。 */
+   public static void triggerJudgementCageCompress(Vec3 worldPos, float distanceFactor, float tension01, boolean playCue, boolean silenceBeat) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      float t = Mth.clamp(tension01, 0.0F, 1.0F);
+      requestDimensionField((0.20F + 0.62F * t) * distanceFactor, (0.30F + 0.42F * t) * distanceFactor, 0.10F * t * distanceFactor);
+      if (silenceBeat && distanceFactor >= 0.42F) {
+         AudioSilencer.requestSilence(2);
+         requestDimensionField(0.88F * distanceFactor, 0.60F * distanceFactor, 0.14F * distanceFactor);
+      }
+      if (playCue) {
+         Vec3 relay = resolveLongRangeRelay(worldPos);
+         playTerminusCueOrFallback(
+            "judgement_cage", relay, distanceFactor,
+            t < 0.35F ? SoundEvents.BEACON_ACTIVATE : SoundEvents.CROSSBOW_LOADING_END, 0.95F, t < 0.35F ? 1.28F : 1.54F,
+            SoundEvents.AMETHYST_BLOCK_RESONATE, 1.08F, 1.18F + 0.56F * t
+         );
+      }
+   }
+
+   /** SE 5 幻影审判 56t 齐爆斩绝（含连发衰减，预留 {@code terminus/judgement_detonate.ogg}）。 */
+   public static void triggerJudgementDetonate(Vec3 worldPos, float distanceFactor, float screenAttenuation, int targetCount) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      float gain = Mth.clamp(distanceFactor * (0.50F + 0.50F * screenAttenuation), 0.0F, 1.0F);
+      float boost = Math.min(1.45F, 1.0F + targetCount * 0.04F);
+      reverbTailTotalTicks = 24;
+      reverbTailTicks = Math.max(reverbTailTicks, 20);
+      if (gain >= 0.45F) {
+         tinnitusTotalTicks = 18;
+         tinnitusTicksRemaining = Math.max(tinnitusTicksRemaining, Math.round(14 * screenAttenuation));
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "judgement_detonate", relay, gain,
+         SoundEvents.GLASS_BREAK, 1.18F * boost, 0.58F,
+         SoundEvents.TRIDENT_THUNDER, 0.54F * boost, 1.72F
+      );
+      playTerminusCueOrFallback(
+         "judgement_detonate_layer", relay, gain * 0.85F,
+         SoundEvents.PLAYER_ATTACK_SWEEP, 1.10F, 0.72F,
+         SoundEvents.AMETHYST_CLUSTER_BREAK, 0.95F, 1.48F
+      );
+   }
+
+   /** SE 5 幻影审判 7.5t 二段碎镜咔嚓崩落音（预留 {@code terminus/judgement_snap.ogg}）。 */
+   public static void triggerJudgementShatterSnap(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "judgement_snap", relay, distanceFactor,
+         SoundEvents.GLASS_BREAK, 1.12F, 1.34F,
+         SoundEvents.AMETHYST_BLOCK_BREAK, 1.02F, 1.58F
+      );
+   }
+
+   /** SE 5 幻影审判百刃倒流归鞘与落位晶鸣（预留 {@code terminus/judgement_recall.ogg}）。 */
+   public static void triggerJudgementRecall(Vec3 worldPos, float distanceFactor, boolean arrive) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      if (!arrive) {
+         playTerminusCueOrFallback(
+            "judgement_recall", worldPos, distanceFactor,
+            SoundEvents.TRIDENT_RETURN, 0.98F, 1.38F, null, 0.0F, 1.0F
+         );
+      } else {
+         playTerminusCueOrFallback(
+            "judgement_recall_arrive", worldPos, distanceFactor,
+            SoundEvents.AMETHYST_BLOCK_CHIME, 1.02F, 1.38F,
+            SoundEvents.AMETHYST_BLOCK_RESONATE, 0.62F, 1.82F
+         );
+      }
+   }
+
    /** 远程 Shift 狙杀（14..72 格）时沿原方向拉近虚拟声源以绕过原版 16 格硬听距衰减，同时保留真实三维方位感。 */
    private static Vec3 resolveLongRangeRelay(Vec3 worldPos) {
       Minecraft mc = Minecraft.getInstance();

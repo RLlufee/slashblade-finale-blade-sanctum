@@ -103,6 +103,16 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance echoSlashHdr;
    @Nullable public static ShaderInstance echoSlashWarp;
 
+   // Step T4.2：SE 5 幻影审判·千刃星流破界着色器（三阶 3D 刃体 + 零折角丝带/浮雕/刀弧/星芒 + 双层 3D 折射碎镜 + Stage 4 锯齿晶裂切缝）
+   @Nullable public static ShaderInstance judgementBladeBody;
+   @Nullable public static ShaderInstance judgementBladeHdr;
+   @Nullable public static ShaderInstance judgementGeoBody;
+   @Nullable public static ShaderInstance judgementGeoHdr;
+   @Nullable public static ShaderInstance judgementGeoWarp;
+   @Nullable public static ShaderInstance judgementGlassBody;
+   @Nullable public static ShaderInstance judgementGlassHdr;
+   @Nullable public static ShaderInstance judgementShatter;
+
    private static int loadedCount;
    private static int failures;
 
@@ -196,6 +206,16 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/echo/ab_echo_slash_body", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashBody = s);
       registerNoise3d(event, "terminus/echo/ab_echo_slash_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashHdr = s);
       register(event, "terminus/echo/ab_echo_slash_warp", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashWarp = s);
+
+      // Step T4.2：SE 5 幻影审判·千刃星流着色器
+      registerNoise3d(event, "terminus/judgement/ab_judgement_blade_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementBladeBody = s);
+      registerNoise3d(event, "terminus/judgement/ab_judgement_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementBladeHdr = s);
+      registerNoise3d(event, "terminus/judgement/ab_judgement_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementGeoBody = s);
+      registerNoise3d(event, "terminus/judgement/ab_judgement_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementGeoHdr = s);
+      register(event, "terminus/judgement/ab_judgement_geo_warp", DefaultVertexFormat.NEW_ENTITY, s -> judgementGeoWarp = s);
+      registerNoise3d(event, "terminus/judgement/ab_judgement_glass_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementGlassBody = s);
+      registerNoise3d(event, "terminus/judgement/ab_judgement_glass_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementGlassHdr = s);
+      registerSceneDualNoise3d(event, "terminus/judgement/ab_judgement_shatter", s -> judgementShatter = s);
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -312,6 +332,23 @@ public final class TerminusShaders {
 
    public static boolean echoWarpReady() {
       return echoMirrorWarp != null && echoSlashWarp != null;
+   }
+
+   public static boolean judgementReady() {
+      return judgementBladeBody != null
+         && judgementBladeHdr != null
+         && judgementGeoBody != null
+         && judgementGeoHdr != null
+         && judgementGlassBody != null
+         && judgementGlassHdr != null;
+   }
+
+   public static boolean judgementWarpReady() {
+      return judgementGeoWarp != null;
+   }
+
+   public static boolean judgementShatterReady() {
+      return judgementShatter != null && EngineShaders.hasSceneDualEmit(judgementShatter);
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

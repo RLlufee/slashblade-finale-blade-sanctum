@@ -26,7 +26,8 @@ public final class ImpactFrameSequencer {
       VACUUM_CLIMAX,
       DANKONG_SNAP,
       WORLD_RIFT_SNAP,
-      ECHO_COUNTER
+      ECHO_COUNTER,
+      PHANTOM_SHATTER
    }
 
    public record ResolvedBeat(
@@ -98,6 +99,12 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.24F, 0.34F, 0.006F, 0x7E4BFF, 0x020512)
    };
 
+   // SE 5 幻影审判·千刃星流 2 拍 12fps 碎镜终判冲击帧（极夜渊蓝底 + 铂银/冰青极锐轮廓，0% 暖金）
+   private static final BeatDef[] PHANTOM_SHATTER_BEATS = new BeatDef[]{
+      new BeatDef(true,  1.56F, 0.48F, 0.018F, 0xE8F6FF, 0x030718),
+      new BeatDef(false, 1.30F, 0.34F, 0.008F, 0x32E6FF, 0x020512)
+   };
+
    // SAFE 档独立光敏安全拍表：背景恒锁深空暗色 #02040D、零极性反转、零水平撕裂、前景色限定窄亮度区间，
    // 以 6fps 平稳推进线稿权重与细腻半调网点变化，既杜绝 >3Hz 明暗闪变又避免短高潮锁死首帧。
    private static final BeatDef[] STRING_SAFE_BEATS = new BeatDef[]{
@@ -145,6 +152,11 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.26F, 0.36F, 0.0F, 0x7E6BFF, 0x020512)
    };
 
+   private static final BeatDef[] PHANTOM_SHATTER_SAFE_BEATS = new BeatDef[]{
+      new BeatDef(false, 1.38F, 0.42F, 0.0F, 0xA8F0FF, 0x020512),
+      new BeatDef(false, 1.16F, 0.30F, 0.0F, 0x8CA6FF, 0x020512)
+   };
+
    private boolean fullWarningSentThisSession;
 
    public ResolvedBeat resolve(OpticsState optics) {
@@ -180,6 +192,7 @@ public final class ImpactFrameSequencer {
             case DANKONG_SNAP -> DANKONG_BEATS;
             case WORLD_RIFT_SNAP -> WORLD_RIFT_BEATS;
             case ECHO_COUNTER -> ECHO_BEATS;
+            case PHANTOM_SHATTER -> PHANTOM_SHATTER_BEATS;
          };
       } else {
          table = switch (optics.impactPreset) {
@@ -190,6 +203,7 @@ public final class ImpactFrameSequencer {
             case DANKONG_SNAP -> DANKONG_SAFE_BEATS;
             case WORLD_RIFT_SNAP -> WORLD_RIFT_SAFE_BEATS;
             case ECHO_COUNTER -> ECHO_SAFE_BEATS;
+            case PHANTOM_SHATTER -> PHANTOM_SHATTER_SAFE_BEATS;
          };
       }
 
