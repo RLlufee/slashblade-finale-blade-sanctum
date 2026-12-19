@@ -607,5 +607,9 @@
   "item.annihilationblade.terminus.bp.win_portal": "来源：因果坍缩 · 已作为 %s 破门出射口",
   "item.annihilationblade.terminus.bp.zone_header": "%s · %s  #%s",
   "item.annihilationblade.terminus.bp.zone_desc": "来源：虚无权域 · 局部纯黑白 CAD 覆写球壳",
-  "item.annihilationblade.terminus.bp.harmonic_stamp": "HARMONIC // 6/6 六律共鸣"
+  "item.annihilationblade.terminus.bp.harmonic_stamp": "HARMONIC // 6/6 六律共鸣",
+  "terminus.void_dominion.inscription.0": "现实格式化 // 正在执行",
+  "terminus.void_dominion.inscription.1": "[ 因果记录 · 已抹除 ]",
+  "terminus.void_dominion.inscription.2": "虚无权域 // 归零判定",
+  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]"
 }

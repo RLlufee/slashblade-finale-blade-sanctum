@@ -10,6 +10,8 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.causality.Terminus
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.echo.TerminusEchoV3Fx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.phantom.TerminusSummonedSwordManager;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.presence.TerminusPresenceFx;
@@ -81,6 +83,9 @@ public final class TerminusDebugCommand {
    );
    private static final SuggestionProvider<CommandSourceStack> DANKONG_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"multi", "single", "worldslice", "blueprint", "linkage"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> VOID_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"full", "catalog", "sweep", "collapse", "crt", "restore", "outside", "crowd", "linkage"}, builder
    );
 
    private TerminusDebugCommand() {
@@ -229,6 +234,15 @@ public final class TerminusDebugCommand {
                                  Commands.argument("mode", StringArgumentType.word())
                                     .suggests(JUDGEMENT_MODES)
                                     .executes(ctx -> spawnJudgementShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("void_dominion")
+                              .executes(ctx -> spawnVoidDominionShowcase(ctx.getSource(), "full"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(VOID_MODES)
+                                    .executes(ctx -> spawnVoidDominionShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
                   )
@@ -456,6 +470,34 @@ public final class TerminusDebugCommand {
       EngineManager.add(TerminusJudgementFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
          () -> Component.literal("[Terminus] Spawned SE 5 Phantom Judgement 3.0 showcase (" + mode.name() + ", 3-Tier Blades + Catmull-Rom + 3D Glass Shatter + 6-Slice)."),
+         false
+      );
+      return 1;
+   }
+
+   private static int spawnVoidDominionShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      TerminusVoidDominionNode.DebugMode mode = switch (rawMode == null ? "full" : rawMode.toLowerCase(Locale.ROOT)) {
+         case "catalog" -> TerminusVoidDominionNode.DebugMode.CATALOG;
+         case "sweep" -> TerminusVoidDominionNode.DebugMode.SWEEP;
+         case "collapse" -> TerminusVoidDominionNode.DebugMode.COLLAPSE;
+         case "crt" -> TerminusVoidDominionNode.DebugMode.CRT;
+         case "restore" -> TerminusVoidDominionNode.DebugMode.RESTORE;
+         case "outside" -> TerminusVoidDominionNode.DebugMode.OUTSIDE;
+         case "crowd" -> TerminusVoidDominionNode.DebugMode.CROWD;
+         case "linkage", "link" -> TerminusVoidDominionNode.DebugMode.LINKAGE;
+         default -> TerminusVoidDominionNode.DebugMode.FULL;
+      };
+      EngineManager.add(TerminusVoidDominionFx.createDebug(mc.level, player, mode));
+      if (mode == TerminusVoidDominionNode.DebugMode.LINKAGE) {
+         EngineManager.add(TerminusJudgementFx.createDebugShowcase(mc.level, player, TerminusJudgementFx.DebugMode.SINGLE));
+      }
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Spawned SE 6 Void Dominion 3.0 showcase (" + mode.name() + ", Dual-Track B4 CAD + 3D ∅ Monolith + 14-Layer Slice + [REDACTED] + True CRT)."),
          false
       );
       return 1;

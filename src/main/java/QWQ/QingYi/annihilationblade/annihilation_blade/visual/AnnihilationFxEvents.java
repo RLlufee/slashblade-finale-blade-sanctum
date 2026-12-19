@@ -338,7 +338,7 @@ public final class AnnihilationFxEvents {
    private static FxEventPacket voidDominionPacket(ServerLevel level, Player player, Vec3 center, double range, double visualScale,
                                                    int phase, int[] targetIds, int[] targetTicks, long seed) {
       return new FxEventPacket(
-         FxTypes.VOID_DOMINION, center, player.getLookAngle(), (float)range, (float)visualScale,
+         FxTypes.TERMINUS_VOID_DOMINION, center, player.getLookAngle(), (float)range, (float)visualScale,
          phase, seed, player.getId(), targetIds, targetTicks
       );
    }

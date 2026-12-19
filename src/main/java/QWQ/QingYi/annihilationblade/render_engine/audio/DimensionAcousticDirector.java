@@ -698,6 +698,115 @@ public final class DimensionAcousticDirector {
       }
    }
 
+   /** SE 6 虚无权域持续维度声场（展开/编目/扫描低通闷响 + 金属空间混响）。 */
+   public static void sustainVoidDominionField(float insideFactor, float intensity) {
+      float f = Mth.clamp(insideFactor * intensity, 0.0F, 1.0F);
+      if (f <= 0.02F) {
+         return;
+      }
+      requestDimensionField(0.58F * f, 0.52F * f, 0.08F * f);
+   }
+
+   /** SE 6 虚无权域第一幕：领域展开落锁（预留 {@code terminus/void_dominion_open.ogg}）。 */
+   public static void triggerVoidDominionOpen(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      reverbTailTotalTicks = 28;
+      reverbTailTicks = Math.max(reverbTailTicks, 24);
+      playTerminusCueOrFallback(
+         "void_dominion_open", relay, distanceFactor,
+         SoundEvents.CONDUIT_ACTIVATE, 1.05F, 0.48F,
+         SoundEvents.BEACON_ACTIVATE, 0.72F, 1.58F
+      );
+   }
+
+   /** SE 6 虚无权域第二幕：万象编目扫描脉冲（预留 {@code terminus/void_dominion_catalog.ogg}）。 */
+   public static void triggerVoidDominionCatalog(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_dominion_catalog", relay, distanceFactor,
+         SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.68F, 1.46F,
+         SoundEvents.BEACON_POWER_SELECT, 0.46F, 1.72F
+      );
+   }
+
+   /** SE 6 虚无权域第三幕：球形删档波前启扫（预留 {@code terminus/void_dominion_sweep.ogg}）。 */
+   public static void triggerVoidDominionSweep(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_dominion_sweep", relay, distanceFactor,
+         SoundEvents.TRIDENT_RIPTIDE_1, 0.90F, 0.56F,
+         SoundEvents.BEACON_POWER_SELECT, 0.58F, 1.88F
+      );
+   }
+
+   /** SE 6 虚无权域单目标删档刻蚀滴答（预留 {@code terminus/void_dominion_redact.ogg}）。 */
+   public static void triggerVoidDominionRedact(Vec3 worldPos, float distanceFactor, float pitchJitter) {
+      if (distanceFactor <= 0.06F) {
+         return;
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_dominion_redact", relay, distanceFactor,
+         SoundEvents.UI_BUTTON_CLICK.value(), 0.44F, 1.52F + pitchJitter * 0.42F,
+         SoundEvents.AMETHYST_BLOCK_BREAK, 0.24F, 1.78F + pitchJitter * 0.24F
+      );
+   }
+
+   /** SE 6 虚无权域第四幕：奇点螺旋坍缩抽吸（预留 {@code terminus/void_dominion_collapse.ogg}）。 */
+   public static void triggerVoidDominionCollapse(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      requestDimensionField(0.84F * distanceFactor, 0.68F * distanceFactor, 0.16F * distanceFactor);
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_dominion_collapse", relay, distanceFactor,
+         SoundEvents.BEACON_DEACTIVATE, 0.96F, 0.44F,
+         SoundEvents.WARDEN_SONIC_BOOM, 0.88F, 0.52F
+      );
+   }
+
+   /** SE 6 虚无权域 CRT 关机归零 + 4 tick 绝对死寂呼吸拍（预留 {@code terminus/void_crt_zero.ogg}）。 */
+   public static void triggerVoidDominionCrtZero(Vec3 worldPos, float distanceFactor, boolean applySilence) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      if (applySilence && distanceFactor >= 0.35F) {
+         AudioSilencer.requestSilence(4);
+         requestDimensionField(0.96F * distanceFactor, 0.20F * distanceFactor, 0.22F * distanceFactor);
+      }
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_crt_zero", relay, distanceFactor,
+         SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.82F, 1.62F,
+         SoundEvents.AMETHYST_BLOCK_CHIME, 0.68F, 1.94F
+      );
+   }
+
+   /** SE 6 虚无权域第五幕：现实重绘声场优雅回升（预留 {@code terminus/void_dominion_restore.ogg}）。 */
+   public static void triggerVoidDominionRestore(Vec3 worldPos, float distanceFactor) {
+      if (distanceFactor <= 0.04F) {
+         return;
+      }
+      reverbTailTotalTicks = 20;
+      reverbTailTicks = Math.max(reverbTailTicks, 14);
+      Vec3 relay = resolveLongRangeRelay(worldPos);
+      playTerminusCueOrFallback(
+         "void_dominion_restore", relay, distanceFactor,
+         SoundEvents.AMETHYST_BLOCK_CHIME, 0.48F, 1.24F,
+         SoundEvents.BEACON_POWER_SELECT, 0.30F, 1.32F
+      );
+   }
+
    /** 远程 Shift 狙杀（14..72 格）时沿原方向拉近虚拟声源以绕过原版 16 格硬听距衰减，同时保留真实三维方位感。 */
    private static Vec3 resolveLongRangeRelay(Vec3 worldPos) {
       Minecraft mc = Minecraft.getInstance();

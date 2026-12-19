@@ -95,6 +95,20 @@ public final class TerminusFirstPersonHandDynamics implements EngineHookRegistry
       this.slashRollVel += sign * 7.8F * s;
    }
 
+   /** 供 SE 6 虚无权域展开压界注入沉稳的“压腕沉刀”动势。 */
+   public void kickDomainCast(float strength) {
+      float s = Mth.clamp(strength, 0.2F, 1.2F);
+      this.chargeSinkVel = Math.max(this.chargeSinkVel, 5.2F * s);
+      this.sheatheSnapVel = Math.max(this.sheatheSnapVel, 6.0F * s);
+   }
+
+   /** 供 SE 6 虚无权域 CRT 归零瞬间注入极克制的清脆锁柄顿挫。 */
+   public void kickDomainSnap(float strength) {
+      float s = Mth.clamp(strength, 0.2F, 1.1F);
+      this.sheatheSnapVel = Math.max(this.sheatheSnapVel, 8.8F * s);
+      this.slashRecoilVel = Math.max(this.slashRecoilVel, 5.4F * s);
+   }
+
    public boolean isAllowed() {
       if (!TerminusConfigSnapshot.current().customPoseMixinEnabled()) {
          return false;

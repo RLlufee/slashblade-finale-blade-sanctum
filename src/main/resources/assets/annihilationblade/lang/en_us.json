@@ -607,5 +607,9 @@
   "item.annihilationblade.terminus.bp.win_portal": "SRC: Causality Collapse · Portal for %s Volley",
   "item.annihilationblade.terminus.bp.zone_header": "%s · %s  #%s",
   "item.annihilationblade.terminus.bp.zone_desc": "SRC: Void Dominion · Localized CAD Override Shell",
-  "item.annihilationblade.terminus.bp.harmonic_stamp": "HARMONIC // 6/6 RESONANCE"
+  "item.annihilationblade.terminus.bp.harmonic_stamp": "HARMONIC // 6/6 RESONANCE",
+  "terminus.void_dominion.inscription.0": "REALITY FORMAT // ACTIVE",
+  "terminus.void_dominion.inscription.1": "[ CAUSAL RECORD :: PURGED ]",
+  "terminus.void_dominion.inscription.2": "VOID DOMINION // NULLIFY",
+  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]"
 }

@@ -605,7 +605,7 @@ final class EnginePipelineOpticsStage {
          shader.safeGetUniform("TexelSize").set(1.0F / sw, 1.0F / sh);
          shader.safeGetUniform("HeavyUvMax").set(1.0F, 1.0F);
          shader.safeGetUniform("ReliefUvMax").set(1.0F, 1.0F);
-         shader.safeGetUniform("PassParams").set(1.0F, strides[p] * resScale, decays[p], 0.0F);
+         shader.safeGetUniform("PassParams").set(1.0F, strides[p] * resScale, decays[p], optics.anamorphicMonochrome ? 1.0F : 0.0F);
          shader.safeGetUniform("LayerWeights").set(1.0F, 0.0F, 0.0F, 0.0F);
          pipe.drawFullscreen(shader, null, null, sw, sh);
          readA = !readA;

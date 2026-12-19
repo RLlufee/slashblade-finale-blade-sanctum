@@ -13,14 +13,14 @@ import net.minecraft.world.entity.LivingEntity;
  * 虚无权域服务端与客户端共用的时间轴和空间曲线。
  */
 public final class VoidDominionPattern {
-   public static final int EXPAND_END_TICK = 14;
-   public static final int CATALOG_END_TICK = 26;
-   public static final int SWEEP_START_TICK = 26;
-   public static final int SWEEP_END_TICK = 52;
-   public static final int COLLAPSE_TICK = 54;
-   public static final int ZERO_SNAP_TICK = 64;
-   public static final int RESTORE_START_TICK = 68;
-   public static final int TOTAL_LIFETIME = 92;
+   public static final int EXPAND_END_TICK = 16;
+   public static final int CATALOG_END_TICK = 30;
+   public static final int SWEEP_START_TICK = 30;
+   public static final int SWEEP_END_TICK = 58;
+   public static final int COLLAPSE_TICK = 61;
+   public static final int ZERO_SNAP_TICK = 74;
+   public static final int RESTORE_START_TICK = 78;
+   public static final int TOTAL_LIFETIME = 104;
 
    private static final double MIN_ANCHOR_DISTANCE = 5.0;
    private static final double FALLBACK_ANCHOR_DISTANCE = 10.0;

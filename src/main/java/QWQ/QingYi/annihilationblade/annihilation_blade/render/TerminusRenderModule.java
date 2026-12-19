@@ -15,6 +15,9 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDa
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.echo.TerminusEchoV3Fx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementNode;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidEntityRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusDankongRiftBridge;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.gui.TerminusGuiHaloRenderer;
@@ -31,6 +34,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusResonan
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardField;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusTooltipBladeRenderer;
+import QWQ.QingYi.annihilationblade.modern_ui.TerminusRedactionAtlas;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render_engine.EngineCameraShake;
 import QWQ.QingYi.annihilationblade.render_engine.EngineClientDispatcher;
@@ -87,7 +91,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    public static final boolean USE_NEW_CAUSALITY_COLLAPSE = true;
    public static final boolean USE_NEW_ECHO = true;
    public static final boolean USE_NEW_PHANTOM_JUDGEMENT = true;
-   public static final boolean USE_NEW_VOID_DOMINION = false;
+   public static final boolean USE_NEW_VOID_DOMINION = true;
    public static final boolean USE_NEW_SPATIAL_FRACTURE = false;
 
    private TerminusRenderModule() {
@@ -184,7 +188,9 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       EngineHookRegistry.registerPlayerPose(TerminusPoseController.INSTANCE);
       EngineHookRegistry.registerFirstPersonHand(TerminusFirstPersonHandDynamics.INSTANCE);
       EngineHookRegistry.registerEntitySuppression(TerminusEntitySliceRenderer.SUPPRESSION_HOOK);
+      EngineHookRegistry.registerEntitySuppression(TerminusVoidEntityRenderer.SUPPRESSION_HOOK);
       EngineHookRegistry.registerEntityStasis(TerminusEchoV3Fx.STASIS_HOOK);
+      EngineHookRegistry.registerEntityStasis(TerminusVoidEntityRenderer.STASIS_HOOK);
 
       // 3.5 注册湮灭之刃 3.0 新管线网络特效事件工厂（Step T3+）
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_DANKONG, TerminusDankongFx::new);
@@ -192,6 +198,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       EngineClientDispatcher.registerPooledHandler(FxTypes.TERMINUS_CAUSALITY_COLLAPSE, TerminusCausalityFx::acceptPacket);
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_ECHO_V3, TerminusEchoV3Fx::new);
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_PHANTOM_JUDGEMENT, TerminusJudgementFx::new);
+      EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_VOID_DOMINION, TerminusVoidDominionFx::new);
 
       // 4. 第一人称独立真 HDR Bloom 通道注册（支持 bladeVoid + bladeLuminous 双专属 HDR 着色器与冷靛/洋红/蓝图定制星芒色）
       HandPostPass.INSTANCE.registerEntryRenderer(HAND_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
@@ -282,6 +289,8 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
          TerminusSummonedSwordManager.INSTANCE.clear();
          TerminusCausalPoseHistory.INSTANCE.clear();
          TerminusEntitySliceRenderer.clearAllSuppressions();
+         TerminusVoidEntityRenderer.clearAllHooks();
+         TerminusBlueprintField.clear();
          TerminusEchoV3Fx.clearStasis();
          TerminusJudgementNode.Coordinator.clear();
          TerminusPoseController.INSTANCE.reset();
@@ -310,6 +319,8 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusSummonedSwordManager.INSTANCE.clear();
       TerminusCausalPoseHistory.INSTANCE.clear();
       TerminusEntitySliceRenderer.clearAllSuppressions();
+      TerminusVoidEntityRenderer.clearAllHooks();
+      TerminusBlueprintField.clear();
       TerminusEchoV3Fx.clearStasis();
       TerminusJudgementNode.Coordinator.clear();
       TerminusDankongRiftBridge.clear();
@@ -336,6 +347,8 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusSummonedSwordManager.INSTANCE.clear();
       TerminusCausalPoseHistory.INSTANCE.clear();
       TerminusEntitySliceRenderer.clearAllSuppressions();
+      TerminusVoidEntityRenderer.clearAllHooks();
+      TerminusBlueprintField.clear();
       TerminusEchoV3Fx.clearStasis();
       TerminusJudgementNode.Coordinator.clear();
       TerminusDankongRiftBridge.clear();
@@ -360,6 +373,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusBladeRenderQueue.clearVboCache();
       TerminusBladeShellCache.INSTANCE.clear();
       TerminusGuiHaloRenderer.destroy();
+      TerminusRedactionAtlas.INSTANCE.onResourceReload();
       TerminusLiquidGlassPass.INSTANCE.clearDegraded();
       TerminusTooltipBladeRenderer.invalidate();
       TerminusStickyTooltipController.INSTANCE.reset();
@@ -371,6 +385,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusBladeRenderQueue.clearVboCache();
       TerminusBladeShellCache.INSTANCE.clear();
       TerminusGuiHaloRenderer.destroy();
+      TerminusRedactionAtlas.INSTANCE.destroy();
       TerminusTooltipBladeRenderer.release();
       TerminusResonanceVfxRenderer.INSTANCE.release();
       TerminusLiquidGlassPass.INSTANCE.release();
@@ -385,6 +400,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    @Override
    public float onBeginRenderFrame(FxFrame frame, int frameSeq, OpticsState optics) {
       TerminusEntitySliceRenderer.pruneSuppressions(frameSeq);
+      TerminusVoidEntityRenderer.pruneHooks(frameSeq);
       return 0.0F;
    }
 
@@ -410,8 +426,9 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
 
    public String statusSummary() {
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
-      return "Terminus[T4.1-Dankong+WorldRift+Causality+Echo, " + TerminusShaders.statusSummary()
+      return "Terminus[T4.3-All6SE, " + TerminusShaders.statusSummary()
          + ", phase=" + String.format("%.2f/bp=%.2f", TerminusPhaseState.liberationPhase(), TerminusPhaseState.blueprintPhase())
+         + ", bpZones=" + TerminusBlueprintField.activeCount()
          + ", guard=" + TerminusBladeRenderTypes.effectiveGuardMode().name()
          + ", presence=" + TerminusPresenceController.INSTANCE.lastVisibleCount()
          + ", rifts=" + TerminusCausalityRiftRegistry.activeCount()

@@ -113,6 +113,16 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance judgementGlassHdr;
    @Nullable public static ShaderInstance judgementShatter;
 
+   // Step T4.3：SE 6 虚无权域·万象湮灭破界着色器（双轨 B4 蓝图覆写 + ∅ 3D 巨构 + 14 层实体切片 + [REDACTED] 封条铭文）
+   @Nullable public static ShaderInstance voidWorldChunk;
+   @Nullable public static ShaderInstance voidDominionScene;
+   @Nullable public static ShaderInstance voidMonolithBody;
+   @Nullable public static ShaderInstance voidMonolithHdr;
+   @Nullable public static ShaderInstance voidEntityBody;
+   @Nullable public static ShaderInstance voidEntityHdr;
+   @Nullable public static ShaderInstance voidRedactionBody;
+   @Nullable public static ShaderInstance voidRedactionHdr;
+
    private static int loadedCount;
    private static int failures;
 
@@ -216,6 +226,25 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/judgement/ab_judgement_glass_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementGlassBody = s);
       registerNoise3d(event, "terminus/judgement/ab_judgement_glass_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementGlassHdr = s);
       registerSceneDualNoise3d(event, "terminus/judgement/ab_judgement_shatter", s -> judgementShatter = s);
+
+      // Step T4.3：SE 6 虚无权域·万象湮灭着色器
+      register(event, "terminus/void_dominion/ab_void_world_chunk", DefaultVertexFormat.BLOCK, s -> {
+         voidWorldChunk = s;
+         WorldSliceController.bindBlueprintChunkShader(s);
+      });
+      registerSceneDualNoise3d(event, "terminus/void_dominion/ab_void_dominion_scene", s -> voidDominionScene = s);
+      registerNoise3d(event, "terminus/void_dominion/ab_void_monolith_body", DefaultVertexFormat.NEW_ENTITY, s -> voidMonolithBody = s);
+      registerNoise3d(event, "terminus/void_dominion/ab_void_monolith_hdr", DefaultVertexFormat.NEW_ENTITY, s -> voidMonolithHdr = s);
+      register(event, "terminus/void_dominion/ab_void_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> voidEntityBody = s);
+      register(event, "terminus/void_dominion/ab_void_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> voidEntityHdr = s);
+      register(event, "terminus/void_dominion/ab_void_redaction_body", DefaultVertexFormat.NEW_ENTITY, s -> {
+         voidRedactionBody = s;
+         EngineShaders.bindStaticSamplerUnit(s, "AtlasTex", GlGuard.WING_ATLAS_UNIT);
+      });
+      register(event, "terminus/void_dominion/ab_void_redaction_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
+         voidRedactionHdr = s;
+         EngineShaders.bindStaticSamplerUnit(s, "AtlasTex", GlGuard.WING_ATLAS_UNIT);
+      });
 
       ResourceProvider provider = event.getResourceProvider();
       for (int i = 0; i < RELOAD_LISTENERS.size(); i++) {
@@ -349,6 +378,20 @@ public final class TerminusShaders {
 
    public static boolean judgementShatterReady() {
       return judgementShatter != null && EngineShaders.hasSceneDualEmit(judgementShatter);
+   }
+
+   public static boolean voidDominionSceneReady() {
+      return voidDominionScene != null && EngineShaders.hasSceneDualEmit(voidDominionScene);
+   }
+
+   public static boolean voidDominionReady() {
+      return voidDominionSceneReady()
+         && voidMonolithBody != null
+         && voidMonolithHdr != null
+         && voidEntityBody != null
+         && voidEntityHdr != null
+         && voidRedactionBody != null
+         && voidRedactionHdr != null;
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

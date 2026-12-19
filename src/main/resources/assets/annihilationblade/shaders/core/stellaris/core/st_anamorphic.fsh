@@ -67,19 +67,24 @@ void main() {
     float decay = clamp(PassParams.z, 0.55, 0.92);
     vec3 accum = vec3(0.0);
     float wSum = 0.0;
+    float monoMode = clamp(PassParams.w, 0.0, 1.0);
+    float chromaSpread = mix(0.08, 0.0, monoMode);
     for (int i = -4; i <= 4; i++) {
         float fi = float(i);
         float w = stSafePow(decay, abs(fi));
         float dx = fi * strideX * TexelSize.x;
-        // 温和变形镜头色散（蓝青略宽、红芯紧凑）
-        vec2 uvR = clamp(vec2(texCoord.x + dx * 0.92, texCoord.y), vec2(0.0005), vec2(0.9995));
-        vec2 uvG = clamp(vec2(texCoord.x + dx * 1.00, texCoord.y), vec2(0.0005), vec2(0.9995));
-        vec2 uvB = clamp(vec2(texCoord.x + dx * 1.08, texCoord.y), vec2(0.0005), vec2(0.9995));
+        // 常态温和变形镜头色散（蓝青略宽、红芯紧凑）；PassParams.w > 0.5 切纯净零色散单色星芒（CRT 归零）
+        vec2 uvR = clamp(vec2(texCoord.x + dx * (1.0 - chromaSpread), texCoord.y), vec2(0.0005), vec2(0.9995));
+        vec2 uvG = clamp(vec2(texCoord.x + dx, texCoord.y), vec2(0.0005), vec2(0.9995));
+        vec2 uvB = clamp(vec2(texCoord.x + dx * (1.0 + chromaSpread), texCoord.y), vec2(0.0005), vec2(0.9995));
         vec3 s = vec3(
             texture(Sampler0, uvR).r,
             texture(Sampler0, uvG).g,
             texture(Sampler0, uvB).b
         );
+        if (monoMode > 0.01) {
+            s = mix(s, vec3(stLuma(s)), monoMode);
+        }
         accum += max(stSanitize(s), vec3(0.0)) * w;
         wSum += w;
     }

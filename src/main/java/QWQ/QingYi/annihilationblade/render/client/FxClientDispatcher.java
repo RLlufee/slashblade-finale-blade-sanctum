@@ -1,9 +1,7 @@
 package QWQ.QingYi.annihilationblade.render.client;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.PhantomJudgementFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.SpatialFractureFx;
-import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.TerminusEchoFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.VoidDominionFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodBurstFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDashFx;
@@ -47,8 +45,8 @@ public final class FxClientDispatcher {
       // FxTypes.DANKONG (12) 已由 Step T3.1e 全面迁至 TERMINUS_DANKONG (29)，旧巨石类 DankongFx 已正式退役。
       // FxTypes.WORLD_RIFT (13) 已由 Step T3.2e 验收封板迁至 TERMINUS_WORLD_RIFT (30)，旧巨石类 WorldRiftFx 已于 Step T3.3 正式退役。
       // FxTypes.CAUSALITY_COLLAPSE (14) 已由 Step T3.3c 验收封板迁至 TERMINUS_CAUSALITY_COLLAPSE (31)，旧巨石类 CausalityCollapseFx 已于 Step T4.1 正式退役。
-      FACTORIES.put(FxTypes.TERMINUS_ECHO, TerminusEchoFx::new);
-      FACTORIES.put(FxTypes.PHANTOM_JUDGEMENT, PhantomJudgementFx::new);
+      // FxTypes.TERMINUS_ECHO (15) 已由 Step T4.1e 验收封板迁至 TERMINUS_ECHO_V3 (32)，旧巨石类 TerminusEchoFx 已于 Step T4.3 正式退役。
+      // FxTypes.PHANTOM_JUDGEMENT (18) 已由 Step T4.2d 验收封板迁至 TERMINUS_PHANTOM_JUDGEMENT (33)，旧巨石类 PhantomJudgementFx 已于 Step T4.3 正式退役。
       FACTORIES.put(FxTypes.VOID_DOMINION, VoidDominionFx::new);
    }
 

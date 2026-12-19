@@ -40,6 +40,8 @@ public abstract class TerminusWorldSliceMixin {
    @Unique
    private boolean annihilationblade$sliceActive;
    @Unique
+   private boolean annihilationblade$blueprintActive;
+   @Unique
    private boolean annihilationblade$sliceReentry;
    @Unique
    private int annihilationblade$currentSector;
@@ -70,7 +72,16 @@ public abstract class TerminusWorldSliceMixin {
       }
       if (WorldSliceController.isSupportedChunkLayer(renderType) && WorldSliceController.isGeometryTrackActive()) {
          this.annihilationblade$sliceActive = true;
+         this.annihilationblade$blueprintActive = false;
          this.annihilationblade$currentSector = 0;
+         this.annihilationblade$activeLayer = renderType;
+         this.annihilationblade$camX = camX;
+         this.annihilationblade$camY = camY;
+         this.annihilationblade$camZ = camZ;
+         this.annihilationblade$hasChunkOffset = false;
+      } else if (WorldSliceController.isSupportedChunkLayer(renderType) && WorldSliceController.isBlueprintTrackActive()) {
+         this.annihilationblade$sliceActive = false;
+         this.annihilationblade$blueprintActive = true;
          this.annihilationblade$activeLayer = renderType;
          this.annihilationblade$camX = camX;
          this.annihilationblade$camY = camY;
@@ -78,6 +89,7 @@ public abstract class TerminusWorldSliceMixin {
          this.annihilationblade$hasChunkOffset = false;
       } else {
          this.annihilationblade$sliceActive = false;
+         this.annihilationblade$blueprintActive = false;
       }
    }
 
@@ -97,6 +109,16 @@ public abstract class TerminusWorldSliceMixin {
          );
          if (sliceShader != null) {
             return sliceShader;
+         }
+      } else if (this.annihilationblade$blueprintActive) {
+         ShaderInstance bpShader = WorldSliceController.prepareBlueprintChunkShader(
+            this.annihilationblade$activeLayer,
+            this.annihilationblade$camX,
+            this.annihilationblade$camY,
+            this.annihilationblade$camZ
+         );
+         if (bpShader != null) {
+            return bpShader;
          }
       }
       return RenderSystem.getShader();
@@ -158,7 +180,15 @@ public abstract class TerminusWorldSliceMixin {
    private void annihilationblade$finishChunkSlicePasses(
       RenderType renderType, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, CallbackInfo ci
    ) {
-      if (this.annihilationblade$sliceReentry || !this.annihilationblade$sliceActive) {
+      if (this.annihilationblade$sliceReentry) {
+         return;
+      }
+      if (this.annihilationblade$blueprintActive) {
+         this.annihilationblade$blueprintActive = false;
+         this.annihilationblade$activeLayer = null;
+         return;
+      }
+      if (!this.annihilationblade$sliceActive) {
          return;
       }
       int totalSectors = WorldSliceController.sectorCount();

@@ -21,6 +21,8 @@ public final class OpticsState {
    public float streakTintR = 0.66F;
    public float streakTintG = 0.96F;
    public float streakTintB = 1.00F;
+   /** 为 true 时关闭变形星芒 0.92/1.08 水平色散并输出纯净零彩边单色横芒（专供虚无权域 CRT 归零）。 */
+   public boolean anamorphicMonochrome;
 
    // 2. 自发光专属径向体积光（God Rays，最多 2 个屏幕投影光源 + 真实世界距离供连续深度遮挡）
    public int godRayCount;
@@ -77,6 +79,7 @@ public final class OpticsState {
       this.streakTintR = 0.66F;
       this.streakTintG = 0.96F;
       this.streakTintB = 1.00F;
+      this.anamorphicMonochrome = false;
 
       this.godRayCount = 0;
       for (int i = 0; i < MAX_GODRAY_SOURCES; i++) {
@@ -143,6 +146,19 @@ public final class OpticsState {
          this.streakTintR = ((rgb >> 16) & 0xFF) / 255.0F;
          this.streakTintG = ((rgb >> 8) & 0xFF) / 255.0F;
          this.streakTintB = (rgb & 0xFF) / 255.0F;
+         this.anamorphicMonochrome = false;
+      }
+   }
+
+   /** 注册零色散纯净单色变形水平星芒（如 CRT 关机归零横贯白芒，严禁红蓝彩边泄露）。 */
+   public void addMonochromeAnamorphicStreak(float strength, float threshold) {
+      if (strength > this.streakStrength) {
+         this.streakStrength = Math.min(2.4F, strength);
+         this.streakThreshold = Math.max(0.6F, threshold);
+         this.streakTintR = 0.97F;
+         this.streakTintG = 0.985F;
+         this.streakTintB = 1.00F;
+         this.anamorphicMonochrome = true;
       }
    }
 

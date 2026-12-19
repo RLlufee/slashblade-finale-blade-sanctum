@@ -890,7 +890,8 @@ public final class TerminusWorldRiftFx extends EngineEffect {
    }
 
    private float resolveBlueprintMix() {
-      return this.debugForceBlueprint ? 1.0F : TerminusPhaseState.blueprintPhase();
+      boolean forced = this.debugForceBlueprint || TerminusPhaseState.debugPhaseMode() == TerminusPhaseState.DebugPhaseMode.BLUEPRINT;
+      return QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField.sampleForEffect(this.focus(), forced);
    }
 
    private boolean isLocalCaster() {

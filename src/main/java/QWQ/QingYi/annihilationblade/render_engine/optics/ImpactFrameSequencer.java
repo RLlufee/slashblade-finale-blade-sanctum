@@ -27,7 +27,8 @@ public final class ImpactFrameSequencer {
       DANKONG_SNAP,
       WORLD_RIFT_SNAP,
       ECHO_COUNTER,
-      PHANTOM_SHATTER
+      PHANTOM_SHATTER,
+      VOID_REDACTION
    }
 
    public record ResolvedBeat(
@@ -105,6 +106,13 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.30F, 0.34F, 0.008F, 0x32E6FF, 0x020512)
    };
 
+   // SE 6 虚无权域·万象湮灭 3 拍 12fps 纯黑白蓝图删档冲击帧（100% 禁绝杂色）
+   private static final BeatDef[] VOID_REDACTION_BEATS = new BeatDef[]{
+      new BeatDef(true,  1.65F, 0.52F, 0.022F, 0xF5FAFF, 0x000000),
+      new BeatDef(false, 1.50F, 0.40F, 0.012F, 0xE6EEF8, 0x000000),
+      new BeatDef(false, 1.18F, 0.24F, 0.004F, 0xC8D4E6, 0x000000)
+   };
+
    // SAFE 档独立光敏安全拍表：背景恒锁深空暗色 #02040D、零极性反转、零水平撕裂、前景色限定窄亮度区间，
    // 以 6fps 平稳推进线稿权重与细腻半调网点变化，既杜绝 >3Hz 明暗闪变又避免短高潮锁死首帧。
    private static final BeatDef[] STRING_SAFE_BEATS = new BeatDef[]{
@@ -157,6 +165,11 @@ public final class ImpactFrameSequencer {
       new BeatDef(false, 1.16F, 0.30F, 0.0F, 0x8CA6FF, 0x020512)
    };
 
+   private static final BeatDef[] VOID_REDACTION_SAFE_BEATS = new BeatDef[]{
+      new BeatDef(false, 1.48F, 0.38F, 0.0F, 0xDCE6F2, 0x000000),
+      new BeatDef(false, 1.24F, 0.28F, 0.0F, 0xB8C6D8, 0x000000)
+   };
+
    private boolean fullWarningSentThisSession;
 
    public ResolvedBeat resolve(OpticsState optics) {
@@ -193,6 +206,7 @@ public final class ImpactFrameSequencer {
             case WORLD_RIFT_SNAP -> WORLD_RIFT_BEATS;
             case ECHO_COUNTER -> ECHO_BEATS;
             case PHANTOM_SHATTER -> PHANTOM_SHATTER_BEATS;
+            case VOID_REDACTION -> VOID_REDACTION_BEATS;
          };
       } else {
          table = switch (optics.impactPreset) {
@@ -204,6 +218,7 @@ public final class ImpactFrameSequencer {
             case WORLD_RIFT_SNAP -> WORLD_RIFT_SAFE_BEATS;
             case ECHO_COUNTER -> ECHO_SAFE_BEATS;
             case PHANTOM_SHATTER -> PHANTOM_SHATTER_SAFE_BEATS;
+            case VOID_REDACTION -> VOID_REDACTION_SAFE_BEATS;
          };
       }
 

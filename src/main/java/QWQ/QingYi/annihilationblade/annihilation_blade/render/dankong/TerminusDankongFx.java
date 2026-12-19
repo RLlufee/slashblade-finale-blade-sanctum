@@ -475,7 +475,7 @@ public final class TerminusDankongFx extends EngineEffect {
    }
 
    private float sheatheElapsed(float partialTick) { return this.stopAtTick < 0 ? -1.0F : ((this.age - this.stopAtTick) + partialTick); }
-   private float resolveBlueprintMix() { return this.debugForceBlueprint ? 1.0F : TerminusPhaseState.blueprintPhase(); }
+   private float resolveBlueprintMix() { return QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField.sampleForEffect(this.focus(), this.debugForceBlueprint || TerminusPhaseState.debugPhaseMode() == TerminusPhaseState.DebugPhaseMode.BLUEPRINT); }
    private boolean isLocalCaster() { LocalPlayer local = Minecraft.getInstance().player; return local != null && local.getId() == this.casterId; }
    private float distanceFactorToCamera() {
       Minecraft mc = Minecraft.getInstance();

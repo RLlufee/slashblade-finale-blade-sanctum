@@ -197,7 +197,7 @@ public final class TerminusJudgementFx extends EngineEffect {
 
    TerminusJudgementNode node() { return this.node; }
    float currentAge(float pt) { return this.age(pt); }
-   float blueprintMix() { return this.node.debugForceBlueprint ? 1.0F : TerminusPhaseState.blueprintPhase(); }
+   float blueprintMix() { return QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField.sampleForEffect(this.focus(), this.node.debugForceBlueprint || TerminusPhaseState.debugPhaseMode() == TerminusPhaseState.DebugPhaseMode.BLUEPRINT); }
 
    @Override
    public Vec3 focus() { return this.node.focalAnchor; }

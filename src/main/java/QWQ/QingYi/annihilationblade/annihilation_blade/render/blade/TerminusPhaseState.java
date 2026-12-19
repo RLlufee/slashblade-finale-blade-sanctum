@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.blade;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.item.AnnihilationBladeItemSupport;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField;
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import java.util.List;
@@ -74,14 +75,6 @@ public final class TerminusPhaseState {
    private static float externalSwingMomentum;
    private static long lastFrameNs;
 
-   // 「虚无权域」球壳瞬时上报缓存（有效期 0.25s，支持多领域并存取最强覆盖）
-   private static double voidDomainX;
-   private static double voidDomainY;
-   private static double voidDomainZ;
-   private static float voidDomainRadius;
-   private static float voidDomainStrength;
-   private static long voidDomainReportNs;
-
    private TerminusPhaseState() {
    }
 
@@ -91,20 +84,12 @@ public final class TerminusPhaseState {
       }
    }
 
-   /** 由现存 {@code VoidDominionFx} 或未来 Step T4 新蓝图领域在活跃 tick 上报球壳覆盖区，驱动实时蓝图相变。 */
+   /** 由现存 {@code VoidDominionFx} 或新蓝图领域上报球壳覆盖区，转发至 {@link TerminusBlueprintField}。 */
    public static void reportActiveVoidDominion(Vec3 center, float radius, float strength) {
       if (center == null || radius <= 0.1F || strength <= 0.01F) {
          return;
       }
-      long nowNs = System.nanoTime();
-      if ((nowNs - voidDomainReportNs) > 120_000_000L || strength >= voidDomainStrength) {
-         voidDomainX = center.x;
-         voidDomainY = center.y;
-         voidDomainZ = center.z;
-         voidDomainRadius = radius;
-         voidDomainStrength = Mth.clamp(strength, 0.0F, 1.0F);
-         voidDomainReportNs = nowNs;
-      }
+      TerminusBlueprintField.reportDomain(-1, center, radius, radius, 0.0F, strength, 2);
    }
 
    /** 由刀光管理器同步当前挥刀动量（0..1）。 */
@@ -232,23 +217,7 @@ public final class TerminusPhaseState {
    }
 
    private static float evaluatePlayerInVoidDominion(LocalPlayer player) {
-      if (!TerminusConfigSnapshot.current().blueprintOverrideEnabled()) {
-         return 0.0F;
-      }
-      if (voidDomainReportNs == 0L || (System.nanoTime() - voidDomainReportNs) > 250_000_000L) {
-         return 0.0F;
-      }
-      Vec3 eye = player.getEyePosition();
-      double dx = eye.x - voidDomainX;
-      double dy = eye.y - voidDomainY;
-      double dz = eye.z - voidDomainZ;
-      double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (dist >= voidDomainRadius + 1.2) {
-         return 0.0F;
-      }
-      // 球壳边界 1.2m 锋利过渡，域内 100% 锁定蓝图态
-      float inside = Mth.clamp((float)((voidDomainRadius + 0.6 - dist) / 1.2), 0.0F, 1.0F);
-      return inside * voidDomainStrength;
+      return TerminusBlueprintField.sampleAt(player.getEyePosition());
    }
 
    public static void advanceFrame() {
@@ -434,8 +403,7 @@ public final class TerminusPhaseState {
       sheatheSealElapsedSec = -1.0F;
       cachedChargeRatio = 0.0F;
       externalSwingMomentum = 0.0F;
-      voidDomainReportNs = 0L;
-      voidDomainStrength = 0.0F;
+      TerminusBlueprintField.clear();
       lastFrameNs = 0L;
    }
 

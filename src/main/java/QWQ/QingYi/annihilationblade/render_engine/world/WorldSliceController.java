@@ -41,8 +41,15 @@ public final class WorldSliceController {
    }
 
    @Nullable private static volatile ShaderInstance chunkSliceShader;
+   @Nullable private static volatile ShaderInstance chunkBlueprintShader;
    private static boolean chunkModChecked;
    private static boolean chunkModPresent;
+
+   // 能力 B4 单 Pass 原版区块蓝图覆写状态（Track A；Embeddium/光影下自动由 Stage 4 Track B 接管）
+   private static boolean bpFrameActive;
+   private static boolean bpAllowGeometry;
+   private static double bpCenterX, bpCenterY, bpCenterZ;
+   private static float bpOuterR, bpVoidR, bpFrontR, bpRestoreR, bpWeight, bpPhase, bpTimeSec;
 
    // 本帧聚合的真实 3D 世界空间切割状态（世界绝对坐标，绘制时转为相机相对坐标）
    private static boolean frameActive;
@@ -82,6 +89,11 @@ public final class WorldSliceController {
    /** 由着色器注册中心注入 {@code ab_world_slice_chunk}。 */
    public static void bindChunkShader(@Nullable ShaderInstance shader) {
       chunkSliceShader = shader;
+   }
+
+   /** 由着色器注册中心注入 {@code ab_void_world_chunk}（能力 B4 原版单 Pass 蓝图覆写）。 */
+   public static void bindBlueprintChunkShader(@Nullable ShaderInstance shader) {
+      chunkBlueprintShader = shader;
    }
 
    @Nullable
@@ -294,6 +306,8 @@ public final class WorldSliceController {
       blueprintMix = 0.0F;
       planeCount = 0;
       sectorCount = 0;
+      bpFrameActive = false;
+      bpWeight = 0.0F;
       lastTrack = ActiveTrack.NONE;
    }
 
@@ -312,7 +326,74 @@ public final class WorldSliceController {
       blueprintMix = 0.0F;
       planeCount = 0;
       sectorCount = 0;
+      bpFrameActive = false;
+      bpWeight = 0.0F;
       lastTrack = ActiveTrack.NONE;
+   }
+
+   /** 提交本帧能力 B4 单 Pass 蓝图覆写球域（由 {@code TerminusVoidDominionFx#prepareWorldSlice} 调用）。 */
+   public static void submitWorldBlueprint(
+      Vec3 centerWorld,
+      float outerR,
+      float voidR,
+      float frontR,
+      float restoreR,
+      float weight,
+      float phase,
+      float timeSecValue,
+      boolean allowGeometry
+   ) {
+      if (centerWorld == null || outerR <= 0.1F || weight <= 0.005F) {
+         return;
+      }
+      if (bpFrameActive && weight < bpWeight * 0.95F) {
+         return;
+      }
+      bpFrameActive = true;
+      bpAllowGeometry = allowGeometry;
+      bpCenterX = centerWorld.x;
+      bpCenterY = centerWorld.y;
+      bpCenterZ = centerWorld.z;
+      bpOuterR = outerR;
+      bpVoidR = Math.max(0.0F, voidR);
+      bpFrontR = Math.max(0.0F, frontR);
+      bpRestoreR = Math.max(0.0F, restoreR);
+      bpWeight = Mth.clamp(weight, 0.0F, 1.0F);
+      bpPhase = phase;
+      bpTimeSec = timeSecValue;
+      lastActiveNano = System.nanoTime();
+   }
+
+   /** 裁决本帧是否启用 Track A 单 Pass 蓝图区块覆写（Embeddium / 光影 / 低配下返回 {@code false} 交由 Track B）。 */
+   public static boolean isBlueprintTrackActive() {
+      if (!bpFrameActive || !bpAllowGeometry || bpWeight <= 0.005F || chunkBlueprintShader == null) {
+         return false;
+      }
+      if (isGeometryTrackActive()) {
+         return false;
+      }
+      ModConfig.StellarisQualityPreset preset = EnginePipeline.INSTANCE.quality().effectiveSpec().preset();
+      if (preset != ModConfig.StellarisQualityPreset.ULTIMATE && preset != ModConfig.StellarisQualityPreset.CINEMATIC) {
+         return false;
+      }
+      return !FxCompat.shaderPackActive() && !FxCompat.shadowPass() && !isThirdPartyChunkRendererPresent();
+   }
+
+   /** 配置 {@code ab_void_world_chunk} 全套自定义 Uniform（单 Pass，零额外 Draw Call）。 */
+   @Nullable
+   public static ShaderInstance prepareBlueprintChunkShader(RenderType layer, double camX, double camY, double camZ) {
+      ShaderInstance shader = chunkBlueprintShader;
+      if (shader == null) {
+         return null;
+      }
+      float camModX = (float)(camX - 16.0 * Math.floor(camX / 16.0));
+      float camModY = (float)(camY - 16.0 * Math.floor(camY / 16.0));
+      float camModZ = (float)(camZ - 16.0 * Math.floor(camZ / 16.0));
+      setVec4(shader, "VoidDome", (float)(bpCenterX - camX), (float)(bpCenterY - camY), (float)(bpCenterZ - camZ), bpOuterR);
+      setVec4(shader, "VoidWave", bpVoidR, bpFrontR, bpRestoreR, bpWeight);
+      setVec4(shader, "VoidOrigin", camModX, camModY, camModZ, bpPhase);
+      setVec4(shader, "VoidMeta", alphaCutoffForLayer(layer), layer == RenderType.translucent() ? 1.0F : 0.0F, bpTimeSec, 0.0F);
+      return shader;
    }
 
    /**
