@@ -44,3 +44,4 @@ doc/
 临时/
 .backup/
 CHANGELOG.md
+tools/deploy-mods.local.properties
