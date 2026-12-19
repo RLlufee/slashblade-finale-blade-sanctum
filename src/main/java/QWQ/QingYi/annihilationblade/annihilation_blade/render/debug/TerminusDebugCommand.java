@@ -10,6 +10,10 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.causality.Terminus
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.dankong.TerminusDankongFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.echo.TerminusEchoV3Fx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.spatial_fracture.TerminusCutsceneController;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.spatial_fracture.TerminusSpatialAftermathFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.spatial_fracture.TerminusSpatialFractureFx;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.tesseract.TesseractDimensionController;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionFx;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.world_rift.TerminusWorldRiftFx;
@@ -86,6 +90,15 @@ public final class TerminusDebugCommand {
    );
    private static final SuggestionProvider<CommandSourceStack> VOID_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"full", "catalog", "sweep", "collapse", "crt", "restore", "outside", "crowd", "linkage"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> CUTSCENE_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"full", "space", "prologue", "act1", "act2", "act3", "act4", "act5", "alert", "stop"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> SPATIAL_FRACTURE_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"full", "off", "aftermath", "cave", "nether", "end", "blueprint", "cancel"}, builder
+   );
+   private static final SuggestionProvider<CommandSourceStack> TESSERACT_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
+      new String[]{"on", "blueprint", "off"}, builder
    );
 
    private TerminusDebugCommand() {
@@ -245,14 +258,44 @@ public final class TerminusDebugCommand {
                                     .executes(ctx -> spawnVoidDominionShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
+                        .then(
+                           Commands.literal("cutscene")
+                              .executes(ctx -> triggerCutsceneShowcase(ctx.getSource(), "full"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(CUTSCENE_MODES)
+                                    .executes(ctx -> triggerCutsceneShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("spatial_fracture")
+                              .executes(ctx -> spawnSpatialFractureShowcase(ctx.getSource(), "full"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(SPATIAL_FRACTURE_MODES)
+                                    .executes(ctx -> spawnSpatialFractureShowcase(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
+                        .then(
+                           Commands.literal("tesseract")
+                              .executes(ctx -> toggleTesseractPreview(ctx.getSource(), "on"))
+                              .then(
+                                 Commands.argument("mode", StringArgumentType.word())
+                                    .suggests(TESSERACT_MODES)
+                                    .executes(ctx -> toggleTesseractPreview(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
+                              )
+                        )
                   )
                   .then(
                      Commands.literal("clear")
                         .executes(ctx -> {
                            TerminusSlashTrailManager.INSTANCE.clear();
                            TerminusSummonedSwordManager.INSTANCE.clear();
+                           TerminusCutsceneController.INSTANCE.clear();
+                           TerminusSpatialFractureFx.clearLiveRegistry();
+                           TerminusSpatialAftermathFx.clearActiveList();
                            EngineManager.clear();
-                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Cleared active showcase instances."), false);
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Cleared active showcase instances & cutscenes."), false);
                            return 1;
                         })
                   )
@@ -498,6 +541,94 @@ public final class TerminusDebugCommand {
       }
       source.sendSuccess(
          () -> Component.literal("[Terminus] Spawned SE 6 Void Dominion 3.0 showcase (" + mode.name() + ", Dual-Track B4 CAD + 3D ∅ Monolith + 14-Layer Slice + [REDACTED] + True CRT)."),
+         false
+      );
+      return 1;
+   }
+
+   private static int triggerCutsceneShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      String key = rawMode == null ? "full" : rawMode.toLowerCase(Locale.ROOT);
+      if ("stop".equals(key) || "off".equals(key)) {
+         TerminusCutsceneController.INSTANCE.tryConsumeEscSkip();
+         source.sendSuccess(() -> Component.literal("[Terminus] Cutscene skip/stop requested."), false);
+         return 1;
+      }
+      TerminusCutsceneController.PlayMode mode = switch (key) {
+         case "space", "space_only" -> TerminusCutsceneController.PlayMode.DEBUG_SPACE_ONLY;
+         case "prologue" -> TerminusCutsceneController.PlayMode.DEBUG_PROLOGUE;
+         case "act1" -> TerminusCutsceneController.PlayMode.DEBUG_ACT1;
+         case "act2" -> TerminusCutsceneController.PlayMode.DEBUG_ACT2;
+         case "act3" -> TerminusCutsceneController.PlayMode.DEBUG_ACT3;
+         case "act4" -> TerminusCutsceneController.PlayMode.DEBUG_ACT4;
+         case "act5" -> TerminusCutsceneController.PlayMode.DEBUG_ACT5;
+         case "alert" -> TerminusCutsceneController.PlayMode.DEBUG_ALERT;
+         default -> TerminusCutsceneController.PlayMode.DEBUG_FULL;
+      };
+      if (mode == TerminusCutsceneController.PlayMode.DEBUG_PROLOGUE || mode == TerminusCutsceneController.PlayMode.DEBUG_FULL) {
+         // 同步投放纯实景 3D 机械双环炮，使实景导演机位拍到完整炮膛与光束破界
+         EngineManager.add(TerminusSpatialFractureFx.createDebugShowcase(mc.level, player, TerminusSpatialFractureFx.DebugMode.OFF));
+      }
+      boolean ok = TerminusCutsceneController.INSTANCE.startDebug(mode, mc.level.getGameTime() ^ 0xAB30C1EL);
+      source.sendSuccess(
+         () -> Component.literal(ok
+            ? "[Terminus] Started SA 3.0 Cutscene preview (" + mode.tag + ", ESC to skip)."
+            : "[Terminus] Cutscene preview failed: Stellaris Engine or SA shaders not ready."),
+         false
+      );
+      return ok ? 1 : 0;
+   }
+
+   private static int spawnSpatialFractureShowcase(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      String key = rawMode == null ? "full" : rawMode.toLowerCase(Locale.ROOT);
+      if ("cancel".equals(key) || "stop".equals(key)) {
+         TerminusCutsceneController.INSTANCE.tryConsumeEscSkip();
+         EngineManager.clear();
+         source.sendSuccess(() -> Component.literal("[Terminus] Cancelled active SA Spatial Fracture showcases."), false);
+         return 1;
+      }
+      TerminusSpatialFractureFx.DebugMode mode = switch (key) {
+         case "off" -> TerminusSpatialFractureFx.DebugMode.OFF;
+         case "aftermath" -> TerminusSpatialFractureFx.DebugMode.AFTERMATH;
+         case "cave" -> TerminusSpatialFractureFx.DebugMode.CAVE;
+         case "nether" -> TerminusSpatialFractureFx.DebugMode.NETHER;
+         case "end" -> TerminusSpatialFractureFx.DebugMode.END;
+         case "blueprint", "bp" -> TerminusSpatialFractureFx.DebugMode.BLUEPRINT;
+         default -> TerminusSpatialFractureFx.DebugMode.FULL;
+      };
+      EngineManager.add(TerminusSpatialFractureFx.createDebugShowcase(mc.level, player, mode));
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Spawned SA Spatial Fracture 3.0 showcase (" + mode.name() + ", 600t Epic Hybrid + Sky Mirror Dome + B2 Shatter + Aftermath)."),
+         false
+      );
+      return 1;
+   }
+
+   private static int toggleTesseractPreview(CommandSourceStack source, String rawMode) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (player == null || mc.level == null) {
+         return 0;
+      }
+      String key = rawMode == null ? "on" : rawMode.toLowerCase(Locale.ROOT);
+      if ("off".equals(key) || "stop".equals(key)) {
+         TesseractDimensionController.INSTANCE.stopDebugPreview();
+         source.sendSuccess(() -> Component.literal("[Terminus] Stopped 4D Tesseract client preview."), false);
+         return 1;
+      }
+      boolean bp = "blueprint".equals(key) || "bp".equals(key);
+      TesseractDimensionController.INSTANCE.startDebugPreview(player.getEyePosition(), player.getLookAngle(), bp);
+      source.sendSuccess(
+         () -> Component.literal("[Terminus] Started 4D Tesseract preview (" + (bp ? "BLUEPRINT" : "COLD_INDIGO") + "). Tip: use /tesseract enter for the real dimension!"),
          false
       );
       return 1;

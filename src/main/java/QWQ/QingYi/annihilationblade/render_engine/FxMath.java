@@ -34,6 +34,24 @@ public final class FxMath {
       return c * c * c;
    }
 
+   public static float easeInQuad(float t) {
+      float c = clamp01(t);
+      return c * c;
+   }
+
+   public static float easeInOutCubic(float t) {
+      float c = clamp01(t);
+      return c < 0.5F ? 4.0F * c * c * c : 1.0F - (float)Math.pow(-2.0F * c + 2.0F, 3.0) * 0.5F;
+   }
+
+   public static float easeOutBack(float t) {
+      float c = clamp01(t);
+      float c1 = 1.70158F;
+      float c3 = c1 + 1.0F;
+      float d = c - 1.0F;
+      return 1.0F + c3 * d * d * d + c1 * d * d;
+   }
+
    public static float easeInOutSine(float t) {
       return (float)(-(Math.cos(Math.PI * clamp01(t)) - 1.0) * 0.5);
    }

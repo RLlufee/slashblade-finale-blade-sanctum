@@ -611,5 +611,14 @@
   "terminus.void_dominion.inscription.0": "REALITY FORMAT // ACTIVE",
   "terminus.void_dominion.inscription.1": "[ CAUSAL RECORD :: PURGED ]",
   "terminus.void_dominion.inscription.2": "VOID DOMINION // NULLIFY",
-  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]"
+  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]",
+  "hud.annihilationblade.terminus.cutscene.skip_hint": "[ Press ESC to skip Spatial Fracture ]",
+  "hud.annihilationblade.terminus.sa_alert.kicker": "WARNING // CAUSALITY OVERRIDE [0xAB30]",
+  "hud.annihilationblade.terminus.sa_alert.title": "REALITY FORMAT · DIMENSION REDACTION",
+  "hud.annihilationblade.terminus.sa_alert.subtitle": "METRIC COLLAPSE IMMINENT · ALL SPATIAL RECORDS SCHEDULED FOR ERASURE",
+  "message.annihilationblade.tesseract.entered": "Entered 4D Tesseract Bulk · Step into the North Return Rift or run /tesseract return to exit",
+  "message.annihilationblade.tesseract.returned": "Metric restored · Returned to your reality anchor",
+  "message.annihilationblade.tesseract.already_in": "You are already inside the 4D Tesseract space.",
+  "message.annihilationblade.tesseract.not_in": "You are not currently inside the 4D Tesseract space.",
+  "message.annihilationblade.tesseract.unavailable": "The 4D Tesseract dimension is unavailable in this save (reload world to register dimension)."
 }

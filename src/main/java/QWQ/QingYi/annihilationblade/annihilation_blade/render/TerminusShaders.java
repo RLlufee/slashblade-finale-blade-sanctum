@@ -123,6 +123,22 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance voidRedactionBody;
    @Nullable public static ShaderInstance voidRedactionHdr;
 
+   // Step T5：终极 SA「空间破碎·万象裂隙」全管线破界着色器（3D 机械双环炮/碎镜 + 天空碎裂镜穹 + 多块地形/非共点碎屏 + 五幕异空间过场 + 专属电影合成）
+   @Nullable public static ShaderInstance saGeoBody;
+   @Nullable public static ShaderInstance saGeoHdr;
+   @Nullable public static ShaderInstance saGeoWarp;
+   @Nullable public static ShaderInstance saSkyFracture;
+   @Nullable public static ShaderInstance saWorldShatter;
+   @Nullable public static ShaderInstance saAct1Mirrors;
+   @Nullable public static ShaderInstance saAct2StarCore;
+   @Nullable public static ShaderInstance saAct3Blueprint;
+   @Nullable public static ShaderInstance saAct4Zero;
+   @Nullable public static ShaderInstance saAct5Supernova;
+   @Nullable public static ShaderInstance saCinematicComposite;
+
+   // Step T5.5：四维超立方体独立真维度（annihilationblade:tesseract_4d）精确 3D DDA 空间与真实世界时间切片着色器
+   @Nullable public static ShaderInstance tesseract4d;
+
    private static int loadedCount;
    private static int failures;
 
@@ -244,6 +260,25 @@ public final class TerminusShaders {
       register(event, "terminus/void_dominion/ab_void_redaction_hdr", DefaultVertexFormat.NEW_ENTITY, s -> {
          voidRedactionHdr = s;
          EngineShaders.bindStaticSamplerUnit(s, "AtlasTex", GlGuard.WING_ATLAS_UNIT);
+      });
+
+      // Step T5：SA「空间破碎·万象裂隙」全套着色器（11 套 OpenGL 3.2 Core 程序）
+      registerNoise3d(event, "terminus/spatial_fracture/ab_sa_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> saGeoBody = s);
+      registerNoise3d(event, "terminus/spatial_fracture/ab_sa_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> saGeoHdr = s);
+      register(event, "terminus/spatial_fracture/ab_sa_geo_warp", DefaultVertexFormat.NEW_ENTITY, s -> saGeoWarp = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_sky_fracture", s -> saSkyFracture = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_world_shatter", s -> saWorldShatter = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act1_mirrors", s -> saAct1Mirrors = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act2_starcore", s -> saAct2StarCore = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act3_blueprint", s -> saAct3Blueprint = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act4_zero", s -> saAct4Zero = s);
+      registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act5_supernova", s -> saAct5Supernova = s);
+      register(event, "terminus/spatial_fracture/ab_sa_cinematic_composite", DefaultVertexFormat.POSITION, s -> saCinematicComposite = s);
+
+      // Step T5.5：四维超立方体真维度（双输出 MRT + Noise3D + GL_TEXTURE15 冻结世界切片快照）
+      registerSceneDualNoise3d(event, "terminus/tesseract/ab_tesseract_4d", s -> {
+         tesseract4d = s;
+         EngineShaders.bindStaticSamplerUnit(s, "WorldSnapshotTex", GlGuard.WORLD_CAPTURE_UNIT);
       });
 
       ResourceProvider provider = event.getResourceProvider();
@@ -392,6 +427,38 @@ public final class TerminusShaders {
          && voidEntityHdr != null
          && voidRedactionBody != null
          && voidRedactionHdr != null;
+   }
+
+   public static boolean spatialGeoReady() {
+      return saGeoBody != null && saGeoHdr != null;
+   }
+
+   public static boolean spatialWarpReady() {
+      return saGeoWarp != null;
+   }
+
+   public static boolean spatialSkyReady() {
+      return saSkyFracture != null && EngineShaders.hasSceneDualEmit(saSkyFracture);
+   }
+
+   public static boolean spatialWorldShatterReady() {
+      return saWorldShatter != null && EngineShaders.hasSceneDualEmit(saWorldShatter);
+   }
+
+   public static boolean spatialCutsceneReady() {
+      return saAct1Mirrors != null && EngineShaders.hasSceneDualEmit(saAct1Mirrors)
+         && saAct2StarCore != null && EngineShaders.hasSceneDualEmit(saAct2StarCore)
+         && saAct3Blueprint != null && EngineShaders.hasSceneDualEmit(saAct3Blueprint)
+         && saAct4Zero != null && EngineShaders.hasSceneDualEmit(saAct4Zero)
+         && saAct5Supernova != null && EngineShaders.hasSceneDualEmit(saAct5Supernova);
+   }
+
+   public static boolean spatialCompositeReady() {
+      return saCinematicComposite != null;
+   }
+
+   public static boolean tesseract4dReady() {
+      return tesseract4d != null && EngineShaders.hasSceneDualEmit(tesseract4d);
    }
 
    /** 标准着色器注册辅助（带失败计数与清晰日志定位）。 */

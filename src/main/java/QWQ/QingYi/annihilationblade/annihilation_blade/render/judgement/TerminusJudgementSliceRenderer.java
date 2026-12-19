@@ -43,8 +43,8 @@ import org.lwjgl.opengl.GL13;
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
-final class TerminusJudgementSliceRenderer {
-   static final int MAX_CHUNKS = 6;
+public final class TerminusJudgementSliceRenderer {
+   public static final int MAX_CHUNKS = 6;
    private static final int MAX_SHELL_TRIS = 2200;
    private static final int MAX_CAP_TRIS = 512;
    private static final int MAX_SKIN_BATCHES = 16;
@@ -54,7 +54,7 @@ final class TerminusJudgementSliceRenderer {
    private final SkinBatch capBatch = new SkinBatch(null);
    private int activeBatchCount;
 
-   static final class MultiSliceMesh {
+   public static final class MultiSliceMesh {
       final Vec3 feetPos;
       @Nullable final ResourceLocation skinTex;
       final boolean hasSkin;
@@ -112,7 +112,7 @@ final class TerminusJudgementSliceRenderer {
    }
 
    /** 将抓拍到的生物网格用 3 道倾斜交叉平面切为最多 6 块刚体碎块并封口深渊断面（仅在引爆瞬间执行 1 次）。 */
-   static MultiSliceMesh sliceIntoChunks(
+   public static MultiSliceMesh sliceIntoChunks(
       EntityMeshCapture.CapturedMesh src, Vec3 feetPos, @Nullable ResourceLocation skinTex, float yawOffset, RandomSource rng
    ) {
       float h = Math.max(0.65F, src.height);
@@ -266,7 +266,7 @@ final class TerminusJudgementSliceRenderer {
       return mesh;
    }
 
-   void beginFrame() {
+   public void beginFrame() {
       this.activeBatchCount = 0;
       for (int i = 0; i < this.skinBatches.size(); i++) {
          this.skinBatches.get(i).discard();
@@ -274,7 +274,7 @@ final class TerminusJudgementSliceRenderer {
       this.capBatch.begin();
    }
 
-   void addMesh(FxFrame frame, MultiSliceMesh m, float post, float scale, float bp, float linkage, float alpha) {
+   public void addMesh(FxFrame frame, MultiSliceMesh m, float post, float scale, float bp, float linkage, float alpha) {
       if (alpha <= 0.01F || post < 0.0F || post >= 24.5F || m.shellTris <= 0) {
          return;
       }
@@ -373,7 +373,7 @@ final class TerminusJudgementSliceRenderer {
    }
 
    /** 在切片真实三角形表面随机采样一点世界坐标，供 GPU 粒子逐寸化生消散。 */
-   static boolean sampleChunkSurface(MultiSliceMesh m, float post, float progress, RandomSource rng, float[] outPos) {
+   public static boolean sampleChunkSurface(MultiSliceMesh m, float post, float progress, RandomSource rng, float[] outPos) {
       if (m.shellTris <= 0) {
          return false;
       }
@@ -399,18 +399,18 @@ final class TerminusJudgementSliceRenderer {
       return true;
    }
 
-   void uploadFrame() {
+   public void uploadFrame() {
       for (int i = 0; i < this.activeBatchCount; i++) {
          this.skinBatches.get(i).upload();
       }
       this.capBatch.upload();
    }
 
-   boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+   public boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return TerminusShaders.dankongEntityBody != null && this.drawInternal(TerminusShaders.dankongEntityBody, frame, ctx, false);
    }
 
-   boolean drawHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+   public boolean drawHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return TerminusShaders.dankongEntityHdr != null && this.drawInternal(TerminusShaders.dankongEntityHdr, frame, ctx, true);
    }
 
@@ -505,7 +505,7 @@ final class TerminusJudgementSliceRenderer {
       return b;
    }
 
-   void destroy() {
+   public void destroy() {
       for (int i = 0; i < this.skinBatches.size(); i++) {
          this.skinBatches.get(i).destroy();
       }
@@ -636,6 +636,6 @@ final class TerminusJudgementSliceRenderer {
          if (this.building) { this.building = false; TerminusJudgementMeshBuilder.discardSingle(this.builder); }
          this.vertCount = 0;
       }
-      void destroy() { this.discard(); if (this.vbo != null) { this.vbo.close(); this.vbo = null; } }
+      public void destroy() { this.discard(); if (this.vbo != null) { this.vbo.close(); this.vbo = null; } }
    }
 }

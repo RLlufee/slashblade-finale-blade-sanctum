@@ -30,7 +30,9 @@
     "TerminusOpenAlLibraryMixin",
     "TerminusOpenAlChannelMixin",
     "TerminusSoundEngineMixin",
-    "TerminusEchoEntityMixin"
+    "TerminusEchoEntityMixin",
+    "TerminusSkyOverrideMixin",
+    "TerminusCutsceneInputLockMixin"
   ],
   "server": []
 }

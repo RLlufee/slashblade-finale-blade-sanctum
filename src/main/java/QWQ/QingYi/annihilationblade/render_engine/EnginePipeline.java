@@ -541,8 +541,10 @@ public final class EnginePipeline {
       boolean hasScenePasses = !scenePasses.isEmpty();
       boolean hasRippleWork = this.sceneStage.hasRippleWork();
       EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap = null;
+      RenderModule.CutsceneCapability activeCutsceneCap = null;
       long bestCutsceneOrder = Long.MIN_VALUE;
       boolean hasDirectorStage = false;
+      boolean hasDirectorCustomStage = false;
       if (this.cutsceneAllowed()) {
          for (RenderModule module : EngineManager.modules()) {
             RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
@@ -554,6 +556,7 @@ public final class EnginePipeline {
                long order = cutsceneCap.cutsceneActivationOrder();
                if (cutsceneSnap == null || order >= bestCutsceneOrder) {
                   cutsceneSnap = snapCandidate;
+                  activeCutsceneCap = cutsceneCap;
                   bestCutsceneOrder = order;
                }
             }
@@ -561,13 +564,17 @@ public final class EnginePipeline {
       }
       for (RenderModule module : EngineManager.modules()) {
          RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-         if (cutsceneCap != null && cutsceneCap.hasCutsceneStageFx()) {
-            hasDirectorStage = true;
-            break;
+         if (cutsceneCap != null) {
+            if (cutsceneCap.hasCutsceneStageFx()) {
+               hasDirectorStage = true;
+            }
+            if (cutsceneCap.hasCutsceneStageCustomFx()) {
+               hasDirectorCustomStage = true;
+            }
          }
       }
-      boolean hasCutscene = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.opacity() > 0.002F;
-      boolean hasLetterbox = cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F;
+      boolean hasCutscene = cutsceneSnap != null && activeCutsceneCap != null && cutsceneSnap.active() && cutsceneSnap.opacity() > 0.002F;
+      boolean hasLetterbox = cutsceneSnap != null && activeCutsceneCap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F;
       if (!hasCutscene) {
          for (RenderModule module : EngineManager.modules()) {
             RenderModule.SkyCapability skyCap = module.skyCapability();
@@ -577,7 +584,7 @@ public final class EnginePipeline {
          }
       }
       if (effects.isEmpty() && !hasBladeHdr && !hasParticles && !hasRibbons && !hasSkyPasses && !hasHeavyMrt && !hasScenePasses
-         && !hasRippleWork && !hasCutscene && !hasLetterbox && !hasDirectorStage && !optics.hasScreenPost()) {
+         && !hasRippleWork && !hasCutscene && !hasLetterbox && !hasDirectorStage && !hasDirectorCustomStage && !optics.hasScreenPost()) {
          this.gpuTimer.recordIdleFrame();
          return;
       }
@@ -605,8 +612,8 @@ public final class EnginePipeline {
             ProceduralAssets.INSTANCE.wingAtlasTexture()
          );
 
-         // 阶段 0a：三轨自适应世界捕获（主黑洞激活、B1 常驻镜面折射或过场 58t 预热时按预算摊销刷新）
-         if (captureReq != null && (!heavyPasses.isEmpty() || captureReq.ambientMirror() || (hasCutscene && cutsceneSnap.opacity() >= 0.995F))) {
+         // 阶段 0a：三轨自适应世界捕获（主黑洞激活、B1 常驻镜面折射、实景导演舞台或过场预热时按预算摊销刷新）
+         if (captureReq != null && (!heavyPasses.isEmpty() || captureReq.ambientMirror() || hasDirectorCustomStage || hasCutscene)) {
             this.gpuTimer.begin(GpuTimer.Stage.WORLD_CAPTURE);
             try {
                this.frameState.worldCaptureReady = WorldCapture.INSTANCE.update(frame, captureReq, spec);
@@ -620,7 +627,7 @@ public final class EnginePipeline {
          // Step 8.2 满屏导演过场快速通道（零世界 GPU 开销直通光学后处理与 AgX 合成）
          if (hasCutscene && cutsceneSnap.opacity() >= 0.995F) {
             if (this.opticsStage.runFullCutsceneFastPath(
-               this, this.frameState, frame, cutsceneSnap, spec, snap, optics, main
+               this, this.frameState, frame, activeCutsceneCap, cutsceneSnap, spec, snap, optics, main
             )) {
                this.gpuTimer.endFrame();
                this.quality.recordFrameGpuMs(this.gpuTimer.smoothedTotalMs(), 0.0F, width, height);
@@ -646,13 +653,13 @@ public final class EnginePipeline {
          // 阶段 2a & 2c+ & 2b：原生几何 / 3D 导演舞台 / 共享 D24 / 刀身队列 → MRT-2 星海光幕 → 复用网格空间扭曲
          this.geometryStage.runGeometry(
             this, this.frameState, frame, modelView, spec, effects,
-            anyBodyRequested, anyCustomGeo, anyVeilRequested, hasBladeHdr, hasDirectorStage
+            anyBodyRequested, anyCustomGeo, anyVeilRequested, hasBladeHdr, hasDirectorStage, hasDirectorCustomStage
          );
          if (anyVeilRequested && this.veilPassesAllowed(spec)) {
             this.geometryStage.runVeil(this, this.frameState, frame, modelView, spec, effects);
          }
-         if (anyWarpGeo) {
-            this.geometryStage.runWarp(this, this.frameState, frame, modelView, spec, effects);
+         if (anyWarpGeo || hasDirectorCustomStage) {
+            this.geometryStage.runWarp(this, this.frameState, frame, modelView, spec, effects, hasDirectorCustomStage);
          }
 
          if (!this.frameState.drewSceneModulate && !this.frameState.hasBody && !this.frameState.hasHdrGeo()
@@ -675,7 +682,7 @@ public final class EnginePipeline {
          this.sceneStage.runTemporal(this, this.frameState, frame, spec);
          this.sceneStage.runRipple(this, this.frameState, frame, spec);
          if (hasCutscene) {
-            this.sceneStage.runCutsceneCrossfade(this, this.frameState, cutsceneSnap, spec);
+            this.sceneStage.runCutsceneCrossfade(this, this.frameState, activeCutsceneCap, cutsceneSnap, spec);
          }
 
          // 阶段 4.5：TBO 万级粒子 + 3D 能量丝带（三重前后深度遮挡）
@@ -687,7 +694,7 @@ public final class EnginePipeline {
 
          // 阶段 5a ~ 8：6 级四源泛光 → 变形星芒 → 耶稣光 → 自动曝光 → 两阶段 AgX 电影合成
          this.opticsStage.runOpticsAndComposite(
-            this, this.frameState, frame, spec, snap, optics, hasCutscene, cutsceneSnap, main
+            this, this.frameState, frame, spec, snap, optics, hasCutscene, activeCutsceneCap, cutsceneSnap, main
          );
 
          this.gpuTimer.endFrame();

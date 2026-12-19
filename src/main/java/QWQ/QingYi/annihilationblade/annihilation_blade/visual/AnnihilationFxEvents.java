@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.visual;
 
+import QWQ.QingYi.annihilationblade.annihilation_blade.logic.SpatialFracturePattern;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.FxEvents;
 import QWQ.QingYi.annihilationblade.render.FxSustained;
@@ -524,6 +525,86 @@ public final class AnnihilationFxEvents {
 
    /** 断空收刀（持续特效 STOP）：客户端播放「納刀」。 */
    public static void dankongFinish(int handle) {
+      FxSustained.stop(handle);
+   }
+
+   // ───────────────────────────── SA「空间破碎·万象裂隙」3.0 持续同步发包（Step T5） ─────────────────────────────
+
+   /** 启动 SA 3.0 600t 持续特效句柄（{@link FxTypes#TERMINUS_SPATIAL_FRACTURE}）。 */
+   public static int spatialFractureStart(
+      ServerLevel level, Player player, Vec3 center, Vec3 lookDir,
+      double visualRadius, float visualScale, int slashCount, long seed, int[] initialTargetIds, int durationTicks
+   ) {
+      return FxSustained.start(level, new FxEventPacket(
+         FxTypes.TERMINUS_SPATIAL_FRACTURE,
+         center,
+         lookDir,
+         (float)visualRadius,
+         visualScale,
+         SpatialFracturePattern.packIntParam(SpatialFracturePattern.KIND_START, slashCount, visualScale),
+         seed,
+         player.getId(),
+         initialTargetIds != null ? initialTargetIds : new int[0]
+      ), durationTicks);
+   }
+
+   /** 过场蓄能期潮汐聚敌同步脉冲（供旁观者与 OFF 纯实景模式同步震荡反馈）。 */
+   public static void spatialFracturePulse(
+      int handle, ServerLevel level, Player player, Vec3 center,
+      double visualRadius, float visualScale, int slashCount, long seed
+   ) {
+      FxSustained.update(handle, new FxEventPacket(
+         FxTypes.TERMINUS_SPATIAL_FRACTURE,
+         center,
+         player.getLookAngle(),
+         (float)visualRadius,
+         visualScale,
+         SpatialFracturePattern.packIntParam(SpatialFracturePattern.KIND_PULSE, slashCount, visualScale),
+         seed,
+         player.getId(),
+         new int[0]
+      ));
+   }
+
+   /** 520t（清算前 4t）广播最多 32 名待处决活体目标 IDs 及 Boss/体高打包元数据，供客户端静默 3D 预抓拍。 */
+   public static void spatialFracturePrecapture(
+      int handle, ServerLevel level, Player player, Vec3 center,
+      double visualRadius, float visualScale, int slashCount, long seed, int[] entityIds, int[] packedMeta
+   ) {
+      FxSustained.update(handle, new FxEventPacket(
+         FxTypes.TERMINUS_SPATIAL_FRACTURE,
+         center,
+         player.getLookAngle(),
+         (float)visualRadius,
+         visualScale,
+         SpatialFracturePattern.packIntParam(SpatialFracturePattern.KIND_PRECAPTURE, slashCount, visualScale),
+         seed,
+         player.getId(),
+         entityIds != null ? entityIds : new int[0],
+         packedMeta != null ? packedMeta : new int[0]
+      ));
+   }
+
+   /** 524t 终极碎星超新星同步清算信号。 */
+   public static void spatialFractureDetonate(
+      int handle, ServerLevel level, Player player, Vec3 center,
+      double visualRadius, float visualScale, int slashCount, long seed, int[] executedIds
+   ) {
+      FxSustained.update(handle, new FxEventPacket(
+         FxTypes.TERMINUS_SPATIAL_FRACTURE,
+         center,
+         player.getLookAngle(),
+         (float)visualRadius,
+         visualScale,
+         SpatialFracturePattern.packIntParam(SpatialFracturePattern.KIND_DETONATE, slashCount, visualScale),
+         seed,
+         player.getId(),
+         executedIds != null ? executedIds : new int[0]
+      ));
+   }
+
+   /** 异常中止 SA 3.0 持续特效（施法者死亡/切维/断线触发客户端平滑退场）。 */
+   public static void spatialFractureStop(int handle) {
       FxSustained.stop(handle);
    }
 }

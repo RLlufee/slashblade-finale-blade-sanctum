@@ -44,6 +44,7 @@ final class EnginePipelineOpticsStage {
       EngineConfigSnapshot snap,
       OpticsState optics,
       boolean hasCutscene,
+      @Nullable RenderModule.CutsceneCapability activeCutsceneCap,
       @Nullable EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap,
       RenderTarget main
    ) {
@@ -106,7 +107,7 @@ final class EnginePipelineOpticsStage {
       }
 
       // 阶段 8：两阶段 AgX 电影合成
-      this.runComposite(pipe, st, frame, spec, snap, optics, hasCutscene, cutsceneSnap, main);
+      this.runComposite(pipe, st, frame, spec, snap, optics, hasCutscene, activeCutsceneCap, cutsceneSnap, main);
    }
 
    private void runComposite(
@@ -117,6 +118,7 @@ final class EnginePipelineOpticsStage {
       EngineConfigSnapshot snap,
       OpticsState optics,
       boolean hasCutscene,
+      @Nullable RenderModule.CutsceneCapability activeCutsceneCap,
       @Nullable EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap,
       RenderTarget main
    ) {
@@ -235,13 +237,8 @@ final class EnginePipelineOpticsStage {
          comp.safeGetUniform("PostMode").set(0.0F);
          pipe.drawFullscreen(comp, compExtraBinder, null, st.width, st.height);
       }
-      if (cutsceneSnap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F) {
-         for (RenderModule module : EngineManager.modules()) {
-            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap != null) {
-               cutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
-            }
-         }
+      if (cutsceneSnap != null && activeCutsceneCap != null && cutsceneSnap.active() && cutsceneSnap.letterboxAmount() > 0.002F) {
+         activeCutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
       }
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
    }
@@ -251,12 +248,16 @@ final class EnginePipelineOpticsStage {
       EnginePipeline pipe,
       EnginePipelineFrameState st,
       FxFrame frame,
+      @Nullable RenderModule.CutsceneCapability activeCutsceneCap,
       EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap,
       EngineQuality.Spec spec,
       EngineConfigSnapshot snap,
       OpticsState optics,
       RenderTarget main
    ) {
+      if (activeCutsceneCap == null) {
+         return false;
+      }
       GpuTimer gpuTimer = pipe.gpuTimer();
       EngineTargets targets = pipe.targets();
       CinemaTextures.INSTANCE.ensureAllUploaded();
@@ -266,21 +267,10 @@ final class EnginePipelineOpticsStage {
       try (RenderFence ignoredFence = RenderFence.enter("cutscene_full")) {
          targets.sceneA.ensure(st.width, st.height);
          targets.sceneB.ensure(st.width, st.height);
-         for (RenderModule module : EngineManager.modules()) {
-            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap != null && cutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, targets.sceneA, targets.sceneB, false)) {
-               rendered = true;
-               break;
-            }
-         }
+         rendered = activeCutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, targets.sceneA, targets.sceneB, false);
       } catch (Throwable cineErr) {
          pipe.markCutsceneDegraded();
-         for (RenderModule module : EngineManager.modules()) {
-            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap != null) {
-               cutsceneCap.onCutsceneError();
-            }
-         }
+         activeCutsceneCap.onCutsceneError();
          Annihilationblade.LOGGER.error("[Stellaris Engine] Fullscreen cutscene fast-path degraded safely until resource reload.", cineErr);
          rendered = false;
       } finally {
@@ -340,24 +330,42 @@ final class EnginePipelineOpticsStage {
          gpuTimer.end(GpuTimer.Stage.BLOOM);
       }
 
-      // 阶段 C3：1/4 分辨率变形水平星芒（仅从超高能 BrightEmit 提取）
+      // 阶段 C3：1/4 分辨率变形水平星芒（仅从超高能 BrightEmit 提取，支持蓝图/CRT 零色散单色星芒）
       int streakTex = 0;
       float effectiveStreak = snap.anamorphicStreaks() ? (optics.streakStrength * post.streakWeight()) : 0.0F;
       if (effectiveStreak > 0.001F && EngineShaders.anamorphic != null) {
          gpuTimer.begin(GpuTimer.Stage.STREAK);
-         streakTex = this.runAnamorphicStreak(
-            pipe, st.width, st.height,
-            false, false, false, true,
-            1.0F, 1.0F, 1.0F, 1.0F,
-            emitTex, emitTex, optics
-         );
+         boolean prevMono = optics.anamorphicMonochrome;
+         if (post.anamorphicMonochrome()) {
+            optics.anamorphicMonochrome = true;
+         }
+         try {
+            streakTex = this.runAnamorphicStreak(
+               pipe, st.width, st.height,
+               false, false, false, true,
+               1.0F, 1.0F, 1.0F, 1.0F,
+               emitTex, emitTex, optics
+            );
+         } finally {
+            optics.anamorphicMonochrome = prevMono;
+         }
          gpuTimer.end(GpuTimer.Stage.STREAK);
       }
 
-      // 阶段 C4：纯正 AgX Punchy 电影级终极合成（零双重能量叠加、零白昼抬灰、含镜头鬼影与 12fps 冲击帧/水墨转场）
+      // 阶段 C4：纯正 AgX Punchy 电影级终极合成（优先委托获胜导演专属合成器，否则回退标准 st_cinematic_composite）
       gpuTimer.begin(GpuTimer.Stage.COMPOSITE);
       float aberration = optics.aberration * snap.chromaticAberration();
       float flashStrength = Math.max(optics.flash, cutsceneSnap.handoffFlash()) * snap.screenFlash();
+
+      boolean customCompositeDone = activeCutsceneCap.renderCustomCutsceneComposite(
+         pipe, st, cutsceneSnap, post, spec, snap, optics,
+         sceneTex, bloomTex, streakTex, bloomStrength, effectiveStreak, main
+      );
+      if (customCompositeDone) {
+         activeCutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
+         gpuTimer.end(GpuTimer.Stage.COMPOSITE);
+         return true;
+      }
 
       if (EngineShaders.cinematicComposite != null) {
          ShaderInstance cComp = EngineShaders.cinematicComposite;
@@ -457,12 +465,7 @@ final class EnginePipelineOpticsStage {
          pipe.drawFullscreen(comp, null, null, st.width, st.height);
       }
 
-      for (RenderModule module : EngineManager.modules()) {
-         RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-         if (cutsceneCap != null) {
-            cutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
-         }
-      }
+      activeCutsceneCap.renderCutsceneLetterboxBars(st.width, st.height, cutsceneSnap.letterboxAmount());
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
       return true;
    }

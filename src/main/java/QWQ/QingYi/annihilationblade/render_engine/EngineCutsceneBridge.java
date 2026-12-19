@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.annotation.Nullable;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
@@ -57,6 +58,11 @@ public final class EngineCutsceneBridge {
       float impactAccentG();
       float impactAccentB();
       float impactTear();
+
+      /** 是否启用零色散纯白变形水平星芒（专用于蓝图格式化与 CRT 归零阶段）。 */
+      default boolean anamorphicMonochrome() {
+         return false;
+      }
 
       CinemaPostSpec DEFAULT = new CinemaPostSpec() {
          @Override public float rayThreshold() { return 0.90F; }
@@ -121,6 +127,19 @@ public final class EngineCutsceneBridge {
       boolean tryConsumeEscSkip();
       float casterPoseWeight();
       boolean isShowingCasterCloseUp(LivingEntity entity);
+
+      /** 导演机位或过场期间是否同步锁定玩家 WASD/跳跃移动输入（默认跟随鼠标锁）。 */
+      default boolean shouldLockMovementInput() {
+         return this.shouldLockMouseLook();
+      }
+
+      /**
+       * 允许当前活跃导演为特写中的施法者覆写专属骨骼姿态（如湮灭之刃居合压阵/横刃指敌）；
+       * 返回 {@code true} 表示已接管并完成外层皮肤同步，返回 {@code false} 则回退引擎默认仰天姿态。
+       */
+      default boolean applyCloseUpPose(LivingEntity entity, PlayerModel<?> model, float weight) {
+         return false;
+      }
 
       /** 返回该导演是否处于任意活跃态（含全屏过场、实景机位或隐藏夹层导演态）。 */
       default boolean isAnyDirectorStateActive() {
@@ -251,6 +270,28 @@ public final class EngineCutsceneBridge {
          }
       }
       return false;
+   }
+
+   public static boolean shouldLockMovementInput() {
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         if (DIRECTORS.get(i).delegate.shouldLockMovementInput()) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   public static boolean applyCloseUpPose(LivingEntity entity, PlayerModel<?> model, float weight) {
+      RegisteredDirector best = null;
+      for (int i = 0; i < DIRECTORS.size(); i++) {
+         RegisteredDirector entry = DIRECTORS.get(i);
+         if (entry.delegate.isShowingCasterCloseUp(entity)) {
+            if (best == null || entry.activatedSeq >= best.activatedSeq) {
+               best = entry;
+            }
+         }
+      }
+      return best != null && best.delegate.applyCloseUpPose(entity, model, weight);
    }
 
    public static boolean shouldHideFirstPersonHand() {

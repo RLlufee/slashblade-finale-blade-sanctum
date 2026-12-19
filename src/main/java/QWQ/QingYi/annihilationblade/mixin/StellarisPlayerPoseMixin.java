@@ -36,8 +36,8 @@ public abstract class StellarisPlayerPoseMixin<T extends LivingEntity> extends H
    ) {
       if (EngineCutsceneBridge.isShowingCasterCloseUp(entity)) {
          float w = EngineCutsceneBridge.casterPoseWeight();
-         if (w > 0.005F) {
-            // 头部微微上仰望向天穹升空的浑天仪，左手舒展轻抬接引星穹，绝不干扰右臂拔刀剑 VMD 握持位置
+         if (w > 0.005F && !EngineCutsceneBridge.applyCloseUpPose(entity, (PlayerModel<?>)(Object)this, w)) {
+            // 默认无尽星空特写姿态：头部微仰望向天穹浑天仪，左手舒展接引星穹，绝不干扰右臂拔刀剑 VMD 握持
             this.head.xRot = Mth.lerp(w, this.head.xRot, -0.26F);
             this.head.yRot = Mth.lerp(w * 0.65F, this.head.yRot, 0.08F);
             this.hat.copyFrom(this.head);

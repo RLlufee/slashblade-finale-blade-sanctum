@@ -125,7 +125,8 @@ final class EnginePipelineGeometryStage {
       boolean anyCustomGeo,
       boolean anyVeilRequested,
       boolean hasBladeHdr,
-      boolean hasDirectorStage
+      boolean hasDirectorStage,
+      boolean hasDirectorCustomStage
    ) {
       GpuTimer gpuTimer = pipe.gpuTimer();
       EngineTargets targets = pipe.targets();
@@ -133,7 +134,7 @@ final class EnginePipelineGeometryStage {
       targets.hdrGeo.ensure(st.width, st.height);
       boolean needBodyPass = anyBodyRequested || hasDirectorStage;
       boolean hasGeoDepth = false;
-      if (needBodyPass || anyCustomGeo || anyVeilRequested) {
+      if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested) {
          targets.body.ensure(st.width, st.height);
          hasGeoDepth = targets.ensureGeoDepthShared(st.width, st.height);
       }
@@ -166,7 +167,7 @@ final class EnginePipelineGeometryStage {
          modelView.mulPoseMatrix(frame.view);
          RenderSystem.applyModelViewMatrix();
 
-         if (needBodyPass || anyCustomGeo || anyVeilRequested) {
+         if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested) {
             targets.body.clear();
             targets.body.bindWrite();
             RenderSystem.colorMask(true, true, true, true);
@@ -202,11 +203,23 @@ final class EnginePipelineGeometryStage {
                   st.hasBody = true;
                }
             }
-            if (anyCustomGeo) {
-               for (EngineEffect effect : effects) {
-                  if (effect.hasCustomGeometry()) {
-                     if (effect.renderCustomBody(frame, st.renderCtx)) {
-                        st.hasBody = true;
+            if (anyCustomGeo || hasDirectorCustomStage) {
+               if (anyCustomGeo) {
+                  for (EngineEffect effect : effects) {
+                     if (effect.hasCustomGeometry()) {
+                        if (effect.renderCustomBody(frame, st.renderCtx)) {
+                           st.hasBody = true;
+                        }
+                     }
+                  }
+               }
+               if (hasDirectorCustomStage) {
+                  for (RenderModule module : EngineManager.modules()) {
+                     RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+                     if (cutsceneCap != null && cutsceneCap.hasCutsceneStageCustomFx()) {
+                        if (cutsceneCap.renderCutsceneStageCustomBody(frame, st.renderCtx)) {
+                           st.hasBody = true;
+                        }
                      }
                   }
                }
@@ -257,11 +270,23 @@ final class EnginePipelineGeometryStage {
          if (hdrGeo.drawCalls() > 0) {
             st.hasEffectHdr = true;
          }
-         if (anyCustomGeo) {
-            for (EngineEffect effect : effects) {
-               if (effect.hasCustomGeometry()) {
-                  if (effect.renderCustomHdr(frame, st.renderCtx)) {
-                     st.hasEffectHdr = true;
+         if (anyCustomGeo || hasDirectorCustomStage) {
+            if (anyCustomGeo) {
+               for (EngineEffect effect : effects) {
+                  if (effect.hasCustomGeometry()) {
+                     if (effect.renderCustomHdr(frame, st.renderCtx)) {
+                        st.hasEffectHdr = true;
+                     }
+                  }
+               }
+            }
+            if (hasDirectorCustomStage) {
+               for (RenderModule module : EngineManager.modules()) {
+                  RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+                  if (cutsceneCap != null && cutsceneCap.hasCutsceneStageCustomFx()) {
+                     if (cutsceneCap.renderCutsceneStageCustomHdr(frame, st.renderCtx)) {
+                        st.hasEffectHdr = true;
+                     }
                   }
                }
             }
@@ -503,7 +528,8 @@ final class EnginePipelineGeometryStage {
       FxFrame frame,
       PoseStack modelView,
       EngineQuality.Spec spec,
-      List<EngineEffect> effects
+      List<EngineEffect> effects,
+      boolean hasDirectorCustomStage
    ) {
       GpuTimer gpuTimer = pipe.gpuTimer();
       EngineTargets targets = pipe.targets();
@@ -543,6 +569,16 @@ final class EnginePipelineGeometryStage {
             if (effect.hasWarpGeometry()) {
                if (effect.renderWarpMask(frame, warpCtx)) {
                   st.drewWarp = true;
+               }
+            }
+         }
+         if (hasDirectorCustomStage) {
+            for (RenderModule module : EngineManager.modules()) {
+               RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
+               if (cutsceneCap != null && cutsceneCap.hasCutsceneStageCustomFx()) {
+                  if (cutsceneCap.renderCutsceneStageWarp(frame, warpCtx)) {
+                     st.drewWarp = true;
+                  }
                }
             }
          }

@@ -28,6 +28,10 @@ public final class EnginePipelineFrameState {
 
    boolean worldCaptureReady;
 
+   public boolean isWorldCaptureReady() {
+      return this.worldCaptureReady;
+   }
+
    boolean reliefRendered;
    float reliefUvMaxX = 1.0F;
    float reliefUvMaxY = 1.0F;

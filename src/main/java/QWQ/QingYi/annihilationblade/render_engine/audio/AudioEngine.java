@@ -370,6 +370,16 @@ public final class AudioEngine {
       return startHeadlessStream(ModSounds.STELLARIS_BLACKHOLE_INTERIOR_DRONE.get(), clip, clampedGain, true);
    }
 
+   /** 通用流式外部 {@code .ogg} 播放入口（供湮灭之刃等模块播放自定义已解码母带，支持 0 爆音淡出）。 */
+   public static Handle playExternalClip(@Nullable OggAudioLoader.AudioClip clip, float gainScale, boolean looping) {
+      Minecraft mc = Minecraft.getInstance();
+      if (clip == null || mc == null || mc.level == null || mc.player == null) {
+         return new Handle(null);
+      }
+      float clampedGain = Mth.clamp(gainScale, 0.05F, 1.35F);
+      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_SCORE.get(), clip, clampedGain, looping);
+   }
+
    /** 立即停止所有正在播放的星穹流式音频（切维度、登出、/stellaris debug clear 或资源重载时调用）。 */
    public static void stopAllLoops() {
       Minecraft mc = Minecraft.getInstance();

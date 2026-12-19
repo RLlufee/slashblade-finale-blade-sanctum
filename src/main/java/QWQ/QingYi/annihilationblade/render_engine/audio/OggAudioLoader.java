@@ -21,12 +21,41 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * 缺文件或格式损坏时返回 {@code null} 由调度器安全退回原版音效而不崩溃。
  */
 @OnlyIn(Dist.CLIENT)
-final class OggAudioLoader {
+public final class OggAudioLoader {
    private OggAudioLoader() {
    }
 
    /** 不可变已解码外部 .ogg 音频缓冲（播放时经 {@link MemoryAudioStream} 零拷贝切片送入 OpenAL）。 */
-   record AudioClip(byte[] pcmBytes, AudioFormat format) {
+   public record AudioClip(byte[] pcmBytes, AudioFormat format) {
+   }
+
+   /** 自当前生效资源包解码指定资源路径的外部 {@code .ogg} 资产；缺失时静默返回 {@code null}。 */
+   @Nullable
+   public static AudioClip loadResource(ResourceLocation loc) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc == null || mc.getResourceManager() == null || loc == null) {
+         return null;
+      }
+      try {
+         Optional<Resource> resOpt = mc.getResourceManager().getResource(loc);
+         if (resOpt.isEmpty()) {
+            return null;
+         }
+         try (InputStream in = resOpt.get().open(); OggAudioStream ogg = new OggAudioStream(in)) {
+            AudioFormat format = ogg.getFormat();
+            ByteBuffer decoded = ogg.readAll();
+            int len = decoded.remaining();
+            if (len < 64) {
+               return null;
+            }
+            byte[] bytes = new byte[len];
+            decoded.get(bytes);
+            return new AudioClip(bytes, format);
+         }
+      } catch (Throwable error) {
+         Annihilationblade.LOGGER.warn("[Terminus Audio] Failed to decode external .ogg {}: {}", loc, error.toString());
+         return null;
+      }
    }
 
    /** 自当前生效资源包解码指定 {@code sounds/stellaris/<fileName>.ogg} 资产；缺失或失败返回 {@code null}。 */

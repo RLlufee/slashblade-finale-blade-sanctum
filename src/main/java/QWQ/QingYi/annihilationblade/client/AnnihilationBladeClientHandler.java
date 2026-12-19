@@ -1,6 +1,8 @@
 package QWQ.QingYi.annihilationblade.client;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.annihilation_blade.dimension.TesseractDimension;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.tesseract.TesseractDimensionEffects;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.client.NightfallDragonClientRuntimeEvents;
 import QWQ.QingYi.annihilationblade.render.client.core.FxCameraShake;
@@ -18,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
@@ -56,6 +59,11 @@ public final class AnnihilationBladeClientHandler {
    @SubscribeEvent
    public static void onModelBaking(ModelEvent.ModifyBakingResult event) {
       bakeBlade(ModItems.ANNIHILATION_BLADE.get(), event);
+   }
+
+   @SubscribeEvent
+   public static void onRegisterDimensionSpecialEffects(RegisterDimensionSpecialEffectsEvent event) {
+      event.register(TesseractDimension.EFFECTS_ID, new TesseractDimensionEffects());
    }
 
    private static void bakeBlade(Item blade, ModelEvent.ModifyBakingResult event) {

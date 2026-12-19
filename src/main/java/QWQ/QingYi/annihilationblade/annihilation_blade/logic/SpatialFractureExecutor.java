@@ -1,18 +1,27 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.logic;
 
+import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.annihilation_blade.dimension.TesseractPortalManager;
+import QWQ.QingYi.annihilationblade.annihilation_blade.visual.AnnihilationFxEvents;
+import QWQ.QingYi.annihilationblade.common.EntitySuspensionManager;
 import QWQ.QingYi.annihilationblade.common.ServerTickScheduler;
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
-import QWQ.QingYi.annihilationblade.render.FxEvents;
-import QWQ.QingYi.annihilationblade.render.FxTypes;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,128 +29,361 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃 SA「空间破碎·万象裂隙」服务端执行器。
+ * 湮灭之刃 3.0 终极 SA「空间破碎·万象裂隙」服务端权威执行器（Step T5 · 600t 长轴 × 施法保护 × 持续同步版）。
  * <p>
- * 严格遵循 {@link SpatialFracturePattern} 双端共享时间轴：
  * <ul>
- *   <li>t = 0：锁定落点、收集目标、发送客户端特效包（不刷贴脸原生刀光以免遮挡双环与误触挥刀 SE）；</li>
- *   <li>t = BEAM_HIT_TICK：光束轰击落点，对域内合法目标施加空间禁锢与温和向心牵引；</li>
- *   <li>t = COLLAPSE_START_TICK：奇点黑洞成形，强力引力将目标卷向裂隙核心；</li>
- *   <li>t = DETONATE_TICK：伴随终极超新星爆轰，对全部锁定及域内合法目标同步执行 {@link TerminusLogic#execute} 终焉处决。</li>
+ *   <li>严格遵循 {@link SpatialFracturePattern} 600t（30.00s）双端锁步时间轴，经由 {@code FxSustained} 持续句柄同步，
+ *       支持迟到旁观者入镜与施法者死亡/切维/断线瞬间安全中止并释放全部时空禁锢；</li>
+ *   <li>单玩家防并发重入保护（{@code ACTIVE_SESSIONS}），避免连按叠加多套导演过场；</li>
+ *   <li>过场与实景破界窗口（{@code 0 ~ DETONATE_TICK + 10t}）内为施法者提供霸体防击退与 95% 减伤保护（且保留免死底线），
+ *       避免看电影期间被小怪偷袭打断；</li>
+ *   <li>520t 广播最多 32 名待清算目标供客户端静默 3D 活体预抓拍，524t 对常规目标走 {@link TerminusLogic#executeSilent} 根除红尸穿帮，
+ *       对玩家/末影龙/Boss 严格保留原生死亡结算序列。</li>
  * </ul>
  */
+@EventBusSubscriber(modid = Annihilationblade.MODID)
 public final class SpatialFractureExecutor {
+   private static final Map<UUID, FractureSession> ACTIVE_SESSIONS = new HashMap<>();
+
    private SpatialFractureExecutor() {
+   }
+
+   public static boolean isSessionActive(UUID playerId) {
+      return playerId != null && ACTIVE_SESSIONS.containsKey(playerId);
+   }
+
+   public static void clearPlayer(UUID playerId) {
+      if (playerId == null) {
+         return;
+      }
+      FractureSession session = ACTIVE_SESSIONS.remove(playerId);
+      if (session != null) {
+         abortSession(session);
+      }
+   }
+
+   public static void clearAll() {
+      for (FractureSession session : ACTIVE_SESSIONS.values()) {
+         releaseSuspendedTargets(session);
+         if (session.fxHandle >= 0) {
+            AnnihilationFxEvents.spatialFractureStop(session.fxHandle);
+         }
+      }
+      ACTIVE_SESSIONS.clear();
    }
 
    public static void unleash(LivingEntity entity) {
       if (!(entity instanceof Player player) || entity.level().isClientSide) {
          return;
       }
+      UUID playerId = player.getUUID();
+      if (ACTIVE_SESSIONS.containsKey(playerId)) {
+         return;
+      }
+
       ServerLevel level = (ServerLevel)entity.level();
       ModConfig.SpatialFracture config = ModConfig.COMMON.annihilationBlade.spatialFracture;
-      double radius = config.fractureRadius.getValue();
-      double visualScale = config.visualScale.getValue();
+      double rawRadius = config.fractureRadius.getValue();
+      // 兼容旧存档 common.json 残留的 20.0 历史默认值：未自定义时自动升格至 3.0 权威全域半径 64 格（与碎裂天穹覆盖匹配）
+      double radius = Math.abs(rawRadius - 20.0) < 0.01 ? SpatialFracturePattern.DEFAULT_DOMAIN_RADIUS : Math.max(16.0, rawRadius);
+      float visualScale = (float)Mth.clamp(config.visualScale.getValue(), 0.25, 2.5);
+      int rawMaxTargets = config.maxTargets.getValue();
+      int maxTargets = rawMaxTargets == 128 ? 256 : Math.max(16, rawMaxTargets);
+      int maxVisualized = Math.min(Math.max(config.maxVisualizedTargets.getValue(), 32), SpatialFracturePattern.MAX_SHATTER_VICTIMS);
+      int slashCount = Math.max(0, config.fractureSlashes.getValue());
+      long seed = player.getRandom().nextLong();
+
       Vec3 center = getFractureCenter(level, player, config);
-      Set<LivingEntity> initialTargets = gatherTargets(level, player, center, config);
+      Set<LivingEntity> initialTargets = gatherTargets(level, player, center, radius, maxTargets, config);
 
-      // 仅在施法者身前播放低沉启阵音效，其余全部高潮音效由客户端按时间轴精确卡点播放
-      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 0.48F);
+      // 仅在施法者身前播放极低沉启阵共鸣，后续全部高潮与死寂拍由客户端声学导演卡点掌控
+      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.35F, 0.44F);
 
-      // 必须先发事件包，确保客户端在目标被处决前能完整解析目标实体 ID 与位置尺寸
-      sendFractureFx(level, player, center, initialTargets, radius * visualScale, visualScale, config);
+      int[] initialIds = collectEntityIds(initialTargets, maxVisualized);
+      int fxHandle = AnnihilationFxEvents.spatialFractureStart(
+         level, player, center, player.getLookAngle(),
+         radius * visualScale, visualScale, slashCount, seed,
+         initialIds, SpatialFracturePattern.TOTAL_LIFETIME
+      );
 
       Set<UUID> lockedIds = new LinkedHashSet<>(initialTargets.size());
       for (LivingEntity target : initialTargets) {
          lockedIds.add(target.getUUID());
       }
-      int maxTargets = config.maxTargets.getValue();
-      Vec3 core = center.add(0.0, 1.0, 0.0);
 
-      // 阶段一：光束命中目标（空间破碎展开，温和向心束缚 + 持续阶段脉冲牵引，防止高速目标中途逃出爆区造成音画脱节）
-      ServerTickScheduler.schedule(SpatialFracturePattern.BEAM_HIT_TICK, () -> {
-         if (!isContextValid(level, player)) {
-            return;
-         }
-         Set<LivingEntity> active = resolveActiveTargets(level, player, center, radius, lockedIds, maxTargets);
-         for (LivingEntity target : active) {
-            SpecialEffectSupport.pullToward(target, core, 0.55);
-            Vec3 vel = target.getDeltaMovement();
-            target.setDeltaMovement(vel.x * 0.35, Math.max(0.14, vel.y * 0.35), vel.z * 0.35);
-            target.hasImpulse = true;
-         }
-      });
-
-      // 中段持续束缚脉冲（每 6 tick 补一次向心牵引，覆盖 BEAM_HIT 到 COLLAPSE 之间的空档期）
-      for (int holdTick = SpatialFracturePattern.BEAM_HIT_TICK + 6; holdTick < SpatialFracturePattern.COLLAPSE_START_TICK; holdTick += 6) {
-         ServerTickScheduler.schedule(holdTick, () -> {
-            if (!isContextValid(level, player)) {
-               return;
-            }
-            Set<LivingEntity> active = resolveActiveTargets(level, player, center, radius, lockedIds, maxTargets);
-            for (LivingEntity target : active) {
-               SpecialEffectSupport.pullToward(target, core, 0.38);
-               Vec3 vel = target.getDeltaMovement();
-               target.setDeltaMovement(vel.x * 0.55, Math.max(0.06, vel.y * 0.55), vel.z * 0.55);
-               target.hasImpulse = true;
-            }
-         });
-      }
-
-      // 阶段二：奇点黑洞坍缩（强力引力将目标卷向爆心等待终焉）
-      ServerTickScheduler.schedule(SpatialFracturePattern.COLLAPSE_START_TICK, () -> {
-         if (!isContextValid(level, player)) {
-            return;
-         }
-         Set<LivingEntity> active = resolveActiveTargets(level, player, center, radius, lockedIds, maxTargets);
-         for (LivingEntity target : active) {
-            SpecialEffectSupport.pullToward(target, core, 1.45);
-            Vec3 vel = target.getDeltaMovement();
-            target.setDeltaMovement(vel.x, Math.max(0.22, vel.y), vel.z);
-            target.hasImpulse = true;
-         }
-      });
-
-      // 坍缩尾段持续吸聚（防止目标在 COLLAPSE 到 DETONATE 间弹飞）
-      for (int pullTick = SpatialFracturePattern.COLLAPSE_START_TICK + 5; pullTick < SpatialFracturePattern.DETONATE_TICK; pullTick += 5) {
-         ServerTickScheduler.schedule(pullTick, () -> {
-            if (!isContextValid(level, player)) {
-               return;
-            }
-            Set<LivingEntity> active = resolveActiveTargets(level, player, center, radius, lockedIds, maxTargets);
-            for (LivingEntity target : active) {
-               SpecialEffectSupport.pullToward(target, core, 0.95);
-               Vec3 vel = target.getDeltaMovement();
-               target.setDeltaMovement(vel.x * 0.65, Math.max(0.08, vel.y * 0.65), vel.z * 0.65);
-               target.hasImpulse = true;
-            }
-         });
-      }
-
-      // 阶段三：终极绚烂超新星爆轰瞬间——同步终焉处决全部目标
-      ServerTickScheduler.schedule(SpatialFracturePattern.DETONATE_TICK, () -> {
-         if (!isContextValid(level, player)) {
-            return;
-         }
-         Set<LivingEntity> active = resolveActiveTargets(level, player, center, radius, lockedIds, maxTargets);
-         for (LivingEntity target : active) {
-            if (target.isAlive()) {
-               TerminusLogic.execute(target, player);
-            }
-         }
-      });
+      FractureSession session = new FractureSession(
+         level, player, center, radius, visualScale, maxTargets, maxVisualized, slashCount, seed, fxHandle, lockedIds
+      );
+      ACTIVE_SESSIONS.put(playerId, session);
+      tickSession(session);
    }
+
+   private static void tickSession(FractureSession session) {
+      UUID playerId = session.player.getUUID();
+      if (ACTIVE_SESSIONS.get(playerId) != session) {
+         return;
+      }
+      if (!isContextValid(session.level, session.player) || !session.player.isAlive()) {
+         ACTIVE_SESSIONS.remove(playerId, session);
+         abortSession(session);
+         return;
+      }
+
+      int age = session.age;
+      Vec3 core = session.center.add(0.0, 1.4, 0.0);
+
+      // 1. Prologue 命中拍（46t）：光束轰抵爆心，初次空间禁锢与失重抬升
+      if (age == SpatialFracturePattern.BEAM_HIT_TICK) {
+         applySpatialContainment(session, core, 0.58, 0.16, true, false);
+      }
+
+      // 2. 五幕异空间过场期三次潮汐聚敌与禁锢续期（150t / 250t / 350t）
+      if (age == SpatialFracturePattern.PRELUDE_PULSE_1
+         || age == SpatialFracturePattern.PRELUDE_PULSE_2
+         || age == SpatialFracturePattern.PRELUDE_PULSE_3) {
+         applySpatialContainment(session, core, 0.44, 0.14, true, false);
+         AnnihilationFxEvents.spatialFracturePulse(
+            session.fxHandle, session.level, session.player, session.center,
+            session.radius * session.visualScale, session.visualScale, session.slashCount, session.seed
+         );
+      }
+
+      // 3. 过场回场至奇点倒卷期（456t ~ 508t）：每 8t 聚拢并锁定浮空，防止高速生物逃出爆心
+      if (age >= SpatialFracturePattern.CUTSCENE_END_TICK
+         && age < SpatialFracturePattern.IMPLOSION_START_TICK
+         && ((age - SpatialFracturePattern.CUTSCENE_END_TICK) % 8 == 0)) {
+         boolean collapsing = age >= SpatialFracturePattern.COLLAPSE_START_TICK;
+         applySpatialContainment(session, core, collapsing ? 1.15 : 0.52, collapsing ? 0.20 : 0.10, true, collapsing);
+      }
+
+      // 4. 临界内爆（508t ~ 517t）：强力卷向中心奇点并开启 AI 冻结等待 518t 死寂定格
+      if (age >= SpatialFracturePattern.IMPLOSION_START_TICK && age < SpatialFracturePattern.SILENCE_START_TICK) {
+         if ((age - SpatialFracturePattern.IMPLOSION_START_TICK) % 3 == 0) {
+            applySpatialContainment(session, core, 1.38, 0.18, true, true);
+         }
+      }
+
+      // 5. 518~523t 实景绝对死寂呼吸拍：所有域内目标速度归零定格
+      if (age >= SpatialFracturePattern.SILENCE_START_TICK && age < SpatialFracturePattern.DETONATE_TICK) {
+         freezeTargetsInStasis(session);
+      }
+
+      // 6. 520t（清算前 4t）：广播最多 32 名活体目标 IDs + Boss/体高打包元数据，供客户端静默 3D 活体预抓拍
+      if (age == SpatialFracturePattern.SHATTER_PRECAPTURE_TICK) {
+         broadcastPrecapture(session);
+      }
+
+      // 7. 524t：终极实景碎星超新星爆轰瞬间 —— 释放禁锢并同步终焉静默处决全部目标！
+      if (age == SpatialFracturePattern.DETONATE_TICK) {
+         executeFinalReckoning(session);
+      }
+
+      // 8. 556t：在实景主空间裂隙稳固成形时同步注册四维超立方体维度入口锚点（覆盖余韵期 60s）
+      if (age == SpatialFracturePattern.AFTERMATH_HANDOFF_TICK - 20) {
+         TesseractPortalManager.registerAftermathRift(session.level, session.center, 1280);
+      }
+
+      session.age++;
+      if (session.age < SpatialFracturePattern.TOTAL_LIFETIME) {
+         ServerTickScheduler.schedule(1, () -> tickSession(session));
+      } else {
+         releaseSuspendedTargets(session);
+         ACTIVE_SESSIONS.remove(playerId, session);
+      }
+   }
+
+   private static void applySpatialContainment(
+      FractureSession session, Vec3 core, double pullStrength, double minLiftY, boolean lockGravity, boolean lockAi
+   ) {
+      Set<LivingEntity> active = resolveActiveTargets(
+         session.level, session.player, session.center, session.radius, session.lockedIds, session.maxTargets
+      );
+      for (LivingEntity target : active) {
+         session.lockedIds.add(target.getUUID());
+         if (lockGravity || lockAi) {
+            EntitySuspensionManager.acquire(target, session.suspensionToken, lockGravity, lockAi);
+            session.suspendedIds.add(target.getUUID());
+         }
+         SpecialEffectSupport.pullToward(target, core, pullStrength);
+         Vec3 vel = target.getDeltaMovement();
+         target.setDeltaMovement(vel.x * 0.52, Math.max(minLiftY, vel.y * 0.45), vel.z * 0.52);
+         target.fallDistance = 0.0F;
+         target.hasImpulse = true;
+         target.hurtMarked = true;
+      }
+   }
+
+   private static void freezeTargetsInStasis(FractureSession session) {
+      Set<LivingEntity> active = resolveActiveTargets(
+         session.level, session.player, session.center, session.radius, session.lockedIds, session.maxTargets
+      );
+      for (LivingEntity target : active) {
+         EntitySuspensionManager.acquire(target, session.suspensionToken, true, true);
+         session.suspendedIds.add(target.getUUID());
+         target.setDeltaMovement(Vec3.ZERO);
+         target.fallDistance = 0.0F;
+         target.hurtMarked = true;
+      }
+   }
+
+   private static void broadcastPrecapture(FractureSession session) {
+      Set<LivingEntity> active = resolveActiveTargets(
+         session.level, session.player, session.center, session.radius, session.lockedIds, session.maxTargets
+      );
+      if (active.isEmpty()) {
+         return;
+      }
+      List<LivingEntity> sorted = new ArrayList<>(active);
+      sorted.sort(Comparator.comparingDouble(e -> e.position().distanceToSqr(session.center)));
+      int limit = Math.min(sorted.size(), Math.min(session.maxVisualized, SpatialFracturePattern.MAX_SHATTER_VICTIMS));
+      int[] ids = new int[limit];
+      int[] meta = new int[limit];
+      for (int i = 0; i < limit; i++) {
+         LivingEntity victim = sorted.get(i);
+         ids[i] = victim.getId();
+         meta[i] = SpatialFracturePattern.packVictimMeta(TerminusLogic.preservesDeathSequence(victim), victim.getBbHeight());
+      }
+      AnnihilationFxEvents.spatialFracturePrecapture(
+         session.fxHandle, session.level, session.player, session.center,
+         session.radius * session.visualScale, session.visualScale, session.slashCount, session.seed,
+         ids, meta
+      );
+   }
+
+   private static void executeFinalReckoning(FractureSession session) {
+      Set<LivingEntity> active = resolveActiveTargets(
+         session.level, session.player, session.center, session.radius, session.lockedIds, session.maxTargets
+      );
+      int[] executedIds = collectEntityIds(active, SpatialFracturePattern.MAX_EXECUTED_BROADCAST);
+      AnnihilationFxEvents.spatialFractureDetonate(
+         session.fxHandle, session.level, session.player, session.center,
+         session.radius * session.visualScale, session.visualScale, session.slashCount, session.seed,
+         executedIds
+      );
+      releaseSuspendedTargets(session);
+      for (LivingEntity target : active) {
+         if (target.isAlive()) {
+            TerminusLogic.executeSilent(target, session.player);
+         }
+      }
+   }
+
+   private static void abortSession(FractureSession session) {
+      releaseSuspendedTargets(session);
+      if (session.fxHandle >= 0) {
+         AnnihilationFxEvents.spatialFractureStop(session.fxHandle);
+      }
+   }
+
+   private static void releaseSuspendedTargets(FractureSession session) {
+      if (session.suspendedIds.isEmpty()) {
+         return;
+      }
+      for (UUID uuid : session.suspendedIds) {
+         Entity resolved = session.level.getEntity(uuid);
+         EntitySuspensionManager.release(uuid, resolved instanceof LivingEntity le ? le : null, session.suspensionToken);
+      }
+      session.suspendedIds.clear();
+   }
+
+   // ───────────────────────────── 施法保护与会话安全清理事件 ─────────────────────────────
+
+   @SubscribeEvent(priority = EventPriority.HIGH)
+   public static void onCasterHurt(LivingHurtEvent event) {
+      if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof Player player)) {
+         return;
+      }
+      FractureSession session = ACTIVE_SESSIONS.get(player.getUUID());
+      if (session == null || session.age > SpatialFracturePattern.DETONATE_TICK + 10) {
+         return;
+      }
+      // 施法与过场期间赋予 95% 高额减伤，防止看电影期间被贴脸偷袭秒杀打断演出
+      float reduced = event.getAmount() * 0.05F;
+      if (player.getHealth() - reduced <= 1.0F && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+         event.setCanceled(true);
+      } else {
+         event.setAmount(reduced);
+      }
+   }
+
+   @SubscribeEvent(priority = EventPriority.HIGH)
+   public static void onCasterKnockback(LivingKnockBackEvent event) {
+      if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof Player player)) {
+         return;
+      }
+      FractureSession session = ACTIVE_SESSIONS.get(player.getUUID());
+      if (session != null && session.age <= SpatialFracturePattern.DETONATE_TICK + 10) {
+         event.setCanceled(true);
+      }
+   }
+
+   @SubscribeEvent
+   public static void onLivingDeath(LivingDeathEvent event) {
+      if (!event.getEntity().level().isClientSide() && event.getEntity() instanceof Player player) {
+         clearPlayer(player.getUUID());
+      }
+   }
+
+   @SubscribeEvent
+   public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+      if (event.getEntity() != null) {
+         clearPlayer(event.getEntity().getUUID());
+      }
+   }
+
+   @SubscribeEvent
+   public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+      if (event.getEntity() != null) {
+         clearPlayer(event.getEntity().getUUID());
+      }
+   }
+
+   @SubscribeEvent
+   public static void onServerStopping(ServerStoppingEvent event) {
+      clearAll();
+   }
+
+   // ───────────────────────────── 目标与锚点求解 ─────────────────────────────
 
    private static boolean isContextValid(ServerLevel level, Player player) {
       return level.getServer() != null
          && level.getServer().isRunning()
          && !player.isRemoved()
          && player.level() == level;
+   }
+
+   private static int[] collectEntityIds(Set<LivingEntity> targets, int maxCount) {
+      int limit = Math.min(targets.size(), Math.min(Math.max(0, maxCount), SpatialFracturePattern.MAX_EXECUTED_BROADCAST));
+      int[] ids = new int[limit];
+      int idx = 0;
+      for (LivingEntity target : targets) {
+         if (idx >= limit) {
+            break;
+         }
+         ids[idx++] = target.getId();
+      }
+      return ids;
+   }
+
+   private static boolean withinDomainCylinder(Vec3 center, Vec3 pos, double radius) {
+      double dx = pos.x - center.x;
+      double dz = pos.z - center.z;
+      double dy = Math.abs(pos.y - center.y);
+      return (dx * dx + dz * dz) <= radius * radius && dy <= SpatialFracturePattern.DOMAIN_HALF_HEIGHT;
    }
 
    private static Set<LivingEntity> resolveActiveTargets(
@@ -157,44 +399,17 @@ public final class SpatialFractureExecutor {
             result.add(living);
          }
       }
-      AABB fracture = new AABB(center, center).inflate(radius);
+      // 天穹碎裂全域垂直柱体判定（水平半径 radius、垂直 ±64 格，彻底覆盖苍穹下方全部地面与高空目标）
+      AABB fracture = new AABB(center, center).inflate(radius, SpatialFracturePattern.DOMAIN_HALF_HEIGHT, radius);
       for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, fracture, entity -> canTarget(player, entity))) {
          if (result.size() >= maxTargets) {
             break;
          }
-         if (candidate.isAlive() && candidate.position().distanceToSqr(center) <= radius * radius) {
+         if (candidate.isAlive() && withinDomainCylinder(center, candidate.position(), radius)) {
             result.add(candidate);
          }
       }
       return result;
-   }
-
-   /**
-    * 发送「空间破碎」特效事件包（保持协议字段完全不变）。
-    */
-   private static void sendFractureFx(
-      ServerLevel level, Player player, Vec3 center, Set<LivingEntity> targets, double visualRadius, double visualScale, ModConfig.SpatialFracture config
-   ) {
-      int limit = Math.min(Math.min(targets.size(), config.maxVisualizedTargets.getValue()), FxEventPacket.MAX_ENTITIES);
-      int[] ids = new int[limit];
-      int index = 0;
-      for (LivingEntity target : targets) {
-         if (index >= limit) {
-            break;
-         }
-         ids[index++] = target.getId();
-      }
-      FxEvents.send(level, new FxEventPacket(
-         FxTypes.SPATIAL_FRACTURE,
-         center,
-         player.getLookAngle(),
-         (float)visualRadius,
-         (float)visualScale,
-         config.fractureSlashes.getValue(),
-         player.getRandom().nextLong(),
-         player.getId(),
-         ids
-      ));
    }
 
    private static Vec3 getFractureCenter(ServerLevel level, Player player, ModConfig.SpatialFracture config) {
@@ -202,10 +417,37 @@ public final class SpatialFractureExecutor {
       Vec3 eye = player.getEyePosition();
       Vec3 look = player.getLookAngle().normalize();
       Vec3 end = eye.add(look.scale(maxDistance));
-      HitResult hit = level.clip(new ClipContext(eye, end, Block.COLLIDER, Fluid.NONE, player));
+      boolean underNetherRoof = level.dimensionType().hasCeiling() && player.getY() < 124.0;
+
+      BlockHitResult hit = level.clip(new ClipContext(eye, end, Block.COLLIDER, Fluid.NONE, player));
       Vec3 blockOrAir = hit.getType() == Type.MISS ? end : hit.getLocation();
       Vec3 aimedTarget = findAimedTargetCenter(level, player, eye, look, eye.distanceTo(blockOrAir), config.entityLockRadius.getValue());
-      return aimedTarget == null ? blockOrAir : aimedTarget;
+      if (aimedTarget != null) {
+         return underNetherRoof && aimedTarget.y > 122.0 ? new Vec3(aimedTarget.x, 122.0, aimedTarget.z) : aimedTarget;
+      }
+      if (hit.getType() == Type.BLOCK) {
+         BlockPos pos = hit.getBlockPos();
+         Vec3 c = Vec3.atCenterOf(pos);
+         return underNetherRoof && c.y > 122.0 ? new Vec3(c.x, 122.0, c.z) : c;
+      }
+
+      // 朝向天空或超远无方块时，向前取适中距离并向下贴合真实地面，彻底避免 160m 高空失焦
+      Vec3 forward = eye.add(look.scale(Math.min(48.0, maxDistance)));
+      double probeBottom = Math.max(level.getMinBuildHeight() + 1.0, forward.y - 96.0);
+      BlockHitResult ground = level.clip(new ClipContext(
+         forward,
+         new Vec3(forward.x, probeBottom, forward.z),
+         Block.COLLIDER, Fluid.NONE, player
+      ));
+      if (ground.getType() == Type.BLOCK) {
+         Vec3 loc = ground.getLocation().add(0.0, 0.5, 0.0);
+         return underNetherRoof && loc.y > 122.0 ? new Vec3(loc.x, 122.0, loc.z) : loc;
+      }
+      double clampedY = Mth.clamp(forward.y, player.getY() - 8.0, player.getY() + 14.0);
+      if (underNetherRoof) {
+         clampedY = Math.min(clampedY, 122.0);
+      }
+      return new Vec3(forward.x, clampedY, forward.z);
    }
 
    private static Vec3 findAimedTargetCenter(ServerLevel level, Player player, Vec3 eye, Vec3 look, double maxDistance, double entityLockRadius) {
@@ -230,16 +472,16 @@ public final class SpatialFractureExecutor {
       return bestCenter;
    }
 
-   private static Set<LivingEntity> gatherTargets(ServerLevel level, Player player, Vec3 center, ModConfig.SpatialFracture config) {
-      double radius = config.fractureRadius.getValue();
-      int maxTargets = config.maxTargets.getValue();
+   private static Set<LivingEntity> gatherTargets(
+      ServerLevel level, Player player, Vec3 center, double radius, int maxTargets, ModConfig.SpatialFracture config
+   ) {
       Vec3 eye = player.getEyePosition();
       Vec3 look = player.getLookAngle().normalize();
       Set<LivingEntity> targets = new LinkedHashSet<>();
-      AABB fracture = new AABB(center, center).inflate(radius);
+      AABB fracture = new AABB(center, center).inflate(radius, SpatialFracturePattern.DOMAIN_HALF_HEIGHT, radius);
 
       for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, fracture, entity -> canTarget(player, entity))) {
-         if (candidate.position().distanceToSqr(center) <= radius * radius) {
+         if (withinDomainCylinder(center, candidate.position(), radius)) {
             targets.add(candidate);
             if (targets.size() >= maxTargets) {
                return targets;
@@ -285,5 +527,49 @@ public final class SpatialFractureExecutor {
 
    private static boolean canTarget(Player player, LivingEntity candidate) {
       return SlashBladeTargeting.canAttack(player, candidate);
+   }
+
+   private static final class FractureSession {
+      final ServerLevel level;
+      final Player player;
+      final Vec3 center;
+      final double radius;
+      final float visualScale;
+      final int maxTargets;
+      final int maxVisualized;
+      final int slashCount;
+      final long seed;
+      final int fxHandle;
+      final Set<UUID> lockedIds;
+      final Set<UUID> suspendedIds = new HashSet<>();
+      final String suspensionToken;
+      int age;
+
+      FractureSession(
+         ServerLevel level,
+         Player player,
+         Vec3 center,
+         double radius,
+         float visualScale,
+         int maxTargets,
+         int maxVisualized,
+         int slashCount,
+         long seed,
+         int fxHandle,
+         Set<UUID> lockedIds
+      ) {
+         this.level = level;
+         this.player = player;
+         this.center = center;
+         this.radius = radius;
+         this.visualScale = visualScale;
+         this.maxTargets = maxTargets;
+         this.maxVisualized = maxVisualized;
+         this.slashCount = slashCount;
+         this.seed = seed;
+         this.fxHandle = fxHandle;
+         this.lockedIds = lockedIds;
+         this.suspensionToken = "spatial_fracture:" + player.getUUID() + ":" + fxHandle;
+      }
    }
 }

@@ -611,5 +611,14 @@
   "terminus.void_dominion.inscription.0": "现实格式化 // 正在执行",
   "terminus.void_dominion.inscription.1": "[ 因果记录 · 已抹除 ]",
   "terminus.void_dominion.inscription.2": "虚无权域 // 归零判定",
-  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]"
+  "terminus.void_dominion.inscription.3": "ERR::0x0000 // [REDACTED]",
+  "hud.annihilationblade.terminus.cutscene.skip_hint": "[ 按 ESC 跳过空间破碎 ]",
+  "hud.annihilationblade.terminus.sa_alert.kicker": "WARNING // CAUSALITY OVERRIDE [0xAB30]",
+  "hud.annihilationblade.terminus.sa_alert.title": "现实格式化 · 空间维度删档",
+  "hud.annihilationblade.terminus.sa_alert.subtitle": "REALITY FORMAT PROTOCOL · ALL METRIC RECORDS SCHEDULED FOR ERASURE",
+  "message.annihilationblade.tesseract.entered": "已踏入四维超立方体空间 · 走入正北归返裂隙或输入 /tesseract return 返回现实",
+  "message.annihilationblade.tesseract.returned": "空间维度重绘完毕 · 已返回现实锚点",
+  "message.annihilationblade.tesseract.already_in": "你已身处四维超立方体空间内。",
+  "message.annihilationblade.tesseract.not_in": "你当前不在四维超立方体空间内。",
+  "message.annihilationblade.tesseract.unavailable": "四维超立方体维度尚未加载（若为旧存档，请重启世界以同步新维度注册）。"
 }

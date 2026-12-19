@@ -1,0 +1,30 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "annihilationblade:stellaris/core/st_screen",
+  "fragment": "annihilationblade:terminus/tesseract/ab_tesseract_4d",
+  "attributes": ["Position"],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" },
+    { "name": "Sampler3" },
+    { "name": "Noise3D" },
+    { "name": "PrevSceneEmit" },
+    { "name": "WorldSnapshotTex" }
+  ],
+  "uniforms": [
+    { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "InvView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1920, 1080] },
+    { "name": "StTime", "type": "float", "count": 1, "values": [0] },
+    { "name": "FrameMeta", "type": "float", "count": 4, "values": [0, 1, 0, 0] },
+    { "name": "CamWorldPos", "type": "float", "count": 4, "values": [0.5, 65.0, 0.5, 1.0] },
+    { "name": "TesseractMeta", "type": "float", "count": 4, "values": [1.0, 16.0, 0.0, 0.0] },
+    { "name": "SnapshotMeta", "type": "float", "count": 4, "values": [0.0, 256.0, 0.0, 0.0] },
+    { "name": "ReturnRiftPos", "type": "float", "count": 4, "values": [0.5, 65.5, -8.0, 1.0] }
+  ]
+}

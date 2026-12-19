@@ -223,7 +223,7 @@ public final class WorldSliceController {
       anchorX = anchorWorld.x;
       anchorY = anchorWorld.y;
       anchorZ = anchorWorld.z;
-      effectRadius = Mth.clamp(radiusMeters, 14.0F, 64.0F);
+      effectRadius = Mth.clamp(radiusMeters, 14.0F, 96.0F);
       sliceProgress = prog;
       edgeGlow = Mth.clamp(glowStrength, 0.0F, 3.0F);
       blueprintMix = Mth.clamp(blueprintWeight, 0.0F, 1.0F);
@@ -247,8 +247,8 @@ public final class WorldSliceController {
       int camBit1 = dual && ((camRelX * planeNx[1] + camRelY * planeNy[1] + camRelZ * planeNz[1] - planeD[1]) >= 0.0F) ? 1 : 0;
       int camSector = camBit0 | (camBit1 << 1);
 
-      float maxSlide = Mth.clamp(slideMeters, 0.0F, 1.45F) * prog;
-      float maxTiltRad = (float)Math.toRadians(Mth.clamp(tiltDegrees, 0.0F, 4.5F)) * prog;
+      float maxSlide = Mth.clamp(slideMeters, 0.0F, 2.85F) * prog;
+      float maxTiltRad = (float)Math.toRadians(Mth.clamp(tiltDegrees, 0.0F, 8.5F)) * prog;
 
       // 先计算每板块的原始位移，再减去相机脚下板块的位移，实现“脚踏实地、世界错开”的零眩晕电影构图
       float[] rawDx = new float[MAX_SECTORS];

@@ -2,9 +2,11 @@ package QWQ.QingYi.annihilationblade.render_engine;
 
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.FxGeometry;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -150,6 +152,23 @@ public interface RenderModule {
 
       void renderCutsceneStageHdr(FxGeometry out, FxFrame frame);
 
+      /** 导演实景舞台是否需要自定义 VBO / 共享 D24 / Noise3D 通道（如湮灭之刃 SA 3D 机械双环炮与碎屏转场）。 */
+      default boolean hasCutsceneStageCustomFx() {
+         return false;
+      }
+
+      default boolean renderCutsceneStageCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return false;
+      }
+
+      default boolean renderCutsceneStageCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return false;
+      }
+
+      default boolean renderCutsceneStageWarp(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return false;
+      }
+
       boolean renderCutscene(
          EnginePipeline pipe,
          EnginePipelineFrameState st,
@@ -159,6 +178,25 @@ public interface RenderModule {
          @Nullable SceneTarget secondary,
          boolean crossfadeMode
       );
+
+      /** 可选的专属电影合成器覆盖（返回 {@code true} 接管 C4 合成，返回 {@code false} 使用默认 {@code st_cinematic_composite}）。 */
+      default boolean renderCustomCutsceneComposite(
+         EnginePipeline pipe,
+         EnginePipelineFrameState st,
+         EngineCutsceneBridge.CutsceneSnapshot snap,
+         EngineCutsceneBridge.CinemaPostSpec post,
+         EngineQuality.Spec spec,
+         EngineConfigSnapshot cfgSnap,
+         OpticsState optics,
+         int sceneTex,
+         int bloomTex,
+         int streakTex,
+         float bloomStrength,
+         float effectiveStreak,
+         RenderTarget main
+      ) {
+         return false;
+      }
 
       void renderCutsceneLetterboxBars(int width, int height, float amount);
 

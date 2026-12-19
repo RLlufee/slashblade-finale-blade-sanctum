@@ -524,13 +524,13 @@ public final class ModConfig {
       private SpatialFracture() {
          super("annihilation_blade.spatial_fracture", "config.annihilationblade.annihilation_blade.spatial_fracture.title");
          this.maxDistance = doubleValue("max_distance", 160.0, 32.0, 256.0, "最大施法距离，建议 64-192。", "Maximum cast distance. Suggested: 64-192.");
-         this.fractureRadius = doubleValue("fracture_radius", 20.0, 4.0, 64.0, "空间破碎主判定半径，建议 12-32。", "Main Spatial Fracture target radius. Suggested: 12-32.");
+         this.fractureRadius = doubleValue("fracture_radius", 64.0, 16.0, 128.0, "空间破碎天穹与地表全域判定半径（格，默认 64，与无尽星空 SA 对齐）。", "Main Spatial Fracture domain horizontal radius in blocks (default 64, matching Infinity Stellaris SA).");
          this.rayStep = doubleValue("ray_step", 4.0, 1.0, 12.0, "【历史兼容保留，当前版本未使用】原沿视线补充扫描步长。", "[Legacy compatibility placeholder; unused in current version] Former ray scan step.");
-         this.raySampleRadius = doubleValue("ray_sample_radius", 5.0, 1.0, 16.0, "沿视线每个采样点的扫描半径，建议 3-8。", "Backup ray sample radius. Suggested: 3-8.");
-         this.entityLockRadius = doubleValue("entity_lock_radius", 3.0, 0.5, 10.0, "准星锁定实体的宽容半径，建议 2-5。", "Aim lock tolerance around entities. Suggested: 2-5.");
-         this.backupRadius = doubleValue("backup_radius", 48.0, 8.0, 96.0, "没有命中目标时的备用搜索半径，建议 24-64。", "Fallback search radius when no target is found. Suggested: 24-64.");
-         this.maxTargets = intValue("max_targets", 128, 1, 256, "最大影响目标数，建议 32-160。", "Maximum affected targets. Suggested: 32-160.");
-         this.maxVisualizedTargets = intValue("max_visualized_targets", 32, 0, 128, "最多播放单体斩击视觉的目标数，建议 16-48。", "Targets with individual slash visuals. Suggested: 16-48.");
+         this.raySampleRadius = doubleValue("ray_sample_radius", 8.0, 1.0, 20.0, "沿视线每个采样点的扫描半径，建议 5-12。", "Backup ray sample radius. Suggested: 5-12.");
+         this.entityLockRadius = doubleValue("entity_lock_radius", 3.5, 0.5, 10.0, "准星锁定实体的宽容半径，建议 2-5。", "Aim lock tolerance around entities. Suggested: 2-5.");
+         this.backupRadius = doubleValue("backup_radius", 72.0, 16.0, 128.0, "没有命中目标时的备用搜索半径，建议 48-96。", "Fallback search radius when no target is found. Suggested: 48-96.");
+         this.maxTargets = intValue("max_targets", 256, 16, 512, "最大影响目标数，建议 128-320。", "Maximum affected targets. Suggested: 128-320.");
+         this.maxVisualizedTargets = intValue("max_visualized_targets", 48, 0, 128, "最多播放单体 3D 真皮肤碎解的目标数，建议 24-64。", "Targets with individual 3D real-skin shatter visuals. Suggested: 24-64.");
          this.fractureSlashes = intValue("fracture_slashes", 24, 0, 96, "裂隙风暴斩击线数量（设为 0 可关闭），建议 12-36。", "Fracture storm visual slash count (0 disables). Suggested: 12-36.");
          this.centerSlashes = intValue("center_slashes", 12, 0, 48, "【历史兼容保留，当前版本未使用】原中心 SlashBlade 斩击数量。", "[Legacy compatibility placeholder; unused in current version] Former center SlashBlade slash count.");
          this.visualScale = visualScale(1.0);

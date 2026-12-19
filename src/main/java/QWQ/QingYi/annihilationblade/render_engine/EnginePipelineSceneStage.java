@@ -10,6 +10,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntConsumer;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -912,13 +913,17 @@ final class EnginePipelineSceneStage {
       }
    }
 
-   /** 阶段 4d：Step 8.2 导演过场淡入/回场交叉融合通道（零自采样写入闲置场景乒乓目标）。 */
+   /** 阶段 4d：Step 8.2 导演过场淡入/回场交叉融合通道（零自采样写入闲置场景乒乓目标，精准绑定获胜导演模块）。 */
    void runCutsceneCrossfade(
       EnginePipeline pipe,
       EnginePipelineFrameState st,
+      @Nullable RenderModule.CutsceneCapability activeCutsceneCap,
       EngineCutsceneBridge.CutsceneSnapshot cutsceneSnap,
       EngineQuality.Spec spec
    ) {
+      if (activeCutsceneCap == null) {
+         return;
+      }
       GpuTimer gpuTimer = pipe.gpuTimer();
       EngineTargets targets = pipe.targets();
       CinemaTextures.INSTANCE.ensureAllUploaded();
@@ -928,27 +933,14 @@ final class EnginePipelineSceneStage {
          boolean writeOutB = (st.currentSceneTex == targets.sceneA.colorTexture())
             || (st.currentEmitTex == targets.sceneA.emitTexture());
          SceneTarget outCineScene = writeOutB ? targets.sceneB : targets.sceneA;
-         boolean cineRendered = false;
-         for (RenderModule module : EngineManager.modules()) {
-            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap != null && cutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, outCineScene, null, true)) {
-               cineRendered = true;
-               break;
-            }
-         }
-         if (cineRendered) {
+         if (activeCutsceneCap.renderCutscene(pipe, st, cutsceneSnap, spec, outCineScene, null, true)) {
             st.currentSceneTex = outCineScene.colorTexture();
             st.currentEmitTex = outCineScene.emitTexture();
             st.hasSceneEmit = true;
          }
       } catch (Throwable cineErr) {
          pipe.markCutsceneDegraded();
-         for (RenderModule module : EngineManager.modules()) {
-            RenderModule.CutsceneCapability cutsceneCap = module.cutsceneCapability();
-            if (cutsceneCap != null) {
-               cutsceneCap.onCutsceneError();
-            }
-         }
+         activeCutsceneCap.onCutsceneError();
          Annihilationblade.LOGGER.error("[Stellaris Engine] Cutscene pass degraded safely until resource reload.", cineErr);
       } finally {
          gpuTimer.end(GpuTimer.Stage.CUTSCENE);
