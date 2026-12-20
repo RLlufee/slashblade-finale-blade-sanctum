@@ -1,0 +1,84 @@
+name: Build (1.21.1 NeoForge)
+
+on:
+  push:
+    # 每次推送到任意分支时触发构建（避免推送 Tag 时与分支推送重复触发）
+    branches:
+      - '**'
+  # 允许在 GitHub Actions 页面手动触发构建
+  workflow_dispatch:
+
+# 遵循最小权限原则：仅需读取仓库内容
+permissions:
+  contents: read
+
+# 同一分支连续推送时自动取消旧的构建任务，节省 Runner 时间
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build NeoForge 1.21.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          # 启用 PR/日志编译器问题匹配注释
+          problem-matcher: true
+
+      - name: 配置 Gradle 与缓存
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # 1.21.1-neoforge 非仓库默认分支，显式允许本分支写入独立的 Gradle 依赖缓存
+          cache-read-only: ${{ github.ref != 'refs/heads/1.21.1-neoforge' }}
+
+      - name: 执行 Gradle 构建
+        shell: bash
+        run: |
+          # 当前仓库中 gradlew 的 Git 权限位为 100644，Linux Runner 上需先赋予执行权限
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
+
+      - name: 校验构建产物（Jar / neoforge.mods.toml）
+        shell: bash
+        run: |
+          shopt -s nullglob
+          filtered=()
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar|*-javadoc.jar) continue ;;
+              *) filtered+=("$f") ;;
+            esac
+          done
+          if [ "${#filtered[@]}" -eq 0 ]; then
+            echo "::error::未在 build/libs/ 下找到主 Jar 产物"
+            exit 1
+          fi
+          for jar_file in "${filtered[@]}"; do
+            echo "校验产物: $jar_file"
+            jar tf "$jar_file" | grep -qx "META-INF/neoforge.mods.toml" || {
+              echo "::error::$jar_file 缺少 META-INF/neoforge.mods.toml"
+              exit 1
+            }
+            ls -lh "$jar_file"
+          done
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: slashblade-finale-blade-sanctum-1.21.1-neoforge-${{ github.run_number }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-javadoc.jar
+          if-no-files-found: error
+          retention-days: 14
