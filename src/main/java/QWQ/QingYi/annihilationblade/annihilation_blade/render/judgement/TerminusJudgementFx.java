@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.PhantomJudgementPattern;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.causal.TerminusEntitySliceRenderer;
@@ -339,12 +340,14 @@ public final class TerminusJudgementFx extends EngineEffect {
 
       int ageNow = this.age;
       if (!this.node.detonated) {
-         // 跨 SE 联动：在第一次裂变前查询周边活跃 3D 因果坍缩裂痕
+         // 跨 SE 联动：在第一次裂变前查询周边活跃 3D 因果坍缩裂痕（受跨 SE 联动共振开关控制）
          if (ageNow >= SUB_SPLIT - 2 && !this.node.riftsQueried) {
             this.node.riftsQueried = true;
-            TerminusCausalityRiftRegistry.queryNearby(
-               this.node.focalAnchor, TerminusJudgementNode.RIFT_LINK_RADIUS, 8, this.node.linkedRifts
-            );
+            if (TerminusConfigSnapshot.current().comboResonanceEnabled()) {
+               TerminusCausalityRiftRegistry.queryNearby(
+                  this.node.focalAnchor, TerminusJudgementNode.RIFT_LINK_RADIUS, 8, this.node.linkedRifts
+               );
+            }
          }
          boolean preCap = ageNow == COMPRESS_START || ageNow == COMPRESS_START + 4;
          int capCount = 0;

@@ -210,6 +210,39 @@ public final class FxPipeline {
          RenderSystem.disableCull();
          RenderSystem.setShaderTexture(0, mainDepthTex);
          this.fullscreen(shader);
+
+         // Fabulous! 模式下 ITEM_ENTITY_TARGET 拥有独立深度附件（含刚冲刷的刀挂台与第三人称拔刀剑），
+         // 用硬件 GL_MIN 合并至共享 R32F 深度（同时仍排除尚未绘制的 translucent 遮光玻璃与水层）。
+         if (Minecraft.useShaderTransparency() && Minecraft.getInstance().levelRenderer != null) {
+            RenderTarget itemTarget = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
+            int itemDepthTex = itemTarget != null ? itemTarget.getDepthTextureId() : 0;
+            if (itemDepthTex > 0 && itemDepthTex != mainDepthTex) {
+               int prevItem2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+               GL11.glBindTexture(GL11.GL_TEXTURE_2D, itemDepthTex);
+               int prevItemCompare = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE);
+               boolean itemCompareMod = (prevItemCompare != GL11.GL_NONE);
+               if (itemCompareMod) {
+                  GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
+               }
+               GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevItem2d);
+               try {
+                  RenderSystem.enableBlend();
+                  GL14.glBlendEquation(GL14.GL_MIN);
+                  RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+                  RenderSystem.setShaderTexture(0, itemDepthTex);
+                  this.fullscreen(shader);
+               } finally {
+                  GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+                  RenderSystem.disableBlend();
+                  if (itemCompareMod) {
+                     int curItem2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                     GL11.glBindTexture(GL11.GL_TEXTURE_2D, itemDepthTex);
+                     GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, prevItemCompare);
+                     GL11.glBindTexture(GL11.GL_TEXTURE_2D, curItem2d);
+                  }
+               }
+            }
+         }
          this.depthCaptured = true;
       } catch (Throwable throwable) {
          if (!allowWhenOldFailed) {

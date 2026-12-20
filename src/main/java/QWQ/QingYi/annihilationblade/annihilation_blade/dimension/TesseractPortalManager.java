@@ -72,11 +72,11 @@ public final class TesseractPortalManager {
 
    /** 由 SA 服务端在实景余韵主裂隙成形时注册可进入的四维维度锚点。 */
    public static void registerAftermathRift(ServerLevel level, Vec3 center, int durationTicks) {
-      if (level == null || center == null || TesseractDimension.isTesseract(level)) {
+      if (level == null || center == null || durationTicks <= 0 || TesseractDimension.isTesseract(level)) {
          return;
       }
       long now = level.getServer().overworld().getGameTime();
-      int clamped = Math.max(100, Math.min(2400, durationTicks));
+      int clamped = Math.max(20, Math.min(2400, durationTicks));
       ACTIVE_RIFTS.removeIf(r -> r.expireGameTick <= now);
       if (ACTIVE_RIFTS.size() >= 8) {
          ACTIVE_RIFTS.remove(0);

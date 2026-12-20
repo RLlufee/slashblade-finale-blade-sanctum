@@ -788,7 +788,7 @@ public final class TerminusDankongFx extends EngineEffect {
       this.geoBuilder.uploadFrame();
 
       // 3. 构建 A3 极致居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠！）
-      if (this.worldRiftLinkage && !this.cutRailsPublished && st >= TerminusDankongPattern.SHEATHE_FREEZE_END) {
+      if (this.worldRiftLinkage && !this.cutRailsPublished && st >= TerminusDankongPattern.SHEATHE_FREEZE_END && TerminusConfigSnapshot.current().comboResonanceEnabled()) {
          this.cutRailsPublished = true;
          for (int i = 0; i < this.lines.size(); i++) {
             SlashLine l = this.lines.get(i);

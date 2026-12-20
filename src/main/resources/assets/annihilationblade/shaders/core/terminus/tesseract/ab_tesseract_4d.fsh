@@ -271,6 +271,7 @@ void main() {
     float hasSnap = SnapshotMeta.x;
     float faceSz = max(SnapshotMeta.y, 32.0);
     int maxSteps = int(clamp(SnapshotMeta.z, 12.0, 26.0) + 0.5);
+    float inRealDim = SnapshotMeta.w;
 
     vec3 originOffset = vec3(7.5, -57.0, 7.5);
     vec3 roGrid = (CamWorldPos.xyz + originOffset) / cellSize;
@@ -403,8 +404,18 @@ void main() {
     vec3 finalCol;
     vec3 finalEmit;
     if (isSky) {
-        finalCol = mix(baseCol, tesseractCol, fadeAlpha);
-        finalEmit = mix(baseEmit, tesseractEmit, fadeAlpha);
+        // 真实四维维度（固定极夜底色 ABYSS_FOG = sRGB 0.012,0.028,0.082 -> 线性 ~0.0009,0.0022,0.0075）中，
+        // 保留所有未写深度的前景加法发光层（如刀挂台/第三人称拔刀剑的 WORLD_LUMINOUS 护手光环、刃壳与粒子），
+        // 彻底避免无实体方块遮挡时护手光环在空天背景前消失。
+        vec3 fgGlow = vec3(0.0);
+        if (inRealDim > 0.5) {
+            vec3 skyFloorLin = vec3(0.0014, 0.0030, 0.0095);
+            vec3 diff = max(baseCol - skyFloorLin, vec3(0.0));
+            float peak = max(diff.r, max(diff.g, diff.b));
+            fgGlow = diff * smoothstep(0.0035, 0.018, peak);
+        }
+        finalCol = mix(baseCol, tesseractCol + fgGlow, fadeAlpha);
+        finalEmit = mix(baseEmit, tesseractEmit + fgGlow * 0.60, fadeAlpha);
     } else {
         float fgMist = clamp(1.0 - trans, 0.0, 0.62);
         vec3 worldWithMist = baseCol * trans + accumCol;

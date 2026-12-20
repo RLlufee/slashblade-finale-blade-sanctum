@@ -4,7 +4,6 @@ import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioSilencer;
 import QWQ.QingYi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
 import QWQ.QingYi.annihilationblade.render_engine.audio.TerminusAudioBank;
-import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvent;
@@ -142,14 +141,26 @@ public final class TerminusSpatialAudioDirector {
       playFallback(pos, att, SoundEvents.WARDEN_SONIC_BOOM, 1.85F, 0.68F, SoundEvents.TRIDENT_THUNDER, 1.45F, 1.52F);
    }
 
-   /** Prologue 46t 碎屏破界撞击 + 启动 20.80s 立体声五幕过场主配乐。 */
+   /** SPACE_ONLY 模式 0t 瞬时破界切入异空间音效（替代实景双环炮蓄能，避免音画错位）。 */
+   public static void playSpaceOnlyEntry(Vec3 pos, float att) {
+      if (att <= 0.04F) {
+         return;
+      }
+      DimensionAcousticDirector.requestDimensionField(0.32F * att, 0.56F * att, 0.02F * att);
+      if (TerminusAudioBank.playHeadless("spatial_screen_break", 0.96F * att, 1.04F, false, 60L) != null) {
+         return;
+      }
+      playFallback(pos, att, SoundEvents.GLASS_BREAK, 1.85F, 0.68F, SoundEvents.END_PORTAL_SPAWN, 1.45F, 1.28F);
+   }
+
+   /** Prologue 46t 碎屏破界撞击 + 启动 20.80s 立体声五幕过场主配乐（不再受背景静音开关误锁）。 */
    public static void playScreenBreakAndStartScore(Vec3 pos, float att, boolean startScore) {
       if (att > 0.04F) {
          if (TerminusAudioBank.play3D("spatial_screen_break", pos, 1.05F * att, 1.0F, 72.0, 260.0, 60L) == null) {
             playFallback(pos, att, SoundEvents.GLASS_BREAK, 2.2F, 0.62F, SoundEvents.END_PORTAL_SPAWN, 1.85F, 1.32F);
          }
       }
-      if (startScore && EngineConfigSnapshot.current().audioSilencingEnabled()) {
+      if (startScore) {
          startCutsceneScoreIfIdle();
       }
    }

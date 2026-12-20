@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.spatial_fracture;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField;
+import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
@@ -194,8 +195,17 @@ public final class TerminusSpatialAftermathFx extends EngineEffect {
          Vector3f relCenter = frame.rel(this.center);
          int baseSeed = Math.round(this.seed01 * 200.0F) & 0xFF;
 
-         // 1. 中心高耸可进入主空间裂隙（预留 Step T5.5 镜面蓝图夹层入口）
-         float riftScale = Mth.clamp(1.0F - FxMath.easeInQuad(FxMath.window(prog, 0.78F, 1.0F)), 0.0F, 1.0F);
+         // 1. 中心高耸可进入主空间裂隙（Step T5.5 四维超立方体空间入口，双端开关与时长同步收束）
+         boolean showPortalRift = TerminusConfigSnapshot.current().fractureInteriorEnabled()
+            && Boolean.TRUE.equals(ModConfig.COMMON.annihilationBlade.spatialFracture.tesseractPortalEnabled.getValue());
+         double serverPortalSec = ModConfig.COMMON.annihilationBlade.spatialFracture.tesseractPortalDurationSeconds.getValue();
+         float portalLifeTicks = (showPortalRift && Double.isFinite(serverPortalSec) && serverPortalSec >= 0.5)
+            ? Math.min((float)this.lifetime, (float)(serverPortalSec * 20.0))
+            : 0.0F;
+         float portalProg = portalLifeTicks > 1.0F ? Mth.clamp(t / portalLifeTicks, 0.0F, 1.0F) : 1.0F;
+         float riftScale = portalLifeTicks > 1.0F
+            ? Mth.clamp(1.0F - FxMath.easeInQuad(FxMath.window(portalProg, 0.78F, 1.0F)), 0.0F, 1.0F)
+            : 0.0F;
          if (riftScale > 0.03F) {
             Vector3f portalPos = new Vector3f(relCenter.x, (float)(this.groundY - frame.camera.y) + 2.8F * this.visualScale, relCenter.z);
             this.meshBuilder.emitCenterPortalRift(portalPos,

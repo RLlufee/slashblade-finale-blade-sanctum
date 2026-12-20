@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.echo;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.CausalityCollapsePattern;
 import QWQ.QingYi.annihilationblade.annihilation_blade.logic.TerminusEchoPattern;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.blade.TerminusPhaseState;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.causal.TerminusCausalPoseHistory;
@@ -264,9 +265,11 @@ public final class TerminusEchoV3Fx extends EngineEffect {
 
          if (this.age >= TerminusEchoPattern.TRACE_START_TICK && !this.node.riftsQueried) {
             this.node.riftsQueried = true;
-            TerminusCausalityRiftRegistry.queryNearby(
-               this.node.targetCenter, RIFT_LINK_RADIUS, TerminusEchoNode.MAX_LINKED_RIFTS, this.node.linkedRifts
-            );
+            if (TerminusConfigSnapshot.current().comboResonanceEnabled()) {
+               TerminusCausalityRiftRegistry.queryNearby(
+                  this.node.targetCenter, RIFT_LINK_RADIUS, TerminusEchoNode.MAX_LINKED_RIFTS, this.node.linkedRifts
+               );
+            }
          }
          if (this.age >= TerminusEchoPattern.GHOST_APPEAR_TICK && !this.node.attackerPastTried) {
             this.captureAttackerPastGhost(level);
@@ -305,9 +308,11 @@ public final class TerminusEchoV3Fx extends EngineEffect {
          // 斩杀后持续感应新生成的时空裂痕（含服务端下发的真实反杀裂缝），将残余冷靛粒子虹吸旋入 4D 深渊！
          if (dt >= 9.0F && dt <= 24.0F && (this.age & 1) == 0) {
             this.node.linkedRifts.clear();
-            TerminusCausalityRiftRegistry.queryNearby(
-               this.node.execCenter, RIFT_LINK_RADIUS, TerminusEchoNode.MAX_LINKED_RIFTS, this.node.linkedRifts
-            );
+            if (TerminusConfigSnapshot.current().comboResonanceEnabled()) {
+               TerminusCausalityRiftRegistry.queryNearby(
+                  this.node.execCenter, RIFT_LINK_RADIUS, TerminusEchoNode.MAX_LINKED_RIFTS, this.node.linkedRifts
+               );
+            }
          }
       }
 

@@ -208,6 +208,11 @@ public final class TerminusCutsceneController {
       return this.mode != PlayMode.IDLE;
    }
 
+   /** 当前是否正为指定 SA 实例运行纯异空间（SPACE_ONLY）直播过场，用于跳过本机前 2.3s 实景炮口音画错位。 */
+   public boolean isLiveSpaceOnlyFor(@Nullable TerminusSpatialFractureFx sa) {
+      return sa != null && this.mode == PlayMode.LIVE_SPACE_ONLY && this.boundSaRef.get() == sa;
+   }
+
    @Nullable
    public FrameSnapshot latestSnapshot() {
       return this.latestSnapshot;

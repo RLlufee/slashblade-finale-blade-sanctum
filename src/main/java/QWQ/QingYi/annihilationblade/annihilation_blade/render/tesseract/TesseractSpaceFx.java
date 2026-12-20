@@ -260,7 +260,7 @@ public final class TesseractSpaceFx extends EngineEffect {
          shader -> {
             shader.safeGetUniform("CamWorldPos").set((float)camX, (float)camY, (float)camZ, fade);
             shader.safeGetUniform("TesseractMeta").set(1.0F, 16.0F, wPhase, bp);
-            shader.safeGetUniform("SnapshotMeta").set(hasSnap ? 1.0F : 0.0F, snapFaceSz, (float)maxSteps, 0.0F);
+            shader.safeGetUniform("SnapshotMeta").set(hasSnap ? 1.0F : 0.0F, snapFaceSz, (float)maxSteps, this.debugPreviewMode ? 0.0F : 1.0F);
             shader.safeGetUniform("ReturnRiftPos").set(riftX, riftY, riftZ, 1.0F);
          },
          programId -> {

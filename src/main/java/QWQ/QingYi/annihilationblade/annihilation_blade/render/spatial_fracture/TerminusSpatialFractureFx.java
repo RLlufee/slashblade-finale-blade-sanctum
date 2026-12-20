@@ -446,33 +446,50 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
          }
       }
 
-      // 权威节拍音效与震屏（单人 / 多人旁观 / OFF 档完全同步）
+      // 权威节拍音效与震屏（单人 / 多人旁观 / OFF 档完全同步；本机 SPACE_ONLY 跳过前 2.3s 实景炮口音效并在 46t 零偏差启动主配乐）
       if (!this.isCancelling()) {
+         boolean spaceOnlyCaster = TerminusCutsceneController.INSTANCE.isLiveSpaceOnlyFor(this);
          if (this.age == 0 && (this.audioCueMask & 1) == 0) {
             this.audioCueMask |= 1;
-            TerminusSpatialAudioDirector.playRingOpen(this.ring1Pos, false, att);
+            if (spaceOnlyCaster) {
+               TerminusSpatialAudioDirector.playSpaceOnlyEntry(this.impactCenter, att);
+            } else {
+               TerminusSpatialAudioDirector.playRingOpen(this.ring1Pos, false, att);
+            }
          }
          if (this.age == SpatialFracturePattern.RING2_OPEN_START && (this.audioCueMask & 2) == 0) {
             this.audioCueMask |= 2;
-            TerminusSpatialAudioDirector.playRingOpen(this.ring2Pos, true, att);
+            if (!spaceOnlyCaster) {
+               TerminusSpatialAudioDirector.playRingOpen(this.ring2Pos, true, att);
+            }
          }
          if (this.age == SpatialFracturePattern.COMPRESS_START && (this.audioCueMask & 4) == 0) {
             this.audioCueMask |= 4;
-            TerminusSpatialAudioDirector.playChargeCompress(this.ring2Pos, att);
+            if (!spaceOnlyCaster) {
+               TerminusSpatialAudioDirector.playChargeCompress(this.ring2Pos, att);
+            }
          }
          if (this.age == SpatialFracturePattern.BEAM_FIRE_TICK && (this.audioCueMask & 8) == 0) {
             this.audioCueMask |= 8;
-            TerminusSpatialAudioDirector.playBeamFire(this.ring2Pos, att);
-            if (att > 0.1F) {
-               CameraShakeImpulse.INSTANCE.trigger("terminus_sa_beam", CameraShakeImpulse.Style.CRISP_EXPLOSION, 1.85F * att, 0.52F, 48.0F, 2.4F);
+            if (!spaceOnlyCaster) {
+               TerminusSpatialAudioDirector.playBeamFire(this.ring2Pos, att);
+               if (att > 0.1F) {
+                  CameraShakeImpulse.INSTANCE.trigger("terminus_sa_beam", CameraShakeImpulse.Style.CRISP_EXPLOSION, 1.85F * att, 0.52F, 48.0F, 2.4F);
+               }
             }
          }
          if (this.age == SpatialFracturePattern.BEAM_HIT_TICK && (this.audioCueMask & 16) == 0) {
             this.audioCueMask |= 16;
             boolean startScore = this.cutsceneLaunched && TerminusCutsceneController.INSTANCE.isActive();
-            TerminusSpatialAudioDirector.playScreenBreakAndStartScore(this.impactCenter, att, startScore);
-            if (att > 0.1F) {
-               CameraShakeImpulse.INSTANCE.trigger("terminus_sa_break", CameraShakeImpulse.Style.CRISP_EXPLOSION, 2.35F * att, 0.58F, 52.0F, 3.0F);
+            if (spaceOnlyCaster) {
+               if (startScore) {
+                  TerminusSpatialAudioDirector.startCutsceneScoreIfIdle();
+               }
+            } else {
+               TerminusSpatialAudioDirector.playScreenBreakAndStartScore(this.impactCenter, att, startScore);
+               if (att > 0.1F) {
+                  CameraShakeImpulse.INSTANCE.trigger("terminus_sa_break", CameraShakeImpulse.Style.CRISP_EXPLOSION, 2.35F * att, 0.58F, 52.0F, 3.0F);
+               }
             }
          }
          if (this.age == SpatialFracturePattern.SILENCE_START_TICK && (this.audioCueMask & 32) == 0) {

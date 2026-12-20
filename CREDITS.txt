@@ -167,4 +167,25 @@ design were informed by the following additional projects:
       downsampled, dark-floor calibrated, and cleaned for non-commercial mod cinematics.
       See assets/annihilationblade/textures/stellaris/cinema/CREDITS.txt for details.
 
+#=========================================================================
+
+SlashBlade: Finale Blade Sanctum - Shared Render Engine & Annihilation Blade 3.0
+(packages QWQ.QingYi.annihilationblade.render_engine & annihilation_blade)
+
+All shared render engine classes, Annihilation Blade 3.0 shaders, shaders/include
+libraries, and 4D Tesseract dimension assets were written independently for this mod
+(licensed under GNU GPL-3.0).
+
+External Audio Assets Attribution (assets/annihilationblade/sounds/):
+  * Annihilation Blade 3.0 Audio Masters (sounds/terminus/*.ogg, 42 tracks)
+      All raw source audio clips were obtained from Pixabay (https://pixabay.com/)
+      under the Pixabay Content License (royalty-free), and were independently edited,
+      layered, normalized, and mastered to 44.1 kHz Ogg Vorbis for this mod.
+      See doc/archive/音频资产来源与工艺台账.md for the full track inventory.
+  * Infinity Stellaris 3.0 Audio Masters (sounds/stellaris/*.ogg, 9 tracks)
+      Incorporates CC0 1.0 Public Domain audio clips from Kenney (Sci-Fi Sounds,
+      Impact Sounds; https://kenney.nl/) and OpenGameArt.org ("Cosmic Priest";
+      https://opengameart.org/content/cosmic-priest), layered and mastered alongside
+      original procedural synthesis.
+
 Thank you to these authors.

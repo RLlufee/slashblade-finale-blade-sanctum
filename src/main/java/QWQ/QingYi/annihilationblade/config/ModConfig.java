@@ -382,7 +382,7 @@ public final class ModConfig {
       );
       /** SA 回归实景后的独立空间伤疤余韵主时长（秒，0 ~ 60，默认 30s）。 */
       public final DoubleEntry saAftermathSeconds = doubleKey("terminus_sa_aftermath_seconds", 30.0, 0.0, 60.0);
-      /** 启用 Step T5.5 隐藏交互奇观彩蛋「破界踏入·镜面蓝图夹层」。 */
+      /** 启用 Step T5.5 四维超立方体空间入口裂隙（奥义余韵中心可进入裂隙视觉与单人入口联动开关）。 */
       public final BooleanEntry fractureInteriorEnabled = boolValue(
          "terminus_fracture_interior_enabled", true, "config.annihilationblade.terminus_fracture_interior_enabled.tooltip"
       );
@@ -519,6 +519,8 @@ public final class ModConfig {
       /** 历史兼容占位项，当前版本已由专属渲染器替代、不再读取。 */
       @Deprecated
       public final IntegerEntry centerSlashes;
+      public final BooleanEntry tesseractPortalEnabled;
+      public final DoubleEntry tesseractPortalDurationSeconds;
       public final DoubleEntry visualScale;
 
       private SpatialFracture() {
@@ -533,6 +535,12 @@ public final class ModConfig {
          this.maxVisualizedTargets = intValue("max_visualized_targets", 48, 0, 128, "最多播放单体 3D 真皮肤碎解的目标数，建议 24-64。", "Targets with individual 3D real-skin shatter visuals. Suggested: 24-64.");
          this.fractureSlashes = intValue("fracture_slashes", 24, 0, 96, "裂隙风暴斩击线数量（设为 0 可关闭），建议 12-36。", "Fracture storm visual slash count (0 disables). Suggested: 12-36.");
          this.centerSlashes = intValue("center_slashes", 12, 0, 48, "【历史兼容保留，当前版本未使用】原中心 SlashBlade 斩击数量。", "[Legacy compatibility placeholder; unused in current version] Former center SlashBlade slash count.");
+         this.tesseractPortalEnabled = boolValue("tesseract_portal_enabled", true, "config.annihilationblade.tesseract_portal_enabled.tooltip");
+         this.tesseractPortalDurationSeconds = doubleValue(
+            "tesseract_portal_duration_seconds", 30.0, 0.0, 60.0,
+            "奥义余韵中心四维超立方体空间入口裂隙持续秒数（默认 30 秒，与客户端默认余韵时长对齐；设为 0 则不开启入口）。",
+            "Duration in seconds of the central 4D Tesseract rift portal after SA (default 30s, matching client aftermath duration; 0 disables)."
+         );
          this.visualScale = visualScale(1.0);
       }
    }

@@ -1,15 +1,45 @@
 modLoader="javafml"
 loaderVersion="[47,)"
-license="GPL-3.0"
-issueTrackerURL="https://github.com/"
+license="${mod_license}"
+issueTrackerURL="https://github.com/RLlufee/slashblade-finale-blade-sanctum/issues"
 
 [[mods]]
-modId="annihilationblade"
+modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-authors="青衣_璃"
+displayURL="https://github.com/RLlufee/slashblade-finale-blade-sanctum"
+credits="See CREDITS.txt for open-source references, astronomical imagery, and audio attributions."
+authors="${mod_authors}"
 description='''
-${mod_description}
+§f§lSlashBlade: Finale Blade Sanctum§r
+§7Where fractured horizons bow to steel, and dying stars remember the edge.§r
+§8──────────────────§r
+
+§7Beyond the ordinary forge lies a quiet sanctum of five final blades—each shaped not merely to cut flesh, but to rewrite space, bend light, and pass judgement upon the world itself. Built for §fSlashBlade: Resharped§7, its twin sovereign blades are forged upon a bespoke linear HDR rendering architecture.
+
+§b◆ The Twin Sovereigns
+
+§d§lAnnihilation Blade§r §8— §7The Terminus of Space & Causality
+§7Sheathed in cold-indigo starlight and crowned by a fractured halo of drifting mirrors. It cleaves living geometry across severed planes, twists reality into non-Euclidean singularities, redacts the battlefield into stark monochrome architectural blueprints, and tears open a lingering rift into an independent §f4D Tesseract dimension§7.
+
+§b§lInfinity Stellaris§r §8— §7The Law of Relativistic Cosmos
+§7Born of general relativity and deep-space stillness. It bends the world through geodesic Schwarzschild lensing, suspends foes in Alcubierre curvature wells, invokes cosmic strings and orbital gamma bursts, and unfolds a cross-universe §fVacuum Decay§7 elegy before silence returns.
+
+§b◆ The Sanctum Relics
+
+§fNightfall Dragon§r §7— Shifting stances of dragon-soul blades, sealed fissures, and dark-star descent.
+§fBlood Prison§r §7— Crimson domains, lifesteal aegises, and relentless phantom pursuit.
+§fLoli Blade§r §7— A whimsical anomaly of absolute sanctuary and sweeping wide-area strikes.
+
+§b◆ Architecture & Craft
+
+§7• §fLinear HDR Pipeline§7 — AgX filmic tonemapping, dual-frequency bloom, anamorphic streaks, and four adaptive quality tiers.
+§7• §fCinematic Slash Arts§7 — Multi-act director sequences with instant ESC skip, real-world fallback modes, and multiplayer spectator etiquette.
+§7• §fBespoke Tooltips & Audio§7 — Interactive singularity-shard and liquid-glass inspection terminals paired with over fifty mastered spatial audio tracks and OpenAL EFX acoustics.
+§7• §fModern Compatibility§7 — Designed to coexist gracefully with Embeddium, Iris/Oculus shader packs, Modern UI, JEI, dedicated servers, and four full localizations.
+
+§8──────────────────§r
+§7Draw lightly—some endings do not ask permission.§r
 '''
 logoFile="icon.png"
 

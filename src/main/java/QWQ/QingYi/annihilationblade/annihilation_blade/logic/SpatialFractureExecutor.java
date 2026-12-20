@@ -189,9 +189,12 @@ public final class SpatialFractureExecutor {
          executeFinalReckoning(session);
       }
 
-      // 8. 556t：在实景主空间裂隙稳固成形时同步注册四维超立方体维度入口锚点（覆盖余韵期 60s）
+      // 8. 556t：在实景主空间裂隙稳固成形时按服务端配置注册四维超立方体维度入口锚点（与余韵寿命严格对齐，杜绝隐形空气传送门）
       if (age == SpatialFracturePattern.AFTERMATH_HANDOFF_TICK - 20) {
-         TesseractPortalManager.registerAftermathRift(session.level, session.center, 1280);
+         int portalTicks = resolveTesseractPortalDurationTicks(session.level);
+         if (portalTicks > 0) {
+            TesseractPortalManager.registerAftermathRift(session.level, session.center, portalTicks);
+         }
       }
 
       session.age++;
@@ -520,6 +523,33 @@ public final class SpatialFractureExecutor {
       }
 
       return targets;
+   }
+
+   private static int resolveTesseractPortalDurationTicks(ServerLevel level) {
+      ModConfig.SpatialFracture cfg = ModConfig.COMMON.annihilationBlade.spatialFracture;
+      if (!Boolean.TRUE.equals(cfg.tesseractPortalEnabled.getValue())) {
+         return 0;
+      }
+      double rawSec = cfg.tesseractPortalDurationSeconds.getValue();
+      double portalSec = Double.isFinite(rawSec) ? Mth.clamp(rawSec, 0.0, 60.0) : 30.0;
+      // 单人/局域网集成服务端同步尊重本机客户端的入口开关与余韵时长，避免画面已封口却留隐形空气传送门
+      if (level.getServer() != null && !level.getServer().isDedicatedServer()) {
+         ModConfig.TerminusEngine clientCfg = ModConfig.CLIENT.terminusEngine;
+         if (!Boolean.TRUE.equals(clientCfg.fractureInteriorEnabled.getValue())) {
+            return 0;
+         }
+         double rawClientSec = clientCfg.saAftermathSeconds.getValue();
+         double clientSec = Double.isFinite(rawClientSec) ? Mth.clamp(rawClientSec, 0.0, 60.0) : 30.0;
+         if (clientSec < 0.5) {
+            return 0;
+         }
+         portalSec = (Math.abs(portalSec - 30.0) < 1.0E-4) ? clientSec : Math.min(portalSec, clientSec);
+      }
+      if (portalSec < 0.5) {
+         return 0;
+      }
+      // 556t 提前 20t 注册，按客户端裂隙 96% 缩口收束时机同步关闭，零隐形残留
+      return Math.max(20, (int)Math.round(portalSec * 20.0 * 0.96) + 20);
    }
 
    private static boolean canTarget(Player player, LivingEntity candidate) {

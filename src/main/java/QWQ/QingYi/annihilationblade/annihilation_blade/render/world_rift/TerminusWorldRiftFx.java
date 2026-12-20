@@ -304,9 +304,11 @@ public final class TerminusWorldRiftFx extends EngineEffect {
             this.linkageMode = true;
             this.unleashed = true;
             this.focusPoint = packet.origin();
-            // 拉取断空第一幕遗留的冰青斩痕作为第二幕多奇点引力导轨
+            // 拉取断空第一幕遗留的冰青斩痕作为第二幕多奇点引力导轨（受跨 SE 联动共振开关控制）
             this.inheritedRails.clear();
-            TerminusDankongRiftBridge.collectNearbyCutRails(this.focusPoint, Math.max(24.0, this.radius + 16.0), this.inheritedRails);
+            if (TerminusConfigSnapshot.current().comboResonanceEnabled()) {
+               TerminusDankongRiftBridge.collectNearbyCutRails(this.focusPoint, Math.max(24.0, this.radius + 16.0), this.inheritedRails);
+            }
 
             int maxEnd = this.age + WorldRiftPattern.LINKAGE_NODE_LIFETIME + 4;
             for (int i = 0; i < ids.length; i++) {
