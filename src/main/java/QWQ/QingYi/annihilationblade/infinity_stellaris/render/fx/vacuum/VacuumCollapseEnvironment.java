@@ -24,7 +24,7 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 /**
- * SA「真空衰变·坍缩」环境探针、活体晶化预抓拍与公共数学辅助（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」环境探针、活体晶化预抓拍与公共数学辅助（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseEnvironment {
@@ -46,7 +46,7 @@ final class VacuumCollapseEnvironment {
       }
    }
 
-   /** A4 64m 满域斐波那契蓝噪天雷/流星补充节点（构造期一次性贴地，零每帧射线开销）。 */
+   /** 64m 满域斐波那契蓝噪天雷/流星补充节点（构造期一次性贴地，零每帧射线开销）。 */
    static final class AmbientStrike {
       final Vec3 skyPos;
       final Vec3 groundPos;
@@ -148,18 +148,18 @@ final class VacuumCollapseEnvironment {
 
 
    static String actLabelFor(float st) {
-      if (st < 12.0F) return "A1:夺夜星图";
-      if (st < SevenStarPattern.TICK_GRAVITY_LIFT) return "A2:清透真空泡";
-      if (st < SevenStarPattern.TICK_SPACE_ENTRY) return "A3:巨型黑洞诞生";
-      if (st < SevenStarPattern.TICK_VOLLEY_START) return "A3b:天穹黑洞蓄能";
-      if (st < SevenStarPattern.TICK_PLUNGE_START - 6.0F) return "A4:满域星矢天雷";
-      if (st < SevenStarPattern.TICK_PLUNGE_START) return "A4:七星连线收敛";
-      if (st < SevenStarPattern.TICK_PLUNGE_IMPACT) return "A5a:黑洞再入坠地";
-      if (st < SevenStarPattern.TICK_IMPLOSION_START) return "A5b:1.72x过载倒灌";
-      if (st < SevenStarPattern.TICK_SILENCE_START) return "A5b:真空倒吸内爆";
-      if (st < SevenStarPattern.TICK_FINAL_RECKONING) return "A5c:5t死寂凝滞";
-      if (st < SevenStarPattern.TICK_AFTERMATH_HANDOFF) return "A6:光声双拍终幕";
-      return "A7:余韵无缝交接";
+      if (st < 12.0F) return "夺夜星图";
+      if (st < SevenStarPattern.TICK_GRAVITY_LIFT) return "清透真空泡";
+      if (st < SevenStarPattern.TICK_SPACE_ENTRY) return "巨型黑洞诞生";
+      if (st < SevenStarPattern.TICK_VOLLEY_START) return "天穹黑洞蓄能";
+      if (st < SevenStarPattern.TICK_PLUNGE_START - 6.0F) return "满域星矢天雷";
+      if (st < SevenStarPattern.TICK_PLUNGE_START) return "七星连线收敛";
+      if (st < SevenStarPattern.TICK_PLUNGE_IMPACT) return "黑洞再入坠地";
+      if (st < SevenStarPattern.TICK_IMPLOSION_START) return "1.72x过载倒灌";
+      if (st < SevenStarPattern.TICK_SILENCE_START) return "真空倒吸内爆";
+      if (st < SevenStarPattern.TICK_FINAL_RECKONING) return "5t死寂凝滞";
+      if (st < SevenStarPattern.TICK_AFTERMATH_HANDOFF) return "光声双拍终幕";
+      return "余韵无缝交接";
    }
 
    static float nucleationPulse(float st) {

@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 极克制锐边刃壳顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃 极克制锐边刃壳顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

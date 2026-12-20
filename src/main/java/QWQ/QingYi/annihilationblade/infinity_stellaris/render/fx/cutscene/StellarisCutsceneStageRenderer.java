@@ -12,7 +12,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * Step 9.6：SA 双栖导演过场专属 3D 实景电影舞台几何渲染器。
+ * SA 双栖导演过场专属 3D 实景电影舞台几何渲染器。
  * <p>
  * 仅在真 3D 实景导演阶段（Shot 0 剑主降世特写 & Shot 1 俯瞰冲云升维）叠加三组电影级空间奇观几何，
  * 严格遵从四阶 HDR 动态范围与纯深空蓝青金白色板（0% 粉紫）：

@@ -11,10 +11,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 无尽星空服务端轻量过渡视觉占位工具（Step 0.5 强化版）。
+ * 无尽星空服务端轻量过渡视觉占位工具。
  * <p>
  * 已彻底废除旧版每目标 330 个粒子网络包的 5 tick 锁链与数万级粒子海；
- * 在 Step 3 ~ Step 7 正式接入「星穹渲染引擎（Stellaris Engine）」客户端着色器前，
+ * 在 正式接入「星穹渲染引擎（Stellaris Engine）」客户端着色器前
  * 本类为全部 4 项 SE 的每个阶段（束缚/预警/持续打击/领域边界/应力/坍缩）提供严格限流的清晰可视化反馈，
  * 杜绝“空气定身、空气掉血、开域无感”。
  */

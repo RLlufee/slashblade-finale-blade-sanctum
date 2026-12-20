@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 原版拔刀剑全族幻影剑渲染器 {@link SummonedSwordRenderer} 多武器定向接管钩子（Step 3.7 → Step T0.1 泛化）。
+ * 原版拔刀剑全族幻影剑渲染器 {@link SummonedSwordRenderer} 多武器定向接管钩子（→ 泛化）。
  * <p>
  * 覆盖 {@link EntityAbstractSummonedSword} 及其全部 4 个派生类，委托 {@link EngineHookRegistry#tryInterceptSummonedSword}
  * 按已注册武器各自接管（例如无尽星空星海光幕棱晶剑、湮灭之刃 3D 黑曜紫晶幻影刃）；其余武器与第三方拔刀剑 100% 零影响。

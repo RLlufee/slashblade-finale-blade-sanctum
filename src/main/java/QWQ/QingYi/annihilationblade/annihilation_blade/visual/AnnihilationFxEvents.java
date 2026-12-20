@@ -60,7 +60,7 @@ public final class AnnihilationFxEvents {
    }
 
    /**
-    * 断空 3.0 开场（持续特效 START，接入 {@link FxTypes#TERMINUS_DANKONG}）。
+    * 断空 开场（持续特效 START，接入 {@link FxTypes#TERMINUS_DANKONG}）。
     * origin = 起点胸口，direction = 视线，radius = 搜索范围，scale = 视觉倍率，entityIds = 全部锁定目标。
     */
    public static int dankongOpen(
@@ -528,9 +528,9 @@ public final class AnnihilationFxEvents {
       FxSustained.stop(handle);
    }
 
-   // ───────────────────────────── SA「空间破碎·万象裂隙」3.0 持续同步发包（Step T5） ─────────────────────────────
+   // ───────────────────────────── SA「空间破碎·万象裂隙」3.0 持续同步发包 ─────────────────────────────
 
-   /** 启动 SA 3.0 600t 持续特效句柄（{@link FxTypes#TERMINUS_SPATIAL_FRACTURE}）。 */
+   /** 启动 SA 600t 持续特效句柄（{@link FxTypes#TERMINUS_SPATIAL_FRACTURE}）。 */
    public static int spatialFractureStart(
       ServerLevel level, Player player, Vec3 center, Vec3 lookDir,
       double visualRadius, float visualScale, int slashCount, long seed, int[] initialTargetIds, int durationTicks
@@ -603,8 +603,13 @@ public final class AnnihilationFxEvents {
       ));
    }
 
-   /** 异常中止 SA 3.0 持续特效（施法者死亡/切维/断线触发客户端平滑退场）。 */
+   /** 异常中止 SA 持续特效（施法者死亡/切维/断线触发客户端平滑退场）。 */
    public static void spatialFractureStop(int handle) {
       FxSustained.stop(handle);
+   }
+
+   /** 施法者按 ESC 跳过过场时，将 SA 持续特效时间轴快进至 {@code targetAge} 并同步全体可见玩家。 */
+   public static void spatialFractureFastForward(int handle, int targetAge) {
+      FxSustained.fastForward(handle, targetAge);
    }
 }

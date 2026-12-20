@@ -1,6 +1,6 @@
 #version 150
 
-// SE 1「熵增蚀解」叠层全息标尺顶点着色器（Step 4.1 · NEW_ENTITY · 单次合批三类观测仪部件）
+// SE 1「熵增蚀解」叠层全息标尺顶点着色器（NEW_ENTITY · 单次合批三类观测仪部件）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

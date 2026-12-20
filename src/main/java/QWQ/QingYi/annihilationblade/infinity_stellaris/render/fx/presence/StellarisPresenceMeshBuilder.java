@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 精密双轨三轴浑天仪 × 立体多翎极星神翼 × 物理双面蓝宝石星晶 三通道动态 VBO 构网器（Step 3.5）。
+ * 精密双轨三轴浑天仪 × 立体多翎极星神翼 × 物理双面蓝宝石星晶 三通道动态 VBO 构网器。
  * <p>
  * 按硬件 24-bit 深度自遮挡与物理光学材质将全屏可见玩家合批拆分至三份紧凑动态 VBO：
  * <ol>

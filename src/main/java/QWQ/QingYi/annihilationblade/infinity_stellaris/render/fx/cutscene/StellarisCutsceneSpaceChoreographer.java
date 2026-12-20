@@ -8,7 +8,7 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.vacuum.VacuumCollapseFx;
 /**
- * Step 10.0：四幕深空后三幕（Act III 实拍星云/星系相对论掠飞 / Act IV 超高精 SDF 浑天仪圣殿 3 机位硬切 / Act V 卡冈图雅黑洞 3 拍硬切）
+ * 四幕深空后三幕（Act III 实拍星云/星系相对论掠飞 / Act IV 超高精 SDF 浑天仪圣殿 3 机位硬切 / Act V 卡冈图雅黑洞 3 拍硬切）
  * 独立多机位硬切运镜与物理参数编导器。
  * <p>
  * 关键演进：引入显式镜头切换检测（{@code lastSanShot} / {@code lastS3Shot}），在 4A→4B→4C 与 5A→5B 硬切拍点
@@ -129,7 +129,7 @@ final class StellarisCutsceneSpaceChoreographer {
       Vector3f s2Up,
       Vector3f s2Forward,
       float s2TanHalfFov,
-      // Act IV (Step 9.6d 跨宇宙真空衰变 × 新物理法则空间 × AdS 大挤压 4A/4B/4C/4D)
+      // Act IV (跨宇宙真空衰变 × 新物理法则空间 × AdS 大挤压 4A/4B/4C/4D)
       // 语义映射：sanctumLockProg=nucleationProg, sanctumTearProg=bubbleExpandProg, sanctumLockPulse=breachPulse,
       //          sanctumLaserPower=newLawMix, sanctumImplosion=bigCrunchImplosion,
       //          sanctumSpinOuter=bigCrunchProg, sanctumSpinMid=universePhase, sanctumSpinInner=highDimPhase,
@@ -353,7 +353,7 @@ final class StellarisCutsceneSpaceChoreographer {
       Vector3f s2Up = new Vector3f(s2Right).cross(s2Fwd).normalize();
       float s2TanHalfFov = (float)Math.tan(Math.toRadians(Mth.clamp(this.spS2Fov.value, 44.0F, 92.0F) * 0.5F));
 
-      // ── Act IV (Step 9.6f): 斯皮策赤红异宇宙 × 3D 巨行星/红巨星活吞穿壁 × 宇宙级 3D 星系漏斗大挤压 × 吞光绝对死寂 ──
+      // ── Act IV : 斯皮策赤红异宇宙 × 3D 巨行星/红巨星活吞穿壁 × 宇宙级 3D 星系漏斗大挤压 × 吞光绝对死寂 ──
       int sanShot = resolveSanctumShot(sanLocal);
       float nucleationProg = smoothstep(0.074F, 0.345F, sanLocal);
       float dBreach = (sanLocal - 0.346F) / 0.023F;
@@ -429,7 +429,7 @@ final class StellarisCutsceneSpaceChoreographer {
 
       Vector3f sanctumAxis = new Vector3f(-0.18F, 0.965F, 0.19F).normalize();
 
-      // ── Act V (Step 9.6f): 卡冈图雅黑洞纯物理创生（5A 视界振铃破壳/引力波环/吸积盘甩出/喷流破极 → 5B 贴光子球掠飞 → 5C 回场） ──
+      // ── Act V : 卡冈图雅黑洞纯物理创生（5A 视界振铃破壳/引力波环/吸积盘甩出/喷流破极 → 5B 贴光子球掠飞 → 5C 回场） ──
       int s3Shot = resolveS3Shot(s3Local);
       float bhBirthProg = Mth.clamp(s3Local / 0.44F, 0.0F, 1.0F);
       float bhAwaken = smoothstep(0.0F, 0.24F, s3Local);
@@ -682,7 +682,7 @@ final class StellarisCutsceneSpaceChoreographer {
    }
 
    /**
-    * Act V (Step 9.6f) 卡冈图雅超级黑洞纯物理创生与掠飞运镜：
+    * Act V 卡冈图雅超级黑洞纯物理创生与掠飞运镜：
     * <ul>
     *   <li>Shot 5A (0.000..0.595): 承接 4D 中心吞光黑核零跳变破壳 → 3D 引力波环扫镜后坐力急拉 → 吸积盘甩出与双极喷流破极 → 黄金分割凝视；</li>
     *   <li>Shot 5B (0.595..0.900): 硬切极近贴光子球 3.3 Rs 掠飞，擦过迎面切伦科夫冰青炽弧切入双极喷流；</li>

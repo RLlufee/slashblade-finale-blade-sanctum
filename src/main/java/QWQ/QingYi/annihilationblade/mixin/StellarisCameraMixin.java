@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Step 9.6：星穹双栖电影过场真 3D 导演相机 Mixin。
+ * 星穹双栖电影过场真 3D 导演相机 Mixin。
  * <p>
  * 仅在 SA 实景导演机位激活时覆写相机世界位置、朝向并强制开启 {@code detached = true}，
  * 让原版世界与光影包完整渲染出施法者本尊皮肤、手中无尽星空与背后三轴浑天仪×六翼；非过场零开销首行早退。

@@ -47,11 +47,11 @@ import net.minecraftforge.registries.RegistryManager;
 import org.joml.Matrix4f;
 
 /**
- * 无尽星空（Infinity Stellaris）星穹观测终端自定义 Tooltip 渲染器（Step 8.3 物理液态玻璃双体 smin 升级版）。
+ * 无尽星空（Infinity Stellaris）星穹观测终端自定义 Tooltip 渲染器（物理液态玻璃双体 smin 升级版）。
  * <p>
  * <ul>
  *   <li>接入 {@link LiquidGlassTooltipPass} 双遍可分离模糊物理液态玻璃管线：主遥测面板与侧挂实时 32 步 Binet 微缩黑洞观测舱经超椭圆 {@code smin} 表面张力融连（窄屏/高 GUI Scale 自动收拢为单面板嵌入式天窗）；</li>
- *   <li>色板全面对齐 Step 7.5 纯深空蓝青金白规范（极夜深靛 {@code #02040D} × 皇家蓝 {@code #2E7BFF} × 切伦科夫冰青 {@code #1DF5FF} × 恒星白热 {@code #EFFBFF} × 克制天文星金 {@code #FFB84D}，0% 粉紫）；</li>
+ *   <li>色板全面对齐 纯深空蓝青金白规范（极夜深靛 {@code #02040D} × 皇家蓝 {@code #2E7BFF} × 切伦科夫冰青 {@code #1DF5FF} × 恒星白热 {@code #EFFBFF} × 克制天文星金 {@code #FFB84D}，0% 粉紫）；</li>
  *   <li>保留原有批处理 2D 外框与静态 PNG 资产作为 {@code FALLBACK} / 关闭配置 / 着色器熔断时的无损回退；</li>
  *   <li>技能芯片动态读取真实 {@code bladeState} 的已挂载 SE 与 SA；完整保留魔龙夜陨共用的 5 个 {@code ...tooltip.stat.*} 键零回归。</li>
  * </ul>
@@ -72,7 +72,7 @@ public final class InfinityStellarisTooltipRenderer {
    static final int WIDTH = 324;
    static final int MIN_WIDTH = 224;
 
-   // 严格遵循 Step 7.5 纯深空蓝青金白色板（彻底淘汰旧紫电 #7C5CFF，0% 粉紫！）
+   // 严格遵循 纯深空蓝青金白色板（彻底淘汰旧紫电 #7C5CFF，0% 粉紫！）
    static final int COLOR_CYAN = 0x1DF5FF;
    static final int COLOR_STAR_WHITE = 0xEFFBFF;
    static final int COLOR_ROYAL_BLUE = 0x2E7BFF;
@@ -328,7 +328,7 @@ public final class InfinityStellarisTooltipRenderer {
       boolean starMapInterlayer = resolveStarMapInterlayerEnabled(previewMode, cfg);
       boolean liveBlackHoleAllowed = cfg.tooltipBlackHolePreviewEnabled() && previewMode != LiquidGlassTooltipPass.DebugPreviewMode.ART;
 
-      // Step 8.5：基于上一帧精确注册的命中框执行 0 帧延迟悬停检测，并在锁定态重新注册本帧命中表
+      // 基于上一帧精确注册的命中框执行 0 帧延迟悬停检测，并在锁定态重新注册本帧命中表
       StellarisTooltipShowcaseController showcaseCtrl = StellarisTooltipShowcaseController.INSTANCE;
       showcaseCtrl.updateHover(interaction.pinned(), mouseX, mouseY);
       if (interaction.pinned()) {
@@ -406,7 +406,7 @@ public final class InfinityStellarisTooltipRenderer {
             graphics.pose().popPose();
          }
 
-         // 3. Pass 5（Step 8.6 方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗口于顶层文字之上叠极薄光学层（严格护字）
+         // 3. Pass 5（方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗口于顶层文字之上叠极薄光学层（严格护字）
          if (renderedLiquidGlass && activeGlassSpec != null && showcase.topOverlayIntensity() > 0.004F) {
             LiquidGlassTooltipPass.INSTANCE.renderTopOverlay(graphics, activeGlassSpec);
          }

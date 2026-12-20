@@ -26,7 +26,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 四维超立方体空间常驻维度级渲染特效（Step T5.5）。
+ * 四维超立方体空间常驻维度级渲染特效。
  * <p>
  * <ul>
  *   <li>Stage 4 全空间 6-DOF 精确 3D DDA {@code ab_tesseract_4d}：以玩家真实坐标驱动 16m³ 无限正交黑曜架构、

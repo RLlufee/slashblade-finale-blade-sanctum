@@ -104,7 +104,7 @@ public final class FxTarget {
       if (this.target == null) {
          return;
       }
-      // 绕过原版 TextureTarget.clear() 的状态缓存依赖，直接强制全通道清零 Attachment 0，
+      // 绕过原版 TextureTarget.clear 的状态缓存依赖，直接强制全通道清零 Attachment 0，
       // 避免外部残留 colorMask / scissor / drawBuffer 导致清屏静默失效，且绝不触碰外挂共享 D24 深度缓冲
       boolean scissorWasOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
       if (scissorWasOn) {

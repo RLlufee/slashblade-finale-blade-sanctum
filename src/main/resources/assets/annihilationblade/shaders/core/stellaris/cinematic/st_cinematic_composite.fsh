@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// 星穹电影管线 Step 10.0：纯净线性 HDR 电影终极合成 Pass
+// 星穹电影管线 纯净线性 HDR 电影终极合成 Pass
 //   1. 彻底移除双重能量叠加与白昼 monotonicFloor 抬灰，采用纯正 Troy Sobotka AgX Punchy 电影色调映射；
 //   2. 6 级物理双频 Bloom + 1/4 分辨率变形水平星芒 + 物理对称镜头眩光鬼影（Lens Ghosting）；
 //   3. 10-tap 蓝噪声抖动径向缩放模糊 + 物理光学边缘色散 + 35mm 电影胶片微颗粒（Film Grain）；

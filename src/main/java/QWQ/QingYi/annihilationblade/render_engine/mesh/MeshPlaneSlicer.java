@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 通用渲染引擎精确 3D 活体单平面剖分与实心横截面封口器（Step T3 公共底座）。
+ * 通用渲染引擎精确 3D 活体单平面剖分与实心横截面封口器（公共底座）。
  * <p>
  * 面向居合单刀斩断（1 分为 2 刚体滑移）及后续任意单/多刀切裂：
  * <ul>

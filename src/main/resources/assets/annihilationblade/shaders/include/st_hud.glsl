@@ -1,4 +1,4 @@
-// Stellaris Engine 世界空间零纹理遥测 SDF 图元库（Step 1.6 升格：彻底消除动态分支内 fwidth UB，改用解析像素脚印抗锯齿！）
+// Stellaris Engine 世界空间零纹理遥测 SDF 图元库（升格：彻底消除动态分支内 fwidth UB，改用解析像素脚印抗锯齿！）
 // 全部图元支持传入由距离与掠射角解析推算的 pxFootprint（stAnalyticFootprint），在方块 90° 棱角、电路断头与远视距下 100% 零锯齿黑缝与驱动未定义行为。
 
 // 六边形网格：返回 vec4(cellCenter.xy, 距边缘距离, 单元哈希)
@@ -204,7 +204,7 @@ float stGlint(vec2 d, float radius) {
     return core * 1.4 + halo + crossMain * 0.85 + crossDiag;
 }
 
-// ─────────────────────────── Step 4.1：SE 1 科学计数法开尔文温度读数与精密六边形观测仪原语（全零 UB 解析脚印） ───────────────────────────
+// ─────────────────────────── SE 1 科学计数法开尔文温度读数与精密六边形观测仪原语（全零 UB 解析脚印） ───────────────────────────
 
 // 紧凑乘号「×」（用于科学计数法 X.XX×10^n K）
 float stUnitMulSignFp(vec2 uv, float pxFootprint) {
@@ -336,7 +336,7 @@ vec4 stEntropyArcGaugeFp(vec2 p, float radius, float bandHalfW, float fillRatio,
     return vec4(microTicks, majorTicks, fillArc, headSpot + oppSpot);
 }
 
-// ─────────────────────────── Step 4.3：SE 2 宇宙弦切波节精密编号原语（零 UB 解析脚印） ───────────────────────────
+// ─────────────────────────── SE 2 宇宙弦切波节精密编号原语（零 UB 解析脚印） ───────────────────────────
 
 // 星穹几何字母「S」（带微斜角，区别于七段数字 5，高度与 stSevenSegDigitFp 统一为 [-0.56, +0.56]）
 float stUnitSFp(vec2 uv, float pxFootprint) {
@@ -375,7 +375,7 @@ vec2 stStringTagReadoutFp(vec2 p, int tagIndex, float tension01, float pxFootpri
     return vec2(glyph, max(barFill, barTrack));
 }
 
-// ─────────────────────────── Step 6.1：零几何体屏幕空间近平面裁剪 12 棱解析框线（stBoxFrameGlow） ───────────────────────────
+// ─────────────────────────── 零几何体屏幕空间近平面裁剪 12 棱解析框线（stBoxFrameGlow） ───────────────────────────
 
 // 单条 3D 棱的齐次近平面精确裁剪 + 透视校正 1/w 深度软遮挡 + 三层指数光晕与沿棱巡航脉冲
 // 返回 vec3(x = 锐利核心线, y = 中外柔光晕, z = 沿棱脉冲与角端 L 支架高亮)

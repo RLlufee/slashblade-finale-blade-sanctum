@@ -20,7 +20,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
- * 掌中终焉 6.0 · 万花筒 3D 立体碎镜动态 VBO 批处理渲染器（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 万花筒 3D 立体碎镜动态 VBO 批处理渲染器（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusLiquidGlassPass} 持有并委派：
  * 负责 Pass Z2A（外环后夹层）与 Pass Z2B（外环前夹层）的 3D 厚度侧壁挤出、扇心顶面剖分、
@@ -257,7 +257,7 @@ final class TerminusShardBatchRenderer {
                this.voidZonePxScratch[3]
             );
 
-            // T1.6-C 终章诗句碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
+            // 终章诗句碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
             TerminusShardField.Shard fv = field.finalVerseShard();
             if (fv != null && fv.active && fv.effectiveFront == frontLayer && fv.shardAlpha > 0.01F) {
                fv.projectLocalPoint3D(0.0F, 0.0F, 0.0F, this.shardProjTmp);

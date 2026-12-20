@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」电影级 3D 几何构建与合批渲染器（Step T4.1b）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」电影级 3D 几何构建与合批渲染器。
  * <p>
  * <ul>
  *   <li>{@code mirrorVbo}：三层纵深神构偏折镜（后景暗曜盾底 / 中层薄膜干涉主镜 / 前景悬浮星仪环 + 6 枚弹性菱晶护翼 + 12 碎镜片）；</li>

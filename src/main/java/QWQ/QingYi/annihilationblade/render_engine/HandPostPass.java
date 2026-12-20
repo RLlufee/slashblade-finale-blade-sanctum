@@ -31,7 +31,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.target.HandTarget;
 /**
- * 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 管线（Step 3.6）。
+ * 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 管线。
  * <p>
  * 挂载于 {@code GameRenderer#renderItemInHand} 内部 {@code ItemInHandRenderer#renderHandsWithItems} 之后：
  * <ol>

@@ -18,12 +18,12 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 星穹引擎轻量级渲染异常围栏（Step 2 底层微加固）。
+ * 星穹引擎轻量级渲染异常围栏（底层微加固）。
  * <p>
  * 用于包裹单个子 Pass（世界捕获、3D 浮雕法阵、几何层、重型 MRT、场景改写、TBO 粒子/丝带），确保在异常抛出或中途早退时：
  * <ol>
- *   <li>强制收尾任何处于 {@code building()} 状态的全局 {@link BufferBuilder}（严禁调用 {@code discard()}，统一使用 {@code endOrDiscardIfEmpty() + release()}）；</li>
- *   <li>将泄漏的 {@link RenderSystem#getModelViewStack()} 栈帧安全弹回进入前精确栈深（硬上限 64 防死循环），并恢复栈顶矩阵；</li>
+ *   <li>强制收尾任何处于 {@code building} 状态的全局 {@link BufferBuilder}（严禁调用 {@code discard}，统一使用 {@code endOrDiscardIfEmpty + release}）；</li>
+ *   <li>将泄漏的 {@link RenderSystem#getModelViewStack} 栈帧安全弹回进入前精确栈深（硬上限 64 防死循环），并恢复栈顶矩阵；</li>
  *   <li>恢复投影矩阵（若启用）、解除残留 {@link VertexBuffer} 绑定、恢复 {@code GL_SCISSOR_TEST}、Draw/Read FBO 与 Viewport；</li>
  *   <li>杜绝单个 Pass 抛错污染后续 Pass 或搞黑整帧画面。</li>
  * </ol>
@@ -60,7 +60,7 @@ public final class RenderFence implements AutoCloseable {
       this.savedModelPose = new Matrix4f(top.pose());
       this.savedModelNormal = new Matrix3f(top.normal());
 
-      // 本地保存投影矩阵和排序器，避免覆盖 RenderSystem 全局单槽 backupProjectionMatrix()
+      // 本地保存投影矩阵和排序器，避免覆盖 RenderSystem 全局单槽 backupProjectionMatrix
       this.savedProjection = backupProjection ? new Matrix4f(RenderSystem.getProjectionMatrix()) : null;
       this.savedVertexSorting = backupProjection ? RenderSystem.getVertexSorting() : null;
       this.savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);

@@ -18,7 +18,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityShatterRenderer;
 /**
- * SE 2「宇宙弦切 2.0 · 次元裁界」3D 几何构筑与多通道渲染器（Step 9.5）。
+ * SE 2「宇宙弦切 · 次元裁界」3D 几何构筑与多通道渲染器。
  * <p>
  * 负责全部真实 3D 世界空间几何绘制：
  * <ul>

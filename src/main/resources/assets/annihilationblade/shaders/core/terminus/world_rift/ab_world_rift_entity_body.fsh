@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 Body 通道（写入共享 D24）
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 Body 通道（写入共享 D24）
 // 采用硬件重心坐标抗锯齿发丝裂边：碎块本体深邃冷靛立体保留真实皮肤，绝不洗成惨白发光三角形！
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图

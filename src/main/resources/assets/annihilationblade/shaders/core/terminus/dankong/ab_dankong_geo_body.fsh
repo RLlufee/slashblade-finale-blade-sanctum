@@ -65,7 +65,7 @@ void main() {
     float outA = alpha;
 
     if (vPartType == 0) {
-        // Part 0：B3 极夜冷靛幽影剑客残影（深邃渊蓝半透暗骨躯体 + 极细冰青掠射轮廓 + 精密因果扫线）
+        // Part 0： 极夜冷靛幽影剑客残影（深邃渊蓝半透暗骨躯体 + 极细冰青掠射轮廓 + 精密因果扫线）
         float h = stSaturate(vUv.y);
         float cutY = dissolve * 1.18;
         if (dissolve > 0.01 && h + (nVal - 0.5) * 0.22 < cutY) {

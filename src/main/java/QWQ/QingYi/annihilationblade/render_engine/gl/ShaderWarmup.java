@@ -13,7 +13,7 @@ import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
 import QWQ.QingYi.annihilationblade.render_engine.target.MrtTarget;
 /**
- * 星穹着色器 1×1 离屏分帧预热器（Step 1.6：全对称 {@link GlGuard} 隔离，安全预热含 {@code st_rune_cache} / {@code st_relief} 在内的全部着色器）。
+ * 星穹着色器 1×1 离屏分帧预热器（全对称 {@link GlGuard} 隔离，安全预热含 {@code st_rune_cache} / {@code st_relief} 在内的全部着色器）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class ShaderWarmup {

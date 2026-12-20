@@ -22,7 +22,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 湮灭之刃圣物级 45° 菱形破碎星核 GUI 光环渲染器（Step T2.4）。
+ * 湮灭之刃圣物级 45° 菱形破碎星核 GUI 光环渲染器。
  * <p>
  * <ul>
  *   <li>Underlay（{@code z = 148 + guiOffset}，{@code 24×24} 羽化深渊冷靛底衬 + 双反向微旋 45° 菱形/八角空间折线框）；</li>

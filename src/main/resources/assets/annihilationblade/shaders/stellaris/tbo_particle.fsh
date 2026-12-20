@@ -1,6 +1,6 @@
 #version 150
 
-// 星穹引擎 GPU 实例化 5 形态 HDR 天体粒子片元着色器（Step 2：同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
+// 星穹引擎 GPU 实例化 5 形态 HDR 天体粒子片元着色器（同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
 // 形态：0=星核十字闪芒, 1=棱面菱晶碎钻, 2=电影六边形焦外散景, 3=速度拖尾流线, 4=贴地炽热余烬
 uniform sampler2D DepthTex;
 uniform sampler2D ReliefMetaTex;

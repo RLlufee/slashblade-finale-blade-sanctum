@@ -64,7 +64,7 @@ public final class CurvatureRuptureLogic {
    private static final Map<UUID, DomainSyncState> DOMAIN_FX = new HashMap<>();
    private static final Set<UUID> INTERNAL_DAMAGE = new HashSet<>();
 
-   /** Step 6.3：服务端 6 tick 同步虫洞捏缩蓄力条目（蓄力结束准点结算伤害/剥盾/拉拽/叠熵，实现声画伤毫秒级同步）。 */
+   /** 服务端 6 tick 同步虫洞捏缩蓄力条目（蓄力结束准点结算伤害/剥盾/拉拽/叠熵，实现声画伤毫秒级同步）。 */
    private static final class PendingCollapse {
       final UUID targetUuid;
       int targetEntityId;
@@ -282,7 +282,7 @@ public final class CurvatureRuptureLogic {
       int interval = Math.max(4, config.curvatureTickInterval.getValue());
       boolean strainTick = gameTime % interval == 0L;
 
-      // Step 6.3：先推进已在 6 tick 虫洞捏缩蓄力期的目标，准点执行崩断伤害/剥盾/拉拽/叠熵
+      // 先推进已在 6 tick 虫洞捏缩蓄力期的目标，准点执行崩断伤害/剥盾/拉拽/叠熵
       tickPendingCollapses(level, player, config);
 
       int newlyCollapsedThisTick = 0;
@@ -312,7 +312,7 @@ public final class CurvatureRuptureLogic {
       if (strainTick) {
          clearMissingStrainMarks(playerId, currentIds);
       }
-      // Step 6.1~6.3：同步星穹引擎持续句柄 FxTypes.STELLARIS_CURVATURE_DOMAIN (24)，含 6t 虫洞捏缩标记位
+      // 同步星穹引擎持续句柄 FxTypes.STELLARIS_CURVATURE_DOMAIN (24)，含 6t 虫洞捏缩标记位
       syncDomainFx(level, player, radius, interval, gameTime, targets, STRAIN_MARKS.get(playerId), PENDING_COLLAPSES.get(playerId), config);
       if (held.isEmpty()) {
          HELD_TARGETS.remove(playerId);
@@ -473,7 +473,7 @@ public final class CurvatureRuptureLogic {
    }
 
    /**
-    * Step 6.3：启动 6 tick（0.30 s）同步虫洞捏缩前摇，先广播 {@code FxTypes.STELLARIS_CURVATURE_COLLAPSE (25)}
+    * 启动 6 tick（0.30 s）同步虫洞捏缩前摇，先广播 {@code FxTypes.STELLARIS_CURVATURE_COLLAPSE (25)}
     * 与奇点收束吸气音，待第 6 tick 客户端虫洞崩断瞬间精准同步结算高额伤害、剥盾、拉拽与叠熵。
     */
    private static void scheduleMetricCollapse(

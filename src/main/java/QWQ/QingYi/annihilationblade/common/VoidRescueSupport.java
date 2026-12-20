@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
  * 维度自适应虚空救助工具，供「湮灭之刃」「无尽星空」等神刀共享使用。
  * <p>
  * <ul>
- *   <li>触发阈值读取 {@link Level#getMinBuildHeight()}，兼容主世界（-64）、下界/末地（0）及自定义维度；</li>
+ *   <li>触发阈值读取 {@link Level#getMinBuildHeight}，兼容主世界（-64）、下界/末地（0）及自定义维度；</li>
  *   <li>下界等带基岩顶盖维度优先在顶盖下方扫描安全无流体双格空腔，避免把玩家传送到基岩顶层 Y=320；</li>
  *   <li>主世界/末地等无顶盖维度安全送回当前维度最高建筑高度并拉起飞行态。</li>
  * </ul>

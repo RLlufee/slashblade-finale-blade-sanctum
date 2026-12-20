@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
-// 3D 星渊蓝宝石棱晶幻影剑着色器（Step 3.7 · 全族 EntityAbstractSummonedSword 星穹升格）
+// 3D 星渊蓝宝石棱晶幻影剑着色器（全族 EntityAbstractSummonedSword 星穹升格）
 //   - 与背后 22 枚蓝宝石星晶、浑天仪金属和刀身 3.0 同源四阶 HDR 美学：
 //       0 = 8 面钻石切割星渊蓝宝石棱晶剑身（深皇家蓝宝石/紫水晶吸收 + 内部 3D 星渊 + 6 波长薄膜 + 刀锋棱线）；
 //       1 = 天文星金×太空钛银双叉护手与旋转微星环（Ward 各向异性拉丝金属 + 精细星金发光边）；
@@ -148,7 +148,7 @@ void main() {
     float tirFactor = smoothstep(invIor * 0.72, invIor * 1.05, sinThetaI);
     vec3 prismIrid = stThinFilmIridescence6Band(ndv, 455.0 + 135.0 * sin(StTime * 2.2 + seed * ST_TAU), ior);
 
-    // Step 9.4 净化：纯深空皇家蓝宝石×切伦科夫深靛体吸收（彻底移除紫/洋红残留）
+    // 净化：纯深空皇家蓝宝石×切伦科夫深靛体吸收（彻底移除紫/洋红残留）
     vec3 gemAbsorb = mix(vec3(0.006, 0.026, 0.165), vec3(0.016, 0.068, 0.210), smoothstep(0.2, 0.85, seed));
     gemAbsorb = mix(gemAbsorb, vec3(0.022, 0.115, 0.265), phase * 0.85);
 

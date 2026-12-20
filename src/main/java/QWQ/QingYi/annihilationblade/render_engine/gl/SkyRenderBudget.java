@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import QWQ.QingYi.annihilationblade.render_engine.EngineEffect;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 /**
- * 256 格多人并发天空/体积步长预算守卫（Step 7.1 · 吸收 {@code SkyRenderBudget} 公开思想 100% 原创实现）。
+ * 256 格多人并发天空/体积步长预算守卫（吸收 {@code SkyRenderBudget} 公开思想 100% 原创实现）。
  * <p>
  * <ul>
  *   <li>单人单大招（{@code load <= 1.25}）保持 {@code 1.00} 满血画质，零视觉妥协；</li>

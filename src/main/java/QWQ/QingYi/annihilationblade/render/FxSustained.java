@@ -114,6 +114,26 @@ public final class FxSustained {
       }
    }
 
+   /**
+    * 将指定持续特效的时间轴仅向前快进至 {@code targetAge} 并广播给全体当前可见玩家
+    * （同时更新服务端记录的 {@code age}，确保中途进入视野的玩家也能收到同步后的进度）。
+    */
+   public static void fastForward(int handle, int targetAge) {
+      Entry entry = ACTIVE.get(handle);
+      if (entry == null) {
+         return;
+      }
+      int clamped = entry.indefinite ? Math.max(0, targetAge) : Math.max(0, Math.min(targetAge, Math.max(0, entry.duration - 1)));
+      if (clamped <= entry.age) {
+         return;
+      }
+      entry.age = clamped;
+      FxSustainPacket packet = FxSustainPacket.syncAge(handle, entry.age, entry.duration);
+      for (ServerPlayer player : entry.onlineViewers()) {
+         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+      }
+   }
+
    public static boolean isActive(int handle) {
       return ACTIVE.containsKey(handle);
    }

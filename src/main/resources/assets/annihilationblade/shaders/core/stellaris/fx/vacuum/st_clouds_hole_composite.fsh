@@ -13,7 +13,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 7.1：球壳 Beer-Powder 体积云洞全分辨率双输出合成 Pass（Stage 2e SKY）
+// 星穹引擎 球壳 Beer-Powder 体积云洞全分辨率双输出合成 Pass（Stage 2e SKY）
 //   - 紧随 st_celestial_dome 之后、严格早于 Stage 3 HEAVY_MRT（黑洞），使黑洞爱因斯坦环一并卷曲云墙与星海；
 //   - 仅作用于天空（depth >= 0.9999），前景山脉/树木/建筑 100% 干净遮挡；
 //   - 5-tap 交叉滤波平滑升采样 1/2 分辨率云洞追踪图，保留锐利银边同时消除 2×2 棋盘颗粒；

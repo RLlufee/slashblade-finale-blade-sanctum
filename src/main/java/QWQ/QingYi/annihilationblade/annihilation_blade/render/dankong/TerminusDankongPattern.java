@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 1「断空·瞬狱终闪」四幕电影级时间轴与物理动势曲线（Step T3）。
+ * 湮灭之刃 SE 1「断空·瞬狱终闪」四幕电影级时间轴与物理动势曲线。
  * <p>
  * 精确编排「破界立门 → 瞬狱连闪（实体滞留定格） → 纳刀 0ms 死寂呼吸拍 → 齐斩万界错位与实体同步一分为二 → 磁吸合缝余韵」：
  * <pre>
@@ -55,7 +55,7 @@ public final class TerminusDankongPattern {
    }
 
    /**
-    * B2 真实世界 3D 板块错位滑移进度（0..1）：
+    * 真实世界 3D 板块错位滑移进度（0..1）：
     * 4.5t 瞬间急剧劈开至 1.0，7.4~10.6t 失重悬停展示立体断层，10.6~16.8t 阻尼磁吸合缝归位！
     */
    public static float worldSliceProgress(float sheatheT) {
@@ -108,7 +108,7 @@ public final class TerminusDankongPattern {
       return (float)Math.exp(-dt * 0.68);
    }
 
-   /** A3 实体 3D 刚体一分为二错位进度（0 = 滞留定格微裂，1 = 130ms 暴烈弹裂错开）。 */
+   /** 实体 3D 刚体一分为二错位进度（0 = 滞留定格微裂，1 = 130ms 暴烈弹裂错开）。 */
    public static float entitySplitProgress(float sheatheT, float staggerTicks) {
       if (sheatheT < 0.0F) {
          return 0.0F;
@@ -326,7 +326,7 @@ public final class TerminusDankongPattern {
       return smoothstep(ENTITY_DISSOLVE_START + staggerTicks, ENTITY_DISSOLVE_END + staggerTicks, sheatheT);
    }
 
-   /** B3 因果骨骼残影自下而上烧蚀溶解进度（0..1）。 */
+   /** 因果骨骼残影自下而上烧蚀溶解进度（0..1）。 */
    public static float ghostDissolveProgress(float sheatheT, float orderRatio01) {
       if (sheatheT < 0.0F) {
          return 0.0F;
@@ -549,7 +549,7 @@ public final class TerminusDankongPattern {
       }
    }
 
-   /** 构造 Stage 4 双输出（outColor + outEmit）B2 真 3D 世界空间切片 × 8 线多面切屏合成 Pass。 */
+   /** 构造 Stage 4 双输出（outColor + outEmit）真 3D 世界空间切片 × 8 线多面切屏合成 Pass。 */
    public static QWQ.QingYi.annihilationblade.render_engine.EnginePass createWorldSlicePass(
       QWQ.QingYi.annihilationblade.render_engine.FxFrame frame,
       net.minecraft.world.phys.Vec3 sliceWorldAnchor,

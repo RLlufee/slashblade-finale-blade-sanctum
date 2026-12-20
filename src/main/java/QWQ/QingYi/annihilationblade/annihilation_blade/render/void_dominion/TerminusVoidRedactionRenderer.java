@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL13;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.*;
 
 /**
- * 虚无权域 {@code [REDACTED]} 交错涂黑封条、编目倒计时铭牌与中枢 3D 判决铭文弧渲染器（Step T4.3）。
+ * 虚无权域 {@code [REDACTED]} 交错涂黑封条、编目倒计时铭牌与中枢 3D 判决铭文弧渲染器。
  * <p>
  * <ul>
  *   <li>取代旧版素面纯黑立方体：处决瞬间拍上 2~3 条微倾交错的纯黑机密封条（矢量 {@code [REDACTED]} + 条形码）；</li>

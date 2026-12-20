@@ -126,8 +126,8 @@ public final class FxPipeline {
 
    /**
     * 强制把原版 {@link BlendMode} 静态缓存 {@code lastApplied} 对齐到标准 core shader 混合模式。
-    * 原版 {@code BlendMode.apply()} 仅在 {@code opaque} 翻转时更新 {@code lastApplied}，
-    * 因此先切一次不透明再切回标准混合，确保此后全部 20 个 {@code fx_*.json} 的 {@code shader.apply()}
+    * 原版 {@code BlendMode.apply} 仅在 {@code opaque} 翻转时更新 {@code lastApplied}
+    * 因此先切一次不透明再切回标准混合，确保此后全部 20 个 {@code fx_*.json} 的 {@code shader.apply}
     * 命中相等缓存成为空操作，不再覆盖 {@code RenderSystem} 显式设置的禁用/预乘/加法混合状态。
     */
    public static void syncBlendCache() {
@@ -488,7 +488,7 @@ public final class FxPipeline {
             finalSceneTexture = precompTarget.texture();
          }
 
-         // 每次 ensure/resize 可能由原版 RenderTarget._resize() 重新开启深度测试，回写主画面前必须显式关闭
+         // 每次 ensure/resize 可能由原版 RenderTarget._resize 重新开启深度测试，回写主画面前必须显式关闭
          main.bindWrite(true);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
@@ -512,7 +512,7 @@ public final class FxPipeline {
       } catch (Throwable throwable) {
          this.fail("frame", throwable);
       } finally {
-         // 若某特效在 FxGeometry.begin()~end() 间抛异常，必须调用 endOrDiscardIfEmpty() 真正重置 building=false，防止后续原版渲染抛 Already building! 硬崩
+         // 若某特效在 FxGeometry.begin~end 间抛异常，必须调用 endOrDiscardIfEmpty 真正重置 building=false，防止后续原版渲染抛 Already building! 硬崩
          BufferBuilder globalBuilder = Tesselator.getInstance().getBuilder();
          if (globalBuilder.building()) {
             BufferBuilder.RenderedBuffer stray = globalBuilder.endOrDiscardIfEmpty();

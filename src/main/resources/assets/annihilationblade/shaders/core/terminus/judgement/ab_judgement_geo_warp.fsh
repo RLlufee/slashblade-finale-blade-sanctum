@@ -1,7 +1,7 @@
 #version 150
 #moj_import <annihilationblade:st_common.glsl>
 
-// 湮灭之刃 3.0 SE 5「幻影审判」3D 刀弧空气剪切波（Stage 2b WarpMask RGBA16F）
+// 湮灭之刃 SE 5「幻影审判」3D 刀弧空气剪切波（Stage 2b WarpMask RGBA16F）
 // 输出 (uvDelta.x, uvDelta.y, vViewDist * w, w) 完美对接 st_warp_apply.fsh 防前景鬼影护卫
 uniform sampler2D Sampler0; // R32F 场景深度
 uniform mat4 InvProj;

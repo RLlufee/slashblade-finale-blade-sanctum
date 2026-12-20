@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃「多层空间破裂」背部奇观独立动力学物理引擎（Step T2.3 五层全量重铸版）。
+ * 湮灭之刃「多层空间破裂」背部奇观独立动力学物理引擎。
  * <p>
  * 负责以 120Hz 固定子步驱动全部五层元素的立体空间运动、惯性分层与四态节奏：
  * <ol>

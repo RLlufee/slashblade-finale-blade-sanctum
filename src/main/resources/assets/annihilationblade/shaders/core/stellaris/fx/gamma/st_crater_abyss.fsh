@@ -6,7 +6,7 @@
 #moj_import <annihilationblade:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
-// 可复用无破坏延迟局部星渊炮坑着色器（Step 5.4 · 供 SE 3 伽马霆爆与 Step 7 SA A6 直接复用）
+// 可复用无破坏延迟局部星渊炮坑着色器（供 SE 3 伽马霆爆与 SA 直接复用）
 //   - 消费 AFTER_BLOCK_ENTITIES 纯净不透明 R32F 深度（Sampler0），绝不破坏任何世界方块，天然兼容浅水河床与光影包；
 //   - GL_FRONT + GL_DEPTH_CLAMP 穿行安全代理盒，立于坑口俯视脚下深渊 100% 连续零裁切；
 //   - 双通道物理分离：
@@ -78,7 +78,7 @@ float intersectCraterBeamCore(vec3 rd, vec2 coreXZ, float coreR, float botY, flo
     return tHit;
 }
 
-// Step 7.5 宇宙星渊纯冷冷却色带（炽星白 #F2FAFF → 切伦科夫冰青 #1DF5FF → 皇家蓝 #1E6BFF → 极夜深靛 #19245A，含极克制星金边缘折射，绝无暗橘红粉紫）
+// 宇宙星渊纯冷冷却色带（炽星白 #F2FAFF → 切伦科夫冰青 #1DF5FF → 皇家蓝 #1E6BFF → 极夜深靛 #19245A，含极克制星金边缘折射，绝无暗橘红粉紫）
 vec3 evalCraterCoolingColor(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3 cWhite) {
     float h = stSaturate(heat);
     vec3 deepIndigo = vec3(0.06, 0.11, 0.32);

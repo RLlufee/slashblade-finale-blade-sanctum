@@ -9,7 +9,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
- * 湮灭之刃 3.0 客户端生命周期启动入口（Step T0.4）。
+ * 湮灭之刃客户端生命周期启动入口。
  * <p>
  * 负责在 {@link FMLClientSetupEvent} 将 {@link TerminusRenderModule} 注册到通用渲染引擎 {@code render_engine}。
  */

@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// Step 6.3：星穹引擎 v4.0 Stage 4c · GPU 2D 阻尼 Verlet 波动方程 PDE 求解器
+// 星穹引擎 Stage 4c · GPU 2D 阻尼 Verlet 波动方程 PDE 求解器
 // RG16F 紧凑双状态：r = 当前波高 u^n, g = 上一子步波高 u^{n-1}
 // 方程：u^{n+1} = (2 - γ) u^n - (1 - γ) u^{n-1} + c² Δu^n + S_impulse  (CFL: c² = 0.215 <= 0.25)
 

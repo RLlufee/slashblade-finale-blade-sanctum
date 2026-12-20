@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中观测终端物理液态玻璃与微缩黑洞惰性离屏目标池（Step 8.3）。
+ * 掌中观测终端物理液态玻璃与微缩黑洞惰性离屏目标池。
  * <p>
  * <ul>
  *   <li>严格按需惰性分配：仅当玩家实际悬停「无尽星空」或开启调试预览时才创建本地局部缓冲；</li>

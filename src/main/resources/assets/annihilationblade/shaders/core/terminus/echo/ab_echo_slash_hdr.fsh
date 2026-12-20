@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 SE 4「归墟回响」空间玻璃崩裂反斩刀弧 × 超锐内凹 4 芒星（HDR Emit Pass · T4.1c 精铸版）
+// 湮灭之刃 SE 4「归墟回响」空间玻璃崩裂反斩刀弧 × 超锐内凹 4 芒星（HDR Emit Pass · c 精铸版）
 // =================================================================================================
 uniform sampler2D Sampler1; // SceneDepthTex (R32F)
 uniform sampler3D Noise3D;  // GL_TEXTURE12

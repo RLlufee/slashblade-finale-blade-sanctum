@@ -35,7 +35,7 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 掌中终焉 6.0 · T1.6-B/E 三维真实 OBJ 刀体 & 蓝图刀身×刀鞘微分离工程解剖渲染层。
+ * 交互式黑洞碎镜 Tooltip · 三维真实 OBJ 刀体 & 蓝图刀身×刀鞘微分离工程解剖渲染层。
  * <p>
  * 在 Pass Z1（黑洞背层与吸积盘）合成之后、Pass Z1.5（空间因果场）与 Z2A（碎镜）之前绘制：
  * <ul>
@@ -44,7 +44,7 @@ import org.lwjgl.opengl.GL11;
  *   <li><b>硬件隐藏线消隐（Hidden-Line Removal）</b>：先由 {@code ab_tooltip_blade} 绘制实心刀身/刀柄与深墨刀鞘消隐壳写入深度缓冲，
  *       再由 {@code ab_tooltip_blade_wire} 在屏幕空间自适应扩宽抗锯齿绘制正面特征棱线，自动隐藏背面杂线；</li>
  *   <li><b>双模式平滑衔接</b>：
- *       (1) 断空突刺态延续 T1.6-B/D 三段剑道推刺与弯折偏转，蓝图下同步叠出特征线稿与后退刀鞘；
+ *       (1) 断空突刺态延续 三段剑道推刺与弯折偏转，蓝图下同步叠出特征线稿与后退刀鞘；
  *       (2) 蓝图结构分解常态在扫描波经过后优雅展开「刀身 × 刀鞘轻微分离」，刀鞘 100% 纯黑白 CAD 线稿，
  *       刀身与星环刀镡保留克制的幽蓝冰青原色线索，悬停断口时自动对齐该断口的真实斩入方向与弯折角。</li>
  * </ul>
@@ -282,7 +282,7 @@ public final class TerminusTooltipBladeRenderer {
          bladeWireAlpha = Mth.clamp(0.82F * Math.max(bpMix, zoneWireBoost) * reveal * motionAlpha, 0.0F, 1.0F);
          sheathWireAlpha = Mth.clamp(0.86F * sheathReveal * reveal * motionAlpha, 0.0F, 1.0F);
       } else {
-         // T1.6-E 蓝图工程分解常态：刀身 × 刀鞘轻微分离，刀鞘纯黑白 CAD 线稿，刀身保留克制幽蓝冰青原色线索
+         // 蓝图工程分解常态：刀身 × 刀鞘轻微分离，刀鞘纯黑白 CAD 线稿，刀身保留克制幽蓝冰青原色线索
          float deployFade = smoothstep(0.12F, 0.56F, interaction.shardDeployProgress());
          float bpAlpha = (1.0F - dismissSwallow) * visibility * deployFade * Mth.clamp(bpGuide.visibilityWeight(), 0.0F, 1.0F);
          if (bpAlpha <= 0.004F) {

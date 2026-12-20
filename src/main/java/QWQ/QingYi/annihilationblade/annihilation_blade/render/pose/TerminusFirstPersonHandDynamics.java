@@ -19,7 +19,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.ModList;
 
 /**
- * 第一人称拔刀出鞘滑移 / 居合压刀蓄劲 / 斩击回弹物理弹簧动力学（Step T2.3 · 能力 B5）。
+ * 第一人称拔刀出鞘滑移 / 居合压刀蓄劲 / 斩击回弹物理弹簧动力学。
  * <p>
  * 由 {@link QWQ.QingYi.annihilationblade.mixin.TerminusFirstPersonHandMixin} 通过 {@link EngineHookRegistry.FirstPersonHandHook} 调用；
  * 检测到 {@code firstperson} / {@code epicfight} 等第三方第一人称骨骼模组时自动零侵入让权。

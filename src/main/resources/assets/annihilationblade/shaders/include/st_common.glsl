@@ -1,4 +1,4 @@
-// Stellaris Engine 公共数学、精确 IEC sRGB 色彩、安全防护、深度法线重建、世界锁定微闪、单色蓝噪声抖动与解析求交库（Step 1.6 原创 GLSL 150）
+// Stellaris Engine 公共数学、精确 IEC sRGB 色彩、安全防护、深度法线重建、世界锁定微闪、单色蓝噪声抖动与解析求交库（原创 GLSL 150）
 
 #define ST_PI 3.14159265359
 #define ST_TAU 6.28318530718

@@ -30,8 +30,8 @@ public final class FxClientDispatcher {
    private static final Int2ObjectOpenHashMap<BiFunction<ClientLevel, FxEventPacket, FxInstance>> FACTORIES = new Int2ObjectOpenHashMap<>();
 
    static {
-      // FxTypes.SPATIAL_FRACTURE (1) 已由 Step T5d 验收封板迁至 TERMINUS_SPATIAL_FRACTURE (28)，最后一个旧巨石类 SpatialFractureFx 已于 Step T6 正式退役。
-      // FxTypes.VACUUM_DECAY (2) 为 Step 0.5 过渡旧编号，Step 7 已全量迁至 STELLARIS_VACUUM_COLLAPSE (27)，旧类于 Step 9.2 退役。
+      // FxTypes.SPATIAL_FRACTURE (1) 已迁至 TERMINUS_SPATIAL_FRACTURE (28)，旧实现已移除。
+      // FxTypes.VACUUM_DECAY (2) 为遗留旧编号，已迁至 STELLARIS_VACUUM_COLLAPSE (27)，旧实现已移除。
       FACTORIES.put(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
       FACTORIES.put(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
       FACTORIES.put(FxTypes.BLOOD_DASH, BloodDashFx::new);
@@ -40,12 +40,12 @@ public final class FxClientDispatcher {
       FACTORIES.put(FxTypes.JUDGEMENT_CUT, JudgementCutFx::new);
       FACTORIES.put(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
       FACTORIES.put(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
-      // FxTypes.DANKONG (12) 已由 Step T3.1e 全面迁至 TERMINUS_DANKONG (29)，旧巨石类 DankongFx 已正式退役。
-      // FxTypes.WORLD_RIFT (13) 已由 Step T3.2e 验收封板迁至 TERMINUS_WORLD_RIFT (30)，旧巨石类 WorldRiftFx 已于 Step T3.3 正式退役。
-      // FxTypes.CAUSALITY_COLLAPSE (14) 已由 Step T3.3c 验收封板迁至 TERMINUS_CAUSALITY_COLLAPSE (31)，旧巨石类 CausalityCollapseFx 已于 Step T4.1 正式退役。
-      // FxTypes.TERMINUS_ECHO (15) 已由 Step T4.1e 验收封板迁至 TERMINUS_ECHO_V3 (32)，旧巨石类 TerminusEchoFx 已于 Step T4.3 正式退役。
-      // FxTypes.PHANTOM_JUDGEMENT (18) 已由 Step T4.2d 验收封板迁至 TERMINUS_PHANTOM_JUDGEMENT (33)，旧巨石类 PhantomJudgementFx 已于 Step T4.3 正式退役。
-      // FxTypes.VOID_DOMINION (19) 已由 Step T4.3b 验收封板迁至 TERMINUS_VOID_DOMINION (34)，旧巨石类 VoidDominionFx 已于 Step T5 正式退役。
+      // FxTypes.DANKONG (12) 已迁至 TERMINUS_DANKONG (29)，旧实现已移除。
+      // FxTypes.WORLD_RIFT (13) 已迁至 TERMINUS_WORLD_RIFT (30)，旧实现已移除。
+      // FxTypes.CAUSALITY_COLLAPSE (14) 已迁至 TERMINUS_CAUSALITY_COLLAPSE (31)，旧实现已移除。
+      // FxTypes.TERMINUS_ECHO (15) 已迁至 TERMINUS_ECHO_V3 (32)，旧实现已移除。
+      // FxTypes.PHANTOM_JUDGEMENT (18) 已迁至 TERMINUS_PHANTOM_JUDGEMENT (33)，旧实现已移除。
+      // FxTypes.VOID_DOMINION (19) 已迁至 TERMINUS_VOID_DOMINION (34)，旧实现已移除。
    }
 
    private FxClientDispatcher() {
@@ -76,7 +76,9 @@ public final class FxClientDispatcher {
          Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Rejected sustain packet with non-finite geometry");
          return;
       }
-      if ((packet.action() == FxSustainPacket.START || packet.action() == FxSustainPacket.UPDATE)
+      if ((packet.action() == FxSustainPacket.START
+            || packet.action() == FxSustainPacket.UPDATE
+            || packet.action() == FxSustainPacket.SYNC_AGE)
          && (packet.elapsed() < 0 || packet.duration() < 0)) {
          Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Rejected sustain packet with negative timing");
          return;
@@ -103,6 +105,9 @@ public final class FxClientDispatcher {
             if (instance != null) {
                instance.onSustainedStop();
             }
+         }
+         case FxSustainPacket.SYNC_AGE -> {
+            // 遗留 FxInstance 不使用服务端快进语义，安全忽略以免刷未知动作日志
          }
          default -> Annihilationblade.LOGGER.warn("[AnnihilationBlade FX] Unknown sustain action {}", packet.action());
       }

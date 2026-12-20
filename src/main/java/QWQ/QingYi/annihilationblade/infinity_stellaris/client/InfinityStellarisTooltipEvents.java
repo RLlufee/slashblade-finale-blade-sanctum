@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 无尽星空掌中观测终端 Tooltip 与策略游戏式粘滞锁定事件路由（Step 8.3 融合升级版）：
+ * 无尽星空掌中观测终端 Tooltip 与策略游戏式粘滞锁定事件路由（融合升级版）：
  * <ul>
  *   <li>{@link RenderTooltipEvent.GatherComponents}：记录 220ms 悬停快照，完整覆盖 JEI / EMI 传入空栈分支；</li>
  *   <li>{@link RenderTooltipEvent.Pre}：命中无尽星空时驱动蓄力进度；若已锁定则交由 {@link ScreenEvent.Render.Post} 统一绘制，

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 星穹引擎 Step 8.2：SA 2.4s 导演过场专属 ESC 跳过拦截器（单职责客户端 Mixin）。
+ * 星穹引擎 SA 2.4s 导演过场专属 ESC 跳过拦截器（单职责客户端 Mixin）。
  * <p>
  * 仅当导演过场处于活跃状态且当前未打开任何 GUI 界面（{@code minecraft.screen == null}）时，
  * 拦截按下 {@code ESC} 键以触发平滑跳过过场（画面黑丝绒退场 + 44.1kHz 逐采样无爆音音轨淡出），

@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 立体体积星海光幕 × 全分辨率骨架白丝 × 3D 星渊蓝宝石棱晶幻影剑 特效承载器（Step 3.7）。
+ * 立体体积星海光幕 × 全分辨率骨架白丝 × 3D 星渊蓝宝石棱晶幻影剑 特效承载器。
  * <p>
  * <ul>
  *   <li>单帧仅构建上传一次 {@link StarSeaVeilMeshBuilder} 三通道 VBO；</li>
@@ -143,7 +143,7 @@ public final class StarSeaVeilFx extends EngineEffect {
       shader.safeGetUniform("OutSize").set((float)activeW, (float)activeH);
       shader.safeGetUniform("CameraFrac").set(camFx, camFy, camFz, (float)(ctx.frameCounter() & 4095));
       shader.safeGetUniform("ReliefParams").set(ctx.reliefUvMaxX(), ctx.reliefUvMaxY(), ctx.hasRelief() ? 1.0F : 0.0F, 0.0F);
-      // Step 9.4：多面并发（>=6 面）时自适应下调 1 步保流畅，detailOctaveOn 仅在 ULTIMATE (>=8 步) 激活
+      // 多面并发（>=6 面）时自适应下调 1 步保流畅，detailOctaveOn 仅在 ULTIMATE (>=8 步) 激活
       int activePanels = StarSeaVeilManager.INSTANCE.activePanelCount();
       int effectiveSteps = ctx.quality().veilSteps();
       if (activePanels >= 6 && effectiveSteps > 5) {
@@ -392,7 +392,7 @@ public final class StarSeaVeilFx extends EngineEffect {
       ));
    }
 
-   /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（Step 9.4 净化为纯深空冰青/星金白，0% 粉红）。 */
+   /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（净化为纯深空冰青/星金白，0% 粉红）。 */
    @Override
    public void contributeOptics(FxFrame frame, OpticsState optics) {
       float streak = StarSeaVeilManager.INSTANCE.currentOpticsStreakStrength();

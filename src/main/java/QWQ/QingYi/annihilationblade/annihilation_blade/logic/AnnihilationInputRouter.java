@@ -40,7 +40,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class AnnihilationInputRouter {
    /**
     * 兼容新旧版本 SlashBlade Resharped 的 InputCommandEvent 包路径：
-    * 1.9.x 新版位于 event.handler，旧版位于 event。害苦了我啊！
+    * 1.9.x 新版位于 event.handler，旧版位于 event。
     */
    private static final String[] INPUT_EVENT_CANDIDATES = {
       "mods.flammpfeil.slashblade.event.handler.InputCommandEvent",

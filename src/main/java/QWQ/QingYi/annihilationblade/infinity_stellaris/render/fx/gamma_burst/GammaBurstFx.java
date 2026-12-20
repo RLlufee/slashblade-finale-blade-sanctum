@@ -48,9 +48,9 @@ import org.lwjgl.opengl.GL13;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightningRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.CelestialNebulaDomePass;
 /**
- * SE 3「伽马霆爆（Gamma Thunderburst）」星穹客户端主特效编排器（Step 5.1 预警全貌 + Step 5.2~5.4 演进骨架）。
+ * SE 3「伽马霆爆（Gamma Thunderburst）」星穹客户端主特效编排器（预警全貌 + 演进骨架）。
  * <p>
- * Step 5.1 完整交付：
+ * 完整交付：
  * <ul>
  *   <li><b>Stage 2e SKY 局部有机天顶星海裂口</b>（{@link CelestialNebulaDomePass}，同帧最多 2 座合批，自动调用 {@link CloudSuppression} 临时隐去原版方云）；</li>
  *   <li><b>高空 3 层错落反旋 3D 物理圆管浮雕轨道聚焦阵列</b>（直接复用 {@code RuneCache + ReliefPass} {@link ReliefArray#VARIANT_ORBITAL_FOCUS}，逐段由冰青→天文星金→炽白点燃，低矮洞穴自动缩层贴顶防穿块）；</li>
@@ -58,8 +58,8 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.CelestialNebula
  *   <li><b>Stage 4 SCENE 3×3 轴吸附地表精密遥测</b>（{@code st_gamma_telemetry}，同帧最多 2 座合批：极夜暗底、蜂巢格、双反向收缩环与 72 刻度游标、四角斜切锁定括弧、雷达扇面、45° 连通电路与过孔、永远正向面向玩家的七段双行倒计时/功率读数，以及命中前 3t 提前亮起的 {@code stWorldRelight} 焦散预照亮）。</li>
  * </ul>
  * <p>
- * 后续 Step 5.2（三层分桶不透光实心主柱与热浪）、Step 5.3（{@code octLod} 体积天雷与翻卷电离尘浪）、
- * Step 5.4（无破坏延迟星渊炮坑、黑体熔裂纹与 {@code GAMMA_IMPACT} 光学终幕）将直接挂载到本类的预留钩子上，零重构。
+ * 后续 （三层分桶不透光实心主柱与热浪）、（{@code octLod} 体积天雷与翻卷电离尘浪）
+ * （无破坏延迟星渊炮坑、黑体熔裂纹与 {@code GAMMA_IMPACT} 光学终幕）将直接挂载到本类的预留钩子上，零重构。
  */
 @OnlyIn(Dist.CLIENT)
 public final class GammaBurstFx extends EngineEffect {
@@ -180,7 +180,7 @@ public final class GammaBurstFx extends EngineEffect {
       return new GammaBurstFx(level, spec, null);
    }
 
-   /** 调试指令双幕验收场入口（{@code /stellaris debug test gamma_burst}）：第 1 幕慢赏 48t 预警 + 70t 贯地主柱 + 30t 余韵，第 2 幕自动续播 12t/18t/22t 实战原速。 */
+   /** 调试指令双幕演示场景入口（{@code /stellaris debug test gamma_burst}）：第 1 幕慢赏 48t 预警 + 70t 贯地主柱 + 30t 余韵，第 2 幕自动续播 12t/18t/22t 实战原速。 */
    public static void spawnShowcase(ClientLevel level, Vec3 groundPos, double radius) {
       enforceConcurrencyCap();
       ShowcaseAnchor anchor = probeClientAnchor(level, groundPos);
@@ -192,7 +192,7 @@ public final class GammaBurstFx extends EngineEffect {
          0.0F,
          (float)radius,
          1.0F,
-         48, // 第 1 幕：2.4s 慢赏预警 + 3.5s 慢赏贯地主柱 + 4.0s 慢赏余韵（完整覆盖 Step 5.1 ~ 5.4 全程绕坑实机验收）
+         48, // 第 1 幕：2.4s 慢赏预警 + 3.5s 慢赏贯地主柱 + 4.0s 慢赏余韵（完整覆盖 全程绕坑实机测试）
          70,
          80,
          anchor.skyOpen,

@@ -1,7 +1,7 @@
 #version 150
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · T1.6-E 3D OBJ 特征边 CAD 蓝图线稿顶点着色器（OpenGL 3.2 Core 合规）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 3D OBJ 特征边 CAD 蓝图线稿顶点着色器（OpenGL 3.2 Core 合规）
 //   - 摒弃 Core Profile 禁用的 glLineWidth，改为静态退化 Quad 在屏幕像素空间沿边法线精确扩宽；
 //   - 配合实心刀身/刀鞘深度缓冲执行真实硬件隐藏线消隐（Hidden-Line Removal），剔除背面与共面对角脏线；
 //   - 顶点契约（DefaultVertexFormat.NEW_ENTITY）：

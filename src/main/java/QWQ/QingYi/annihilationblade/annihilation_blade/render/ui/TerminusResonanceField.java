@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-F 七法则跨维度共振与隐藏互动统一状态引擎（0-GC 静态对象池）。
+ * 交互式黑洞碎镜 Tooltip · 七法则跨维度共振与隐藏互动统一状态引擎（0-GC 静态对象池）。
  * <p>
  * 作为 {@link TerminusCausalField} 的伴生中枢，将剩余四条法则升格为可持久叠加、可彼此感知、
  * 且在视觉与物理上 100% 因果可辨的真空间结构：
@@ -867,7 +867,7 @@ public final class TerminusResonanceField {
       this.solver.populateDebugFracture(this, causal, cycleU);
    }
 
-   /** 判断当前指定法则是否已由 T1.6-D/F 真空间共振管线接管，供 Pass Z4 协同退让禁止旧 2D 特效盖花。 */
+   /** 判断当前指定法则是否已由空间共振管线接管，供 Pass Z4 协同退让禁止旧 2D 特效盖花。 */
    public boolean shouldYieldLegacyLawPost(TerminusTooltipShowcaseController.LawType law, TerminusCausalField causal) {
       if (law == null) {
          return false;

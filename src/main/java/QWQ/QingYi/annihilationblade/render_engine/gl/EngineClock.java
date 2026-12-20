@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎平滑追帧时钟与连续积分相位工具（Step 1.6）。
+ * 星穹引擎平滑追帧时钟与连续积分相位工具。
  * <p>
  * <ul>
  *   <li><b>多人联机平滑追帧</b>：面对服务端 tick 同步抖动，偏差在 {@code ±12 tick} 内按每 tick 最多 {@code ±0.6} 平滑收敛，避免特效时间轴抽搐或回退；偏差超过 12 tick（如刚进服/传送入场）则立即对齐；</li>
@@ -71,7 +71,7 @@ public final class EngineClock {
    }
 
    private static final long START_NS = System.nanoTime();
-   /** 上一非暂停世界帧缓存秒数：单人 ESC 暂停时严格冻结，避免 {@code mc.getFrameTime()} 20Hz 回跳导致刀镡环抽搐。 */
+   /** 上一非暂停世界帧缓存秒数：单人 ESC 暂停时严格冻结，避免 {@code mc.getFrameTime} 20Hz 回跳导致刀镡环抽搐。 */
    private static float lastWorldRenderSec;
    private static boolean hasWorldRenderSec;
 

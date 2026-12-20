@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.render_engine.particles.RibbonParticles;
 /**
- * 星穹引擎可复用近邻星座连线算子（Step 4.2 公共底座，供 SE 1 热寂冰骸星座与 Step 7 SA A4 七星倒灌星链复用）。
+ * 星穹引擎可复用近邻星座连线算子（公共底座，供 SE 1 热寂冰骸星座与 SA 七星倒灌星链复用）。
  * <p>
  * <ul>
  *   <li>零 GC 原地计算：使用 {@link Scratch} 或静态固定数组，绝不在帧热路径分配临时集合或向量对象；</li>

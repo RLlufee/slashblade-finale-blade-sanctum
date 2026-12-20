@@ -9,12 +9,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 光影包（现代 Iris / 旧版 Coderbot Iris / Oculus / OptiFine）兼容探测中心（Step 1.6 增强版）。
+ * 光影包（现代 Iris / 旧版 Coderbot Iris / Oculus / OptiFine）兼容探测中心（增强版）。
  * <p>
  * <ul>
  *   <li>双包名探测 {@code net.irisshaders.iris.api.v0.IrisApi} 与 {@code net.coderbot.iris.api.v0.IrisApi}，并兼容 OptiFine {@code net.optifine.shaders.Shaders.shaderPackLoaded}；</li>
- *   <li>{@link #shaderPackActive()} 带 250ms 缓存，避免每渲染帧重复反射；</li>
- *   <li>{@link #shadowPass()} 使用 {@link MethodHandle} 无装箱实时查询，保证阴影 Pass 剔除零延迟零反射开销。</li>
+ *   <li>{@link #shaderPackActive} 带 250ms 缓存，避免每渲染帧重复反射；</li>
+ *   <li>{@link #shadowPass} 使用 {@link MethodHandle} 无装箱实时查询，保证阴影 Pass 剔除零延迟零反射开销。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// 可复用 Far-Face-Only 盒步进翻卷电离尘浪着色器（Step 5.3 · 双通道电影实体质感）
+// 可复用 Far-Face-Only 盒步进翻卷电离尘浪着色器（双通道电影实体质感）
 //   - Body（DustParams.x < 0.5）：6~10 步深靛烟灰比尔-朗伯消光，在白昼草地与晴空前立住厚重体积感；
 //   - HDR （DustParams.x >= 0.5）：8~16 步蓝噪抖动 64³ Noise3D 环面翻卷涡流步进 + 朝向白热主柱的
 //     1-Tap 方向自阴影 + Henyey-Greenstein 前向散射 + Beer-Powder 背光银边，令尘云面向主柱内壁炽亮翻涌！
@@ -164,7 +164,7 @@ float evalDustDensity(
     return density;
 }
 
-// Step 5.4 模式 1：高空扭曲上升电离残云柱 3D 体积密度场（主柱熄灭后沿原柱轴缓慢上升扭曲、内部尚有电离放电微光）
+// 模式 1：高空扭曲上升电离残云柱 3D 体积密度场（主柱熄灭后沿原柱轴缓慢上升扭曲、内部尚有电离放电微光）
 float evalPlumeDensity(
     vec3 localP,
     float baseColR,
@@ -263,7 +263,7 @@ void main() {
         discard;
     }
 
-    // Step 9.3：外圆柱解析相交裁剪（削去 AABB 四角 21.5% 纯空气区域，零步进早退并收窄穿行厚度）
+    // 外圆柱解析相交裁剪（削去 AABB 四角 21.5% 纯空气区域，零步进早退并收窄穿行厚度）
     vec2 roXZ = -centerRel.xz;
     float cylA = dot(rd.xz, rd.xz);
     float cylB = dot(roXZ, rd.xz);
@@ -332,7 +332,7 @@ void main() {
     vec3 cGold   = stPhaseAstroGold(phase);
     vec3 cWhite  = stPhaseStarWhite(phase);
 
-    // ── 模式 1：Step 5.4 高空扭曲上升电离残云柱（双通道复用，零新增着色器数量） ──
+    // ── 模式 1：高空扭曲上升电离残云柱（双通道复用，零新增着色器数量） ──
     if (isPlumeMode) {
         if (isBodyPass) {
             int pMax = clamp((rawSteps * 2 + 1) / 3, 5, 9);

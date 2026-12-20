@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 电影级变形水平星芒（Step 1.6 四源合流版 Anamorphic Streak）：
+// 电影级变形水平星芒（四源合流版 Anamorphic Streak）：
 //  - Pass 0（mode < 0.5）：1/4 分辨率 3x3 抗闪烁高斯高阈值提取，同步接纳 hdrGeo + HeavyEmit + 3D 浮雕法阵 + Stage 4 SceneEmit；
 //  - Pass 1..4（mode >= 0.5）：4 趟严格单调平滑步长（1.0 -> 2.2 -> 4.8 -> 10.5，按屏宽归一化），呈现丝绸般冰青冷色散电影横芒。
 uniform sampler2D Sampler0; // Pass 0: hdrGeo | Pass 1..4: 上一趟星芒

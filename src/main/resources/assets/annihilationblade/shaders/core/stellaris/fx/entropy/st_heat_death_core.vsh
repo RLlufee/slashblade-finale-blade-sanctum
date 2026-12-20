@@ -1,6 +1,6 @@
 #version 150
 
-// SE 1 满层「热寂归零」心脏衍射星芒与水平熵灭视界薄盘顶点着色器（Step 4.2 · NEW_ENTITY）
+// SE 1 满层「热寂归零」心脏衍射星芒与水平熵灭视界薄盘顶点着色器（NEW_ENTITY）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

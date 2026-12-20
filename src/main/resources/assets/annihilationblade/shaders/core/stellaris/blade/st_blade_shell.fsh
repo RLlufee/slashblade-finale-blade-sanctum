@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// 无尽星空外轮廓锐利星辉刃壳片元着色器（Step 3.6 · 四阶 HDR 克制化 + BladePhase 相变）
+// 无尽星空外轮廓锐利星辉刃壳片元着色器（四阶 HDR 克制化 + BladePhase 相变）
 // ShellParams:
 //   x = energyScale
 //   y = swingMomentum (0..1)

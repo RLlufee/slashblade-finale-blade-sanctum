@@ -21,12 +21,12 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * 拔刀剑渲染覆写事件 (RenderOverrideEvent)：拦截 3D 刀身与刀鞘模型的渲染节点 (Target
  * Group)，注入自定义贴图与发光材质。
  * 防重入渲染锁 (ThreadLocal RENDERING_EXTRA_LAYER)：在内部再次调用
- * {@code BladeRenderState.renderOverridedLuminous()} 时，通过 ThreadLocal
+ * {@code BladeRenderState.renderOverridedLuminous} 时，通过 ThreadLocal
  * 标志位打破递归死循环。
- * PoseStack 三角函数律动悬浮动画：利用正弦波 {@code Mth.sin()} 和余弦波
- * {@code Mth.cos()} 控制刀鞘在三维空间中呼吸缩放与微幅晃动。
- * UV 流动帧动画算法 (FLOW_FRAMES)：根据系统真实毫秒时间戳 {@code Util.getMillis()}
- * 计算当前帧号，配合拔刀剑的 {@code renderChargeEffect()} 实现流光特效。
+ * PoseStack 三角函数律动悬浮动画：利用正弦波 {@code Mth.sin} 和余弦波
+ * {@code Mth.cos} 控制刀鞘在三维空间中呼吸缩放与微幅晃动。
+ * UV 流动帧动画算法 (FLOW_FRAMES)：根据系统真实毫秒时间戳 {@code Util.getMillis}
+ * 计算当前帧号，配合拔刀剑的 {@code renderChargeEffect} 实现流光特效。
  * 矩阵旋转光环 (Axis.ZP.rotationDegrees)：在 2D 物品或 3D
  * 刀柄处叠加顺时针旋转的极光光环矩阵。
  * 
@@ -206,8 +206,8 @@ public final class NightfallDragonRenderEvents {
    // float rotation = (time % 12000L) * 0.035F; // 顺时针持续旋转角度
    // float haloPulse = 1.0F + Mth.sin((float) (time * 0.006D)) * 0.05F; // 正弦脉冲
 
-   // PoseStack poseStack = event.getPoseStack();
-   // poseStack.pushPose();
+   // PoseStack poseStack = event.getPoseStack;
+   // poseStack.pushPose;
 
    // try {
    // // 沿 Z 轴旋转与脉冲缩放
@@ -216,15 +216,15 @@ public final class NightfallDragonRenderEvents {
 
    // BladeRenderState.setCol(0xF4E84DFF, true);
    // BladeRenderState.renderOverridedLuminous(
-   // event.getStack(),
-   // event.getModel(),
+   // event.getStack,
+   // event.getModel,
    // ITEM_HALO_TARGET,
    // NightfallDragonDefinitions.HALO_TEXTURE,
    // poseStack,
-   // event.getBuffer(),
+   // event.getBuffer,
    // BladeRenderState.MAX_LIGHT);
    // } finally {
-   // poseStack.popPose();
+   // poseStack.popPose;
    // }
    // }
 }

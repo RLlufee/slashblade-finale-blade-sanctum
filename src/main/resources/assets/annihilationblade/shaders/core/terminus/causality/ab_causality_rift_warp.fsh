@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」Stage 2b 真 3D 碎镜棱面折射 & 愈合残疤扭曲通道（v2 精雕版）
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」Stage 2b 真 3D 碎镜棱面折射 & 愈合残疤扭曲通道（v2 精雕版）
 // 写入 RGBA16F WarpMask（RG = 精确屏幕 UV 阶跃折面位移, B = vViewDist * weight 前景防鬼影深度, A = weight）
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声

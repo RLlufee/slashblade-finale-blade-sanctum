@@ -1,6 +1,6 @@
 #version 150
 
-// Step 7.2：SA A4 七星星矢 Bucket 0 切向热浪空气畸变顶点着色器（Stage 2b WARP）
+// SA 七星星矢 Bucket 0 切向热浪空气畸变顶点着色器（Stage 2b WARP）
 // 将沿任意 3D 倾斜矛轴单调递增坐标编码入 UV0.y，供片元零投影直接求取屏幕空间切向/法向空气折射。
 in vec3 Position;
 in vec4 Color;

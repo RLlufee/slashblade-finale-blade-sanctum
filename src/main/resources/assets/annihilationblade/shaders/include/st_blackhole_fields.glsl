@@ -1,4 +1,4 @@
-// 3D 天穹史瓦西黑洞吸积盘、双极喷流与屏幕/世界捕获逃逸光线场求值库（Step 9.2 自 st_blackhole.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// 3D 天穹史瓦西黑洞吸积盘、双极喷流与屏幕/世界捕获逃逸光线场求值库（自 st_blackhole.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 // 吸积盘局部半厚 H(r)：ISCO 处紧致收薄、向外微微外展
 float evalDiskScaleHeight(float r, float innerR, float outerR, float baseR) {

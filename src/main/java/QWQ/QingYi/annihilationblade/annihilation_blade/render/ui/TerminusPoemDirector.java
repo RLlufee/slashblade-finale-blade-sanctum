@@ -10,7 +10,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-C 诗句联动、终章吞噬改字与闭幕落句导演中枢。
+ * 交互式黑洞碎镜 Tooltip · 诗句联动、终章吞噬改字与闭幕落句导演中枢。
  * <p>
  * 职责严格单一且与物理/着色器共享同一数学真源：
  * <ol>

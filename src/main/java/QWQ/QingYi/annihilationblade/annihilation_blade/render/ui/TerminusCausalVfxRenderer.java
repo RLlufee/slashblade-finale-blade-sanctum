@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 掌中终焉 6.0 · T1.6-D 持久化空间因果干涉与「归墟回响」黑金轨迹渲染器。
+ * 交互式黑洞碎镜 Tooltip · 持久化空间因果干涉与「归墟回响」黑金轨迹渲染器。
  * <p>
  * 独立承担两大高精渲染通道，严格解耦 {@link TerminusLiquidGlassPass}：
  * <ol>
@@ -52,7 +52,7 @@ public final class TerminusCausalVfxRenderer {
 
    /**
     * Pass Z1.5：在 Z1 黑洞与 3D 刀体之后、Z2A 碎镜之前执行全分辨率空间因果场绘制。
-    * 返回 {@code true} 表示本帧向主帧缓冲写入了像素，调用方应同步执行一次 {@code recaptureShardBackdrop()} 供碎镜折射。
+    * 返回 {@code true} 表示本帧向主帧缓冲写入了像素，调用方应同步执行一次 {@code recaptureShardBackdrop} 供碎镜折射。
     */
    public boolean renderPersistentFieldPass(
       GuiGraphics graphics,

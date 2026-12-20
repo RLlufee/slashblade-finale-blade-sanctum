@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Step 9.6 → Step T0.1：多武器过场特写与自定义骨骼姿态 Mixin。
+ * → 多武器过场特写与自定义骨骼姿态 Mixin。
  * <p>
  * 优先保留过场导演特写姿态微调，随后派发 {@link EngineHookRegistry#applyPlayerPoses} 以支持
  * 各武器在日常拔刀、居合瞬闪、格挡偏折与大招起阵期间的专属骨骼演出，并严格同步外层皮肤部件防止脱层。

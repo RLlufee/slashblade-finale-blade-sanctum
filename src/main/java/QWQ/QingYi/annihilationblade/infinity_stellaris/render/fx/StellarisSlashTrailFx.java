@@ -21,7 +21,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 三阶段零重建复用网格刀光特效承载器（Step 3.5）：
+ * 三阶段零重建复用网格刀光特效承载器：
  * <ul>
  *   <li>Stage 0（{@link #renderCustomBody} → {@code st_warp_arc_body}）：单次构网上传共享 VBO，向 {@code body} 撕开深邃漆黑深空宇宙断层，白昼/雪地下依然对比爆棚；</li>
  *   <li>Stage 1（{@link #renderCustomHdr} → {@code st_warp_arc}）：<b>直接复用同一 VBO</b>，向 {@code hdrGeo} 绘制 3D 无极点星海切片、炽白双脊锋刃与 64 格天文刻度；</li>

@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」共享 D24 立体空间雕塑 Body 通道（彻底重铸版）
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」共享 D24 立体空间雕塑 Body 通道（彻底重铸版）
 //  - PART 0: 纯黑天鹅绒 D24 硬件吞噬核（零廉价描边！所有事件视界光学交给 Stage 4 相对论吸积盘与双拱透镜）
 //  - PART 1: 非对称撕裂水墨风空间裂带（Noise3D  ragged 侵蚀边缘，彻底告别均匀蓝塑料面条）
 //  - PART 2: 环绕奇点潮汐轨道的 3D 破碎黑曜空间镜晶（内藏星渊视差 + 刀锋棱面倒角反光，写 D24 真前后互穿）

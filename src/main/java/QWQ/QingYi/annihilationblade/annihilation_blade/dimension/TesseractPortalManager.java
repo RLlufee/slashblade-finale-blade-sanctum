@@ -35,11 +35,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃 Step T5.5 四维超立方体维度（{@code annihilationblade:tesseract_4d}）服务端权威传送与物理守护管理器。
+ * 湮灭之刃四维超立方体维度（{@code annihilationblade:tesseract_4d}）服务端权威传送与物理守护管理器。
  * <p>
  * <ul>
  *   <li>接收 SA「空间破碎·万象裂隙」余韵中心主裂隙锚点；持湮灭之刃走入裂隙即安全跨维进入四维超立方体；</li>
- *   <li>将进入前的精确原世界维度与坐标写入 {@code player.getPersistentData()}，即使重登/重启服务器也可无损返程；</li>
+ *   <li>将进入前的精确原世界维度与坐标写入 {@code player.getPersistentData}，即使重登/重启服务器也可无损返程；</li>
  *   <li>在四维空间内按需构建极简黑曜×遮光玻璃星象观测锚台（零视野遮挡，脚下直视无限深渊），提供非欧垂向循环折跃、
  *       摔落/虚空伤害完全免疫，以及走入中庭归返裂隙或执行 {@code /tesseract return} 的双保险归返。</li>
  * </ul>

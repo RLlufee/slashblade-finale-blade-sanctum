@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · Pass Z1.5（T1.6-D 全分辨率持久化空间因果干涉场 · 精修版 · 预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Pass Z1.5（全分辨率持久化空间因果干涉场 · 精修版 · 预乘 Alpha）
 //   - 位于 Z1 黑洞合成 + 3D 刀体之后、Z2A/Z2B 万花筒碎镜与文字之前（绝不糊字、绝不压字）；
 //   - 严格零活动 FBO 自采样（读取 Z1 合成后 screenCopy，绘后立即刷新供 280+ 水晶碎镜真实折射）；
 //   - 四大核心视觉奇观（严守四阶 HDR 暗底压阵与双色域宪法：冷靛虚空域 vs 100% 纯黑瓷白蓝图 CAD）：
@@ -145,7 +145,7 @@ void main() {
     // 统一在分支外采样蓝噪声，严守 OpenGL 3.2 Core 纪律
     float bn = textureLod(Sampler1, pPx / 64.0, 0.0).r - 0.5;
 
-    // 蓝图扫描波 + T1.6-F 局部虚无权域球壳覆写（球壳内断口/涡眼转纯黑白 CAD，域外保留全彩！）
+    // 蓝图扫描波 + 局部虚无权域球壳覆写（球壳内断口/涡眼转纯黑白 CAD，域外保留全彩！）
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, CausalStyleMeta.y, CausalStyleMeta.z, timeSec, texCoord.y);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);

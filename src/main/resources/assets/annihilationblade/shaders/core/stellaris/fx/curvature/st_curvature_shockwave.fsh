@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 
-// Step 6.3 / 7.6：真 3D 球形时空压波壳 × 真空坍缩抹除式大爆炸多波次扁球着色器
+// 真 3D 球形时空压波壳 × 真空坍缩抹除式大爆炸多波次扁球着色器
 // BladePhase.z 模式分支（100% 向下兼容 SE 4 经典模式 0）：
 //   0 = SE 4 经典时空压波薄壳（Fresnel + 6 谱薄膜 + 切地光环）
 //   1 = 抹除沸腾核心巨球（借鉴 DE CoreEffect：高不透明度深空暗核吞噬 + 5 八度 3D 体积沸腾等离子 + 炽白切地熔融环）

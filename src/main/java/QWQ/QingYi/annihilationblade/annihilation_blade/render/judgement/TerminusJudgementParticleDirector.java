@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」纯 GPU TBO 粒子与 3D 丝带导演（Step T4.2 · 零原版粒子）。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」纯 GPU TBO 粒子与 3D 丝带导演（零原版粒子）。
  * <p>
  * 100% 遵循原画冷靛宇宙色板（0% 暖金）与蓝图态纯瓷白：
  * <ul>

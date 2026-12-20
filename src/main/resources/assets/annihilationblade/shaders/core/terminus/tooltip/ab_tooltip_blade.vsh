@@ -1,7 +1,7 @@
 #version 150
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · T1.6-B 断空破界三维刀体顶点着色器（静态 VBO · DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 断空破界三维刀体顶点着色器（静态 VBO · DefaultVertexFormat.NEW_ENTITY）
 //   - Position = annihilation_blade.obj 原始三维模型顶点坐标
 //   - Color    = 部件基准冷冽色调
 //   - UV0      = annihilation_blade.png 纹理坐标

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 #moj_import <annihilationblade:ab_causality_hyper.glsl>
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」极暗黑曜撕裂断口 × 预烘焙冷靛星云 × 破碎高维晶格 × 深渊错落4D超立方体 Body 通道
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」极暗黑曜撕裂断口 × 预烘焙冷靛星云 × 破碎高维晶格 × 深渊错落4D超立方体 Body 通道
 // 写入共享 D24 硬件深度（ONE, ONE_MINUS_SRC_ALPHA）：
 //   · 0% 龙眼/生物感 · 0% 暖金 · 彻底取消整圈粗亮霓虹贴纸描边；
 //   · Part 0：z=0 光学平坦视窗门缝深渊 —— 1024² 预烘焙冷靛哈勃星云 + 双层深空视差针尖星海 + 两层破碎空间水晶晶格矩阵

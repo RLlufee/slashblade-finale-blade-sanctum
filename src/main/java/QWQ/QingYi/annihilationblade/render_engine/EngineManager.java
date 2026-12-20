@@ -29,7 +29,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.gl.CloudSuppression;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 /**
- * 星穹引擎（Stellaris Engine）客户端调度中心（Step 1.6 升级版）。
+ * 星穹引擎（Stellaris Engine）客户端调度中心。
  * <p>
  * <ul>
  *   <li>支持持续句柄替换时的平滑取消淡出剥离（{@link EngineEffect#detachHandleForFade(int)}），绝不 1 帧硬切；</li>
@@ -163,7 +163,7 @@ public final class EngineManager {
       return ACTIVE.size();
    }
 
-   /** Step 9.1 诊断辅助：拼装当前活跃特效摘要（仅诊断模式开启时按需调用，常态零分配）。 */
+   /** 诊断辅助：拼装当前活跃特效摘要（仅诊断模式开启时按需调用，常态零分配）。 */
    public static String summarizeActiveEffects() {
       if (ACTIVE.isEmpty()) {
          return "none";
@@ -341,7 +341,7 @@ public final class EngineManager {
       }
    }
 
-   /** 于 {@code AFTER_SKY}（区块层渲染前）汇总全部活跃特效的 B2 真实世界 3D 空间切片状态。 */
+   /** 于 {@code AFTER_SKY}（区块层渲染前）汇总全部活跃特效的 真实世界 3D 空间切片状态。 */
    public static void prepareWorldSlice(Vec3 cameraPos, float partialTicks) {
       if (ACTIVE.isEmpty() || !EnginePipeline.INSTANCE.active()) {
          return;

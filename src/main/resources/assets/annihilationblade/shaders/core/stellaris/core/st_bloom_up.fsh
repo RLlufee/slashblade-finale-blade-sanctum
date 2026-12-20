@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 6 级 HDR 泛光帐篷升采样（Step 2 升级：RGB 常规双频泛光 + Alpha 独立 1.65× 更宽 DOPPLER_SIGMA 非对称多普勒泛光）
+// 6 级 HDR 泛光帐篷升采样（升级：RGB 常规双频泛光 + Alpha 独立 1.65 × 更宽 DOPPLER_SIGMA 非对称多普勒泛光）
 uniform sampler2D Sampler0; // 更低分辨率一级
 uniform sampler2D Sampler1; // 当前级降采样
 uniform vec2 TexelSize;

@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 8.3 终极剧场版：锁定态全屏「极夜观测剧场 × 视差深空星尘 × 引力弯折切伦科夫流星群」
+// 星穹引擎 终极剧场版：锁定态全屏「极夜观测剧场 × 视差深空星尘 × 引力弯折切伦科夫流星群」
 //   作为 Pass -2 严格在 Pass -1（外域大浑天仪）与 Pass 0（局部拷屏）之前绘制于全屏主 FBO：
 //     1. 中心通透极夜观测剧场暗角：面板周围保留高通透度保护液态玻璃对箱子格子的折射，四周优雅压暗
 //        把嘈杂白桦树与草坪推入远景景深；
@@ -134,7 +134,7 @@ void main() {
     float screenEdge = length((texCoord - 0.5) * vec2(1.15, 1.05));
     float vig = mix(0.14, 0.56, stSaturate(vigCurve * 0.72 + smoothstep(0.32, 0.98, screenEdge) * 0.42));
 
-    // Step 8.5：宇宙法则全屏剧场层前期调制（真空衰变内吸加深极夜张力、宇宙弦切全屏对决压暗、曲率星野轻偏折）
+    // 宇宙法则全屏剧场层前期调制（真空衰变内吸加深极夜张力、宇宙弦切全屏对决压暗、曲率星野轻偏折）
     vec2 starWarpPx = vec2(0.0);
     if (lawType == 5 && lawInten > 0.005) {
         float tVac = lawProg * 2.60;
@@ -208,7 +208,7 @@ void main() {
         meteorRgb += mix(cCyan, cGold, 0.45) * (flashRing * 0.95);
     }
 
-    // ── 3.5 Step 8.5：5+1「宇宙法则」全屏剧场微缩奇观（纯深空蓝青金白，0% 粉紫） ──
+    // ── 3.5 5+1「宇宙法则」全屏剧场微缩奇观（纯深空蓝青金白，0% 粉紫） ──
     vec3 lawTheaterRgb = vec3(0.0);
     if (lawType > 0 && lawInten > 0.004) {
         vec2 relL = pPx - LawOrigin.xy;
@@ -216,7 +216,7 @@ void main() {
         float angL = stSafeAtan(relL.y, relL.x);
 
         if (lawType == 1) {
-            // Ⅰ. 曲率撕裂 2.0（2.35s 同步）：由 Pass 4 st_tooltip_curvature 主导全屏弯曲时空网格、三虫洞撕裂阵与三源干涉，
+            // Ⅰ. 曲率撕裂（2.35s 同步）：由 Pass 4 st_tooltip_curvature 主导全屏弯曲时空网格、三虫洞撕裂阵与三源干涉，
             //    剧场底景层在第一幕波涌与第四幕 1.42s 三点齐爆时铺设克制深空双极余辉
             float tCurv = lawProg * 2.35;
             float quadMod = 0.62 + 0.38 * cos(2.0 * angL - lawSeed * ST_TAU);

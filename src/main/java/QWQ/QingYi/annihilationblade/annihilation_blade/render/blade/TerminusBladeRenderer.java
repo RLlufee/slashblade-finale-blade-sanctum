@@ -36,7 +36,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * 湮灭之刃 3.0 刀体美学 {@link RenderOverrideEvent} 监听器（Step T2.1 · 三态相变 + 第一人称真 HDR Bloom 联动）。
+ * 湮灭之刃刀体美学 {@link RenderOverrideEvent} 监听器（三态相变 + 第一人称真 HDR Bloom 联动）。
  * <p>
  * <ul>
  *   <li>严格 {@code ThreadLocal<Boolean>} 防重入并对称复位 SlashBlade 静态态，绝不影响其余四把命名刀与第三方拔刀剑；</li>
@@ -48,7 +48,7 @@ import org.joml.Vector4f;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class TerminusBladeRenderer {
-   /** 实时刀尖/刀根采样回调接口（由 Phase T2.4 虚空居合刀光管理器注册，零循环依赖）。 */
+   /** 实时刀尖/刀根采样回调接口（由 Phase 虚空居合刀光管理器注册，零循环依赖）。 */
    @FunctionalInterface
    @OnlyIn(Dist.CLIENT)
    public interface BladeEdgeSink {
@@ -112,7 +112,7 @@ public final class TerminusBladeRenderer {
          PoseStack poseStack = event.getPoseStack();
          Matrix4f currentPose = poseStack.last().pose();
 
-         // 1. 取消原版绘制，改用湮灭之刃 3.0 冷靛星渊 / 4 子件立体护手 / 蓝图 CAD 着色器
+         // 1. 取消原版绘制，改用湮灭之刃 冷靛星渊 / 4 子件立体护手 / 蓝图 CAD 着色器
          int packedLight = resolveBladeLight(currentPose, isGui, variant.shaderMode == 1);
          boolean enableGlint = (variant.shaderMode == 2);
          event.setCanceled(true);

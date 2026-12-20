@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 3D 世界无尽星空刀身 HDR 泛光静态 VBO 队列（Step 3.6 · >0.65 高能阈值过滤 + 64³ Noise3D 绑定 + 共享静态 VBO）。
+ * 3D 世界无尽星空刀身 HDR 泛光静态 VBO 队列（>0.65 高能阈值过滤 + 64³ Noise3D 绑定 + 共享静态 VBO）。
  * <p>
  * <ul>
  *   <li>使用独立声明 {@code ONE, ONE} 加法混合的 {@code st_blade_hdr} 与 {@code st_blade_shell_hdr}，并在片元中仅放行 {@code > 0.65}

@@ -26,7 +26,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 /**
  * 无尽星空常驻护主、跨刀共享飞行、维度安全虚空救助、主手友伤拦截与生命周期清理中枢。
  * <p>
- * 已彻底移除旧版每 2 tick 发送 9 粒服务端龙息/附魔/末地烛的粒子海（Step 3 由纯客户端浑天仪星翼接管）。
+ * 已彻底移除旧版每 2 tick 发送 9 粒服务端龙息/附魔/末地烛的粒子海（由纯客户端浑天仪星翼接管）。
  */
 @EventBusSubscriber(modid = "annihilationblade")
 public final class InfinityStellarisLogic {
@@ -41,8 +41,8 @@ public final class InfinityStellarisLogic {
     * <p>
     * {@link EntityDrive} 继承自 {@code EntityAbstractSummonedSword}，若被外部 Mixin 写入 {@code pierce > 0}，
     * 其覆写的 {@code onHitEntity} 不会将目标加入 {@code alreadyHits} 也不会自毁，导致命中无限血量假人（如 {@code dummmmmmy:target_dummy}）
-    * 或一击未死的高血量 Boss 时在双端 {@code tick()} 的 {@code while (this.isAlive())} 中永久死循环卡死。
-    * 在命中事件触发瞬间（{@code onHit} 与 {@code getPierce() <= 0} 判出前）安全归零 {@code pierce}，既保留原版完整剑气伤害与穿透，
+    * 或一击未死的高血量 Boss 时在双端 {@code tick} 的 {@code while (this.isAlive)} 中永久死循环卡死。
+    * 在命中事件触发瞬间（{@code onHit} 与 {@code getPierce <= 0} 判出前）安全归零 {@code pierce}，既保留原版完整剑气伤害与穿透
     * 又彻底根治服务端与客户端双端假死。
     */
    @SubscribeEvent(priority = EventPriority.HIGHEST)

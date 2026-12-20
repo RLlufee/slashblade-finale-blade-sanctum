@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 帧级不可变配置快照（Step T0.5）。
+ * 湮灭之刃帧级不可变配置快照。
  * <p>
  * 与 {@code EngineConfigSnapshot} 对齐，每 tick / 每帧入口原子读取一次 {@link ModConfig.TerminusEngine}，
  * 避免渲染热路径重复拆箱与单帧内配置撕裂。

@@ -1,6 +1,8 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.network.ModNetwork;
+import QWQ.QingYi.annihilationblade.network.SaCutsceneSkipPacket;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
@@ -24,7 +26,7 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.vacuum.VacuumCollapseFx;
 /**
- * SA「真空衰变·坍缩」23.0s 跨宇宙五幕双栖史诗导演过场总控制器（Step 9.6f 定型 · Step 9.8 外部 .ogg 多轨混音版）。
+ * SA「真空衰变·坍缩」23.0s 跨宇宙五幕双栖史诗导演过场总控制器（定型 外部 .ogg 多轨混音版）。
  * <p>
  * 统筹前段真 3D 实景导演镜头（{@link StellarisDirectorCamera} + {@link StellarisCutsceneStageRenderer}：
  * 0~20t 剑主降世特写 → 20~32t 高空斜俯全景 → 32~44t 垂直冲云升维）与中后段四幕独立深空光线追踪
@@ -495,8 +497,18 @@ public final class StellarisCutsceneController {
       if (this.elapsedSec < ESC_DEBOUNCE_SEC) {
          return true;
       }
+      boolean notifyServer = (this.mode == PlayMode.LIVE_SA || this.mode == PlayMode.LIVE_SPACE_ONLY)
+         && Minecraft.getInstance().getConnection() != null;
       this.requestSkip();
+      if (notifyServer) {
+         ModNetwork.sendSaCutsceneSkip(SaCutsceneSkipPacket.SA_STELLARIS_VACUUM_DECAY);
+      }
       return true;
+   }
+
+   /** 仅在本地平滑淡出退出过场（供抢占/调试命令复用，不向服务端发送跳过包）。 */
+   public void skipLocally() {
+      this.requestSkip();
    }
 
    public void requestSkip() {
@@ -682,7 +694,7 @@ public final class StellarisCutsceneController {
                targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.0F, 4.5F, st)
                   * (1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 6.0F, LIVE_END_STORY_TICK, st));
 
-               // 仅在真正进入外太空光追后压低实景叠加，0~40t 让实景 A1/A2 特效在真 3D 导演镜头下 100% 绽放！
+               // 仅在真正进入外太空光追后压低实景叠加，0~40t 让实景 开场与真空泡特效在真 3D 导演镜头下 100% 绽放！
                float suppIn = StellarisCutsceneChoreographer.smoothstep(40.2F, 43.8F, st);
                float suppOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(exitStart - 0.5F, LIVE_END_STORY_TICK - 1.5F, st);
                bound.setCinematicSuppression(Mth.clamp(suppIn * suppOut, 0.0F, 1.0F));

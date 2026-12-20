@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
-// 湮灭之刃 3.0 SA 实景 3D 几何高阈值 HDR 泛光层（仅锋刃/断口端盖/光子环/卡钳尖冲破 st_bloom_down 0.92 阈值）
+// 湮灭之刃 SA 实景 3D 几何高阈值 HDR 泛光层（仅锋刃/断口端盖/光子环/卡钳尖冲破 st_bloom_down 0.92 阈值）
 
 uniform sampler2D Sampler1; // 世界深度 R32F
 uniform sampler3D Noise3D;  // 64³ 体积噪声（GL_TEXTURE12）

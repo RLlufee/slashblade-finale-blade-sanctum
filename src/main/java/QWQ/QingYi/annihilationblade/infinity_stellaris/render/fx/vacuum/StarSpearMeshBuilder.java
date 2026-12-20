@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SA「真空衰变·坍缩」A4 七星星幕齐射 ZSWJ 三层分桶动态 3D 星矢合批构筑与渲染器（Step 7.2）。
+ * SA「真空衰变·坍缩」七星星幕齐射 ZSWJ 三层分桶动态 3D 星矢合批构筑与渲染器。
  * <p>
  * 单帧将全部活跃星矢合并构筑至最多 3 枚动态 VBO（零每帧临时集合分配）：
  * <ul>
@@ -131,7 +131,7 @@ final class StarSpearMeshBuilder {
          ? (1.0F + 0.22F * (float)Math.sin(Mth.clamp(dt / 2.6F, 0.0F, 1.0F) * Math.PI))
          : 1.0F;
       float pinchScale = Mth.lerp(smoothstep(0.0F, 0.90F, pinch), 1.0F, 0.055F);
-      // Step 7.6 精调：收细星矢半径（1.02m → 0.62m），杜绝高 HDR 下糊成白色光棒并保住暗核与螺旋带锐度
+      // 精调：收细星矢半径（1.02m → 0.62m），杜绝高 HDR 下糊成白色光棒并保住暗核与螺旋带锐度
       float baseR = 0.62F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
       s.shaftRadius = baseR * impactOvershoot * pinchScale;
 

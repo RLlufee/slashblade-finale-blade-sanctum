@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL30;
  * <p>
  * 架构原则（零脆弱内部反射、跨版本稳定）：
  * <ul>
- *   <li>当 {@link ModernUiCompat#isTextEngineActive()} 为 {@code false} 时直接返回 {@code 0}，零显存、零 CPU 开销；</li>
+ *   <li>当 {@link ModernUiCompat#isTextEngineActive} 为 {@code false} 时直接返回 {@code 0}，零显存、零 CPU 开销；</li>
  *   <li>启用时通过 100% 稳定的原版 {@link Font#drawInBatch}（此时由 Modern UI 自动接管为高清矢量字形）
  *       将四语言终焉圣典双行铭文离屏光栅化至临时 {@code 1024×512} 缓冲；</li>
  *   <li>随后仅执行一次线性时间 $O(WH)$ Felzenszwalb–Huttenlocher 精确 2D 欧氏有符号距离变换（EDT）与 Sobel 边缘法线提取，

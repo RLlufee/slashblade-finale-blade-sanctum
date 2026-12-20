@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// SE 2「宇宙弦切 2.0」Stage 1b MODULATE 硬件单 Pass 斩痕暗蚀与引力焦散着色器（Step 9.5）
+// SE 2「宇宙弦切」Stage 1b MODULATE 硬件单 Pass 斩痕暗蚀与引力焦散着色器
 //   - 硬件混合模式：GL_DST_COLOR, GL_SRC_ALPHA, GL_ZERO, GL_ONE
 //     out.rgb = dst.rgb * (src.rgb + src.a)
 //   - 严守红线 #2：绝不采样活动写入的 sceneA，仅读取纯净 R32F 场景深度与 64³ Noise3D！

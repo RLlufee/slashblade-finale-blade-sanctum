@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 8.3 融合升级版：物理液态玻璃双体 smin 融合舱合成主着色器
+// 星穹引擎 融合升级版：物理液态玻璃双体 smin 融合舱合成主着色器
 //   1. 超椭圆 Squircle (L^4.2) + 三次多项式平滑并集 sminCubic 最多融合 16 块光学玻璃体；
 //   2. 12 槽解析阻尼水波场 RippleWave[12]（指尖移动尾波 + 左键深水冲击波），同步驱动：
 //      - 外轮廓与液颈表面张力微 Q 弹扰动；
@@ -36,8 +36,8 @@ uniform vec4 StarMapMeta;   // x=starRotRad, y=starMixAlpha(0..1), z=podZoomScal
 uniform vec4 PinMeta;       // x=pinProgress(0..1), y=pinLocked(0..1), z=pinFlash(0..1), w=rippleCount(0..12)
 uniform vec4 ArtStyle;      // x=blackHoleArtAspect, y=starLineBoost, z=wobbleGuiPx, w=starMapTexDim
 uniform float MasterAlpha;  // 整体淡入淡出透明度 (0..1)
-uniform vec4 LawMeta;       // Step 8.5: x=lawType(0..6), y=lawProgress(0..1), z=lawIntensity(0..1), w=lawSeed
-uniform vec4 LawOrigin;     // Step 8.5: xy=法则原点局部像素, zw=GL Y-up 特征方向向量
+uniform vec4 LawMeta;       // x=lawType(0..6), y=lawProgress(0..1), z=lawIntensity(0..1), w=lawSeed
+uniform vec4 LawOrigin;     // xy=法则原点局部像素, zw=GL Y-up 特征方向向量
 
 // 由 Java 端 GL20.glUniform4fv 直接上传的多形状与液态水波数组
 uniform vec4 ShapeRect[16];  // xy=centerLocalPx, zw=halfSizePx
@@ -141,7 +141,7 @@ void main() {
     float slope = clamp(om3 / pow(baseH, 0.75), 0.0, 2.35);
     float neckBoost = 1.0 + neckFactor * 0.22;
 
-    // Step 8.5：宇宙法则驱动的物理光学扰动（曲率波前法线 / 宇宙弦 Gott ±2.2px 双像剪切断层 / 真空 6 波长重绘波）
+    // 宇宙法则驱动的物理光学扰动（曲率波前法线 / 宇宙弦 Gott ±2.2px 双像剪切断层 / 真空 6 波长重绘波）
     vec2 lawSlope = vec2(0.0);
     vec2 stringShearPx = vec2(0.0);
     float lawDispBoost = 0.0;
@@ -151,7 +151,7 @@ void main() {
     if (lawType > 0 && lawInten > 0.004) {
         vec2 radDir = (distLawPx > 1.0) ? (relLawPx / distLawPx) : vec2(1.0, 0.0);
         if (lawType == 1) {
-            // Ⅰ. 曲率撕裂 2.0（2.35s 同步）：第一幕阿库别瑞度规波法线推涌 + 1.42s 三虫洞齐爆后引力波过境玻璃法线弹性抖动与柯西色散
+            // Ⅰ. 曲率撕裂（2.35s 同步）：第一幕阿库别瑞度规波法线推涌 + 1.42s 三虫洞齐爆后引力波过境玻璃法线弹性抖动与柯西色散
             float tCurv = lawProg * 2.35;
             if (tCurv < 0.80) {
                 float rFront = (16.0 + tCurv * 640.0) * guiScale;
@@ -465,7 +465,7 @@ void main() {
         glassCol += vec3(0.10, 0.74, 1.00) * (neckFactor * (1.0 - interiorMask * 0.45) * (0.075 + abs(waveH) * 0.09) * pulse);
     }
 
-    // 7.5 Step 8.5：5+1「宇宙法则」液态玻璃光学表面奇观（克制护字对比度 × 倒角与波前电影级焦散，0% 粉紫）
+    // 7.5 5+1「宇宙法则」液态玻璃光学表面奇观（克制护字对比度 × 倒角与波前电影级焦散，0% 粉紫）
     if (lawType > 0 && lawInten > 0.004) {
         vec3 lawCyan  = vec3(0.12, 0.92, 1.00);
         vec3 lawRoyal = vec3(0.16, 0.46, 1.00);
@@ -475,7 +475,7 @@ void main() {
         float lawAng = stSafeAtan(relLawPx.y, relLawPx.x);
 
         if (lawType == 1) {
-            // Ⅰ. 曲率撕裂 2.0（2.35s 同步）：由 Pass 4 st_tooltip_curvature 主导全屏弯曲时空网格、三虫洞与三源干涉；
+            // Ⅰ. 曲率撕裂（2.35s 同步）：由 Pass 4 st_tooltip_curvature 主导全屏弯曲时空网格、三虫洞与三源干涉；
             //    玻璃表层仅保留克制倒角焦散掠光与 1.42s 三点齐爆倒角回闪，保证正文清晰
             float tCurv = lawProg * 2.35;
             float rimMask = 0.20 + 0.80 * (1.0 - interiorMask);

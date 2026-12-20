@@ -1,6 +1,6 @@
 #version 150
 
-// Step 7.2：SA A4 七星星矢共享 D24 双通道（body / hdr）顶点着色器
+// SA 七星星矢共享 D24 双通道（body / hdr）顶点着色器
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

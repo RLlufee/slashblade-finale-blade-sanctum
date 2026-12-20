@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 /**
- * 3D 物理浮雕法阵 2 附件浮点 MRT 目标（Step 1.6）。
+ * 3D 物理浮雕法阵 2 附件浮点 MRT 目标。
  * <ul>
  *   <li>{@code Attachment 0 (RGBA16F, LINEAR)}：{@code outColor} —— 3D 圆管立体法阵 HDR 自发光辐射度；</li>
  *   <li>{@code Attachment 1 (RGBA32F, NEAREST)}：{@code outAux (ReliefMeta)} —— {@code r = 最近命中距离(未命中 1e6)}、{@code g = 透射率(0..1)}、{@code b = 场景深度距离}、{@code a = 法阵 ID}。</li>

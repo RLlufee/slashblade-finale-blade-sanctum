@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3D 黑曜紫晶反曲幻影刃特效承载器（Step T2.4 · 共享 D24 硬件深度自遮挡 + 空间裂痕拖尾丝带）。
+ * 湮灭之刃 3D 黑曜紫晶反曲幻影刃特效承载器（共享 D24 硬件深度自遮挡 + 空间裂痕拖尾丝带）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusSummonedSwordFx extends EngineEffect {

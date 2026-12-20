@@ -14,7 +14,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 6「虚无权域·万象湮灭」数据模型、分级预算与公共几何编码工具（Step T4.3）。
+ * 湮灭之刃 SE 6「虚无权域·万象湮灭」数据模型、分级预算与公共几何编码工具。
  * <p>
  * 彻底解决旧版 {@code MAX_VISUAL_TARGETS = 16} 与配置 {@code maxTargets = 64..160} 脱节的问题：
  * <ul>

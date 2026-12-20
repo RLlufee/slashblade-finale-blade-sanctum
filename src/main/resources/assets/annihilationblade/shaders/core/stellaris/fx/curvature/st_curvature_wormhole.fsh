@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 
-// Step 6.3：SE 4 满层虫洞坍缩 · 零步进解析点质量引力透镜 + 倒像 + 三重深度防鬼影 + 通量守恒爱因斯坦环
+// SE 4 满层虫洞坍缩 · 零步进解析点质量引力透镜 + 倒像 + 三重深度防鬼影 + 通量守恒爱因斯坦环
 // 支持多虫洞由远及近配合 Stage 4 scissorRect 局部回拷乒乓逐座渲染（近虫洞可二次弯曲远虫洞与其爱因斯坦环）
 
 uniform sampler2D Sampler0;       // currentSceneTex (线性 HDR)

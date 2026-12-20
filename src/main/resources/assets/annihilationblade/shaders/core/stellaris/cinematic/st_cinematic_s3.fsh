@@ -15,7 +15,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹电影管线 Step 10.0：Act V 卡冈图雅超级黑洞终极电影重铸版
+// 星穹电影管线 Act V 卡冈图雅超级黑洞终极电影重铸版
 //   1. 彻底修复正中心黑点 Bug（captured 径向坠落支精确裁剪 [innerR, outerR] 分段积分，前景吸积盘 100% 完整无洞！）；
 //   2. 1024×1024 无损 MHD 丝状吸积盘 + 暗尘埃吸收/发射辐射传输 + 强多普勒蓝青/熔金反差 + 独立 Alpha 多普勒光晕金字塔；
 //   3. 3072×1536 实拍银河全景引力透镜弯折 + 死去异宇宙 (Universe-β) 暖金星骸潮汐带与真真空相变残光弧 + 高准直马赫激波双极喷流；
@@ -68,7 +68,7 @@ void evalCinematicBlackHoleV2(
     float camDist = max(length(relCam), 0.35);
     float birthProg = stSaturate(BhPose.w);
 
-    // ── Step 9.6f：广义相对论准正规模振铃破壳 (Quasinormal Mode Ringdown) ──
+    // ── 广义相对论准正规模振铃破壳 (Quasinormal Mode Ringdown) ──
     // birthProg = 0 时 rs = 0.034 (b_c ≈ 0.088 像素级对齐 4D 吞光黑核！)，随后 0.18s 轰然胀开微超调再阻尼锁死至 0.285！
     float ringdown = 1.0 - exp(-10.5 * birthProg) * cos(15.5 * birthProg);
     float rs = 0.285 * clamp(0.12 + 0.88 * ringdown, 0.12, 1.10);

@@ -42,7 +42,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」旗舰渲染调度器（Step T4.2）。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」旗舰渲染调度器。
  * <p>
  * 完整保留原版五幕剧本与 {@link PhantomJudgementPattern} 56t/96t 时间轴，全维升格至 {@code render_engine}：
  * <ul>
@@ -51,7 +51,7 @@ import org.joml.Vector3f;
  *   <li>EFN 升维版双层混合碎界：Stage 2a 真 3D 折射碎镜穹片 + Stage 4 锯齿晶裂全屏切缝 + {@code 7.5t} 重力翻滚下坠碎玻璃雨；</li>
  *   <li>4~6 块真皮肤多平面 3D 凌迟切片 + 实心深渊断面 + 逐寸 GPU 粒子化消散（零原版粒子）；</li>
  *   <li>100% 原画冷靛色板（0% 暖金）× 蓝图态纯黑瓷白 CAD × SE 5 × SE 3 因果裂痕破门齐射联动；</li>
- *   <li>左键高频连发自适应衰减 + 0 FOV 抽风 + 脉冲震屏 + B5 手部反冲 + B6 OpenAL EFX 声学导演。</li>
+ *   <li>左键高频连发自适应衰减 + 0 FOV 抽风 + 脉冲震屏 + 手部反冲 + OpenAL EFX 声学导演。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -104,7 +104,7 @@ public final class TerminusJudgementFx extends EngineEffect {
       fx.node.debugAutoDetonate = true;
       fx.node.debugForceBlueprint = (mode == DebugMode.BLUEPRINT);
 
-      // 空地无生物时布置虚拟靶点，方便空地一键验收单目标/群怪/联动/碎屏
+      // 空地无生物时布置虚拟靶点，方便空地一键测试单目标/群怪/联动/碎屏
       if (ids.length == 0) {
          fx.node.targets.clear();
          Vec3[] basis = TerminusJudgementNode.orthoBasis(new Vec3(look.x, 0.0, look.z).lengthSqr() > 1.0E-4 ? new Vec3(look.x, 0.0, look.z) : look);

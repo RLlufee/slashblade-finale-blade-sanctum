@@ -1,6 +1,6 @@
 #version 150
 
-// SE 2「宇宙弦切 2.0」无破坏 3D 视差星海地裂斩痕 / Stage 1b 焦散 代理有向包围盒顶点着色器（Step 9.5）
+// SE 2「宇宙弦切」无破坏 3D 视差星海地裂斩痕 / Stage 1b 焦散 代理有向包围盒顶点着色器
 in vec3 Position;
 
 uniform mat4 ModelViewMat;

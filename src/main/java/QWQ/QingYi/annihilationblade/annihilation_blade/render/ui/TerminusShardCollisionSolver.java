@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 碎镜 0-GC 凸多边形 SAT 刚体碰撞、破冰尾波、屏幕软墙与 360° 外环穿越求解器（包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜 0-GC 凸多边形 SAT 刚体碰撞、破冰尾波、屏幕软墙与 360° 外环穿越求解器（包内辅助）。
  * <p>
  * 由 {@link TerminusShardPhysics} 持有并委派，集中承载刚体几何碰撞与空间边界接触计算，保持主物理状态机精简清晰。
  */

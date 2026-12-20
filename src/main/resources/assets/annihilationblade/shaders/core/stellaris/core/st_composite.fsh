@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 
-// 星穹引擎两阶段电影合成 Pass（Step 1.6 终极升格版）：
+// 星穹引擎两阶段电影合成 Pass（终极升格版）：
 //  1. dFdx/dFdy 屏幕斜坡自适应双边升采样 + 1:1 满分辨率 texelFetch 短路（彻底消除近距斜坡锯齿与远距细柱透墙）；
 //  2. Heavy MRT × 3D 物理浮雕法阵真实前后深度互穿裁切（立体星穹法阵可前后穿插环绕黑洞视界）；
 //  3. Stage 4 SceneEmit 正式汇入纯自发光管线并经由 Troy Sobotka AgX 电影级局部保真色调映射输出；
@@ -263,7 +263,7 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
         }
     }
 
-    // 9b. 选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（Step 7.3 A5 复用 ExtraLayerWeights.z，零新 FBO）
+    // 9b. 选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（内爆/死寂期复用 ExtraLayerWeights.z，零新 FBO）
     float darkVeil = stSaturate(ExtraLayerWeights.z);
     if (darkVeil > 0.002) {
         float wLuma = stLuma(world);
@@ -361,7 +361,7 @@ void main() {
         color = mix(color + Flash.rgb * glare * 0.58, Flash.rgb, clamp(glare * 0.45, 0.0, 0.84));
     }
 
-    // Step 7.6：爆心锚定多刺放射耀斑 + 抹除式白炽淹没与宏大退潮（复用 ExtraLayerWeights.w，严格单波平滑零高频频闪）
+    // 爆心锚定多刺放射耀斑 + 抹除式白炽淹没与宏大退潮（复用 ExtraLayerWeights.w，严格单波平滑零高频频闪）
     float erasureFlare = stSaturate(ExtraLayerWeights.w);
     if (erasureFlare > 0.001) {
         vec2 fcAspect = fromCenter * vec2(aspect, 1.0);

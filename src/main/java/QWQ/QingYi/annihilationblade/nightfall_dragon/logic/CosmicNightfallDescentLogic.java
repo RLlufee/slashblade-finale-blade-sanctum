@@ -116,7 +116,7 @@ public final class CosmicNightfallDescentLogic {
       // 1. 抓取周围目标拉向焦点
       pullTargetsToFocalPoint(level, serverPlayer, focalPoint);
 
-      // 2. 调度阶段二：夜陨星雨下落 (从第 6 Tick 开始，共 getMeteorWaves() 轮，每 2 Ticks 降落一波)
+      // 2. 调度阶段二：夜陨星雨下落 (从第 6 Tick 开始，共 getMeteorWaves 轮，每 2 Ticks 降落一波)
       for (int wave = 0; wave < waves; wave++) {
          int waveIndex = wave;
          ServerTickScheduler.schedule(CosmicDescentPattern.waveTick(wave), () -> {

@@ -33,7 +33,7 @@ import org.lwjgl.opengl.GL13;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.*;
 
 /**
- * 虚无权域实体蓝图接管、14 层水平切片蒸发、3D 角标框、45° 折角引线与暗墨体素渲染器（Step T4.3）。
+ * 虚无权域实体蓝图接管、14 层水平切片蒸发、3D 角标框、45° 折角引线与暗墨体素渲染器。
  * <p>
  * 复用现有 {@code StellarisStringSliceEntityMixin}（原版实体静默）与 {@code TerminusEchoEntityMixin}（微颤定格），
  * 零新增 Mixin 即可在共享 D24 硬件深度缓冲上将目标渲染为「纯黑实心体 + 1px 矩形 CAD 棱线」，彻底根治旧版史莱姆糊白。

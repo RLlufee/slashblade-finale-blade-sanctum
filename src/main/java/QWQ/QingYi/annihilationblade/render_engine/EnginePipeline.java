@@ -50,7 +50,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
 import QWQ.QingYi.annihilationblade.render_engine.target.ShadowProxy;
 import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
 /**
- * 星穹渲染引擎（Stellaris Engine）主帧图管线顶层编排器（Step 9.2 架构分层解耦版）。
+ * 星穹渲染引擎（Stellaris Engine）主帧图管线顶层编排器（架构分层解耦版）。
  * <p>
  * 负责维护全局状态、帧级请求收集、降级开关与公共 OpenGL 辅助，各阶段实际执行分别委托给：
  * <ul>
@@ -61,7 +61,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
  */
 @OnlyIn(Dist.CLIENT)
 public final class EnginePipeline {
-   /** Step 3+ → T2 统一渲染上下文：将已摄入的线性场景图、共享深度、浮雕元数据、硬件自遮挡 D24、B1 世界环境图集及 5 项程序化 GPU 纹理透传给自定义几何与扭曲通道。 */
+   /** + → 统一渲染上下文：将已摄入的线性场景图、共享深度、浮雕元数据、硬件自遮挡 D24、 世界环境图集及 5 项程序化 GPU 纹理透传给自定义几何与扭曲通道。 */
    public record RenderContext(
       int width,
       int height,
@@ -393,7 +393,7 @@ public final class EnginePipeline {
       boolean allowSky = this.skyDomeAllowed(spec);
       boolean allowCloudHole = this.cloudHoleAllowed(spec);
 
-      // 提前收集三轨世界捕获请求（优先级：主黑洞 HEAVY_MRT > 过场预热 > B1 常驻镜面折射）、3D 浮雕法阵、天空穹顶/云洞请求、全屏场景 Pass 与 3D 丝带
+      // 提前收集三轨世界捕获请求（优先级：主黑洞 HEAVY_MRT > 过场预热 > 常驻镜面折射）、3D 浮雕法阵、天空穹顶/云洞请求、全屏场景 Pass 与 3D 丝带
       WorldCapture.Request captureReq = null;
       WorldCapture.Request prewarmCaptureReq = null;
       WorldCapture.Request ambientCaptureReq = null;
@@ -612,7 +612,7 @@ public final class EnginePipeline {
             ProceduralAssets.INSTANCE.wingAtlasTexture()
          );
 
-         // 阶段 0a：三轨自适应世界捕获（主黑洞激活、B1 常驻镜面折射、实景导演舞台或过场预热时按预算摊销刷新）
+         // 阶段 0a：三轨自适应世界捕获（主黑洞激活、 常驻镜面折射、实景导演舞台或过场预热时按预算摊销刷新）
          if (captureReq != null && (!heavyPasses.isEmpty() || captureReq.ambientMirror() || hasDirectorCustomStage || hasCutscene)) {
             this.gpuTimer.begin(GpuTimer.Stage.WORLD_CAPTURE);
             try {
@@ -624,7 +624,7 @@ public final class EnginePipeline {
             WorldCapture.INSTANCE.keepAlive();
          }
 
-         // Step 8.2 满屏导演过场快速通道（零世界 GPU 开销直通光学后处理与 AgX 合成）
+         // 满屏导演过场快速通道（零世界 GPU 开销直通光学后处理与 AgX 合成）
          if (hasCutscene && cutsceneSnap.opacity() >= 0.995F) {
             if (this.opticsStage.runFullCutsceneFastPath(
                this, this.frameState, frame, activeCutsceneCap, cutsceneSnap, spec, snap, optics, main
@@ -636,7 +636,7 @@ public final class EnginePipeline {
             hasCutscene = false;
          }
 
-         // Step 9.1：开启诊断模式时初始化本帧细粒度子 Pass 计时槽（关闭态 0 开销）
+         // 开启诊断模式时初始化本帧细粒度子 Pass 计时槽（关闭态 0 开销）
          DiagnosticProfiler.beginFrame(width, height, this.quality.currentVeilScale());
 
          // 阶段 0b：GPU 1 帧预烘焙 RuneCache + 3D 物理圆管浮雕法阵
@@ -875,7 +875,7 @@ public final class EnginePipeline {
       this.fullscreenVbo.bind();
       shader.apply();
       if (!blendWasEnabled) {
-         // 防止 Mojang ShaderInstance.apply() 按着色器 JSON 的 blend 块静默重开混合，
+         // 防止 Mojang ShaderInstance.apply 按着色器 JSON 的 blend 块静默重开混合，
          // 导致全屏覆写 Pass（如 Alpha 承载 Doppler 的 Bloom 金字塔）在 alpha=0 处永久冻结旧帧残像
          RenderSystem.disableBlend();
       }

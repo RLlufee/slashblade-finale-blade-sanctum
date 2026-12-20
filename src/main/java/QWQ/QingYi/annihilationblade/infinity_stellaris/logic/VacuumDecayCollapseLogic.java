@@ -26,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -50,7 +51,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  *   <li>支持 SA 独立移植至任意未破损/未封印拔刀剑；</li>
  *   <li>全参数接入 {@code ModConfig.COMMON.infinityStellaris.vacuumDecay}（默认 184 tick = 9.2 s、射程 160 格与视距对齐、{@code clear_drops = false}）；</li>
  *   <li>与客户端共用 {@link SevenStarPattern} 种子与时间轴：28t 引力抬升 → 44~96t 精确 14 波七星点名（暂缓提前热寂保留终幕高潮）→ 96~116t 天穹黑洞脱轨坠落（100t 临界捏压向心牵引，116t 坠地重压）→ 116~129t 接地过载暴涨与极速重力内爆坍缩 → 129~134t 呼吸拍静默 → 134t 全场同步超新星热寂清算；</li>
- *   <li>玩家死亡、离界或跨维度立即终止结界、释放悬停持锁并停止持续特效；过渡期通过 {@code intParam} 打包终幕拍点与 {@code visualScale} 对齐 {@link FxTypes#VACUUM_DECAY}，Step 7 切至 {@link FxTypes#STELLARIS_VACUUM_COLLAPSE}。</li>
+ *   <li>玩家死亡、离界或跨维度立即终止结界、释放悬停持锁并停止持续特效；过渡期通过 {@code intParam} 打包终幕拍点与 {@code visualScale} 对齐 {@link FxTypes#VACUUM_DECAY}，切至 {@link FxTypes#STELLARIS_VACUUM_COLLAPSE}。</li>
  * </ul>
  */
 @EventBusSubscriber(modid = "annihilationblade")
@@ -58,6 +59,7 @@ public final class VacuumDecayCollapseLogic {
    private static final String NO_DROPS_TAG = "AnnihilationBladeAbsoluteAnnihilationNoDrops";
    private static final double ZONE_HEIGHT = 64.0;
    private static final int LEGACY_BOLTS_PER_TICK = 10;
+   private static final int CUTSCENE_SKIP_GRACE_TICKS = 5;
 
    private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
    private static final Map<UUID, AnnihilationZone> ACTIVE_ZONES = new HashMap<>();
@@ -77,6 +79,43 @@ public final class VacuumDecayCollapseLogic {
          if (active != null) {
             abortZone(active);
          }
+      }
+   }
+
+   /**
+    * 施法者按 ESC 跳过过场：仅允许本人会话将时间轴快进至终幕清算前 {@value #CUTSCENE_SKIP_GRACE_TICKS} tick（5t = 0.25s 缓冲），
+    * 静默冻结并剥离增益/护盾后正常走 546t 预抓拍与 550t 终极热寂清算及余韵交接。
+    */
+   public static void skipCutscene(ServerPlayer player) {
+      if (player == null) {
+         return;
+      }
+      AnnihilationZone zone = ACTIVE_ZONES.get(player.getUUID());
+      if (zone == null || zone.cutsceneSkipped || !zone.player.isAlive() || zone.player.isRemoved() || zone.player.level() != zone.level) {
+         return;
+      }
+      int targetAge = SevenStarPattern.TICK_FINAL_RECKONING - CUTSCENE_SKIP_GRACE_TICKS;
+      if (zone.age >= targetAge) {
+         return;
+      }
+      zone.cutsceneSkipped = true;
+      zone.age = targetAge;
+      pinchAndFreezeSilently(zone);
+      FxSustained.fastForward(zone.fxHandle, targetAge);
+   }
+
+   private static void pinchAndFreezeSilently(AnnihilationZone zone) {
+      String token = pinchTokenOf(zone.player.getUUID());
+      for (LivingEntity target : findTargets(zone)) {
+         target.removeAllEffects();
+         target.setAbsorptionAmount(0.0F);
+         target.invulnerableTime = 0;
+         EntitySuspensionManager.acquire(target, token, true, true);
+         zone.pinchedTargets.add(target.getUUID());
+         target.setDeltaMovement(Vec3.ZERO);
+         target.fallDistance = 0.0F;
+         target.hasImpulse = true;
+         target.hurtMarked = true;
       }
    }
 
@@ -130,7 +169,7 @@ public final class VacuumDecayCollapseLogic {
 
       double castRange = Math.max(16.0, config.castRange.getValue());
       double zoneRadius = Math.max(16.0, config.zoneRadius.getValue());
-      // Step 9.6：兼容旧存档 common.json 残留的 184 配置值，强制保底新权威总轴 330t 避免过场未播完或终幕被腰斩
+      // 兼容旧存档 common.json 残留的 184 配置值，强制保底新权威总轴 330t 避免过场未播完或终幕被腰斩
       int durationTicks = Math.max(SevenStarPattern.DEFAULT_DURATION, config.durationTicks.getValue());
       boolean clearDrops = config.clearDrops.getValue();
       float visualScale = (float) Mth.clamp(config.visualScale.getValue(), 0.25, 2.0);
@@ -268,7 +307,7 @@ public final class VacuumDecayCollapseLogic {
       }
    }
 
-   /** Step 9.6 过场蓄能期（64/104/146t）：温和向心潮汐牵引，阻止敌群逃出结界并维持旁观者实景威压。 */
+   /** 过场蓄能期（64/104/146t）：温和向心潮汐牵引，阻止敌群逃出结界并维持旁观者实景威压。 */
    private static void executePreludeTidalPull(AnnihilationZone zone) {
       Vec3 pullFocus = zone.center.add(0.0, 3.2, 0.0);
       for (LivingEntity target : findTargets(zone)) {
@@ -289,7 +328,7 @@ public final class VacuumDecayCollapseLogic {
     */
    private static void executeStarVolleyWave(AnnihilationZone zone, int waveIndex) {
       Vec3 spearPos = SevenStarPattern.waveImpactPos(zone.seed, waveIndex, zone.center, zone.zoneRadius);
-      // Step 7.4：A4 14 波精确落点空间混音（无怪空地同样保有星矢贯地雷鸣与晶体清脆层次，音量克制防爆音）
+      // 14 波精确落点空间混音（无怪空地同样保有星矢贯地雷鸣与晶体清脆层次，音量克制防爆音）
       zone.level.playSound(
          null, spearPos.x, spearPos.y + 1.5, spearPos.z,
          SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS,
@@ -327,7 +366,7 @@ public final class VacuumDecayCollapseLogic {
          }
          UUID id = target.getUUID();
          float rawDamage = zone.basePanel * 0.85F + target.getMaxHealth() * 0.06F;
-         // 保留至少 1.0F 临界血量，防止 A4 首波清光导致 A5 死寂与 A6 终幕爆裂演给空气看
+         // 保留至少 1.0F 临界血量，防止首波清光导致死寂与终幕爆裂演给空气看
          float clampedDamage = Math.min(rawDamage, Math.max(0.0F, target.getHealth() - 1.0F));
          if (clampedDamage > 0.05F) {
             target.invulnerableTime = 0;
@@ -420,7 +459,7 @@ public final class VacuumDecayCollapseLogic {
          if (zone.clearDrops) {
             target.getPersistentData().putBoolean(NO_DROPS_TAG, true);
          }
-         // Step 7.3：playHeatDeathFx = false 避免重复派发 24 个单体小热寂泡与爆音，完整保留斩杀/Boss 死亡保护/掉落与非 Boss 瞬间去红尸
+         // playHeatDeathFx = false 避免重复派发 24 个单体小热寂泡与爆音，完整保留斩杀/Boss 死亡保护/掉落与非 Boss 瞬间去红尸
          EntropyDissolutionLogic.executeFinal(target, zone.player, false);
       }
    }
@@ -469,37 +508,37 @@ public final class VacuumDecayCollapseLogic {
    }
 
    private static void playZoneOpening(ServerLevel level, Vec3 center) {
-      // Step 7.4：A1 夺夜开天深空共鸣（清晰层次不糊闷，全音量 <= 3.5F）
+      // 夺夜开天深空共鸣（清晰层次不糊闷，全音量 <= 3.5F）
       level.playSound(null, center.x, center.y + 4.0, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.4F, 0.58F);
       level.playSound(null, center.x, center.y + 2.0, center.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 2.6F, 0.38F);
       level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.9F, 0.52F);
    }
 
    private static void playZonePulse(ServerLevel level, Vec3 center, int age) {
-      // Step 7.4：七幕权威空间混音拍点（129~133t 绝对死寂期严格零发声，让位给客户端 5t 呼吸拍压音）
+      // 七幕权威空间混音拍点（129~133t 绝对死寂期严格零发声，让位给客户端 5t 呼吸拍压音）
       if (age == 12) {
-         // A2 成核奇点高音晶鸣
+         // 成核奇点高音晶鸣
          level.playSound(null, center.x, center.y + 2.5, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.2F, 1.48F);
       } else if (age == SevenStarPattern.TICK_A2_START) {
-         // A2 6 波长薄膜真空相变泡爆开
+         // 6 波长薄膜真空相变泡爆开
          level.playSound(null, center.x, center.y + 2.5, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.9F, 0.56F);
       } else if (age == SevenStarPattern.TICK_GRAVITY_LIFT) {
-         // A3 史瓦西黑洞撕裂诞生
+         // 史瓦西黑洞撕裂诞生
          level.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.8F, 0.50F);
          level.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.65F);
       } else if (age == SevenStarPattern.TICK_PRELUDE_PULSE_1
          || age == SevenStarPattern.TICK_PRELUDE_PULSE_2
          || age == SevenStarPattern.TICK_PRELUDE_PULSE_3) {
-         // Step 9.6 过场蓄能期：天穹黑洞成长潮汐脉动（仅旁观者与未进过场玩家可闻，施法者处于声画隔离态）
+         // 过场蓄能期：天穹黑洞成长潮汐脉动（仅旁观者与未进过场玩家可闻，施法者处于声画隔离态）
          float pitch = age == SevenStarPattern.TICK_PRELUDE_PULSE_1 ? 0.58F
             : (age == SevenStarPattern.TICK_PRELUDE_PULSE_2 ? 0.68F : 0.80F);
          level.playSound(null, center.x, center.y + 16.0, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.8F, pitch);
          level.playSound(null, center.x, center.y + 4.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, pitch + 0.45F);
       } else if (age == SevenStarPattern.TICK_IMPLOSION_START) {
-         // Step 7.5：124t 真空倒吸交由客户端 AudioEngine 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
+         // 124t 真空倒吸交由客户端 AudioEngine 精准演播并于 129.0t 硬切截断，服务端不再叠加无法硬切的长尾音
          level.playSound(null, center.x, center.y + 2.4, center.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.15F, 0.54F);
       } else if (age == SevenStarPattern.TICK_REDRAW_START) {
-         // A7 160t 6 波长棱镜现实重绘治愈回响
+         // 160t 6 波长棱镜现实重绘治愈回响
          level.playSound(null, center.x, center.y + 3.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.4F, 1.15F);
          level.playSound(null, center.x, center.y + 3.0, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.6F, 1.28F);
       }
@@ -516,7 +555,7 @@ public final class VacuumDecayCollapseLogic {
       float visualScale,
       long seed
    ) {
-      // Step 7.5：确保 FxSustained.viewRange() >= 328m（VIEW_MARGIN=192m + scale>=136m），令 320m+ 远景旁观者同样饱览天际线奇观与音速延迟轰鸣
+      // 确保 FxSustained.viewRange >= 328m（VIEW_MARGIN=192m + scale>=136m），令 320m+ 远景旁观者同样饱览天际线奇观与音速延迟轰鸣
       float heightParam = (float) Math.max(ZONE_HEIGHT, Math.max(136.0, Math.max(zoneRadius * 2.2, castRange - 120.0)));
       int packed = SevenStarPattern.packIntParam(LEGACY_BOLTS_PER_TICK, visualScale, SevenStarPattern.TICK_FINAL_RECKONING);
       return FxSustained.start(level, new FxEventPacket(
@@ -577,6 +616,7 @@ public final class VacuumDecayCollapseLogic {
       private final long seed;
       private final Set<UUID> pinchedTargets = new HashSet<>();
       private int age;
+      private boolean cutsceneSkipped;
 
       private AnnihilationZone(
          ServerLevel level,

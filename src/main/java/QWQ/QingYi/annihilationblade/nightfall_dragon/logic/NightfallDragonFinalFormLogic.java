@@ -320,7 +320,7 @@ public final class NightfallDragonFinalFormLogic {
    }
 
    /**
-    * 清除所有负面状态（MobEffect.isBeneficial() == false）。
+    * 清除所有负面状态（MobEffect.isBeneficial == false）。
     */
    private static void removeHarmfulEffects(Player player) {
       List<MobEffect> harmful = new ArrayList<>();

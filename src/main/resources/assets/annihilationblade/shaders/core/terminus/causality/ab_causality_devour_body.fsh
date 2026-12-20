@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 Body 通道（v2 精雕版）
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 Body 通道（v2 精雕版）
 // 修复 v1 蓝图态实心灰块与正常态偏亮方盒感：
 //   · 正常态：真实皮肤沉入深冷渊蓝吞噬暗影，沿裂口剪断线燃起极锐冰青锋刃与 3D 裂纹；
 //   · 蓝图态：100% 纯黑墨底 #000000 实体剪影 + 仅 1px 抗锯齿瓷白 CAD 拓扑线框与裂解扫描边（0 灰块糊屏）！

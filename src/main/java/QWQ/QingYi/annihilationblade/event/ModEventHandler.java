@@ -258,7 +258,7 @@ public class ModEventHandler {
          }
          return;
       }
-      // 断空滞留定格态保护（D1/P3）：非终焉处决执行栈内，拦截对断空定格目标的外部偷杀以及玩家残留刀光波及伤害，0 红尸泄漏
+      // 断空滞留定格态保护：非终焉处决执行栈内，拦截对断空定格目标的外部偷杀以及玩家残留刀光波及伤害，0 红尸泄漏
       if (!TerminusLogic.isExecuting()) {
          if (Dankong.isEntityHeldByDankong(event.getEntity().getUUID())) {
             event.setCanceled(true);

@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」单奇点节点状态、物理半径包络与 TBO 螺旋粒子发射器。
+ * 湮灭之刃 SE 2「裂界·因果伤痕（神威）」单奇点节点状态、物理半径包络与 TBO 螺旋粒子发射器。
  * <p>
  * 自 {@link TerminusWorldRiftFx} 拆出以保持全部类严格 {@code < 1,000} 行、职责清晰内聚。
  */

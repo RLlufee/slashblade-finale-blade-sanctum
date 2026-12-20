@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」Stage 4 非欧奇点 Uniform 打包、前景实体深度遮罩绑定与稳态电影光学助手。
+ * 湮灭之刃 SE 2「裂界·因果伤痕（神威）」Stage 4 非欧奇点 Uniform 打包、前景实体深度遮罩绑定与稳态电影光学助手。
  * <p>
  * <ul>
  *   <li>零 GC 封装最多 8 座真 3D 弦月日蚀奇点（含绷弦预备张力 {@code preSnapTension} 与临界空间断口参数）；</li>

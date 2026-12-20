@@ -9,6 +9,7 @@ public interface EngineSustainPacket {
    int START = 0;
    int UPDATE = 1;
    int STOP = 2;
+   int SYNC_AGE = 3;
 
    int action();
 

@@ -12,7 +12,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃掌中终焉终端 · 独立平滑淡入淡出 × 360° 星渊外环蓄力/操控 × 360° 球面轨道相机控制器。
+ * 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 独立平滑淡入淡出 × 360° 星渊外环蓄力/操控 × 360° 球面轨道相机控制器。
  * <p>
  * 核心交互与状态架构：
  * <ul>
@@ -21,7 +21,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li><b>360° 星渊外环双栖交互</b>：未锁定时外环本身即为顺时针高能蓄力进度环（带前沿炽白彗星头），蓄满闭合爆出环向锁止冲击波；
  *       锁定后外环纳入精准保持区，光标悬停触发局部磁吸高亮，左键拖拽外环或面板均丝滑隐板进入 360° IMAX 纯享观星，
  *       单击外环激起双向对撞脉冲波，双击复位，滚轮缩放，右键瞬切蓝图；</li>
- *   <li><b>零粘手与零吞键边界</b>：窄三角形安全走廊 + 未进面板背离 0ms 瞬解 + 划到其他物品立即 {@code unpin()}；
+ *   <li><b>零粘手与零吞键边界</b>：窄三角形安全走廊 + 未进面板背离 0ms 瞬解 + 划到其他物品立即 {@code unpin}；
  *       面板与外环之外单击 0ms 解锁并放行点击给背包/JEI，所有被吞按键均成对记录掩码确保按下/抬起严格匹配。</li>
  * </ul>
  * 鼠标/键盘输入与拖拽路由委派给 {@link TerminusTooltipInputHandler}，吞噬法则提交与 E 键闭幕演出委派给 {@link TerminusTooltipSwallowDirector}，
@@ -52,7 +52,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    static final float RING_KEEP_HALF_WIDTH_GUI_PX = 24.0F;
    static final float DRAG_START_DIST_SQ = 42.25F; // 6.5 GUI px，防点击 SE 碎镜误判为拖拽
    static final float RING_PULSE_DURATION_SEC = 0.72F;
-   /** T1.6-E 蓝图扫描波平滑横扫总时长（支持中途无损反向收回）。 */
+   /** 蓝图扫描波平滑横扫总时长（支持中途无损反向收回）。 */
    public static final float BLUEPRINT_SCAN_DURATION_SEC = 0.56F;
 
    // 默认电影级黄金构图参数（与 RTX 4060 实机审片定稿一致）
@@ -241,7 +241,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    float ringAlphaScale = 1.0F;
    float postDragHoldSec;
 
-   // 蓝图双态扫描状态（Shift 实时轮询 Screen.hasShiftDown()，彻底杜绝切窗卡键）
+   // 蓝图双态扫描状态（Shift 实时轮询 Screen.hasShiftDown，彻底杜绝切窗卡键）
    boolean lastShiftDown;
    boolean blueprintToggled;
    float blueprintScanLinear;
@@ -266,7 +266,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    boolean suppressedEscRelease;
    boolean suppressedERelease;
 
-   // E 键奇点全吸闭幕演出与「暂时禁用特殊 Tooltip」会话状态（跨界面保持，reset() 不清空 temporarilyDisabled）
+   // E 键奇点全吸闭幕演出与「暂时禁用特殊 Tooltip」会话状态（跨界面保持，reset 不清空 temporarilyDisabled）
    boolean temporarilyDisabled;
    boolean singularityDismissActive;
    float dismissStartScale;
@@ -589,7 +589,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.reset();
       }
 
-      // 若已锁定，直接交由本帧随后的 ScreenEvent.Render.Post 统一推进时钟与动力学，避免同帧双次 stepClock() 吞掉 dt！
+      // 若已锁定，直接交由本帧随后的 ScreenEvent.Render.Post 统一推进时钟与动力学，避免同帧双次 stepClock 吞掉 dt！
       if (this.phase == PinPhase.PINNED && this.lockedGeometry != null) {
          this.pinnedStack = stack.copy();
          this.pinnedTitle = titleOnly;

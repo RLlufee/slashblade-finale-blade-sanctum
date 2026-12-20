@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3D 黑曜紫晶东方反曲幻影刃零 GC 实体构网器（Step T2.4 精铸版）。
+ * 湮灭之刃 3D 黑曜紫晶东方反曲幻影刃零 GC 实体构网器。
  * <p>
  * 严格遵循修长冷峻的东方太刀黄金比例（32:1 纤刃比、8 段自然 Sori 反曲弧、镐造六棱脊面、锐利单刃切先 Kissaki、
  * 精巧镂空立体微缩双十字刀镡与纤长黑曜剑柄），写入共享 D24 硬件深度实现 100% 自遮挡零穿模。
@@ -35,7 +35,7 @@ final class TerminusPhantomBladeMeshBuilder {
    void discardFrame() {
       this.uploadedVerts = 0;
       if (this.builder.building()) {
-         // 1.20.1 中 BufferBuilder.discard() 仅清零计数而不会把 building 置为 false，必须通过 endOrDiscardIfEmpty() 闭合
+         // 1.20.1 中 BufferBuilder.discard 仅清零计数而不会把 building 置为 false，必须通过 endOrDiscardIfEmpty 闭合
          BufferBuilder.RenderedBuffer leftover = this.builder.endOrDiscardIfEmpty();
          if (leftover != null) {
             leftover.release();

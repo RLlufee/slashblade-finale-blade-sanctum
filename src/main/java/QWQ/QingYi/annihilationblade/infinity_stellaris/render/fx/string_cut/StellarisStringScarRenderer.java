@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GLCapabilities;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightningRenderer;
 /**
- * SE 2「宇宙弦切 2.0」无破坏延迟 3D 视差星海地裂斩痕 × Stage 1b 明暗焦散渲染器（Step 9.5）。
+ * SE 2「宇宙弦切」无破坏延迟 3D 视差星海地裂斩痕 × Stage 1b 明暗焦散渲染器。
  * <p>
  * 复用全局共享静态 36 顶点单位立方体 VBO（零每帧构网分配），以 {@code GL_FRONT + GL_DEPTH_CLAMP} 穿行安全有向包围盒
  * 沿大地、斜坡与墙面撕开长达 10~24m 的 3D 视差星海深沟，并在余韵阶段自两端向中心拉链式缝合。
@@ -84,7 +84,7 @@ public final class StellarisStringScarRenderer {
       vbo.bind();
       shader.apply();
       try {
-         // shader.apply() 可能还原混合态，强制锁定单 Pass 明暗同混方程
+         // shader.apply 可能还原混合态，强制锁定单 Pass 明暗同混方程
          GL14.glBlendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
          EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();

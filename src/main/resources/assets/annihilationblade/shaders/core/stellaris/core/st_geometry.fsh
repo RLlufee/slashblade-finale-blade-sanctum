@@ -199,7 +199,7 @@ float stRuneBand(float angle, float r, float inner, float outer, float count, fl
     return stRuneGlyph(local, h, aa);
 }
 
-// 0. GLOW：针尖星核 + 柔晕 + 可选横向星芒 + Step 7.5 韦布 8 芒衍射星芒（FxParams.w > 0.5 启用，100% 向下兼容）
+// 0. GLOW：针尖星核 + 柔晕 + 可选横向星芒 + 韦布 8 芒衍射星芒（FxParams.w > 0.5 启用，100% 向下兼容）
 
 #moj_import <annihilationblade:st_geometry_styles.glsl>
 

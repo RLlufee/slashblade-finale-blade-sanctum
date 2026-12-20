@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 #moj_import <annihilationblade:ab_causality_hyper.glsl>
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」线性 HDR 高维晶格星芒 × 4D超立方体锐棱 × 局部冷锋 × 牵引丝通道
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」线性 HDR 高维晶格星芒 × 4D超立方体锐棱 × 局部冷锋 × 牵引丝通道
 // 严守四阶线性 HDR 纪律：
 //   · 极夜星云与暗曜断壁不进 HDR（保持高反差吞光质感）；
 //   · 仅深处 4D 超立方体锐棱与星芒节点、破碎晶格交汇十字星、局部被晶格映亮的裂口冷青内锋、

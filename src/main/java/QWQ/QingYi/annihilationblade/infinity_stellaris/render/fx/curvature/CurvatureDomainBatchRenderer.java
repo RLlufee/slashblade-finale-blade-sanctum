@@ -55,7 +55,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntity
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightningRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisGravityFunnelRenderer;
 /**
- * SE 4「曲率撕裂」单帧合批焦散调制、漏斗/约束环/量子重影/赤道环网格、时间重投影与场景/光学提交器（Step 9.2 自 {@link CurvatureDomainFx} 拆出）。
+ * SE 4「曲率撕裂」单帧合批焦散调制、漏斗/约束环/量子重影/赤道环网格、时间重投影与场景/光学提交器（自 {@link CurvatureDomainFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class CurvatureDomainBatchRenderer {
@@ -281,7 +281,7 @@ final class CurvatureDomainBatchRenderer {
             Vec3 wf = dom.resolveWellFeet(level, slot, frame.partialTick);
             float strainNorm = Mth.clamp(slot.strainMarks / (float)Math.max(1, dom.burstMarksThreshold), 0.0F, 1.0F);
             float expandFactor = Mth.lerp(expand, 0.38F, 1.0F);
-            // Step 6.3：实时融合服务端 collapsingPending 与 CurvatureCollapseFx 亚帧级虫洞捏缩进度
+            // 实时融合服务端 collapsingPending 与 CurvatureCollapseFx 亚帧级虫洞捏缩进度
             float livePinch = Math.max(
                slot.pinchProgress,
                CurvatureCollapseFx.queryActivePinchProgress(slot.entityId, frame.partialTick)

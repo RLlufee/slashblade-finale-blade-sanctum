@@ -42,7 +42,7 @@ import org.lwjgl.opengl.GL13;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityShatterRenderer;
 /**
- * SE 1「熵增蚀解」满层「热寂归零」电影级终幕（Step 4.2 · {@code FxTypes.STELLARIS_HEAT_DEATH = 21}）。
+ * SE 1「熵增蚀解」满层「热寂归零」电影级终幕（{@code FxTypes.STELLARIS_HEAT_DEATH = 21}）。
  * <p>
  * 四拍电影级时间轴（总时长 30 tick = 1.50s，核心高潮 0~24 tick）：
  * <ul>
@@ -186,7 +186,7 @@ public final class EntropyHeatDeathFx extends EngineEffect {
       return new EntropyHeatDeathFx(feet, heart, width, height, visualScale, packet.seed(), preserveDeath, captured);
    }
 
-   /** 供 {@code /stellaris debug test heat_death} 调用的实机综合验收场工厂。 */
+   /** 供 {@code /stellaris debug test heat_death} 调用的实机综合演示场景工厂。 */
    public static EntropyHeatDeathFx createShowcase(
       Vec3 feetPos,
       StellarisEntityMeshCapture.CapturedMesh mesh,
@@ -771,7 +771,7 @@ public final class EntropyHeatDeathFx extends EngineEffect {
          this.coreVbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
       }
       this.coreVbo.bind();
-      // VertexBuffer#upload 内部自带 release()，禁止外部二次 release
+      // VertexBuffer#upload 内部自带 release，禁止外部二次 release
       this.coreVbo.upload(rendered);
       VertexBuffer.unbind();
       this.coreUploadedVerts = verts;

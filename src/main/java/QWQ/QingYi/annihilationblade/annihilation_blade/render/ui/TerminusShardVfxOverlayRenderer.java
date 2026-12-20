@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
- * 掌中终焉 6.0 · 碎镜 2D 叠加微光批处理渲染器（流星光尾 / 因果弧线 / 诗句阅读丝光 / 刚体碰撞火花与潮汐电弧，包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜 2D 叠加微光批处理渲染器（流星光尾 / 因果弧线 / 诗句阅读丝光 / 刚体碰撞火花与潮汐电弧，包内辅助）。
  * <p>
  * 由 {@link TerminusLiquidGlassPass} 委派调用，采用单批次 `POSITION_COLOR` 加法混合绘制，零额外 GC 分配。
  */
@@ -278,7 +278,7 @@ final class TerminusShardVfxOverlayRenderer {
    }
 
    /**
-    * T1.6-C：为当前沿短弧依次排开的同句诗句碎镜绘制极纤细的顺序阅读因果丝光（0 -> 1 -> 2）。
+    * 为当前沿短弧依次排开的同句诗句碎镜绘制极纤细的顺序阅读因果丝光（0 -> 1 -> 2）。
     * 丝光顺阅读方向轻柔流淌，带极克制的星尘微光珠与句首四芒微标，自然引导阅读顺序且绝不压盖文字。
     */
    static void renderPoemSequenceArcs(
@@ -424,7 +424,7 @@ final class TerminusShardVfxOverlayRenderer {
       TerminusShardPhysics.ImpactRing[] rings = phys.impactRings();
       TerminusShardField.Shard dragging = phys.draggingShard();
 
-      boolean hasSingularityPinpoint = false; // T1.6-C 起闭幕白点与太刀细刃已由全分辨率 GPU ab_tooltip_hdr_post 接管渲染，防叠重影
+      boolean hasSingularityPinpoint = false; // 起闭幕白点与太刀细刃已由全分辨率 GPU ab_tooltip_hdr_post 接管渲染，防叠重影
       boolean anyVfx = (dragging != null) || hasSingularityPinpoint;
       if (!anyVfx) {
          for (int i = 0; i < sparks.length; i++) {

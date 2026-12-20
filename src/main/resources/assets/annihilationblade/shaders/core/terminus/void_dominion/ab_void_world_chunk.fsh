@@ -2,7 +2,7 @@
 
 #moj_import <fog.glsl>
 
-// 能力 B4 单 Pass 原版区块蓝图覆写片元着色器（Track A；直接消费真实 Normal 与 UV2 光照）
+// 单 Pass 原版区块蓝图覆写片元着色器（Track A；直接消费真实 Normal 与 UV2 光照）
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;

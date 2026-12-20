@@ -92,14 +92,14 @@ for this mod. Its design was informed by the following projects:
 
   * Epic Fight Nightfall (efn)
       Visual concept reference only for faceted glass space-shattering and flying prism
-      shards (Yamato SpaceBroken) applied conceptually in SpatialFractureFx and
+      shards (Yamato SpaceBroken) applied conceptually in TerminusSpatialFractureFx and
       fx_fracture_scene.fsh. No code or shaders were copied.
 
   * StellarDecay (LGPL-3.0)
       Visual and gameplay-choreography concept reference only for multi-tier splitting
       shard formations, organic curved pursuit, orbiting blade cages, intersecting slash
       strings, and returning shard streams (Thousand Blade / KillFishShard / BrokenSpiritBlade),
-      reimagined independently via the dedicated FX renderer in PhantomJudgementFx and
+      reimagined independently via the dedicated FX renderer in TerminusJudgementFx and
       Style.CRYSTAL_SHARD. No code, models, or textures were copied.
 
   * Draconic Evolution by brandon3055 (CoFH "Don't Be a Jerk" License / All Rights Reserved)
@@ -114,7 +114,7 @@ for this mod. Its design was informed by the following projects:
 #=========================================================================
 
 SlashBlade: Finale Blade Sanctum - Stellaris Engine / 星穹渲染引擎
-(package QWQ.QingYi.annihilationblade.stellaris & infinity_stellaris)
+(packages QWQ.QingYi.annihilationblade.render_engine & infinity_stellaris)
 
 All Stellaris Engine Java classes, OpenGL 3.2 Core shaders, and assets were written
 independently for this mod (licensed under GNU GPL-3.0). Its architecture and visual
@@ -169,20 +169,19 @@ design were informed by the following additional projects:
 
 #=========================================================================
 
-SlashBlade: Finale Blade Sanctum - Shared Render Engine & Annihilation Blade 3.0
+SlashBlade: Finale Blade Sanctum - Shared Render Engine & Annihilation Blade
 (packages QWQ.QingYi.annihilationblade.render_engine & annihilation_blade)
 
-All shared render engine classes, Annihilation Blade 3.0 shaders, shaders/include
+All shared render engine classes, Annihilation Blade shaders, shaders/include
 libraries, and 4D Tesseract dimension assets were written independently for this mod
 (licensed under GNU GPL-3.0).
 
 External Audio Assets Attribution (assets/annihilationblade/sounds/):
-  * Annihilation Blade 3.0 Audio Masters (sounds/terminus/*.ogg, 42 tracks)
+  * Annihilation Blade Audio Masters (sounds/terminus/*.ogg, 42 tracks)
       All raw source audio clips were obtained from Pixabay (https://pixabay.com/)
       under the Pixabay Content License (royalty-free), and were independently edited,
       layered, normalized, and mastered to 44.1 kHz Ogg Vorbis for this mod.
-      See doc/archive/音频资产来源与工艺台账.md for the full track inventory.
-  * Infinity Stellaris 3.0 Audio Masters (sounds/stellaris/*.ogg, 9 tracks)
+  * Infinity Stellaris Audio Masters (sounds/stellaris/*.ogg, 9 tracks)
       Incorporates CC0 1.0 Public Domain audio clips from Kenney (Sci-Fi Sounds,
       Impact Sounds; https://kenney.nl/) and OpenGameArt.org ("Cosmic Priest";
       https://opengameart.org/content/cosmic-priest), layered and mastered alongside

@@ -14,13 +14,13 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_astro.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 7.2：SA「真空衰变·坍缩」A3 360° 双层域扭曲极光帷幕（Stage 4 双输出 SceneEmit）
+// 星穹引擎 SA「真空衰变·坍缩」360° 双层域扭曲极光帷幕（Stage 4 双输出 SceneEmit）
 //   - 层 1（全档 0 步进双环解析圆柱极光）：内外两道环绕战场的立体极光幕，经 64³ Curl Noise3D 域扭曲
 //     与 96 频竖直磁力线光丝驱动，并与山脉/建筑/树木执行连续软深度穿插（smoothstep(0, 5.5, sceneT - t)）；
 //   - 层 2（CINEMATIC/ULTIMATE 高空穹顶极光冠）：蓝噪抖动 12~20 层三角波×域扭曲极光带，巧妙避开天顶云洞核心
 //     为史瓦西黑洞留出最高对比留白；
 //   - 物理多光谱色阶：O[I] 557.7nm 电离冰青绿 → N2+ 427.8nm 宇宙电紫 → O[I] 630.0nm 炽红品红（随 BladePhase 相变）；
-//   - 完整预留 Step 7.3 A5 剥离倒灌（AuroraInfall.x）与 A7 现实重绘擦回（RedrawMeta），零返工衔接。
+//   - 完整预留剥离倒灌（AuroraInfall.x）与现实重绘擦回（RedrawMeta），零返工衔接。
 // =================================================================================================
 uniform sampler2D Sampler0;      // 线性 HDR 当前场景
 uniform sampler2D Sampler1;      // R32F 纯净场景深度
@@ -39,7 +39,7 @@ uniform vec4 FrameMeta;       // x=frameIdx
 uniform vec4 ReliefParams;    // xy=reliefUvMax, z=hasRelief(>0.5)
 uniform vec4 AuroraCenterRad; // xyz=结界地面中心相对相机, w=zoneRadius(m)
 uniform vec4 AuroraParams;    // x=alpha(0..1), y=bladePhase(0..1), z=canopyLayers(0..24), w=seed01
-uniform vec4 AuroraInfall;    // x=infallProgress(0..1 预留 Step 7.3), y=bhRelHeight(m), z=baseHeight(m), w=curtainHeight(m)
+uniform vec4 AuroraInfall;    // x=infallProgress(0..1 预留), y=bhRelHeight(m), z=baseHeight(m), w=curtainHeight(m)
 uniform vec4 RedrawMeta;      // x=redrawRadius(m), y=redrawFeather(m), z=redrawAlpha(0..1), w=0
 
 in vec2 texCoord;
@@ -90,13 +90,13 @@ vec3 evalCylindricalAuroraCurtain(
         float reliefSoft = (reliefDist < 5.0e5 && t > reliefDist) ? mix(0.28, 1.0, reliefTrans) : 1.0;
 
         vec3 p = rd * t - centerRel;
-        // A5 剥离倒灌预留：高度场沿向心漩涡抬升拉扯
+        // 剥离倒灌预留：高度场沿向心漩涡抬升拉扯
         float hRaw = (p.y - baseY - infall * 8.0) / max(heightSpan, 4.0);
         if (hRaw <= 0.0 || hRaw >= 1.0) {
             continue;
         }
 
-        // A7 现实重绘波掩码：波扫过区域内极光同步擦净
+        // 现实重绘波掩码：波扫过区域内极光同步擦净
         float keepMask = 1.0;
         if (RedrawMeta.x > 0.001) {
             float rf = max(RedrawMeta.y, 3.0);
@@ -108,7 +108,7 @@ vec3 evalCylindricalAuroraCurtain(
         }
 
         float ang = stSafeAtan(p.z, p.x) + seed * ST_TAU;
-        // A5 剥离旋转扭曲
+        // 剥离旋转扭曲
         ang += infall * (2.8 - hRaw * 1.6);
 
         // 64³ Curl 3D 噪声域扭曲：形成真实飘逸翻褶的磁层极光绸带
@@ -117,7 +117,7 @@ vec3 evalCylindricalAuroraCurtain(
         vec4 nFine = texture(Noise3D, nCoord * 2.4 + (nBig.rgb - 0.5) * 0.16 + vec3(0.0, -tTime * 0.045, 0.0));
         float warpAng = ang + (nBig.a - 0.5) * 0.92 + (nFine.r - 0.5) * 0.32;
 
-        // 宏观帷幕折褶 + 呼吸缺口（A5 剥离倒灌期碎裂为高对比离散星河倾泻光束，杜绝呆板整墙）
+        // 宏观帷幕折褶 + 呼吸缺口（剥离倒灌期碎裂为高对比离散星河倾泻光束，杜绝呆板整墙）
         float foldA = 0.5 + 0.5 * sin(warpAng * 7.0 + sin(hRaw * 4.2 + tTime * 0.48) * 0.85 - tTime * 0.28);
         float foldB = 0.5 + 0.5 * cos(warpAng * 13.0 - hRaw * 2.6 + tTime * 0.42);
         float curtainRibbon = stSafePow(foldA * 0.68 + foldB * 0.32, mix(3.4, 5.2, infall));
@@ -139,7 +139,7 @@ vec3 evalCylindricalAuroraCurtain(
         float nearClear = smoothstep(3.0, 14.0, t);
         float farAtten = 1.0 - smoothstep(140.0, 260.0, t);
 
-        // Step 7.5 纯正极夜深空极光色阶：切伦科夫冰青 → 皇家深蓝 → 极光深靛冷雾（彻底剔除洋红与绯红）
+        // 纯正极夜深空极光色阶：切伦科夫冰青 → 皇家深蓝 → 极光深靛冷雾（彻底剔除洋红与绯红）
         vec3 colLow = mix(vec3(0.03, 0.92, 0.96), vec3(0.12, 0.88, 1.00), 0.45 + 0.35 * nFine.b);
         vec3 colMid = mix(vec3(0.10, 0.36, 1.00), vec3(0.22, 0.48, 1.00), phase * 0.55);
         vec3 colTop = mix(vec3(0.18, 0.28, 0.90), vec3(0.28, 0.38, 0.94), phase * 0.50);

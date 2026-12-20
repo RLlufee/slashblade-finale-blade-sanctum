@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 SA 实景多效合一后处理（Stage 4 SCENE 双输出 outColor + outEmit）
+// 湮灭之刃 SA 实景多效合一后处理（Stage 4 SCENE 双输出 outColor + outEmit）
 // 彻底铲除图 7“绿草地铺满六边形乌龟壳白网 + 6 根粗黑胶带横挡屏幕”！与图 8（天空碎裂镜穹）达成天地镜像美学统一：
 //   1. 透明无黑棍的 4 道非共点玻璃错位切屏：仅靠画面空间错位滑移与 1.5px 极细冷青玻璃折射刃线表现破界，0 粗黑棍挡视线；
 //   2. 中心真 3D 视差黑曜断崖深渊破口（Parallax Cliff Chasm）：锋利几何多边形崩裂口 + 具有真实向下三维透视厚度的
@@ -163,7 +163,7 @@ void main() {
         float radius = max(CenterRad.w, 6.0);
         float inSphere = 1.0 - smoothstep(radius * 0.75, radius * 1.04, dist3D);
 
-        // 2a. B2 Track B（无 Track A 区块错位时）：仅做极克制的大板块刚体位移与极细 1.5px 断缝，绝不铺满网纹！
+        // 2a. Track B（无 Track A 区块错位时）：仅做极克制的大板块刚体位移与极细 1.5px 断缝，绝不铺满网纹！
         if (liftAmt > 0.005 && inSphere > 0.005 && ShockMeta.z < 0.5) {
             vec3 vor3 = abSaVoronoi3D(fromCenter * (1.15 / max(radius * 0.45, 4.0)) + vec3(seed * 5.0));
             float blockId = vor3.y;

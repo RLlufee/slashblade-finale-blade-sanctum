@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 
 /**
- * 纯客户端、零 GC 的万级 GPU 实例化天体物理粒子池（Step 1.6 升级版：上限 16,384 并发）。
+ * 纯客户端、零 GC 的万级 GPU 实例化天体物理粒子池（升级版：上限 16,384 并发）。
  * <p>
  * <ul>
  *   <li>优先走 OpenGL 3.2 Core {@code #version 150} {@code samplerBuffer} TBO + {@code glDrawArraysInstanced}：
@@ -101,7 +101,7 @@ public final class GpuParticles {
    private int count;
    private int qualityLimit = 8192;
    private int seedCounter;
-   /** Step 7.5：单 tick 粒子时间流速缩放（默认 1.0；A5c 5t 绝对死寂呼吸拍请求 0.05 令漫天星尘在奇点爆前凝滞）。 */
+   /** 单 tick 粒子时间流速缩放（默认 1.0；5t 绝对死寂呼吸拍请求 0.05 令漫天星尘在奇点爆前凝滞）。 */
    private float pendingMotionScale = 1.0F;
 
    /** 请求本客户端 tick 的粒子时间缩放（取最小值并自动于 tick 完毕后复位为 1.0）。 */

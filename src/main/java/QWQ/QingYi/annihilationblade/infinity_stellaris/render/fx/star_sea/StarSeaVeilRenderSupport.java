@@ -35,7 +35,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 立体体积星海光幕粒子发射、演示生成、帧级构网合批与世界重打光提交器（Step 9.2 自 {@link StarSeaVeilManager} 拆出）。
+ * 立体体积星海光幕粒子发射、演示生成、帧级构网合批与世界重打光提交器（自 {@link StarSeaVeilManager} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StarSeaVeilRenderSupport {
@@ -68,7 +68,7 @@ final class StarSeaVeilRenderSupport {
          float revFront = p.revealFront(now);
          float disFront = p.dissolveFront(now);
 
-         // Step 3.8 诞生织梭前锋（0~0.35s）：沿 u ≈ revealFront 向心汇聚炽亮星丝与星核
+         // 诞生织梭前锋（0~0.35s）：沿 u ≈ revealFront 向心汇聚炽亮星丝与星核
          if (revFront < 1.04F) {
             float uHead = Mth.clamp(revFront, 0.02F, 0.99F);
             Vec3 headA = StarSeaVeilData.samplePolyline(p.railA, uHead);
@@ -96,7 +96,7 @@ final class StarSeaVeilRenderSupport {
             }
          }
 
-         // Step 3.8 消散烧蚀期：沿 Curl 旋度场抛洒星金/电紫余烬星尘
+         // 消散烧蚀期：沿 Curl 旋度场抛洒星金/电紫余烬星尘
          if (disFront > 0.03F && disFront < 0.96F) {
             for (int d = 0; d < 3; d++) {
                float hd1 = StarSeaVeilData.hashFloat(mgr.particleTickCursor * 59 + i * 29 + d * 11);
@@ -107,7 +107,7 @@ final class StarSeaVeilRenderSupport {
                double lift = p.archHeight * Math.sin(Math.PI * uSample) * Math.sin(Math.PI * hd2) * 0.82;
                Vec3 pos = pa.lerp(pb, hd2).add(0.0, lift, 0.0);
                float curlAng = (hd1 * 6.2831853F) + now * 1.8F;
-               // Step 9.4 净化：纯深空星金与切伦科夫冰青烧蚀余烬（0% 粉紫绯红）
+               // 净化：纯深空星金与切伦科夫冰青烧蚀余烬（0% 粉紫绯红）
                int emberCol = ((d + i) & 1) == 0 ? (phase > 0.5F ? 0xFFE69A : 0xFFD47E) : (phase > 0.5F ? 0x7AF8FF : 0x3CEBFF);
                particles.spawn(
                   pos.x, pos.y, pos.z,
@@ -196,7 +196,7 @@ final class StarSeaVeilRenderSupport {
    }
 
    /**
-    * 供 {@code /stellaris debug test veil} 调用：在玩家前方一键生成多形态立体星海光幕综合验收场
+    * 供 {@code /stellaris debug test veil} 调用：在玩家前方一键生成多形态立体星海光幕综合演示场景
     * （含横跨空中的巨幅可穿行弯曲银河拱桥、双交叉连斩立体星海绸带、以及 4 柄 3D 星渊蓝宝石棱晶幻影剑）。
     */
    static void spawnShowcaseVeil(StarSeaVeilManager mgr, Vec3 feetPos, Vec3 lookDir) {
@@ -233,7 +233,7 @@ final class StarSeaVeilRenderSupport {
       showcaseArch.splitSpanHard = 16.0F;
       mgr.addPanelWithCap(showcaseArch, now);
 
-      // 1b. Step 9.4 专项演示：三剑扇形齐射动态混合星海翼幕（复现扇形连发：近中段无缝连片零裂缝 → 远端自然分叉成 3 条星海彗尾）
+      // 1b. 专项演示：三剑扇形齐射动态混合星海翼幕（复现扇形连发：近中段无缝连片零裂缝 → 远端自然分叉成 3 条星海彗尾）
       Vec3 fanOrigin = feetPos.add(horiz.scale(2.2)).add(up.scale(3.6));
       List<Vec3> fanLeft = new ArrayList<>(10);
       List<Vec3> fanMid = new ArrayList<>(10);
@@ -485,7 +485,7 @@ final class StarSeaVeilRenderSupport {
       return any && builder.uploadFrame();
    }
 
-   // ─────────────────────────── 5b. Stage 4 世界重打光光源采集 & 变形星芒光学贡献（Step 3.8） ───────────────────────────
+   // ─────────────────────────── 5b. Stage 4 世界重打光光源采集 & 变形星芒光学贡献 ───────────────────────────
 
    /** 采集本帧最多 8 组星海光幕/织梭头/星结世界重打光锚点（零 GC 复用缓冲，供 {@code st_star_sea_veil_relight} 上传）。 */
    static int prepareRelightUniforms(StarSeaVeilManager mgr, FxFrame frame) {
@@ -493,7 +493,7 @@ final class StarSeaVeilRenderSupport {
       float phase = StellarisPhaseState.bladePhase();
       int count = 0;
 
-      // Step 9.4 净化：纯深空切伦科夫冰青 × 皇家深蓝 ↔ 高能炽青 × 星金白（0% 粉紫绯红）
+      // 净化：纯深空切伦科夫冰青 × 皇家深蓝 ↔ 高能炽青 × 星金白（0% 粉紫绯红）
       float cyanR = Mth.lerp(phase, 0.04F, 0.24F);
       float cyanG = Mth.lerp(phase, 0.72F, 0.94F);
       float cyanB = 1.00F;

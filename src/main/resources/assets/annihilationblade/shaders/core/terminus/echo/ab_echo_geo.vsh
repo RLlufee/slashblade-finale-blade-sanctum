@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 4「归墟回响·因果反噬」共用 3D 几何顶点着色器（OpenGL 3.2 Core / GLSL 150）
+// 湮灭之刃 SE 4「归墟回响·因果反噬」共用 3D 几何顶点着色器（OpenGL 3.2 Core / GLSL 150）
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES）：
 //   Position = 相机相对 3D 坐标
 //   Color    = (r=phase/surge, g=ripple/pulse, b=blueprintMix, a=alpha)

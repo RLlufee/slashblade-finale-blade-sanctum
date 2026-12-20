@@ -15,7 +15,7 @@ import net.minecraftforge.fml.ModList;
 import org.joml.Vector3f;
 
 /**
- * 通用渲染引擎能力 B2：非破坏真实世界 3D 空间切片双轨调度中心（Step T3 落地，服务断空 / 神威 / SA）。
+ * 通用渲染引擎非破坏真实世界 3D 空间切片双轨调度中心（落地，服务断空 / 神威 / SA）。
  * <p>
  * <ul>
  *   <li><b>Track A（原版几何轨 · {@link #isGeometryTrackActive}）</b>：在非 Embeddium、非光影包且画质为
@@ -45,7 +45,7 @@ public final class WorldSliceController {
    private static boolean chunkModChecked;
    private static boolean chunkModPresent;
 
-   // 能力 B4 单 Pass 原版区块蓝图覆写状态（Track A；Embeddium/光影下自动由 Stage 4 Track B 接管）
+   // 单 Pass 原版区块蓝图覆写状态（Track A；Embeddium/光影下自动由 Stage 4 Track B 接管）
    private static boolean bpFrameActive;
    private static boolean bpAllowGeometry;
    private static double bpCenterX, bpCenterY, bpCenterZ;
@@ -91,7 +91,7 @@ public final class WorldSliceController {
       chunkSliceShader = shader;
    }
 
-   /** 由着色器注册中心注入 {@code ab_void_world_chunk}（能力 B4 原版单 Pass 蓝图覆写）。 */
+   /** 由着色器注册中心注入 {@code ab_void_world_chunk}（原版单 Pass 蓝图覆写）。 */
    public static void bindBlueprintChunkShader(@Nullable ShaderInstance shader) {
       chunkBlueprintShader = shader;
    }
@@ -331,7 +331,7 @@ public final class WorldSliceController {
       lastTrack = ActiveTrack.NONE;
    }
 
-   /** 提交本帧能力 B4 单 Pass 蓝图覆写球域（由 {@code TerminusVoidDominionFx#prepareWorldSlice} 调用）。 */
+   /** 提交本帧单 Pass 蓝图覆写球域（由 {@code TerminusVoidDominionFx#prepareWorldSlice} 调用）。 */
    public static void submitWorldBlueprint(
       Vec3 centerWorld,
       float outerR,
@@ -495,7 +495,7 @@ public final class WorldSliceController {
 
    /**
     * 16×16×16 区块 8 角点快速半空间包围盒剔除：
-    * 若整块区块完全处于当前 {@code sectorIndex} 裁剪外侧，则直接跳过 {@code VertexBuffer.draw()}，
+    * 若整块区块完全处于当前 {@code sectorIndex} 裁剪外侧，则直接跳过 {@code VertexBuffer.draw}
     * 使多板块渲染总 GPU 顶点开销保持在 ~1.08× 极低水平。
     */
    public static boolean shouldDrawChunkForSector(float chunkRelX, float chunkRelY, float chunkRelZ, int sectorIndex) {

@@ -67,7 +67,7 @@ public final class CloudSuppression {
       return skySuppressTicks;
    }
 
-   /** 每客户端 tick 衰减一次；在切世界/登出时请调用 {@link #clear()}。 */
+   /** 每客户端 tick 衰减一次；在切世界/登出时请调用 {@link #clear}。 */
    public static void tick() {
       int current = suppressTicks;
       if (current > 0) {

@@ -1,4 +1,4 @@
-// 星穹渲染引擎公共宇宙星场、深渊星海、星座窗与各向异性拉丝金属库（Step 9.2 自 st_optics.glsl 拆出）
+// 星穹渲染引擎公共宇宙星场、深渊星海、星座窗与各向异性拉丝金属库（自 st_optics.glsl 拆出）
 // 需位于 st_common.glsl 与 st_optics.glsl 之后引入（零嵌套 #moj_import）
 
 // 2×2×2（8-tap）无网格裁切能量守恒 3D 球面星场：
@@ -58,7 +58,7 @@ float stDistanceAdaptiveLineAA(float signedDist, float halfWidthWorld, float cam
     return 1.0 - smoothstep(wDraw - aa, wDraw + aa, abs(signedDist));
 }
 
-// ─────────────────────────── Step 3.5 终极视觉光学库（无极点 3D 深空 / 星座星图 / 各向异性拉丝金属） ───────────────────────────
+// ─────────────────────────── 终极视觉光学库（无极点 3D 深空 / 星座星图 / 各向异性拉丝金属） ───────────────────────────
 
 // 精确点到 2D 线段欧氏距离（零动态分支，用于星窗精密星座连线与天文刻度）
 float stSegmentDist2D(vec2 p, vec2 a, vec2 b) {
@@ -284,7 +284,7 @@ vec3 stAnisoBrushedMetal(
     return max(stSanitize(diffuse + specular), vec3(0.0));
 }
 
-// ─────────────────────────── Step 3.6 四阶线性 HDR 动态范围纪律 / 动态相变色域 / 武器与翼窗 4/8 芒呼吸主星 ───────────────────────────
+// ─────────────────────────── 四阶线性 HDR 动态范围纪律 / 动态相变色域 / 武器与翼窗 4/8 芒呼吸主星 ───────────────────────────
 
 
 // 武器刃面 / 观测星翼 / 圣物图标专用：高辨识度无极点 3D 4 芒 / 8 芒呼吸主星（原创 2×2×2 球面单元算法）
@@ -445,7 +445,7 @@ vec3 stCosmicAbyss3DPhase(
     return max(stSanitize(accum), vec3(0.0));
 }
 
-// 观测翼内嵌天文星金 × 切伦科夫冰青精密星座星图（Step 3.6：三色分频、克制线宽不抢体积星云主体）
+// 观测翼内嵌天文星金 × 切伦科夫冰青精密星座星图（三色分频、克制线宽不抢体积星云主体）
 vec3 stConstellationWindowGold(vec2 uv, float seed, float time, float camDist, float aaK, float phase) {
     vec2 origin = vec2(0.06, 0.50);
     vec2 p = (uv - origin) * vec2(1.0, 0.56);

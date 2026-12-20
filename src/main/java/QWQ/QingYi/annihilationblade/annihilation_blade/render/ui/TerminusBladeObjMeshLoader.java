@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 3D OBJ 四组刀体/刀鞘网格解析、量化焊接特征边提取与退化 Quad 顶点打包助手（包级私有）。
+ * 交互式黑洞碎镜 Tooltip · 3D OBJ 四组刀体/刀鞘网格解析、量化焊接特征边提取与退化 Quad 顶点打包助手（包级私有）。
  */
 @OnlyIn(Dist.CLIENT)
 final class TerminusBladeObjMeshLoader {

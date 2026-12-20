@@ -54,7 +54,7 @@ import org.lwjgl.opengl.GLCapabilities;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisGravityFunnelRenderer;
 /**
- * SE 4「曲率撕裂（Curvature Rupture）」客户端随身领域编排器（Step 6.1 + Step 6.2 完整版）。
+ * SE 4「曲率撕裂（Curvature Rupture）」客户端随身领域编排器（+ 完整版）。
  * <p>
  * 完整协同六大渲染层级，实现纯粹广义相对论度规美学（零多余星海薄帘、零前景鬼影、泡内激战 100% 通透）：
  * <ol>
@@ -63,7 +63,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisGravit
  *   <li><b>Stage 2a {@code GEOMETRY} · 64×64 真 3D 爱因斯坦橡胶膜重力漏斗（{@code st_curvature_funnel_body / hdr}）</b>：
  *       全场景单帧合批，共享 D24 硬件真自遮挡 + 双深度防穿墙，4×4 地形起伏贴合 + 喉底深渊漩涡光子环；</li>
  *   <li><b>Stage 2a {@code GEOMETRY} · 双交叉倾斜自旋 3D 约束环 × 束缚锁扣（{@code st_curvature_cage_body / hdr}）</b>：
- *       同帧单次构筑 VBO 并复用于 body/hdr 共享 D24 自遮挡，4 段离散应力充能弧实时联动，预埋 Step 6.3 虫洞捏缩接口；</li>
+ *       同帧单次构筑 VBO 并复用于 body/hdr 共享 D24 自遮挡，4 段离散应力充能弧实时联动，预埋 虫洞捏缩接口；</li>
  *   <li><b>Stage 2a {@code GEOMETRY} · 层 A 真 3D 活体量子时间相移重影（{@code st_curvature_ghost}）</b>：
  *       复用 {@link StellarisEntityMeshCapture} 懒缓存抓拍底座，渲染前导冷青蓝移与滞后多普勒红移双切片；</li>
  *   <li><b>Stage 2a {@code GEOMETRY} · 赤道 144 刻度游标环 &amp; 4 方位锚桩（{@code st_curvature_ring_body / hdr}）</b>：
@@ -198,7 +198,7 @@ public final class CurvatureDomainFx extends EngineEffect {
    }
 
    /**
-    * 调试验收场工厂（{@code /stellaris debug test curvature}）：
+    * 调试演示场景工厂（{@code /stellaris debug test curvature}）：
     * 在玩家前方固定位置生成一座持续 25 秒（500 tick）、半径 14 格、带 5 座不同应力（1/2/3/4/4 层）完整重力井的展示领域：
     * 同时搭载 64×64 真 3D 爱因斯坦漏斗（贴合真实地形起伏）、双交叉倾斜自旋 3D 约束环、层 A 活体/晶化 3D 量子时间重影，
     * 以及层 B Stage 4b 1.5/255 严苛死区局部历史帧时间重投影！
@@ -217,7 +217,7 @@ public final class CurvatureDomainFx extends EngineEffect {
          s,
          true
       );
-      // 优先挑选附近活体（否则退回本地玩家）用于 0 号主井的真实 3D 活体量子时间重影验收
+      // 优先挑选附近活体（否则退回本地玩家）用于 0 号主井的真实 3D 活体量子时间重影测试
       Minecraft mc = Minecraft.getInstance();
       LivingEntity liveSample = mc.player;
       if (level != null && mc.player != null) {
@@ -530,7 +530,7 @@ public final class CurvatureDomainFx extends EngineEffect {
                slot.lastTerrainSamplePos = slot.worldFeet;
             }
          }
-         // Step 6.3：调试场在第 100t / 220t / 340t 自动对满层模拟井演播完整 6t 虫洞捏缩→崩断压波→2D Verlet 波纹
+         // 调试场在第 100t / 220t / 340t 自动对满层模拟井演播完整 6t 虫洞捏缩→崩断压波→2D Verlet 波纹
          if (this.age == 100 || this.age == 220 || this.age == 340) {
             boolean first = true;
             for (int i = 0; i < this.wells.size(); i++) {
@@ -641,7 +641,7 @@ public final class CurvatureDomainFx extends EngineEffect {
          );
       }
 
-      // 每个活跃重力井沿 3D 漏斗壁螺旋坠落的星尘瀑布与喉底引力吸卷（Step 6.2 纵深强化）
+      // 每个活跃重力井沿 3D 漏斗壁螺旋坠落的星尘瀑布与喉底引力吸卷（纵深强化）
       int wellEmitCap = Math.min(this.wells.size(), 6);
       for (int i = 0; i < wellEmitCap; i++) {
          WellSlot slot = this.wells.get(i);

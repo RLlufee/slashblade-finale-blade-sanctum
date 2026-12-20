@@ -86,14 +86,14 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃（Annihilation Blade 3.0）向通用渲染引擎 {@code render_engine} 注册的主业务模块入口（Step T0 ~ T2 全量接入）。
+ * 湮灭之刃（Annihilation Blade）向通用渲染引擎 {@code render_engine} 注册的主业务模块入口。
  * <p>
  * 负责统一协调：
  * <ul>
- *   <li>Step T1：掌中终焉 6.0 Tooltip 生命周期与 GPU 回收；</li>
- *   <li>Step T2：刀体美学 3.0 × 第一人称独立真 HDR Bloom（{@code HandPostPass}）、破碎镜界光轮 B1 常驻奇观、
- *       三/一人称居合姿态与电影运镜（B5）、三阶段空间玻璃撕裂刀光、3D 黑曜紫晶反曲幻影刃与 45° 菱形圣物 GUI 光环；</li>
- *   <li>Step T3 ~ T5：旧版 7 个超千行 {@code *Fx.java} 巨石类渐进退役开关（T0.7）。</li>
+ *   <li>交互式黑洞碎镜 Tooltip 生命周期与 GPU 资源回收；</li>
+ *   <li>刀体渲染、第一人称独立真 HDR Bloom（{@code HandPostPass}）、破碎镜界光轮常驻奇观、
+ *       第一/第三人称居合姿态与电影运镜、三阶段空间玻璃撕裂刀光、3D 黑曜紫晶反曲幻影刃与 45° 菱形圣物 GUI 光环；</li>
+ *   <li>各技能管线的渲染调度与过场接管。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -103,15 +103,6 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    public static final String DIRECTOR_ID = "terminus";
 
    public static final TerminusRenderModule INSTANCE = new TerminusRenderModule();
-
-   /** 逐技能新管线就绪标志（T0.7 渐进退役开关，Step T3 ~ T5 全量开启）。 */
-   public static final boolean USE_NEW_DANKONG = true;
-   public static final boolean USE_NEW_WORLD_RIFT = true;
-   public static final boolean USE_NEW_CAUSALITY_COLLAPSE = true;
-   public static final boolean USE_NEW_ECHO = true;
-   public static final boolean USE_NEW_PHANTOM_JUDGEMENT = true;
-   public static final boolean USE_NEW_VOID_DOMINION = true;
-   public static final boolean USE_NEW_SPATIAL_FRACTURE = true;
 
    private TerminusRenderModule() {
    }
@@ -212,7 +203,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       EngineHookRegistry.registerEntityStasis(TerminusEchoV3Fx.STASIS_HOOK);
       EngineHookRegistry.registerEntityStasis(TerminusVoidEntityRenderer.STASIS_HOOK);
 
-      // 3.5 注册湮灭之刃 3.0 新管线网络特效事件工厂（Step T3 ~ T5 全量接入）
+      // 3.5 注册湮灭之刃新管线网络特效事件工厂（全量接入）
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_DANKONG, TerminusDankongFx::new);
       EngineClientDispatcher.registerFactory(FxTypes.TERMINUS_WORLD_RIFT, TerminusWorldRiftFx::new);
       EngineClientDispatcher.registerPooledHandler(FxTypes.TERMINUS_CAUSALITY_COLLAPSE, TerminusCausalityFx::acceptPacket);
@@ -298,7 +289,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
 
          @Override
          public void onPreempted() {
-            TerminusCutsceneController.INSTANCE.tryConsumeEscSkip();
+            TerminusCutsceneController.INSTANCE.skipLocally();
          }
       });
 
@@ -554,7 +545,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       return TerminusBladeRenderQueue.flushIntoHdrGeo(frame, ctx);
    }
 
-   // ───────────────────────────── RenderModule.CutsceneCapability（Step T5） ─────────────────────────────
+   // ───────────────────────────── RenderModule.CutsceneCapability ─────────────────────────────
 
    @Override
    public boolean isCutsceneShaderReady() {
@@ -634,7 +625,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
 
    public String statusSummary() {
       TerminusConfigSnapshot cfg = TerminusConfigSnapshot.current();
-      return "Terminus[T5-SA+6SE, " + TerminusShaders.statusSummary()
+      return "Terminus[SA+6SE, " + TerminusShaders.statusSummary()
          + ", phase=" + String.format("%.2f/bp=%.2f", TerminusPhaseState.liberationPhase(), TerminusPhaseState.blueprintPhase())
          + ", bpZones=" + TerminusBlueprintField.activeCount()
          + ", sa=" + TerminusSpatialFractureFx.activeLiveCount() + "/aft=" + TerminusSpatialAftermathFx.activeCount()
@@ -642,9 +633,9 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
          + ", guard=" + TerminusBladeRenderTypes.effectiveGuardMode().name()
          + ", presence=" + TerminusPresenceController.INSTANCE.lastVisibleCount()
          + ", rifts=" + TerminusCausalityRiftRegistry.activeCount()
-         + ", b2=" + WorldSliceController.lastTrack().name()
-         + ", b3Hist=" + TerminusCausalPoseHistory.INSTANCE.trackedCount()
-         + ", b6=" + DimensionAcousticDirector.statusTag()
+         + ", slice=" + WorldSliceController.lastTrack().name()
+         + ", poseHist=" + TerminusCausalPoseHistory.INSTANCE.trackedCount()
+         + ", efx=" + DimensionAcousticDirector.statusTag()
          + ", tooltip=" + cfg.tooltipStyle().name() + "]";
    }
 }

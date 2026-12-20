@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 空间蓝图域实时注册表（Step T4.3 · 跨 SE 联动共振底座）。
+ * 湮灭之刃 空间蓝图域实时注册表（跨 SE 联动共振底座）。
  * <p>
  * 取代旧版 {@code TerminusPhaseState} 仅基于玩家眼睛与单座领域静态满半径的全局标量判定：
  * <ul>

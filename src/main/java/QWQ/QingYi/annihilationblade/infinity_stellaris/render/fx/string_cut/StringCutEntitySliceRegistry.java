@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * SE 2「宇宙弦切 2.0」客户端真实实体切裂接管注册表（Step 9.5）。
+ * SE 2「宇宙弦切」客户端真实实体切裂接管注册表。
  * <p>
  * 仅当某非玩家、非 Boss 的标准生物正在由 {@link StringCutFx} 渲染带真实皮肤贴图与实心无尽星海横截面的
  * 精确 3D 平面切裂刚体时（包括击杀碎裂全程与存活目标 5 tick 错位定格窗），才在此注册其 {@code entityId}，

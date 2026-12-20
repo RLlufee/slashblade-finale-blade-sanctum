@@ -18,14 +18,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 通用渲染引擎多武器客户端 Mixin 钩子注册中心（Step T0.1）。
+ * 通用渲染引擎多武器客户端 Mixin 钩子注册中心。
  * <p>
  * 负责承接跨武器复用的客户端渲染钩子（GUI 圣物光环、原版斩击接管、原版幻影剑接管、
  * 3D 实体原版渲染抑制以及第三人称玩家骨骼姿态叠加），彻底解除通用 Mixin 对单一武器包的硬编码耦合。
  * <p>
  * 性能与扩展原则：
  * <ul>
- *   <li>无活跃钩子时首行 {@code isEmpty()} O(1) 零分配短路；</li>
+ *   <li>无活跃钩子时首行 {@code isEmpty} O(1) 零分配短路；</li>
  *   <li>按 {@code hookId} 幂等去重注册，安全支持资源重载与多模块并发注册；</li>
  *   <li>本注册表仅负责聚合跨武器共享挂载点，不限制具体武器为突破视觉上限而新增专属单职责 Mixin。</li>
  * </ul>
@@ -88,14 +88,14 @@ public final class EngineHookRegistry {
       );
    }
 
-   /** 第一人称手持武器拔刀 / 居合蓄力 / 挥斩回弹姿态钩子（Step T2 · 能力 B5）。 */
+   /** 第一人称手持武器拔刀 / 居合蓄力 / 挥斩回弹姿态钩子。 */
    @OnlyIn(Dist.CLIENT)
    public interface FirstPersonHandHook {
       String hookId();
 
       /**
-       * 若命中本武器且需要叠加手部变换，实现方须先调用 {@code poseStack.pushPose()} 再应用变换并返回 {@code true}；
-       * 调用方将在 {@code renderArmWithItem} 退出时严格对称 {@code poseStack.popPose()}。
+       * 若命中本武器且需要叠加手部变换，实现方须先调用 {@code poseStack.pushPose} 再应用变换并返回 {@code true}；
+       * 调用方将在 {@code renderArmWithItem} 退出时严格对称 {@code poseStack.popPose}。
        */
       boolean tryPushPose(
          AbstractClientPlayer player,
@@ -108,14 +108,14 @@ public final class EngineHookRegistry {
       );
    }
 
-   /** 因果定格 / 打击停帧实体渲染偏移钩子（Step T4.1 · 归墟回响）。 */
+   /** 因果定格 / 打击停帧实体渲染偏移钩子（归墟回响）。 */
    @OnlyIn(Dist.CLIENT)
    public interface EntityStasisHook {
       String hookId();
 
       /**
-       * 若命中受因果定格的实体，实现方须先调用 {@code poseStack.pushPose()} 再施加微颤/停帧姿态并返回 {@code true}；
-       * 调用方将在 {@code EntityRenderDispatcher#render} 退出时严格对称 {@code poseStack.popPose()}。
+       * 若命中受因果定格的实体，实现方须先调用 {@code poseStack.pushPose} 再施加微颤/停帧姿态并返回 {@code true}；
+       * 调用方将在 {@code EntityRenderDispatcher#render} 退出时严格对称 {@code poseStack.popPose}。
        */
       boolean tryPushStasis(Entity entity, int renderFrameSeq, PoseStack poseStack);
    }

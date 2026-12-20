@@ -22,7 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 湮灭之刃 3.0 SA 五幕独立 HDR 异空间导演过场 × 专属冷靛电影合成器 × 2.39:1 纯黑 Letterbox 渲染通道。
+ * 湮灭之刃 SA 五幕独立 HDR 异空间导演过场 × 专属冷靛电影合成器 × 2.39:1 纯黑 Letterbox 渲染通道。
  * <p>
  * 严格零活动 FBO 自采样铁律：
  * <ul>

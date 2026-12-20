@@ -114,7 +114,7 @@ public final class NightfallDragonJudgementCutLogic {
             serverPlayer.getId(),
             new int[0]), duration);
 
-      // 2. 将 100 次次元斩以 index * getIntervalTicks() 的时间差注册到定时任务队列中
+      // 2. 将 100 次次元斩以 index * getIntervalTicks 的时间差注册到定时任务队列中
       for (int i = 0; i < anchors.size(); i++) {
          int index = i;
          ServerTickScheduler.schedule(index * interval,
@@ -170,7 +170,7 @@ public final class NightfallDragonJudgementCutLogic {
 
    /**
     * 极坐标圆盘均匀分布采样算法：
-    * 极坐标中，径向距离必须使用 r = getRadius() * sqrt(random) 才能保证点在二维圆盘内分布密度均匀。
+    * 极坐标中，径向距离必须使用 r = getRadius * sqrt(random) 才能保证点在二维圆盘内分布密度均匀。
     */
    private static Vec3 randomPosition(ServerLevel level, ServerPlayer player, RandomSource random) {
       double radius = getRadius();

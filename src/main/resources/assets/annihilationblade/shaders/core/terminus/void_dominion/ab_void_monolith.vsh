@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 6「虚无权域」中枢 ∅ 真 3D 巨构顶点着色器（含物理 CRT 纵向/横向真实压扁）
+// 湮灭之刃 SE 6「虚无权域」中枢 ∅ 真 3D 巨构顶点着色器（含物理 CRT 纵向/横向真实压扁）
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES）：
 //   Position = 相机相对 3D 坐标
 //   Color    = (r=localShade, g=glowBoost, b=accent, a=alpha)

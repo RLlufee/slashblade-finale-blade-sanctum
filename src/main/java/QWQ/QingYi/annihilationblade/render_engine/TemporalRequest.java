@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎 v3.9 可复用局部历史帧时间重投影请求（Step 6.2 底座，供 SE 4 曲率领域与未来 Step 7 SA A5 复用）。
+ * 星穹引擎 v3.9 可复用局部历史帧时间重投影请求（底座，供 SE 4 曲率领域与未来 SA 复用）。
  * <p>
  * 允许任意特效向 {@code Stage 4b TEMPORAL} 提交最多 {@value #MAX_ZONES} 个 3D 空间时间膨胀球域
  * 与施法者豁免球壳，在严格 {@code 1.5/255} 死区裁断与第一人称保护下渲染清透物理时空残影。

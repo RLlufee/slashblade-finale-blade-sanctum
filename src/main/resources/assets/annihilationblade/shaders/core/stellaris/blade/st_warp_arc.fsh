@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
-// 星穹引擎三阶段零重建复用网格刀光着色器（Step 3.6 极繁美学 3.0 · 兼供 Step 4 SE2 宇宙弦切月牙弧）
+// 星穹引擎三阶段零重建复用网格刀光着色器（精细视觉· 兼供 SE2 宇宙弦切月牙弧）
 //   - Stage 0（ArcParams.x < 0.5 · st_warp_arc_body.json 预乘写入 body FBO）：
 //       以 64³ Curl-3D 撕裂轮廓切开极深极夜宇宙断层暗核（随 BladePhase 在极夜靛黑 ↔ 超新星绯暗间相变），白昼对比度拉满；
 //   - Stage 1（0.5 <= ArcParams.x < 1.5 · st_warp_arc.json 纯加法写入 hdrGeo）：

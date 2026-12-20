@@ -13,13 +13,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 星穹引擎通用弧长重采样 + Catmull-Rom + 防扭结共享动态 VBO 构筑器（Step 3.2 · 兼供 Step 4~7 复用）。
+ * 星穹引擎通用弧长重采样 + Catmull-Rom + 防扭结共享动态 VBO 构筑器（~7 复用）。
  * <p>
  * <ul>
  *   <li>向心 Catmull-Rom（{@code α = 0.5}）细分并按累计弧长均匀重采样，彻底消除高曲率挥刀折痕与自交过冲；</li>
  *   <li>双轨刀刃弧面对刃宽向量执行 {@code 0.25 / 0.50 / 0.25} 邻域平滑；自由单轨丝带对面向相机侧向向量执行符号一致性翻转校验 + 邻域平滑防拧麻花；</li>
  *   <li>4 档距离 LOD（&lt;16m 48 段 / &lt;40m 32 段 / &lt;80m 16 段 / &gt;80m 8 段）+ 全局硬上限 {@link #MAX_VERTS} 保护；</li>
- *   <li>每帧仅构建并上传一次共享 {@link VertexBuffer}，双阶段刀光（Stage 1 星空刀光 → Stage 2 2×2 雅可比 Warp）直接两次 {@code draw()} 零重建零重传！</li>
+ *   <li>每帧仅构建并上传一次共享 {@link VertexBuffer}，双阶段刀光（Stage 1 星空刀光 → Stage 2 2×2 雅可比 Warp）直接两次 {@code draw} 零重建零重传！</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

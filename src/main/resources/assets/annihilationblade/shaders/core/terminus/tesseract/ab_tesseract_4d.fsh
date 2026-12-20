@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 Step T5.5 · 四维超立方体独立真维度（annihilationblade:tesseract_4d）
+// 湮灭之刃 · 四维超立方体独立真维度（annihilationblade:tesseract_4d）
 // 《星际穿越》五维超立方体建筑语言降维重铸 × 100% 湮灭冷靛宇宙色板（0% 暖金）× 真实 MC 世界时间切片
 //
 // 核心渲染架构（OpenGL 3.2 Core / GLSL 150，双输出 MRT：outColor + outEmit）：

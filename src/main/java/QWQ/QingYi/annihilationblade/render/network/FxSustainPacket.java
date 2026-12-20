@@ -21,6 +21,7 @@ public record FxSustainPacket(int action, int handle, int elapsed, int duration,
    public static final int START = 0;
    public static final int UPDATE = 1;
    public static final int STOP = 2;
+   public static final int SYNC_AGE = 3;
 
    public static FxSustainPacket start(int handle, int elapsed, int duration, FxEventPacket event) {
       return new FxSustainPacket(START, handle, elapsed, duration, event);
@@ -32,6 +33,10 @@ public record FxSustainPacket(int action, int handle, int elapsed, int duration,
 
    public static FxSustainPacket stop(int handle) {
       return new FxSustainPacket(STOP, handle, 0, 0, null);
+   }
+
+   public static FxSustainPacket syncAge(int handle, int elapsed, int duration) {
+      return new FxSustainPacket(SYNC_AGE, handle, Math.max(0, elapsed), Math.max(0, duration), null);
    }
 
    public static void encode(FxSustainPacket packet, FriendlyByteBuf buffer) {

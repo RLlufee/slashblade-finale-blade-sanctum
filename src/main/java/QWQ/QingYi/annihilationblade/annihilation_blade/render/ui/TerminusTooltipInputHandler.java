@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 掌中终焉 6.0 · 粘滞 Tooltip 鼠标/滚轮/键盘输入与双轨拖拽处理器（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 粘滞 Tooltip 鼠标/滚轮/键盘输入与双轨拖拽处理器（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusStickyTooltipController} 持有并委派：
  * <ul>
@@ -275,7 +275,7 @@ final class TerminusTooltipInputHandler {
          return true;
       }
 
-      // T1.6-E 蓝图态单击断口/涡眼：轻锁或释放单线溯源焦点（双击仍无缝触发清场复位）
+      // 蓝图态单击断口/涡眼：轻锁或释放单线溯源焦点（双击仍无缝触发清场复位）
       boolean isDoubleClick = (c.clockSec - c.lastClickClock < 0.34F);
       if (!isDoubleClick && TerminusBlueprintInspector.INSTANCE.handleBlueprintClick(mx, my)) {
          c.pinFlash = Math.max(c.pinFlash, 0.24F);

@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-E 全链路坐标投影与蓝图扫描波唯一数学真相源（0-GC 纯静态工具类）。
+ * 交互式黑洞碎镜 Tooltip · 全链路坐标投影与蓝图扫描波唯一数学真相源（0-GC 纯静态工具类）。
  * <p>
  * 保证以下四大子系统在任意分辨率、GUI 缩放、轨道视角、微震屏与 3D 压按倾角下保持像素级同位：
  * <ol>

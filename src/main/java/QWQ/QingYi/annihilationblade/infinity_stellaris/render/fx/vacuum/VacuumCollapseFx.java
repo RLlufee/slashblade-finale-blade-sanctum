@@ -42,20 +42,20 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntity
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightningRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCurvatureShockwaveRenderer;
 /**
- * SA「真空衰变·坍缩（Vacuum Decay Collapse）」星穹引擎客户端主演艺编排器（Step 7.5 全面重构 · 引擎 v4.5）。
+ * SA「真空衰变·坍缩（Vacuum Decay Collapse）」星穹引擎客户端主演艺编排器（全面重构 · 引擎 v4.5）。
  * <p>
  * 完整协同星穹引擎 v4.5 全部渲染与音频管线，实现无粉紫漂染、320m+ 远景震慑、光速/音速双拍终幕与 30s/75s 悠长余韵交接：
  * <ul>
  *   <li><b>全域纯正深空蓝青金白色板</b>：极夜蓝黑 / 皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极光深靛（R&lt;=0.34）/ &lt;5% 克制天文星金，彻底剔除洋红粉紫；</li>
- *   <li><b>A1~A2 夺夜星图与清透真空泡</b>：释放 64m+ 真实尺度，A1 触发极简天文幕标并铺开清爽深空星图大地，A2 清透冰白薄膜真空泡收紧于 12~36t 零遮挡；</li>
- *   <li><b>A3~A4 巨型黑洞、星矢齐射与七星连线</b>：10~14m 级天顶史瓦西黑洞外环极细中空天文刻度环（已移除发白主法阵盘与模式 D 雾幕），
+ *   <li><b>夺夜星图与清透真空泡</b>：释放 64m+ 真实尺度，触发极简天文幕标并铺开清爽深空星图大地，清透冰白薄膜真空泡收紧于 12~36t 零遮挡；</li>
+ *   <li><b>巨型黑洞、星矢齐射与七星连线</b>：10~14m 级天顶史瓦西黑洞外环极细中空天文刻度环（不含发白主法阵盘与雾幕）
  *       14 波 1m 级巨型 3D 星矢 + 64m 满域斐波那契天雷流星雨 + 90~100t 七星星座激光收敛引爆坠落；</li>
- *   <li><b>A5 坠地→过载→真空倒吸→5t 绝对死寂凝滞</b>：蓝青再入激波锥与轨道拖尾 → 1.72× 过载 + 42 枚 3D 黑曜冰晶碎刃倒灌 +
+ *   <li><b>坠地→过载→真空倒吸→5t 绝对死寂凝滞</b>：蓝青再入激波锥与轨道拖尾 → 1.72 × 过载 + 42 枚 3D 黑曜冰晶碎刃倒灌 +
  *       124~129t 内存 PCM 真空倒吸并于 129.0t 精准硬切 → 129~134t 分通道静音 + 粒子时间流速 0.05× 空中凝滞 + 针尖奇点；</li>
- *   <li><b>A6 光速/音速双拍终幕（地震弹节拍）</b>：134t 光速拍瞬发韦布 8 芒星核、100m 对数旋涡星系盘、140m 双极伽马喷流、85m 三轴正交超细浑天环、
+ *   <li><b>光速/音速双拍终幕（地震弹节拍）</b>：134t 光速拍瞬发韦布 8 芒星核、100m 对数旋涡星系盘、140m 双极伽马喷流、85m 三轴正交超细浑天环
  *       54 枚弹射黑曜冰晶、24 活体 3D Voronoi 晶化、&lt;=8m 低贴地冰雾压波与深蓝 3D 视差陨坑；
  *       随后按物理距离延迟（施法者 5t，旁观者 160m/s 最多 45t）触发音速拍次低频重力轰鸣 + 3.0s 耳鸣回升 + 5 波源 Verlet 引力波 + trauma² 主震；</li>
- *   <li><b>A7 168t 无缝双周期交接</b>：经历 134t 终幕且未中途打断时，于 168t 将天穹/云洞/焦痕/陨坑零跳变交接至独立 {@link VacuumAftermathFx} 演播 30s 主余韵与 75s 漂移云洞伤疤。</li>
+ *   <li><b>168t 无缝双周期交接</b>：经历 134t 终幕且未中途打断时，于 168t 将天穹/云洞/焦痕/陨坑零跳变交接至独立 {@link VacuumAftermathFx} 演播 30s 主余韵与 75s 漂移云洞伤疤。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -75,7 +75,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       }
    }
 
-   /** Step 7.4/7.5：5 点十字探测与维度识别出的 SA 战场环境分类。 */
+   /** 5 点十字探测与维度识别出的 SA 战场环境分类。 */
    public enum EnvironmentKind {
       OVERWORLD_OPEN("OPEN"),
       CAVE_ENCLOSED("CAVE"),
@@ -89,7 +89,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       }
    }
 
-   /** Step 9.6：23.0s 跨宇宙五幕双栖史诗导演过场实时锚点、施法者定位与回场契约快照。 */
+   /** 23.0s 跨宇宙五幕双栖史诗导演过场实时锚点、施法者定位与回场契约快照。 */
    public record CinematicAnchor(
       Vec3 groundCenter,
       Vec3 zenithSingularity,
@@ -119,7 +119,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    static final int INWARD_SHARD_COUNT = 42;
    static final int EJECT_SHARD_COUNT = 54;
 
-   // Step 7.5 纯正深空星穹统一色板（彻底剔除 COL_MAGENTA / COL_CRIMSON）
+   // 纯正深空星穹统一色板（彻底剔除 COL_MAGENTA / COL_CRIMSON）
    static final int COL_SAPPHIRE = 0x1E6BFF;
    static final int COL_CYAN = 0x1DF5FF;
    static final int COL_INDIGO = 0x263EBA;
@@ -154,7 +154,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    final float[] anchorPosScratch = new float[STAR_COUNT * 4];
    final float[] anchorDataScratch = new float[STAR_COUNT * 4];
 
-   // A4 14 波共享种子确定性星矢轨道 + 满域蓝噪天雷/流星雨池
+   // 14 波共享种子确定性星矢轨道 + 满域蓝噪天雷/流星雨池
    final Vec3[] waveImpactGround = new Vec3[VOLLEY_WAVES];
    final Vec3[] waveLaunchSky = new Vec3[VOLLEY_WAVES];
    final float[] waveSeeds = new float[VOLLEY_WAVES];
@@ -165,7 +165,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    final List<StellarisLightningRenderer.BoltDesc> boltScratch = new ArrayList<>(MAX_ACTIVE_LIGHTNING + 2);
    final VacuumCollapseEnvironment.AmbientStrike[] ambientStrikes;
 
-   // A3 黑洞 BobOffset 与平滑相机速度
+   // 黑洞 BobOffset 与平滑相机速度
    final Vector3f bobScratch = new Vector3f();
    final Vector3f smoothCamVel = new Vector3f();
    @Nullable Vec3 prevCamPos;
@@ -211,11 +211,11 @@ public final class VacuumCollapseFx extends EngineEffect {
    boolean playedA6LightCrackCue;
    boolean playedA7RedrawCue;
 
-   // A5b 真空倒吸内存 PCM 句柄（129.0t 精确硬切制造绝对死寂）
+   // 真空倒吸内存 PCM 句柄（129.0t 精确硬切制造绝对死寂）
    @Nullable AudioEngine.Handle inhaleAudioHandle;
    boolean inhaleAudioStarted;
 
-   // A5/A6 状态与地震弹光声双拍延迟状态
+   // 终幕 状态与地震弹光声双拍延迟状态
    int[] precapturedVictimIds = new int[0];
    int[] precapturedVictimMeta = new int[0];
    final List<VacuumCollapseEnvironment.CapturedVictim> capturedVictims = new ArrayList<>(SevenStarPattern.MAX_SHATTER_VICTIMS);
@@ -224,7 +224,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    boolean shatterActiveThisFrame;
    final List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> shockwaveScratch = new ArrayList<>(16);
 
-   // Step 7.6：A6 毁灭级冲天巨柱切向热浪空气畸变动态 VBO（按帧复用，onRemoved 严格释放）
+   // 终幕毁灭级冲天巨柱切向热浪空气畸变动态 VBO（按帧复用，onRemoved 严格释放）
    @Nullable VertexBuffer climaxWarpVbo;
    int climaxWarpBuiltSeq = -1;
    int climaxWarpVertexCount;
@@ -243,10 +243,10 @@ public final class VacuumCollapseFx extends EngineEffect {
    boolean climaxRippleInjected;
    boolean climaxSparksBurst;
 
-   // A7 168t 双生命周期交接标记（一旦交接成功，天穹/云洞/焦痕/陨坑全权交由 VacuumAftermathFx 接管零重绘零跳变）
+   // 168t 双生命周期交接标记（一旦交接成功，天穹/云洞/焦痕/陨坑全权交由 VacuumAftermathFx 接管零重绘零跳变）
    boolean aftermathHandedOff;
 
-   // captureCancel 冻结剧本拍点 + Step 8 2.4s 过场接管抑制系数
+   // captureCancel 冻结剧本拍点 + 2.4s 过场接管抑制系数
    float cancelFrozenStoryTick = -1.0F;
    boolean cinematicHandoffActive;
    float cinematicSuppression;
@@ -302,7 +302,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       }
       this.ceilingClearance = (float)Math.max(5.5, robustClearance);
 
-      // Step 7.6 精调：按真实结界半径抬升天顶高度至高空（64m → ~75.5m，上限 92m），确保黑洞/吸积盘/透镜球彻底脱离树梢，洞穴自动压低严防穿顶
+      // 精调：按真实结界半径抬升天顶高度至高空（64m → ~75.5m，上限 92m），确保黑洞/吸积盘/透镜球彻底脱离树梢，洞穴自动压低严防穿顶
       double openZenith = Mth.clamp(this.zoneRadius * 1.18, 56.0, 92.0);
       double safeTop = this.enclosedSpace
          ? Mth.clamp(this.ceilingClearance - Math.max(2.2, this.ceilingClearance * 0.22), 4.0, 42.0)
@@ -357,7 +357,7 @@ public final class VacuumCollapseFx extends EngineEffect {
          this.spearSnapshots.add(snap);
       }
 
-      // 预烘焙 A4 满域斐波那契蓝噪天雷与流星补充阵列（44~92t 均匀铺满整片 64m 结界）
+      // 预烘焙 满域斐波那契蓝噪天雷与流星补充阵列（44~92t 均匀铺满整片 64m 结界）
       this.ambientStrikes = new VacuumCollapseEnvironment.AmbientStrike[MAX_AMBIENT_STRIKES];
       final double goldenAngle = 2.399963229728653;
       double ambSkyY = this.enclosedSpace
@@ -402,7 +402,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       );
    }
 
-   /** 纯客户端调试与慢赏验收场工厂（支持全模式，解除旧 48m 半径封顶）。 */
+   /** 纯客户端调试与慢放演示场景工厂（支持全模式，解除旧 48m 半径封顶）。 */
    public static VacuumCollapseFx createShowcase(
       @Nullable ClientLevel level,
       Vec3 center,
@@ -480,7 +480,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       return count;
    }
 
-   /** Step 8 过场调用：查找属于本地施法者且未取消的最优先活跃 SA 实例。 */
+   /** 过场调用：查找属于本地施法者且未取消的最优先活跃 SA 实例。 */
    @Nullable
    public static VacuumCollapseFx findLocalCasterActive() {
       List<VacuumCollapseFx> active = new ArrayList<>();
@@ -678,6 +678,44 @@ public final class VacuumCollapseFx extends EngineEffect {
    @Override
    public void onSustainedStop() {
       this.triggerSmoothCancel(16);
+   }
+
+   @Override
+   public void onSustainedResync(int elapsed, int duration) {
+      if (elapsed >= SevenStarPattern.TICK_A1_END) {
+         this.openingBannerTriggered = true;
+         this.playedA1Cue = true;
+         this.playedA2NucleationCue = true;
+         this.playedA2BurstCue = true;
+      }
+      if (elapsed >= SevenStarPattern.TICK_GRAVITY_LIFT) {
+         this.playedA3BlackHoleCue = true;
+      }
+      if (elapsed >= SevenStarPattern.TICK_VOLLEY_START) {
+         Arrays.fill(this.waveImpacted, true);
+         if (this.ambientStrikes != null) {
+            for (VacuumCollapseEnvironment.AmbientStrike strike : this.ambientStrikes) {
+               if (strike != null && strike.fireStoryTick <= elapsed) {
+                  strike.sparked = true;
+               }
+            }
+         }
+      }
+      if (elapsed >= SevenStarPattern.TICK_PLUNGE_IMPACT) {
+         this.plungeSparksBurst = true;
+         this.playedA5PlungeCue = true;
+         this.playedA5ImpactCue = true;
+      }
+      if (elapsed >= SevenStarPattern.TICK_SILENCE_START) {
+         // 跳过过场后不补放倒吸音频且不二次静音，让 ESC 恢复的操控/声场平稳过渡 5 tick 后直接迎来终幕爆裂
+         this.inhaleAudioStarted = true;
+         this.stopInhaleAudio();
+         this.silenceTriggered = true;
+         this.silenceOwnedByThis = false;
+         this.silenceRestored = true;
+         this.cinematicSuppression = 0.0F;
+         this.cinematicHandoffActive = false;
+      }
    }
 
    @Override

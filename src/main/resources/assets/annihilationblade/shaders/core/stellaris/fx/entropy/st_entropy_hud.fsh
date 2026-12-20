@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// SE 1「熵增蚀解」叠层全息标尺片元着色器（Step 4.1 · 极繁精密天体观测仪）
+// SE 1「熵增蚀解」叠层全息标尺片元着色器（极繁精密天体观测仪）
 //   - 四阶线性 HDR 动态范围纪律 + BladePhase 动态双色域相变：
 //       Part 0: 内倾 3D 陀螺仪 72 刻度收缩环 + 极夜暗核托底 + 12 宫星金主刻度 + 熵值填充弧 + 读头
 //       Part 1: 外倾反旋 3D 轨道游标环 + 极夜暗核托底 + 4 向菱形星标 + 虚线外轨
@@ -103,7 +103,7 @@ void main() {
     vec3 primaryCol, accentCol, goldCol, whiteCol;
     entropyPalette(ratio, phase, isCrit, primaryCol, accentCol, goldCol, whiteCol);
 
-    // Step 4.2 满层热寂 0.00 K 锁死态：全标尺转入极冷星白高压态，陀螺刻度锐利锁定
+    // 满层热寂 0.00 K 锁死态：全标尺转入极冷星白高压态，陀螺刻度锐利锁定
     float lockBoost = (vZeroLocked == 1) ? 1.0 : 0.0;
     if (lockBoost > 0.5) {
         primaryCol = mix(primaryCol, whiteCol, 0.58);

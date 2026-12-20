@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 星穹引擎可复用真 3D 球形时空压波壳渲染器（Step 6.3 · 供 SE 4 虫洞崩断与 Step 7 SA 复用）。
+ * 星穹引擎可复用真 3D 球形时空压波壳渲染器（供 SE 4 虫洞崩断与 SA 复用）。
  * <p>
  * 一次性在 GPU 静态烘焙高精 {@code 32×20} 单位经纬球壳 VBO（1,280 三角形、0 每帧 GC），
  * 双面渲染（穿入压波内部零裁切），以 {@code SceneDepth} 精确勾勒压波扫过地面/山坡/墙体的 3D 切割交线光环，

@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃·终焉 Tooltip 5.0 零 GC 2.5D 刚体碰撞物理 × 自由太空悬浮 × 黑洞事件视界潮汐吞噬引擎。
+ * 湮灭之刃 Tooltip 零 GC 2.5D 刚体碰撞物理 × 自由太空悬浮 × 黑洞事件视界潮汐吞噬引擎。
  * <p>
  * 独立承担全部高阶物理交互动力学，与 {@link TerminusShardField} 严格解耦：
  * <ol>
@@ -294,7 +294,7 @@ public final class TerminusShardPhysics {
          return;
       }
 
-      // T1.6-D「归墟回响」真实历史倒放期绝对硬隔离：
+      // 「归墟回响」真实历史倒放期绝对硬隔离：
       //   - 安全松手不甩飞、不触发吞噬；
       //   - 仅允许触发本次回响的豁免碎镜继续完成视界弹出归位；
       //   - 其余碎镜严格按真实环形缓冲插值倒放，完全跳过 SAT 碰撞、外环电弧与黑洞潮汐吞噬（0 二次触发！）。
@@ -887,7 +887,7 @@ public final class TerminusShardPhysics {
       this.stepParticles(dt, cx, cy, R);
    }
 
-   /** T1.6-D 空间因果共振节点（断空×裂界交点或归墟回响逆向合缝处）爆发精致光环与星火。 */
+   /** 空间因果共振节点（断空×裂界交点或归墟回响逆向合缝处）爆发精致光环与星火。 */
    public void spawnCausalResonanceBurst(float guiX, float guiY, float tintCode, float ringEndR, int sparkCount) {
       this.spawnImpactRing(guiX, guiY, 6.0F, Math.max(24.0F, ringEndR), tintCode, 0.88F, 0.48F);
       this.spawnImpactRing(guiX, guiY, Math.max(12.0F, ringEndR * 0.45F), 4.0F, 0.96F, 0.52F, 0.34F);

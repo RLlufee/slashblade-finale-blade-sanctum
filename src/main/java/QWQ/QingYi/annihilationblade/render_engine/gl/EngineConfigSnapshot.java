@@ -6,10 +6,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹渲染引擎帧级不可变配置快照（Step 3.6 扩充版）。
+ * 星穹渲染引擎帧级不可变配置快照（扩充版）。
  * <p>
  * 借鉴不可变配置快照思想：在每帧入口一次性将 Jupiter 配置条目读取并冻结为不可变 {@code record}，
- * 既避免渲染热路径每帧重复触发数十次 {@code ConfigEntry.getValue()} 与自动拆箱，
+ * 既避免渲染热路径每帧重复触发数十次 {@code ConfigEntry.getValue} 与自动拆箱
  * 又杜绝用户在配置 UI 敲击输入字符期间造成同一渲染帧前半段与后半段配置撕裂。
  */
 @OnlyIn(Dist.CLIENT)

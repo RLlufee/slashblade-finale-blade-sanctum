@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// Step 7.2：SA A4 七星星矢 Bucket 0 切向热浪空气畸变片元着色器（Stage 2b WARP）
+// SA 七星星矢 Bucket 0 切向热浪空气畸变片元着色器（Stage 2b WARP）
 //   - 一致控制流顶部求 vec2(dFdx(vAlong), dFdy(vAlong))，兼容任意三维斜插星矢零投影切向热浪；
 //   - 输出标准 RGBA16F WarpMask (uvDelta.x, uvDelta.y, safeDist * w, w) 接入 st_warp_apply 防鬼影与色散。
 // =================================================================================================

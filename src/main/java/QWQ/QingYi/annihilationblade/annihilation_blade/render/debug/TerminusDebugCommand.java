@@ -52,7 +52,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃客户端实机验收与调试沙盒指令（{@code /terminus debug ...} · Step T1 + Step T2 全套支持）。
+ * 湮灭之刃客户端调试与沙盒指令（{@code /terminus debug ...} 全套支持）。
  */
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
 public final class TerminusDebugCommand {
@@ -453,7 +453,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusDankongFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 1 Dankong 3.0 showcase (" + mode.name() + ", B1+B2+B3+B6 active)."),
+         () -> Component.literal("[Terminus] Spawned SE 1 Dankong showcase (" + mode.name() + ", Portal + WorldSlice + PoseGhost + EFX active)."),
          false
       );
       return 1;
@@ -474,7 +474,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusWorldRiftFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 2 World Rift 3.0 showcase (" + mode.name() + ", B1 3D Vortex + Voronoi Entity + B6 EFX)."),
+         () -> Component.literal("[Terminus] Spawned SE 2 World Rift showcase (" + mode.name() + ", 3D Vortex + Voronoi Entity + EFX)."),
          false
       );
       return 1;
@@ -496,7 +496,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusCausalityFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 3 Causality Collapse 3.0 showcase (" + mode.name() + ", 3D Mirror Gallery + Cold Slit Eye + Warp + Devour)."),
+         () -> Component.literal("[Terminus] Spawned SE 3 Causality Collapse showcase (" + mode.name() + ", 3D Mirror Gallery + Cold Slit Eye + Warp + Devour)."),
          false
       );
       return 1;
@@ -517,7 +517,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusEchoV3Fx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 4 Echo 3.0 showcase (" + mode.name() + ", Thin-Film Mirror + B3 Past Ghost + Causal Web + 12fps Impact)."),
+         () -> Component.literal("[Terminus] Spawned SE 4 Echo showcase (" + mode.name() + ", Thin-Film Mirror + Past Ghost + Causal Web + 12fps Impact)."),
          false
       );
       return 1;
@@ -538,7 +538,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusJudgementFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 5 Phantom Judgement 3.0 showcase (" + mode.name() + ", 3-Tier Blades + Catmull-Rom + 3D Glass Shatter + 6-Slice)."),
+         () -> Component.literal("[Terminus] Spawned SE 5 Phantom Judgement showcase (" + mode.name() + ", 3-Tier Blades + Catmull-Rom + 3D Glass Shatter + 6-Slice)."),
          false
       );
       return 1;
@@ -566,7 +566,7 @@ public final class TerminusDebugCommand {
          EngineManager.add(TerminusJudgementFx.createDebugShowcase(mc.level, player, TerminusJudgementFx.DebugMode.SINGLE));
       }
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SE 6 Void Dominion 3.0 showcase (" + mode.name() + ", Dual-Track B4 CAD + 3D ∅ Monolith + 14-Layer Slice + [REDACTED] + True CRT)."),
+         () -> Component.literal("[Terminus] Spawned SE 6 Void Dominion showcase (" + mode.name() + ", Dual-Track CAD + 3D ∅ Monolith + 14-Layer Slice + [REDACTED] + True CRT)."),
          false
       );
       return 1;
@@ -602,7 +602,7 @@ public final class TerminusDebugCommand {
       boolean ok = TerminusCutsceneController.INSTANCE.startDebug(mode, mc.level.getGameTime() ^ 0xAB30C1EL);
       source.sendSuccess(
          () -> Component.literal(ok
-            ? "[Terminus] Started SA 3.0 Cutscene preview (" + mode.tag + ", ESC to skip)."
+            ? "[Terminus] Started SA Cutscene preview (" + mode.tag + ", ESC to skip)."
             : "[Terminus] Cutscene preview failed: Stellaris Engine or SA shaders not ready."),
          false
       );
@@ -633,7 +633,7 @@ public final class TerminusDebugCommand {
       };
       EngineManager.add(TerminusSpatialFractureFx.createDebugShowcase(mc.level, player, mode));
       source.sendSuccess(
-         () -> Component.literal("[Terminus] Spawned SA Spatial Fracture 3.0 showcase (" + mode.name() + ", 600t Epic Hybrid + Sky Mirror Dome + B2 Shatter + Aftermath)."),
+         () -> Component.literal("[Terminus] Spawned SA Spatial Fracture showcase (" + mode.name() + ", 600t Hybrid + Sky Mirror Dome + WorldSlice Shatter + Aftermath)."),
          false
       );
       return 1;

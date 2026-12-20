@@ -74,7 +74,7 @@ void main() {
 
     if (lawType == 1) {
         // ── 1. SA「空间破碎·万象裂隙」──
-        // 若 T1.6-F 真实 4 断口拓扑分区已接管（resYield > 0.5），绝不画旧版方形马赛克与塑料六芒星！
+        // 若 真实 4 断口拓扑分区已接管（resYield > 0.5），绝不画旧版方形马赛克与塑料六芒星！
         // 仅在起爆前 0.36s 施加一道极精致的全屏空间棱镜震荡细波环，100% 衬托真实拓扑板块裂解！
         vec2 rel = pPx - PanelCenterPx.xy;
         float dist = length(rel);

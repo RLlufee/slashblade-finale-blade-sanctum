@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬共用顶点着色器
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬共用顶点着色器
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES，OpenGL 3.2 Core）：
 //   利用 gl_VertexID % 3 输出硬件重心坐标 vBary，保障大面片抗锯齿发丝裂边、绝不整片泛白！
 in vec3 Position;

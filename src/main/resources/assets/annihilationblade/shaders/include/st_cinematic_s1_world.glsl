@@ -1,4 +1,4 @@
-// S1 导演过场大气查找、深空银河、太阳辉光、破云云海与行星环库（Step 9.2 自 st_cinematic_s1.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// S1 导演过场大气查找、深空银河、太阳辉光、破云云海与行星环库（自 st_cinematic_s1.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 vec2 evalSkyLutUv(vec3 dir, vec3 localUp, vec3 sunDir, float betaH) {
     float elev = asin(clamp(dot(dir, localUp), -1.0, 1.0));
@@ -94,7 +94,7 @@ vec3 evalSharpSpiralGalaxy(vec3 dir, vec3 centerDir, vec3 upAxis, float angularR
     return (coreCol * core + disc) * (1.0 - smoothstep(1.25, 1.65, r));
 }
 
-// 实拍 3072×1536 NASA/Hubble/Spitzer 银河全景 + 精锐双层黑体星场 + 稀疏 4 芒超巨星（Step 10.0 电影升级版）
+// 实拍 3072×1536 NASA/Hubble/Spitzer 银河全景 + 精锐双层黑体星场 + 稀疏 4 芒超巨星（电影升级版）
 vec3 evalPureDeepSpace(vec3 dir, float timeSec, float angFoot, float seed, out vec3 outStarEmit) {
     vec3 d = normalize(dir);
     const mat3 galTilt = mat3(

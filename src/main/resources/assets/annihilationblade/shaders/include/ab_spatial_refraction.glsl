@@ -1,4 +1,4 @@
-// 湮灭之刃 3.0（Annihilation Blade）星渊冷靛断界色板、B1 多平面实景空间折射与蓝图 CAD 公共库
+// 湮灭之刃 （Annihilation Blade）星渊冷靛断界色板、 多平面实景空间折射与蓝图 CAD 公共库
 // 零嵌套 #moj_import（须在 st_common.glsl 之后引入，OpenGL 3.2 Core / GLSL 150）
 //
 // 色彩宪法（100% 源自 annihilation_blade.png 原画实测，0% 暖黄/鎏金）：
@@ -51,7 +51,7 @@ vec3 abPhaseIceWhite(float phase) {
     return mix(cold, awak, stSaturate(phase));
 }
 
-// ── 2. B1 跨平台 3×2 世界捕获图集安全采样（textureLod 零动态分支导数 UB，严格半纹素防渗） ──
+// ── 2. 跨平台 3×2 世界捕获图集安全采样（textureLod 零动态分支导数 UB，严格半纹素防渗） ──
 
 vec4 abSampleWorldCubeAtlas(sampler2D atlasTex, vec3 dir, float faceSize) {
     vec3 d = normalize(dir + vec3(0.0, 0.0, 1.0e-7));
@@ -157,7 +157,7 @@ vec3 abEvalAbyssRiftParallax(
     return max(stSanitize(accum), vec3(0.0));
 }
 
-// ── 4. B1 破碎空间镜面多平面实景折射 + 三通道柯西色散（立方图集 + SSR 自动平滑衔接） ──
+// ── 4. 破碎空间镜面多平面实景折射 + 三通道柯西色散（立方图集 + SSR 自动平滑衔接） ──
 
 vec3 abEvalMirrorFacetRefraction(
     vec2 screenUv,

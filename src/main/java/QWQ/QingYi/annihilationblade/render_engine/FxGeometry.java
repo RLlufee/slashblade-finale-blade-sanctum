@@ -23,7 +23,7 @@ import org.joml.Vector3f;
  *   <li>HDR 发光层（{@code bodyPass = false}，默认）：加法混合，进入泛光金字塔。</li>
  *   <li>预乘 Alpha 本体/暗部层（{@code bodyPass = true}）：可绘制暗黑空间切口、深色翻滚烟壳、半透明能量膜。</li>
  * </ul>
- * 用法：{@code begin(style, emission, softness, p0, p1, p2, p3)} → 若干基元 → {@code end()}。
+ * 用法：{@code begin(style, emission, softness, p0, p1, p2, p3)} → 若干基元 → {@code end}。
  * 坐标一律为相对相机的世界坐标（见 {@link FxFrame#rel}）。
  */
 @OnlyIn(Dist.CLIENT)

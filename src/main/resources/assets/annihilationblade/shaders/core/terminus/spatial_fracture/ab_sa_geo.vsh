@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SA「空间破碎·万象裂隙」实景 3D 几何共用顶点着色器（OpenGL 3.2 Core / GLSL 150）
+// 湮灭之刃 SA「空间破碎·万象裂隙」实景 3D 几何共用顶点着色器（OpenGL 3.2 Core / GLSL 150）
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES）：
 //   Position = 相机相对 3D 世界坐标
 //   Color    = (charge/overload, blueprintMix, paletteTone, alpha)

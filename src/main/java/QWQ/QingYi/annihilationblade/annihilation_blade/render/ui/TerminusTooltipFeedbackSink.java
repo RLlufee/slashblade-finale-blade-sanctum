@@ -4,7 +4,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃·终焉 Tooltip 5.0 交互与物理事件回调总线（预留音效与外部触感扩展槽）。
+ * 湮灭之刃 Tooltip 交互与物理事件回调总线（预留音效与外部触感扩展槽）。
  * <p>
  * 当前版本严格遵循纯视觉 0 音效规范，默认使用 {@link #NOOP} 或仅驱动视觉冲击（微震、星环脉冲、法则直爆）的桥接实现；
  * 后续接入程序化晶体碰撞声、引力潮汐低鸣与奇点吞噬音效时，只需在此接口挂接声音实现即可零侵入接入。

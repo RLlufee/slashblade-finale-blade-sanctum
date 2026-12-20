@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · Tooltip 5.0 真 3D 厚切黑曜水晶片元着色器（OpenGL 3.2 Core · 物理预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Tooltip 真 3D 厚切黑曜水晶片元着色器（OpenGL 3.2 Core · 物理预乘 Alpha）
 //   - 消费 Z1 硬件拷屏 (Sampler0 = 含实时黑洞/双色温吸积盘/Bloom 的原生 1:1 画面)，严格零活动 FBO 自采样！
 //   - 光学架构升级：
 //       1) 真 3D 厚度侧壁 (isSideWall > 0.5)：强柯西棱镜色散 + 全内反射厚水晶切口 + 双棱高光 + 蓝图 3D CAD 立体线框；
@@ -74,7 +74,7 @@ void main() {
     float isMicro = smoothstep(0.65, 0.90, kind);
     float isLore  = stSaturate(1.0 - isCore - isMicro);
 
-    // 蓝图扫描波 + T1.6-F 局部虚无权域球壳（碎镜跨边界实现半纯黑白 CAD / 半黑曜彩晶实时切分！）
+    // 蓝图扫描波 + 局部虚无权域球壳（碎镜跨边界实现半纯黑白 CAD / 半黑曜彩晶实时切分！）
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, ShardState.y, ShardState.z, timeSec, screenUv.y);
     vec2 vzMask = abEvalVoidZoneMask(vScreenPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
@@ -100,7 +100,7 @@ void main() {
     vec3 envTint = mix(resolveShardTint(tintCode), clamp(envChroma * 0.92, vec3(0.08), vec3(1.15)), stSaturate(envLum * 1.35) * 0.68);
     vec3 tintCol = mix(resolveShardTint(tintCode), envTint, 0.58);
 
-    // T1.6-C 终章诗句碎镜（「执此刃者」→ 吞噬改写为「无需胜利」）精确识别与因果黑金蚀刻扫线
+    // 终章诗句碎镜（「执此刃者」→ 吞噬改写为「无需胜利」）精确识别与因果黑金蚀刻扫线
     float finalShardMatch = step(0.5, PoemEtchGeom.w) * (1.0 - step(3.5, length(vCenterPx - PoemEtchGeom.xy))) * isLore;
     float finalMutated = stSaturate(PoemEtchMeta.y) * finalShardMatch;
     float finalEtchActive = step(0.5, PoemEtchMeta.z) * finalShardMatch;

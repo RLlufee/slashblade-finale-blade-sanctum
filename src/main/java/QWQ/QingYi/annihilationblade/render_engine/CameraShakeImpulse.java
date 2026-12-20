@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 渲染引擎通用客户端脉冲震屏通道（Step T3.2e）。
+ * 渲染引擎通用客户端脉冲震屏通道。
  * <p>
  * 借鉴并升格经典「高频脆震 × 立方急衰减 × 零歪头防晕」体感设计，同时彻底规避传统实现的全部工程缺陷：
  * <ul>

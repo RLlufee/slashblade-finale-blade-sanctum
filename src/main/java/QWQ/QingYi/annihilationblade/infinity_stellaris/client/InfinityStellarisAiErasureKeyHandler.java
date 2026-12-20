@@ -44,7 +44,7 @@ public final class InfinityStellarisAiErasureKeyHandler {
    private InfinityStellarisAiErasureKeyHandler() {
    }
 
-   /** 查询当前由服务端同步下来的曲率领域状态（供 Step 6 客户端视觉联动使用）。 */
+   /** 查询当前由服务端同步下来的曲率领域状态（供客户端视觉联动使用）。 */
    public static boolean isCurvatureEnabled() {
       return curvatureEnabled;
    }

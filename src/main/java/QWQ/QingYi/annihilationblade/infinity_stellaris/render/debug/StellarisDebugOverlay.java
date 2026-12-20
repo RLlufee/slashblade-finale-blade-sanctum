@@ -54,7 +54,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 /**
- * 星穹引擎实时 GPU 性能与管线状态悬浮 HUD（Step 1.6 升级版，{@code /stellaris debug overlay on|off}）。
+ * 星穹引擎实时 GPU 性能与管线状态悬浮 HUD（升级版，{@code /stellaris debug overlay on|off}）。
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
@@ -160,13 +160,13 @@ public final class StellarisDebugOverlay {
       SkyRenderBudget.Snapshot skyBudget = SkyRenderBudget.current();
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step8.6(97+2): §b%s §7| Prev:%s",
+         "§7Tooltip: §b%s §7| Prev:%s",
          LiquidGlassTooltipPass.INSTANCE.statusSummary(),
          LiquidGlassTooltipPass.INSTANCE.debugPreviewMode().name()
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step9.6(99+2): S1=%s§7/S2=%s§7/SN=%s§7/S3=%s | Cut: §b%s §7(Cam:%s Sh:%s BH:%d SA:%s) Deg:%s",
+         "§7Cutscene: S1=%s§7/S2=%s§7/SN=%s§7/S3=%s | Cut: §b%s §7(Cam:%s Sh:%s BH:%d SA:%s) Deg:%s",
          EngineShaders.cutsceneS1Ready() ? "§aOK" : "§cNO",
          EngineShaders.cutsceneS2Ready() ? "§aOK" : "§cNO",
          EngineShaders.cutsceneSanctumReady() ? "§aOK" : "§cNO",
@@ -180,7 +180,7 @@ public final class StellarisDebugOverlay {
       ));
       lines.add(String.format(
          Locale.ROOT,
-         "§7Step7.5(85+2): Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Sh=%s | SkyB:§b%.2f",
+         "§7Vacuum: Dm=%s§7/Cld=%s§7/VD=%s§7/Au=%s§7/Sp=%s§7/Cr=%s§7/Sh=%s | SkyB:§b%.2f",
          EngineShaders.celestialDomeReady() ? "§aOK" : "§cNO",
          EngineShaders.cloudHoleReady() ? "§aOK" : "§cNO",
          EngineShaders.vacuumDomainReady() ? "§aOK" : "§cNO",

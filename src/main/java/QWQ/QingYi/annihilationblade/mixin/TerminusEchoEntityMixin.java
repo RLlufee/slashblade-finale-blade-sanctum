@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 归墟回响因果定格 / 打击停帧实体渲染微颤单职责客户端 Mixin（Step T4.1）。
+ * 归墟回响因果定格 / 打击停帧实体渲染微颤单职责客户端 Mixin。
  * <p>
  * 挂载于 {@link EntityRenderDispatcher#render}（排在静默取消钩子之后）：
  * 仅当实体处于因果锁印/凝滞态且未被剖分接管时，对其施加因果高频微颤与停帧压栈，

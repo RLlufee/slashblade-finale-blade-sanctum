@@ -92,7 +92,7 @@ public final class ModConfig {
       }
    }
 
-   /** 12fps 冲击帧光敏安全档位枚举（D3 定案：默认 SAFE）。 */
+   /** 12fps 冲击帧光敏安全档位枚举（默认 SAFE）。 */
    public enum ImpactFrameMode {
       OFF("config.annihilationblade.stellaris_engine.impact_frames.off"),
       SAFE("config.annihilationblade.stellaris_engine.impact_frames.safe"),
@@ -109,7 +109,7 @@ public final class ModConfig {
       }
    }
 
-   /** SA「真空衰变·坍缩」导演过场模式（D2'' 定案：默认 23.0s 真 3D + 跨宇宙五幕双栖史诗版；保留枚举名兼容旧配置）。 */
+   /** SA「真空衰变·坍缩」导演过场模式（默认 23.0s 真 3D + 跨宇宙五幕双栖史诗版；保留枚举名兼容旧配置）。 */
    public enum SaCinematicMode {
       OFF("config.annihilationblade.stellaris_engine.sa_cinematic.off"),
       EPIC_9S("config.annihilationblade.stellaris_engine.sa_cinematic.epic_9s"),
@@ -126,7 +126,7 @@ public final class ModConfig {
       }
    }
 
-   /** 第一人称护手双法阵环显示模式（D10 定案：默认精细透化保留，可切隐藏）。 */
+   /** 第一人称护手双法阵环显示模式（默认精细透化保留，可切隐藏）。 */
    public enum FirstPersonGuardRingMode {
       REFINED("config.annihilationblade.stellaris_engine.guard_ring.refined"),
       HIDDEN("config.annihilationblade.stellaris_engine.guard_ring.hidden");
@@ -142,7 +142,7 @@ public final class ModConfig {
       }
    }
 
-   /** Step 8.3 掌中观测终端 Tooltip 视觉风格枚举。 */
+   /** 掌中观测终端 Tooltip 视觉风格枚举。 */
    public enum TooltipVisualStyle {
       LIQUID_GLASS_STAR_MAP("config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_star_map"),
       LIQUID_GLASS_PURE("config.annihilationblade.stellaris_engine.tooltip_style.liquid_glass_pure"),
@@ -242,41 +242,41 @@ public final class ModConfig {
       public final BooleanEntry celestialNebulaDomeEnabled = boolValue(
          "stellaris_celestial_nebula_dome_enabled", true, "config.annihilationblade.stellaris_celestial_nebula_dome_enabled.tooltip"
       );
-      /** Step 7.5：SA 终幕爆裂后独立余韵主时长（秒，0~90，默认 30s；0 关闭独立余韵）。 */
+      /** SA 终幕爆裂后独立余韵主时长（秒，0~90，默认 30s；0 关闭独立余韵）。 */
       public final DoubleEntry saAftermathSeconds = doubleKey("stellaris_sa_aftermath_seconds", 30.0, 0.0, 90.0);
-      /** Step 7.5：主世界露天释放 SA 后高空漂移云洞伤疤完全愈合时长（秒，0~180，默认 0s；0 随主演出即刻消散，避免 SA 坑结束后继续产生屏幕云洞发光）。 */
+      /** 主世界露天释放 SA 后高空漂移云洞伤疤完全愈合时长（秒，0~180，默认 0s；0 随主演出即刻消散，避免 SA 坑结束后继续产生屏幕云洞发光）。 */
       public final DoubleEntry saCloudScarSeconds = doubleKey("stellaris_sa_cloud_scar_seconds", 0.0, 0.0, 180.0);
-      /** Step 7.5：SA 起手极简天文遥测幕标与余韵注脚开关（192 格内可见）。 */
+      /** SA 起手极简天文遥测幕标与余韵注脚开关（192 格内可见）。 */
       public final BooleanEntry saCastBannerEnabled = boolValue(
          "stellaris_sa_cast_banner_enabled", true, "config.annihilationblade.stellaris_sa_cast_banner_enabled.tooltip"
       );
-      /** Step 8.3：为无尽星空悬停面板启用双遍可分离模糊物理液态玻璃双体 smin 融合舱（关闭或 FALLBACK 档自动退回经典星海古仪）。 */
+      /** 为无尽星空悬停面板启用双遍可分离模糊物理液态玻璃双体 smin 融合舱（关闭或 FALLBACK 档自动退回经典星海古仪）。 */
       public final BooleanEntry tooltipLiquidGlassEnabled = boolValue(
          "stellaris_tooltip_liquid_glass_enabled", true, "config.annihilationblade.stellaris_tooltip_liquid_glass_enabled.tooltip"
       );
-      /** Step 8.3：在液态玻璃观测舱中启用实时 32 步 2D Binet 卡冈图雅微缩黑洞与鼠标微视差倾角预览（关闭时观测舱自动展示手绘黑洞原画）。 */
+      /** 在液态玻璃观测舱中启用实时 32 步 2D Binet 卡冈图雅微缩黑洞与鼠标微视差倾角预览（关闭时观测舱自动展示手绘黑洞原画）。 */
       public final BooleanEntry tooltipBlackHolePreviewEnabled = boolValue(
          "stellaris_tooltip_black_hole_preview_enabled", true, "config.annihilationblade.stellaris_tooltip_black_hole_preview_enabled.tooltip"
       );
-      /** Step 8.3：掌中观测终端视觉风格（星图夹层液态玻璃 / 纯透极简液态玻璃 / 经典星海古仪星盘）。 */
+      /** 掌中观测终端视觉风格（星图夹层液态玻璃 / 纯透极简液态玻璃 / 经典星海古仪星盘）。 */
       public final EnumEntry<TooltipVisualStyle> tooltipVisualStyle = enumKey(
          "stellaris_tooltip_visual_style", TooltipVisualStyle.LIQUID_GLASS_STAR_MAP, TooltipVisualStyle::translationKey
       );
-      /** Step 8.3：启用策略游戏式观测舱外环蓄力粘滞锁定（满环/Alt/中键固定面板，解锁后可与液态玻璃水波和黑洞舱互动）。 */
+      /** 启用策略游戏式观测舱外环蓄力粘滞锁定（满环/Alt/中键固定面板，解锁后可与液态玻璃水波和黑洞舱互动）。 */
       public final BooleanEntry tooltipStickyPinEnabled = boolValue(
          "stellaris_tooltip_sticky_pin_enabled", true, "config.annihilationblade.stellaris_tooltip_sticky_pin_enabled.tooltip"
       );
-      /** Step 8.3/8.4：悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.65s）。 */
+      /** 悬停蓄力锁定观测终端所需的秒数（0.3 ~ 2.5s，默认 0.65s）。 */
       public final DoubleEntry tooltipStickyChargeSeconds = doubleKey("stellaris_tooltip_sticky_charge_seconds", 0.65, 0.3, 2.5);
-      /** Step 9.5：启用 SE 2「宇宙弦切」真实实体贴图精确 3D 平面切裂与实心无尽星海断面接管（仅作用于非玩家非 Boss 生物）。 */
+      /** 启用 SE 2「宇宙弦切」真实实体贴图精确 3D 平面切裂与实心无尽星海断面接管（仅作用于非玩家非 Boss 生物）。 */
       public final BooleanEntry stringCutEntitySliceEnabled = boolValue(
          "stellaris_string_cut_entity_slice_enabled", true, "config.annihilationblade.stellaris_string_cut_entity_slice_enabled.tooltip"
       );
-      /** Step 9.5：启用 SE 2「宇宙弦切」崩断瞬间的顺斩向微幅阻尼镜头滚转（±2.2°~3.2°，受原版屏幕特效比例缩放）。 */
+      /** 启用 SE 2「宇宙弦切」崩断瞬间的顺斩向微幅阻尼镜头滚转（±2.2°~3.2°，受原版屏幕特效比例缩放）。 */
       public final BooleanEntry stringCutCameraRollEnabled = boolValue(
          "stellaris_string_cut_camera_roll_enabled", true, "config.annihilationblade.stellaris_string_cut_camera_roll_enabled.tooltip"
       );
-      /** Step 9.7：在 CINEMATIC / ULTIMATE 档启用黑洞事件视界潜入内部奇观彩蛋（装有 Modern UI 且启用文本引擎时额外呈现 3D 潮汐拉伸铭文）。 */
+      /** 在 CINEMATIC / ULTIMATE 档启用黑洞事件视界潜入内部奇观彩蛋（装有 Modern UI 且启用文本引擎时额外呈现 3D 潮汐拉伸铭文）。 */
       public final BooleanEntry blackHoleInteriorEnabled = boolValue(
          "stellaris_blackhole_interior_enabled", true, "config.annihilationblade.stellaris_blackhole_interior_enabled.tooltip"
       );
@@ -286,7 +286,7 @@ public final class ModConfig {
       }
    }
 
-   /** 湮灭之刃 3.0 SA「空间破碎·万象裂隙」导演过场模式（默认双栖史诗版）。 */
+   /** 湮灭之刃 SA「空间破碎·万象裂隙」导演过场模式（默认双栖史诗版）。 */
    public enum TerminusSaCinematicMode {
       OFF("config.annihilationblade.terminus_engine.sa_cinematic.off"),
       EPIC_HYBRID("config.annihilationblade.terminus_engine.sa_cinematic.epic_hybrid"),
@@ -303,7 +303,7 @@ public final class ModConfig {
       }
    }
 
-   /** 湮灭之刃 3.0 掌中终焉档案终端 Tooltip 视觉风格枚举。 */
+   /** 湮灭之刃 交互式黑洞碎镜 Tooltip 档案终端 Tooltip 视觉风格枚举。 */
    public enum TerminusTooltipStyle {
       PRISM_LIQUID_GLASS("config.annihilationblade.terminus_engine.tooltip_style.prism_liquid_glass"),
       BLUEPRINT_ARCHIVE("config.annihilationblade.terminus_engine.tooltip_style.blueprint_archive"),
@@ -321,12 +321,12 @@ public final class ModConfig {
    }
 
    /**
-    * 湮灭之刃 3.0 专属视觉与破界管线客户端配置（Step T0.5）。
+    * 湮灭之刃专属视觉与破界管线客户端配置。
     * 画质预设、Bloom/星芒/光敏冲击帧与光影共存策略共用通用渲染引擎全局设置，
     * 本分组专注控制湮灭之刃独有的空间碎裂、蓝图降维、常驻奇观、居合姿态与过场开关。
     */
    public static final class TerminusEngine extends AutoInitConfigContainer.AutoInitConfigCategoryBase {
-      /** 启用刀体材质 3.0（多层视差虚空星裂云雾、POM 刃槽、因果黑金铭文与第一人称局部真 Bloom）。 */
+      /** 启用刀体材质（多层视差虚空星裂云雾、POM 刃槽、因果黑金铭文与第一人称局部真 Bloom）。 */
       public final BooleanEntry bladeParallaxEnabled = boolValue(
          "terminus_blade_parallax_enabled", true, "config.annihilationblade.terminus_blade_parallax_enabled.tooltip"
       );
@@ -360,15 +360,15 @@ public final class ModConfig {
       public final BooleanEntry customPoseMixinEnabled = boolValue(
          "terminus_custom_pose_mixin_enabled", true, "config.annihilationblade.terminus_custom_pose_mixin_enabled.tooltip"
       );
-      /** 启用 B1 真多平面镜面裂隙与虚拟相机折射视口（低配画质档自动安全降级）。 */
+      /** 启用 真多平面镜面裂隙与虚拟相机折射视口（低配画质档自动安全降级）。 */
       public final BooleanEntry multiPortalRefractionEnabled = boolValue(
          "terminus_multi_portal_refraction_enabled", true, "config.annihilationblade.terminus_multi_portal_refraction_enabled.tooltip"
       );
-      /** 启用 B2 非破坏性真实世界 3D 地形空间错位切片渲染（仅视觉表现，绝不修改存档方块）。 */
+      /** 启用 非破坏性真实世界 3D 地形空间错位切片渲染（仅视觉表现，绝不修改存档方块）。 */
       public final BooleanEntry worldSpatialSliceEnabled = boolValue(
          "terminus_world_spatial_slice_enabled", true, "config.annihilationblade.terminus_world_spatial_slice_enabled.tooltip"
       );
-      /** 启用 B4 虚无权域 3D 空间现实降维蓝图覆写与高清 3D 删档铭文。 */
+      /** 启用 虚无权域 3D 空间现实降维蓝图覆写与高清 3D 删档铭文。 */
       public final BooleanEntry blueprintOverrideEnabled = boolValue(
          "terminus_blueprint_override_enabled", true, "config.annihilationblade.terminus_blueprint_override_enabled.tooltip"
       );
@@ -382,11 +382,11 @@ public final class ModConfig {
       );
       /** SA 回归实景后的独立空间伤疤余韵主时长（秒，0 ~ 60，默认 30s）。 */
       public final DoubleEntry saAftermathSeconds = doubleKey("terminus_sa_aftermath_seconds", 30.0, 0.0, 60.0);
-      /** 启用 Step T5.5 四维超立方体空间入口裂隙（奥义余韵中心可进入裂隙视觉与单人入口联动开关）。 */
+      /** 启用 四维超立方体空间入口裂隙（奥义余韵中心可进入裂隙视觉与单人入口联动开关）。 */
       public final BooleanEntry fractureInteriorEnabled = boolValue(
          "terminus_fracture_interior_enabled", true, "config.annihilationblade.terminus_fracture_interior_enabled.tooltip"
       );
-      /** 掌中终焉档案终端 Tooltip 视觉风格（破碎棱镜液态玻璃 / 黑白蓝图档案 / 经典暗紫终端）。 */
+      /** 交互式黑洞碎镜 Tooltip 档案终端 Tooltip 视觉风格（破碎棱镜液态玻璃 / 黑白蓝图档案 / 经典暗紫终端）。 */
       public final EnumEntry<TerminusTooltipStyle> tooltipStyle = enumKey(
          "terminus_tooltip_style", TerminusTooltipStyle.PRISM_LIQUID_GLASS, TerminusTooltipStyle::translationKey
       );

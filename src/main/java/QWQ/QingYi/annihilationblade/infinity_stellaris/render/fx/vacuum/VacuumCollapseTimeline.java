@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * SA「真空衰变·坍缩」剧本时间轴曲线、天穹黑洞包络、冲天巨柱几何函数与星矢/时钟积分求值器（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」剧本时间轴曲线、天穹黑洞包络、冲天巨柱几何函数与星矢/时钟积分求值器（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseTimeline {
@@ -70,7 +70,7 @@ final class VacuumCollapseTimeline {
          float tail = Mth.clamp((t - 208.0F) / 32.0F, 0.0F, 1.0F);
          return SevenStarPattern.TICK_REDRAW_START + tail * (SevenStarPattern.DEFAULT_DURATION - SevenStarPattern.TICK_REDRAW_START);
       }
-      // SLOW_FULL (460t：涵盖 A1~A3 蓄能、14 波齐射与 A5~A7 慢赏大片)
+      // SLOW_FULL (460t：涵盖 蓄能、14 波齐射与 慢赏大片)
       if (t <= 64.0F) {
          return (t / 64.0F) * SevenStarPattern.TICK_A2_END;
       }
@@ -128,7 +128,7 @@ final class VacuumCollapseTimeline {
       }
       float birthT = VacuumCollapseEnvironment.smoothstep(26.2F, 37.0F, st);
       float birthEase = 1.0F - (float)Math.pow(1.0F - birthT, 2.6);
-      // Step 9.6：过场蓄能期（37~460t）黑洞自 70% 稳步膨胀成长至 100% 巨兽满态，旁观者与跳过者全程观感层层递进
+      // 过场蓄能期（37~460t）黑洞自 70% 稳步膨胀成长至 100% 巨兽满态，旁观者与跳过者全程观感层层递进
       float preludeGrowth = Mth.lerp(VacuumCollapseEnvironment.smoothstep(37.0F, SevenStarPattern.TICK_VOLLEY_START, st), 0.70F, 1.00F);
       float radius = baseR * (0.06F + 0.94F * birthEase) * preludeGrowth;
 
@@ -381,7 +381,7 @@ final class VacuumCollapseTimeline {
 
    static float starWavePulse(float st, int idx) {
       float best = 0.0F;
-      // Step 9.6 蓄能期（44~186t）：7 座星座锚点顺次周期脉动蓄能，与外太空七星点火遥相呼应
+      // 蓄能期（44~186t）：7 座星座锚点顺次周期脉动蓄能，与外太空七星点火遥相呼应
       if (st >= SevenStarPattern.TICK_SPACE_ENTRY && st < SevenStarPattern.TICK_VOLLEY_START) {
          float preludeTick = SevenStarPattern.TICK_SPACE_ENTRY + 8.0F + idx * 18.0F;
          float dp = st - preludeTick;

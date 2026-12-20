@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.presence.StellarisPresenceController;
 /**
- * Step 9.6：星穹引擎真 3D 实景电影导演相机引擎（配合 {@code StellarisCameraMixin} / {@code StellarisMouseLockMixin} / {@code StellarisPlayerPoseMixin}）。
+ * 星穹引擎真 3D 实景电影导演相机引擎（配合 {@code StellarisCameraMixin} / {@code StellarisMouseLockMixin} / {@code StellarisPlayerPoseMixin}）。
  * <p>
  * 负责驱动双栖过场的实景真 3D 机位：
  * <ul>

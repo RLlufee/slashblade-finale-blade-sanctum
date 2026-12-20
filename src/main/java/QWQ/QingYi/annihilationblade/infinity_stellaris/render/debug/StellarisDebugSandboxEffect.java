@@ -24,12 +24,12 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * Step 1.6 专属全链路星穹引擎实机验收沙盒（仅由 {@code /stellaris debug test <mode>} 触发，零玩法影响）。
+ * 专属全链路星穹引擎调试沙盒（仅由 {@code /stellaris debug test <mode>} 触发，零玩法影响）。
  * <p>
- * 全面展示 Step 1.6 终极升格后的 9 阶段视觉盛宴：
+ * 全面展示 终极升格后的 9 阶段视觉盛宴：
  * <ul>
  *   <li>{@code optics}：2D 共面 Binet RK4 史瓦西黑洞（真弯曲主/背双像吸积盘 + 光子环 + 引力透镜）× 环绕 3D 物理浮雕法阵前后互穿 + TBO 多形态旋涡粒子 + 3D 虹吸丝带 + AgX 电影色调 + 深度遮挡耶稣光；</li>
- *   <li>{@code relief}：3 座嵌套反旋 3D 物理圆管浮雕浑天仪 + 贯穿法阵环孔的等离子光柱 + 万级 TBO 5 形态粒子 + 3D 能量丝带，直观验收真实穿孔前后遮挡；</li>
+ *   <li>{@code relief}：3 座嵌套反旋 3D 物理圆管浮雕浑天仪 + 贯穿法阵环孔的等离子光柱 + 万级 TBO 5 形态粒子 + 3D 能量丝带，直观测试真实穿孔前后遮挡；</li>
  *   <li>{@code scene}：双输出 {@code SceneEmit} 苍穹夺夜（Hillaire 暮光 + 3 层银边旋涡云洞 + 13 道有机裂纹 + 0 步进 360° 环绕极光 + 实时地形重打光焦散 + 大地深空裂隙视差窗 + 零 UB 解析遥测）；</li>
  *   <li>{@code particles}：万级 GPU 实例化 TBO 5 形态粒子（星核/棱晶碎钻/六边形散景/速度流线/贴地余烬）+ 3D 双螺旋丝带压测；</li>
  *   <li>{@code bloom / streak / godrays / impact_safe / impact_full / silence / clouds}：各子系统独立体检。</li>
@@ -275,7 +275,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
       Vector3f rel = frame.rel(this.center);
 
       if (this.mode == Mode.RELIEF) {
-         // 贯穿三层 3D 浮雕法阵环孔的炽热等离子光柱，直观验收 stReliefMask 真实前后穿孔遮挡！
+         // 贯穿三层 3D 浮雕法阵环孔的炽热等离子光柱，直观测试 stReliefMask 真实前后穿孔遮挡！
          Vector3f base = new Vector3f(rel.x, rel.y - 5.5F, rel.z);
          Vector3f top = new Vector3f(rel.x, rel.y + 6.5F, rel.z);
          g.begin(FxGeometry.Style.PLASMA_BEAM, 5.2F * env, 0.35F, 2.0F, 1.45F, 0.0F, (age * 0.04F) % 1.0F);

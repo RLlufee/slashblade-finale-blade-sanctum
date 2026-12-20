@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 星穹引擎 OpenGL 3.2 Core {@code #version 150} TBO 实例化渲染基础设施（Step 1.6）。
+ * 星穹引擎 OpenGL 3.2 Core {@code #version 150} TBO 实例化渲染基础设施。
  * <p>
  * 负责编译与热重载（F3+T）{@code tbo_particle} 与 {@code tbo_ribbon} 原生 GLSL 程序，
  * 管理空 VAO、动态流式 VBO 与 {@code GL_TEXTURE_BUFFER (RGBA32F)} 缓冲纹理；

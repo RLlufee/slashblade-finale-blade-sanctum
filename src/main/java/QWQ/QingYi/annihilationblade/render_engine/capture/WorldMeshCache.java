@@ -44,7 +44,7 @@ import org.joml.Vector3f;
  * <p>
  * 核心工程约束（100% 原创实现）：
  * <ul>
- *   <li>以 16³ {@link LevelChunkSection} 为粒度切分，跳过 {@code hasOnlyAir()} 空段；</li>
+ *   <li>以 16³ {@link LevelChunkSection} 为粒度切分，跳过 {@code hasOnlyAir} 空段；</li>
  *   <li>硬半径上限 {@link #MESH_RADIUS_CAP} = 112 格；</li>
  *   <li>FNV-1a 64 位哈希脏检测 + 6 邻面封闭剔除（{@code isEnclosed}，削减 70%+ 地下/墙体无效顶点）；</li>
  *   <li><b>4ms/帧构建时间片预算（{@link #BUILD_BUDGET_NANOS}）</b>：按距捕获中心由近及远优先消费脏队列，绝不在黑洞生成瞬间造成帧率尖峰；</li>

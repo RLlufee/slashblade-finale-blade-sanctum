@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-D 零 GC 碎镜真实历史轨迹环形缓冲与「归墟回响」时间倒放导演。
+ * 交互式黑洞碎镜 Tooltip · 零 GC 碎镜真实历史轨迹环形缓冲与「归墟回响」时间倒放导演。
  * <p>
  * 严格遵循以下工程与体验纪律：
  * <ol>

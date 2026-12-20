@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.TargetEntry;
 
 /**
- * 虚无权域纯 GPU TBO 粒子与 3D 螺旋抽吸丝带导演（Step T4.3 · 零原版粒子、100% 纯黑白苍银）。
+ * 虚无权域纯 GPU TBO 粒子与 3D 螺旋抽吸丝带导演（零原版粒子、100% 纯黑白苍银）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusVoidParticleDirector {

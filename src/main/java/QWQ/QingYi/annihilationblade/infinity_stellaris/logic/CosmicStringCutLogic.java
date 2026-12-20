@@ -152,7 +152,7 @@ public final class CosmicStringCutLogic {
          );
       }
 
-      // Step 4.3 + 4.4：首拍广播 FxTypes.STELLARIS_STRING_CUT (22) BIND_START，客户端立刻撕开贯穿天地极细宇宙弦、
+      // 首拍广播 FxTypes.STELLARIS_STRING_CUT (22) BIND_START，客户端立刻撕开贯穿天地极细宇宙弦、
       // 景深比例无畸变双像、Kaiser-Stebbins 断层与尺度 2 强反色裂缝，并对冻结目标执行静默 3D 活体网格预抓拍
       int bindIntParam = StringCutPattern.packIntParam(bindTicks, rollDeg, StringCutPattern.KIND_BIND_START, shiftExtended);
       FxEvents.send(
@@ -238,7 +238,7 @@ public final class CosmicStringCutLogic {
          detonateMeta[i] = StringCutPattern.packTargetDetonateMeta(true, killed, preserveDeath);
 
          if (killed && !target.isRemoved() && !preserveDeath) {
-            // 延迟 1 tick 静默清除非 Boss 红尸，既完整保留原版 die() 战利品/经验结算及 SE 1 叠加同演窗口，又消除 20 tick 红尸侧翻穿模
+            // 延迟 1 tick 静默清除非 Boss 红尸，既完整保留原版 die 战利品/经验结算及 SE 1 叠加同演窗口，又消除 20 tick 红尸侧翻穿模
             LivingEntity deadRef = target;
             ServerTickScheduler.schedule(1, () -> {
                if (!deadRef.isRemoved() && !deadRef.isAlive()) {
@@ -255,7 +255,7 @@ public final class CosmicStringCutLogic {
          }
       }
 
-      // 次拍统一广播 1 次 DETONATE_SYNC（复合同 seed 精准锚定客户端崩断拍点并回传各目标命中/击杀标志，供 Step 4.3/4.4 共用）
+      // 次拍统一广播 1 次 DETONATE_SYNC（复合同 seed 精准锚定客户端崩断拍点并回传各目标命中/击杀标志，供 共用）
       int detonateIntParam = StringCutPattern.packIntParam(cast.bindTicks, cast.rollDeg, StringCutPattern.KIND_DETONATE_SYNC, cast.shiftExtended);
       FxEvents.send(
          level,

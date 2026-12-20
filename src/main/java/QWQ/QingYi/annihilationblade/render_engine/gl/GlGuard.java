@@ -21,21 +21,21 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 星穹引擎全对称 OpenGL 状态隔离守卫（Step 1.6 完整 16 单元隔离版）。
+ * 星穹引擎全对称 OpenGL 状态隔离守卫（完整 16 单元隔离版）。
  * <p>
  * 解决外部光影包（Iris/Oculus）与第三方渲染模组遗留状态导致的所有隐性污染：
  * <ul>
  *   <li>保存并清空 0..15 共 16 个纹理单元（严格符合 OpenGL 3.2 Core 最低保证）的 2D 纹理与 {@code GL_SAMPLER_BINDING}（{@code glBindSampler(i, 0)}），防止外部 LINEAR/COMPARE Sampler 破坏 {@code R32F} 深度与 {@code NEAREST} 辅助图；</li>
  *   <li>对称保全 Draw/Read FBO、Viewport、Program、VAO、VBO、EBO、PBO、深度测试/函数/写掩码、剔除、裁剪、混合开关/分离因子/分离方程；</li>
  *   <li>全程经由 {@link GlStateManager#_activeTexture} 同步 Mojang 内部纹理单元缓存，彻底杜绝原生 GL 与 RenderSystem 缓存脱节；</li>
- *   <li>提供 {@link #unbindPixelUnpackBuffer()} / {@link #restorePixelUnpackBuffer(int)} 工具，防止纹理分配/上传前残留非零 PBO 导致驱动崩溃。</li>
+ *   <li>提供 {@link #unbindPixelUnpackBuffer} / {@link #restorePixelUnpackBuffer(int)} 工具，防止纹理分配/上传前残留非零 PBO 导致驱动崩溃。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 public final class GlGuard {
    /** 覆盖 OpenGL 3.2 Core 最低保证的 16 个片元纹理单元（0..11 Mojang + 12..15 星穹高槽位）。 */
    public static final int TRACKED_TEXTURE_UNITS = 16;
-   /** Step 9.7 Modern UI 双向兼容黑洞视界内部 3D 铭文 SDF+法线图集绑定单元 GL_TEXTURE11（仅 Heavy MRT 黑洞 Pass 按需绑定）。 */
+   /** Modern UI 双向兼容黑洞视界内部 3D 铭文 SDF+法线图集绑定单元 GL_TEXTURE11（仅 Heavy MRT 黑洞 Pass 按需绑定）。 */
    public static final int INSCRIPTION_ATLAS_UNIT = 11;
    /** 3D 体积噪声固定纹理单元 GL_TEXTURE12（用于 Heavy MRT / Scene Pass）。 */
    public static final int NOISE3D_UNIT = 12;
@@ -47,7 +47,7 @@ public final class GlGuard {
    public static final int DISK_NOISE_UNIT = 13;
    /** 3D 浮雕法阵 ReliefColor 或 PrevSceneEmit 2D 纹理绑定单元 GL_TEXTURE13。 */
    public static final int RELIEF_COLOR_UNIT = 13;
-   /** Step 3 512² 8× 各向异性极星羽翼与浑天仪精密图集绑定单元 GL_TEXTURE13（用于 Custom Geometry Pass）。 */
+   /** 512² 8 × 各向异性极星羽翼与浑天仪精密图集绑定单元 GL_TEXTURE13（用于 Custom Geometry Pass）。 */
    public static final int WING_ATLAS_UNIT = 13;
    /** 3D 浮雕法阵 ReliefMeta (RGBA32F) 2D 纹理绑定单元 GL_TEXTURE14。 */
    public static final int RELIEF_META_UNIT = 14;
@@ -55,7 +55,7 @@ public final class GlGuard {
    public static final int WORLD_CAPTURE_UNIT = 15;
    /** Heavy MRT Attachment 1 (NEAREST 线性深度 Aux) 绑定单元 GL_TEXTURE15（用于 TBO 粒子/丝带绕行遮挡）。 */
    public static final int HEAVY_AUX_UNIT = 15;
-   /** Step 3 RGBA16F 屏幕扭曲偏移缓冲 WarpMask 绑定单元 GL_TEXTURE15（用于 Stage 2b Warp Apply）。 */
+   /** RGBA16F 屏幕扭曲偏移缓冲 WarpMask 绑定单元 GL_TEXTURE15（用于 Stage 2b Warp Apply）。 */
    public static final int WARP_MASK_UNIT = 15;
 
    private static final BlendMode OPAQUE_BLEND = new BlendMode();
@@ -63,7 +63,7 @@ public final class GlGuard {
 
    /**
     * 强制把原版 {@link BlendMode} 静态缓存 {@code lastApplied} 对齐到标准 core shader 混合模式，
-    * 确保后续 core shader 的 {@code apply()} 不再覆盖显式设置的禁用/预乘/加法混合状态。
+    * 确保后续 core shader 的 {@code apply} 不再覆盖显式设置的禁用/预乘/加法混合状态。
     */
    public static void syncBlendCache() {
       OPAQUE_BLEND.apply();

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// Step 7.1：SA「真空衰变·坍缩」A2 6 波长物理薄膜虹彩真空泡片元着色器
+// SA「真空衰变·坍缩」6 波长物理薄膜虹彩真空泡片元着色器
 //   - 真实物理 6 波长薄膜干涉（Δ = 2 n d cosθ）+ 64³ Curl 膜厚流动 + 掠射白热硬边；
 //   - 内置 cameraInside 护眼守卫：相机处于泡内时中心面大幅降透，仅留边缘薄膜虹彩与 3D 切地交线；
 //   - 精确比对 SceneDepth 与 ReliefMetaTex，在地面/山坡/树冠/建筑表面燃起锐利 3D 虹彩切割环！
@@ -102,7 +102,7 @@ void main() {
             + mix(cCyan, cWhite, 0.45) * (quantumMesh * (0.78 * centerGuard + 0.42 * fresnel))
             + mix(cWhite, cGold, 0.12) * (grazingRim * grazingRim * 3.4);
 
-        // A2 成核期（12~16t）中心纯白奇点微芒过载
+        // 成核期（12~16t）中心纯白奇点微芒过载
         vec3 nucGlow = mix(cWhite, cCyan, 0.24) * (nucCore * (1.8 + 4.0 * pow(ndv, 2.0)));
 
         // 切地/切山坡 3D 相变交线环（清透冰白高能进 Bloom）

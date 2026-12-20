@@ -29,7 +29,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
 /**
- * 星穹主帧图几何与前段阶段执行器（Step 9.2 自 {@link EnginePipeline} 拆出）。
+ * 星穹主帧图几何与前段阶段执行器（自 {@link EnginePipeline} 拆出）。
  * <p>
  * 负责 Stage 1（主画面线性 HDR 摄入）、Stage 1b（硬件明暗焦散）、Stage 2a（本体/共享 D24/自定义几何/刀身 HDR 队列）、
  * Stage 2c+（MRT-2 立体星海光幕与双边 Resolve）、Stage 2b（复用网格空间扭曲）以及 Stage 4.5（TBO 万级粒子与 3D 丝带）。
@@ -232,7 +232,7 @@ final class EnginePipelineGeometryStage {
             targets.body.clear();
          }
 
-         // 注意：hdrGeo.clear() 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度！
+         // 注意：hdrGeo.clear 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度！
          targets.hdrGeo.clear();
          targets.hdrGeo.bindWrite();
          RenderSystem.colorMask(true, true, true, true);
@@ -375,7 +375,7 @@ final class EnginePipelineGeometryStage {
          }
 
          if (drewVeilVol && EngineShaders.starSeaVeilResolveBody != null && EngineShaders.starSeaVeilResolveHdr != null) {
-            // Step 9.4：汇聚活跃光幕的保守屏幕空间裁剪矩形，避开屏幕上完全无光幕覆盖的空白像素；任意实例穿行/跨近平面则回退全屏 null
+            // 汇聚活跃光幕的保守屏幕空间裁剪矩形，避开屏幕上完全无光幕覆盖的空白像素；任意实例穿行/跨近平面则回退全屏 null
             boolean veilFullScreen = false;
             boolean anyScissor = false;
             float sMinU = 1.0F;

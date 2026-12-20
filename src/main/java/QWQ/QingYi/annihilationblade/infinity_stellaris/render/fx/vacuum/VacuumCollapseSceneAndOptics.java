@@ -30,7 +30,7 @@ import org.joml.Vector3f;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.CelestialNebulaDomePass;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene.StellarisCloudHolePass;
 /**
- * SA「真空衰变·坍缩」世界捕获、天穹/云洞请求、曲率波纹、黑洞 MRT/场景 Pass 与光学/震屏贡献器（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」世界捕获、天穹/云洞请求、曲率波纹、黑洞 MRT/场景 Pass 与光学/震屏贡献器（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseSceneAndOptics {
@@ -158,7 +158,7 @@ final class VacuumCollapseSceneAndOptics {
       }
       Vec3 core = fx.groundCenter.add(0.0, 3.0, 0.0);
 
-      // 1. A5 116t 黑洞轰然坠地前置引力波脉冲
+      // 1. 116t 黑洞轰然坠地前置引力波脉冲
       if (!fx.plungeRippleInjected && st >= SevenStarPattern.TICK_PLUNGE_IMPACT) {
          fx.plungeRippleInjected = true;
          out.addImpulse(core, 0.068F, 1.38F, 0.25F);
@@ -169,7 +169,7 @@ final class VacuumCollapseSceneAndOptics {
          out.addAnalyticRing(core, r, (1.0F - p) * 0.72F * gAlpha, p);
       }
 
-      // 2. A6 Beat 2 — 音速重力轰鸣到达瞬间注入 5 波源 GPU 2D Verlet 物理引力波干涉（与次低频轰鸣毫米级对齐！）
+      // 2. 终幕 Beat 2 — 音速重力轰鸣到达瞬间注入 5 波源 GPU 2D Verlet 物理引力波干涉（与次低频轰鸣毫米级对齐！）
       if (fx.soundBoomFired && !fx.climaxRippleInjected) {
          fx.climaxRippleInjected = true;
          out.addImpulse(core, 0.092F, 2.25F, 0.88F);
@@ -218,7 +218,7 @@ final class VacuumCollapseSceneAndOptics {
       float bhR = fx.currentBlackHoleRadius(st);
       if (EngineShaders.blackHoleReady() && bhFade > 0.003F && bhR > 0.08F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
-         // Step 9.8：上报 SA 巨型黑洞事件视界潜入声景距离（与 st_blackhole.fsh 同源）
+         // 上报 SA 巨型黑洞事件视界潜入声景距离（与 st_blackhole.fsh 同源）
          BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(bhCenter), bhR, bhFade);
          EnginePass.ScreenRect bhRect = EnginePass.projectSphereRect(frame, bhCenter, bhR * 6.05F);
          if (bhRect == null || !bhRect.empty()) {
@@ -270,7 +270,7 @@ final class VacuumCollapseSceneAndOptics {
          return;
       }
 
-      // ─────────── 2. Stage 4 SCENE：清爽深空星图大地 × A2 球面折射 × A5c 针尖奇点 × A6 冷黑曜焦痕 ───────────
+      // ─────────── 2. Stage 4 SCENE：清爽深空星图大地 × 球面折射 × 针尖奇点 × 终幕 冷黑曜焦痕 ───────────
       int seq = EngineManager.renderFrameSeq();
       if (seq != VacuumCollapseFx.lastDomainFrameSeq) {
          VacuumCollapseFx.lastDomainFrameSeq = seq;
@@ -298,7 +298,7 @@ final class VacuumCollapseSceneAndOptics {
          float etchAlpha = VacuumCollapseEnvironment.smoothstep(0.5F, 5.5F, st)
             * (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_REDRAW_START + 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
             * etchImplode;
-         // 星图大地在 A2~A6 保持清爽低噪，于清算至交接期缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
+         // 星图大地在 保持清爽低噪，于清算至交接期缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
          float bpPostFade = (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING)
             ? Mth.lerp(VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_AFTERMATH_HANDOFF, st), 0.90F, 0.68F)
             : 0.90F;
@@ -471,7 +471,7 @@ final class VacuumCollapseSceneAndOptics {
          optics.addSelectiveDarkVeil(darkVeil);
       }
 
-      // A5c 5t 绝对死寂拍叠加冷冽退饱和（desaturate = 0.52），让 134t 爆彩反差直冲天灵盖
+      // 5t 绝对死寂拍叠加冷冽退饱和（desaturate = 0.52），让 134t 爆彩反差直冲天灵盖
       if (allowClimax && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
          float silDesat = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_SILENCE_START, SevenStarPattern.TICK_SILENCE_START + 1.2F, st) * 0.52F;
          optics.addDesaturate(silDesat * gAlpha * (isCaster ? 1.0F : prox * 0.65F));
@@ -497,7 +497,7 @@ final class VacuumCollapseSceneAndOptics {
       float bloomBoost = (0.10F + 0.24F * nuc + 0.22F * bhBirthPulse + 0.12F * spearImpactPulse + 0.38F * plungeImpactPulse + 0.62F * climaxPulse) * redrawFade * spectatorEnv;
       optics.addBloomMultiplier(1.0F + bloomBoost);
 
-      // 2. 纯正冰青×星白径向体积光（God Rays）：A6 启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
+      // 2. 纯正冰青×星白径向体积光（God Rays）：终幕启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
       int godRgb = VacuumCollapseEnvironment.blendRgb(VacuumCollapseFx.COL_CYAN, VacuumCollapseFx.COL_WHITE, Math.max(nuc, climaxPulse) * 0.65F);
       Vec3 lightFocus = st < 16.0F ? fx.armillaryWorldPos(st) : (st >= SevenStarPattern.TICK_IMPLOSION_START && allowClimax ? groundCore : fx.currentBlackHoleCenter(st));
       float godStr = (0.38F + 0.30F * nuc + 0.36F * bhBirthPulse + 0.52F * plungeImpactPulse + 1.48F * climaxPulse)
@@ -529,7 +529,7 @@ final class VacuumCollapseSceneAndOptics {
          optics.addAberration(aberr);
       }
 
-      // 4. A6 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧
+      // 4. 终幕 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧
       if (!fx.isCancelling() && allowClimax && climaxAge >= 0.0F) {
          float curRealAge = fx.age(frame.partialTick);
          if (fx.climaxRealAgeStart < 0.0F) {
@@ -639,7 +639,7 @@ final class VacuumCollapseSceneAndOptics {
             float rumble = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START - 0.8F, st) * 0.28F;
             plungeShake = Math.max(baseP, rumble);
          }
-         // Step 7.5 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷震撼！）
+         // 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷震撼！）
          if (fx.soundBoomFired && fx.soundBoomRealAge >= 0.0F) {
             float dtB = fx.age(frame.partialTick) - fx.soundBoomRealAge;
             if (dtB >= 0.0F && dtB <= 26.0F) {

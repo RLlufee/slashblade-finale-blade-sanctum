@@ -38,7 +38,7 @@ import org.lwjgl.opengl.GL13;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 /**
- * SE 1「熵增蚀解」叠层全息标尺池化单实例管理器（Step 4.1 · {@code FxTypes.STELLARIS_ENTROPY_STACK}）。
+ * SE 1「熵增蚀解」叠层全息标尺池化单实例管理器（{@code FxTypes.STELLARIS_ENTROPY_STACK}）。
  * <p>
  * <ul>
  *   <li>单实例合批托管全屏最多 {@value #MAX_TARGETS} 个受蚀目标，整场仅消耗 1 次 {@code body} + 1 次 {@code hdrGeo} DrawCall；</li>
@@ -57,7 +57,7 @@ public final class EntropyStackFx extends EngineEffect {
    static final int TARGET_IDLE_TICKS = 240;
    /** 目标死亡/超时后的平滑淡出时长（tick，0.5 秒）。 */
    static final int FADE_OUT_TICKS = 10;
-   /** Step 4.2 满层热寂归零：0~6t 锁死纯白 0.00 K 剧烈收紧，6~8t 随心脏爆发外弹碎散。 */
+   /** 满层热寂归零：0~6t 锁死纯白 0.00 K 剧烈收紧，6~8t 随心脏爆发外弹碎散。 */
    public static final int ZERO_LOCK_HOLD_TICKS = 6;
    static final int ZERO_LOCK_TOTAL_TICKS = 8;
    /** 叠层期间静默预抓拍 3D 活体网格缓存配置（防满层同 tick 处决 discard 竞态）。 */
@@ -100,7 +100,7 @@ public final class EntropyStackFx extends EngineEffect {
       pool.absorbPacket(level, packet);
    }
 
-   /** Step 4.2：满层热寂归零触发时，令该目标全息标尺进入 0~6t 纯白 0.00 K 绝对零度锁死收束态，并于 t=6~8t 随心脏爆裂碎散退场。 */
+   /** 满层热寂归零触发时，令该目标全息标尺进入 0~6t 纯白 0.00 K 绝对零度锁死收束态，并于 t=6~8t 随心脏爆裂碎散退场。 */
    public static void lockZeroAndShatter(
       int entityId,
       Vec3 feetPos,
@@ -272,7 +272,7 @@ public final class EntropyStackFx extends EngineEffect {
             width = Math.max(0.42F, living.getBbWidth());
             height = Math.max(0.55F, living.getBbHeight());
             targetCenter = feetPos.add(0.0, height * 0.55, 0.0);
-            // Step 4.2 防竞态：叠层期间静默预抓拍真实 3D 活体网格，确保满层同 tick 处决时 100% 拿到真实生物碎裂姿态
+            // 防竞态：叠层期间静默预抓拍真实 3D 活体网格，确保满层同 tick 处决时 100% 拿到真实生物碎裂姿态
             precacheLivingMesh(living, width, height, marks, maxMarks, packet.seed(), level.getGameTime());
          }
       }
@@ -349,7 +349,7 @@ public final class EntropyStackFx extends EngineEffect {
          e.idleTicks++;
 
          if (e.zeroLocked) {
-            // Step 4.2 热寂锁死收束态：固定于终结坐标，0~6t 绝对零度锁死收紧，6~8t 随心脏爆发外弹碎散（不因目标被同 tick discard 提前中止）
+            // 热寂锁死收束态：固定于终结坐标，0~6t 绝对零度锁死收紧，6~8t 随心脏爆发外弹碎散（不因目标被同 tick discard 提前中止）
             e.zeroLockTicks++;
             e.prevFeetPos = e.feetPos;
             e.prevSpinA = e.spinA;

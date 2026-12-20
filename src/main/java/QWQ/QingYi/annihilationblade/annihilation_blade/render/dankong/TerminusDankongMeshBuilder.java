@@ -23,11 +23,11 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 SE 1「断空·瞬狱终闪」零 GC 立体几何构网器（Step T3）。
+ * 湮灭之刃 SE 1「断空·瞬狱终闪」零 GC 立体几何构网器。
  * <p>
  * 负责将以下五类高辨识 3D 几何单次合批上传至共享动态 VBO，并通过 Body（写共享 D24 深度）→ HDR（读深度真加法）双通道输出：
  * <ol>
- *   <li><b>Part 0 · B3 因果骨骼居合残影</b>：直接以真实玩家历史姿态网格构筑冷靛暗核 × 棱面线框残影；</li>
+ *   <li><b>Part 0 · 因果骨骼居合残影</b>：直接以真实玩家历史姿态网格构筑冷靛暗核 × 棱面线框残影；</li>
  *   <li><b>Part 1 · 立体棱柱瞬闪斩线 & 残影胸口因果连线</b>：双交叉正交星刃棱片，360° 无死角且白昼高反差漆黑暗槽；</li>
  *   <li><b>Part 2 · 3D 立体死兆星菱形准星锚标</b>：旋转双层八角空间锁敌菱框，绝非扁平圆圈；</li>
  *   <li><b>Part 3 · 纳刀收刀垂直空间大斩面 & 贴地空间斩裂冲击环</b>；</li>
@@ -73,7 +73,7 @@ public final class TerminusDankongMeshBuilder {
       }
    }
 
-   /** 提交一尊 B3 因果骨骼居合残影（同时附带残影手中 3D 湮灭之刃太刀轮廓）。 */
+   /** 提交一尊 因果骨骼居合残影（同时附带残影手中 3D 湮灭之刃太刀轮廓）。 */
    public void addCausalGhost(
       FxFrame frame,
       EntityMeshCapture.CapturedMesh mesh,

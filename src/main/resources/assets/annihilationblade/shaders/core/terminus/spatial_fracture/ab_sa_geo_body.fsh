@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
-// 湮灭之刃 3.0 SA 实景 3D 几何暗部本体层（写入共享 D24 硬件深度自遮挡）
+// 湮灭之刃 SA 实景 3D 几何暗部本体层（写入共享 D24 硬件深度自遮挡）
 // partId 分区：
 //   0 = 10 顶点斜切倒角厚壁黑曜蓝钢双主炮环（含 45° 机械断口亮端盖与 72/12 铂银刻度）
 //   1 = 4 组 3D 机械黑曜棱晶卡钳与尖端过载脉络
@@ -12,7 +12,7 @@
 //   4 = 炮口/爆心绝对漆黑史瓦西奇点核（仅外缘薄光子环，0 洗白）
 //   5 = 次元之花 10 道黑曜暗芯巨型 3D 刀弧与星晶
 //   6 = 3D 实景折射厚晶碎镜片（消费 WorldCapture + 单侧迎光倒角）
-//   7 = 余韵中心高耸主空间裂隙（内透冷蓝碎星与 4D 线框，预留 Step T5.5 入口）
+// 7 = 余韵中心高耸主空间裂隙（内透冷蓝碎星与 4D 线框，预留 入口）
 
 uniform sampler2D Sampler0; // 当前线性场景色（或占位）
 uniform sampler2D Sampler1; // 世界深度 R32F

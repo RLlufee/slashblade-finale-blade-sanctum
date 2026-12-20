@@ -16,7 +16,7 @@ import net.minecraftforge.fml.ModList;
  * <ol>
  *   <li><b>Tooltip 共存退让</b>：检测已加载 {@code modernui} 时，通过可重入 {@link Guard} 临时关闭
  *       {@code TooltipRenderer.sTooltip} 并在 {@code finally} 中严格还原，杜绝双层重影边框；</li>
- *   <li><b>现代矢量文本引擎探测</b>：安全探测 Modern UI 及其现代文本引擎（{@code isTextEngineEnabled()}）是否启用，
+ *   <li><b>现代矢量文本引擎探测</b>：安全探测 Modern UI 及其现代文本引擎（{@code isTextEngineEnabled}）是否启用
  *       仅在已装且启用时解锁黑洞视界内部 3D 潮汐拉伸圣典铭文彩蛋，未安装或关闭文本引擎时零开销静默跳过。</li>
  * </ol>
  */
@@ -245,7 +245,7 @@ public final class ModernUiCompat {
          }
       }
 
-      // 若个别旧版/改版缺少 isTextEngineEnabled()，退回探测现代文本渲染器类存在性
+      // 若个别旧版/改版缺少 isTextEngineEnabled，退回探测现代文本渲染器类存在性
       for (String className : TEXT_RENDERER_CLASSES) {
          try {
             Class.forName(className, false, loader);

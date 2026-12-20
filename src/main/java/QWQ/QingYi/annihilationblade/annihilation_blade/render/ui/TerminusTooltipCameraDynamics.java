@@ -11,7 +11,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 掌中终焉 6.0 · 360° 球面轨道相机物理、环境阻尼动力学、蓝图扫描波与保持区/外环解析几何求解器（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 360° 球面轨道相机物理、环境阻尼动力学、蓝图扫描波与保持区/外环解析几何求解器（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusStickyTooltipController} 持有并委派：
  * <ul>

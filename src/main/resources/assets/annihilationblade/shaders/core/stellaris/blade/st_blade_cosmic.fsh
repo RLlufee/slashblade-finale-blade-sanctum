@@ -5,11 +5,11 @@
 #moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
-// 无尽星空（Infinity Stellaris）刀体美学 3.0 终极着色器（Step 3.6 · 四阶线性 HDR 动态范围纪律）
+// 无尽星空（Infinity Stellaris）刀体渲染终极着色器（四阶线性 HDR 动态范围纪律）
 //   1. 64³ Curl-3D Noise3D（GL_TEXTURE12 静态绑定 + HasNoise3D 未就绪回退）驱动 6~8 层切线深度微体积星云水晶封腔；
 //   2. 引入 stWeaponHeroStars3D（4/8 芒呼吸主星，放宽窄刃 Nyquist 下限）+ 极夜暗腔底幕，彻底告别纯白灯管；
 //   3. 收窄下锋炽白刃脊 50%（sigma 0.015→0.0075），3D/第一人称 hdrPass 严格 >0.65 阈值过滤，仅高能主星与锋脊进 Bloom；
-//   4. 护手法阵环重构：保色相软膝盖钳位 + 冰青内轨/天文星金 72 刻度/紫罗兰扫光/珍珠边 + 第一人称近距柔化与 D10 隐藏开关；
+// 4. 护手法阵环重构：保色相软膝盖钳位 + 冰青内轨/天文星金 72 刻度/紫罗兰扫光/珍珠边 + 第一人称近距柔化与 隐藏开关；
 //   5. 连续双色域动态相变（BladePhase.x ∈ [0,1]）与拔刀星海点亮波（BladePhase.y）× 刀鞘符文环共振。
 // =================================================================================================
 uniform sampler2D Sampler0; // 刀体主贴图 infinity_stellaris.png
@@ -237,7 +237,7 @@ void main() {
         vec3 baseLinL = stSaturate3(stSrgbToLinear(rawTex.rgb * vertexColor.rgb * ColorModulator.rgb));
 
         if (isRuneZone) {
-            // D10 配置项：第一人称 HIDDEN 模式下直接隐藏护手环，全力凸显体积星云刀身
+            // 配置项：第一人称 HIDDEN 模式下直接隐藏护手环，全力凸显体积星云刀身
             if (isFirstPerson && guardHideInFp) {
                 discard;
             }

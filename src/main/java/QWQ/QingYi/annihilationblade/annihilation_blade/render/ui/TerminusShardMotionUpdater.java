@@ -5,13 +5,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 碎镜星群每帧运动学推进与物理后叠加层（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜星群每帧运动学推进与物理后叠加层（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusShardField} 持有并委派，集中承载：
  * <ul>
  *   <li>诗句悬停凝滞与前三句短弧顺序排开目标求解；</li>
  *   <li>CORE/LORE/MICRO 星轨运动、Act II/III 炸碎流星轨迹、360° 观星离心散华、互避与屏幕安全边界；</li>
- *   <li>外环蓄力彗星/脉冲多米诺、光标拨动微镜波、7 法则实时冲击、T1.6-D 微镜因果场与 T1.6-F 拓扑板块错位。</li>
+ *   <li>外环蓄力彗星/脉冲多米诺、光标拨动微镜波、7 法则实时冲击、微镜因果场与 拓扑板块错位。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -20,7 +20,7 @@ final class TerminusShardMotionUpdater {
    private final float[] partitionScratch = new float[3];
 
    /**
-    * 执行单帧运动学求解、2.5D 物理后步进、诗句短弧融合与 T1.6-F 板块错位。
+    * 执行单帧运动学求解、2.5D 物理后步进、诗句短弧融合与 板块错位。
     *
     * @return 本帧是否处于可交互状态 {@code interactiveReady}（供 3D 压按弹簧求解复用）
     */
@@ -558,7 +558,7 @@ final class TerminusShardMotionUpdater {
             float env = Mth.sin(lawProg * (float)Math.PI) * lawInten;
             if (lawCode == 1) {
                if (TerminusResonanceField.INSTANCE.partition().active) {
-                  // T1.6-F 真实拓扑分区已接管板块刚体错位与重组，避免旧随机爆散叠加破坏几何断口对齐
+                  // 真实拓扑分区已接管板块刚体错位与重组，避免旧随机爆散叠加破坏几何断口对齐
                   lawFlash = TerminusResonanceField.INSTANCE.partition().seamGlow * 0.45F
                      + TerminusResonanceField.INSTANCE.partition().snapFlash * 0.72F;
                } else {
@@ -590,7 +590,7 @@ final class TerminusShardMotionUpdater {
             } else if (lawCode == 6 && s.kind == TerminusShardField.ShardKind.MICRO) {
                TerminusResonanceField.PhantomVolley volley = TerminusResonanceField.INSTANCE.phantomVolley();
                if (volley.active && volley.emergedFromTimeWindow) {
-                  // T1.6-F 「因果坍缩 × 幻影审判」门扉齐射模式：真正的 48 枚飞刃由 Ψ-0k 裂隙口破门而出，外围微镜仅作高频共振轻颤
+                  // 「因果坍缩 × 幻影审判」门扉齐射模式：真正的 48 枚飞刃由 Ψ-0k 裂隙口破门而出，外围微镜仅作高频共振轻颤
                   float gatePulse = TerminusShardField.smoothstep(0.05F, 0.25F, lawProg) * (1.0F - TerminusShardField.smoothstep(0.75F, 1.0F, lawProg)) * lawInten;
                   float portalGuiX = centerX + volley.primaryOriginNormX * f.lastRadius;
                   float portalGuiY = centerY - volley.primaryOriginNormY * f.lastRadius;
@@ -613,7 +613,7 @@ final class TerminusShardMotionUpdater {
             }
          }
 
-         // 7b. T1.6-D 持久化空间断口与裂界涡眼对外围微镜（MICRO）的实时物理错位与螺旋牵引（纯享观星时严格为 0）
+         // 7b. 持久化空间断口与裂界涡眼对外围微镜（MICRO）的实时物理错位与螺旋牵引（纯享观星时严格为 0）
          float causalMicroOffX = 0.0F;
          float causalMicroOffY = 0.0F;
          float causalMicroRot = 0.0F;
@@ -711,7 +711,7 @@ final class TerminusShardMotionUpdater {
       TerminusTooltipFeedbackSink safeSink = sink != null ? sink : TerminusTooltipFeedbackSink.NOOP;
       f.physics.stepPostKinematics(f, dt, timeSec, mouseGuiX, mouseGuiY, inter, safeSink);
 
-      // 8b. T1.6-C 前三句短弧顺序排开融合（在物理步进之后执行，既让星轨与自由态分句优雅排开，又绝不篡改玩家自由摆布坐标）
+      // 8b. 前三句短弧顺序排开融合（在物理步进之后执行，既让星轨与自由态分句优雅排开，又绝不篡改玩家自由摆布坐标）
       for (int i = f.coreCount; i < f.coreCount + f.loreCount; i++) {
          TerminusShardField.Shard s = f.shards[i];
          if (!s.active || !s.isPoemVerse()) {
@@ -743,7 +743,7 @@ final class TerminusShardMotionUpdater {
          }
       }
 
-      // 8c. T1.6-F SA「空间破碎」拓扑板块刚体错位同步（在物理步进后作临时渲染偏移，绝不污染 freeOffX/Y，重组归零零残留！）
+      // 8c. SA「空间破碎」拓扑板块刚体错位同步（在物理步进后作临时渲染偏移，绝不污染 freeOffX/Y，重组归零零残留！）
       if (TerminusResonanceField.INSTANCE.partition().active
          && TerminusResonanceField.INSTANCE.partition().plateSplitMix > 0.002F) {
          float partVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);

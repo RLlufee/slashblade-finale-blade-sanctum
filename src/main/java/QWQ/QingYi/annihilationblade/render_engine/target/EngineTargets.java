@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
 /**
- * 星穹引擎全部离屏浮点目标的统一仓库（Step 3 终极升格：新增共享 24-bit 硬件自遮挡深度 RBO 供 body 与 hdrGeo 零穿模同步）。
+ * 星穹引擎全部离屏浮点目标的统一仓库（终极升格：新增共享 24-bit 硬件自遮挡深度 RBO 供 body 与 hdrGeo 零穿模同步）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class EngineTargets {
@@ -47,20 +47,20 @@ public final class EngineTargets {
    public final FxTarget exposureA = new FxTarget(FxTarget.Format.RG16F);
    public final FxTarget exposureB = new FxTarget(FxTarget.Format.RG16F);
 
-   /** Step 3+ 通用三阶段空间扭曲偏移缓冲（RG=有符号屏幕 UV 偏移, B=加权刀光距离 arcDist*w, A=扭曲权重；RGBA16F 按需分配）。 */
+   /** + 通用三阶段空间扭曲偏移缓冲（RG=有符号屏幕 UV 偏移, B=加权刀光距离 arcDist*w, A=扭曲权重；RGBA16F 按需分配）。 */
    public final FxTarget warpMask = new FxTarget(FxTarget.Format.RGBA16F);
-   /** Step 3.7 立体体积星海光幕 2 附件 MRT（0=HDR自发光+累计光学深度, 1=加权入射深度+相变元数据；按需惰性分配）。 */
+   /** 立体体积星海光幕 2 附件 MRT（0=HDR自发光+累计光学深度, 1=加权入射深度+相变元数据；按需惰性分配）。 */
    public final VeilTarget veil = new VeilTarget();
-   /** Step 6.2 局部历史帧时间重投影乒乓目标（全分辨率 RGBA16F，按需惰性分配，内置 1.5/255 死区防脏痕）。 */
+   /** 局部历史帧时间重投影乒乓目标（全分辨率 RGBA16F，按需惰性分配，内置 1.5/255 死区防脏痕）。 */
    public final FxTarget temporalA = new FxTarget(FxTarget.Format.RGBA16F);
    public final FxTarget temporalB = new FxTarget(FxTarget.Format.RGBA16F);
-   /** Step 6.3 GPU 2D Verlet 物理曲率波纹乒乓目标（低分辨率 RG16F：R=当前波高 u^n, G=上步波高 u^{n-1}，总显存 <400 KB）。 */
+   /** GPU 2D Verlet 物理曲率波纹乒乓目标（低分辨率 RG16F：R=当前波高 u^n, G=上步波高 u^{n-1}，总显存 <400 KB）。 */
    public final FxTarget rippleA = new FxTarget(FxTarget.Format.RG16F);
    public final FxTarget rippleB = new FxTarget(FxTarget.Format.RG16F);
-   /** Step 7.1 球壳 3 八度 Beer-Powder 体积云洞 2×2 棋盘时域乒乓目标（1/2 分辨率 RGBA16F，仅 SA 激活时惰性分配，约 7.9 MiB）。 */
+   /** 球壳 3 八度 Beer-Powder 体积云洞 2×2 棋盘时域乒乓目标（1/2 分辨率 RGBA16F，仅 SA 激活时惰性分配，约 7.9 MiB）。 */
    public final FxTarget cloudA = new FxTarget(FxTarget.Format.RGBA16F);
    public final FxTarget cloudB = new FxTarget(FxTarget.Format.RGBA16F);
-   /** Step 8.1 导演过场 Chapman 球面行星大气 Sky-View LUT 目标（256×192 RGBA16F，仅过场激活时惰性分配，约 384 KiB）。 */
+   /** 导演过场 Chapman 球面行星大气 Sky-View LUT 目标（256×192 RGBA16F，仅过场激活时惰性分配，约 384 KiB）。 */
    public final FxTarget skyLut = new FxTarget(FxTarget.Format.RGBA16F);
 
    // 共享 24-bit 硬件深度缓冲：同时挂接于 body 与 hdrGeo FBO，实现浑天仪/观测翼/双面星晶真 3D 硬件自遮挡

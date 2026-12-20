@@ -30,7 +30,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
 import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
 import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
 /**
- * 星穹主帧图世界场景与重型场阶段执行器（Step 9.2 自 {@link EnginePipeline} 拆出）。
+ * 星穹主帧图世界场景与重型场阶段执行器（自 {@link EnginePipeline} 拆出）。
  * <p>
  * 负责 Stage 0b（3D 物理圆管浮雕法阵）、Stage 2e（全天体积星海穹顶 + 2×2 棋盘 Beer-Powder 体积云洞）、
  * Stage 3（3 附件动态分辨率重型 MRT 黑洞）、Stage 4（局部防互吞双输出场景改写）、Stage 4b（时间膨胀历史重投影）、
@@ -466,7 +466,7 @@ final class EnginePipelineSceneStage {
       EngineTargets targets = pipe.targets();
       gpuTimer.begin(GpuTimer.Stage.HEAVY_MRT);
       try (RenderFence ignoredFence = RenderFence.enter("heavy_mrt")) {
-         // Step 9.7 D5 黑洞视界潜入奇观彩蛋：在绑定 Heavy MRT FBO 之前按需懒烘 Modern UI 3D 铭文图集，彻底与 MRT-3 FBO 状态隔离
+         // 黑洞视界潜入奇观彩蛋：在绑定 Heavy MRT FBO 之前按需懒烘 Modern UI 3D 铭文图集，彻底与 MRT-3 FBO 状态隔离
          final boolean interiorTierOk = spec.preset() == ModConfig.StellarisQualityPreset.CINEMATIC
             || spec.preset() == ModConfig.StellarisQualityPreset.ULTIMATE;
          final boolean finalInteriorAllowed = interiorTierOk && EngineConfigSnapshot.current().blackHoleInteriorEnabled();
@@ -913,7 +913,7 @@ final class EnginePipelineSceneStage {
       }
    }
 
-   /** 阶段 4d：Step 8.2 导演过场淡入/回场交叉融合通道（零自采样写入闲置场景乒乓目标，精准绑定获胜导演模块）。 */
+   /** 阶段 4d：导演过场淡入/回场交叉融合通道（零自采样写入闲置场景乒乓目标，精准绑定获胜导演模块）。 */
    void runCutsceneCrossfade(
       EnginePipeline pipe,
       EnginePipelineFrameState st,

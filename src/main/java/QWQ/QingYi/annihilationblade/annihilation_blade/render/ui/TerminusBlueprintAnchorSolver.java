@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 蓝图无重叠编号锚点求解器与 4 层礼让式空间命中检测器（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 蓝图无重叠编号锚点求解器与 4 层礼让式空间命中检测器（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusBlueprintInspector} 持有并委派：
  * <ul>
@@ -97,7 +97,7 @@ final class TerminusBlueprintAnchorSolver {
          cn.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
       }
 
-      // T1.6-F 投影全部活跃局部过去时窗（Ψ-0k）
+      // 投影全部活跃局部过去时窗（Ψ-0k）
       TerminusResonanceField res = TerminusResonanceField.INSTANCE;
       for (int i = 0; i < TerminusResonanceField.MAX_TIME_WINDOWS; i++) {
          TerminusResonanceField.TimeWindow tw = res.timeWindowAt(i);
@@ -126,7 +126,7 @@ final class TerminusBlueprintAnchorSolver {
          wn.waveAlpha = TerminusTooltipProjection.evalBlueprintWave(uAxis, bpMix, bpScan);
       }
 
-      // T1.6-F 投影虚无权域局部球壳（∅-01）
+      // 投影虚无权域局部球壳（∅-01）
       TerminusResonanceField.VoidZone vz = res.voidZone();
       if (vz.active && vz.weight > 0.04F && vz.curRadiusNorm > 0.04F) {
          TerminusBlueprintInspector.VoidZoneScreenNode zn = inspector.voidZoneNode;

@@ -7,7 +7,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中观测终端锁定态键鼠事件拦截与交互路由器（Step 9.2 自 {@link StellarisStickyTooltipController} 拆出）。
+ * 掌中观测终端锁定态键鼠事件拦截与交互路由器（自 {@link StellarisStickyTooltipController} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisStickyTooltipInput {

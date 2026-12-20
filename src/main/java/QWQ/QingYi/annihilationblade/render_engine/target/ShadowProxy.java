@@ -5,12 +5,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 光影阴影同步零开销双缓冲代理几何仓库（Step 3.3 · 0 Mixin）。
+ * 光影阴影同步零开销双缓冲代理几何仓库（0 Mixin）。
  * <p>
  * 背后三轴浑天仪与 6 片偏振观测翼在主场景 {@code AFTER_LEVEL} 由星穹离线管线绘制，
  * 原版/光影包阴影贴图（Shadow Pass）不会执行 {@code AFTER_LEVEL}。
  * 本仓库以零 GC 双缓冲保存每位玩家最新一帧的简化双面轮廓四边形（已预变换至 {@code PlayerModel} 局部躯干空间，每点仅 3 float），
- * 供 {@link ShadowProxyLayer} 在 Iris/Oculus {@code shadowPass() == true} 时直接重放进阴影贴图，
+ * 供 {@link ShadowProxyLayer} 在 Iris/Oculus {@code shadowPass == true} 时直接重放进阴影贴图
  * 令玩家脚下在阳光下实时投射与极星翼同步舒展、与浑天仪同步旋转的真实剪影！
  */
 @OnlyIn(Dist.CLIENT)
@@ -66,7 +66,7 @@ public final class ShadowProxy {
    private final PlayerSlot[] slots = new PlayerSlot[MAX_PLAYERS];
    private int frameCounter;
    private int lastTotalFrontQuads;
-   /** Step T2：多武器同帧共享写影会话状态（防止无尽星空与湮灭之刃同屏/双持互相清空阴影）。 */
+   /** 多武器同帧共享写影会话状态（防止无尽星空与湮灭之刃同屏/双持互相清空阴影）。 */
    private boolean frameSessionOpen;
    private int frameSessionSeq = Integer.MIN_VALUE;
    private boolean frameSessionDirty;

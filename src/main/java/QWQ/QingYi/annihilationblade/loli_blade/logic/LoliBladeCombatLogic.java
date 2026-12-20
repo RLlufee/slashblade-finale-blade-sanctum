@@ -235,7 +235,7 @@ public final class LoliBladeCombatLogic {
          //不依赖原版伤害链是否成功，直接物理抹除，不可被第三方拦截。
          obliterate(target, source);
       } else {
-         // 兼容软路径：仅当开启对应开关时做 setHealth(0)+die() 兜底。
+         // 兼容软路径：仅当开启对应开关时做 setHealth(0)+die 兜底。
          if (target.isAlive() && config.forceDeath.getValue()) {
             target.invulnerableTime = 0;
             target.setHealth(0.0F);

@@ -32,7 +32,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * 无尽星空刀体美学 3.0 {@link RenderOverrideEvent} 监听器（Step 3.6 · 本体 0 Mixin + 第一人称真 HDR Bloom 联动）。
+ * 无尽星空刀体渲染{@link RenderOverrideEvent} 监听器（本体 0 Mixin + 第一人称真 HDR Bloom 联动）。
  * <p>
  * <ul>
  *   <li>严格 {@code ThreadLocal<Boolean>} 防重入，并在任何子绘制前后复位 {@code BladeRenderState} / {@code Face} 静态状态；</li>
@@ -95,7 +95,7 @@ public final class StellarisBladeRenderer {
          PoseStack poseStack = event.getPoseStack();
          Matrix4f currentPose = poseStack.last().pose();
 
-         // 1. 取消原版绘制，改用刀体美学 3.0（6~8 层 64³ Noise3D 体积星云封腔 + 4/8 芒呼吸主星 + 精细四分频护手）
+         // 1. 取消原版绘制，改用刀体渲染（6~8 层 64³ Noise3D 体积星云封腔 + 4/8 芒呼吸主星 + 精细四分频护手）
          int packedLight = resolveBladeLight(currentPose, isGui, variant.shaderMode == 1);
          boolean enableGlint = (variant.shaderMode == 2);
          event.setCanceled(true);
@@ -135,7 +135,7 @@ public final class StellarisBladeRenderer {
             }
          } else if (isFirstPerson) {
             if (HandPostPass.INSTANCE.isCapturing()) {
-               // 无光影真 HDR Bloom 路径：不画假雾壳，将高能几何精确入队 HandEmit（D10 HIDDEN 模式下跳过护手环）
+               // 无光影真 HDR Bloom 路径：不画假雾壳，将高能几何精确入队 HandEmit（护手隐藏模式下跳过护手环）
                boolean skipLuminous = isLuminous && cfg.firstPersonGuardRingMode() == ModConfig.FirstPersonGuardRingMode.HIDDEN;
                if ((isBladeBody || isLuminous || isSheath) && !skipLuminous) {
                   HandPostPass.INSTANCE.enqueueHandMesh(

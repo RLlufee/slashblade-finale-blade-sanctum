@@ -3,7 +3,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.logic;
 import net.minecraft.util.Mth;
 
 /**
- * 湮灭之刃 3.0 终极 SA「空间破碎·万象裂隙」双端权威 600t（30.00s）时间轴契约（Step T5 重铸版）。
+ * 湮灭之刃终极 SA「空间破碎·万象裂隙」双端权威 600t（30.00s）时间轴契约。
  * <p>
  * 服务端（{@link SpatialFractureExecutor}）与客户端导演过场/实景重铸渲染（{@code TerminusSpatialFractureFx}）
  * 严格共用同一份时间轴与位打包契约（保持 {@code ModNetwork.PROTOCOL_VERSION = "17"} 零协议破坏）：
@@ -103,7 +103,7 @@ public final class SpatialFracturePattern {
    public static final int MAX_SHATTER_VICTIMS = 48;
    /** 终结清算广播实体 ID 上限（供客户端对 3D 切片外的远距目标同步静默红尸并爆发晶裂粒子）。 */
    public static final int MAX_EXECUTED_BROADCAST = 128;
-   /** 3.0 权威全域水平打击半径默认值（与无尽星空 SA 64 格与碎裂天穹覆盖尺度对齐）。 */
+   /** 全域默认水平打击半径默认值（与无尽星空 SA 64 格与碎裂天穹覆盖尺度对齐）。 */
    public static final double DEFAULT_DOMAIN_RADIUS = 64.0;
    /** 全域垂直打击半高（覆盖碎裂天穹下方高低空全部空中与地面目标）。 */
    public static final double DOMAIN_HALF_HEIGHT = 64.0;

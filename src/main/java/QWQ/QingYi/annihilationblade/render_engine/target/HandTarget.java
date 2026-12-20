@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 第一人称独立真 HDR 手持刀光与局部 Bloom 离屏目标仓库（Step 3.6）。
+ * 第一人称独立真 HDR 手持刀光与局部 Bloom 离屏目标仓库。
  * <p>
  * 严格按需惰性分配：仅当本地玩家在第一人称无光影原版下实际手持「无尽星空」并执行手部 HDR 后处理时才创建显存缓冲，
  * 其他 4 把刀与非手持场景 0 字节显存占用。

@@ -15,7 +15,7 @@ out vec4 outEmissive;
 #moj_import <annihilationblade:st_optics.glsl>
 #moj_import <annihilationblade:st_relativity.glsl>
 
-// Step 1.6 精修版 3 附件重型 MRT 史瓦西黑洞着色器（2D 共面轨道平面精确 Binet RK4）：
+// 精修版 3 附件重型 MRT 史瓦西黑洞着色器（2D 共面轨道平面精确 Binet RK4）：
 //  - 强引力透镜升级：外包络扩至 4.5R + 远场偏折补全 + 零双重曝光实心折射 + 微弱光子环色散，
 //    让天空、云海、山脊与岸线围绕奇点呈现深邃丝滑的 360° 爱因斯坦弯曲；
 //  - 平滑诞生与坍缩蒸发：由 CoreParams.w (fadeEnv 0..1) 同步平滑驱动事件视界透明度、折射强度与吸积盘辐射，

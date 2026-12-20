@@ -2,7 +2,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 4「归墟回响」B3 攻击者过去残影 & 玩家冷靛虚影（HDR Emit Pass）
+// 湮灭之刃 SE 4「归墟回响」攻击者过去残影 & 玩家冷靛虚影（HDR Emit Pass）
 uniform sampler2D Sampler0; // 实体皮肤纹理
 uniform sampler2D Sampler1; // SceneDepthTex (R32F)
 uniform sampler3D Noise3D;

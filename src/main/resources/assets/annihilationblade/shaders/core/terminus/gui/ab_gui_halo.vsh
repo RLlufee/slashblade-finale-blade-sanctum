@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 圣物级 45° 菱形破碎星核 GUI 光环顶点着色器（匹配 DefaultVertexFormat.POSITION_TEX）
+// 湮灭之刃 圣物级 45° 菱形破碎星核 GUI 光环顶点着色器（匹配 DefaultVertexFormat.POSITION_TEX）
 in vec3 Position;
 in vec2 UV0;
 

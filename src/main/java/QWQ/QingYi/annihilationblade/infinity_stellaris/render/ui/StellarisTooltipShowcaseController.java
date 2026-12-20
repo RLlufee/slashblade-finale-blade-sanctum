@@ -11,7 +11,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中观测终端 Step 8.5 活体交互编排器：
+ * 掌中观测终端 活体交互编排器：
  * <ul>
  *   <li><b>零 GC 命中框表</b>：每帧注册 5 权能、5 刀体记录、全部动态 SE/SA 法则芯片、全部附魔行与圆形黑洞观测舱，
  *       供悬停微高亮、底部动态检视读数条（Readout Bar）与左键点击法则演示精准路由；</li>
@@ -34,7 +34,7 @@ public final class StellarisTooltipShowcaseController {
    static final float READOUT_COLOR_LERP_RATE = 14.0F;
    static final float SHIMMER_DURATION_SEC = 0.56F;
 
-   // Step 7.5 纯深空蓝青金白色板（0% 粉紫）
+   // 纯深空蓝青金白色板（0% 粉紫）
    static final int RGB_CYAN = 0x1DF5FF;
    static final int RGB_STAR_WHITE = 0xEFFBFF;
    static final int RGB_ROYAL_BLUE = 0x2E7BFF;

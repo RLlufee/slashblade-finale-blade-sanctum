@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 星穹引擎 Step 9.6：四幕独立深空导演过场多 Pass 线性 HDR 渲染通道
+ * 星穹引擎 四幕独立深空导演过场多 Pass 线性 HDR 渲染通道
  * （Chapman 大气 LUT → Act II S1 破云七星与假真空泡 → Act III S2 跨星系超光速跃迁
  * → Act IV 行星级浑天星穹大圣殿 → Act V 双镜卡冈图雅超级黑洞 + 2.39:1 纯黑 Letterbox）。
  * <p>
@@ -73,7 +73,7 @@ public final class CinematicSkyPass {
    }
 
    /**
-    * 统一执行 Step 9.6 四幕独立深空导演过场渲染，输出双附件（{@code outColor + outEmit}）至 {@code outScene}。
+    * 统一执行 四幕独立深空导演过场渲染，输出双附件（{@code outColor + outEmit}）至 {@code outScene}。
     *
     * @param scratchScene 幕间转场期使用的独立闲置场景缓冲（必须与 {@code outScene} 不同，确保零自采样）
     */
@@ -438,7 +438,7 @@ public final class CinematicSkyPass {
       sanShader.safeGetUniform("CamForward").set(snap.sanctumCamForward().x, snap.sanctumCamForward().y, snap.sanctumCamForward().z, snap.totalProgress());
       sanShader.safeGetUniform("CinematicState").set(snap.opacity(), (float)snap.envVariant().code, snap.seed01(), snap.timeSec());
       sanShader.safeGetUniform("CinematicBlend").set(blendMode, prevWeight, StellarisPhaseState.bladePhase(), snap.handoffFlash());
-      // Step 9.6d 统一物理契约：SanctumPose.w = vacuumBubbleRadius, SanctumAxis.w = bigCrunchImplosion,
+      // 统一物理契约：SanctumPose.w = vacuumBubbleRadius, SanctumAxis.w = bigCrunchImplosion,
       // SanctumMeta = (nucleationProg, bubbleExpandProg, breachPulse, newLawMix),
       // SanctumAngles = (bigCrunchProg, universePhase, highDimPhase, decayShotFloat)
       sanShader.safeGetUniform("SanctumPose").set(

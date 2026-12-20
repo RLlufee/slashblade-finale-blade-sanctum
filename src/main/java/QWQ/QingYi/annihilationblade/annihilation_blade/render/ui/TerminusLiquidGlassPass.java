@@ -271,7 +271,7 @@ public final class TerminusLiquidGlassPass {
             // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度电影级 Bloom（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）+ 变形星芒
             this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.colorTexture(), hdrW, hdrH, 1.55F);
 
-            // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光 + T1.6-C 闭幕暗幕细刃）
+            // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光 + 闭幕暗幕细刃）
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._viewport(0, 0, fbW, fbH);
             RenderSystem.disableBlend();
@@ -413,7 +413,7 @@ public final class TerminusLiquidGlassPass {
    }
 
    /**
-    * T1.6-C：为当前沿短弧依次排开的同句诗句碎镜绘制极纤细的顺序阅读因果丝光（0 -> 1 -> 2）。
+    * 为当前沿短弧依次排开的同句诗句碎镜绘制极纤细的顺序阅读因果丝光（0 -> 1 -> 2）。
     * 丝光顺阅读方向轻柔流淌，带极克制的星尘微光珠与句首四芒微标，自然引导阅读顺序且绝不压盖文字。
     */
    public void renderPoemSequenceArcs(
@@ -636,7 +636,7 @@ public final class TerminusLiquidGlassPass {
          inter.stickyEnabled() ? 1.0F : 0.0F
       );
 
-      // T1.6-D 持久化空间因果干涉场 Uniform（纯享观星/闭幕时 fieldVis == 0，零性能开销与画面干扰）
+      // 持久化空间因果干涉场 Uniform（纯享观星/闭幕时 fieldVis == 0，零性能开销与画面干扰）
       float rGui = TerminusShardField.INSTANCE.clusterRadius() > 8.0F
          ? TerminusShardField.INSTANCE.clusterRadius()
          : (spec.mainW() / 2.18F);

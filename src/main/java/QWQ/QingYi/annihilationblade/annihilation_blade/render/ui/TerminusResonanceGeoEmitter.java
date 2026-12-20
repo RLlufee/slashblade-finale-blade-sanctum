@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · Pass Z2A / Z2B 共振 GPU 解析立体几何发射器（0-GC 包级私有助手）：
+ * 交互式黑洞碎镜 Tooltip · Pass Z2A / Z2B 共振 GPU 解析立体几何发射器（0-GC 包级私有助手）：
  * <p>承载全部 6 类 {@code ab_tooltip_resonance_geo} 几何图元的顶点批处理发射：
  * Kind 0/1 东方反曲太刀与水墨丝绸长剑气拖尾、Kind 2/3 锻造黑曜鎏金 3D 因果锁链与六芒锚扣/星珠、
  * Kind 4/5 双层全息琥珀过去残影玻璃切片与弯曲时序光丝。</p>

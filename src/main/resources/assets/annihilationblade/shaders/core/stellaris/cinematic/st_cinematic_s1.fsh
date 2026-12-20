@@ -15,8 +15,8 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_astro.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 8.1：SA 2.4s 导演过场 S1 主镜头 —— 破云冲出大气层俯瞰七星星球（RTX 4060 实图精修版）
-//   - 严守四阶 HDR 动态范围与 Step 7.5 纯深空蓝青金白色板（一半画面深沉极夜，绝不发灰洗白）；
+// 星穹引擎 SA 2.4s 导演过场 S1 主镜头 —— 破云冲出大气层俯瞰七星星球（RTX 4060 实图精修版）
+// - 严守四阶 HDR 动态范围与 纯深空蓝青金白色板（一半画面深沉极夜，绝不发灰洗白）；
 //   - 零接缝 3D 体积破云流丝（彻底移除有接缝的 2D atan 糊屏条）；
 //   - 零硬边解析轨道星柱（平滑归零包络彻底消灭光柱截断盒）；
 //   - 高对比极夜超级单体 3 八度 Beer-Powder 破云云海（深靛云腹 × 中心星柱炽青白银边）；
@@ -209,7 +209,7 @@ vec3 evalPlanetSurface(
                            + goldCol * (exp(-dR2 / max(arrayScaleKm * 0.009, 1.0)) * tick12 * 0.85)
                            + whiteCol * (exp(-distCenter / max(arrayScaleKm * 0.030, 1.0)) * 2.15);
 
-            // 7 座星座锚点双圈法阵 + Step 9.6 按北斗次序逐颗点火与星金连线铺展
+            // 7 座星座锚点双圈法阵 + 按北斗次序逐颗点火与星金连线铺展
             vec2 prevSite = getStarSiteKm(6, arrayScaleKm);
             for (int k = 0; k < 7; k++) {
                 vec2 site = getStarSiteKm(k, arrayScaleKm);
@@ -238,7 +238,7 @@ vec3 evalPlanetSurface(
         }
     }
 
-    // 3. Step 9.6：行星尺度 6 波长薄膜伪真空相变泡（s1Prog 0.70~1.00 自星阵中心横扫暗半球，泡内露出深邃星海！）
+    // 3. 行星尺度 6 波长薄膜伪真空相变泡（s1Prog 0.70~1.00 自星阵中心横扫暗半球，泡内露出深邃星海！）
     float bubbleProg = smoothstep(0.68, 0.98, s1Prog);
     if (bubbleProg > 0.002 && pSurf.y > 0.0) {
         vec3 polePos = vec3(0.0, planetR, 0.0);
@@ -301,7 +301,7 @@ vec3 evalOrbitalStarPillars(
     vec3 astroGold = vec3(1.00, 0.82, 0.46);
 
     for (int i = 0; i < 8; i++) {
-        // Step 9.6：中心主柱先行冲霄，随后 7 座星座光柱按北斗次序逐根射出大气层！
+        // 中心主柱先行冲霄，随后 7 座星座光柱按北斗次序逐根射出大气层！
         float s1ProgNow = stSaturate(CamForward.w);
         float siteFire = (i == 0)
             ? smoothstep(0.02, 0.14, s1ProgNow + 0.06)
@@ -475,7 +475,7 @@ void main() {
     baseCol += pillarCol;
     baseEmit += pillarEmit;
 
-    // 5b. Step 9.6：行星尺度 6 波长薄膜伪真空相变穹壳（球面掠射虹彩轮廓叠加于深空背景前）
+    // 5b. 行星尺度 6 波长薄膜伪真空相变穹壳（球面掠射虹彩轮廓叠加于深空背景前）
     float vacBubbleP = smoothstep(0.68, 0.98, s1Prog);
     if (vacBubbleP > 0.005) {
         vec3 polePos = vec3(0.0, planetR, 0.0);
@@ -521,7 +521,7 @@ void main() {
         baseEmit += cloudSpray * 0.35;
     }
 
-    // 7b. Step 8.2 一镜到底曲率拉弓（精修版）：严保星球与深空极夜纯度，仅在视野外缘拉出平滑无截断的纤细切伦科夫加速星丝
+    // 7b. 一镜到底曲率拉弓（精修版）：严保星球与深空极夜纯度，仅在视野外缘拉出平滑无截断的纤细切伦科夫加速星丝
     float warpPull = stSaturate(CamPosLocalKm.w);
     if (warpPull > 0.004) {
         vec2 sc = (uv - 0.5) * vec2(aspect, 1.0);

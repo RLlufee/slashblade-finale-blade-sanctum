@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 掌中观测终端手绘艺术贴图高质量 GPU 纹理管理器（Step 8.3 融合升级版）。
+ * 掌中观测终端手绘艺术贴图高质量 GPU 纹理管理器（融合升级版）。
  * <p>
  * 解决 MC 原版 {@code SimpleTexture} 对普通 GUI PNG 默认采用 {@code GL_NEAREST} 且无 Mipmap
  * 导致旋转六芒星细虚线产生锯齿与闪烁摩尔纹的问题：

@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Step 4.1 独立 3D 活体网格抓拍与双模碎解实机验收展示体（{@code /stellaris debug test shatter}）。
+ * 独立 3D 活体网格抓拍与双模碎解实机测试展示体（{@code /stellaris debug test shatter}）。
  * <p>
  * 左侧演播抓拍到的真实活体网格，右侧同步对照演播非标准 Boss 多面体晶化代理体：
  * <ul>

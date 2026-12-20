@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SA「真空衰变·坍缩」A2 6 波长物理薄膜虹彩真空相变泡渲染器（Step 7.1）。
+ * SA「真空衰变·坍缩」6 波长物理薄膜虹彩真空相变泡渲染器。
  * <p>
  * <ul>
  *   <li>一次性在 GPU 静态烘焙高精 {@code 48×28} 单位经纬球壳 VBO（2,688 三角形、0 每帧 GC），大半径贴脸观察依然圆润无折角；</li>

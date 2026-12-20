@@ -21,7 +21,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃 3.0 SA 电影导演过场极简终端 HUD 与 Act III 中央「现实格式化高危告警」横幅（Step T5）。
+ * 湮灭之刃 SA 电影导演过场极简终端 HUD 与 Act III 中央「现实格式化高危告警」横幅。
  * <p>
  * <ul>
  *   <li>过场期 100% 隐藏原版血条/准星/快捷栏/Boss 条，画幅保持绝对纯净；</li>

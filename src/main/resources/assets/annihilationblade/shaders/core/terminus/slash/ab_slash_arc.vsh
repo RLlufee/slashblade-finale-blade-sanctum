@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 三阶段空间玻璃撕裂刀光顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃三阶段空间玻璃撕裂刀光顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
 //   Position = 相机相对 3D 顶点
 //   UV0      = (alongArc u ∈ [0,1], acrossBlade v ∈ [0,1], 1=刀锋外缘 / 0=内缘)
 //   Color    = (r=lifeFade, g=energyBoost, b=isCompanionArc, a=warpStrength)

@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL13;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.*;
 
 /**
- * 中枢 ∅ 真 3D 粗野主义精密天文测绘巨构构建与渲染器（Step T4.3 · 共享 D24 硬件自遮挡）。
+ * 中枢 ∅ 真 3D 粗野主义精密天文测绘巨构构建与渲染器（共享 D24 硬件自遮挡）。
  * <p>
  * 锚定施法瞬间水平前向（非永远贴脸 billboard），允许玩家 360° 绕行观测，五层结构：
  * <ol>
@@ -270,7 +270,7 @@ public final class TerminusVoidMeshBuilder {
    }
 
    private boolean drawVbo(String tag, ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx) {
-      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 MC ShaderInstance.apply() 真正绑定 Sampler1 深度图！
+      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 MC ShaderInstance.apply 真正绑定 Sampler1 深度图！
       shader.setSampler("Sampler1", ctx.depthTex());
       shader.safeGetUniform("ModelViewMat").set(frame.view);
       shader.safeGetUniform("ProjMat").set(frame.projection);

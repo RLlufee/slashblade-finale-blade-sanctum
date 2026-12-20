@@ -21,7 +21,7 @@ import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.EXTEfx;
 
 /**
- * 通用渲染引擎能力 B6：维度声学导演与硬件 OpenAL EFX 空间滤镜（Step T3 落地，服务全 SE / SA / 隐藏夹层）。
+ * 通用渲染引擎维度声学导演与硬件 OpenAL EFX 空间滤镜（落地，服务全 SE / SA / 隐藏夹层）。
  * <p>
  * 负责在 OpenAL 音频线程内安全驱动硬件低通滤波（{@code AL_FILTER_LOWPASS}）与空间金属混响
  * （{@code AL_EFFECT_EAXREVERB / AL_EFFECT_REVERB} + {@code AuxiliaryEffectSlot}），并与
@@ -32,7 +32,7 @@ import org.lwjgl.openal.EXTEfx;
  *       严格豁免 UI 与本模组自身技能音轨）；</li>
  *   <li><b>齐斩爆后耳鸣回升</b>：2.5 秒平滑低通舒展 + 空间金属尾韵消散；</li>
  *   <li><b>外部 {@code terminus/*.ogg} 槽位预留</b>：自动按需探测 {@code assets/annihilationblade/sounds/terminus/<name>.ogg}，
- *       Step T6 放入精选母带即可零代码生效，当前未放素材时优雅过渡。</li>
+ *       放入精选母带即可零代码生效，当前未放素材时优雅过渡。</li>
  * </ul>
  * 若底层声卡驱动不支持 {@code ALC_EXT_EFX}，自动静默退让至 {@link AudioSilencer}，绝不报错或崩溃。
  */
@@ -400,7 +400,7 @@ public final class DimensionAcousticDirector {
       );
    }
 
-   /** 刀体日常拔刀出鞘冷钢清鸣（Step T6：{@code terminus/terminus_unsheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
+   /** 刀体日常拔刀出鞘冷钢清鸣（{@code terminus/terminus_unsheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
    public static void triggerBladeUnsheathe(Vec3 worldPos) {
       if (worldPos == null) {
          return;
@@ -408,7 +408,7 @@ public final class DimensionAcousticDirector {
       TerminusAudioBank.play3D("terminus_unsheathe", worldPos, 0.72F, 1.0F, 24.0, 64.0, 160L);
    }
 
-   /** 刀体日常纳刀归鞘金属落锁（Step T6：{@code terminus/terminus_sheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
+   /** 刀体日常纳刀归鞘金属落锁（{@code terminus/terminus_sheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
    public static void triggerBladeSheathe(Vec3 worldPos) {
       if (worldPos == null) {
          return;
@@ -841,7 +841,7 @@ public final class DimensionAcousticDirector {
    }
 
    /**
-    * 播放 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 高清外部母带（Step T6 全量接通）；
+    * 播放 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 高清外部母带（全量接通）；
     * 若外部文件缺失或损坏，自动无痛回退至精调原版复合声景。
     */
    private static void playTerminusCueOrFallback(
@@ -890,7 +890,7 @@ public final class DimensionAcousticDirector {
    }
 
    public static void onResourceReload() {
-      // 外部音库重载统一由 AudioEngine -> TerminusAudioBank.onResourceReload() 统筹
+      // 外部音库重载统一由 AudioEngine -> TerminusAudioBank.onResourceReload 统筹
    }
 
    public static void resetState() {

@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * SA「真空衰变·坍缩」23.0s / 28.0s 跨宇宙五幕导演过场多轨外部 {@code .ogg} 精准混音导演器（Step 9.8 方案 A）。
+ * SA「真空衰变·坍缩」23.0s / 28.0s 跨宇宙五幕导演过场多轨外部 {@code .ogg} 精准混音导演器（方案 A）。
  * <p>
  * 以归一化剧本状态（{@link StellarisCutsceneController.FrameSnapshot}）而非写死墙钟秒数驱动全部拍点，
  * 因此在 <b>23.0s 实战</b>、<b>28.0s 慢赏</b> 以及 <b>s2 / decay / s3 单幕调试</b> 下均能 100% 自动精准卡点：

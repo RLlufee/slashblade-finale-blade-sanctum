@@ -1,4 +1,4 @@
-// 物理液态玻璃超椭圆 smin 距离场、12 槽水波纹与熵增冰晶裂纹库（Step 9.2 自 st_liquid_glass.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// 物理液态玻璃超椭圆 smin 距离场、12 槽水波纹与熵增冰晶裂纹库（自 st_liquid_glass.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 float sdSquircleBox(vec2 p, vec2 center, vec2 halfExt, float cornerR, float expN) {
     vec2 d = abs(p - center);
@@ -175,7 +175,7 @@ vec3 evalRippleStarDust(vec2 pPx, float guiScale, int rCount) {
     return dust;
 }
 
-// Step 8.5 Round 2：有机域扭曲极细晶体冰裂脉纹（告别均宽乌龟壳蜂窝，呈现高级冰霜水晶裂隙质感！）
+// Round 2：有机域扭曲极细晶体冰裂脉纹（告别均宽乌龟壳蜂窝，呈现高级冰霜水晶裂隙质感！）
 float evalOrganicFrostCracks(vec2 p) {
     // 非线性域扭曲使晶界自然弯曲分叉如真实蓝宝石表面冰花
     vec2 warp = vec2(
@@ -205,7 +205,7 @@ float evalOrganicFrostCracks(vec2 p) {
     return sqrt(d2) - sqrt(d1);
 }
 
-// Step 8.5 Round 2：熵增蚀解 0.55s 碎裂瞬间在玻璃内腔爆散的 18 枚璀璨切伦科夫四芒霜钻星屑
+// Round 2：熵增蚀解 0.55s 碎裂瞬间在玻璃内腔爆散的 18 枚璀璨切伦科夫四芒霜钻星屑
 vec3 evalEntropyFrostSparks(vec2 relGui, float st, float seed) {
     if (st <= 0.0 || st >= 1.45) {
         return vec3(0.0);

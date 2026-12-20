@@ -21,10 +21,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 能力 B2 非破坏真实世界 3D 区块空间切片单职责客户端 Mixin（Step T3 Track A）。
+ * 非破坏真实世界 3D 区块空间切片单职责客户端 Mixin（Track A）。
  * <p>
  * <ul>
- *   <li>常态下 {@link WorldSliceController#isGeometryTrackActive()} O(1) 短路返回 {@code false}，零额外开销；</li>
+ *   <li>常态下 {@link WorldSliceController#isGeometryTrackActive} O(1) 短路返回 {@code false}，零额外开销；</li>
  *   <li>在原版渲染环境 + 高画质下触发纳刀齐斩等空间切片瞬间，仅对四大标准区块层按活跃板块执行多半空间精确裁剪与刚体置换，
  *       并配合 16³ 区块 8 角点 AABB 剔除与副 Pass 屏蔽重复 {@code ForgeHooksClient.dispatchRenderStage}；</li>
  *   <li>检测到 Embeddium / Sodium / Iris 光影包时 100% 静默让权给 Track B（高精度深度重建 3D 空间切片）。</li>

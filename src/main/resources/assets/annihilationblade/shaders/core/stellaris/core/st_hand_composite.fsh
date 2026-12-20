@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 
-// 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 映画回写合成器（Step 3.6）：
+// 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 映画回写合成器：
 //  - Sampler0：线性 HDR 主画面手部背板拷贝（0 FBO 自采样）；
 //  - Sampler1：第一人称 >0.65 高能星芒/窄刃脊/护手星金节点（HandEmit）；
 //  - Sampler2：4 级局部手部 Bloom 升采样结果；

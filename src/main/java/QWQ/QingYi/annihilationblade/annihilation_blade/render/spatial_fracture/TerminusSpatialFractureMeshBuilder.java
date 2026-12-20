@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SA「空间破碎·万象裂隙」实景 3D 机械黑曜双环炮 × 次元之花 × 3D 厚晶碎镜几何构建器。
+ * 湮灭之刃 SA「空间破碎·万象裂隙」实景 3D 机械黑曜双环炮 × 次元之花 × 3D 厚晶碎镜几何构建器。
  * <p>
  * 彻底淘汰旧版 2D 扁平贴纸圆环、半透明紫色塑料筒与肥皂泡：
  * <ul>
@@ -457,7 +457,7 @@ public final class TerminusSpatialFractureMeshBuilder {
       }
    }
 
-   // ───────────────────────────── 7. 余韵中心高耸主空间裂隙（写 D24，预留 T5.5 入口） ─────────────────────────────
+   // ───────────────────────────── 7. 余韵中心高耸主空间裂隙（写 D24，预留 入口） ─────────────────────────────
 
    public void emitCenterPortalRift(Vector3f center, float halfW, float halfH, float bpMix, float alpha, int seedByte) {
       if (alpha <= 0.005F) {

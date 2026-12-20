@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 3D 黑曜紫晶反曲幻影刃片元着色器（Step T2.4 终铸版 · 100% 匹配 ab_phantom_blade.vsh）
+// 湮灭之刃 3D 黑曜紫晶反曲幻影刃片元着色器（终铸版 · 100% 匹配 ab_phantom_blade.vsh）
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 主世界深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12

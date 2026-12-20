@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-F 七法则跨维度共振数学与轨迹求解器（0-GC 包级私有助手）：
+ * 交互式黑洞碎镜 Tooltip · 七法则跨维度共振数学与轨迹求解器（0-GC 包级私有助手）：
  * <p>承担 SA 4 断口拓扑分区与 8 扇区刚体错位向量求解、SE 3 时窗避心选址与真实历史残影抽取、
  * SE 5 48 柄东方太刀双态三维轨迹构建与曲线步进，以及与 GLSL 严格 1:1 同构的 16 段二次贝塞尔测向。</p>
  */

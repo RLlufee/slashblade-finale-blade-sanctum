@@ -1,6 +1,6 @@
 #version 150
 
-// 无尽星空刀体美学 2.0 顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY，0 Mixin）
+// 无尽星空刀体视觉顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY，0 Mixin）
 // 输出精确 OBJ 局部坐标 vObjPos 与世界无极点视线方向 vWorldViewDir，供多阶 POM 刃槽与 3D 星渊腔体使用
 in vec3 Position;
 in vec4 Color;

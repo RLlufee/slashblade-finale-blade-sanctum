@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 背后三轴浑天仪 × 六片偏振观测翼物理与姿态引擎（Step 3.3）。
+ * 背后三轴浑天仪 × 六片偏振观测翼物理与姿态引擎。
  * <p>
  * <ul>
  *   <li>≥120Hz 固定子步（单帧上限 8 子步，暂停瞬间完全冻结）：临界阻尼弹簧 {@link CritSpring} + 限幅欠阻尼气动弹簧 {@link OscSpring}；</li>
@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li>上/中/下三对翼独立相位滞后（{@code 0.00 / 0.055 / 0.110s}）+ 转身角速度鞭梢柔韧弯曲；</li>
  *   <li>三轴浑天仪单调连续积分自转 + 局部水平/竖直加速度陀螺进动倾角；</li>
  *   <li>6 条世界空间 12 节点阻尼弹簧翼尖光带链；</li>
- *   <li>预留 Step 4~7 {@link SkillOverride} 爆发接管钩子。</li>
+ *   <li>预留 {@link SkillOverride} 爆发接管钩子。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -31,7 +31,7 @@ public final class StellarisPresencePhysics {
       COMBAT
    }
 
-   /** 供 Step 4~7 技能释放瞬间接管翼展扩张、浑天仪超频旋转与能量暴涨的钩子。 */
+   /** 供 技能释放瞬间接管翼展扩张、浑天仪超频旋转与能量暴涨的钩子。 */
    public static final class SkillOverride {
       public boolean active;
       public float spreadBoost;

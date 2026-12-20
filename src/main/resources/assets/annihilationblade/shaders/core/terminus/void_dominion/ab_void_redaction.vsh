@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 6「虚无权域」[REDACTED] 封条、编目铭牌与 3D 环绕判决铭文顶点着色器
+// 湮灭之刃 SE 6「虚无权域」[REDACTED] 封条、编目铭牌与 3D 环绕判决铭文顶点着色器
 //   UV1.x = partId (0=[REDACTED]封条, 1=OBJ-XX编目铭牌, 2=中枢3D铭文弧) | (slotOrId << 4)
 //   UV1.y = wipeReveal [0..16383] -> [0..1]
 //   UV2.x = countdownSec100 [0..999]（0.00..9.99s，或铭文槽索引 0..3）

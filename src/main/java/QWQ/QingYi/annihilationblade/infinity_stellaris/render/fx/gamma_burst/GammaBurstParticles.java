@@ -46,7 +46,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SE 3「伽马霆爆」Tick、粒子喷流与 3D 能量丝带收集器（Step 9.2 自 {@link GammaBurstFx} 拆出）。
+ * SE 3「伽马霆爆」Tick、粒子喷流与 3D 能量丝带收集器（自 {@link GammaBurstFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class GammaBurstParticles {
@@ -166,7 +166,7 @@ final class GammaBurstParticles {
          double maxH = Math.min(28.0, fx.layout.beamTopRelY());
 
          if (!fx.impactBurstEmitted) {
-            // 贯地首帧爆发（Step 5.3 升级：三形态同步炸裂——速度流线 × 棱晶残片 × 贴地余烬）
+            // 贯地首帧爆发（升级：三形态同步炸裂——速度流线 × 棱晶残片 × 贴地余烬）
             fx.impactBurstEmitted = true;
             for (int i = 0; i < 64; i++) {
                double ang = (i / 64.0) * Math.PI * 2.0 + (level.random.nextDouble() - 0.5) * 0.14;
@@ -360,7 +360,7 @@ final class GammaBurstParticles {
          return;
       }
 
-      // 2. Step 5.3 贯地期：柱周高速跃迁高压电弧（Style.LIGHTNING_FILAMENT），连接 3D 浮雕环 / 主柱 / 条码壳 / 地表雷击点！
+      // 2. 贯地期：柱周高速跃迁高压电弧（Style.LIGHTNING_FILAMENT），连接 3D 浮雕环 / 主柱 / 条码壳 / 地表雷击点！
       if (t <= beamEnd + 2.0F) {
          float env = GammaBurstFx.smoothstep(0.0F, 1.2F, t - warn) * (1.0F - GammaBurstFx.smoothstep(beamEnd - 2.0F, beamEnd + 2.0F, t)) * cancel;
          if (env <= 0.01F) {

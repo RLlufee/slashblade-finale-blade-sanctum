@@ -47,7 +47,7 @@ import net.minecraftforge.registries.RegistryManager;
 import org.joml.Matrix4f;
 
 /**
- * 无尽星空 Tooltip 文本内容排版、芯片/属性/附魔面板、底部悬浮读数条与 NBT 数据读取器（Step 9.2 自 {@link InfinityStellarisTooltipRenderer} 拆出）。
+ * 无尽星空 Tooltip 文本内容排版、芯片/属性/附魔面板、底部悬浮读数条与 NBT 数据读取器（自 {@link InfinityStellarisTooltipRenderer} 拆出）。
  */
 final class InfinityStellarisTooltipContent {
    private InfinityStellarisTooltipContent() {
@@ -423,7 +423,7 @@ final class InfinityStellarisTooltipContent {
    }
 
    /**
-    * Step 8.5 方案 A：锁定态悬浮微玻璃「动态检视读数条（Readout Bar）」。
+    * 方案 A：锁定态悬浮微玻璃「动态检视读数条（Readout Bar）」。
     * 常态悬停 0 占位、锁定瞬间主面板 0px 跳动，柔和滑出于主面板下方 6 GUI px（贴底时自动上翻）。
     */
    static void renderFloatingReadoutBar(
@@ -653,8 +653,8 @@ final class InfinityStellarisTooltipContent {
    /**
     * 动态读取拔刀剑真实挂载的 SE 与 SA，完整兼容玩家铁砧/指令移植的任意外部技能。
     * <p>
-    * 刻意通过 NBT（{@code bladeState.SpecialEffects}，缺失时由 {@code serializeNBT()} 兜底）读取 SE 列表，
-    * 不直接调用 {@code ISlashBladeState.getSpecialEffects()}，避免不同版本 SlashBlade Resharped
+    * 刻意通过 NBT（{@code bladeState.SpecialEffects}，缺失时由 {@code serializeNBT} 兜底）读取 SE 列表
+    * 不直接调用 {@code ISlashBladeState.getSpecialEffects}，避免不同版本 SlashBlade Resharped
     * 将该方法返回类型由 {@code List} 改为 {@code Collection} 时触发 {@link NoSuchMethodError}。
     */
    static List<InfinityStellarisTooltipRenderer.SkillChip> readActiveSkillChips(ItemStack stack) {

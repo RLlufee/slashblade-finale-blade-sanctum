@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SA「真空衰变·坍缩」基础线性几何（Body / HDR）、碎刃晶体与冲天巨柱空间扭曲通道（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」基础线性几何（Body / HDR）、碎刃晶体与冲天巨柱空间扭曲通道（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseGeometryPass {
@@ -43,7 +43,7 @@ final class VacuumCollapseGeometryPass {
          return;
       }
 
-      // 1. A5b (116~129t) 42 枚 3D 黑曜冰晶碎刃螺旋吸入奇点（深空暗黑曜本体）
+      // 1. (116~129t) 42 枚 3D 黑曜冰晶碎刃螺旋吸入奇点（深空暗黑曜本体）
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
          float alpha = VacuumCollapseEnvironment.smoothstep(0.0F, 0.14F, p) * (1.0F - VacuumCollapseEnvironment.smoothstep(0.88F, 1.0F, p)) * gAlpha;
@@ -52,7 +52,7 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // 2. A6 毁灭级实心冲天巨柱极夜暗核 + 爆心喷发基座暗壳 + 54 枚弹射烧蚀 3D 黑曜冰晶暗体
+      // 2. 终幕毁灭级实心冲天巨柱极夜暗核 + 爆心喷发基座暗壳 + 54 枚弹射烧蚀 3D 黑曜冰晶暗体
       if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
@@ -85,13 +85,13 @@ final class VacuumCollapseGeometryPass {
    }
 
    /**
-    * 全分辨率线性 HDR 3D 几何奇观层（Step 7.5 核心视觉盛宴）：
+    * 全分辨率线性 HDR 3D 几何奇观层（核心视觉盛宴）：
     * <ul>
-    *   <li>A3~A5a：黑洞吸积盘外围 2 道极细中空天文轨道刻度环（彻底取代笨重发白浮雕盘）；</li>
-    *   <li>A4：满域天雷落点锐利冰青激波环；</li>
-    *   <li>A5a：黑洞再入大气蓝青燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 116t 接地马赫激波裙（SHOCK_CONE）；</li>
-    *   <li>A5b：42 枚 3D 黑曜冰晶碎刃螺旋倒灌（CRYSTAL_SHARD）；</li>
-    *   <li>A6（134~168t）七大极锐宇宙奇观：韦布 8 芒星核（GLOW）、100m 对数旋涡星系盘（DISK）、140m 双极伽马喷流（PLASMA_BEAM）、
+    *   <li>：黑洞吸积盘外围 2 道极细中空天文轨道刻度环（彻底取代笨重发白浮雕盘）；</li>
+    *   <li>满域天雷落点锐利冰青激波环；</li>
+    *   <li>黑洞再入大气蓝青燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 116t 接地马赫激波裙（SHOCK_CONE）；</li>
+    *   <li>42 枚 3D 黑曜冰晶碎刃螺旋倒灌（CRYSTAL_SHARD）；</li>
+    *   <li>终幕 （134~168t）七大极锐宇宙奇观：韦布 8 芒星核（GLOW）、100m 对数旋涡星系盘（DISK）、140m 双极伽马喷流（PLASMA_BEAM）
     *       85m 三轴正交超细浑天星环（RIBBON torus）、54 枚弹射烧蚀冰晶（CRYSTAL_SHARD）、&lt;=8m 贴地冰雾低矮激波环（SHOCK_CONE + RING）。</li>
     * </ul>
     */
@@ -107,7 +107,7 @@ final class VacuumCollapseGeometryPass {
       }
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
 
-      // ─── 1. A3~A5a：巨型黑洞吸积盘外围 2 道极细中空天文轨道刻度环（零发白盘面，纯正冰青 + <5% 克制星金刻度） ───
+      // ─── 1. ：巨型黑洞吸积盘外围 2 道极细中空天文轨道刻度环（零发白盘面，纯正冰青 + <5% 克制星金刻度） ───
       float bhR = fx.currentBlackHoleRadius(st);
       float bhFade = fx.blackHoleFadeEnv(st, gAlpha);
       if (bhR > 0.8F && bhFade > 0.01F && st < SevenStarPattern.TICK_IMPLOSION_START + 2.0F) {
@@ -132,7 +132,7 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // ─── 2. A4：满域斐波那契天雷落点锐利冰青激波环 ───
+      // ─── 2. 满域斐波那契天雷落点锐利冰青激波环 ───
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
          && st >= SevenStarPattern.TICK_VOLLEY_START && st <= SevenStarPattern.TICK_VOLLEY_END_EXCLUSIVE + 4.0F) {
          int ambBudget = fx.effectiveAmbientStrikeBudget(EnginePipeline.INSTANCE.quality().effectiveSpec());
@@ -165,7 +165,7 @@ final class VacuumCollapseGeometryPass {
          return;
       }
 
-      // ─── 3. A5a (96~116t)：黑洞再入燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 收紧锁地环 ───
+      // ─── 3. (96~116t)：黑洞再入燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 收紧锁地环 ───
       if (st >= SevenStarPattern.TICK_PLUNGE_START && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 6.0F) {
          float pPlunge = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_START) / (SevenStarPattern.TICK_PLUNGE_IMPACT - SevenStarPattern.TICK_PLUNGE_START), 0.0F, 1.0F);
          Vec3 bhC = fx.currentBlackHoleCenter(st);
@@ -219,7 +219,7 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // ─── 4. A5b (116~129t)：42 枚 3D 黑曜冰晶碎刃螺旋倒灌（发光青白晶脉边缘） ───
+      // ─── 4. (116~129t)：42 枚 3D 黑曜冰晶碎刃螺旋倒灌（发光青白晶脉边缘） ───
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
          float alpha = VacuumCollapseEnvironment.smoothstep(0.0F, 0.14F, p) * (1.0F - VacuumCollapseEnvironment.smoothstep(0.88F, 1.0F, p)) * gAlpha;
@@ -228,7 +228,7 @@ final class VacuumCollapseGeometryPass {
          }
       }
 
-      // ─── 5. A6：DE 抹除式大爆炸 × 毁灭级五层冲天伽马巨柱 × 星系深渊降临 ───
+      // ─── 5. DE 抹除式大爆炸 × 毁灭级五层冲天伽马巨柱 × 星系深渊降临 ───
       if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF + 4.0F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          Vector3f coreRel = frame.rel(fx.groundCenter.add(0.0, 3.6, 0.0));
@@ -242,7 +242,7 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 奇观 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath L1 无缝衔接！）
+         // 奇观 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath 初期 无缝衔接！）
          float galUnfurl = 1.0F - (float)Math.pow(1.0F - VacuumCollapseEnvironment.smoothstep(1.5F, 14.0F, cAge), 2.4);
          float galFade = VacuumCollapseEnvironment.smoothstep(1.8F, 5.5F, cAge) * (fx.aftermathHandedOff ? (1.0F - VacuumCollapseEnvironment.smoothstep(34.0F, 38.0F, cAge)) : (1.0F - VacuumCollapseEnvironment.smoothstep(24.0F, 36.0F, cAge))) * gAlpha;
          if (galFade > 0.008F) {
@@ -257,7 +257,7 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 奇观 (3)：Step 7.6 毁灭级五层冲天伽马巨柱（2.6t 瞬刺 195m 苍穹 · 19m 级粗度 · 底座沸腾喷发裙 · 5 道高速升空马赫环 · 贯天穿穹顶爆环）
+         // 奇观 (3)：毁灭级五层冲天伽马巨柱（2.6t 瞬刺 195m 苍穹 · 19m 级粗度 · 底座沸腾喷发裙 · 5 道高速升空马赫环 · 贯天穿穹顶爆环）
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
          if (jetEnv > 0.008F) {
             float curH = fx.climaxJetCurrentHeight(cAge);
@@ -436,7 +436,7 @@ final class VacuumCollapseGeometryPass {
       }
    }
 
-   /** A5b 42 枚 3D 黑曜冰晶碎刃螺旋向心倒灌。 */
+   /** 42 枚 3D 黑曜冰晶碎刃螺旋向心倒灌。 */
    private static void drawInwardCrystalShards(VacuumCollapseFx fx, FxGeometry geo, FxFrame frame, float st, float prog, float alpha, boolean bodyPass) {
       Vec3 bhC = fx.currentBlackHoleCenter(st);
       float overload = VacuumCollapseEnvironment.smoothstep(0.45F, 1.0F, prog);
@@ -471,7 +471,7 @@ final class VacuumCollapseGeometryPass {
       geo.end();
    }
 
-   /** A6 54 枚 3D 黑曜冰晶碎刃高速弹射并在飞行中烧蚀瓦解。 */
+   /** 终幕 54 枚 3D 黑曜冰晶碎刃高速弹射并在飞行中烧蚀瓦解。 */
    private static void drawEjectedCrystalShards(VacuumCollapseFx fx, FxGeometry geo, FxFrame frame, float prog, float alpha, boolean bodyPass) {
       Vec3 core = fx.groundCenter.add(0.0, 3.0, 0.0);
       float dissolve = VacuumCollapseEnvironment.smoothstep(0.45F, 1.0F, prog);
@@ -526,7 +526,7 @@ final class VacuumCollapseGeometryPass {
             drew = true;
          }
       }
-      // Step 7.6：A6 134~167.8t 毁灭级冲天巨柱切向热浪空气畸变与棱镜色散鞘
+      // 终幕 134~167.8t 毁灭级冲天巨柱切向热浪空气畸变与棱镜色散鞘
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && EngineShaders.gammaBeamWarpReady()) {
          if (renderClimaxBeamWarp(fx, frame, ctx)) {
             drew = true;
@@ -535,7 +535,7 @@ final class VacuumCollapseGeometryPass {
       return drew;
    }
 
-   /** 构建并绘制 A6 毁灭冲天巨柱外围热浪空气扭曲鞘（零新着色器，直接复用 st_gamma_beam_warp）。 */
+   /** 构建并绘制 终幕毁灭冲天巨柱外围热浪空气扭曲鞘（零新着色器，直接复用 st_gamma_beam_warp）。 */
    private static boolean renderClimaxBeamWarp(VacuumCollapseFx fx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       float st = fx.storyTick(frame.partialTick);
       float gAlpha = fx.globalAlpha(frame.partialTick);

@@ -47,7 +47,7 @@ import net.minecraftforge.registries.RegistryManager;
 import org.joml.Matrix4f;
 
 /**
- * 无尽星空 Tooltip 经典星图底板、外域浑天仪、旋转轨道框、几何星符与 QuadBatch 渲染辅助（Step 9.2 自 {@link InfinityStellarisTooltipRenderer} 拆出）。
+ * 无尽星空 Tooltip 经典星图底板、外域浑天仪、旋转轨道框、几何星符与 QuadBatch 渲染辅助（自 {@link InfinityStellarisTooltipRenderer} 拆出）。
  */
 final class InfinityStellarisTooltipChrome {
    private InfinityStellarisTooltipChrome() {

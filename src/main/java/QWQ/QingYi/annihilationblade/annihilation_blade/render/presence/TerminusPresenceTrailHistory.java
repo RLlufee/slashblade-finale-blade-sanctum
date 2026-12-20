@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃背部奇观「方案 C」世界空间姿态历史环形缓冲（Step T2.6 零 GC 实现）。
+ * 湮灭之刃背部奇观「方案 C」世界空间姿态历史环形缓冲（零 GC 实现）。
  * <p>
  * <ul>
  *   <li><b>8 片主碎镜（每片 14 节点）</b>：记录每片碎镜真实上下主锋尖的世界坐标（{@code top / bot}）、

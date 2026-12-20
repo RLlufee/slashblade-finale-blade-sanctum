@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 能力 B6 OpenAL 上下文生命周期单职责客户端 Mixin：
+ * OpenAL 上下文生命周期单职责客户端 Mixin：
  * 在音频设备初始化后探测并建立 {@code ALC_EXT_EFX} 硬件低通与空间混响句柄，在销毁上下文前安全回收。
  */
 @Mixin(Library.class)

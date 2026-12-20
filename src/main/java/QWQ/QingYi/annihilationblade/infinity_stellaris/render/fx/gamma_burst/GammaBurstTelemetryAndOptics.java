@@ -47,7 +47,7 @@ import org.lwjgl.opengl.GL13;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.CelestialNebulaDomePass;
 /**
- * SE 3「伽马霆爆」浮雕聚焦阵列、天空裂口、地表遥测合批与光学/震屏贡献器（Step 9.2 自 {@link GammaBurstFx} 拆出）。
+ * SE 3「伽马霆爆」浮雕聚焦阵列、天空裂口、地表遥测合批与光学/震屏贡献器（自 {@link GammaBurstFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class GammaBurstTelemetryAndOptics {
@@ -333,7 +333,7 @@ final class GammaBurstTelemetryAndOptics {
          GammaBurstFx.TELE_BEAM[o + 2] = bs.active() ? bs.coreRadius() : 2.0F;
          GammaBurstFx.TELE_BEAM[o + 3] = bs.active() ? bs.dimStrength() : 0.0F;
 
-         // Step 5.4：非 Voronoi 黑体冷却熔裂纹参数（与星渊炮坑开口同源对齐）
+         // 非 Voronoi 黑体冷却熔裂纹参数（与星渊炮坑开口同源对齐）
          float crackReveal = (t >= warn) ? GammaBurstFx.smoothstep(0.0F, 3.6F, t - warn) : 0.0F;
          float coolingProg = (t >= beamEnd) ? GammaBurstFx.clamp01((t - beamEnd) / Math.max(1.0F, total - beamEnd)) : 0.0F;
          float craterOpenScale = (t >= warn)
@@ -406,7 +406,7 @@ final class GammaBurstTelemetryAndOptics {
          optics.addAnamorphicStreak(0.68F * surge * cancel, 2.15F, GammaBurstFx.COL_CYAN);
       }
 
-      // 2. Step 5.2 + 5.4 贯地终幕光学：GAMMA_IMPACT 冲击帧（D3 合规）+ 10-tap 落点锚定径向模糊 + Hold-Frame + 超宽星芒 + 双点耶稣光 + 自动曝光
+      // 2. 贯地终幕光学：GAMMA_IMPACT 冲击帧（光敏安全）+ 10-tap 落点锚定径向模糊 + Hold-Frame + 超宽星芒 + 双点耶稣光 + 自动曝光
       float sinceIgn = t - warn;
       Vec3 impactOrigin = new Vec3(g.x, g.y + 1.6, g.z);
       if (sinceIgn >= 0.0F && sinceIgn < 7.2F && distAtten > 0.01F) {
@@ -417,7 +417,7 @@ final class GammaBurstTelemetryAndOptics {
          float viewFront = GammaBurstFx.smoothstep(-0.15F, 0.35F, viewCos);
          float screenScale = (float)Math.max(0.0, Math.min(1.0, Minecraft.getInstance().options.screenEffectScale().get()));
 
-         // 2a. GAMMA_IMPACT 2~4 帧冲击帧（0.28s，52 格内且非纯背向时触发，严守 D3 SAFE/FULL 分档）
+         // 2a. GAMMA_IMPACT 2~4 帧冲击帧（0.28s，52 格内且非纯背向时触发，遵循 SAFE/FULL 光敏安全分档）
          float impactDistAtten = GammaBurstFx.clamp01(1.0F - (float)(dist / 52.0));
          if (sinceIgn < 5.6F && impactDistAtten > 0.02F && viewFront > 0.05F) {
             float impactEnv = (1.0F - GammaBurstFx.smoothstep(3.8F, 5.6F, sinceIgn)) * impactDistAtten * viewFront * cancel;

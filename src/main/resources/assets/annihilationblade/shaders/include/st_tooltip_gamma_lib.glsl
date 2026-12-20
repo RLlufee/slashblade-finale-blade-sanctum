@@ -1,4 +1,4 @@
-// 掌中观测终端「伽马霆爆」2D SDF 基元、利希滕贝格电弧、熔融焦裂与星穹龙骸轨道炮库（Step 9.2 自 st_tooltip_gamma.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// 掌中观测终端「伽马霆爆」2D SDF 基元、利希滕贝格电弧、熔融焦裂与星穹龙骸轨道炮库（自 st_tooltip_gamma.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 
 float sdRoundedBox(vec2 p, vec2 halfExt, float r) {

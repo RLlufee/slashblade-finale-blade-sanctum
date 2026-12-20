@@ -10,7 +10,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃低频电影镜头语言控制器（Step T2.3 · 能力 B5）。
+ * 湮灭之刃低频电影镜头语言控制器。
  * <p>
  * 与高频震屏彻底解耦：通过临界阻尼弹簧为拔刀、纳刀与居合重斩提供极克制的
  * 顺斩向镜头微倾（{@code ±1.8° ~ ±2.4°}）与呼吸式 FOV 抽拉（{@code -1.8% ~ +2.4%}），

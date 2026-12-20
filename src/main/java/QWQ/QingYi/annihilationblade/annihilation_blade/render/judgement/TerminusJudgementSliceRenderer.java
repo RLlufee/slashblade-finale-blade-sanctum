@@ -31,7 +31,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判」真皮肤多平面 3D 凌迟切片渲染器（Step T4.2）。
+ * 湮灭之刃 SE 5「幻影审判」真皮肤多平面 3D 凌迟切片渲染器。
  * <p>
  * 彻底淘汰旧版无皮肤纯白 {@code AfterimageCapture} 方块，与断空的“一刀两断”与神威的“麻花拧杀”形成鲜明区隔：
  * <ul>

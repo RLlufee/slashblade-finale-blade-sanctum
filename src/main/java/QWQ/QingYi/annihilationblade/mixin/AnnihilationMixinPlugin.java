@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  * <p>
  * 当检测到 Embeddium / Rubidium / Sodium / Xenon / OptiFine 等覆写原版 {@code LevelRenderer#renderChunkLayer}
  * 的第三方区块渲染器时，在字节码转换阶段直接跳过 {@code TerminusWorldSliceMixin}，
- * 避免与 {@code @Overwrite} 冲突，由能力 B2 自动无缝走 Track B（高精度 R32F 深度 3D 重建切片）。
+ * 避免与 {@code @Overwrite} 冲突，由自动无缝走 Track B（高精度 R32F 深度 3D 重建切片）。
  */
 public final class AnnihilationMixinPlugin implements IMixinConfigPlugin {
    private static final Logger LOGGER = LogManager.getLogger("AnnihilationBlade-Mixin");

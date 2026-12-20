@@ -36,11 +36,11 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 /**
- * 星穹引擎三轨自适应世界捕获系统（Step 2 核心交付）。
+ * 星穹引擎三轨自适应世界捕获系统（核心交付）。
  * <p>
  * 将黑洞周遭 360° 真实世界地形与附近实体渲染至跨平台 3×2 {@code RGBA16F} 立方体图集（配共享 D24 深度 RBO）：
  * <ol>
- *   <li><b>轨道 1（{@link Track#VANILLA_VBO}）</b>：直接读取 Step 1 已在 AT 开放的 {@code LevelRenderer.viewArea}（{@code f_109469_}）绘制原版已编译区块 VBO；</li>
+ *   <li><b>轨道 1（{@link Track#VANILLA_VBO}）</b>：直接读取 已在 AT 开放的 {@code LevelRenderer.viewArea}（{@code f_109469_}）绘制原版已编译区块 VBO；</li>
  *   <li><b>轨道 2（{@link Track#MESH_CACHE}）</b>：检测到 Embeddium / Rubidium / Sodium / Magnesium / Nvidium 或原版 0 区块时自动无感切换至 {@link WorldMeshCache}（16³ FNV-1a 脏检 + 6 面封闭剔除 + 4ms/帧构建预算 + 半径上限 112 格）；</li>
  *   <li><b>轨道 3（{@link Track#FALLBACK_SSR}）</b>：配置关闭或异常熔断时无缝降级为 SSR + 逃逸天空实时借景 + {@code st_astro} 深空，绝不黑屏。</li>
  * </ol>
@@ -70,7 +70,7 @@ public final class WorldCapture {
     * 特效向管线提交的本帧世界捕获请求。
     * <p>
     * {@code ambientMirror == false} 代表主黑洞/重型通道高优先级独占请求；
-    * {@code ambientMirror == true} 代表破碎镜界光轮等常驻多平面实景折射（B1）的低载 1 面/帧请求，重型黑洞激活时自动让权。
+    * {@code ambientMirror == true} 代表破碎镜界光轮等常驻多平面实景折射的低载 1 面/帧请求，重型黑洞激活时自动让权。
     */
    public record Request(Vec3 center, float captureRadius, boolean allowEntities, boolean ambientMirror) {
       public Request(Vec3 center, float captureRadius, boolean allowEntities) {

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 7.1：球壳双尺度 3 八度 Beer-Powder 体积云洞（1/2 分辨率 2×2 棋盘时域分摊步进）
+// 星穹引擎 球壳双尺度 3 八度 Beer-Powder 体积云洞（1/2 分辨率 2×2 棋盘时域分摊步进）
 //   - 等效曲率球壳求交（R_EARTH = 3800m），从头顶到远方地平线呈现真实超级单体风暴眼透视压缩；
 //   - 台风眼径向驱散 SDF + 质量守恒云墙推挤隆起：洞内清空袒露立体星海穹顶，洞缘堆高 1.48× 旋转银边云壁；
 //   - 粗细双速跳空步进 + 4-tap 指数阴影步进 + 3 八度多散射 Beer-Powder 糖粉银边光照；
@@ -233,7 +233,7 @@ void main() {
     float wallBoost = CloudStyle.x;
     float seed = CloudStyle.y;
     float phase = stSaturate(CloudLightCol.a);
-    // Step 7.5：CloudStyle.z < 0 时编码 L4 持续云洞伤疤的日光过渡系数 (0=夜幕风暴云墙 → 1=自然冷银积云伤疤)
+    // CloudStyle.z < 0 时编码 持续云洞伤疤的日光过渡系数 (0=夜幕风暴云墙 → 1=自然冷银积云伤疤)
     float scarDay = (CloudStyle.z < -0.001) ? stSaturate(-CloudStyle.z) : 0.0;
 
     vec3 lightPos = CloudLightPos.xyz;

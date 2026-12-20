@@ -1,6 +1,6 @@
 #version 150
 
-// 立体体积星海光幕封闭 3D 放样棱柱壳顶点着色器（Step 9.4 · Far-Face-Only · NEW_ENTITY 15-bit 零增量打包）
+// 立体体积星海光幕封闭 3D 放样棱柱壳顶点着色器（Far-Face-Only · NEW_ENTITY 15-bit 零增量打包）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;
@@ -39,7 +39,7 @@ void main() {
     float halfThick = float(UV1.y & 255) * (1.80 / 255.0);
     float revealFront = float((UV1.y >> 8) & 127) * (1.25 / 127.0);
 
-    // Step 9.4：UV2.x 低 8 bit 改为逐截面局部发散撕裂因子 localSplit (0..1)
+    // UV2.x 低 8 bit 改为逐截面局部发散撕裂因子 localSplit (0..1)
     float localSplit = float(UV2.x & 255) * (1.0 / 255.0);
     float dissolveFront = float((UV2.x >> 8) & 127) * (1.0 / 127.0);
 

@@ -11,13 +11,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 四维超立方体维度客户端生命周期控制器（Step T5.5）。
+ * 四维超立方体维度客户端生命周期控制器。
  * <p>
  * 负责：
  * <ul>
  *   <li>当玩家处于 {@code annihilationblade:tesseract_4d} 真维度时，自动向 {@link EngineManager}
  *       维持常驻 {@link TesseractSpaceFx} 渲染特效，并在离开维度时平滑退场清理；</li>
- *   <li>维度内联动空灵 B6 空间混响与低频空间余韵环境声，离开时立即干净归还声场；</li>
+ *   <li>维度内联动空灵 空间混响与低频空间余韵环境声，离开时立即干净归还声场；</li>
  *   <li>支持 {@code /terminus debug test tesseract [on|blueprint|off]} 在任意世界一键离线预览四维空间。</li>
  * </ul>
  */

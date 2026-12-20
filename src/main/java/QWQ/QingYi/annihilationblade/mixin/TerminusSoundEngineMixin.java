@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 能力 B6 声音引擎单职责客户端 Mixin：
+ * 声音引擎单职责客户端 Mixin：
  * <ul>
  *   <li>在 {@code play} 尾部通过音频线程标注声源豁免属性（UI 与本模组技能直出不闷响）；</li>
  *   <li>在 {@code tick} 尾部投递音频线程任务平滑更新 OpenAL EFX 低通与空间金属混响，零跨线程竞争。</li>

@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * 星穹引擎全屏/子矩形渲染通道描述符（Step 1.6 升级：8 顶点真实 {@code ViewProj} 投影 + {@code w <= 0.001} 全屏回退）。
+ * 星穹引擎全屏/子矩形渲染通道描述符（升级：8 顶点真实 {@code ViewProj} 投影 + {@code w <= 0.001} 全屏回退）。
  */
 @OnlyIn(Dist.CLIENT)
 public record EnginePass(
@@ -147,7 +147,7 @@ public record EnginePass(
    }
 
    /**
-    * 带局部屏幕裁剪框的全分辨率场景改写 Pass（Step 6.3）：
+    * 带局部屏幕裁剪框的全分辨率场景改写 Pass：
     * 管线在执行前会自动回拷乒乓目标的 Color + Emit，再仅在 {@code scissorRect} 内运行片元，
     * 使多座重叠解析虫洞得以由远及近逐座二次弯曲远景与远虫洞爱因斯坦环，彻底根绝互相吞噬。
     */

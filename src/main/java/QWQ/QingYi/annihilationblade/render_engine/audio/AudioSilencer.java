@@ -12,15 +12,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 分通道选择性静音与耳鸣余韵回升控制器（Step 7.5 终极声场版）。
+ * 分通道选择性静音与耳鸣余韵回升控制器（终极声场版）。
  * <p>
  * 相比旧版直接压制 {@link SoundSource#MASTER}，本版仅衰减 7 路外界环境/战斗杂音通道
  * （{@code MUSIC / RECORDS / WEATHER / BLOCKS / HOSTILE / NEUTRAL / AMBIENT}），
  * 始终保持 {@link SoundSource#MASTER} 与 {@link SoundSource#PLAYERS} 满额畅通：
  * <ul>
- *   <li><b>A5c 呼吸拍真空静音（{@link #requestSilence}）</b>：2 tick 指数抽空 7 路外界通道并拦截非本模组/UI 新音效，
- *       确保 A5b 真空倒吸截断与 A6 光速断裂/音速重力低频轰鸣永远 100% 饱满清晰；</li>
- *   <li><b>A6/L1 爆后耳鸣回升斜坡（{@link #requestTinnitusRecovery}）</b>：轰鸣炸响瞬间解除新音效拦截，
+ *   <li><b>呼吸拍真空静音（{@link #requestSilence}）</b>：2 tick 指数抽空 7 路外界通道并拦截非本模组/UI 新音效，
+ *       确保真空倒吸截断与光速断裂/音速重力低频轰鸣永远 100% 饱满清晰；</li>
+ *   <li><b>爆后耳鸣回升斜坡（{@link #requestTinnitusRecovery}）</b>：轰鸣炸响瞬间解除新音效拦截，
  *       令外界环境音自 {@code 12%} 用 3.0 秒（60 tick）平滑三次曲线缓缓爬回 {@code 100%}，营造震撼的耳鸣余韵；</li>
  *   <li><b>零残留安全保证</b>：ESC 暂停、切维度、登出、关闭配置或 {@link #restoreNow} 瞬间按玩家真实配置还原 7 路通道，绝不修改 {@code options.txt}。</li>
  * </ul>
@@ -59,7 +59,7 @@ public final class AudioSilencer {
    private AudioSilencer() {
    }
 
-   /** 请求持续 {@code ticks} 个客户端 tick 的 A5c 呼吸拍真空静音（支持续期）。 */
+   /** 请求持续 {@code ticks} 个客户端 tick 的 呼吸拍真空静音（支持续期）。 */
    public static void requestSilence(int ticks) {
       if (ticks <= 0 || !EngineConfigSnapshot.current().audioSilencingEnabled()) {
          return;
@@ -82,7 +82,7 @@ public final class AudioSilencer {
    }
 
    /**
-    * A6 终幕音速轰鸣触发：立即结束外界静音拦截，进入爆后耳鸣回升阶段。
+    * 终幕音速轰鸣触发：立即结束外界静音拦截，进入爆后耳鸣回升阶段。
     * 外界 7 路环境音先在 {@code 12%} 维持 {@code holdTicks}，随后经 {@code rampTicks} 平滑回升至 {@code 100%}。
     */
    public static void requestTinnitusRecovery(int holdTicks, int rampTicks) {
@@ -106,7 +106,7 @@ public final class AudioSilencer {
    }
 
    /**
-    * Step 8.2：开关 SA 2.4s 导演过场「纯电影声画隔离模式」。
+    * 开关 SA 2.4s 导演过场「纯电影声画隔离模式」。
     * <p>
     * 开启时平滑压空 7 路外界环境通道，并在 {@link #onPlaySound} 中连同 {@link SoundSource#PLAYERS} 下的
     * 原版服务端 28t 传送门音与 44~64t 雷鸣一并拦截，仅放行 UI 与本模组专属内存 PCM 电影音轨；
@@ -144,7 +144,7 @@ public final class AudioSilencer {
    }
 
    /**
-    * Step 9.8：接入 D5 黑洞事件视界潜入时的外界 7 路环境柔和压低（最低压至 16%，不拦截玩家/模组音效，离开即自动平滑恢复）。
+    * 接入 黑洞事件视界潜入时的外界 7 路环境柔和压低（最低压至 16%，不拦截玩家/模组音效，离开即自动平滑恢复）。
     */
    public static void setBlackHoleInteriorMix(float mix01) {
       float clamped = Math.max(0.0F, Math.min(1.0F, mix01));
@@ -158,7 +158,7 @@ public final class AudioSilencer {
       return cutsceneIsolated && channelsModifiedByStellaris;
    }
 
-   /** 当前是否处于 A5c 绝对真空静音拦截期（耳鸣回升期不再阻断外界新音效，仅压低其响度）。 */
+   /** 当前是否处于 绝对真空静音拦截期（耳鸣回升期不再阻断外界新音效，仅压低其响度）。 */
    public static boolean isSilenced() {
       return channelsModifiedByStellaris && remainingTicks > 0;
    }
@@ -303,7 +303,7 @@ public final class AudioSilencer {
             return;
          }
       }
-      // 仅在 A5c 呼吸拍放行原版 PLAYERS 频道；导演过场纯电影隔离期间连同服务端 28t 传送门音与 44~64t 雷鸣一并隔绝
+      // 仅在 呼吸拍放行原版 PLAYERS 频道；导演过场纯电影隔离期间连同服务端 28t 传送门音与 44~64t 雷鸣一并隔绝
       if (!cineIso && event.getSound().getSource() == SoundSource.PLAYERS) {
          return;
       }

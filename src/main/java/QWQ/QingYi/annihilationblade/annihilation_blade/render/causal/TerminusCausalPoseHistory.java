@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃能力 B3：因果历史环形缓冲与真实骨骼居合残影烘焙中心（Step T3 落地，服务断空 / 归墟回响 / SA）。
+ * 湮灭之刃因果历史环形缓冲与真实骨骼居合残影烘焙中心（落地，服务断空 / 归墟回响 / SA）。
  * <p>
  * <ul>
  *   <li><b>零 GC 轻量记录</b>：每客户端 tick 仅以原始浮点数组环形记录玩家及周围 {@code <= 40m} 交战生物过去

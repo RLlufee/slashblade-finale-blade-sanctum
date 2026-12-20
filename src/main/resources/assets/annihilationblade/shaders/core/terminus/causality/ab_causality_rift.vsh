@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」真 3D 立体异界镜廊 × 厚晶断壁 × 碎镜折面 × 愈合残疤共用顶点着色器
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」真 3D 立体异界镜廊 × 厚晶断壁 × 碎镜折面 × 愈合残疤共用顶点着色器
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES，OpenGL 3.2 Core / GLSL 150）：
 //   Position = 相机相对 3D 坐标
 //   Color    = (r=devourOverload, g=openFlash, b=blueprintMix, a=alpha)

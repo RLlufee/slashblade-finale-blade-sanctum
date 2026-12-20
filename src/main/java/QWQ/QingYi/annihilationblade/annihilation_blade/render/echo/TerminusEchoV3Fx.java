@@ -47,15 +47,15 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 4「归墟回响·因果反噬」旗舰渲染调度器（Step T4.1b 电影级完全体）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」旗舰渲染调度器（电影级完全体）。
  * <p>
  * 100% 冷靛原画美学（0% 暖金）× 蓝图态纯黑瓷白 CAD × 零原版粒子：
  * <ul>
  *   <li>三层纵深薄膜干涉六芒偏折镜 + 弹性护翼 + 弹幕吞噬冲击环 + 12 碎镜片 GPU 晶尾；</li>
  *   <li>立体因果锁链 + 4 座空间折跃星环 + 双股 3D 螺旋丝带 + 跨 SE 裂痕因果光网；</li>
- *   <li>B1 敌后真 3D 空间断面门 + B3 攻击者过去残影电丝/崩散 + 玩家持刀冷靛虚影与 3 帧穿斩叠影；</li>
+ *   <li>敌后真 3D 空间断面门 + 攻击者过去残影电丝/崩散 + 玩家持刀冷靛虚影与 3 帧穿斩叠影；</li>
  *   <li>三段式 3D 活体剖分与真实网格表面逐寸 GPU 五形态粒子化消散（260~320 枚）；</li>
- *   <li>完整 3 拍 12fps {@code ECHO_COUNTER} 冲击帧 + 保高光黑丝绒压暗 + 变形星芒 + 体积耶稣光 + B5 手部震颤 + Mixin 因果微颤。</li>
+ *   <li>完整 3 拍 12fps {@code ECHO_COUNTER} 冲击帧 + 保高光黑丝绒压暗 + 变形星芒 + 体积耶稣光 + 手部震颤 + Mixin 因果微颤。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -461,7 +461,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
       float phase = TerminusPhaseState.liberationPhase();
       float bp = this.resolveBlueprintMix();
 
-      // 1. 敌后 B1 真 3D 空间断面门（t = 5.5 .. executeAge + 7t，玩家冷靛虚影破门而出！）
+      // 1. 敌后 真 3D 空间断面门（t = 5.5 .. executeAge + 7t，玩家冷靛虚影破门而出！）
       if (!this.node.deflectOnly && ageF >= TerminusEchoPattern.GHOST_APPEAR_TICK - 0.5F && TerminusShaders.dankongPortalReady()) {
          float slitEnd = this.node.executed ? this.node.executeAge + 7.5F : TerminusEchoPattern.EXECUTE_TICK + 4.0F;
          if (ageF < slitEnd) {
@@ -494,7 +494,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
       this.meshBuilder.emitChainsAndSeal(frame, this.node, ageF, phase, bp, masterAlpha);
       this.meshBuilder.emitBladeAndCounterSlash(frame, this.node, ageF, phase, bp, masterAlpha);
 
-      // 3. B3 攻击者过去残影（t = 6 .. executeAge + 2.8t，穿斩后同步崩散化为冷紫晶屑）
+      // 3. 攻击者过去残影（t = 6 .. executeAge + 2.8t，穿斩后同步崩散化为冷紫晶屑）
       if (this.node.attackerPastMesh != null && this.node.attackerPastFeet != null
             && ageF >= TerminusEchoPattern.GHOST_APPEAR_TICK && ageF <= this.node.executeAge + 3.2F) {
          float fadeIn = Mth.clamp((ageF - TerminusEchoPattern.GHOST_APPEAR_TICK) / 2.0F, 0.0F, 1.0F);
@@ -601,7 +601,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
             mesh = EntityMeshCapture.captureLiving(living, this.node.seed);
             feetPos = living.position();
          } else if (this.debugAutoExecute) {
-            // 空地沙盒无实心生物时，生成真实立体代理靶体供完整验收「一刀两断 -> 逐寸 GPU 粒子化消散」
+            // 空地沙盒无实心生物时，生成真实立体代理靶体供完整测试「一刀两断 -> 逐寸 GPU 粒子化消散」
             mesh = EntityMeshCapture.captureOrProxy(null, this.node.targetWidth, this.node.targetHeight, this.node.seed);
             feetPos = this.node.execCenter.subtract(0.0, this.node.targetHeight * 0.52, 0.0);
          }

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · T1.6-E 3D OBJ 特征边 CAD 蓝图线稿片元着色器（预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 3D OBJ 特征边 CAD 蓝图线稿片元着色器（预乘 Alpha）
 //   - 扫描波经过之处逐步显出极锐瓷白建筑测绘线稿；
 //   - 刀鞘（partKind==3）保持 100% 纯黑白瓷白/苍银，零彩色污染；
 //   - 刀身、护手与发光刃纹（partKind 0/1/2）在瓷白工程骨架上保留克制的幽蓝冰青原色线索；
@@ -42,7 +42,7 @@ void main() {
     float guiScale = max(WireStyleMeta.w, 1.0);
     float timeSec = WireStyleMeta.z;
 
-    // 扫描波 + T1.6-F 局部虚无权域球壳 1:1 同步裁剪：未扫过且在球壳外区域零绘制
+    // 扫描波 + 局部虚无权域球壳 1:1 同步裁剪：未扫过且在球壳外区域零绘制
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, WireStyleMeta.x, WireStyleMeta.y, timeSec, screenUv.y);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);

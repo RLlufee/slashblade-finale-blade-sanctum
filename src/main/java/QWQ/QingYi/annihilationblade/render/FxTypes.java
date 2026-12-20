@@ -9,7 +9,7 @@ public final class FxTypes {
    /** 湮灭之刃 SA「空间破碎」。 */
    public static final int SPATIAL_FRACTURE = 1;
    /**
-    * 旧版无尽星空 SA「真空衰变·坍缩」（遗留过渡编号；Step 7 切换至 {@link #STELLARIS_VACUUM_COLLAPSE} 后留空不复用）。
+    * 旧版无尽星空 SA「真空衰变·坍缩」（遗留过渡编号，切换至 {@link #STELLARIS_VACUUM_COLLAPSE} 后留空不复用）。
     */
    @Deprecated
    public static final int VACUUM_DECAY = 2;
@@ -77,39 +77,39 @@ public final class FxTypes {
     * scale = 视觉倍率，entityIds = 当前剩余目标，targetTicks 与 entityIds 按索引对应其波前处决 tick。
     */
    public static final int VOID_DOMINION = 19;
-   /** 无尽星空 SE「熵增蚀解」叠层全息标尺与温度读数（池化实例，Step 4 接入星穹引擎）。 */
+   /** 无尽星空 SE「熵增蚀解」叠层全息标尺与温度读数（池化实例，接入星穹引擎）。 */
    public static final int STELLARIS_ENTROPY_STACK = 20;
-   /** 无尽星空 SE「熵增蚀解」满层热寂归零与 Voronoi 晶化瓦解（一次性，Step 4 接入星穹引擎）。 */
+   /** 无尽星空 SE「熵增蚀解」满层热寂归零与 Voronoi 晶化瓦解（一次性，接入星穹引擎）。 */
    public static final int STELLARIS_HEAT_DEATH = 21;
-   /** 无尽星空 SE「宇宙弦切」驻波弦网与锥形亏角双像折射（一次性，Step 4 接入星穹引擎）。 */
+   /** 无尽星空 SE「宇宙弦切」驻波弦网与锥形亏角双像折射（一次性，接入星穹引擎）。 */
    public static final int STELLARIS_STRING_CUT = 22;
-   /** 无尽星空 SE「伽马霆爆」天基轨道炮预警与贯地实心光柱（一次性，Step 5 接入星穹引擎）。 */
+   /** 无尽星空 SE「伽马霆爆」天基轨道炮预警与贯地实心光柱（一次性，接入星穹引擎）。 */
    public static final int STELLARIS_GAMMA_BURST = 23;
-   /** 无尽星空 SE「曲率撕裂」阿库别瑞泡与双层重力漏斗领域（持续特效，Step 6 接入星穹引擎）。 */
+   /** 无尽星空 SE「曲率撕裂」阿库别瑞泡与双层重力漏斗领域（持续特效，接入星穹引擎）。 */
    public static final int STELLARIS_CURVATURE_DOMAIN = 24;
-   /** 无尽星空 SE「曲率撕裂」满层度规坍缩与解析引力透镜虫洞（一次性，Step 6 接入星穹引擎）。 */
+   /** 无尽星空 SE「曲率撕裂」满层度规坍缩与解析引力透镜虫洞（一次性，接入星穹引擎）。 */
    public static final int STELLARIS_CURVATURE_COLLAPSE = 25;
-   /** 无尽星空背后常驻「浑天仪 × 极星观测翼」（纯客户端保留槽位，Step 3 接入星穹引擎）。 */
+   /** 无尽星空背后常驻「浑天仪 × 极星观测翼」（纯客户端保留槽位，接入星穹引擎）。 */
    public static final int STELLARIS_ARMILLARY_PRESENCE = 26;
-   /** 无尽星空 SA「真空衰变·坍缩」新版 184 tick 七幕天灾与测地线黑洞（持续特效，Step 7 接入星穹引擎）。 */
+   /** 无尽星空 SA「真空衰变·坍缩」新版 184 tick 七幕天灾与测地线黑洞（持续特效，接入星穹引擎）。 */
    public static final int STELLARIS_VACUUM_COLLAPSE = 27;
-   /** 湮灭之刃 3.0 SA「空间破碎·万象裂隙」破界导演过场与实景超新星重铸通道（Step T5 接入通用渲染引擎）。 */
+   /** 湮灭之刃 SA「空间破碎·万象裂隙」破界导演过场与实景超新星重铸通道（接入通用渲染引擎）。 */
    public static final int TERMINUS_SPATIAL_FRACTURE = 28;
-   /** 湮灭之刃 3.0 SE「断空·瞬狱终闪」3D 空间断面门、因果残影与真实实体剖分通道（Step T3 接入）。 */
+   /** 湮灭之刃 SE「断空·瞬狱终闪」3D 空间断面门、因果残影与真实实体剖分通道（接入）。 */
    public static final int TERMINUS_DANKONG = 29;
-   /** 湮灭之刃 3.0 SE「裂界·因果伤痕（神威）」多视口奇点扭曲与活体螺旋绞拧通道（Step T3 接入）。 */
+   /** 湮灭之刃 SE「裂界·因果伤痕（神威）」多视口奇点扭曲与活体螺旋绞拧通道（接入）。 */
    public static final int TERMINUS_WORLD_RIFT = 30;
-   /** 湮灭之刃 3.0 SE「因果坍缩·时空裂痕」真 3D 悬停裂隙与异界镜廊通道（Step T3 接入）。 */
+   /** 湮灭之刃 SE「因果坍缩·时空裂痕」真 3D 悬停裂隙与异界镜廊通道（接入）。 */
    public static final int TERMINUS_CAUSALITY_COLLAPSE = 31;
-   /** 湮灭之刃 3.0 SE「归墟回响·因果反噬」薄膜干涉偏折镜与因果历史倒演通道（Step T4 接入；旧编号 15 保留兼容）。 */
+   /** 湮灭之刃 SE「归墟回响·因果反噬」薄膜干涉偏折镜与因果历史倒演通道（接入；旧编号 15 保留兼容）。 */
    public static final int TERMINUS_ECHO_V3 = 32;
-   /** 湮灭之刃 3.0 SE「幻影审判·千刃星流」3D 棱晶剑阵与立体浮雕万刃法阵通道（Step T4 接入）。 */
+   /** 湮灭之刃 SE「幻影审判·千刃星流」3D 棱晶剑阵与立体浮雕万刃法阵通道（接入）。 */
    public static final int TERMINUS_PHANTOM_JUDGEMENT = 33;
-   /** 湮灭之刃 3.0 SE「虚无权域·万象湮灭」真实空间蓝图降维覆写与线性 HDR CRT 归零通道（Step T4 接入）。 */
+   /** 湮灭之刃 SE「虚无权域·万象湮灭」真实空间蓝图降维覆写与线性 HDR CRT 归零通道（接入）。 */
    public static final int TERMINUS_VOID_DOMINION = 34;
-   /** 湮灭之刃 3.0 常驻「破碎镜界光轮 × 逆向黑金因果日晷」与拔刀空间震荡通道（Step T2 接入）。 */
+   /** 湮灭之刃 常驻「破碎镜界光轮 × 逆向黑金因果日晷」与拔刀空间震荡通道（接入）。 */
    public static final int TERMINUS_PRESENCE = 35;
-   /** 湮灭之刃 3.0 跨 SE 联动共振与「镜面蓝图夹层」交互式隐藏奇观通道（Step T4 / Step T5.5 接入）。 */
+   /** 湮灭之刃 跨 SE 联动共振与「镜面蓝图夹层」交互式隐藏奇观通道（接入）。 */
    public static final int TERMINUS_COMBO_RESONANCE = 36;
 
    private FxTypes() {

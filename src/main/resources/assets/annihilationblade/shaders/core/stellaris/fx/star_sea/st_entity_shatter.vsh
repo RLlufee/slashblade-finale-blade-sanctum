@@ -1,6 +1,6 @@
 #version 150
 
-// 星穹引擎 3D 活体网格多模碎解顶点着色器（Step 4.1 + Step 9.5 实心星海断面与真实贴图切片升级 · NEW_ENTITY）
+// 星穹引擎 3D 活体网格多模碎解顶点着色器（+ 实心星海断面与真实贴图切片升级 · NEW_ENTITY）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

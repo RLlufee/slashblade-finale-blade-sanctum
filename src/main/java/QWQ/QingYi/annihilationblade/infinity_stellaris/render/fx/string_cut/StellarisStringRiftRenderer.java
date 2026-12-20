@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SE 2「宇宙弦切 2.0」专属 3D 立体次元裂幕 × 3D `< O >` 拓扑闭合弦环 × Cusp 针芒 × 穿刺天文锚标渲染器（Step 9.5）。
+ * SE 2「宇宙弦切」专属 3D 立体次元裂幕 × 3D `< O >` 拓扑闭合弦环 × Cusp 针芒 × 穿刺天文锚标渲染器。
  * <p>
  * 每帧仅构筑并上传一次 {@code NEW_ENTITY} 动态 VBO，三通道零重传复用：
  * <ul>

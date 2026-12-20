@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 多武器圣物级 GUI 光环通用定向钩子（Step 3.6 → Step T0.1 多武器泛化）。
+ * 多武器圣物级 GUI 光环通用定向钩子（→ 多武器泛化）。
  * <p>
  * 挂载于 {@link GuiGraphics} 唯一 7 参汇流方法，委托 {@link EngineHookRegistry} 按注册顺序路由至对应武器光环渲染器；
  * 未匹配或无注册钩子时首行 O(1) 短路，对其余所有物品零开销零影响。

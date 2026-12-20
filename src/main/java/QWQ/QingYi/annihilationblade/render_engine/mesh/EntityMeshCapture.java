@@ -25,12 +25,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 通用渲染引擎 3D 实体活体网格抓拍与骨骼快照构筑器（Step T3 公共底座）。
+ * 通用渲染引擎 3D 实体活体网格抓拍与骨骼快照构筑器（公共底座）。
  * <p>
  * 面向多武器与全技能体系提供零 GL 状态的 CPU 级真实模型采样：
  * <ul>
  *   <li>支持抓拍任意 {@link LivingEntity} 当前真实皮肤贴图与动画姿态（大面自适应细分为小晶格，消除大块面破绽）；</li>
- *   <li>支持按外部传入的历史骨骼参数重演 {@link AbstractClientPlayer} 的真实居合/战斗姿态（服务能力 B3 因果历史残影）；</li>
+ *   <li>支持按外部传入的历史骨骼参数重演 {@link AbstractClientPlayer} 的真实居合/战斗姿态（服务因果历史残影）；</li>
  *   <li>非标准渲染器 / GeckoLib Boss / 网络延迟离场目标自动生成高精多面体晶化代理体兜底，永不隐形空洞。</li>
  * </ul>
  */
@@ -236,7 +236,7 @@ public final class EntityMeshCapture {
 
    /**
     * 按指定的历史/居合骨骼参数烘焙玩家 3D 模型（含精确居合挥刀双臂偏移与外层皮肤同步，零污染原版状态）。
-    * 供能力 B3 因果历史残影使用，返回原始四边形阵列（每 12 浮点 1 四边形）及附加右手居合朝向基点。
+    * 供因果历史残影使用，返回原始四边形阵列（每 12 浮点 1 四边形）及附加右手居合朝向基点。
     */
    @Nullable
    public static CapturedMesh capturePlayerIaidoPose(

@@ -21,10 +21,10 @@ import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 星穹引擎可复用无破坏延迟局部星渊炮坑渲染器（Step 5.4 · 供 SE 3「伽马霆爆」与 Step 7 SA「真空衰变·坍缩」A6 直接复用）。
+ * 星穹引擎可复用无破坏延迟局部星渊炮坑渲染器（供 SE 3「伽马霆爆」与 SA「真空衰变·坍缩」直接复用）。
  * <p>
  * <ul>
- *   <li>零世界方块破坏、零每帧 VBO 构建：复用 {@link StellarisLightningRenderer#ensureUnitCubeVbo()} 全局静态 36 顶点单位立方体；</li>
+ *   <li>零世界方块破坏、零每帧 VBO 构建：复用 {@link StellarisLightningRenderer#ensureUnitCubeVbo} 全局静态 36 顶点单位立方体；</li>
  *   <li>消费 {@code AFTER_BLOCK_ENTITIES} 纯净 R32F 不透明深度 + {@code GL_FRONT + GL_DEPTH_CLAMP} 穿行安全，
  *       玩家直接站在炮坑正上方低头俯视脚下深渊依然 100% 连续无近平面裁切，且天然支持浅水河床开坑与光影包；</li>
  *   <li>{@code bodyPass} 于 Bucket 1 实心主柱之前铺设 0.995 绝对深渊吸光暗底与焦黑唇缘（禁深写）；

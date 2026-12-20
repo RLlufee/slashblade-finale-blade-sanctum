@@ -33,7 +33,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL33;
 
 /**
- * 湮灭之刃 3.0 刀体美学 {@link RenderType} 预缓存表与状态守卫（Step T2.1）。
+ * 湮灭之刃刀体美学 {@link RenderType} 预缓存表与状态守卫。
  * <p>
  * 对称维护 {@code GL_TEXTURE12} 的 64³ {@code Noise3D} 绑定、第一人称 {@code MAIN_TARGET} 防 Fabulous 劫持、
  * CPU 连续角速度积分 {@code BladeSpin} 防长局相位抖动，以及调试覆写开关（护手护眼模式 / 手部真 Bloom）。

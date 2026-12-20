@@ -31,7 +31,7 @@ import org.joml.Vector4f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCurvatureShockwaveRenderer;
 /**
- * SE 4「曲率撕裂」满层虫洞坍缩终幕编排器（Step 6.3 · {@code FxTypes.STELLARIS_CURVATURE_COLLAPSE = 25}）。
+ * SE 4「曲率撕裂」满层虫洞坍缩终幕编排器（{@code FxTypes.STELLARIS_CURVATURE_COLLAPSE = 25}）。
  * <p>
  * 完整协同四大物理渲染层级，实现与服务端 6 tick 结算严格咬合的广义相对论奇观：
  * <ol>
@@ -39,7 +39,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCurvat
  *       驱动目标双交叉 3D 约束环猛烈收紧至 {@code 0.16×}、64×64 漏斗喉口泛白，同时在目标中心撕开零步进解析点质量引力透镜（倒像 + 吞光黑核 + 通量守恒三重爱因斯坦环）；</li>
  *   <li><b>多虫洞由远及近防互吞局部回拷乒乓（≤ 4 座）</b>：按 {@code (dist - outerR)} 从远到近排序；若屏幕投影矩形重叠，则逐座以
  *       {@link EnginePass#sceneScissored} 局部回拷 Color+Emit 后渲染，令近虫洞真实二次折射远虫洞及其爱因斯坦环，彻底杜绝互相吞噬；</li>
- *   <li><b>t = 6 tick 精确同步崩断引爆</b>：触发带冷却的 {@code CURVATURE_COLLAPSE} 冲击帧（严守 D3）、单次冰青 {@code Hold-Frame}、10-tap 落点径向缩放模糊、
+ *   <li><b>t = 6 tick 精确同步崩断引爆</b>：触发带冷却的 {@code CURVATURE_COLLAPSE} 冲击帧（光敏安全约束）、单次冰青 {@code Hold-Frame}、10-tap 落点径向缩放模糊
  *       FOV 吸缩回弹、160~260 枚多形态 TBO 晶裂星屑、空间崩断微电弧，并向 {@code Stage 4c RIPPLE} 注入 GPU 2D Verlet 波动方程脉冲；</li>
  *   <li><b>6 ~ 26 tick 3D 切地压波 × 2D Verlet 物理曲率波纹干涉</b>：{@link StellarisCurvatureShockwaveRenderer} 渲染切地/切墙发光 3D 压波壳，
  *       配合 GPU 2D Verlet 波场实现多虫洞真实水波纹叠加干涉、RGB 柯西棱镜色散与波峰曲率高光进 Bloom。</li>
@@ -178,7 +178,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
    }
 
    /**
-    * 调试验收场工厂（{@code /stellaris debug test curvature_collapse}）：
+    * 调试演示场景工厂（{@code /stellaris debug test curvature_collapse}）：
     * 在玩家前方 9~16m 纵深位置生成 3 座前后错落、屏幕部分重叠的慢赏虫洞（18 tick 捏缩 + 58 tick 崩断压波与 Verlet 干涉），
     * 一次性直观检验：由远及近二次透镜防互吞、三重深度防前景鬼影、3D 切地压波光环与三波源 GPU 2D Verlet 物理水波纹干涉！
     */
@@ -786,7 +786,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
 
          if (this.primaryFx) {
             optics.addFovKick(0.068F * burstFade * burstFade * alpha);
-            // D3 合规 2 拍时空晶裂冲击帧（0 ~ 3.5 tick）
+            // 光敏安全 2 拍时空晶裂冲击帧（0 ~ 3.5 tick）
             if (this.impactAllowedForThis && postT <= 3.5F) {
                float impStr = (1.0F - postT / 3.5F) * 0.92F * alpha;
                optics.requestImpactFrame(ImpactFrameSequencer.Preset.CURVATURE_COLLAPSE, postT / 20.0F, impStr);

@@ -3,7 +3,7 @@
 #moj_import <light.glsl>
 #moj_import <fog.glsl>
 
-// 能力 B4 单 Pass 原版区块蓝图覆写顶点着色器（Track A；100% 同构 DefaultVertexFormat.BLOCK）
+// 单 Pass 原版区块蓝图覆写顶点着色器（Track A；100% 同构 DefaultVertexFormat.BLOCK）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

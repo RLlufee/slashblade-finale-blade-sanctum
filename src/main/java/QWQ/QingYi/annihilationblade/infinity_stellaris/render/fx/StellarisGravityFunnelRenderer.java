@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 星穹引擎可复用真 3D {@code 64×64} 爱因斯坦橡胶膜重力漏斗渲染器（Step 6.2 主镜头核心）。
+ * 星穹引擎可复用真 3D {@code 64×64} 爱因斯坦橡胶膜重力漏斗渲染器（主镜头核心）。
  * <p>
  * <ul>
  *   <li><b>0 GC 静态网格 VBO</b>：一次性在 GPU 烘焙 64×64 单位格网（8,192 三角形 / 24,576 顶点），

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 多武器 3D 实体切裂 / 绞拧 / 蓝图蒸发原版渲染静默钩子（Step 9.5 → Step T0.1 泛化）。
+ * 多武器 3D 实体切裂 / 绞拧 / 蓝图蒸发原版渲染静默钩子（→ 泛化）。
  * <p>
  * 委托 {@link EngineHookRegistry#isEntityRenderSuppressed} 判定是否由当前活跃 3D 实体网格渲染器接管
  * （覆盖无尽星空宇宙弦切剖分，以及湮灭之刃断空剖分、神威活体绞拧与虚无权域水平切片蒸发）；

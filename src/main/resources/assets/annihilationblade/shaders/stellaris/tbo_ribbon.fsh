@@ -1,6 +1,6 @@
 #version 150
 
-// 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨迹片元着色器（Step 2：同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
+// 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨迹片元着色器（同步接入地形深度 + 3D 浮雕法阵 + 黑洞 HeavyAux 四层真前后互穿）
 // 风格：0=致密等离子能流, 1=高速能量脉冲, 2=高频跃迁电弧, 3=星穹双螺旋虹吸丝
 uniform sampler2D DepthTex;
 uniform sampler2D ReliefMetaTex;

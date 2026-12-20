@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 星穹引擎可复用 {@code octLod} 亚像素能量守恒 3D 体积分形闪电渲染器（Step 5.3 · 供 SE 3 与 Step 7 SA A4 直接复用）。
+ * 星穹引擎可复用 {@code octLod} 亚像素能量守恒 3D 体积分形闪电渲染器（供 SE 3 与 SA 直接复用）。
  * <p>
  * <ul>
  *   <li>持有全局唯一静态 36 顶点单位立方体 VBO（严格外法线 CCW），零每帧 VBO 构建；</li>
@@ -80,7 +80,7 @@ public final class StellarisLightningRenderer {
 
       float invFocalPx = 2.0F / Math.max(1.0F, ctx.height() * Math.max(0.2F, Math.abs(frame.projection.m11())));
       float phase = StellarisPhaseState.bladePhase();
-      // Step 9.3：新解析圆柱剔除 + 解锁 Lipschitz 步进在 16~32 步内已达满画质，并发贴脸时柔和控步保帧率
+      // 新解析圆柱剔除 + 解锁 Lipschitz 步进在 16~32 步内已达满画质，并发贴脸时柔和控步保帧率
       int baseStepBudget = Math.min(stepBudget, 32);
       boolean denseBurst = bolts.size() >= 6;
       Vector3f viewA = new Vector3f();

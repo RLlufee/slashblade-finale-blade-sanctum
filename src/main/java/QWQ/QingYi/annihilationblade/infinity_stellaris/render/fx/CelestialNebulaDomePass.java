@@ -18,11 +18,11 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（Step 5.1 底座 + Step 7.1 全天 360° 电影级升维）。
+ * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（底座 + 全天 360° 电影级升维）。
  * <p>
  * 负责将每帧活跃的局部天顶星海裂口（SE 3 伽马霆爆，最多 {@value #MAX_RIFTS} 座并发）与
  * 全天 360° 立体体积星海穹顶（SA「真空衰变·坍缩」：径向夺夜波前、天穹双旋臂体积星云、暗尘埃银河、
- * 3 座旋涡星系、7 颗高空星座导航主星与星座连线、弧形流星、星穹暮光大气与 A7 重绘波掩码）合并为单次
+ * 3 座旋涡星系、7 颗高空星座导航主星与星座连线、弧形流星、星穹暮光大气与 重绘波掩码）合并为单次
  * {@link EnginePass.Kind#SKY} Pass，严格执行于 {@code Stage 3 HEAVY_MRT}（黑洞）之前。
  */
 @OnlyIn(Dist.CLIENT)
@@ -44,7 +44,7 @@ public final class CelestialNebulaDomePass {
    ) implements SkyRequest.RiftEntry {
    }
 
-   /** 全天 360° 立体体积星海穹顶描述符（SA「真空衰变·坍缩」调用，含七星导航方向、A7 重绘波与末地/下界深空标志）。 */
+   /** 全天 360° 立体体积星海穹顶描述符（SA「真空衰变·坍缩」调用，含七星导航方向、重绘波与末地/下界深空标志）。 */
    public record FullDomeDesc(
       Vec3 center,
       float horizontalRadius,
@@ -61,7 +61,7 @@ public final class CelestialNebulaDomePass {
       boolean analyticalCloudFallback,
       boolean deepSpaceVoid
    ) implements SkyRequest.FullDomeEntry {
-      /** 兼容 Step 7.1 13 参数构造（默认主世界大气模式）。 */
+      /** 兼容 13 参数构造（默认主世界大气模式）。 */
       public FullDomeDesc(
          Vec3 center,
          float horizontalRadius,

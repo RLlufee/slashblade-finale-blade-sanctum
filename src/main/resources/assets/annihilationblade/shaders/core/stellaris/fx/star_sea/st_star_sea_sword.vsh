@@ -1,6 +1,6 @@
 #version 150
 
-// 3D 星渊蓝宝石棱晶幻影剑顶点着色器（Step 3.7 · NEW_ENTITY · 支持 D24 硬件深度自遮挡）
+// 3D 星渊蓝宝石棱晶幻影剑顶点着色器（NEW_ENTITY · 支持 D24 硬件深度自遮挡）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

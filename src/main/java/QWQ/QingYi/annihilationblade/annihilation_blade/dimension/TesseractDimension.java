@@ -10,7 +10,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 湮灭之刃 Step T5.5 专属四维超立方体独立维度常量注册表（纯双端公共定义，零客户端类引用）。
+ * 湮灭之刃专属四维超立方体独立维度常量注册表（纯双端公共定义，零客户端类引用）。
  * <p>
  * 对应数据包维度 {@code annihilationblade:tesseract_4d}：
  * <ul>

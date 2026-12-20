@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃「多层空间破裂」五层常驻奇观渲染承载器（Step T2.3 五层全量重铸版）。
+ * 湮灭之刃「多层空间破裂」五层常驻奇观渲染承载器。
  * <p>
  * <ul>
  *   <li><b>硬件 D24 深度自遮挡 × 物理双面厚晶分离</b>：
@@ -162,7 +162,7 @@ public final class TerminusPresenceFx extends EngineEffect {
    /**
     * 光学导演联动：
     * <ul>
-    *   <li>拔刀 0~75ms 极短暗场顿挫：启用保高光暗丝绒压暗 {@code selectiveDarkVeil} + 冷黑暗角 + 极轻 FOV 内吸（按需求不设冷却限制供实机验收）；</li>
+    *   <li>拔刀 0~75ms 极短暗场顿挫：启用保高光暗丝绒压暗 {@code selectiveDarkVeil} + 冷黑暗角 + 极轻 FOV 内吸（按需求不设冷却限制供实机测试）；</li>
     *   <li>拔刀 75~340ms 撕裂峰值：触发切伦科夫冰青/裂界洋红变形水平星芒与极轻径向色差；</li>
     *   <li>纳刀合缝终结瞬间：在合缝冷白线上叠加一记极锐水平星芒。</li>
     * </ul>

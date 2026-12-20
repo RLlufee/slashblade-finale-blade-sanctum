@@ -22,11 +22,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 三态连续相变（深渊冷靛 / 裂界终焉 / 蓝图抹除）与拔刀/纳刀仪式波客户端状态中心（Step T2.1）。
+ * 湮灭之刃三态连续相变（深渊冷靛 / 裂界终焉 / 蓝图抹除）与拔刀/纳刀仪式波客户端状态中心。
  * <p>
  * <ul>
  *   <li><b>裂界解放相变 {@code liberationPhase ∈ [0, 1]}</b>：随连段评价（S/SS/SSS）、SA 右键蓄力、高速连斩与外部技能超频平滑上升，脱战缓落；</li>
- *   <li><b>蓝图抹除相变 {@code blueprintPhase ∈ [0, 1]}</b>：实时感应玩家是否处于「虚无权域」球壳内（零侵入只读球壳上报，兼容旧版 {@code VoidDominionFx} 与未来 Step T4 新领域），进入即全刀+常驻镜界+刀光+幻影刃平滑蜕变为纯黑瓷白 CAD；</li>
+ *   <li><b>蓝图抹除相变 {@code blueprintPhase ∈ [0, 1]}</b>：实时感应玩家是否处于「虚无权域」球壳内（零侵入只读球壳上报，兼容旧版 {@code VoidDominionFx} 与未来 新领域），进入即全刀+常驻镜界+刀光+幻影刃平滑蜕变为纯黑瓷白 CAD；</li>
  *   <li><b>拔刀 / 纳刀仪式反馈</b>：切槽拿出或起手出鞘触发沿刃切割波与身侧空间震荡；切离或收刀归鞘触发破碎镜片合缝与刀鞘合缝脉冲。</li>
  * </ul>
  */

@@ -15,7 +15,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 #moj_import <annihilationblade:st_hud.glsl>
 
-// Step 1.6 升级版双输出线性 HDR 场景改写验证 Pass（/stellaris debug test scene）：
+// 升级版双输出线性 HDR 场景改写验证 Pass（/stellaris debug test scene）：
 //  - Attachment 0 (outColor): 改写后的线性世界画面（Hillaire 星穹暮光、3 层银边旋涡云洞、微虫洞折射、实时地形重打光与焦散、大地撕裂深空视差窗）；
 //  - Attachment 1 (outEmit) : 阶段 4 纯 HDR 自发光增量（夺夜亮星、0 步进 360° 环绕极光、非 Voronoi 有机苍穹裂纹、世界锁定晶微闪、零 UB 解析遥测读数与爱因斯坦环），
 //                             正式汇入 6 级泛光、变形星芒、自动曝光与 AgX 色调映射！

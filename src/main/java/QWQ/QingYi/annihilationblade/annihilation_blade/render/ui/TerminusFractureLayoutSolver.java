@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃·终焉 Tooltip 5.0 动态 360° 程序化碎裂与约束求解器（0-GC 复用缓冲）。
+ * 湮灭之刃 Tooltip 动态 360° 程序化碎裂与约束求解器（0-GC 复用缓冲）。
  * <p>
  * 核心职责：
  * <ol>

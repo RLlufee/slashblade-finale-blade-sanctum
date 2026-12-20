@@ -25,7 +25,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
 import QWQ.QingYi.annihilationblade.render_engine.target.EngineTargets;
 /**
- * 星穹主帧图光学后处理与 AgX 合成阶段执行器（Step 9.2 自 {@link EnginePipeline} 拆出）。
+ * 星穹主帧图光学后处理与 AgX 合成阶段执行器（自 {@link EnginePipeline} 拆出）。
  * <p>
  * 负责 Stage 5a（6 级四源合流双频泛光金字塔）、Stage 5b（1/4 分辨率变形水平星芒）、Stage 6（深度+浮雕遮挡耶稣光）、
  * Stage 7（1×1 GPU 异步自动曝光）、Stage 8（两阶段 AgX 电影合成 + Letterbox），以及满屏三幕导演过场快速通道。
@@ -243,7 +243,7 @@ final class EnginePipelineOpticsStage {
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
    }
 
-   /** Step 10.0 满屏电影导演过场零世界开销独立 HDR 光学管线（主画面 → 穿隙体积光 → 双频 Bloom/星芒 → 纯正 AgX 电影合成 + 12fps 冲击帧）。 */
+   /** 满屏电影导演过场零世界开销独立 HDR 光学管线（主画面 → 穿隙体积光 → 双频 Bloom/星芒 → 纯正 AgX 电影合成 + 12fps 冲击帧）。 */
    boolean runFullCutsceneFastPath(
       EnginePipeline pipe,
       EnginePipelineFrameState st,

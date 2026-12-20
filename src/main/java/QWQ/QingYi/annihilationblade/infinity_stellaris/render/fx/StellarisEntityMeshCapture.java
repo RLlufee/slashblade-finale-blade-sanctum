@@ -21,10 +21,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎独立 3D 活体网格抓拍与自适应晶格细分工具（Step 4.1 公共底座）。
+ * 星穹引擎独立 3D 活体网格抓拍与自适应晶格细分工具（公共底座）。
  * <p>
  * 完全独立于湮灭之刃旧 {@code AfterimageCapture}（零耦合、零改动旧刀代码），
- * 供 SE 1 满层 Voronoi {@code FROST_CRACK} 晶化瓦解（Step 4.2）与 SE 2 双斜切 {@code STRING_SLICE} 刚体滑移（Step 4.4）统一复用：
+ * 供 SE 1 满层 Voronoi {@code FROST_CRACK} 晶化瓦解与 SE 2 双斜切 {@code STRING_SLICE} 刚体滑移统一复用：
  * <ul>
  *   <li>零 GL 状态 CPU 模型采集：完整保存与复原实体动画姿态，并按碰撞箱高度校准特殊缩放生物；</li>
  *   <li>大面自适应晶格细分：对边长大于 {@code 0.28} 格的躯干大面自动拆分为 {@code 2×2 ~ 3×3} 多面体晶块（上限 {@code 2048} 三角形），彻底消除原版大块面碎裂感；</li>

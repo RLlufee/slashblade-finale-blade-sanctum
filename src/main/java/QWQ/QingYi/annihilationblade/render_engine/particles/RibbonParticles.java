@@ -16,7 +16,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 
 /**
- * 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨池（Step 1.6）。
+ * 星穹引擎 GPU 实例化 3D 能量丝带/虹吸轨池。
  * <p>
  * 零 GC 直接打包每帧提交的 3D 折线段至 {@code FloatBuffer}，由 {@code tbo_ribbon.vsh/fsh}
  * 在 GPU 上一次 {@code glDrawArraysInstanced} 展开面向相机的立体双螺旋虹吸线、等离子丝带与高频电弧，

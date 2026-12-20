@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 SE 4「归墟回响」B3 攻击者过去残影与玩家冷靛居合虚影渲染器（Step T4.1）。
+ * 湮灭之刃 SE 4「归墟回响」攻击者过去残影与玩家冷靛居合虚影渲染器。
  * <p>
  * 按皮肤贴图分批绘制 {@link EntityMeshCapture.CapturedMesh}，使用 {@code ab_echo_ghost_{body,hdr}}
  * 渲染攻击者发动攻击瞬间的冷紫线框过去残影与玩家持刀居合穿斩黑曜冷靛虚影。

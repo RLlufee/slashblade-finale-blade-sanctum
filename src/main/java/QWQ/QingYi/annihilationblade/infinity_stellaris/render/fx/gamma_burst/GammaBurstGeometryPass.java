@@ -49,14 +49,14 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightn
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisVolumetricDustRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCraterAbyssRenderer;
 /**
- * SE 3「伽马霆爆」三桶光柱、热浪扭曲、天雷、尘浪、深渊炮坑与先导几何通道（Step 9.2 自 {@link GammaBurstFx} 拆出，完整保留 Step 9.1 细粒度诊断探针）。
+ * SE 3「伽马霆爆」三桶光柱、热浪扭曲、天雷、尘浪、深渊炮坑与先导几何通道（自 {@link GammaBurstFx} 拆出，完整保留 细粒度诊断探针）。
  */
 @OnlyIn(Dist.CLIENT)
 final class GammaBurstGeometryPass {
    private GammaBurstGeometryPass() {
    }
 
-   /** 同帧一次构筑 Step 5.2 三桶动态 VBO（Bucket 0 热浪 / Bucket 1 实心柱 / Bucket 2 螺旋条码蓝图）。 */
+   /** 同帧一次构筑 三桶动态 VBO（Bucket 0 热浪 / Bucket 1 实心柱 / Bucket 2 螺旋条码蓝图）。 */
    private static void ensureBeamMeshesBuilt(GammaBurstFx fx, FxFrame frame) {
       int frameSeq = EngineManager.renderFrameSeq();
       if (fx.beamBuiltFrame == frameSeq) {
@@ -73,7 +73,7 @@ final class GammaBurstGeometryPass {
       if (!fx.lastBeamState.active()) {
          fx.coreVertexCount = 0;
          fx.fxVertexCount = 0;
-         // Step 5.4 余韵高空残云柱热空气微颤扭曲（Stage 2b WARP，仅主柱熄灭后前 20t 平滑淡出）
+         // 余韵高空残云柱热空气微颤扭曲（Stage 2b WARP，仅主柱熄灭后前 20t 平滑淡出）
          float beamEnd = fx.spec.warningTicks() + fx.spec.beamTicks();
          float total = fx.spec.totalTicks();
          float residualWindow = Math.min(22.0F, Math.max(8.0F, (total - beamEnd) * 0.65F));
@@ -223,7 +223,7 @@ final class GammaBurstGeometryPass {
       }
 
       boolean drew = false;
-      // 0. Step 5.4 无破坏延迟星渊炮坑暗核掩膜（严格先于 Bucket 1 实心主柱绘制且 depthMask=false，令主柱稳立坑心）
+      // 0. 无破坏延迟星渊炮坑暗核掩膜（严格先于 Bucket 1 实心主柱绘制且 depthMask=false，令主柱稳立坑心）
       StellarisCraterAbyssRenderer.CraterDesc craterDesc = buildCraterDesc(fx, frame);
       if (craterDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CRATER_BODY);
@@ -254,7 +254,7 @@ final class GammaBurstGeometryPass {
       } finally {
          DiagnosticProfiler.endSub(fxBodySpan);
       }
-      // 3. Step 5.3 Far-Face-Only 翻卷电离尘浪深靛烟灰吸光（禁用 D24 测试改由解析圆柱遮挡，绝不被实心柱掏洞）
+      // 3. Far-Face-Only 翻卷电离尘浪深靛烟灰吸光（禁用 D24 测试改由解析圆柱遮挡，绝不被实心柱掏洞）
       StellarisVolumetricDustRenderer.DustWaveDesc dustDesc = buildDustDesc(fx, frame);
       if (dustDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_DUST_BODY);
@@ -267,7 +267,7 @@ final class GammaBurstGeometryPass {
             DiagnosticProfiler.endSub(span);
          }
       }
-      // 3b. Step 5.4 高空扭曲电离残云柱深靛烟体（余韵期缓慢上升消散）
+      // 3b. 高空扭曲电离残云柱深靛烟体（余韵期缓慢上升消散）
       StellarisVolumetricDustRenderer.ResidualPlumeDesc plumeDesc = buildResidualPlumeDesc(fx, frame);
       if (plumeDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PLUME_BODY);
@@ -312,7 +312,7 @@ final class GammaBurstGeometryPass {
       } finally {
          DiagnosticProfiler.endSub(fxHdrSpan);
       }
-      // 2b. Step 5.4 无破坏延迟星渊炮坑 3D 视差星海 + 阶梯黑曜岩壁熔脉 + 黑体唇缘（内置 6-ALU 实心主柱遮挡零穿柱）
+      // 2b. 无破坏延迟星渊炮坑 3D 视差星海 + 阶梯黑曜岩壁熔脉 + 黑体唇缘（内置 6-ALU 实心主柱遮挡零穿柱）
       StellarisCraterAbyssRenderer.CraterDesc craterDesc = buildCraterDesc(fx, frame);
       if (craterDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CRATER_HDR);
@@ -324,7 +324,7 @@ final class GammaBurstGeometryPass {
             DiagnosticProfiler.endSub(span);
          }
       }
-      // 3. Step 5.3 Far-Face-Only 翻卷电离尘浪（主柱照亮内壁 + 1-Tap 自阴影 + Beer-Powder 银边 + 解析柱心遮挡）
+      // 3. Far-Face-Only 翻卷电离尘浪（主柱照亮内壁 + 1-Tap 自阴影 + Beer-Powder 银边 + 解析柱心遮挡）
       StellarisVolumetricDustRenderer.DustWaveDesc dustDesc = buildDustDesc(fx, frame);
       if (dustDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_DUST_HDR);
@@ -336,7 +336,7 @@ final class GammaBurstGeometryPass {
             DiagnosticProfiler.endSub(span);
          }
       }
-      // 3b. Step 5.4 高空扭曲电离残云柱 HDR 电离微光与顶部裂口反照
+      // 3b. 高空扭曲电离残云柱 HDR 电离微光与顶部裂口反照
       StellarisVolumetricDustRenderer.ResidualPlumeDesc plumeDesc = buildResidualPlumeDesc(fx, frame);
       if (plumeDesc != null) {
          int span = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PLUME_HDR);
@@ -348,7 +348,7 @@ final class GammaBurstGeometryPass {
             DiagnosticProfiler.endSub(span);
          }
       }
-      // 4. Step 5.3 可复用 octLod 3D 体积分形闪电（绕柱 3~6 道，顶扣 3D 浮雕环、底钉真实地表、解析柱心遮挡）
+      // 4. 可复用 octLod 3D 体积分形闪电（绕柱 3~6 道，顶扣 3D 浮雕环、底钉真实地表、解析柱心遮挡）
       int lgtSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_LIGHTNING);
       try {
          if (renderVolumetricLightning(fx, frame, ctx)) {
@@ -357,7 +357,7 @@ final class GammaBurstGeometryPass {
       } finally {
          DiagnosticProfiler.endSub(lgtSpan);
       }
-      // 5. Step 5.1 先导校准几何
+      // 5. 先导校准几何
       int preHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_PRECURSOR_HDR);
       try {
          if (renderPrecursorPass(fx, frame, ctx, false)) {
@@ -369,7 +369,7 @@ final class GammaBurstGeometryPass {
       return drew;
    }
 
-   /** 构建 Step 5.4 可复用无破坏延迟星渊炮坑描述符（贯地瞬间撕开、光柱抽丝熄灭后展现无底深渊、余韵末段以维度缝合线平滑愈合）。 */
+   /** 构建 可复用无破坏延迟星渊炮坑描述符（贯地瞬间撕开、光柱抽丝熄灭后展现无底深渊、余韵末段以维度缝合线平滑愈合）。 */
    @Nullable
    private static StellarisCraterAbyssRenderer.CraterDesc buildCraterDesc(GammaBurstFx fx, FxFrame frame) {
       if (!EngineShaders.craterAbyssReady()) {
@@ -430,7 +430,7 @@ final class GammaBurstGeometryPass {
       );
    }
 
-   /** 构建 Step 5.4 高空扭曲电离残云柱描述符（与主柱收尾抽丝无缝交接，沿原柱轴缓慢上升扭曲散逸）。 */
+   /** 构建 高空扭曲电离残云柱描述符（与主柱收尾抽丝无缝交接，沿原柱轴缓慢上升扭曲散逸）。 */
    @Nullable
    private static StellarisVolumetricDustRenderer.ResidualPlumeDesc buildResidualPlumeDesc(GammaBurstFx fx, FxFrame frame) {
       if (!EngineShaders.gammaDustReady()) {
@@ -481,7 +481,7 @@ final class GammaBurstGeometryPass {
       );
    }
 
-   /** 构建 Step 5.3 翻卷电离尘浪实时描述符（贯地首帧炸开外推至 2.35×R，并在余韵期继续翻涌散去）。 */
+   /** 构建 翻卷电离尘浪实时描述符（贯地首帧炸开外推至 2.35×R，并在余韵期继续翻涌散去）。 */
    @Nullable
    private static StellarisVolumetricDustRenderer.DustWaveDesc buildDustDesc(GammaBurstFx fx, FxFrame frame) {
       if (!EngineShaders.gammaDustReady()) {

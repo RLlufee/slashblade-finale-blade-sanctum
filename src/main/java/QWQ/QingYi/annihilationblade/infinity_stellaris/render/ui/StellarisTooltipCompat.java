@@ -14,9 +14,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中观测终端生态兼容桥接层（Step 9.7 重构：Modern UI 兼容已独立收归 {@link ModernUiCompat}）。
+ * 掌中观测终端生态兼容桥接层（重构：Modern UI 兼容已独立收归 {@link ModernUiCompat}）。
  * <ol>
- *   <li><b>Modern UI 共存退让</b>：委托 {@link ModernUiCompat#suppressTooltip()} 临时关闭并还原
+ *   <li><b>Modern UI 共存退让</b>：委托 {@link ModernUiCompat#suppressTooltip} 临时关闭并还原
  *       {@code TooltipRenderer.sTooltip}；</li>
  *   <li><b>JEI / EMI 220ms 栈桥接</b>：部分 JEI/EMI 悬浮分支会先派发带真实 {@link ItemStack} 的
  *       {@code RenderTooltipEvent.GatherComponents}，再以 {@code ItemStack.EMPTY} 调用 {@code RenderTooltipEvent.Pre}；
@@ -37,7 +37,7 @@ public final class StellarisTooltipCompat {
    private StellarisTooltipCompat() {
    }
 
-   /** 委托 {@link ModernUiCompat#suppressTooltip()} 的可重入守卫包装。 */
+   /** 委托 {@link ModernUiCompat#suppressTooltip} 的可重入守卫包装。 */
    public static final class Guard implements AutoCloseable {
       private final ModernUiCompat.Guard delegate;
 

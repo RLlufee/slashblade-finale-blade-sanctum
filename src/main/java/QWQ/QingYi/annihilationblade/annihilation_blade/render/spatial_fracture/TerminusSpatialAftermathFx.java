@@ -24,14 +24,14 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SA 独立可配置空间余韵（Step T5 · 默认 30s，支持 0 ~ 60s 配置，最多 2 座并发）。
+ * 湮灭之刃 SA 独立可配置空间余韵（默认 30s，支持 0 ~ 60s 配置，最多 2 座并发）。
  * <p>
  * 彻底解耦于 SA 本体 600t（30s）总轴：在 {@code t = 576t} 由 {@link TerminusSpatialFractureFx} 无缝交接生成，
  * 以极低开销持续维持“大招过后整个空间仍未愈合”的宏大仪式感：
  * <ul>
  *   <li>Stage 2e 天空碎裂镜穹（由外向内缓慢拉链缝合，最终丝滑还回原版晴空）；</li>
  *   <li>Stage 4 地面无底深渊星裂地疤（缓慢向爆心拉链收缩合拢）；</li>
- *   <li>14 片失重漂浮旋转的 3D 厚晶五边形折射碎镜 + 爆心高耸可进入主空间裂隙（{@code PART_PORTAL_RIFT}，直接为 Step T5.5 预留锚点）；</li>
+ *   <li>14 片失重漂浮旋转的 3D 厚晶五边形折射碎镜 + 爆心高耸可进入主空间裂隙（{@code PART_PORTAL_RIFT}，直接为 预留锚点）；</li>
  *   <li>零散星尘微光粒子 + 尾声晶钟缝合音效。</li>
  * </ul>
  */
@@ -195,7 +195,7 @@ public final class TerminusSpatialAftermathFx extends EngineEffect {
          Vector3f relCenter = frame.rel(this.center);
          int baseSeed = Math.round(this.seed01 * 200.0F) & 0xFF;
 
-         // 1. 中心高耸可进入主空间裂隙（Step T5.5 四维超立方体空间入口，双端开关与时长同步收束）
+         // 1. 中心高耸可进入主空间裂隙（四维超立方体空间入口，双端开关与时长同步收束）
          boolean showPortalRift = TerminusConfigSnapshot.current().fractureInteriorEnabled()
             && Boolean.TRUE.equals(ModConfig.COMMON.annihilationBlade.spatialFracture.tesseractPortalEnabled.getValue());
          double serverPortalSec = ModConfig.COMMON.annihilationBlade.spatialFracture.tesseractPortalDurationSeconds.getValue();

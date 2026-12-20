@@ -182,7 +182,7 @@ public class Dankong extends SpecialEffect {
          openIds,
          linkWorldRift
       );
-      // Step T6：开门/每刀瞬闪/纳刀死寂拍/齐斩爆裂全链路音频统一由客户端 DimensionAcousticDirector 外部 .ogg 母带精准卡点
+      // 开门/每刀瞬闪/纳刀死寂拍/齐斩爆裂全链路音频统一由客户端 DimensionAcousticDirector 外部 .ogg 母带精准卡点
       return true;
    }
 
@@ -351,7 +351,7 @@ public class Dankong extends SpecialEffect {
    }
 
    /**
-    * 索敌改进（P3）：
+    * 索敌策略：
     * 1. 先按【从近到远】排序截取前 maxTargets 个目标，确保面前最扎堆的近身敌人 100% 入锁；
     * 2. 再将已锁定列表反转为由远及近或保持连贯路线演出，避免扎堆时丢弃近身怪。
     */
@@ -395,7 +395,7 @@ public class Dankong extends SpecialEffect {
       player.teleportTo(level, attackPos.x, attackPos.y, attackPos.z, yaw, pitch);
       player.setDeltaMovement(Vec3.ZERO);
 
-      // 沿途顺斩收编（D3）：若超限扎堆，沿本次瞬闪轨迹与落点至主目标段 1.85m 碰到的其他未锁定敌人一并收编同步零红尸处决！
+      // 沿途顺斩收编：若超限扎堆，沿本次瞬闪轨迹与落点至主目标段 1.85m 碰到的其他未锁定敌人一并收编同步零红尸处决！
       List<LivingEntity> sweptExtras = collectSweptCollateral(level, player, sequence, travelStart, travelEnd, targetCenter);
       int[] hitIds = new int[1 + sweptExtras.size()];
       int[] packedOffsets = new int[hitIds.length];

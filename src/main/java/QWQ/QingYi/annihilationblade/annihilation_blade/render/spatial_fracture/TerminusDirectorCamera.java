@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 SA「空间破碎·万象裂隙」真 3D 实景导演机位与三段居合特写姿态控制器（Step T5 · 能力 B5）。
+ * 湮灭之刃 SA「空间破碎·万象裂隙」真 3D 实景导演机位与三段居合特写姿态控制器。
  * <p>
  * 负责驱动实景破界前导（0 ~ 56t）与破镜回场（444 ~ 456t）：
  * <ul>

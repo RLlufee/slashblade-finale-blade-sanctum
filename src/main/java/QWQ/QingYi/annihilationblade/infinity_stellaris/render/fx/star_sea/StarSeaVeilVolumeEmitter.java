@@ -7,7 +7,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 立体体积星海光幕 3D 放样棱柱壳与新月翼桥×面向相机星海彗尾发射器（Step 9.4 实机拓扑终版）。
+ * 立体体积星海光幕 3D 放样棱柱壳与新月翼桥×面向相机星海彗尾发射器（实机拓扑终版）。
  * <p>
  * <ul>
  *   <li><b>抛物新月翼桥（零平切直顶、零台阶硬切）</b>：通过零增量 {@code UV2.x} 低 8 bit 传入 {@code archDepth}，

@@ -6,11 +6,11 @@
 #moj_import <annihilationblade:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 8.3：掌中观测舱专属 —— 实时 32 步 2D Binet 卡冈图雅微缩黑洞 × 瑞士天文表圈
-//   - 继承 Step 8.2 Round 5 全套物理精修成果：
+// 星穹引擎 掌中观测舱专属 —— 实时 32 步 2D Binet 卡冈图雅微缩黑洞 × 瑞士天文表圈
+// - 继承 Round 5 全套物理精修成果：
 //       1. 32~40 步 2D 共面 Binet RK4 + 顺行紧致 ISCO (innerR = 2.15 * rs) + 低仰角近赤道对称上下双拱；
 //       2. 入站射线腿前景盘透射率 frontDiskTrans 真实遮挡背后光子环，100% 消除悬空错位白圈；
-//       3. 迎面切伦科夫冰青星白 × 背离克制天文星金多普勒聚束（严守 Step 7.5 纯深空色板，0% 粉紫）；
+// 3. 迎面切伦科夫冰青星白 × 背离克制天文星金多普勒聚束（严守 纯深空色板，0% 粉紫）；
 //       4. 交互式鼠标微视差倾角（±6°），令掌中黑洞随光标轻轻转动呈现真实三维景深；
 //       5. 紧致解析圆柱 12 步丝滑微型双极喷流 + 双反向 72/12 刻度瑞士天文星盘表圈 + 7 枚星座微星标；
 //       6. 输出经 Troy Sobotka AgX + IEC sRGB 色调映射，供 st_liquid_glass 透过曲面水晶透镜封装折射。
@@ -24,8 +24,8 @@ uniform sampler3D Noise3D;  // GL_TEXTURE12: 64³ 体积 Curl 噪声
 uniform vec2 OutSize;
 uniform vec4 PodParams;     // x=timeSec, y=bladePhase(0..1), z=hasNoise3D(>0.5), w=binetSteps(28..40)
 uniform vec4 PodTilt;       // x=cursorYawRad, y=cursorPitchRad, z=frameIdx, w=zoomScale
-uniform vec4 PodFx;         // Step 8.5: x=accretionSurge(0..1.5), y=jetBoost(0..2.0), z=frostTint(0..1), w=capturePulse(0..1)
-uniform vec4 PodFx2;        // Step 8.6: x=spinFreeze(0..1 熵增熄光冻结), y=collapsePinch(0..1 真空奇点捏缩), z=tidalOrRelight(0..1 潮汐/复燃闪回), w=gammaOverdrive(0..1 伽马极轴过载)
+uniform vec4 PodFx;         // x=accretionSurge(0..1.5), y=jetBoost(0..2.0), z=frostTint(0..1), w=capturePulse(0..1)
+uniform vec4 PodFx2;        // x=spinFreeze(0..1 熵增熄光冻结), y=collapsePinch(0..1 真空奇点捏缩), z=tidalOrRelight(0..1 潮汐/复燃闪回), w=gammaOverdrive(0..1 伽马极轴过载)
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -65,7 +65,7 @@ void main() {
 
     vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, PodTilt.z);
 
-    // 史瓦西/自旋卡冈图雅微缩黑洞几何参数（倾斜 16° 如高级陀飞轮星象表；Step 8.6 支持真空衰变向心捏缩至针尖奇点）
+    // 史瓦西/自旋卡冈图雅微缩黑洞几何参数（倾斜 16° 如高级陀飞轮星象表；支持真空衰变向心捏缩至针尖奇点）
     float collapsePinch = stSaturate(PodFx2.y);
     float tidalPulse = stSaturate(PodFx2.z);
     float spinFreeze = stSaturate(PodFx2.x);
@@ -228,7 +228,7 @@ void main() {
         }
     }
 
-    // 2.5 Step 8.6：黑洞观测舱专属奇点压境（真空衰变 0.18s 瞬暗针尖奇点）× 熵增表镜凝霜与冰青闪回冲击环
+    // 2.5 黑洞观测舱专属奇点压境（真空衰变 0.18s 瞬暗针尖奇点）× 熵增表镜凝霜与冰青闪回冲击环
     vec3 podSpecialMain = vec3(0.0);
     vec3 podSpecialEmit = vec3(0.0);
     if (collapsePinch > 0.02) {

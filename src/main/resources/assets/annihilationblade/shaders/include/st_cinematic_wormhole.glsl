@@ -1,5 +1,5 @@
 // =================================================================================================
-// 星穹电影管线 Step 9.6e：
+// 星穹电影管线
 // 《星际穿越》Morris–Thorne 物理球形虫洞 × 360° 斯皮策红外深绯红异宇宙 (Universe-β)
 //   - 被 st_cinematic_s2.fsh (Act III 尾段穿喉) 与 st_cinematic_sanctum.fsh (Act IV 赤红异宇宙活吞) 共享；
 //   - 必须在 st_cinematic_s2_warp.glsl 之后引入，严禁嵌套 #moj_import；

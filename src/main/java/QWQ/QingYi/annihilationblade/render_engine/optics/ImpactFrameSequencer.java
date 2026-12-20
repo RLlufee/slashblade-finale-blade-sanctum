@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 12fps 动漫级多风格冲击帧序列器（严格遵守 D3 光敏安全定案）。
+ * 12fps 动漫级多风格冲击帧序列器（遵循光敏安全约束）。
  * <ul>
  *   <li>{@code OFF}：彻底关闭；</li>
  *   <li>{@code SAFE}（默认）：无极性反转、无高频撕裂、背景始终保持深空冷暗（严格零高反差明暗闪变），
@@ -222,7 +222,7 @@ public final class ImpactFrameSequencer {
          };
       }
 
-      // FULL 档 12fps 完整切拍；SAFE 档恒暗无反相无撕裂，按 6fps 平稳推进线稿与细腻半调网点（严守 D3）
+      // FULL 档 12fps 完整切拍；SAFE 档恒暗无反相无撕裂，按 6fps 平稳推进线稿与细腻半调网点（光敏安全约束）
       float beatRate = allowFull ? 12.0F : 6.0F;
       int rawBeat = Math.max(0, (int)Math.floor(optics.impactElapsedSeconds * beatRate));
       int idx = Math.min(table.length - 1, rawBeat);

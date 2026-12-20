@@ -64,7 +64,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.DiagnosticProfiler;
 /**
- * 星穹引擎纯客户端调试与实机验收指令（Step 1.6）：{@code /stellaris debug ...}
+ * 星穹引擎纯客户端调试指令：{@code /stellaris debug ...}
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
@@ -254,7 +254,7 @@ public final class StellarisDebugCommand {
       EngineConfigSnapshot snap = EngineConfigSnapshot.current();
       WorldCapture worldCap = WorldCapture.INSTANCE;
 
-      sendMsg("§b§l========== Stellaris Engine v4.19 (3.0.0 Release) ==========");
+      sendMsg("§b§l========== Stellaris Engine Status ==========");
       sendMsg(String.format(
          Locale.ROOT,
          "§7Engine: %s §7| CoreShaders: %s §7| FullOptics: %s §7| Failed: %s §7| HeavyDeg: %s §7| ReliefDeg: %s §7| VeilDeg: %s §7| SkyDeg: %s §7| CloudDeg: %s §7| CineDeg: %s",
@@ -412,7 +412,7 @@ public final class StellarisDebugCommand {
       Float phaseLock = StellarisPhaseState.debugPhaseOverride();
       sendMsg(String.format(
          Locale.ROOT,
-         "§7Aesthetics 3.0: Phase=§d%.2f%s §7| Guard=§f%s §7| HandBloom=§b%s §7| GuiHalo=%s §7| SlashInt=§b%d §7| Presence=§b%d§7(vis=%d) | Arcs=§b%d",
+         "§7Blade & Optics: Phase=§d%.2f%s §7| Guard=§f%s §7| HandBloom=§b%s §7| GuiHalo=%s §7| SlashInt=§b%d §7| Presence=§b%d§7(vis=%d) | Arcs=§b%d",
          StellarisPhaseState.bladePhase(),
          phaseLock != null ? "§e(LOCK)" : "§7(auto)",
          snap.firstPersonGuardRingMode().name(),

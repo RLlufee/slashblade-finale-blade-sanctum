@@ -15,7 +15,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹电影管线 Step 9.6e：
+// 星穹电影管线
 // Act IV 斯皮策赤红异宇宙 (Universe-β) × 3D 真光追巨行星与红巨星活吞腰斩 × 相机穿壁 × 非欧黑曜深渊
 //   - 100% 复用 st_cinematic_wormhole.glsl 的 stSampleUniverseBetaSky，实现虫洞透视 → 4A 无缝血红星海衔接；
 //   - 4A 初临赤红星海与巨行星/碎冰环/红巨星宏景 → 4B 极黑猩红警报与破核日食钻戒 →
@@ -99,7 +99,7 @@ void main() {
     float warningAlpha    = stSaturate(FrameMeta.y);
     float wallBreachPulse = stSaturate(FrameMeta.w);
 
-    // ── Shot 4D (Step 9.6f): 独立宇宙级宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
+    // ── Shot 4D : 独立宇宙级宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
     if (decayShotFloat >= 2.5) {
         vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, FrameMeta.x);
         vec3 crunchCol, crunchEmit;

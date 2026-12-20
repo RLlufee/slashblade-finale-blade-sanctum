@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 引擎级多武器过场导演与镜头/输入状态桥接层（Step T0.3 多导演共存与抢占仲裁版）。
+ * 引擎级多武器过场导演与镜头/输入状态桥接层。
  * <p>
  * 支持无尽星空、湮灭之刃及未来更多武器同时注册各自 {@link DirectorDelegate}；
  * 按最新激活顺序动态仲裁当前活跃导演，当一把刀启动新过场时可平滑通知旧导演退场，
@@ -186,7 +186,7 @@ public final class EngineCutsceneBridge {
 
    /**
     * 当某武器的新导演过场启动时主动声明激活，刷新抢占序号并平滑通知其他仍活跃的旧导演退场。
-    * 返回本次分配的单调激活序号，可用于 {@link RenderModule.CutsceneCapability#cutsceneActivationOrder()}。
+    * 返回本次分配的单调激活序号，可用于 {@link RenderModule.CutsceneCapability#cutsceneActivationOrder}。
     */
    public static long notifyDirectorActivated(String directorId) {
       long seq = ACTIVATION_SEQ.incrementAndGet();

@@ -28,7 +28,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li><b>静态短音直通 {@code Library.Pool.STATIC}（247 槽）</b>：{@link StaticClipSoundInstance} 复用 MC 原生
  *       {@link SoundBufferLibrary#getCompleteBuffer} 硬件静态缓冲，彻底摆脱 8 槽流式池拥堵与提前截断，同时支持 360m 平滑远距衰减与真 3D 方位；</li>
  *   <li><b>长音/循环流式可控（{@link ControllableStreamInstance}）</b>：支持无缝循环、20Hz 动态包络、0 帧硬停与 45ms 双级无爆音余弦淡出；</li>
- *   <li><b>Step T6a 修复两处底层 OpenAL/流式缺陷</b>：① 修复 {@code Channel.pumpBuffers(4)} 一次性预读 4 秒缓冲导致短于 4 秒流式音在第 1 tick（50ms）被误判播完而硬停的致命 Bug；
+ *   <li><b>修复两处底层 OpenAL/流式缺陷</b>：① 修复 {@code Channel.pumpBuffers(4)} 一次性预读 4 秒缓冲导致短于 4 秒流式音在第 1 tick（50ms）被误判播完而硬停的致命 Bug；
  *       ② 修复 {@code relative=true} 叠加世界坐标导致单声道音效被甩向单边耳机的声像错乱（headless 归零 {@code (0,0,0)}，3D 切 {@code relative=false}）。</li>
  * </ul>
  */
@@ -273,7 +273,7 @@ public final class MemoryAudioStream {
          }
       }
 
-      /** 仅在 OpenAL Channel 真正播完并调用 {@link #close()} 后为 true（不可用 {@code eofReached} 判定）。 */
+      /** 仅在 OpenAL Channel 真正播完并调用 {@link #close} 后为 true（不可用 {@code eofReached} 判定）。 */
       boolean isClosed() {
          return this.closed;
       }

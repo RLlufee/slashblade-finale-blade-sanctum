@@ -11,7 +11,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎（Stellaris Engine）客户端网络特效事件分发中心（Step 4.1 公共底座）。
+ * 星穹引擎（Stellaris Engine）客户端网络特效事件分发中心（公共底座）。
  * <p>
  * 负责将服务端广播的 {@link FxEventPacket} 与 {@link FxSustainPacket} 中归属星穹引擎的
  * {@link FxTypes}{@code .STELLARIS_*} 编号路由至 {@link EngineManager}，
@@ -98,7 +98,9 @@ public final class EngineClientDispatcher {
          Annihilationblade.LOGGER.warn("[Stellaris Engine] Rejected sustain packet handle={} with non-finite geometry", packet.handle());
          return true;
       }
-      if ((packet.action() == EngineSustainPacket.START || packet.action() == EngineSustainPacket.UPDATE)
+      if ((packet.action() == EngineSustainPacket.START
+            || packet.action() == EngineSustainPacket.UPDATE
+            || packet.action() == EngineSustainPacket.SYNC_AGE)
          && (packet.elapsed() < 0 || packet.duration() < 0)) {
          Annihilationblade.LOGGER.warn("[Stellaris Engine] Rejected sustain packet handle={} with negative timing", packet.handle());
          return true;
@@ -124,6 +126,11 @@ public final class EngineClientDispatcher {
          case EngineSustainPacket.STOP -> {
             if (existing != null) {
                existing.onSustainedStop();
+            }
+         }
+         case EngineSustainPacket.SYNC_AGE -> {
+            if (existing != null) {
+               existing.syncAgeFromServer(packet.elapsed(), packet.duration());
             }
          }
          default -> Annihilationblade.LOGGER.warn("[Stellaris Engine] Unknown sustain action {}", packet.action());

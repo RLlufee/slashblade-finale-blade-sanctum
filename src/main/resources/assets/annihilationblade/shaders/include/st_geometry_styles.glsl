@@ -1,4 +1,4 @@
-// 星穹通用线性几何 17 种程序化光效样式函数库（Step 9.2 自 st_geometry.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// 星穹通用线性几何 17 种程序化光效样式函数库（自 st_geometry.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 vec4 stStyleGlow(vec2 uv) {
     float r = length(uv);
@@ -202,7 +202,7 @@ vec4 stStyleCurtain(vec2 uv) {
     return vec4(col, stSaturate(intensity));
 }
 
-// 6. DISK：吸积盘 / Step 7.5 宇宙旋涡星系盘（FxParams.w < -0.5 时切换 100m 级双主臂+双副臂对数旋涡星系盘）
+// 6. DISK：吸积盘 / 宇宙旋涡星系盘（FxParams.w < -0.5 时切换 100m 级双主臂+双副臂对数旋涡星系盘）
 vec4 stStyleDisk(vec2 uv) {
     float r = length(uv);
     float inner = FxParams.x;
@@ -315,7 +315,7 @@ vec4 stStyleSprite(vec2 uv) {
 }
 
 // 9. PLASMA_BEAM：3D 圆柱/锥台嵌套等离子光柱（伽马轨道炮 / 磁流体喷流）
-//    Step 7.6 扩充：当 FxParams.x < -0.5 时启用「毁灭级实心白热冲天伽马天柱」模式（100% 向下兼容既有正值）：
+// 扩充：当 FxParams.x < -0.5 时启用「毁灭级实心白热冲天伽马天柱」模式（100% 向下兼容既有正值）：
 //      - Body：96% 不透光深空暗蓝实心柱芯，正午白昼晴空零穿透，彻底立住擎天巨柱威压；
 //      - HDR ：绝对星白轴芯 + 双速螺旋上冲等离子纤维 + 多道沿柱高速呼啸升空的马赫爆震环 + 柱基熔融喷发与尾段捏缩暴亮。
 vec4 stStylePlasmaBeam(vec2 uv) {

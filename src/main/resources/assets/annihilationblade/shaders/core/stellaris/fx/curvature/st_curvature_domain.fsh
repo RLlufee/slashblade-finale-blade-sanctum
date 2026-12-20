@@ -14,7 +14,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// SE 4「曲率撕裂」Stage 4 双输出 SCENE Pass（Step 6.1 · 纯粹广义相对论度规美学终极版）
+// SE 4「曲率撕裂」Stage 4 双输出 SCENE Pass（纯粹广义相对论度规美学终极版）
 //   单次合批最多 2 座并发领域 + 最多 8 个核心重力井（总活跃 Uniform ~163/1024 floats，GL 3.2 Core 合规）：
 //   1. 阿库别瑞曲速泡壁（Alcubierre Dipole Shell）：前缘切伦科夫冷青蓝移微凸压缩折射 / 后缘多普勒绯红
 //      电紫红移微凹拉伸折射 + 6 波长薄膜干涉 + stSafeRefractUvRelief 三重遮挡防前景鬼影；
@@ -431,7 +431,7 @@ void main() {
                 readoutMask = evalDomainReadout(rel.xz, fwd.xz, R, R, tgtNum, fp) * upSurface;
             }
 
-            // 3. 被俘获目标脚下的二维向心引力坡度加密等势网格（与 Step 6.2 3D 顶点漏斗双层共振）
+            // 3. 被俘获目标脚下的二维向心引力坡度加密等势网格（与 3D 顶点漏斗双层共振）
             vec3 wellGridCol = vec3(0.0);
             vec3 wellGridEmit = vec3(0.0);
             for (int w = 0; w < ST_MAX_CURV_WELLS; w++) {

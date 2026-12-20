@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL13;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.*;
 
 /**
- * 虚无权域 3D 粗野主义建筑档案穹殿环境构建与渲染器（Step T4.3b）。
+ * 虚无权域 3D 粗野主义建筑档案穹殿环境构建与渲染器。
  * <p>
  * 复用 {@code ab_void_monolith.vsh} 与 {@code ab_void_monolith_{body,hdr}.fsh}（{@code partId = 6 / 7 / 8}，零新增 JSON），
  * 在共享 D24 硬件深度上于领域内部立起纯黑 × 瓷白 × 暗银三层空间建筑测绘结构（彻底消除平坦超平坦世界的空泛黑锅盖感）：

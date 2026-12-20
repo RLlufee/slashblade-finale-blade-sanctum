@@ -16,13 +16,13 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// 星穹引擎 Stage 2e SKY 立体体积星海穹顶与天顶苍穹裂口（Step 5.1 底座 + Step 7.1 全天 360° 电影级升维）
+// 星穹引擎 Stage 2e SKY 立体体积星海穹顶与天顶苍穹裂口（底座 + 全天 360° 电影级升维）
 //   - 严格执行于 Stage 2b WARP 之后、Stage 3 HEAVY_MRT（黑洞）之前，不占黑洞 MRT 槽位，
 //     并使后续史瓦西黑洞 Tier 3 逃逸天空借景可直接把这片立体紫蓝星海穹顶卷入爱因斯坦环！
 //   - Mode A（SE 3 伽马霆爆）：最多 2 座并发「有机苍穹撕裂口」；
-//   - Mode B（Step 7.1 SA 真空衰变）：全天 360° 径向夺夜相变波前 × 双对数天穹旋臂引导 64³ 体积星云
+// - Mode B（SA 真空衰变）：全天 360° 径向夺夜相变波前 × 双对数天穹旋臂引导 64³ 体积星云
 //     × 单 Pass 暗尘埃吸光银河 × 3 座远景对数螺旋星系 × 7 颗高空 8 芒导航主星与星座连线
-//     × 周期性弧形流星 × 星穹暮光大气 × A7 现实重绘波预埋（+ 云洞降级时解析旋涡云兜底）；
+// × 周期性弧形流星 × 星穹暮光大气 × 现实重绘波预埋（+ 云洞降级时解析旋涡云兜底）；
 //   - Attachment 0 (outColor): 改写后的天空线性 HDR 色彩（严格仅作用于 depth >= 0.9999，地形 0 穿墙）；
 //   - Attachment 1 (outEmit) : 夺夜/裂口电离锋线、七星导航星核与 <3% 极亮主星核直入 6 级 Bloom & 星芒。
 // =================================================================================================
@@ -441,7 +441,7 @@ void main() {
     }
 
     // 严格仅对真实天空像素（depth >= 0.9999）生效，前景山脉/树木/建筑/实体 100% 零穿透！
-    // Step 7.5 修复高空俯视地平线黄昏渗色：全天夺夜模式下（fullStr > 0.002）不再在 rd.y <= -0.04 早退，完整接管地平线以下远景天空像素
+    // 修复高空俯视地平线黄昏渗色：全天夺夜模式下（fullStr > 0.002）不再在 rd.y <= -0.04 早退，完整接管地平线以下远景天空像素
     float depth = texture(Sampler1, uv).r;
     if (depth < 0.9999 || (fullStr <= 0.002 && rd.y <= -0.04)) {
         outColor = vec4(origCol, 1.0);
@@ -498,7 +498,7 @@ void main() {
         }
     }
 
-    // 2. 全天 360° 径向夺夜相变波前（Mode B · Step 7.1 SA 真空衰变）
+    // 2. 全天 360° 径向夺夜相变波前（Mode B · SA 真空衰变）
     float fullMask = 0.0;
     vec3 waveLipCol = vec3(0.0);
     vec3 waveLipEmit = vec3(0.0);
@@ -507,7 +507,7 @@ void main() {
 
     if (fullStr > 0.002) {
         float openProg = stSaturate(FullDomeState.x);
-        // Step 7.5：平滑延伸至地平线下方（rd.y = -0.38..0.02），高空飞行俯瞰远景彻底零原版橙黄日落渗边
+        // 平滑延伸至地平线下方（rd.y = -0.38..0.02），高空飞行俯瞰远景彻底零原版橙黄日落渗边
         float horizonBlend = smoothstep(-0.38, -0.04, rd.y);
         // 以落点天顶正上方为奇点计算球面俯仰展开角，带 3 频有机撕裂扰动
         vec3 zenithRef = normalize(vec3(FullDomeCenter.x * 0.0035, 1.0, FullDomeCenter.z * 0.0035));
@@ -544,7 +544,7 @@ void main() {
             waveLipEmit = stSoftKneeClamp(waveLipCol * 1.15, 0.25);
         }
 
-        // Step 7.5 双模退场：FullDomeRedraw.x > 0 走径向清冷重绘波；< 0 走 L2 拂晓式地平线→天顶温柔退回原天色
+        // 双模退场：FullDomeRedraw.x > 0 走径向清冷重绘波；< 0 走 拂晓式地平线→天顶温柔退回原天色
         if (FullDomeRedraw.x > 0.001) {
             float skyRefR = max(FullDomeCenter.w * 0.62, 36.0);
             float redrawNorm = clamp(FullDomeRedraw.x / skyRefR, 0.0, 1.35);

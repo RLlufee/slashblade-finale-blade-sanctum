@@ -11,7 +11,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中观测终端法则快照生成与底部悬浮动态读数解析器（Step 9.2 自 {@link StellarisTooltipShowcaseController} 拆出）。
+ * 掌中观测终端法则快照生成与底部悬浮动态读数解析器（自 {@link StellarisTooltipShowcaseController} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisTooltipReadoutResolver {
@@ -82,7 +82,7 @@ final class StellarisTooltipReadoutResolver {
             }
          }
          case COSMIC_STRING_CUT -> {
-            // 保持已实机验收定型的 1.95s 三幕宇宙弦切曲线 100% 不动
+            // 保持已实机测试定型的 1.95s 三幕宇宙弦切曲线 100% 不动
             float preSqueeze = smoothstep(0.42F, 0.58F, t) * (1.0F - smoothstep(0.60F, 0.65F, t));
             float masterKick = (float)Math.exp(-Math.pow((t - 0.645F) / 0.065F, 2.0));
             float snapKick = (float)Math.exp(-Math.pow((t - 1.375F) / 0.065F, 2.0));

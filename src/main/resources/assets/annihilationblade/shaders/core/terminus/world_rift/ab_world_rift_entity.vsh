@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」活体 3D 对数螺旋绞拧 & Voronoi 碎解实体共用顶点着色器
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」活体 3D 对数螺旋绞拧 & Voronoi 碎解实体共用顶点着色器
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES）：
 //   利用 gl_VertexID % 3 输出 100% 精确硬件插值重心坐标 vBary，彻底根除大块面片 edgeProx=1.0 整片泛白问题！
 in vec3 Position;

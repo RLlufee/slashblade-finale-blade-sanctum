@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 /**
- * 立体体积星海光幕 2 附件浮点 MRT 目标（Step 3.7 · OpenGL 3.2 Core 全兼容）。
+ * 立体体积星海光幕 2 附件浮点 MRT 目标（OpenGL 3.2 Core 全兼容）。
  * <p>
  * 全附件统一使用 {@code (GL_ONE, GL_ONE)} 加法累加（完全规避 GL 4.0 {@code glBlendFunci} 依赖），
  * 支持任意多层星海光幕无序重叠且遵循物理比尔-朗伯吸光定律：

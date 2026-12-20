@@ -1,5 +1,5 @@
 // =================================================================================================
-// 星穹电影管线 Step 10.0：实拍天文全景深空库 & Act III 相对论 3D 星云/螺旋星系掠飞核心库
+// 星穹电影管线 实拍天文全景深空库 & Act III 相对论 3D 星云/螺旋星系掠飞核心库
 //   - 被 st_cinematic_s2 / st_cinematic_sanctum / st_cinematic_s3 共同复用，严禁嵌套 #moj_import；
 //   - 全程使用显式解析 LOD + textureLod，零动态分支导数、零球面经度接缝、零 2D 塑料噪声团；
 //   - 严格遵守纯线性 HDR 契约：outColor = 完整线性 HDR（含 alpha 透光掩码），outEmit = 仅超高能核心。
@@ -454,7 +454,7 @@ void evalRelativisticWarpV2(
     vec3 streakCol, streakEmit;
     evalCrispWarpField(pScreen, angFoot, travelPhase * 0.42, safeBeta, seed, bbLut, streakCol, streakEmit);
 
-    // 4. 尾段虫洞交接（原浑天大圣殿暗剪影已于 Step 9.6d 退役，由 st_cinematic_wormhole.glsl 接管精确球形虫洞光追）
+    // 4. 尾段虫洞交接（由 st_cinematic_wormhole.glsl 接管精确球形虫洞光追）
     float godRayMask = 1.0;
     vec3 totalCol = skyCol + cardsCol + streakCol;
     vec3 totalEmit = skyEmit + cardsEmit + streakEmit;

@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 碎镜真 3D 实体压按二阶弹簧、表面法线刷新与 E 键奇点全吸推进器（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜真 3D 实体压按二阶弹簧、表面法线刷新与 E 键奇点全吸推进器（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusShardField} 持有并委派：
  * <ul>

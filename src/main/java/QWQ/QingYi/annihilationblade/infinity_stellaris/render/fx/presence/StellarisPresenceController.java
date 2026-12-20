@@ -24,13 +24,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene.StellarisDirectorCamera;
 /**
- * 纯客户端零封包常驻异象控制器（Step 3.3）。
+ * 纯客户端零封包常驻异象控制器。
  * <p>
  * <ul>
  *   <li>每客户端 tick 扫描 96m 内最多 8 位主/副手持有「无尽星空」的玩家，零服务端发包；</li>
  *   <li>自动管理每位玩家的平滑展开/收回弹簧、第一人称 0% 准星遮挡柔隐、低频星尘粒子发射、以及实时光影阴影代理同步；</li>
  *   <li>通过单一 {@link PresenceFx} 单例承载全屏全部玩家，确保单帧固定 ≤2 DrawCall；</li>
- *   <li>为 Step 4~7 技能释放提供 {@link #applySkillOverride(int, float, float, float, float)} 实时翼展超频接口。</li>
+ *   <li>为 技能释放提供 {@link #applySkillOverride(int, float, float, float, float)} 实时翼展超频接口。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -349,7 +349,7 @@ public final class StellarisPresenceController {
       return boost > 0.01F ? Mth.clamp(boost, 0.0F, 1.0F) : 0.85F;
    }
 
-   /** Step 4~7 技能释放调用钩子：瞬间超频浑天仪旋转并张开极星翼。 */
+   /** 技能释放调用钩子：瞬间超频浑天仪旋转并张开极星翼。 */
    public void applySkillOverride(int entityId, float spreadBoost, float spinMultiplier, float energyBoost, float durationSec) {
       TrackedEntry entry = this.tracked.get(entityId);
       if (entry == null) {

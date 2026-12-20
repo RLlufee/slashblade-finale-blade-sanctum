@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
 /**
- * 星穹引擎 4 档画质规格表与 GPU 耗时自适应降档状态机（Step 2 升级：2D Binet RK4 步数标定 + 0.85 面积迟滞防临界闪烁）。
+ * 星穹引擎 4 档画质规格表与 GPU 耗时自适应降档状态机（升级：2D Binet RK4 步数标定 + 0.85 面积迟滞防临界闪烁）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class EngineQuality {

@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」无数量硬顶真 3D 批处理动态 VBO 构网器（Step T3.3）。
+ * 湮灭之刃 SE 3「因果坍缩·时空裂痕」无数量硬顶真 3D 批处理动态 VBO 构网器。
  * <p>
  * 单帧将视野内全部活跃 3D 裂痕、闭合残疤与吞噬刃闪合批至三组动态 VBO（零 16 槽限制）：
  * <ul>

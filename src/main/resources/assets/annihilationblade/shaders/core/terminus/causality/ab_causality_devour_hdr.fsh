@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 HDR 通道（v2 精雕版）
+// 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 HDR 通道（v2 精雕版）
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图（仅用于 alpha 裁切一致）
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声

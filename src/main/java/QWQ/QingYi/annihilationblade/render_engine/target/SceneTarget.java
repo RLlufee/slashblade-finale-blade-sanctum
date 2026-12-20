@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 /**
- * 阶段 4 全分辨率线性 HDR 场景乒乓目标（Step 1.6 升级：支持双附件 {@code outColor + outEmit}）。
+ * 阶段 4 全分辨率线性 HDR 场景乒乓目标（升级：支持双附件 {@code outColor + outEmit}）。
  * <p>
  * 彻底解决阶段 4 场景 Pass（夺夜亮星、极光高光、地表遥测七段读数、电路过孔、熔融裂纹、爱因斯坦虫洞环）
  * 此前被硬截断且无法进入泛光与变形星芒的核心痛点：

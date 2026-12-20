@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * 立体体积星海光幕 × 全分辨率骨架白丝 × 3D 星渊蓝宝石棱晶幻影剑 三通道动态 VBO 构网器（Step 3.7 · 零 GC 复用）。
+ * 立体体积星海光幕 × 全分辨率骨架白丝 × 3D 星渊蓝宝石棱晶幻影剑 三通道动态 VBO 构网器（零 GC 复用）。
  * <p>
  * <ul>
  *   <li><b>{@code volumeVbo}（{@code DefaultVertexFormat.NEW_ENTITY}）</b>：
@@ -247,7 +247,7 @@ public final class StarSeaVeilMeshBuilder {
    }
 
    /**
-    * Step 9.4 动态混合拓扑构网：
+    * 动态混合拓扑构网：
     * <ul>
     *   <li>取消各面板独立抬升双轨，控制轨严格忠于真实剑轨，{@code archHeight} 仅作用于中腹 {@code sin(πu)sin(πv)}，保证共享中剑 100% 严丝合缝；</li>
     *   <li>利用 {@code UV1.x} bit13/14 传递 {@code seamA/seamB} 无缝焊接位，利用逐顶点 {@code UV2.x} 传递局部发散撕裂因子；</li>

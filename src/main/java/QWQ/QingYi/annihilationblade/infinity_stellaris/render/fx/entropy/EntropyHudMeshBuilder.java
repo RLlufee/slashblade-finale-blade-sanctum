@@ -37,7 +37,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SE 1「熵增蚀解」陀螺收缩环与开尔文科学计数法全息标尺动态合批网格渲染器（Step 9.2 自 {@link EntropyStackFx} 拆出）。
+ * SE 1「熵增蚀解」陀螺收缩环与开尔文科学计数法全息标尺动态合批网格渲染器（自 {@link EntropyStackFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class EntropyHudMeshBuilder {
@@ -288,7 +288,7 @@ final class EntropyHudMeshBuilder {
          self.sharedVbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
       }
       self.sharedVbo.bind();
-      // VertexBuffer#upload 内部自带 release()，禁止外部再次 release()
+      // VertexBuffer#upload 内部自带 release，禁止外部再次 release
       self.sharedVbo.upload(rendered);
       VertexBuffer.unbind();
       self.uploadedVerts = count;

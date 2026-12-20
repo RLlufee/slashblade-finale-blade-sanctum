@@ -14,7 +14,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎外部 {@code .ogg} 听觉资产加载器（Step 9.8，完全取代旧程序化 PCM 波形合成器）。
+ * 星穹引擎外部 {@code .ogg} 听觉资产加载器（完全取代旧程序化 PCM 波形合成器）。
  * <p>
  * 通过原版 {@link net.minecraft.server.packs.resources.ResourceManager} 与 {@link OggAudioStream}
  * 异步解码 {@code assets/annihilationblade/sounds/stellaris/*.ogg}，天然支持资源包覆盖与 {@code F3+T} 热重载，

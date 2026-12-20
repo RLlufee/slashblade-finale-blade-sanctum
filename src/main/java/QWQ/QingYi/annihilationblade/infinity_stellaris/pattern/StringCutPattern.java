@@ -7,7 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SE 2「真·物理宇宙弦切（Cosmic String Cut）」双端共享拓扑、相对论扭结与拓扑重连契约（Step 4.3 + 4.4 合并定案 · 零客户端依赖）。
+ * SE 2「真·物理宇宙弦切（Cosmic String Cut）」双端共享拓扑、相对论扭结与拓扑重连契约（+ 4.4 合并设计 · 零客户端依赖）。
  * <p>
  * 服务端 {@code CosmicStringCutLogic} 与客户端 {@code StringCutFx} 共用同一 {@code seed}、{@code origin}、
  * {@code lookDir}、{@code rollDeg} 与锁定目标群：
@@ -220,7 +220,7 @@ public final class StringCutPattern {
    }
 
    /**
-    * 真实 3D 世界空间切割平面描述符（Step 9.5 次元裁界核心）：
+    * 真实 3D 世界空间切割平面描述符（次元裁界核心）：
     * <ul>
     *   <li>{@code isMaster == true}：贯穿整个天穹与山川的主宇宙弦切面，在第三幕将整片世界劈成错位滑移的时空板块并撕开宽阔星海裂缝；</li>
     *   <li>{@code isMaster == false}：第一幕逐拍凌厉连斩织界（{@code revealNorm ∈ [0.02, 0.54]}）的副切面，
@@ -462,7 +462,7 @@ public final class StringCutPattern {
          }
       }
 
-      // 构建 Step 9.5 真实 3D 世界空间切割平面组（Plane 0 = 贯天主切面；Plane 1..5 = 第一幕逐拍连斩副切面）
+      // 构建 真实 3D 世界空间切割平面组（Plane 0 = 贯天主切面；Plane 1..5 = 第一幕逐拍连斩副切面）
       List<SeverPlaneSpec> severPlanes = buildSeverPlanes(frame, inputs, sortedIndices, seed, shiftExtended);
 
       return new StringFieldTopology(sortedIndices, strings, severPlanes, loopSpecs, slicePlanes);

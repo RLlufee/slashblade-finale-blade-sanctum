@@ -13,7 +13,7 @@ import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃「多层空间破裂」四通道动态 VBO 底层构网原语与生命周期基类（Step T2.3 五层全量重铸版）。
+ * 湮灭之刃「多层空间破裂」四通道动态 VBO 底层构网原语与生命周期基类。
  * <p>
  * 按硬件 24-bit D24 深度自遮挡与物理双面折射分层管理 4 个零 GC 动态 VBO：
  * <ol>

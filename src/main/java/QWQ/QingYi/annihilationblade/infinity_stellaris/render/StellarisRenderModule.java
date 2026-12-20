@@ -303,7 +303,7 @@ public final class StellarisRenderModule implements
 
          @Override
          public void onPreempted() {
-            StellarisCutsceneController.INSTANCE.tryConsumeEscSkip();
+            StellarisCutsceneController.INSTANCE.skipLocally();
          }
       });
    }

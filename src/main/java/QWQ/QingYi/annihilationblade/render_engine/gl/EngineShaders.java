@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL30;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
 /**
- * 星穹引擎（Stellaris Engine）着色器注册与 MRT 校验中心（Step 1.6 升级版）。
+ * 星穹引擎（Stellaris Engine）着色器注册与 MRT 校验中心。
  * <p>
  * <ul>
  *   <li>新增 GPU 距离场烘焙 {@code st_rune_cache} 与 3D 物理圆管浮雕 {@code st_relief}（2 附件 MRT）；</li>
@@ -489,7 +489,7 @@ public final class EngineShaders {
    /**
     * 链接期静态写入自定义高槽位采样器单元号（例如 {@code Noise3D = 12}）。
     * <p>
-    * 原版 {@code RenderType} 的 {@code TexturingStateShard#setupState} 先于 {@code ShaderInstance#apply()} 执行，
+    * 原版 {@code RenderType} 的 {@code TexturingStateShard#setupState} 先于 {@code ShaderInstance#apply} 执行
     * 静态固化后即可在 {@code setupState} 中只做纹理绑定而无需触发额外 {@code glUseProgram}。
     */
    public static void bindStaticSamplerUnit(@Nullable ShaderInstance shader, String uniformName, int textureUnit) {
@@ -637,7 +637,7 @@ public final class EngineShaders {
       return false;
    }
 
-   /** 反射触发 Mojang {@code ShaderInstance#updateLocations()}（兼容官方名与 1.20.1 SRG 名 {@code m_173366_}）。 */
+   /** 反射触发 Mojang {@code ShaderInstance#updateLocations}（兼容官方名与 1.20.1 SRG 名 {@code m_173366_}）。 */
    public static boolean refreshShaderLocations(ShaderInstance shader) {
       if (!updateLocationsLookedUp) {
          updateLocationsLookedUp = true;

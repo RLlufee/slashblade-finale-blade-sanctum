@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 SA 专属实景天穹奇观：「天空碎裂镜穹（Shattered Sky Mirror Dome）」
+// 湮灭之刃 SA 专属实景天穹奇观：「天空碎裂镜穹（Shattered Sky Mirror Dome）」
 // 阶段：Stage 2e SKY（双输出 outColor + outEmit，仅作用于 depth >= 0.9999 天空像素，0 污染建筑）
 // 与无尽星空“星云云洞” 0% 同质化：
 //   将现实蓝天/夜空击碎为多尺度非均匀玻璃碎镜多边形，镜片错位倾斜折射，

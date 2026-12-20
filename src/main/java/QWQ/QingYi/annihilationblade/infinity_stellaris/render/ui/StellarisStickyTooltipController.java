@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 掌中观测终端策略游戏式「环形蓄力 → 粘滞锁定」×「三拍过冲展开」×「12 槽液态水波」×「8 槽黑洞引力弯折流星群」控制器（Step 8.3）。
+ * 掌中观测终端策略游戏式「环形蓄力 → 粘滞锁定」×「三拍过冲展开」×「12 槽液态水波」×「8 槽黑洞引力弯折流星群」控制器。
  * <p>
  * 核心动力学与交互闭环：
  * <ol>
@@ -132,9 +132,9 @@ public final class StellarisStickyTooltipController {
    float podZoom = 1.0F;
    float starRotRad;
    float starAngularImpulse;
-   // Step 8.6：连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期丝滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
+   // 连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期丝滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
    float bhClockSec;
-   // Step 8.5：左键围绕中心极坐标拖拽液态玻璃顺势拨动外域浑天仪与内腔六芒星的角动量状态
+   // 左键围绕中心极坐标拖拽液态玻璃顺势拨动外域浑天仪与内腔六芒星的角动量状态
    float armSpinOffsetRad;
    float armSpinVel;
    boolean draggingGlass;
@@ -591,7 +591,7 @@ public final class StellarisStickyTooltipController {
             this.visibilityProgress = Mth.clamp(this.visibilityProgress + dt / FADE_IN_DURATION_SEC, 0.0F, 1.0F);
 
             PinnedGeometry g = this.lockedGeometry;
-            // Step 8.5：在按住左键拖拽液态玻璃期间，基于面板中心极坐标角位移 1:1 拨动外域浑天仪与内腔六芒星（同向绕圈不倒转）
+            // 在按住左键拖拽液态玻璃期间，基于面板中心极坐标角位移 1:1 拨动外域浑天仪与内腔六芒星（同向绕圈不倒转）
             if (this.draggingGlass) {
                Minecraft mcWin = Minecraft.getInstance();
                boolean leftStillDown = mcWin != null
@@ -934,7 +934,7 @@ public final class StellarisStickyTooltipController {
          this.podZoom = this.targetPodZoom;
       }
 
-      // Step 8.5：推进 5+1 法则微缩演出时间轴与落星共鸣状态
+      // 推进 5+1 法则微缩演出时间轴与落星共鸣状态
       StellarisTooltipShowcaseController.INSTANCE.tick(dt, pinnedNow, geom, this.showcaseCallback);
       StellarisTooltipShowcaseController.ShowcaseState sc = StellarisTooltipShowcaseController.INSTANCE.snapshotState();
 

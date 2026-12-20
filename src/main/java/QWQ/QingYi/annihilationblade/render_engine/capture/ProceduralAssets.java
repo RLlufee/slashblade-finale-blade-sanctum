@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GLCapabilities;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 /**
- * 星穹引擎程序化 GPU 纹理资产库（Step 2 完整版，后台异步构建 + PBO/对齐安全上传）：
+ * 星穹引擎程序化 GPU 纹理资产库（完整版，后台异步构建 + PBO/对齐安全上传）：
  * <ol>
  *   <li><b>64×64×64 可平铺 3D 体积与旋度噪声（{@code GL_TEXTURE_3D, RGBA8}）</b>：
  *       R = 无缝 Perlin-Worley 云密度、G = 锐利 Worley 脊线、B = 多八度周期梯度 fBm、A = 真正无散度 3D Curl 旋度湍流强度；</li>

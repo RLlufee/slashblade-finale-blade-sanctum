@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」单次施法数据节点与多并发协调器（Step T4.2）。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」单次施法数据节点与多并发协调器。
  * <p>
  * 负责承载单次五幕演出的全部纯客户端零原生实体状态，并通过轻量静态 {@link Coordinator}
  * 在左键高频连发（服务端最多 4 组并发、20t 冷却）时统一仲裁：

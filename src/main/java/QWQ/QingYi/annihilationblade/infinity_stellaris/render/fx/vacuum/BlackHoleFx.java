@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Step 2 电影级史瓦西测地线黑洞完整体（可复用于 {@code /stellaris debug test blackhole} 与后续 Step 7 SA A3）。
+ * 电影级史瓦西测地线黑洞完整体（可复用于 {@code /stellaris debug test blackhole} 与 SA「真空衰变·坍缩」）。
  * <p>
  * <ul>
  *   <li>CPU 侧每帧直接求解 {@code ViewProj} 的 3×3 齐次零空间（{@link #solveBobOffset(Matrix4f, Vector3f)}），
@@ -60,7 +60,7 @@ public final class BlackHoleFx extends EngineEffect {
       this.rng = new Random(seed);
    }
 
-   /** 便捷构造实机验收完整体（20 秒充裕观察，带 3D 浮雕环、双极喷流与绕行粒子/丝带）。 */
+   /** 便捷构造实机测试完整体（20 秒充裕观察，带 3D 浮雕环、双极喷流与绕行粒子/丝带）。 */
    public static BlackHoleFx createShowcase(Vec3 center) {
       return new BlackHoleFx(center, 2.65F, 400, 1.38F, 0.92F, true, 0x57E11A2B4L);
    }
@@ -284,7 +284,7 @@ public final class BlackHoleFx extends EngineEffect {
       }
 
       float dynamicR = this.baseRadius * radiusScale;
-      // Step 9.8：上报 D5 黑洞事件视界潜入声景距离（与 st_blackhole.fsh 的 rs = 0.285*R 完全同源）
+      // 上报 黑洞事件视界潜入声景距离（与 st_blackhole.fsh 的 rs = 0.285*R 完全同源）
       BlackHoleInteriorAudio.reportBlackHoleSample(frame.camera.distanceTo(this.center), dynamicR, fadeEnv);
       // 8 角点投影紧致 Scissor（覆盖极向相对论喷流 5.8R + 透镜包络护边，w <= 0.001 自动回退全屏）
       EnginePass.ScreenRect rect = EnginePass.projectSphereRect(frame, this.center, dynamicR * 6.05F);

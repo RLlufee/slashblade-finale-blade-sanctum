@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」共享 D24 立体奇点雕塑共用顶点着色器（OpenGL 3.2 Core）
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」共享 D24 立体奇点雕塑共用顶点着色器（OpenGL 3.2 Core）
 // 匹配 DefaultVertexFormat.NEW_ENTITY：
 //   Position = 相机相对 3D 世界坐标
 //   Color    = (r=energy01, g=magentaMix, b=blueprintMix, a=alpha)

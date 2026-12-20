@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_tooltip_blackhole_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端核心着色器（电影级 3D 体积流体星云吸积盘 × 日全食级双色温光子环 · OpenGL 3.2 Core）：
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端核心着色器（电影级 3D 体积流体星云吸积盘 × 日全食级双色温光子环 · OpenGL 3.2 Core）：
 //   - Attachment 0 (outColor)：Z1 背层纯线性 HDR（无框 RK4 零测地线史瓦西黑洞 + 完整单路能量守恒 5 层纺锤哈勃星云吸积盘
 //                              + 暗尘埃自吸收丝缕 + 日蚀炽白双色温光子环 + 发丝级爱因斯坦透镜弧
 //                              + 深黑针尖星空 + 360° 外环后半圈），严格 0 混入原版 MC 屏幕！
@@ -124,14 +124,14 @@ void main() {
     float lawProg  = stSaturate(LawMeta.y);
     float lawInten = stSaturate(LawMeta.z);
 
-    // 蓝图降维扫描波 + T1.6-F 局部球壳虚无权域（∅-01 内即时显露纯黑白测绘态，域外保持原彩！）
+    // 蓝图降维扫描波 + 局部球壳虚无权域（∅-01 内即时显露纯黑白测绘态，域外保持原彩！）
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, bpRaw, bpScanEdge, timeSec, texCoord.y);
     float bhGuiApprox = max(min(OutSize.x, OutSize.y) / 360.0, 1.0);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, bhGuiApprox, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
     float scanLine = bpWave.y;
 
-    // T1.6-D 持久化空间因果干涉场直接改写黑洞光线空间（纯享观星时 fieldVis == 0 零影响零开销）
+    // 持久化空间因果干涉场直接改写黑洞光线空间（纯享观星时 fieldVis == 0 零影响零开销）
     vec2 workPx = pPx;
     float slashSeam = 0.0;
     vec3 persistentSeamHdr = vec3(0.0);
@@ -474,7 +474,7 @@ void main() {
         float fineArcs = (a1 * 0.095 + a2 * 0.068) * arcGate * (1.0 + spinEnergy * 0.45);
         vec3 arcHdr = mix(rimTint, ringCoreWhite, 0.78) * fineArcs;
 
-        // T1.6-F 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出纯正黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
+        // 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出纯正黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
         float harmCorona = stSaturate(HarmonicMeta.x) * (1.0 - inBp);
         if (harmCorona > 0.004) {
             float coronaWave = 0.68 + 0.32 * sin(prAng * 6.0 - timeSec * 1.15);

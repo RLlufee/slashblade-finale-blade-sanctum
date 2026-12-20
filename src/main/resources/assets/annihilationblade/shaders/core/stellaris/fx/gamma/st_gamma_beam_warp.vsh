@@ -1,6 +1,6 @@
 #version 150
 
-// SE 3「伽马霆爆」Bucket 0：切向热浪空间扭曲顶点着色器（Step 5.2 · Stage 2b WARP）
+// SE 3「伽马霆爆」Bucket 0：切向热浪空间扭曲顶点着色器（Stage 2b WARP）
 // 将连续单调柱轴参数 along 编码于 UV0.y，供片元直接通过 vec2(dFdx(along), dFdy(along))
 // 零 CPU 投影推导屏幕空间切向与径向热浪折射基向量，彻底消除任何极角 UV 接缝跳变。
 in vec3 Position;

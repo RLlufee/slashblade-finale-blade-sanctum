@@ -35,9 +35,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 湮灭之刃掌中终焉档案终端事件路由（Step T1 精修版）：
+ * 湮灭之刃交互式黑洞碎镜 Tooltip 档案终端事件路由：
  * <ul>
- *   <li>{@link EventPriority#HIGHEST} + {@link ModernUiCompat#suppressTooltip()} + {@link TooltipStackBridge} 根治 Modern UI 重影与 JEI 空栈；</li>
+ *   <li>{@link EventPriority#HIGHEST} + {@link ModernUiCompat#suppressTooltip} + {@link TooltipStackBridge} 根治 Modern UI 重影与 JEI 空栈；</li>
  *   <li>托管 360° 外环蓄力锁定、独立平滑淡入淡出、蓝图双态瞬切、左键 360° 轨道拖拽、滚轮缩放与 1 SA + 6 SE 微缩法则演示；</li>
  *   <li>最前置 {@link InputEvent.MouseButton.Pre} 成对拦截按下与抬起，零误吞外部点击、零穿透背后容器/JEI；</li>
  *   <li>支持 {@code /terminus debug test tooltip} 实机居中调试预览。</li>
@@ -322,7 +322,7 @@ public final class TerminusTooltipEvents {
          TerminusPoemDirector.INSTANCE.setDebugOverride(-1.0F, false);
       }
 
-      // T1.6-D/E 空间因果联动与蓝图结构溯源调试预览
+      // 空间因果联动与蓝图结构溯源调试预览
       float previewBpMix = mode == TerminusLiquidGlassPass.DebugPreviewMode.BLUEPRINT ? 1.0F : 0.0F;
       float previewBpEdge = 0.0F;
       if (causalPreview) {

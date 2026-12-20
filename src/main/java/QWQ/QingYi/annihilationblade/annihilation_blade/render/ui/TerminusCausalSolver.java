@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-D 持久化空间因果干涉几何求解器（0-GC 包级私有助手）：
+ * 交互式黑洞碎镜 Tooltip · 持久化空间因果干涉几何求解器（0-GC 包级私有助手）：
  * <p>严格保持与原 {@link TerminusCausalField} 1:1 逐指令等价的执行顺序：
  * 承担断空非退化引力弯折控制点反解（顺序 B）、裂界避心黄金区间吸附与独立落位选址（顺序 A），
  * 以及 260 片外围微镜对持久断口/涡眼的物理响应场采样。</p>

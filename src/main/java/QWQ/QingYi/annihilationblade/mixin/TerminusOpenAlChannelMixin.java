@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 能力 B6 OpenAL 声道生命周期单职责客户端 Mixin：
+ * OpenAL 声道生命周期单职责客户端 Mixin：
  * 在音频线程自动挂载/卸载当前活跃 OpenAL 声源的硬件 EFX 滤镜，并提供内部源 ID 访问。
  */
 @Mixin(Channel.class)

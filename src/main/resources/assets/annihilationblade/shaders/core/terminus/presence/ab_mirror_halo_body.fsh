@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 3.0 背后常驻奇观「多层空间破裂」五层 Body Pass（OpenGL 3.2 Core / GLSL 150）
+// 湮灭之刃背后常驻奇观「多层空间破裂」五层 Body Pass（OpenGL 3.2 Core / GLSL 150）
 //   - 0 递减 smoothstep，0 动态分支导数，0 保留关键字，0 活动 FBO 自采样；
 //   - 严格贯彻冷色体系：极夜蓝黑 × 深空蓝 × 皇家蓝 × 电光靛紫为主体，冰青/铂银白专攻锋边与脉冲，
 //     洋红仅在裂口过载、拔刀峰值或少数分叉短暂出现；
@@ -14,7 +14,7 @@
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 主世界深度（防穿墙与前景鬼影保护）
 uniform sampler2D Sampler1; // 线性 HDR 主场景 SceneA
-uniform sampler2D Sampler2; // 3×2 RGBA16F WorldCapture 立方环境图集（B1 实景折射源）
+uniform sampler2D Sampler2; // 3×2 RGBA16F WorldCapture 立方环境图集（实景折射源）
 uniform sampler2D Sampler3; // 64×64 Blue Noise
 uniform sampler3D Noise3D;  // GL_TEXTURE12: 64³ 体积噪声
 

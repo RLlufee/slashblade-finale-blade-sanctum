@@ -18,7 +18,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
- * 掌中终焉 6.0 · T1.6-E 蓝图结构解析 CAD 测绘标注与单线溯源渲染层（Pass Z2B+）。
+ * 交互式黑洞碎镜 Tooltip · 蓝图结构解析 CAD 测绘标注与单线溯源渲染层（Pass Z2B+）。
  * <p>
  * 严守极简黑白建筑图纸美学（100% 瓷白 / 苍银，0% 杂色、0% 臃肿方框、绝不六线占屏）：
  * <ol>
@@ -172,7 +172,7 @@ public final class TerminusBlueprintOverlayRenderer {
          triCount += emitHollowDiamond(bb, mat, ax, ay, vn.isPrimaryFocus ? 3.0F : 2.2F, 0.65F, 0.97F, 0.99F, 1.00F, alpha * bright);
       }
 
-      // 1C-2. T1.6-F 局部过去时窗（Ψ-0k）折引线与破门千刃出射向量扇形箭头（Φ）
+      // 1C-2. 局部过去时窗（Ψ-0k）折引线与破门千刃出射向量扇形箭头（Φ）
       TerminusResonanceField resField = TerminusResonanceField.INSTANCE;
       int winN = inspector.activeTimeWindowNodeCount();
       for (int i = 0; i < winN; i++) {
@@ -223,7 +223,7 @@ public final class TerminusBlueprintOverlayRenderer {
          }
       }
 
-      // 1C-3. T1.6-F 虚无权域局部球壳（∅-01）测绘球心十字准星、半径虚线与编号折引线
+      // 1C-3. 虚无权域局部球壳（∅-01）测绘球心十字准星、半径虚线与编号折引线
       TerminusBlueprintInspector.VoidZoneScreenNode zn = inspector.voidZoneNode();
       if (zn.active && zn.waveAlpha > 0.04F) {
          float nodeDim = hasFocus ? (zn.isLinkedHighlight ? 1.0F : Mth.lerp(focusBlend, 1.0F, 0.24F)) : 1.0F;
@@ -407,7 +407,7 @@ public final class TerminusBlueprintOverlayRenderer {
          drawScaledText(graphics, font, code, drawX, ly - 3.5F, scale, withAlpha(col, alpha * (vn.isPrimaryFocus ? 0.98F : 0.86F)));
       }
 
-      // 2C-2. T1.6-F 局部过去时窗编号微标（Ψ-01 · -0.9s）
+      // 2C-2. 局部过去时窗编号微标（Ψ-01 · -0.9s）
       for (int i = 0; i < winN; i++) {
          TerminusBlueprintInspector.TimeWindowScreenNode wn = inspector.timeWindowNodeAt(i);
          if (!wn.active || wn.waveAlpha <= 0.05F) {
@@ -432,7 +432,7 @@ public final class TerminusBlueprintOverlayRenderer {
          drawScaledText(graphics, font, code, drawX, ly - 3.5F, scale, withAlpha(col, alpha * (wn.isPrimaryFocus ? 0.98F : 0.88F)));
       }
 
-      // 2C-3. T1.6-F 虚无权域局部球壳编号微标（∅-01）
+      // 2C-3. 虚无权域局部球壳编号微标（∅-01）
       if (zn.active && zn.waveAlpha > 0.05F) {
          float nodeDim = hasFocus ? (zn.isLinkedHighlight ? 1.0F : Mth.lerp(focusBlend, 1.0F, 0.24F)) : 1.0F;
          float alpha = masterVis * zn.weight * zn.waveAlpha * nodeDim;
@@ -451,7 +451,7 @@ public final class TerminusBlueprintOverlayRenderer {
          }
       }
 
-      // 2C-4. T1.6-F SA 拓扑分区悬浮期轻标板块编号（SEC-I .. SEC-IV，严格限量 ≤4 枚不杂乱，0-GC 复用静态数组）
+      // 2C-4. SA 拓扑分区悬浮期轻标板块编号（SEC-I .. SEC-IV，严格限量 ≤4 枚不杂乱，0-GC 复用静态数组）
       TerminusResonanceField.SpatialPartition part = resField.partition();
       if (part.active && part.plateSplitMix > 0.14F && !hasFocus) {
          float bhCx = inspector.bhGuiCx() - shakeX;

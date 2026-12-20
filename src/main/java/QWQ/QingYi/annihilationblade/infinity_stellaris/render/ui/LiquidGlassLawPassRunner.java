@@ -31,7 +31,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 物理液态玻璃观测终端五大宇宙法则 Pass 4、顶层光效叠加与 Uniform 打包器（Step 9.2 自 {@link LiquidGlassTooltipPass} 拆出）。
+ * 物理液态玻璃观测终端五大宇宙法则 Pass 4、顶层光效叠加与 Uniform 打包器（自 {@link LiquidGlassTooltipPass} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class LiquidGlassLawPassRunner {
@@ -92,7 +92,7 @@ final class LiquidGlassLawPassRunner {
          float podBoxR = Math.max(4.0F, spec.dualBodyPod() ? podOuterPx : podInnerPx);
 
          if (sc.lawType() == 2) {
-            // Law 2 宇宙弦切保持已实机验收定型的 st_tooltip_slice 零改动直通
+            // Law 2 宇宙弦切保持已实机测试定型的 st_tooltip_slice 零改动直通
             postShader.setSampler("Sampler0", pass.targets.screenSliceCopy.texture());
             postShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
             postShader.safeGetUniform("SliceMeta").set(
@@ -111,7 +111,7 @@ final class LiquidGlassLawPassRunner {
             postShader.safeGetUniform("PodBox").set(podCxPx, podCyPx, Math.max(4.0F, podOuterPx), hasPodFlag);
             pass.drawFullscreenTriangle(postShader, null);
          } else {
-            // Step 8.6：Law 1 曲率 / Law 3 熵增 / Law 4 伽马 / Law 5 真空衰变 统一全屏空间后处理协议
+            // Law 1 曲率 / Law 3 熵增 / Law 4 伽马 / Law 5 真空衰变 统一全屏空间后处理协议
             postShader.setSampler("Sampler0", pass.targets.screenSliceCopy.texture());
             postShader.setSampler("Sampler1", blueTex);
             postShader.safeGetUniform("OutSize").set((float)fbW, (float)fbH);
@@ -202,7 +202,7 @@ final class LiquidGlassLawPassRunner {
    }
 
    /**
-    * Pass 5（Step 8.6 方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗于顶层文字与 Readout 胶囊之上叠加极薄瞬间光学层，
+    * Pass 5（方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗于顶层文字与 Readout 胶囊之上叠加极薄瞬间光学层
     * 严格内置中心正文护罩避免糊字，零拷屏零常驻开销。
     */
    static void renderTopOverlay(LiquidGlassTooltipPass pass, GuiGraphics graphics, LiquidGlassTooltipPass.LayoutSpec spec) {

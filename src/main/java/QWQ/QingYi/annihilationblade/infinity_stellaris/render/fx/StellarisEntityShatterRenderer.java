@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 星穹引擎 3D 活体网格双模碎解动态 VBO 渲染器（Step 4.1 公共底座）。
+ * 星穹引擎 3D 活体网格双模碎解动态 VBO 渲染器（公共底座）。
  * <p>
  * 支持两种电影级物理碎解模式：
  * <ul>
@@ -228,7 +228,7 @@ public final class StellarisEntityShatterRenderer {
    }
 
    /**
-    * Step 9.5 终极实心断面精确平面切片提交器：
+    * 终极实心断面精确平面切片提交器：
     * 基于 {@link StellarisMeshPlaneSlicer.SlicedMesh} 输出激光齐整的 4 瓣刚体外壳（Mode 3 真实生物贴图或 Mode 1 星渊全息壳）
     * 与朝向切缝的<b>实心无尽星海横截面（Mode 2 Cap）</b>；支持击杀崩散与存活目标「错开定格 → 咔哒合拢」两种曲线。
     */
@@ -462,7 +462,7 @@ public final class StellarisEntityShatterRenderer {
          this.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
       }
       this.vbo.bind();
-      // VertexBuffer#upload 内部自带 try/finally release()，严禁外部二次 release() 触发熔断
+      // VertexBuffer#upload 内部自带 try/finally release，严禁外部二次 release 触发熔断
       this.vbo.upload(rendered);
       VertexBuffer.unbind();
       this.uploadedVerts = count;

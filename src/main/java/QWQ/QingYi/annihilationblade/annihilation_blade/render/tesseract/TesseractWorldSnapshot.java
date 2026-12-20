@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 跨维度持久化真实 MC 世界 360° 时间切片快照（Step T5.5）。
+ * 跨维度持久化真实 MC 世界 360° 时间切片快照。
  * <p>
  * 在主世界/下界/末地等非四维维度中，每当 {@link WorldCapture} 的 3×2 {@code RGBA16F} 立方图集就绪时，
  * 以极低开销（单次 {@code glBlitFramebuffer}，约每 16 帧刷新一次）将当前真实世界全景冻结拷贝至本类的独立纹理中。

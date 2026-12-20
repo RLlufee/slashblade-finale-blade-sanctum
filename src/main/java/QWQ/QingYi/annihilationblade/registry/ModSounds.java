@@ -13,7 +13,7 @@ public class ModSounds {
 
    public static final RegistryObject<SoundEvent> LOLI_SUCCESS = registerSound("loli_success");
 
-   // Step 9.8：无尽星空星穹引擎全量外部 .ogg 听觉资产
+   // 无尽星空星穹引擎全量外部 .ogg 听觉资产
    public static final RegistryObject<SoundEvent> STELLARIS_VACUUM_INHALE = registerSound("stellaris_vacuum_inhale");
    public static final RegistryObject<SoundEvent> STELLARIS_GRAVITIC_BOOM = registerSound("stellaris_gravitic_boom");
    public static final RegistryObject<SoundEvent> STELLARIS_AFTERMATH_DRONE = registerSound("stellaris_aftermath_drone");
@@ -24,7 +24,7 @@ public class ModSounds {
    public static final RegistryObject<SoundEvent> STELLARIS_BLACKHOLE_ENTER = registerSound("stellaris_blackhole_enter");
    public static final RegistryObject<SoundEvent> STELLARIS_BLACKHOLE_INTERIOR_DRONE = registerSound("stellaris_blackhole_interior_drone");
 
-   // Step T6：湮灭之刃 3.0 全量外部 .ogg 听觉矩阵（42 组精选母带资产）
+   // 湮灭之刃全量外部 .ogg 听觉矩阵（42 组精选母带资产）
    public static final RegistryObject<SoundEvent> TERMINUS_UNSHEATHE = registerSound("terminus_unsheathe");
    public static final RegistryObject<SoundEvent> TERMINUS_SHEATHE = registerSound("terminus_sheathe");
 

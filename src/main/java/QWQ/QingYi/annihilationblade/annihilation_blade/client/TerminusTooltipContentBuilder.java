@@ -32,7 +32,7 @@ import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.RegistryManager;
 
 /**
- * 掌中终焉 6.0 · Tooltip 数据读取、布局计算与碎镜规格构建器（包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · Tooltip 数据读取、布局计算与碎镜规格构建器（包内辅助）。
  * <p>
  * 由 {@link TerminusTooltipRenderer} 委派：
  * 负责读取拔刀剑 Capability/NBT 数据与附魔缓存、计算星群安全锚位布局、

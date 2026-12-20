@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 3D 黑曜紫晶反曲幻影刃顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃 3D 黑曜紫晶反曲幻影刃顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
 //   Position = 相机相对 3D 顶点
 //   UV0      = (alongBlade u ∈ [0,1] 柄->尖, crossSection v ∈ [0,1])
 //   Color    = (r=partKind: 0=暗靛晶芯, 0.35=冰青锋刃与切先, 0.75=菱形刀镡与柄; g=seed; b=speedGlow; a=alpha)

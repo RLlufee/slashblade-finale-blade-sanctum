@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃能力 B1 真 3D 空间断面门 HDR & Warp 双模片元着色器（精修版：极细刮胡刀切锋入 Bloom，0 甜甜圈白晕）
+// 湮灭之刃真 3D 空间断面门 HDR & Warp 双模片元着色器（精修版：极细刮胡刀切锋入 Bloom，0 甜甜圈白晕）
 uniform sampler2D Sampler0; // R32F 世界深度
 uniform sampler2D Sampler1; // 线性场景图
 uniform sampler2D Sampler2; // 立方环境图集

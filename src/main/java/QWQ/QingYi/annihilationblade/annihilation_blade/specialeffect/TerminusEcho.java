@@ -552,7 +552,7 @@ public class TerminusEcho extends SpecialEffect {
 
    /**
     * 安全化解被偏折镜截停的敌方弹射物：
-    * 对玩家投掷的三叉戟（尤其附魔忠诚）绝不直接 {@code discard()}，改为反向弹开使其自然落地或触发忠诚飞回原主人；
+    * 对玩家投掷的三叉戟（尤其附魔忠诚）绝不直接 {@code discard}，改为反向弹开使其自然落地或触发忠诚飞回原主人；
     * 其余常规弹射物则直接清除。
     */
    private static void neutralizeProjectile(Projectile projectile, ServerPlayer defender) {

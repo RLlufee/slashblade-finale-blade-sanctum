@@ -12,9 +12,9 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃能力 B2：双轨真实世界 3D 空间切片 + 第一人称强视口斜切撕裂 Stage 4 双输出主合成着色器（v4）
+// 湮灭之刃双轨真实世界 3D 空间切片 + 第一人称强视口斜切撕裂 Stage 4 双输出主合成着色器（v4）
 // 核心规范：
-//   1. Sampler1 为引擎 R32F 硬件非线性深度 [0, 1]（rawDepth >= 0.9999 判天空），严格走 stSceneDistance() 反投影；
+// 1. Sampler1 为引擎 R32F 硬件非线性深度 [0, 1]（rawDepth >= 0.9999 判天空），严格走 stSceneDistance 反投影；
 //   2. 融合第一人称强视口切击（ScreenCutsA/B/C，最多 6 条）：
 //      - 瞬闪连斩期：局部高速斜劈错位 + 极夜深渊星海暗隙 + 手术刀冰青刃锋 + RGB 冷色色散（第一人称 100% 强反馈）；
 //      - 纳刀齐斩期：无限长横贯全屏（含天空与远景）裂天斜切，与 Track A 真区块 / Track B 3D 重建切片同轴共振；

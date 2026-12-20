@@ -30,7 +30,7 @@ public final class InfinityStellarisDefinitions {
    public static final String NAME = "infinity_stellaris";
    public static final String DESCRIPTION_ID = "item.annihilationblade.infinity_stellaris";
    public static final String IDENTITY_TAG = "IsInfinityStellaris";
-   /** 三处统一的基础面板攻击力（D6 定案，湮灭之刃 50.0F 的 3 倍，规避 float 精度溢出并完整保留技能闭环）。 */
+   /** 三处统一的基础面板攻击力（湮灭之刃 50.0F 的 3 倍，规避 float 精度溢出并完整保留技能闭环）。 */
    public static final float BASE_ATTACK_MODIFIER = 150.0F;
    public static final int MAX_DAMAGE = 2000;
    private static final String STATS_V3_MIGRATED_KEY = "InfinityStellarisStatsV3Migrated";

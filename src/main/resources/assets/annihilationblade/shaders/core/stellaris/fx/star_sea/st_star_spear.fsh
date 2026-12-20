@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // =================================================================================================
-// Step 7.2：SA A4 七星星矢共享 D24 双通道片元着色器（st_star_spear_body / st_star_spear_hdr）
+// SA 七星星矢共享 D24 双通道片元着色器（st_star_spear_body / st_star_spear_hdr）
 //   - Role 0：ZSWJ 分桶不透光实心晶矛（body 写共享 D24 立住白昼暗核，hdr 绽放轴心白热 + 双速下坠等离子流）；
 //   - Role 1：八面体晶锋箭头与交叉星翼护格（蓝宝石深邃切面 + 炽白棱刃高光）；
 //   - Role 2：2 道绕矛反向高速下冲 3D 螺旋能量带（彗星头冲锋脉冲）；

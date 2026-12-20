@@ -36,14 +36,14 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisSlashTrailManager;
 /**
- * 立体体积星海光幕总调度中心与全族原生幻影剑追踪器（Step 3.7 · 含模式 A/B 实装 + 模式 C/D 统一公共 API）。
+ * 立体体积星海光幕总调度中心与全族原生幻影剑追踪器（含模式 A/B 实装 + 模式 C/D 统一公共 API）。
  * <p>
  * <ul>
  *   <li><b>模式 A（近战连斩织幕）</b>：单刀利落不糊视野；在 {@code 0.85s} 连斩窗口内自第 2 刀起自动对相邻斩弧执行无交叉配对，拉出滞空立体星海绸带；</li>
  *   <li><b>模式 B（原生幻影剑全族空中银河拱桥）</b>：识别归属无尽星空的 5 类 {@link EntityAbstractSummonedSword}（支持发射后跨切槽连贯不闪变），
  *       升级为 3D 星渊蓝宝石棱晶剑体，并在相邻发射轨迹间叠加轻柔星穹弧拱实时拉伸展开巨幅立体银河光幕；</li>
  *   <li><b>模式 C / D 统一公共 API</b>：暴露 {@link #registerCustomVeil} / {@link #updateCustomVeil} / {@link #triggerCollapseWave} / {@link #fadeOutCustomVeil}，
- *       供 Step 4 SE 2「宇宙弦切」星海牢笼与 Step 7 SA A4 七星齐射星幕尾迹零返工直接复用。</li>
+ *       供 SE 2「宇宙弦切」星海牢笼与 SA 七星齐射星幕尾迹零返工直接复用。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -91,9 +91,9 @@ public final class StarSeaVeilManager {
    private StarSeaVeilManager() {
    }
 
-   // ─────────────────────────── 1. 公共模式 C / D 编织 API（供 Step 4 SE2 & Step 7 SA A4 零返工调用） ───────────────────────────
+   // ─────────────────────────── 1. 公共模式 C / D 编织 API（供SE2 & SA 零返工调用） ───────────────────────────
 
-   /** 注册一面受管自定义立体星海光幕（返回句柄 ID），供 SE 2 宇宙弦切牢笼（模式 C）与 SA A4 七星尾迹（模式 D）直接调用。 */
+   /** 注册一面受管自定义立体星海光幕（返回句柄 ID），供 SE 2 宇宙弦切牢笼与 SA 七星尾迹直接调用。 */
    public int registerCustomVeil(
       VeilMode mode,
       List<Vec3> railA,
@@ -149,7 +149,7 @@ public final class StarSeaVeilManager {
       }
    }
 
-   /** 触发星海光幕高频剪切撕裂坍缩波，并在崩碎瞬间沿幕面爆出大量 TBO 四角星芒与菱晶碎钻（Step 4 SE 2 拨弦崩断专用）。 */
+   /** 触发星海光幕高频剪切撕裂坍缩波，并在崩碎瞬间沿幕面爆出大量 TBO 四角星芒与菱晶碎钻（SE 2 拨弦崩断专用）。 */
    public void triggerCollapseWave(int veilId, float collapseDurationSec) {
       float now = EngineClock.renderTimeSeconds();
       for (int i = 0; i < this.panels.size(); i++) {
@@ -180,7 +180,7 @@ public final class StarSeaVeilManager {
 
    /**
     * 由 {@link StellarisSlashTrailManager} 在主斩弧生成时上报。
-    * 单刀保持 Step 3.6 利落三阶段刀光；在 {@code 0.85s} 连续挥砍窗口内自第 2 刀起自动织出带 3D 断面的星海绸带。
+    * 单刀保持 利落三阶段刀光；在 {@code 0.85s} 连续挥砍窗口内自第 2 刀起自动织出带 3D 断面的星海绸带。
     */
    public void onSlashArcObserved(int ownerId, List<Vec3> arcPoints, Vec3 center, float radius) {
       if (arcPoints == null || arcPoints.size() < 2 || !EngineConfigSnapshot.current().starSeaVeilEnabled()) {
@@ -215,7 +215,7 @@ public final class StarSeaVeilManager {
          }
       }
 
-      // Step 9.4：近战连斩保持克制立体半厚（0.18~0.30m）与高宽带阈值（不误触发远端分叉），同步享受极夜深空星海重铸！
+      // 近战连斩保持克制立体半厚（0.18~0.30m）与高宽带阈值（不误触发远端分叉），同步享受极夜深空星海重铸！
       float halfThick = Mth.clamp(0.18F + (float)(avgSep * 0.048), 0.18F, 0.30F);
       float archH = Mth.clamp((float)(avgSep * 0.12), 0.10F, 0.48F);
       float duration = 2.65F + (this.seedCursor % 3) * 0.25F;
@@ -338,7 +338,7 @@ public final class StarSeaVeilManager {
             tr.appendSample(samplePos);
             tr.sealed = true;
             tr.sealedSec = now;
-            // Step 3.8：幻影剑命中实体/方块瞬间爆出 3D 电离冲击环
+            // 幻影剑命中实体/方块瞬间爆出 3D 电离冲击环
             Vec3 axis = samplePos.subtract(prevTail);
             if (axis.lengthSqr() < 1.0E-5) {
                double yr = Math.toRadians(tr.yRot);
@@ -353,7 +353,7 @@ public final class StarSeaVeilManager {
    }
 
    /**
-    * Step 9.4 动态混合拓扑：同波连续幻影剑在近中段无缝焊接融为连续立体星海翼幕（彻底消除中间笔直大缝），
+    * 动态混合拓扑：同波连续幻影剑在近中段无缝焊接融为连续立体星海翼幕（彻底消除中间笔直大缝）
     * 随飞行发散自然撕裂分叉为各剑独立修长星河拖尾；发散夹角过大或超距孤剑自动转为单剑星海尾羽。
     */
    void tryWeaveSwordVeil(StarSeaVeilData.TrackedSword curr, float now) {

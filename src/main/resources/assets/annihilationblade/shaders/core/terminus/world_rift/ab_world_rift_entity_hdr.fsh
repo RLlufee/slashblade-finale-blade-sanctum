@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 HDR 通道（真加法 ONE, ONE）
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 HDR 通道（真加法 ONE, ONE）
 // 仅在 1.5 像素抗锯齿重心裂边与极细烧蚀前沿写入 HDR，杜绝碎片糊成惨白发光板！
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图（仅用于 alpha 裁切一致）

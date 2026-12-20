@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 /**
- * Iris / Oculus 光影包下第一人称手部延迟重绘兼容桥（Step 1.6）。
+ * Iris / Oculus 光影包下第一人称手部延迟重绘兼容桥。
  * <p>
  * 开启 Iris/Oculus 光影包时，光影管线会在 {@code LevelRenderer.renderLevel} 内部提前绘制第一人称手部，
  * 导致随后在 {@code AFTER_LEVEL} 执行的星穹后处理（冲击帧、黑洞折射、压暗、色差）直接糊在玩家持握的刀身上。

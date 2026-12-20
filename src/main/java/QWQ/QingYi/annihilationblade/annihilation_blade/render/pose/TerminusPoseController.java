@@ -15,11 +15,11 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.ModList;
 
 /**
- * 湮灭之刃第三人称专属居合骨骼姿态控制器（Step T2.3 · 能力 B5）。
+ * 湮灭之刃第三人称专属居合骨骼姿态控制器。
  * <p>
  * <ul>
  *   <li>接入 {@link EngineHookRegistry.PlayerPoseHook}，覆盖持刀居合待机、拔刀/纳刀瞬态、SA 右键蓄力双势、高频连斩动势，
- *       并预留 {@link ActionPose} 供 Step T3~T5 断空瞬闪、归墟反手偏折、虚无权域抬手压境与 SA 双环起阵直接调用；</li>
+ *       并预留 {@link ActionPose} 供 断空瞬闪、归墟反手偏折、虚无权域抬手压境与 SA 双环起阵直接调用；</li>
  *   <li>自动探测 {@code epicfight} / {@code bettercombat} 动作接管模组并平滑让权；严格同步外层皮肤部件防脱层。</li>
  * </ul>
  */
@@ -27,7 +27,7 @@ import net.minecraftforge.fml.ModList;
 public final class TerminusPoseController implements EngineHookRegistry.PlayerPoseHook, TerminusPhaseState.CeremonyListener {
    public static final TerminusPoseController INSTANCE = new TerminusPoseController();
 
-   /** 动作姿态状态枚举（含 Step T2 日常态 + Step T3~T5 技能预留态）。 */
+   /** 动作姿态状态枚举（日常态 + 技能预留态）。 */
    public enum ActionPose {
       NONE,
       IDLE_IAIDO,
@@ -58,7 +58,7 @@ public final class TerminusPoseController implements EngineHookRegistry.PlayerPo
       return "terminus_iaido_pose";
    }
 
-   /** 供 Step T3~T5 技能系统短时指定专属动作姿态（毫秒级自动回归日常态）。 */
+   /** 供 技能系统短时指定专属动作姿态（毫秒级自动回归日常态）。 */
    public void triggerSkillPose(ActionPose pose, float durationSec) {
       if (pose == null || pose == ActionPose.NONE) {
          this.forcedPose = ActionPose.NONE;

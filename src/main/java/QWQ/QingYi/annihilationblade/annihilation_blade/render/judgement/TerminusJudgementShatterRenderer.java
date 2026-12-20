@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判」双层混合碎界渲染器（Step T4.2 · 借鉴并超越 EFN 阎魔刀 SpaceBroken）。
+ * 湮灭之刃 SE 5「幻影审判」双层混合碎界渲染器（借鉴并超越 EFN 阎魔刀 SpaceBroken）。
  * <ul>
  *   <li><b>层 A（Stage 2a {@code renderCustomBody} + HDR）</b>：双层交叠真 3D 折射碎镜穹片 + {@code 7.5t} 重力翻滚下坠碎玻璃
  *       （{@code ab_judgement_glass_{body,hdr}}）。每片由质心扇形三角构成，外棱 {@code edgeDist=0}、质心 {@code edgeDist=1}，

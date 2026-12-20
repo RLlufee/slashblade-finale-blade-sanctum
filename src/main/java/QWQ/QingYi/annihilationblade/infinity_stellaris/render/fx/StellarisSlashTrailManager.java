@@ -24,7 +24,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.star_sea.StarSeaVeilManager;
 /**
- * 无尽星空三阶段立体刀光与挥砍弧管理器（Step 3.5）：
+ * 无尽星空三阶段立体刀光与挥砍弧管理器：
  * <ol>
  *   <li>接收 {@code StellarisBladeRenderer} 实时捕捉的 FOV 校正三维刀尖/刀根轨迹，高速挥砍自动织出深空暗核 + 星海双脊 + 雅可比折射；</li>
  *   <li>免 Mixin 自动捕捉归属无尽星空持刀者的 {@link EntitySlashEffect}，成对生成<b>主星海月牙弧 + 微倾角（±7.5°）伴生极细星轨弧</b>建立震撼立体交叉感；</li>
@@ -440,7 +440,7 @@ public final class StellarisSlashTrailManager {
       );
       this.triggerMicroStreak(0.22F);
 
-      // Step 3.7 模式 A：上报主斩弧中脊控制点，0.85s 连斩窗口内自第 2 刀起自动编织滞空立体星海绸带
+      // 模式 A：上报主斩弧中脊控制点，0.85s 连斩窗口内自第 2 刀起自动编织滞空立体星海绸带
       Entity owner = slash.getOwner();
       if (owner == null) {
          owner = slash.getShooter();

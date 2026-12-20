@@ -18,7 +18,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 湮灭之刃 3.0 外部 {@code .ogg} 听觉母带分级音库与调度中心（Step T6a 静/流双池分治架构）。
+ * 湮灭之刃外部 {@code .ogg} 听觉母带分级音库与调度中心（静/流双池分治架构）。
  * <p>
  * <ul>
  *   <li><b>39 组短单发技能音效 → {@code Library.Pool.STATIC}（247 条硬件静态声道）</b>：直接交由 MC
@@ -98,7 +98,7 @@ public final class TerminusAudioBank {
       m.put("spatial_mirror_cleave", ModSounds.TERMINUS_SPATIAL_MIRROR_CLEAVE);
       m.put("spatial_katana_beat", ModSounds.TERMINUS_SPATIAL_KATANA_BEAT);
       m.put("spatial_wall_shatter", ModSounds.TERMINUS_SPATIAL_WALL_SHATTER);
-      // 9. Step T5.5 四维超立方体空间
+      // 9. 四维超立方体空间
       m.put("tesseract_interior_drone", ModSounds.TERMINUS_TESSERACT_INTERIOR_DRONE);
       m.put("tesseract_portal_enter", ModSounds.TERMINUS_TESSERACT_PORTAL_ENTER);
       m.put("tesseract_portal_exit", ModSounds.TERMINUS_TESSERACT_PORTAL_EXIT);

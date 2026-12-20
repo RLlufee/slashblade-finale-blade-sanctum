@@ -6,9 +6,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · T1.6-E 蓝图结构解析与单线因果溯源中枢（0-GC 状态机）。
+ * 交互式黑洞碎镜 Tooltip · 蓝图结构解析与单线因果溯源中枢（0-GC 状态机）。
  * <p>
- * 负责将 T1.6-D 留下的持久空间干涉（断口 {@code Δ-0k} 与涡眼 {@code Ω-0k}）在蓝图态下解析为可追溯工程结构：
+ * 负责将 留下的持久空间干涉（断口 {@code Δ-0k} 与涡眼 {@code Ω-0k}）在蓝图态下解析为可追溯工程结构：
  * <ol>
  *   <li><b>1:1 像素级投影与无重叠锚点求解</b>：复用 {@link TerminusTooltipProjection} 将全部活跃断口/涡眼投影至屏幕，
  *       多候选点择优摆放编号微标，严格避开黑心、核心碎镜与屏幕边界；</li>
@@ -111,7 +111,7 @@ public final class TerminusBlueprintInspector {
       }
    }
 
-   /** T1.6-F 局部过去时窗（{@code Ψ-0k}）在当前帧的 GUI 锚点与编号节点（0-GC）。 */
+   /** 局部过去时窗（{@code Ψ-0k}）在当前帧的 GUI 锚点与编号节点（0-GC）。 */
    public static final class TimeWindowScreenNode {
       public boolean active;
       public int slotIndex;
@@ -156,7 +156,7 @@ public final class TerminusBlueprintInspector {
       }
    }
 
-   /** T1.6-F 虚无权域局部球壳（{@code ∅-01}）在当前帧的 GUI 锚点与编号节点（0-GC）。 */
+   /** 虚无权域局部球壳（{@code ∅-01}）在当前帧的 GUI 锚点与编号节点（0-GC）。 */
    public static final class VoidZoneScreenNode {
       public boolean active;
       public int entityId;

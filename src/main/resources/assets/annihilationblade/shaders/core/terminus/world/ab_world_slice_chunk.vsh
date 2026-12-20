@@ -3,7 +3,7 @@
 #moj_import <light.glsl>
 #moj_import <fog.glsl>
 
-// 能力 B2 非破坏真实世界 3D 区块空间切片顶点着色器（100% 同构 DefaultVertexFormat.BLOCK）
+// 非破坏真实世界 3D 区块空间切片顶点着色器（100% 同构 DefaultVertexFormat.BLOCK）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

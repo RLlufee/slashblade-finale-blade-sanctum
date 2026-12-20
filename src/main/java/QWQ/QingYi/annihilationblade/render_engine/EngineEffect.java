@@ -16,7 +16,7 @@ import QWQ.QingYi.annihilationblade.render_engine.capture.WorldCapture;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
 import QWQ.QingYi.annihilationblade.render_engine.target.ReliefArray;
 /**
- * 星穹引擎（Stellaris Engine）客户端特效实例基类（Step 1.6 升级版）。
+ * 星穹引擎（Stellaris Engine）客户端特效实例基类。
  * <p>
  * 新增能力：
  * <ul>
@@ -72,8 +72,26 @@ public abstract class EngineEffect {
       }
    }
 
-   /** 持续特效收到服务端 {@code UPDATE} 增量同步包时回调（供 Step 6 曲率领域 / Step 7 真空衰变使用）。 */
+   /** 持续特效收到服务端 {@code UPDATE} 增量同步包时回调（供曲率领域、真空衰变等使用）。 */
    public void onSustainedUpdate(ClientLevel level, EngineEventPacket packet) {
+   }
+
+   /** 收到服务端时间轴快进同步（如施法者按 ESC 跳过 SA 过场）时调用；仅向前推进 {@code age}。 */
+   public final void syncAgeFromServer(int elapsed, int duration) {
+      if (this.cancelling || elapsed < 0) {
+         return;
+      }
+      if (duration > 0) {
+         this.lifetime = Math.max(this.lifetime, duration);
+      }
+      if (elapsed > this.age) {
+         this.age = elapsed;
+         this.onSustainedResync(elapsed, duration);
+      }
+   }
+
+   /** 子类重写以在服务端快进时间轴时跳过已过期的音效/粒子/一次性状态。 */
+   public void onSustainedResync(int elapsed, int duration) {
    }
 
    /** 持续特效被服务端停止时默认进入 10 tick（0.5s）平滑淡出收尾，不再 1 tick 硬砍闪灭。 */
@@ -165,7 +183,7 @@ public abstract class EngineEffect {
       return null;
    }
 
-   /** 可选（Step T3 能力 B2）：在 {@code AFTER_SKY}（区块渲染前）向 {@code WorldSliceController} 提交本帧精确插值的 3D 世界空间切片。 */
+   /** 可选：在 {@code AFTER_SKY}（区块渲染前）向 {@code WorldSliceController} 提交本帧精确插值的 3D 世界空间切片。 */
    public void prepareWorldSlice(Vec3 cameraPos, float partialTicks) {
    }
 
@@ -183,71 +201,71 @@ public abstract class EngineEffect {
    public void renderGeometry(FxGeometry geometry, FxFrame frame) {
    }
 
-   /** 可选（Step 6.1+）：是否存在 Stage 1b 单 Pass 硬件明暗同混焦散层（{@code GL_DST_COLOR, GL_SRC_ALPHA} 直混于线性场景 {@code sceneA}）。 */
+   /** 可选（+）：是否存在 Stage 1b 单 Pass 硬件明暗同混焦散层（{@code GL_DST_COLOR, GL_SRC_ALPHA} 直混于线性场景 {@code sceneA}）。 */
    public boolean hasSceneModulate() {
       return false;
    }
 
    /**
-    * 可选（Step 6.1+）：向线性 HDR 场景 {@code sceneA} 执行硬件 {@code GL_DST_COLOR, GL_SRC_ALPHA} 单 Pass 明暗同混绘制
+    * 可选（+）：向线性 HDR 场景 {@code sceneA} 执行硬件 {@code GL_DST_COLOR, GL_SRC_ALPHA} 单 Pass 明暗同混绘制
     * （{@code out = dst * (srcRGB + srcA)}，严禁采样当前写入的 {@code sceneA}，仅读取深度与 3D 噪声）。
     */
    public boolean renderSceneModulate(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3+）：是否存在需要直接使用自定义着色器绘制进 {@code body} / {@code hdrGeo} 的高级几何（如浑天仪×观测翼、双阶段星空刀光）。 */
+   /** 可选（+）：是否存在需要直接使用自定义着色器绘制进 {@code body} / {@code hdrGeo} 的高级几何（如浑天仪×观测翼、双阶段星空刀光）。 */
    public boolean hasCustomGeometry() {
       return false;
    }
 
-   /** 可选（Step 3+）：向预乘 Alpha 暗部/折射本体层 {@code body} 绘制自定义着色器几何（此时 {@code ctx.sceneColorTex()} 已就绪）。 */
+   /** 可选（+）：向预乘 Alpha 暗部/折射本体层 {@code body} 绘制自定义着色器几何（此时 {@code ctx.sceneColorTex} 已就绪）。 */
    public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3+）：向线性 HDR 自发光层 {@code hdrGeo} 绘制自定义着色器几何（直接进入 6 级 AgX 泛光与变形星芒）。 */
+   /** 可选（+）：向线性 HDR 自发光层 {@code hdrGeo} 绘制自定义着色器几何（直接进入 6 级 AgX 泛光与变形星芒）。 */
    public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3+）：是否存在双阶段复用网格空间扭曲 Pass（写入 {@code warpMask RGBA16F}）。 */
+   /** 可选（+）：是否存在双阶段复用网格空间扭曲 Pass（写入 {@code warpMask RGBA16F}）。 */
    public boolean hasWarpGeometry() {
       return false;
    }
 
-   /** 可选（Step 3+）：向 {@code warpMask} 加法累积屏幕空间 UV 扭曲向量与色散权重（与 Stage 1 复用同一 VBO）。 */
+   /** 可选（+）：向 {@code warpMask} 加法累积屏幕空间 UV 扭曲向量与色散权重（与 Stage 1 复用同一 VBO）。 */
    public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3.7）：是否存在立体体积星海光幕或全分辨率骨架/星渊棱晶剑体绘制需求。 */
+   /** 可选：是否存在立体体积星海光幕或全分辨率骨架/星渊棱晶剑体绘制需求。 */
    public boolean hasVolumetricVeil() {
       return false;
    }
 
-   /** 可选（Step 3.7）：向动态分辨率 MRT-2 {@code veilTarget} 执行 Far-Face-Only 单遍体积步进。 */
+   /** 可选：向动态分辨率 MRT-2 {@code veilTarget} 执行 Far-Face-Only 单遍体积步进。 */
    public boolean renderVeilVolume(FxFrame frame, EnginePipeline.RenderContext ctx, int activeW, int activeH) {
       return false;
    }
 
-   /** 可选（Step 9.4）：返回本特效在光幕 Resolve 阶段的保守屏幕裁剪矩形（null 表示全屏执行，EMPTY 表示跳过）。 */
+   /** 可选：返回本特效在光幕 Resolve 阶段的保守屏幕裁剪矩形（null 表示全屏执行，EMPTY 表示跳过）。 */
    @Nullable
    public EnginePass.ScreenRect veilResolveScissorRect(FxFrame frame) {
       return null;
    }
 
-   /** 可选（Step 3.7）：向全分辨率 {@code body}（含 D24 硬件深度）绘制星渊棱晶幻影剑等前景实体层。 */
+   /** 可选：向全分辨率 {@code body}（含 D24 硬件深度）绘制星渊棱晶幻影剑等前景实体层。 */
    public boolean renderVeilOverlayBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3.7）：向全分辨率 {@code hdrGeo} 绘制星海骨架白丝、破空锥光与星渊棱晶幻影剑自发光层。 */
+   /** 可选：向全分辨率 {@code hdrGeo} 绘制星海骨架白丝、破空锥光与星渊棱晶幻影剑自发光层。 */
    public boolean renderVeilOverlayHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 
-   /** 可选（Step 3+）：若本实例当前帧没有任何可见绘制（如第一人称已完全淡出的常驻单例），返回 true 让调度器 0 耗短路。 */
+   /** 可选（+）：若本实例当前帧没有任何可见绘制（如第一人称已完全淡出的常驻单例），返回 true 让调度器 0 耗短路。 */
    public boolean isVisuallyIdle() {
       return false;
    }
@@ -255,20 +273,20 @@ public abstract class EngineEffect {
    public void collectPasses(FxFrame frame, EngineQuality.Spec quality, List<EnginePass> out) {
    }
 
-   /** 可选（Step 7.1+）：向 Stage 2e {@code SKY} 统一聚合器提交局部天顶裂口、全天立体星海穹顶或球壳体积云洞请求。 */
+   /** 可选（+）：向 Stage 2e {@code SKY} 统一聚合器提交局部天顶裂口、全天立体星海穹顶或球壳体积云洞请求。 */
    public void collectSkyRequests(FxFrame frame, EngineQuality.Spec quality, SkyRequest out) {
    }
 
-   /** 可选（Step 7.1+）：声明本特效对 256 格多人并发天空渲染预算的负载权重（SA=1.0, 轨道炮=0.45, 默认=0）。 */
+   /** 可选（+）：声明本特效对 256 格多人并发天空渲染预算的负载权重（SA=1.0, 轨道炮=0.45, 默认=0）。 */
    public float skyBudgetWeight() {
       return 0.0F;
    }
 
-   /** 可选（Step 6.2+）：向 Stage 4b {@code TEMPORAL} 局部历史帧重投影通道提交时间膨胀残影球域与施法者豁免配置。 */
+   /** 可选（+）：向 Stage 4b {@code TEMPORAL} 局部历史帧重投影通道提交时间膨胀残影球域与施法者豁免配置。 */
    public void collectTemporalRequests(FxFrame frame, EngineQuality.Spec quality, TemporalRequest out) {
    }
 
-   /** 可选（Step 6.3+）：向 Stage 4c {@code RIPPLE} GPU 2D Verlet 物理波场提交瞬态环形脉冲与解析波环兜底请求。 */
+   /** 可选（+）：向 Stage 4c {@code RIPPLE} GPU 2D Verlet 物理波场提交瞬态环形脉冲与解析波环兜底请求。 */
    public void collectRippleRequests(FxFrame frame, EngineQuality.Spec quality, RippleRequest out) {
    }
 

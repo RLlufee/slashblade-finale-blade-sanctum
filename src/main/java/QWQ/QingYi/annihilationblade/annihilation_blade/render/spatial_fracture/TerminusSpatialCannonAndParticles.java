@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SA「空间破碎·万象裂隙」实景 3D 机械双环炮 × 次元之花 × 粒子丝带构建导演（Step T5）。
+ * 湮灭之刃 SA「空间破碎·万象裂隙」实景 3D 机械双环炮 × 次元之花 × 粒子丝带构建导演。
  * <p>
  * 将几何发射与 GPU 粒子/丝带注入从主类 {@link TerminusSpatialFractureFx} 剥离，保证单文件高可读与严格 < 1,000 行红线：
  * <ul>

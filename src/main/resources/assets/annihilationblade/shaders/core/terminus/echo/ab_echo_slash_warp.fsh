@@ -1,7 +1,7 @@
 #version 150
 #moj_import <annihilationblade:st_common.glsl>
 
-// 湮灭之刃 3.0 SE 4「归墟回响」反斩刀弧与空间伤口空气剪切折射（Warp Pass）
+// 湮灭之刃 SE 4「归墟回响」反斩刀弧与空间伤口空气剪切折射（Warp Pass）
 uniform sampler2D Sampler0; // SceneDepthTex (R32F)
 uniform mat4 InvProj;
 uniform vec2 OutSize;

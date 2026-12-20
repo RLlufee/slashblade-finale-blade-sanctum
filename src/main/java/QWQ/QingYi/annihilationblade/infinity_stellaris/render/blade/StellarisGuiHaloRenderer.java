@@ -19,7 +19,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 圣物级 GUI 星海光环 & 4/8 芒钻石星辉渲染器（Step 3.6）。
+ * 圣物级 GUI 星海光环 & 4/8 芒钻石星辉渲染器。
  * <p>
  * <ul>
  *   <li>Underlay（{@code z = 148 + guiOffset}，{@code 24×24} 羽化圆形极夜星海 Halo + 双反向微游标天文环）；</li>

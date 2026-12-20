@@ -15,14 +15,14 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 7.1：SA「真空衰变·坍缩」Stage 4 双输出地表刻蚀 × 均衡美学量子蓝图态 × 球面空气折射 Pass
+// 星穹引擎 SA「真空衰变·坍缩」Stage 4 双输出地表刻蚀 × 均衡美学量子蓝图态 × 球面空气折射 Pass
 //   - 3×3 最小深度梯度 + 体素主轴吸附（stSnapVoxelAxis / stTriplanarVoxelUv），零方块棱角黑线与斜坡畸变；
-//   - A1 地表刻蚀：连续积分测绘波前、六边形度规晶格、45° 连通星轨电路与过孔、7 条中心→锚点高能母线、
+// - 地表刻蚀：连续积分测绘波前、六边形度规晶格、45° 连通星轨电路与过孔、7 条中心→锚点高能母线、
 //     以及 7 座星座锚点的收缩虚线环、四角括弧与永远正立面向玩家的七段光年读数「XX.XX ly」；
-//   - A2 均衡极繁美学量子蓝图态：真空泡扫过处压暗抽色为深邃极夜钴蓝并保留完整体素立体光影，
+// - 均衡极繁美学量子蓝图态：真空泡扫过处压暗抽色为深邃极夜钴蓝并保留完整体素立体光影，
 //     叠加世界锁定毫米级体素棱边微线与 3D 等高线量子扫描脉冲，绝不杂乱花哨抢黑洞戏份；
-//   - A2 球面双色压缩空气折射（stSphericalShockRefract + 三重深度防鬼影）+ 动态 stWorldRelight 重打光；
-//   - 预留 Step 7.3 AftermathMeta（掠射防闪烁焦痕）与 RedrawMeta（A7 棱镜现实重绘波），零返工衔接。
+// - 球面双色压缩空气折射（stSphericalShockRefract + 三重深度防鬼影）+ 动态 stWorldRelight 重打光；
+// - 预留 AftermathMeta（掠射防闪烁焦痕）与 RedrawMeta（棱镜现实重绘波），零返工衔接。
 // =================================================================================================
 #define ST_VAC_STARS 7
 
@@ -46,8 +46,8 @@ uniform vec4 VacMeta;        // x=totalAlpha(0..1), y=etchRadius(m), z=bubbleRad
 uniform vec4 VacTimeline;    // x=etchAlpha(0..1), y=blueprintStrength(0..1), z=bubbleRefractStrength(0..1), w=seed01
 uniform vec4 VacLight;       // xyz=天顶奇点/黑洞光照源相对相机, w=lightIntensity
 uniform vec4 VacCamFrac;     // xyz=mod(cameraPos, 64.0) 绝对世界坐标小数防远距抖动, w=etchClock(连续积分时钟)
-uniform vec4 AftermathMeta;  // Step 7.3 A6：x=scorchReveal(0..1), y=coolingProg(0..1), z=craterMouthR(m), w=scorchAlpha(0..1)
-uniform vec4 RedrawMeta;     // Step 7.3 A7/A5：x=redrawRadius(m), y=redrawFeather(m), z=redrawAlpha(0..1), w=singularityStrength(0..1)
+uniform vec4 AftermathMeta;  // x=scorchReveal(0..1), y=coolingProg(0..1), z=craterMouthR(m), w=scorchAlpha(0..1)
+uniform vec4 RedrawMeta;     // x=redrawRadius(m), y=redrawFeather(m), z=redrawAlpha(0..1), w=singularityStrength(0..1)
 
 // Java 端通过 GL20.glUniform4fv 上传（14 vec4 = 56 floats）
 uniform vec4 StarAnchorPos[ST_VAC_STARS];  // xyz=7 座地面锚点相对相机坐标, w=ignite(0..1)
@@ -55,7 +55,7 @@ uniform vec4 StarAnchorData[ST_VAC_STARS]; // x=lightYearsReadout(0..99.99), y=a
 
 in vec2 texCoord;
 
-// 评估 Step 7.3 A6 非 Voronoi 多分支黑体熔融焦痕（带 64³ Curl 域扭曲与掠射防闪烁保护）
+// 评估 非 Voronoi 多分支黑体熔融焦痕（带 64³ Curl 域扭曲与掠射防闪烁保护）
 void evalVacuumMoltenCracks(
     vec2 relXZ,
     float hDist,
@@ -140,7 +140,7 @@ void main() {
     float refractStr = stSaturate(VacTimeline.z) * totalAlpha;
     float etchClock = VacCamFrac.w;
 
-    // 1. A2 真空泡球面双相压缩空气折射 + 极细 6 波长色散（中心与 3D 球壳一致抬高 +2.2m 毫米级严丝合缝）
+    // 1. 真空泡球面双相压缩空气折射 + 极细 6 波长色散（中心与 3D 球壳一致抬高 +2.2m 毫米级严丝合缝）
     vec3 bubbleCenterRel = VacCenterRad.xyz + vec3(0.0, 2.2, 0.0);
     vec2 facetInk = vec2(0.0);
     vec2 sampleUv = uv;
@@ -178,7 +178,7 @@ void main() {
         extraEmit += inkWhite * 0.85;
     }
 
-    // 1b. Step 7.3 A5 极速内爆与 5t 绝对死寂「针尖炽白奇点 + 刀锋宽银幕交叉星芒」（严格前景深度遮挡，天空/地表均可见）
+    // 1b. 极速内爆与 5t 绝对死寂「针尖炽白奇点 + 刀锋宽银幕交叉星芒」（严格前景深度遮挡，天空/地表均可见）
     float singStr = stSaturate(RedrawMeta.w) * totalAlpha;
     if (singStr > 0.003) {
         vec4 clipSing = ViewProj * vec4(VacLight.xyz, 1.0);
@@ -232,7 +232,7 @@ void main() {
     float hDist = length(relToCenter.xz);
     float dist3D = length(surfRel - bubbleCenterRel);
 
-    // 远超结界外沿早退（Step 7.5 放宽垂直剪裁至 ±96m，防止高山/高树/建筑出现水平腰斩线）
+    // 远超结界外沿早退（放宽垂直剪裁至 ±96m，防止高山/高树/建筑出现水平腰斩线）
     float maxReach = max(zoneR, max(etchR, bubbleR)) + 12.0;
     if (hDist > maxReach || abs(relToCenter.y) > 96.0) {
         outColor = vec4(max(stSanitize(sceneCol), vec3(0.0)), 1.0);
@@ -247,7 +247,7 @@ void main() {
     float vertAtten = 1.0 - smoothstep(60.0, 92.0, abs(relToCenter.y));
     float domainEnv = (1.0 - smoothstep(zoneR * 0.88, zoneR * 1.04, hDist)) * vertAtten;
 
-    // A7 现实重绘波（Step 7.3 RedrawMeta.x > 0）：6 波长棱镜色散玻璃折射前缘，自爆心向外把蓝图/刻蚀/焦痕一寸寸擦回原色世界
+    // 现实重绘波（RedrawMeta.x > 0）：6 波长棱镜色散玻璃折射前缘，自爆心向外把蓝图/刻蚀/焦痕一寸寸擦回原色世界
     float redrawKeep = 1.0;
     vec3 redrawRimGlow = vec3(0.0);
     if (RedrawMeta.x > 0.001 && RedrawMeta.z > 0.001) {
@@ -281,7 +281,7 @@ void main() {
     vec3 worldOut = sceneCol;
     vec3 domainEmit = vec3(0.0);
 
-    // 3. Step 7.5 清爽宏大「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
+    // 3. 清爽宏大「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
     //    仅在朝上表面投影大尺度稀疏极坐标天文线（16m 同心圆、8 方位辐线、32m 星座斜线）与缓慢青白扫描波，全力衬托上方星海与黑洞！
     float upSurface = smoothstep(0.45, 0.85, snapN.y);
     if (bpStrength > 0.003 && bubbleR > 0.5) {
@@ -327,7 +327,7 @@ void main() {
             }
         }
 
-        // 真空泡正切过地面的清透冰白相变切割锋线（仅在 A2 期间 refractStr > 0.02 显现，A3 起彻底让位）
+        // 真空泡正切过地面的清透冰白相变切割锋线（仅在真空泡扩张期 refractStr > 0.02 显现 显现，黑洞展开后让位）
         if (refractStr > 0.02) {
             float dCut = abs(dist3D - bubbleR);
             float cutBand = exp(-dCut * 1.45) * bpStrength * refractStr * vertAtten * redrawKeep;
@@ -339,12 +339,12 @@ void main() {
         }
     }
 
-    // 4. A1 地表克制天文大环与 7 颗针尖星标（彻底移除六边形、PCB 走线、母线、锚点框与数字）
+    // 4. 地表克制天文大环与 7 颗针尖星标（彻底移除六边形、PCB 走线、母线、锚点框与数字）
     if (etchAlpha > 0.003 && etchR > 0.5 && domainEnv > 0.002) {
         float insideEtch = (1.0 - smoothstep(etchR - 2.2, etchR + 0.5, hDist)) * domainEnv * redrawKeep;
         float eMask = insideEtch * etchAlpha;
 
-        // 4a. 炽白微金刻蚀波前锋线（A1 铺开深空星图结界）
+        // 4a. 炽白微金刻蚀波前锋线（铺开深空星图结界）
         float dEtchFront = abs(hDist - etchR);
         float etchFront = exp(-dEtchFront * 1.65) * etchAlpha * domainEnv * redrawKeep;
         if (etchFront > 0.004) {
@@ -389,7 +389,7 @@ void main() {
         }
     }
 
-    // 4b. Step 7.5/7.7 方案 C：黑洞坠地起即刻撕裂地表，放射裂纹内部透出同源无尽贪婪视角跟随星空（带樱花树冠高度保护）
+    // 4b. 方案 C：黑洞坠地起即刻撕裂地表，放射裂纹内部透出同源无尽贪婪视角跟随星空（带樱花树冠高度保护）
     float scorchReveal = stSaturate(AftermathMeta.x);
     float scorchCool = stSaturate(AftermathMeta.y);
     float craterMouthR = max(AftermathMeta.z, 3.0);
@@ -478,7 +478,7 @@ void main() {
         domainEmit += relight * (0.24 * pitLightKeep);
     }
 
-    // 6. A7 现实重绘波前缘发光叠加
+    // 6. 现实重绘波前缘发光叠加
     worldOut += redrawRimGlow * 0.55;
     domainEmit += redrawRimGlow;
 

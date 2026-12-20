@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 
 /**
- * 多武器通用 Tooltip JEI/EMI 空栈桥接器（Step T0.6）。
+ * 多武器通用 Tooltip JEI/EMI 空栈桥接器。
  * <p>
  * 部分 JEI / EMI 悬停路径会先以真实 {@link ItemStack} 派发 {@link RenderTooltipEvent.GatherComponents}，
  * 随后以 {@link ItemStack#EMPTY} 派发 {@link RenderTooltipEvent.Pre}。

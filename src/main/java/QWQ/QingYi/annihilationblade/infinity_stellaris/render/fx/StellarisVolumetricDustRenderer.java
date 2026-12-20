@@ -22,9 +22,9 @@ import org.lwjgl.opengl.GLCapabilities;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.gamma_burst.GammaBurstFx;
 /**
- * 星穹引擎可复用 Far-Face-Only 双通道翻卷电离尘浪渲染器（Step 5.3 · 供 SE 3 与 Step 7 SA A6 复用）。
+ * 星穹引擎可复用 Far-Face-Only 双通道翻卷电离尘浪渲染器（供 SE 3 与 SA 复用）。
  * <p>
- * 直接复用 {@link StellarisLightningRenderer#ensureUnitCubeVbo()} 的静态 36 顶点单位立方体（零每帧 VBO 构建）：
+ * 直接复用 {@link StellarisLightningRenderer#ensureUnitCubeVbo} 的静态 36 顶点单位立方体（零每帧 VBO 构建）：
  * <ul>
  *   <li>{@code bodyPass}：向预乘 {@code body} 目标绘制 6~10 步深靛烟灰比尔-朗伯消光（禁深写），白昼下呈现厚重实体气浪体积；</li>
  *   <li>{@code hdrPass}：向线性 {@code hdrGeo} 目标绘制 8~16 步环面翻卷涡流 + 朝向白热主柱 1-Tap 自阴影 + Beer-Powder 背光银边；</li>
@@ -51,7 +51,7 @@ public final class StellarisVolumetricDustRenderer {
    ) {
    }
 
-   /** 高空扭曲电离残云柱描述符（Step 5.4 · shapeMode = 1，主柱抽丝熄灭后沿原柱轴缓慢上升扭曲消散）。 */
+   /** 高空扭曲电离残云柱描述符（shapeMode = 1，主柱抽丝熄灭后沿原柱轴缓慢上升扭曲消散）。 */
    public record ResidualPlumeDesc(
       Vec3 groundCenterWorld,
       float baseColumnRadius,
@@ -143,7 +143,7 @@ public final class StellarisVolumetricDustRenderer {
 
       Vector3f centerRel = frame.rel(groundCenterWorld);
 
-      // Step 9.3 CPU 背向剔除：体积外接球完全在相机后方时直接跳过 draw call
+      // CPU 背向剔除：体积外接球完全在相机后方时直接跳过 draw call
       float halfH = Math.max(0.5F, (maxHeight - botRelY) * 0.5F);
       float boundR = (float)Math.sqrt(2.0 * outerRadius * outerRadius + halfH * halfH) + 0.5F;
       Vector3f boxCenterView = new Vector3f(centerRel.x, centerRel.y + (botRelY + maxHeight) * 0.5F, centerRel.z);

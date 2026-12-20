@@ -13,13 +13,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」纯 GPU 实例化粒子 & 3D 能量丝带导演（Step T4.1b）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」纯 GPU 实例化粒子 & 3D 能量丝带导演。
  * <p>
  * 100% 使用引擎自研 OpenGL 3.2 TBO 五形态 GPU 粒子与 3D 丝带，<b>零原版 Minecraft 粒子</b>：
  * <ul>
  *   <li>偏折镜弹反晶刺火星雨 & 弹幕黑蚀涡流星尘；</li>
  *   <li>双股反向 3D 螺旋因果丝带 & 4 座折跃星环星尘爆；</li>
- *   <li>B3 攻击者过去残影与本体间的因果干涉电丝及残影崩散；</li>
+ *   <li>攻击者过去残影与本体间的因果干涉电丝及残影崩散；</li>
  *   <li>穿斩 10 道 3D 极速空间速度线与 2.5t 居合星尘凝滞；</li>
  *   <li><b>核心亮点</b>：严格遍历 {@link MeshPlaneSlicer.SplitMesh} 错位后的真实双半 3D 皮肤与深渊断面三角形，
  *       随烧蚀前沿逐寸将敌人躯体拆解化为 220~320 枚 GPU 五形态冷靛晶屑、星尘与光斑消散！</li>
@@ -122,7 +122,7 @@ public final class TerminusEchoParticleDirector {
                emitExecuteSlashSparkBurst(node, cCyan, cSilver, cIndigo, cMag, rand, particles);
             }
          }
-         // 第 2 拍（dt >= 2.4t）：双半弹开瞬间沿切割平面爆发第一波高速星晶 + B3 过去残影崩散
+         // 第 2 拍（dt >= 2.4t）：双半弹开瞬间沿切割平面爆发第一波高速星晶 + 过去残影崩散
          if (dt >= 2.4F && !node.splitBurstEmitted) {
             node.splitBurstEmitted = true;
             emitCutPlaneExplosion(node, cCyan, cSilver, cIndigo, cMag, rand, particles);
@@ -191,7 +191,7 @@ public final class TerminusEchoParticleDirector {
          }
       }
 
-      // 2. B3 攻击者过去残影 <-> 当前本体间的 4 条高频因果干涉电丝
+      // 2. 攻击者过去残影 <-> 当前本体间的 4 条高频因果干涉电丝
       if (node.attackerPastFeet != null && ageF >= TerminusEchoPattern.GHOST_APPEAR_TICK && ageF <= TerminusEchoPattern.EXECUTE_TICK + 3.0F) {
          float inA = Mth.clamp((ageF - TerminusEchoPattern.GHOST_APPEAR_TICK) / 2.0F, 0.0F, 1.0F);
          float outA = Mth.clamp((ageF - TerminusEchoPattern.EXECUTE_TICK) / 3.0F, 0.0F, 1.0F);

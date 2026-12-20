@@ -14,7 +14,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 立体星海光幕棱晶幻影剑、十字星结与穿刺扩散激波环几何发射器（Step 9.2 自 {@link StarSeaVeilMeshBuilder} 拆出）。
+ * 立体星海光幕棱晶幻影剑、十字星结与穿刺扩散激波环几何发射器（自 {@link StarSeaVeilMeshBuilder} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StarSeaVeilSwordMeshEmitter {

@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器（Step T4.1b 电影级升格）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器（电影级升格）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusEchoNode {
@@ -54,13 +54,13 @@ public final class TerminusEchoNode {
    public final List<TerminusCausalityRiftRegistry.ActiveRiftSnapshot> linkedRifts = new ArrayList<>(MAX_LINKED_RIFTS);
    public boolean riftsQueried;
 
-   /** B3 能力：攻击者发动攻击瞬间的过去残影。 */
+   /** 能力：攻击者发动攻击瞬间的过去残影。 */
    @Nullable public EntityMeshCapture.CapturedMesh attackerPastMesh;
    @Nullable public Vec3 attackerPastFeet;
    public boolean attackerPastTried;
    public boolean pastGhostShattered;
 
-   /** 玩家冷靛虚影双姿态（起手蓄势 + 穿斩收刀）与敌后 B1 空间断面门。 */
+   /** 玩家冷靛虚影双姿态（起手蓄势 + 穿斩收刀）与敌后 空间断面门。 */
    @Nullable public EntityMeshCapture.CapturedMesh playerReadyMesh;
    @Nullable public EntityMeshCapture.CapturedMesh playerFinishMesh;
    public Vec3 ghostStartFeet = Vec3.ZERO;

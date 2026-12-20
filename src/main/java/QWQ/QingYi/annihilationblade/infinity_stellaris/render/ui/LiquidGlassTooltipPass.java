@@ -32,9 +32,9 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.ui.LiquidGlassTarget;
 /**
- * 掌中观测终端物理液态玻璃四趟零自采样渲染管线（Step 8.3 融合升级版）。
+ * 掌中观测终端物理液态玻璃四趟零自采样渲染管线（融合升级版）。
  * <ol>
- *   <li><b>Pass 0（局部硬件拷贝）</b>：{@code graphics.flush()} 后通过 {@code glBlitFramebuffer} 拷贝 Tooltip 外接区域
+ *   <li><b>Pass 0（局部硬件拷贝）</b>：{@code graphics.flush} 后通过 {@code glBlitFramebuffer} 拷贝 Tooltip 外接区域
  *       （含前置绘制的背层透明 72 刻度浑天仪）至 64px 分桶 {@code backdropSharp}；</li>
  *   <li><b>Pass 1a/1b/1c（双遍可分离模糊 + 1/4 反射柔化）</b>：1/2 分辨率 H+V 13-tap 高斯核 + 1/4 菲涅尔反射图；</li>
  *   <li><b>Pass 2（实时 32 步 Binet 微缩黑洞）</b>：独立 {@code 256²/320²} 离屏目标实时运行卡冈图雅黑洞与鼠标微视差倾角

@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL13;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementPrimitives.*;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」零 GC 动态 3D 构网调度器（Step T4.2）。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」零 GC 动态 3D 构网调度器。
  * <p>
  * 按深度/材质策略维护 3 组动态 VBO（{@code bladeVbo} / {@code sigilVbo} / {@code flowVbo}），
  * 并在丝带构建阶段采用 Barry-Goldman 向心 Catmull-Rom（{@code alpha=0.5}）4×~6× 子步插值，彻底消除 20Hz 折角。

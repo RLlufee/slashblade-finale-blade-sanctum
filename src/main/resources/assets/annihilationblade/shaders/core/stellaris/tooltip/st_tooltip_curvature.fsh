@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 Step 8.6 升格 2.0：法则 1「曲率撕裂（Curvature Rupture · 2.35s）」全屏三虫洞撕裂阵 Pass
+// 星穹引擎 升格 2.0：法则 1「曲率撕裂（Curvature Rupture · 2.35s）」全屏三虫洞撕裂阵 Pass
 //   彻底解放全屏空间尺度（纯深空蓝青金白 0% 粉紫，三虫洞精准布阵外域护字不挡正文）：
 //     1. 第一幕 (0.00~0.54s)：全屏实时弯曲相对论时空经纬网格显影 + 阿库别瑞双极度规波推弯整屏网格与背景
 //     2. 第二幕 (0.44~1.12s)：错时连开「三虫洞三角撕裂阵」（左外缘大虫洞 #0 / 右下 JEI 吞噬虫洞 #1 / 顶缘天穹虫洞 #2）
@@ -148,7 +148,7 @@ void resolveCurvatureTriad(
     }
 }
 
-// 单座 3D 倾斜约束光环求值（致敬 Step 6.2 CurvatureCage 双交叉约束环）
+// 单座 3D 倾斜约束光环求值（致敬 CurvatureCage 双交叉约束环）
 float evalTiltedRing(vec2 rel, float rx, float ry, float tiltAng, float spinPhase, float guiScale) {
     float cs = cos(tiltAng);
     float sn = sin(tiltAng);
@@ -389,7 +389,7 @@ void main() {
                     float ringHalo = exp(-pow((distW - rE * 1.03) / max(rE * 0.14, 3.8 * guiScale), 2.0));
                     float subRing  = exp(-pow((distW - throatR * 1.07) / max(rE * 0.030, 1.15 * guiScale), 2.0)) * (0.72 + 1.25 * pinch);
 
-                    // 致敬 Step 6.2：绕每座虫洞倾斜 ±34° 反向旋转的双交叉天文约束光环（让每座虫洞极具精密科幻感！）
+                    // 致敬 绕每座虫洞倾斜 ±34° 反向旋转的双交叉天文约束光环（让每座虫洞极具精密科幻感！）
                     float cageScale = rE * mix(1.48, 1.85, pinch);
                     float cageA = evalTiltedRing(relW, cageScale, cageScale * 0.42, 0.56 + float(k) * 0.72,  tCurv * 3.8 * spinSign + float(k), guiScale);
                     float cageB = evalTiltedRing(relW, cageScale * 0.92, cageScale * 0.38, -0.62 + float(k) * 0.72, -tCurv * 3.2 * spinSign + float(k) * 2.0, guiScale);

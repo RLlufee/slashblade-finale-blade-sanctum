@@ -13,7 +13,7 @@ import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
 /**
- * 星穹常驻奇观三通道动态 VBO 底层构网原语基类（Step 9.2 自 {@link StellarisPresenceMeshBuilder} 拆出）。
+ * 星穹常驻奇观三通道动态 VBO 底层构网原语基类（自 {@link StellarisPresenceMeshBuilder} 拆出）。
  * <p>
  * 负责管理 {@code solidVbo / glassVbo / crystalVbo} 的生命周期、零 GC 复用的暂存向量/矩阵，
  * 以及所有带自动朝外法线 CCW 绕序校准的基础几何原语（环面管、棱柱管梁、六方双锥/八面体星晶与偏振玻璃三角）。

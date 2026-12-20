@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL13;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 /**
- * 星穹引擎层 A · 目标真 3D 活体量子时间相移重影合批渲染器（Step 6.2）。
+ * 星穹引擎层 A · 目标真 3D 活体量子时间相移重影合批渲染器。
  * <p>
  * 复用 {@link StellarisEntityMeshCapture} 独立 3D 活体抓拍底座（带实体 ID 懒缓存防每帧重建），
  * 为曲率领域内最多 8 名被俘获目标各渲染 2 层对称相移的半透 3D 量子时间切片：

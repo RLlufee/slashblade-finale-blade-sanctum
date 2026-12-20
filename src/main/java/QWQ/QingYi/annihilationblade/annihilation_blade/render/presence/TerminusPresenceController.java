@@ -27,7 +27,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃纯客户端常驻奇观「多层空间破裂」总控制器（Step T2.3 五层全量重铸版）。
+ * 湮灭之刃纯客户端常驻奇观「多层空间破裂」总控制器。
  * <p>
  * <ul>
  *   <li>零服务端发包，扫描 96m 内最多 8 位持有湮灭之刃的玩家并合批绘制五层几何；</li>

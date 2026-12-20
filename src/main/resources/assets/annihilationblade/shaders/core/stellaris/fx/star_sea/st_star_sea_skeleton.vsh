@@ -1,6 +1,6 @@
 #version 150
 
-// 全分辨率立体星海光幕锐利骨架白丝 & 破空锥光顶点着色器（Step 3.7）
+// 全分辨率立体星海光幕锐利骨架白丝 & 破空锥光顶点着色器
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃「多层空间破裂」五层高层几何组装器（Step T2.3 五层全量重铸版）。
+ * 湮灭之刃「多层空间破裂」五层高层几何组装器。
  * <p>
  * 继承 {@link TerminusPresencePrimitives}，按硬件 D24 深度与双面物理折射分层组装五层奇观：
  * <ol>

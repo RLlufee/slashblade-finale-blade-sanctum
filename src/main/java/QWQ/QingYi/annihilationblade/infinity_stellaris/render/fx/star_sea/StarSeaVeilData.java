@@ -35,7 +35,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 立体体积星海光幕运行时数据结构与曲线/相变色辅助（Step 9.2 自 {@link StarSeaVeilManager} 拆出）。
+ * 立体体积星海光幕运行时数据结构与曲线/相变色辅助（自 {@link StarSeaVeilManager} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StarSeaVeilData {
@@ -68,7 +68,7 @@ final class StarSeaVeilData {
       final boolean emitStars;
       boolean protectedCustom;
       boolean hasStarKnot;
-      // Step 9.4：共享中剑无缝焊接标记 + 骨架去重 + 动态混合远端分叉宽带阈值
+      // 共享中剑无缝焊接标记 + 骨架去重 + 动态混合远端分叉宽带阈值
       boolean seamA;
       boolean seamB;
       boolean drawRailASkeleton = true;
@@ -180,7 +180,7 @@ final class StarSeaVeilData {
          if (p <= 0.0F || p >= 1.0F) {
             return 0.0F;
          }
-         // Step 3.8：诞生由织梭前锋（revealFront）推进、退场由噪声烧蚀（dissolveFront）侵蚀，lifeFade 仅做首尾安全包络
+         // 诞生由织梭前锋（revealFront）推进、退场由噪声烧蚀（dissolveFront）侵蚀，lifeFade 仅做首尾安全包络
          float fadeIn = Math.min(1.0F, p / 0.04F);
          float tailGuard = 1.0F - Mth.clamp((p - 0.90F) / 0.10F, 0.0F, 1.0F);
          float base = fadeIn * tailGuard;
@@ -383,7 +383,7 @@ final class StarSeaVeilData {
       }
    }
 
-   /** 模式 A 连斩双光幕接缝处的璀璨「星结」闪光（Step 3.8）。 */
+   /** 模式 A 连斩双光幕接缝处的璀璨「星结」闪光。 */
    static final class StarKnot {
       final Vec3 pos;
       final float bornSec;
@@ -422,7 +422,7 @@ final class StarSeaVeilData {
       }
    }
 
-   /** 模式 B 幻影剑命中实体/方块瞬间爆出的 3D 电离冲击环（Step 3.8）。 */
+   /** 模式 B 幻影剑命中实体/方块瞬间爆出的 3D 电离冲击环。 */
    static final class ImpactRing {
       final Vec3 pos;
       final Vec3 axisDir;
@@ -616,7 +616,7 @@ final class StarSeaVeilData {
       return (h & 0x00FFFFFF) / 16777215.0F;
    }
 
-   /** Step 9.4 净化：全域统一纯深空星穹星芒色板（极夜蓝青/皇家深蓝/恒星冷白/克制星金，0% 粉紫绯红）。 */
+   /** 净化：全域统一纯深空星穹星芒色板（极夜蓝青/皇家深蓝/恒星冷白/克制星金，0% 粉紫绯红）。 */
    static int pickPhaseStarColor(float phase, float rnd) {
       int baseCol;
       if (rnd < 0.36F) {

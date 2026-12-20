@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃能力 B1 真 3D 立体厚晶空间断面门共用顶点着色器（OpenGL 3.2 Core）
+// 湮灭之刃真 3D 立体厚晶空间断面门共用顶点着色器（OpenGL 3.2 Core）
 // 匹配 DefaultVertexFormat.NEW_ENTITY：
 //   Position = 相机相对 3D 坐标
 //   Color    = (r=magentaPulse, g=pulseEnergy*0.4, b=blueprintMix, a=alpha)

@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」三阶碎刃群舞模拟与引爆几何生成器（Step T4.2）。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」三阶碎刃群舞模拟与引爆几何生成器。
  * <p>
  * 完整保留 {@link PhantomJudgementPattern} 五幕时间轴与有机游鱼曲线，新增：
  * <ul>

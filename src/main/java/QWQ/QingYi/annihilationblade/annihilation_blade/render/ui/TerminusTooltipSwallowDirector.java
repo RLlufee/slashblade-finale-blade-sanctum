@@ -7,7 +7,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 掌中终焉 6.0 · 碎镜吞噬法则提交、物理反馈汇流与 E 键奇点闭幕演出导演（0-GC 包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜吞噬法则提交、物理反馈汇流与 E 键奇点闭幕演出导演（0-GC 包内辅助）。
  * <p>
  * 由 {@link TerminusStickyTooltipController} 持有并委派：
  * <ul>
@@ -87,7 +87,7 @@ final class TerminusTooltipSwallowDirector {
       c.ringPulseOriginAng = shard.polarAngle;
       c.orbitYawVel = Mth.clamp(c.orbitYawVel + (Mth.cos(shard.swallowStartAng) >= 0.0F ? 1.8F : -1.8F), -4.5F, 4.5F);
 
-      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，在唯一生效点同步写入持久空间干涉场（T1.6-D）并触发法则演出！
+      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，在唯一生效点同步写入持久空间干涉场并触发法则演出！
       if (triggerLaw && shard.lawType != TerminusTooltipShowcaseController.LawType.NONE) {
          TerminusShardField field = TerminusShardField.INSTANCE;
          float bhCx = field.centerX();
@@ -99,7 +99,7 @@ final class TerminusTooltipSwallowDirector {
          float dirNormX = shard.swallowDirX;
          float dirNormY = -shard.swallowDirY;
 
-         // T1.6-F 隐藏「六律共鸣」会话追踪（投入全部 6 枚不同 SE 自动点亮和谐法典态）
+         // 隐藏「六律共鸣」会话追踪（投入全部 6 枚不同 SE 自动点亮和谐法典态）
          boolean newlyHarmonic = TerminusResonanceField.INSTANCE.recordSwallowedSe(shard.lawType);
 
          if (shard.lawType == TerminusTooltipShowcaseController.LawType.SPATIAL_FRACTURE) {

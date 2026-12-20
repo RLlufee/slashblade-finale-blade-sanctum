@@ -1,4 +1,4 @@
-// 微缩黑洞观测舱 2D Binet 吸积盘积分、深空星幕与双极微喷流库（Step 9.2 自 st_tooltip_blackhole.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
+// 微缩黑洞观测舱 2D Binet 吸积盘积分、深空星幕与双极微喷流库（自 st_tooltip_blackhole.fsh 拆出，位于主着色器 uniform/in/out 声明之后原位引入）
 
 float evalPodDiskH(float r, float innerR, float outerR) {
     float u = stSaturate((r - innerR) / max(outerR - innerR, 1.0e-3));
@@ -104,7 +104,7 @@ void evalPodDiskPoint(
     bbCol = mix(bbCol, warmWing, goldMix);
     bbCol = mix(bbCol, vec3(0.96, 0.99, 1.00), smoothstep(1.48, 2.38, gTotal) * (0.40 + 0.44 * filaments));
 
-    // Step 8.5~8.6：熵增蚀解 0.00 K 寒霜失温熄光 × 真空衰变奇点捏缩 × 曲率潮汐与复燃脉冲
+    // 熵增蚀解 0.00 K 寒霜失温熄光 × 真空衰变奇点捏缩 × 曲率潮汐与复燃脉冲
     float surgeFx = clamp(PodFx.x, 0.0, 1.5);
     float frostFx = stSaturate(PodFx.z);
     float freezeFx = stSaturate(PodFx2.x);

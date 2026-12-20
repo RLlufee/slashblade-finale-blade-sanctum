@@ -40,9 +40,9 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」池化多裂痕真 3D 破界主控制器（Step T3.3 · {@code FxTypes.TERMINUS_CAUSALITY_COLLAPSE = 31}）。
+ * 湮灭之刃 SE 3「因果坍缩·时空裂痕」池化多裂痕真 3D 破界主控制器（{@code FxTypes.TERMINUS_CAUSALITY_COLLAPSE = 31}）。
  * <p>
- * 全面替代旧管线 1,701 行巨石类 {@code CausalityCollapseFx}，核心破界升级：
+ * 核心破界渲染特性：
  * <ul>
  *   <li><b>无数量硬顶真 3D 立体异界镜廊 × 冷靛纵瞳因果之眼</b>：告别旧版 16 槽屏幕空间贴片与 2D 绿草大漩涡，
  *       每道裂痕具备真实三维厚度、22 节点暗曜蓝钢锯齿断壁、5 层真三维视差递归镜廊与冷靛纵瞳（0% 暖金），
@@ -50,9 +50,9 @@ import org.joml.Vector3f;
  *   <li><b>喉心真皮肤 3D 潮汐拉丝吞噬（{@code CAUSALITY_MODE_DEVOUR}）</b>：经 {@link EntityMeshCapture} 保留生物原版皮肤，
  *       沿裂口脊线错位剪断 → 压扁拉丝（Spaghettification）→ 真正潜入共享 D24 深渊镜廊内部被硬件深度吞没（0 红尸）；</li>
  *   <li><b>闭合后 3.0 秒透明空间愈合残疤</b>：合缝闪过封刃细针后，原位残留 3 秒微颤透明玻璃折射伤疤直至平滑愈合；</li>
- *   <li><b>全生态联动</b>：接入 Stage 2b 玻璃折面 {@code warpMask}、B1 {@code WorldCapture} 倒置实景折影、B6 OpenAL EFX 声学、
+ *   <li><b>全生态联动</b>：接入 Stage 2b 玻璃折面 {@code warpMask}、{@code WorldCapture} 倒置实景折影、OpenAL EFX 声学
  *       {@link CameraShakeImpulse} 零 FOV 抽风微震、「虚无权域」纯黑瓷白 CAD 变体，并向 {@link TerminusCausalityRiftRegistry}
- *       发布实时 3D 裂痕快照供 Step T4 归墟回响与幻影审判联动使用。</li>
+ *       发布实时 3D 裂痕快照供归墟回响与幻影审判联动使用。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -330,7 +330,7 @@ public final class TerminusCausalityFx extends EngineEffect {
       this.focusPoint = scarCenter;
       this.extendLife(Math.max(1, CausalityCollapsePattern.DEVOUR_FX_TICKS + 6));
 
-      // 即刻触发 B6 吞噬声学 + 零 Roll 干脆碾碎震屏
+      // 即刻触发 吞噬声学 + 零 Roll 干脆碾碎震屏
       float distAttn = distanceFactorToCamera(scarCenter);
       if (this.devourCueThrottle < 3) {
          this.devourCueThrottle++;
@@ -670,7 +670,7 @@ public final class TerminusCausalityFx extends EngineEffect {
       }
    }
 
-   // ───────────────────────────── B1 世界捕获 + 真 3D 渲染管线集成 ─────────────────────────────
+   // ───────────────────────────── 世界捕获 + 真 3D 渲染管线集成 ─────────────────────────────
 
    @Nullable
    @Override

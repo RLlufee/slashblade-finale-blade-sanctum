@@ -1,4 +1,4 @@
-// Stellaris Engine 天体深空与苍穹奇观库（Step 1.6 升格版，需先引入 st_common 与 st_optics）：
+// Stellaris Engine 天体深空与苍穹奇观库（升格版，需先引入 st_common 与 st_optics）：
 //  1. 抗裁切 LUT 像素脚印星场（分离极亮星供 SceneEmit 进入 Bloom/星芒）；
 //  2. 360° 无缝 3D 体积噪声暗尘埃银河 + 螺旋星系；
 //  3. Hillaire 风格物理瑞利/米氏星穹暮光大气 + 3 层世界锚定云洞前向银边散射；

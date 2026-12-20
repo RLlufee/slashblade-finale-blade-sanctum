@@ -26,8 +26,8 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 /**
- * SE 2「宇宙弦切 2.0 · 次元裁界」四幕运动学曲线、Stage 4 全屏 3D 多板块位移 Pass、
- * Stage 4c Verlet 物理涟漪、纯深空 TBO 粒子与镜头光学执行器（Step 9.5 跨代重铸）。
+ * SE 2「宇宙弦切 · 次元裁界」四幕运动学曲线、Stage 4 全屏 3D 多板块位移 Pass
+ * Stage 4c Verlet 物理涟漪、纯深空 TBO 粒子与镜头光学执行器（跨代重铸）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StringCutPassBuilder {

@@ -22,7 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃三阶段零重建复用 VBO「空间玻璃撕裂」刀光承载器（Step T2.4）。
+ * 湮灭之刃三阶段零重建复用 VBO「空间玻璃撕裂」刀光承载器。
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusSlashTrailFx extends EngineEffect {

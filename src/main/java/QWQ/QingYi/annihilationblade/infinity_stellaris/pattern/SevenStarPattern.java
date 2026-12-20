@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与 600t（30.00s）时间轴契约（Step 9.6f 宇宙级 AdS 塌陷 × 黑洞物理创生重铸版）。
+ * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与 600t（30.00s）时间轴契约（宇宙级 AdS 塌陷 × 黑洞物理创生重铸版）。
  * <p>
  * 服务端波次判定与客户端双栖过场/实景渲染共用同一 {@code seed} 与权威拍点常量，确保：
  * <ul>
@@ -21,9 +21,9 @@ public final class SevenStarPattern {
    public static final int STAR_COUNT = 7;
    public static final int VOLLEY_WAVES = 14;
 
-   /** A1 夺夜星穹刻蚀与 Shot 0 本尊特写窗口 [0, 20]。 */
+   /** 夺夜星穹刻蚀与 Shot 0 本尊特写窗口 [0, 20]。 */
    public static final int TICK_A1_END = 20;
-   /** A2 6 波长薄膜真空泡与球壳 Beer-Powder 体积云洞开天窗口 [14, 44]。 */
+   /** 6 波长薄膜真空泡与球壳 Beer-Powder 体积云洞开天窗口 [14, 44]。 */
    public static final int TICK_A2_START = 14;
    public static final int TICK_A2_END = 44;
    /** 第 28 tick：天穹巨型黑洞苏醒诞生与首次潮汐引力抬升。 */
@@ -58,7 +58,7 @@ public final class SevenStarPattern {
    public static final int TICK_SHATTER_PRECAPTURE = TICK_SILENCE_START + 1;
    /** 第 550 tick：超新星真空坍缩大爆炸与全场热寂同步清算。 */
    public static final int TICK_FINAL_RECKONING = 550;
-   /** A7 回退模式现实重绘波窗口 [576, 600]。 */
+   /** 回退模式现实重绘波窗口 [576, 600]。 */
    public static final int TICK_REDRAW_START = 576;
    /** 第 584 tick：无缝交接天穹/云洞/焦痕/陨坑至独立 30s 余韵 VacuumAftermathFx。 */
    public static final int TICK_AFTERMATH_HANDOFF = 584;
@@ -121,7 +121,7 @@ public final class SevenStarPattern {
       return new Vec3(offset.x, h, offset.z).normalize();
    }
 
-   /** 计算第 {@code starIndex}（0..6）座星座锚点的确定性光年测距基准值（12.40 ~ 94.80 ly，供 A1 地面七段读数使用）。 */
+   /** 计算第 {@code starIndex}（0..6）座星座锚点的确定性光年测距基准值（12.40 ~ 94.80 ly，供 地面七段读数使用）。 */
    public static float starDistanceLightYears(long seed, int starIndex) {
       int idx = Math.floorMod(starIndex, STAR_COUNT);
       return (float)(12.4 + hash01(seed, 900 + idx * 41) * 82.4);

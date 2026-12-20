@@ -34,7 +34,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 无尽星空外轮廓星辉刃壳预烘焙缓存（Step 3）：
+ * 无尽星空外轮廓星辉刃壳预烘焙缓存：
  * <ol>
  *   <li><b>3D 平滑法线星辉刃壳</b>：对 OBJ {@code blade} / {@code sheath} 分组执行空间哈希顶点焊接并累加面积加权平滑法线，
  *       沿平滑法线向外微扩构建连续无裂边的星辉壳，同步缓存 CPU 顶点表（供第一人称即绘）与静态 {@link VertexBuffer}（供 3D HDR 直绘）；</li>

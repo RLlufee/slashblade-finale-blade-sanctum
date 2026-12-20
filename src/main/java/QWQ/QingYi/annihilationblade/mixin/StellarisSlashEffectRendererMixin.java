@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 原版拔刀剑 {@link SlashEffectRenderer} 多武器定向静默钩子（Step 3.6 → Step T0.1 泛化）。
+ * 原版拔刀剑 {@link SlashEffectRenderer} 多武器定向静默钩子（→ 泛化）。
  * <p>
  * 当现代渲染管线活跃且已注册的武器模块通过 {@link EngineHookRegistry#tryInterceptSlashEffect} 声明接管该斩击实体时，
  * 静默取消原版扁平贴图渲染；其余未接管武器及任意第三方拔刀剑 100% 零影响。

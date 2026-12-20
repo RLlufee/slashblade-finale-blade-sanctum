@@ -4,9 +4,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹主帧图管线单帧可复用状态承载器（Step 9.2 自 {@link EnginePipeline} 拆出，零每帧 GC）。
+ * 星穹主帧图管线单帧可复用状态承载器（自 {@link EnginePipeline} 拆出，零每帧 GC）。
  * <p>
- * 仅在单次 {@code render()} 生命周期内串行传递各阶段输出纹理句柄与活跃标记，隔离各阶段 Runner 间的巨长参数表。
+ * 仅在单次 {@code render} 生命周期内串行传递各阶段输出纹理句柄与活跃标记，隔离各阶段 Runner 间的巨长参数表。
  */
 @OnlyIn(Dist.CLIENT)
 public final class EnginePipelineFrameState {

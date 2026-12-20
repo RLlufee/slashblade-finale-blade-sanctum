@@ -17,12 +17,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * SA「真空衰变·坍缩」极简天文遥测幕标与余韵注脚 HUD（Step 7.5）。
+ * SA「真空衰变·坍缩」极简天文遥测幕标与余韵注脚 HUD。
  * <p>
  * <ul>
- *   <li><b>A1 开场幕标（2.5s = 50t）</b>：屏幕上方 16.5% 居中展开 6 段渐细天文标尺线 + 宽字距冷青副标 + 炽星白主标题，
+ *   <li><b>开场幕标（2.5s = 50t）</b>：屏幕上方 16.5% 居中展开 6 段渐细天文标尺线 + 宽字距冷青副标 + 炽星白主标题
  *       不遮挡准星亦不压住天顶黑洞，192 格内所有玩家同步感知终极剑技降临；</li>
- *   <li><b>L1 余韵注脚（3.0s = 60t）</b>：终幕爆裂后于快捷栏上方悄然浮现极细星图线与余辉冷却遥测注脚，强化悠长余韵；</li>
+ *   <li><b>余韵注脚（3.0s = 60t）</b>：终幕爆裂后于快捷栏上方悄然浮现极细星图线与余辉冷却遥测注脚，强化悠长余韵；</li>
  *   <li>严格服从 {@code stellaris_sa_cast_banner_enabled} 配置开关、原版 {@code screenEffectScale} 及 F1 隐藏 HUD，并在渲染后彻底还原 GL 渲染态。</li>
  * </ul>
  */
@@ -39,7 +39,7 @@ public final class StellarisCastBanner {
    private StellarisCastBanner() {
    }
 
-   /** 触发 A1 开场天文幕标（仅当配置开启且本地玩家距离施法中心 <= 192 格时生效）。 */
+   /** 触发 开场天文幕标（仅当配置开启且本地玩家距离施法中心 <= 192 格时生效）。 */
    public static void triggerOpening(Vec3 worldOrigin) {
       if (!canShowFor(worldOrigin)) {
          return;
@@ -47,7 +47,7 @@ public final class StellarisCastBanner {
       openingAgeTicks = 0;
    }
 
-   /** 触发 L1 爆后余韵遥测注脚（仅当配置开启且本地玩家距离爆心 <= 192 格时生效）。 */
+   /** 触发 爆后余韵遥测注脚（仅当配置开启且本地玩家距离爆心 <= 192 格时生效）。 */
    public static void triggerAftermathFootnote(Vec3 worldOrigin) {
       if (!canShowFor(worldOrigin)) {
          return;

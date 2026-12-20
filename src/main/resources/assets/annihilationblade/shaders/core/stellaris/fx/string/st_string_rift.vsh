@@ -1,6 +1,6 @@
 #version 150
 
-// SE 2「宇宙弦切 2.0」3D 立体次元星海裂幕 / 3D 闭合弦环 / Cusp 针芒 / 穿刺天文锚标 顶点着色器（Step 9.5 · NEW_ENTITY）
+// SE 2「宇宙弦切」3D 立体次元星海裂幕 / 3D 闭合弦环 / Cusp 针芒 / 穿刺天文锚标 顶点着色器（NEW_ENTITY）
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

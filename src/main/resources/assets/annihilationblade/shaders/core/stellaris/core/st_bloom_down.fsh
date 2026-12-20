@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 6 级 HDR 泛光降采样（Step 2 升级：零额外显存复用 RGBA16F Alpha 通道承载独立 DOPPLER_SIGMA 非对称多普勒泛光！）
+// 6 级 HDR 泛光降采样（升级：零额外显存复用 RGBA16F Alpha 通道承载独立 DOPPLER_SIGMA 非对称多普勒泛光！）
 //  - RGB：四源合流（几何+TBO粒子/丝带 + Heavy MRT 对称自发光 + 3D 浮雕法阵 + Stage 4 SceneEmit），13-tap + Soft-Knee + Karis Average；
 //  - Alpha：首级提取 Heavy MRT Attachment 2.a 超额多普勒聚束标量，后续各级采用偏重外圈的宽核扩散权重！
 uniform sampler2D Sampler0; // 主 HDR 层（几何+粒子+丝带）或上一级泛光（RGB=常规, A=多普勒超额）

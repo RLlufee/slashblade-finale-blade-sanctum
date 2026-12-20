@@ -14,7 +14,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * SE 3「伽马霆爆」Step 5.2 三层严格分桶动态 3D 网格构筑器（零 GC 复用临时向量，严格外法线 CCW 绕序）：
+ * SE 3「伽马霆爆」三层严格分桶动态 3D 网格构筑器（零 GC 复用临时向量，严格外法线 CCW 绕序）：
  * <ul>
  *   <li><b>Bucket 0 ({@code warpVbo})</b>：热浪圆柱管（{@code stepDown} 贴地延展 → 天顶炮口），{@code UV0.y} 编码连续单调 {@code along} 供片元 {@code dFdx/dFdy(along)} 零投影求屏幕切向热浪；</li>
  *   <li><b>Bucket 1 ({@code coreVbo})</b>：不透光实心白热主柱（严格外部 CCW 绕序，支持点火砸落、微压脉动与收尾抽成白热发丝）；</li>
@@ -98,7 +98,7 @@ final class GammaBeamMeshBuilder {
       float beamEnv = smoothstep(0.0F, 0.55F, sinceIgn) * (1.0F - smoothstep(0.45F, 0.96F, pinchProg)) * cancelAlpha;
 
       float strikeR = spec.radius() * Math.max(0.55F, Math.min(1.65F, spec.visualScale()));
-      // 推荐定案比例：实心白热核心半径 = 0.42 × R（默认 R=5.5 → 2.31m 半径 / 4.62m 直径，精准穿出底层 3D 浮雕环孔径）
+      // 推荐比例：实心白热核心半径 = 0.42 × R（默认 R=5.5 → 2.31m 半径 / 4.62m 直径，精准穿出底层 3D 浮雕环孔径）
       float coreRadius = Math.max(0.55F, strikeR * 0.42F * layout.ceilingScale());
       float schematicHalfW = Math.max(1.35F, Math.min(3.15F, strikeR * 0.44F)) * layout.ceilingScale();
 

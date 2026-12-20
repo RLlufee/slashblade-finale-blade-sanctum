@@ -18,10 +18,10 @@ import org.joml.Matrix4f;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 /**
- * 光影阴影同步玩家附着层（Step 3.3 · 0 Mixin，通过 Forge {@code EntityRenderersEvent.AddLayers} 挂载）。
+ * 光影阴影同步玩家附着层（0 Mixin，通过 Forge {@code EntityRenderersEvent.AddLayers} 挂载）。
  * <p>
  * <ul>
- *   <li>主场景渲染与非光影环境下首行 {@code if (!FxCompat.shadowPass())} 立即 0 开销返回，绝不在正常画面中画出白模；</li>
+ *   <li>主场景渲染与非光影环境下首行 {@code if (!FxCompat.shadowPass)} 立即 0 开销返回，绝不在正常画面中画出白模；</li>
  *   <li>仅当 Iris/Oculus 执行 Shadow Pass 且当前玩家持有无尽星空极星翼时，以单批 {@code RenderType.entityCutoutNoCull}
  *       重放 {@link ShadowProxy} 双缓冲前台轮廓四边形，让背后浑天仪与 6 翼在地面实时投射物理阴影！</li>
  * </ul>

@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · 电影级零频闪三尺度光学后处理（RGBA16F）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 电影级零频闪三尺度光学后处理（RGBA16F）
 //   - Mode 0：柔和膝部高能阈值提取（直接提取纯黑洞/外环辐射，绝不混入 MC 背包白底格子）
 //   - Mode 1：9-tap 可分离宽半径高斯模糊（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）
 //   - Mode 2：电影变形镜头水平星芒拉伸（Anamorphic Lens Flare）
@@ -176,7 +176,7 @@ void main() {
         vec3 composed = mcAttenuated + coreSrgb * (vec3(1.0) - mcAttenuated * 0.55);
         composed = composed + spillSrgb * (vec3(1.0) - composed * 0.68);
 
-        // 4. T1.6-C E 键闭幕电影极夜暗幕 × 炽白奇点白核 × 极锐太刀细刃寒芒（零新增 FBO、全分辨率抗锯齿）
+        // 4. E 键闭幕电影极夜暗幕 × 炽白奇点白核 × 极锐太刀细刃寒芒（零新增 FBO、全分辨率抗锯齿）
         if (DismissStyleMeta.w > 0.5) {
             float veilA = stSaturate(DismissVeilMeta.x);
             float pinInten = max(DismissVeilMeta.y, 0.0);

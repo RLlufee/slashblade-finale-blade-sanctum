@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,7 +42,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 湮灭之刃 3.0 终极 SA「空间破碎·万象裂隙」服务端权威执行器（Step T5 · 600t 长轴 × 施法保护 × 持续同步版）。
+ * 湮灭之刃终极 SA「空间破碎·万象裂隙」服务端权威执行器（600t 长轴 × 施法保护 × 持续同步版）。
  * <p>
  * <ul>
  *   <li>严格遵循 {@link SpatialFracturePattern} 600t（30.00s）双端锁步时间轴，经由 {@code FxSustained} 持续句柄同步，
@@ -55,6 +56,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  */
 @EventBusSubscriber(modid = Annihilationblade.MODID)
 public final class SpatialFractureExecutor {
+   private static final int CUTSCENE_SKIP_GRACE_TICKS = 5;
    private static final Map<UUID, FractureSession> ACTIVE_SESSIONS = new HashMap<>();
 
    private SpatialFractureExecutor() {
@@ -62,6 +64,28 @@ public final class SpatialFractureExecutor {
 
    public static boolean isSessionActive(UUID playerId) {
       return playerId != null && ACTIVE_SESSIONS.containsKey(playerId);
+   }
+
+   /**
+    * 施法者按 ESC 跳过过场：仅允许本人会话将时间轴快进至终幕清算前 {@value #CUTSCENE_SKIP_GRACE_TICKS} tick（5t = 0.25s 缓冲），
+    * 随即正常走 520t 预抓拍与 524t 终焉伤害清算、556t 四维裂隙注册及余韵交接。
+    */
+   public static void skipCutscene(ServerPlayer player) {
+      if (player == null) {
+         return;
+      }
+      FractureSession session = ACTIVE_SESSIONS.get(player.getUUID());
+      if (session == null || session.cutsceneSkipped || !isContextValid(session.level, session.player) || !session.player.isAlive()) {
+         return;
+      }
+      int targetAge = SpatialFracturePattern.DETONATE_TICK - CUTSCENE_SKIP_GRACE_TICKS;
+      if (session.age >= targetAge) {
+         return;
+      }
+      session.cutsceneSkipped = true;
+      session.age = targetAge;
+      freezeTargetsInStasis(session);
+      AnnihilationFxEvents.spatialFractureFastForward(session.fxHandle, targetAge);
    }
 
    public static void clearPlayer(UUID playerId) {
@@ -96,7 +120,7 @@ public final class SpatialFractureExecutor {
       ServerLevel level = (ServerLevel)entity.level();
       ModConfig.SpatialFracture config = ModConfig.COMMON.annihilationBlade.spatialFracture;
       double rawRadius = config.fractureRadius.getValue();
-      // 兼容旧存档 common.json 残留的 20.0 历史默认值：未自定义时自动升格至 3.0 权威全域半径 64 格（与碎裂天穹覆盖匹配）
+      // 兼容旧存档 common.json 残留的 20.0 历史默认值：未自定义时自动升格至全域默认半径 64 格（与碎裂天穹覆盖匹配）
       double radius = Math.abs(rawRadius - 20.0) < 0.01 ? SpatialFracturePattern.DEFAULT_DOMAIN_RADIUS : Math.max(16.0, rawRadius);
       float visualScale = (float)Mth.clamp(config.visualScale.getValue(), 0.25, 2.5);
       int rawMaxTargets = config.maxTargets.getValue();
@@ -108,7 +132,7 @@ public final class SpatialFractureExecutor {
       Vec3 center = getFractureCenter(level, player, config);
       Set<LivingEntity> initialTargets = gatherTargets(level, player, center, radius, maxTargets, config);
 
-      // Step T6：启阵与全部高潮/死寂拍音频统一由客户端 TerminusSpatialAudioDirector 外部 .ogg 母带精准卡点掌控，避免服务端原版信标声双音打架
+      // 启阵与全部高潮/死寂拍音频统一由客户端 TerminusSpatialAudioDirector 外部 .ogg 母带精准卡点掌控，避免服务端原版信标声双音打架
 
       int[] initialIds = collectEntityIds(initialTargets, maxVisualized);
       int fxHandle = AnnihilationFxEvents.spatialFractureStart(
@@ -571,6 +595,7 @@ public final class SpatialFractureExecutor {
       final Set<UUID> suspendedIds = new HashSet<>();
       final String suspensionToken;
       int age;
+      boolean cutsceneSkipped;
 
       FractureSession(
          ServerLevel level,

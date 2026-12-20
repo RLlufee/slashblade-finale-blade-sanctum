@@ -25,12 +25,12 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 星穹引擎可复用「双交叉倾斜自旋 3D 约束环 × 束缚锁扣」合批渲染器（Step 6.2 · 预埋 Step 6.3 虫洞捏缩接口）。
+ * 星穹引擎可复用「双交叉倾斜自旋 3D 约束环 × 束缚锁扣」合批渲染器（预埋 虫洞捏缩接口）。
  * <p>
  * <ul>
  *   <li>每名被俘获目标胸腹中心环绕 2 道大倾角（+36° / -34°）反旋双壁 3D 陀螺约束环 + 4 枚径向菱形锁扣；</li>
  *   <li>同帧 {@code body} 通道构建并上传一次动态 VBO 并写入共享 D24 硬件深度，{@code hdr} 通道直接复用 VBO 并以 {@code GL_LEQUAL} 读 D24 实现两道交叉环真实前后互穿零乱序；</li>
- *   <li>完整支持 {@code pinchProgress ∈ [0, 1]}：Step 6.3 满层虫洞坍缩可直接驱动双环猛烈向心捏缩至奇点！</li>
+ *   <li>完整支持 {@code pinchProgress ∈ [0, 1]}：满层虫洞坍缩可直接驱动双环猛烈向心捏缩至奇点！</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -182,7 +182,7 @@ public final class StellarisCurvatureCageRenderer {
          float subP = Mth.clamp(c.subProgress(), 0.0F, 1.0F);
          float seed = c.seed01();
 
-         // 随应力 1→4 逐步收紧（1.12x → 0.86x），Step 6.3 虫洞捏缩态骤缩至 0.16x
+         // 随应力 1→4 逐步收紧（1.12x → 0.86x），虫洞捏缩态骤缩至 0.16x
          float squeeze = Mth.lerp(strain, 1.10F, 0.86F) * Mth.lerp(pinch * pinch, 1.0F, 0.16F);
          // 临满层高频共振微颤
          float tremor = (strain > 0.72F || pinch > 0.01F)

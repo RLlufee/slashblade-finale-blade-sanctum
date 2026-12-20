@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 虚无权域 3D 空间删档判决铭文 4 槽离屏 SDF 图集烘焙器（Step T4.3 · 双向兼容 Modern UI）。
+ * 虚无权域 3D 空间删档判决铭文 4 槽离屏 SDF 图集烘焙器（双向兼容 Modern UI）。
  * <p>
  * 与 {@link ModernUiInscriptionAtlas} 完全隔离（零触碰无尽星空黑洞铭文），复用相同的
  * {@link Font#drawInBatch} + 线性时间 Felzenszwalb–Huttenlocher 2D EDT 算法：

@@ -30,7 +30,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * 湮灭之刃·终焉 Tooltip 4.0 渲染器（黑洞奇点骤胀编导 × 万花筒千星散花碎镜星群 × 360° 外环夹层真穿插）。
+ * 湮灭之刃 Tooltip 渲染器（黑洞奇点骤胀编导 × 万花筒千星散花碎镜星群 × 360° 外环夹层真穿插）。
  * <p>
  * 彻底淘汰传统矩形面板、底部外挂提示黑条与原版 {@code §} 彩虹杂色，采用 5 阶段立体穿插管线：
  * <ol>
@@ -194,7 +194,7 @@ public final class TerminusTooltipRenderer {
          TerminusTooltipTextPainter.registerInteractiveShardHits(showcase, field, font, bpVisual, inter.pinned(), shakeX, shakeY);
       }
 
-      // 步进 T1.6-E 蓝图结构解析与单线因果溯源中枢（严格在 Z1.2 刀体、Z1.5 因果场、Z2 碎镜前同帧同步！）
+      // 步进蓝图结构解析与单线因果溯源中枢（严格在 Z1.2 刀体、Z1.5 因果场、Z2 碎镜前同帧同步！）
       long nowNs = System.nanoTime();
       float inspectDt = lastInspectNs == 0L ? (1.0F / 60.0F) : Mth.clamp((nowNs - lastInspectNs) / 1.0E9F, 0.0005F, 0.05F);
       lastInspectNs = nowNs;
@@ -220,8 +220,8 @@ public final class TerminusTooltipRenderer {
          return;
       }
 
-      // T1.6-B/E：在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体（含蓝图刀身×刀鞘微分离与 CAD 特征线稿）；
-      // T1.6-D/E：紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜、蓝图聚焦退暗），
+      // 在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体（含蓝图刀身×刀鞘微分离与 CAD 特征线稿）；
+      // 紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜、蓝图聚焦退暗），
       // 两者任意一方写入后统一刷新一次 screenCopy 供 Z2A/Z2B 万花筒碎镜真实折射（零活动 FBO 自采样、零压字）！
       boolean bladeDrawn = TerminusTooltipBladeRenderer.render(
          graphics, inter, field.centerX(), field.centerY(), field.clusterRadius(),
@@ -233,7 +233,7 @@ public final class TerminusTooltipRenderer {
       }
       // 锁定交互期间以 0.30s 间隔低开销录制真过去帧环形快照（供「因果坍缩」冻结真实 T -0.90s 过去宇宙）
       TerminusResonanceVfxRenderer.INSTANCE.recordHistoryRingIfDue(spec);
-      // T1.6-F Pass Z1.6：SA 全4断口真旋转拓扑板块 + Ψ-0k 立体镜廊与真过去帧 + Ø-01 3D 球面蓝图穹壳 + 六律法典星环
+      // Pass Z1.6：SA 全4断口真旋转拓扑板块 + Ψ-0k 立体镜廊与真过去帧 + Ø-01 3D 球面蓝图穹壳 + 六律法典星环
       boolean resonanceDrawn = TerminusResonanceVfxRenderer.INSTANCE.renderResonanceFieldPass(graphics, spec, field);
       if (resonanceDrawn) {
          TerminusLiquidGlassPass.INSTANCE.recaptureShardBackdrop();
@@ -280,7 +280,7 @@ public final class TerminusTooltipRenderer {
          }
       }
 
-      // 物理火花 / 牵引光丝 / 潮汐电弧 + T1.6-D「归墟回响」逆溯残影 + T1.6-F 精确避碰时差微标
+      // 物理火花 / 牵引光丝 / 潮汐电弧 + 「归墟回响」逆溯残影 + 精确避碰时差微标
       if (shardsVisible || dismissing) {
          float vfxAlpha = dismissing ? masterAlpha : (masterAlpha * inter.panelOpacity());
          TerminusLiquidGlassPass.INSTANCE.renderPhysicsVfx(graphics, field, vfxAlpha, bpVisual, timeSec, inter.singularityDismissProgress());
@@ -292,14 +292,14 @@ public final class TerminusTooltipRenderer {
          }
       }
 
-      // T1.6-E Pass Z2B+：蓝图结构解析 CAD 测绘层（刀鞘分离导轨、扫描波逐点显现 Δ/Ω 编号、1~2 条单线溯源与弯折角标尺）
+      // Pass Z2B+：蓝图结构解析 CAD 测绘层（刀鞘分离导轨、扫描波逐点显现 Δ/Ω 编号、1~2 条单线溯源与弯折角标尺）
       if (shardsVisible && !dismissing) {
          TerminusBlueprintOverlayRenderer.INSTANCE.render(
             graphics, font, TerminusCausalField.INSTANCE, field, inter, timeSec, shakeX, shakeY
          );
       }
 
-      // T1.6-C E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）
+      // E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）
       if (closing.active() && (closing.quoteAlpha() > 0.008F || closing.preludeAlpha() > 0.008F)) {
          TerminusTooltipTextPainter.renderClosingQuote(graphics, font, layout.clusterCx(), layout.clusterCy(), closing, bpVisual, masterAlpha);
       }

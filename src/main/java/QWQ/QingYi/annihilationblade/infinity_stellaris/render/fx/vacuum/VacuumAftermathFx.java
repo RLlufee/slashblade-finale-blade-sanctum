@@ -35,18 +35,18 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.CelestialNebula
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene.StellarisCastBanner;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene.StellarisCloudHolePass;
 /**
- * SA「真空衰变·坍缩」独立轻量化四级错峰退场余韵实体（Step 7.5 · 决策 3A）。
+ * SA「真空衰变·坍缩」独立轻量化四级错峰退场余韵实体（决策 3A）。
  * <p>
  * 与 184t 实战冷却/锁招完全解耦：仅当 {@link VacuumCollapseFx} 完整经历 134t 终幕爆裂且未被中途打断时，
  * 于 {@code 168t} 无缝交接生成，零重型通道（无黑洞 HEAVY_MRT / 无 WorldCapture / 无 ReliefPass / 无 StarSeaVeil / 无天雷），
  * 用可配置的 <b>30s 主余韵 + 可选持续漂移云洞伤疤</b> 铸就战后纪念碑：
  * <ul>
- *   <li><b>L1 静谧余波（0~4s）</b>：无缝承接 168t 星系盘残雾与冷青余晖，底部浮现极简天文余韵注脚，0.8s 起渐入深空和声循环音；</li>
- *   <li><b>L2 战场冷却与天穹黎明（0~27s）</b>：星图大地率先于 0~7.5s 消退，冷黑曜焦痕与 14+28 非 Voronoi 冷却裂脉持续发光冷却至 27s；
+ *   <li><b>静谧余波（0~4s）</b>：无缝承接 168t 星系盘残雾与冷青余晖，底部浮现极简天文余韵注脚，0.8s 起渐入深空和声循环音；</li>
+ *   <li><b>战场冷却与天穹黎明（0~27s）</b>：星图大地率先于 0~7.5s 消退，冷黑曜焦痕与 14+28 非 Voronoi 冷却裂脉持续发光冷却至 27s；
  *       天穹星海于 5~16s 如拂晓般从地平线向天顶缓缓退回原天色；爆心升起轻盈飘逸的上升电离气丝与双向垂直星尘（高空落星灰 × 地表升浮光尘），将天空完整留给深空星海与旋涡星系；</li>
- *   <li><b>L3 3D 视差深渊陨坑三阶段仪式收官（0~30s）</b>：0~18s 满口展示无底深空星海与冷却黑曜断崖 → 18~26s 缓收 →
+ *   <li><b>3D 视差深渊陨坑三阶段仪式收官（0~30s）</b>：0~18s 满口展示无底深空星海与冷却黑曜断崖 → 18~26s 缓收 →
  *       26~30s 收缩并亮起冰青×星白×星金维度缝合环 → 30.0s 闭合瞬间绽放 8 芒韦布衍射星光并敲响 {@code stellaris_horizon_seal} 利底亚晶钟；</li>
- *   <li><b>L4 主世界露天持续漂移云洞伤疤（可选，默认关闭）</b>：9 步 2×2 棋盘低成本体积云洞随高空风慢速漂移，由夜幕风暴眼无缝过渡为自然冷银积云伤疤，
+ *   <li><b>主世界露天持续漂移云洞伤疤（可选，默认关闭）</b>：9 步 2×2 棋盘低成本体积云洞随高空风慢速漂移，由夜幕风暴眼无缝过渡为自然冷银积云伤疤
  *       于 45~75s 缓慢向内愈合消散。</li>
  * </ul>
  */
@@ -326,13 +326,13 @@ public final class VacuumAftermathFx extends EngineEffect {
       lastRemainingSec = remainTicks * 0.05F;
       lastCloudScarActive = (this.cloudScarTicks > 0 && sr < 1.0F && !this.isCancelling());
       if (ar < 0.14F) {
-         lastStageTag = "L1:余波静谧";
+         lastStageTag = "余波静谧";
       } else if (ar < 0.60F) {
-         lastStageTag = "L2:冷却×烟柱";
+         lastStageTag = "冷却×烟柱";
       } else if (ar < 1.0F) {
-         lastStageTag = "L3:视界闭合";
+         lastStageTag = "视界闭合";
       } else if (sr < 1.0F) {
-         lastStageTag = "L4:云洞伤疤";
+         lastStageTag = "云洞伤疤";
       } else {
          lastStageTag = "DONE";
       }
@@ -351,7 +351,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          }
       }
 
-      // 2. L2 深空余韵低频和声循环音（0.8s 渐入 → 温柔持续 → 65% 时长丝滑渐隐关闭）
+      // 2. 深空余韵低频和声循环音（0.8s 渐入 → 温柔持续 → 65% 时长丝滑渐隐关闭）
       if (this.aftermathTicks >= 80 && !this.isCancelling()) {
          float sec = this.age * 0.05F;
          if (!this.droneStarted && sec >= 0.65F && ar < 0.60F) {
@@ -371,7 +371,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          }
       }
 
-      // 3. L3 30.0s 陨坑视界彻底闭合瞬间：敲响利底亚星穹晶钟 + 点亮最后一枚 8 芒韦布衍射星光与升空星辉
+      // 3. 30.0s 陨坑视界彻底闭合瞬间：敲响利底亚星穹晶钟 + 点亮最后一枚 8 芒韦布衍射星光与升空星辉
       if (!this.sealChimePlayed && !this.isCancelling() && this.aftermathTicks >= 40 && ar >= 0.985F) {
          this.sealChimePlayed = true;
          this.sealGlintStartAge = (float)this.age;
@@ -415,7 +415,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          || this.environmentKind == VacuumCollapseFx.EnvironmentKind.NETHER_CAVERN);
       boolean cloudPassAllowed = allowOverworldClouds && EnginePipeline.INSTANCE.cloudHoleAllowed(quality);
 
-      // 1. L2 拂晓式天穹退场（0~5s 稳态冷星海 → 5~16s 从地平线向天顶缓缓退回原天色，无突兀硬切）
+      // 1. 拂晓式天穹退场（0~5s 稳态冷星海 → 5~16s 从地平线向天顶缓缓退回原天色，无突兀硬切）
       float dawnReturn = smoothstep(0.16F, 0.56F, ar);
       float domeStrength = (1.0F - smoothstep(0.50F, 0.60F, ar)) * gAlpha;
       if (this.aftermathTicks > 0 && domeStrength > 0.004F) {
@@ -439,7 +439,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          out.submitFullDome(dome, frame.camera, this.isCancelling());
       }
 
-      // 2. L4 持续 75s 高空漂移云洞伤疤（9 步 + 2×2 棋盘，随风漂移并由夜幕风暴眼无缝过渡为自然冷银积云，45~75s 缓慢愈合）
+      // 2. 持续 75s 高空漂移云洞伤疤（9 步 + 2×2 棋盘，随风漂移并由夜幕风暴眼无缝过渡为自然冷银积云，45~75s 缓慢愈合）
       float cAlpha = this.cloudScarAlpha(sr, gAlpha);
       if (cloudPassAllowed && cAlpha > 0.004F) {
          float healClose = smoothstep(0.58F, 1.0F, sr);
@@ -553,7 +553,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          return null;
       }
 
-      // L3 三阶段陨坑纪念碑：0~60% (0~18s) 满口深渊星海 → 60~86% (18~26s) 优雅缓收 → 86~100% (26~30s) 维度缝合闭合
+      // 三阶段陨坑纪念碑：0~60% (0~18s) 满口深渊星海 → 60~86% (18~26s) 优雅缓收 → 86~100% (26~30s) 维度缝合闭合
       float openScale = this.craterOpenScale(ar);
       if (openScale <= 0.004F) {
          return null;
@@ -604,7 +604,7 @@ public final class VacuumAftermathFx extends EngineEffect {
       }
       float ageTicks = this.age(frame.partialTick);
 
-      // 1. L1 0~3.5s 无缝承接 A6 100m 旋涡星系盘的幽蓝渐散残雾（杜绝 168t 交接跳变）
+      // 1. 0~3.5s 无缝承接 100m 旋涡星系盘的幽蓝渐散残雾（杜绝 168t 交接跳变）
       float discRemnant = (1.0F - smoothstep(0.0F, 0.12F, ar)) * gAlpha;
       if (discRemnant > 0.006F) {
          float discR = Math.max(44.0F, this.zoneRadius * 1.48F) * (1.0F + ar * 0.25F);
@@ -614,8 +614,8 @@ public final class VacuumAftermathFx extends EngineEffect {
          geo.end();
       }
 
-      // 2. L3 30.0s 陨坑闭合终瞬：单枚锐利 8 芒韦布衍射星光绽放并优雅熄灭（持续 16t = 0.8s）
-      // （已按实机验收移除硬边分段圆柱烟柱，仅保留轻盈上升电离气丝与双向星尘，把天空留给星海与旋涡星系）
+      // 2. 30.0s 陨坑闭合终瞬：单枚锐利 8 芒韦布衍射星光绽放并优雅熄灭（持续 16t = 0.8s）
+      // （已按实机测试移除硬边分段圆柱烟柱，仅保留轻盈上升电离气丝与双向星尘，把天空留给星海与旋涡星系）
       if (this.sealGlintStartAge >= 0.0F) {
          float dt = ageTicks - this.sealGlintStartAge;
          if (dt >= 0.0F && dt <= 18.0F) {
@@ -735,7 +735,7 @@ public final class VacuumAftermathFx extends EngineEffect {
       if (prox <= 0.01F) {
          return;
       }
-      // L1~L2 极轻柔的冷蓝余辉暗角与天顶微弱体积光，随拂晓式天空退回完全归零
+      // 余韵初期 极轻柔的冷蓝余辉暗角与天顶微弱体积光，随拂晓式天空退回完全归零
       float fade = (1.0F - smoothstep(0.10F, 0.56F, ar)) * gAlpha * prox;
       if (fade > 0.01F) {
          optics.addWorldDimming(0.10F * fade);

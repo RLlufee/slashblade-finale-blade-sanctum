@@ -17,6 +17,6 @@ Processed & seamlessly composited textures in this directory:
 - nebula_cliffs.jpg   : JWST NIRCam Cosmic Cliffs in Carina Nebula (carina_nebula).
 - nebula_pillar.jpg   : Hubble Carina Nebula Mystic Mountain pillar (GSFC_20171208_Archive_e002076).
 - nebula_horsehead.jpg: Hubble infrared Horsehead Nebula (GSFC_20171208_Archive_e001518).
-- disk_mhd_detail.jpg : Seamless 2D toroidal MHD plasma & dark-dust filament map extracted from
+- disk_mhd_detail.png : Seamless 2D toroidal MHD plasma & dark-dust filament map extracted from
                         Hubble Centaurus A dust filaments (e001893), Tarantula Nebula (e002020),
                         and Carina Nebula gas structures (0203048).

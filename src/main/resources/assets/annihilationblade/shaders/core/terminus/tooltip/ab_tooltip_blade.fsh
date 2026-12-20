@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · T1.6-B/E 断空破界 & 蓝图解剖三维刀体片元着色器（预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 断空破界 & 蓝图解剖三维刀体片元着色器（预乘 Alpha）
 //   1. 断空突刺态（blueprintShowcase == 0）：
 //      与 ab_tooltip_blackhole 断空错位视界同步，刀背与刀腹刺入纯黑事件视界后率先融入黑暗，
 //      弧形刃线（Edge Razor）向奇点深处多刺入一段并渐隐收尖；
@@ -57,7 +57,7 @@ void main() {
     float beatPulse = stSaturate(SlashSplitMeta.w);
     float focusGlow = stSaturate(BendMeta.w);
 
-    // 逐像素蓝图扫描波 + T1.6-F 局部虚无权域球壳（与黑洞、碎镜、因果场、线稿着色器 1:1 严格对齐！）
+    // 逐像素蓝图扫描波 + 局部虚无权域球壳（与黑洞、碎镜、因果场、线稿着色器 1:1 严格对齐！）
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, bpMix, bpScanEdge, timeSec, screenUv.y);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);

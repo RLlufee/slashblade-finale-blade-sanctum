@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.vacuum.VacuumCollapseFx;
 /**
- * Step 10.0：12.0s 终极五幕硬切电影导演过场总编导器。
+ * 12.0s 终极五幕硬切电影导演过场总编导器。
  * <p>
  * 负责维度环境变体识别、SevenStarPattern 星座锚点同步、Act II (S1) 轨道弹簧运镜、四幕深空硬切时间窗调度、
  * 实时 3D→2D 屏幕坐标反投影（精确驱动穿隙体积光光源 UV 与动态战术天文 HUD 锁定框）以及关键拍点 12fps 日式冲击帧/水墨转场编排。
@@ -27,7 +27,7 @@ final class StellarisCutsceneChoreographer {
    // 四幕深空在 spaceU ∈ [0.0, 1.0] 中的时间窗边界（对应实战 44~460t = 20.80s 深空总窗，全片 23.00s，双端 600t 零协议破坏）
    static final float SPACE_S1_END = 0.090F;       // Act II S1 破云七星与星球假真空泡：0.000 ~ 0.090 (~1.87s)
    static final float SPACE_S2_END = 0.458F;       // Act III S2 五大真实深空奇观巡礼 + 尾段球形虫洞跃迁：0.090 ~ 0.458 (~7.65s)
-   static final float SPACE_SANCTUM_END = 0.786F;  // Act IV Step 9.6f 4A~4C 赤红星体活吞穿壁 + 4D 2.25s 宇宙宏观 3D 星系漏斗塌陷与吞光死寂：0.458 ~ 0.786 (~6.82s)
+   static final float SPACE_SANCTUM_END = 0.786F;  // Act IV 4A~4C 赤红星体活吞穿壁 + 4D 2.25s 宇宙宏观 3D 星系漏斗塌陷与吞光死寂：0.458 ~ 0.786 (~6.82s)
    // Act V 卡冈图雅黑洞纯物理创生 3 拍 (5A 2.65s 视界振铃破壳/引力波/吸积盘/喷流破极 / 5B 1.36s 贴光子球掠飞 / 5C 0.44s 冲云回场)：0.786 ~ 1.000 (~4.45s)
 
    private final float[] starSitesPacked = new float[14];
@@ -562,7 +562,7 @@ final class StellarisCutsceneChoreographer {
          ray1Str = 0.0F;
          rayThresh = 0.78F;
       } else if (s3W >= s1W && s3W >= s2W) {
-         // ── Act V (Step 9.6f) 卡冈图雅黑洞纯物理创生：视界振铃破壳 + 3D 引力波冲击 + 喷流破极 + 5B 纯物理硬切 + 5C 水墨冲云回场 ──
+         // ── Act V 卡冈图雅黑洞纯物理创生：视界振铃破壳 + 3D 引力波冲击 + 喷流破极 + 5B 纯物理硬切 + 5C 水墨冲云回场 ──
          Vector3f toBh = new Vector3f(-sp.bhCamRel().x, -sp.bhCamRel().y, -sp.bhCamRel().z);
          float[] uvBh = projectToScreenUv(toBh, sp.s3Right(), sp.s3Up(), sp.s3Forward(), sp.s3TanHalfFov(), aspect);
          if (uvBh != null) {
@@ -667,7 +667,7 @@ final class StellarisCutsceneChoreographer {
             }
          }
       } else if (actPhase == StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM) {
-         // Step 9.6d: 彻底移除旧 ARMILLARY CORE / PRISM-0X 中心遮挡标签，保留纯净画幅（中央深红真空坍缩警报于 Step V5 专责渲染）
+         // 彻底移除旧 ARMILLARY CORE / PRISM-0X 中心遮挡标签，保留纯净画幅（中央深红真空坍缩警报单独渲染）
       } else if (actPhase == StellarisCutsceneController.ActPhase.S4_BLACKHOLE_DIVE && s3Local >= 0.30F && s3Local < 0.89F) {
          // 5A 创生爆发期 (0.00..0.30) 保持 100% 裸屏纯净，待视界破壳与喷流破极震慑完毕后再优雅淡入黑洞锁定框！
          float hudIn = smoothstep(0.30F, 0.38F, s3Local);

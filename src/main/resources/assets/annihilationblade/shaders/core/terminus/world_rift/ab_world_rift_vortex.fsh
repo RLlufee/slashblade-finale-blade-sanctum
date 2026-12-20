@@ -13,7 +13,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」Stage 4 电影级「弦月日蚀 × 线破圆空间撕裂」核心着色器
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」Stage 4 电影级「弦月日蚀 × 线破圆空间撕裂」核心着色器
 // 核心视觉宪法与硬性技术突破：
 //  1. 彻底停用 42m 低清 WorldCapture 区块硬切，改用全连续平滑屏幕引力透镜 + 喉部深邃星渊暗腔，100% 根除犬牙锯齿与白昼蓝灰月牙；
 //  2. 内置反暖色色散熔断器 + 极微冷棱镜微偏，100% 根除白昼蓝天-绿草交界处的屎黄/土橙色散脏边；

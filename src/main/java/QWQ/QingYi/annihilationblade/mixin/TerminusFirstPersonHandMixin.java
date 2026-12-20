@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 第一人称武器专属拔刀 / 居合蓄力 / 斩击回弹姿态单职责客户端 Mixin（Step T2 · 能力 B5）。
+ * 第一人称武器专属拔刀 / 居合蓄力 / 斩击回弹姿态单职责客户端 Mixin。
  * <p>
  * 挂载于 {@link ItemInHandRenderer#renderArmWithItem}，通过 {@link EngineHookRegistry#tryPushFirstPersonHandPose}
  * 按已注册武器路由；非目标武器或无活跃钩子时首行 O(1) 零分配短路，且严格对称维护 {@link PoseStack} 压栈/弹栈平衡。

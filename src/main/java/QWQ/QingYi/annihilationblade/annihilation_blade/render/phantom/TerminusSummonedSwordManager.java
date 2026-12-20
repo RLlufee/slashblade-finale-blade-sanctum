@@ -25,7 +25,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃全族原生幻影剑定向接管与 3D 黑曜紫晶反曲剑体追踪管理器（Step T2.4）。
+ * 湮灭之刃全族原生幻影剑定向接管与 3D 黑曜紫晶反曲剑体追踪管理器。
  * <p>
  * <ul>
  *   <li>明确排除继承自 {@link EntityAbstractSummonedSword} 的剑气实体 {@link EntityDrive}；</li>

@@ -28,7 +28,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃三阶段「空间玻璃撕裂」居合刀光管理器（Step T2.4 连续逐点丝带重构版）。
+ * 湮灭之刃三阶段「空间玻璃撕裂」居合刀光管理器。
  * <p>
  * <ul>
  *   <li><b>连续逐点刀尖丝带（{@link RibbonTrail}）</b>：彻底废除按 {@code bornSec} 到点整条强杀机制，

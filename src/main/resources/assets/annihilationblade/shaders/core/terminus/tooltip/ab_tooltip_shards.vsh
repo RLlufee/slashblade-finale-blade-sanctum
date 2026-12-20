@@ -1,7 +1,7 @@
 #version 150
 
 // =================================================================================================
-// 湮灭之刃掌中终焉终端 · Tooltip 5.0 真 3D 厚切水晶碎镜顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Tooltip 真 3D 厚切水晶碎镜顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
 //   - Position.xy = 物理像素坐标 (GL Y-up)
 //   - Position.z  = 顶面: 0.0=CORE, 0.5=LORE, 1.0=MICRO；3D 厚度侧壁: -1.0=CORE, -1.5=LORE, -2.0=MICRO
 //   - Color       = vec4(kaleidoSeed, highlightEnergy, tintCode, shardAlpha)

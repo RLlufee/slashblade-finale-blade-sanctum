@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 8 帧环形缓冲异步 GPU 时间戳计时器（Step 1.6 升级：基于 {@code GL_TIMESTAMP} / {@code glQueryCounter}）。
+ * 8 帧环形缓冲异步 GPU 时间戳计时器（升级：基于 {@code GL_TIMESTAMP} / {@code glQueryCounter}）。
  * <p>
  * 相比 {@code GL_TIME_ELAPSED}：
  * <ul>

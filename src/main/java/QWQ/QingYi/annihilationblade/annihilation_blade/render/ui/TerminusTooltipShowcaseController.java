@@ -10,7 +10,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃掌中终焉档案终端交互编排器（Step T1 精修版）：
+ * 湮灭之刃交互式黑洞碎镜 Tooltip 档案终端交互编排器：
  * <ul>
  *   <li><b>零 GC 64 槽命中框表</b>：覆盖 SA、权能、攻击力、三项刀体记录、全部动态 SE 芯片、附魔与右上角交互微标；</li>
  *   <li><b>6 SE 因果联动图谱</b>：锁定态悬停任意 SE 芯片时高亮显示关联芯片与发光因果连线；</li>
@@ -446,7 +446,7 @@ public final class TerminusTooltipShowcaseController {
       return this.triggerLawWithBend(law, originX, originY, directionX, directionY, 0.0F, cb);
    }
 
-   /** 以给定方向与引力弯折弧度触发法则（用于 T1.6-D「裂界 → 断空」弯折斩击同步驱动三维刀体）。 */
+   /** 以给定方向与引力弯折弧度触发法则（用于 「裂界 → 断空」弯折斩击同步驱动三维刀体）。 */
    public boolean triggerLawWithBend(
       LawType law,
       float originX,

@@ -10,7 +10,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 /**
- * 星穹浑天法阵 GPU 首次 1 帧预烘焙距离场缓存（Step 1.6 {@code RuneCache}）。
+ * 星穹浑天法阵 GPU 首次 1 帧预烘焙距离场缓存（{@code RuneCache}）。
  * <p>
  * 将极其繁复的 144 刻度游标、双外浑天环、反旋十二芒星轨、星象节点与 48 篆星微文一次性由 {@code st_rune_cache.fsh}
  * 烘焙至 {@code RGBA16F} 三通道精确距离场贴图（{@code CINEMATIC = 2048²}、{@code ULTIMATE = 4096²}），

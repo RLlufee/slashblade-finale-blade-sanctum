@@ -48,7 +48,7 @@ public final class OpticsState {
 
    // 6. 电影级镜头与世界调色
    public float worldDimming;
-   /** Step 7.3：选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（0..1，经 ExtraLayerWeights.z 直送 st_composite）。 */
+   /** 选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（0..1，经 ExtraLayerWeights.z 直送 st_composite）。 */
    public float selectiveDarkVeil;
    public float desaturate;
    public float aberration;
@@ -63,10 +63,10 @@ public final class OpticsState {
    public float flashR = 0.94F;
    public float flashG = 0.99F;
    public float flashB = 1.00F;
-   /** Step 7.6：爆心锚定放射耀斑抹除闪光强度（0..1，经 ExtraLayerWeights.w 直送 st_composite，严格受 screenFlash 调控）。 */
+   /** 爆心锚定放射耀斑抹除闪光强度（0..1，经 ExtraLayerWeights.w 直送 st_composite，严格受 screenFlash 调控）。 */
    public float erasureFlare;
    public float fovKick;
-   /** Step 9.5：斩向阻尼微幅镜头滚转角（度，钳位 [-4°, +4°]，由 FxCameraShake 统一应用并受 screenEffectScale 约束）。 */
+   /** 斩向阻尼微幅镜头滚转角（度，钳位 [-4°, +4°]，由 FxCameraShake 统一应用并受 screenEffectScale 约束）。 */
    public float rollKickDeg;
 
    // 7. 低分辨率背景/折射重绘区域的乘法高频细节回传强度

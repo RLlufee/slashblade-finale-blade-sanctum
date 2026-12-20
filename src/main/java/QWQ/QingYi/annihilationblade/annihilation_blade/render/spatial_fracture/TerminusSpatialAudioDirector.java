@@ -15,7 +15,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 SA「空间破碎·万象裂隙」与四维超立方体空间专属维度声学导演（Step T5 / Step T6 外部母带版）。
+ * 湮灭之刃 SA「空间破碎·万象裂隙」与四维超立方体空间专属维度声学导演。
  * <p>
  * <ul>
  *   <li>全链路接入 {@link TerminusAudioBank} 的 16 组 SA + 四维空间精选 {@code .ogg} 母带；</li>
@@ -60,7 +60,7 @@ public final class TerminusSpatialAudioDirector {
       }
    }
 
-   /** 启动 Step T5.5 四维超立方体空间专属 18s 无缝循环高维圣殿氛围音。 */
+   /** 启动 四维超立方体空间专属 18s 无缝循环高维圣殿氛围音。 */
    public static void startTesseractDrone(float gain) {
       if (gain <= 0.04F) {
          return;

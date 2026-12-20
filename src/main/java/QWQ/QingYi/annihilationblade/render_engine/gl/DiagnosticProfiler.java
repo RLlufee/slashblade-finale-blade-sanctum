@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 星穹引擎 Step 9.1 可开关细粒度诊断探针（{@code /stellaris debug diag on|off|dump|reset}）。
+ * 星穹引擎 可开关细粒度诊断探针（{@code /stellaris debug diag on|off|dump|reset}）。
  * <p>
  * 设计目标：
  * <ol>

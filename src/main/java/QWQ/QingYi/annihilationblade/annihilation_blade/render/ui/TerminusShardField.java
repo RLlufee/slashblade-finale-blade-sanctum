@@ -10,7 +10,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃·终焉 Tooltip 5.0 零 GC 万花筒立体碎镜星群状态容器与驱动中枢。
+ * 湮灭之刃 Tooltip 零 GC 万花筒立体碎镜星群状态容器与驱动中枢。
  * <p>
  * 架构职责拆分：
  * <ul>
@@ -487,7 +487,7 @@ public final class TerminusShardField {
    @Nullable Shard draggedShard;
    @Nullable Shard finalVerseShard;
 
-   // T1.6-C：前三句同句诗句短弧顺序排开状态（0-GC）
+   // 前三句同句诗句短弧顺序排开状态（0-GC）
    int activePoemLine = -1;
    int debugPoemLineOverride = -1;
    float activePoemAnchorX;

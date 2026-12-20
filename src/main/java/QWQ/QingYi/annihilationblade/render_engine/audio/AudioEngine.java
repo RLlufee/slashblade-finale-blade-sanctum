@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 /**
- * 星穹引擎全量外部 {@code .ogg} 听觉资产调度入口（Step 9.8：彻底淘汰旧手写 PCM 合成，切换 9 组真实专业 {@code .ogg}）。
+ * 星穹引擎全量外部 {@code .ogg} 听觉资产调度入口（彻底淘汰旧手写 PCM 合成，切换 9 组真实专业 {@code .ogg}）。
  * <p>
  * 音频解码委托给 {@link OggAudioLoader}（通过原版 {@code ResourceManager} 读取，支持资源包与 {@code F3+T} 热重载），
  * 流式 OpenAL 播放器委托给 {@link MemoryAudioStream}（保留 360m 远距平滑衰减、0 帧刀切硬停、动态包络与 0ms ESC 无爆音淡出）。
@@ -206,7 +206,7 @@ public final class AudioEngine {
       return "OGG(" + loadedClipCount + "/" + TOTAL_CLIPS + ",act=" + activeStreamCount() + ")";
    }
 
-   /** 播放 SA A5b 真空倒吸音（1.30s 指数加速低频抽气，于 545t 绝对死寂瞬间精准刀切截断）。 */
+   /** 播放 SA 真空倒吸音（1.30s 指数加速低频抽气，于 545t 绝对死寂瞬间精准刀切截断）。 */
    public static Handle playVacuumInhale(Vec3 worldPos, float gainScale) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
@@ -230,7 +230,7 @@ public final class AudioEngine {
       return startStream(ModSounds.STELLARIS_VACUUM_INHALE.get(), clip, worldPos, clampedGain * 1.05F, false, 64.0, 260.0);
    }
 
-   /** 播放 SA A6 音速延迟地震弹级重力低频震爆（360m 物理距离衰减）。 */
+   /** 播放 SA 音速延迟地震弹级重力低频震爆（360m 物理距离衰减）。 */
    public static Handle playGraviticBoom(Vec3 worldPos, float gainScale) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
@@ -368,7 +368,7 @@ public final class AudioEngine {
       return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_BREACH.get(), clip, clampedGain * 1.00F, false);
    }
 
-   /** 播放 Step 9.7 D5 黑洞事件视界潜入瞬间的跨膜深渊重击音。 */
+   /** 播放 黑洞事件视界潜入瞬间的跨膜深渊重击音。 */
    public static Handle playBlackHoleEnter(float gainScale) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
@@ -386,7 +386,7 @@ public final class AudioEngine {
       return startHeadlessStream(ModSounds.STELLARIS_BLACKHOLE_ENTER.get(), clip, clampedGain * 0.96F, false);
    }
 
-   /** 启动 Step 9.7 D5 黑洞事件视界内部黑曜圣殿 18.0s 无缝循环深渊氛围音。 */
+   /** 启动 黑洞事件视界内部黑曜圣殿 18.0s 无缝循环深渊氛围音。 */
    public static Handle startBlackHoleInteriorDrone(float baseGain) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();

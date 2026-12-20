@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」共享 D24 立体空间雕塑 HDR 泛光通道（真加法 ONE, ONE）
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」共享 D24 立体空间雕塑 HDR 泛光通道（真加法 ONE, ONE）
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 3D 噪声
 

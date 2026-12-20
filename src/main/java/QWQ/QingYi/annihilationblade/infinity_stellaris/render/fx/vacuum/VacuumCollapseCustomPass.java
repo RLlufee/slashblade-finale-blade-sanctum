@@ -23,7 +23,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisLightn
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCraterAbyssRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisCurvatureShockwaveRenderer;
 /**
- * SA「真空衰变·坍缩」高级自定义几何通道（真空泡、深渊陨坑、曲率压波、星矢网格、闪电与 3D 活体晶化）（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」高级自定义几何通道（真空泡、深渊陨坑、曲率压波、星矢网格、闪电与 3D 活体晶化）（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseCustomPass {
@@ -113,7 +113,7 @@ final class VacuumCollapseCustomPass {
       }
       Vec3 core = fx.groundCenter.add(0.0, 2.2, 0.0);
 
-      // ─── 1. A5a 黑洞轰然坠地重击：压爆沸腾扁球 + 先导贴地切割刃 + 经典时空压波壳 ───
+      // ─── 1. 黑洞轰然坠地重击：压爆沸腾扁球 + 先导贴地切割刃 + 经典时空压波壳 ───
       if (st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st <= SevenStarPattern.TICK_PLUNGE_IMPACT + 10.5F) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / 10.5F, 0.0F, 1.0F);
          float ease = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
@@ -150,7 +150,7 @@ final class VacuumCollapseCustomPass {
          }
       }
 
-      // ─── 2. A6 抹除式宇宙大爆炸（DE CoreEffect + 3×LeadingWave + 5×BlastWave + 3×WhiteoutVeil） ───
+      // ─── 2. 抹除式宇宙大爆炸（DE CoreEffect + 3×LeadingWave + 5×BlastWave + 3×WhiteoutVeil） ───
       if (st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.5F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          boolean highDetail = SkyRenderBudget.current().concurrentLoad() <= 1.65F
@@ -291,24 +291,24 @@ final class VacuumCollapseCustomPass {
       if (crater != null && StellarisCraterAbyssRenderer.renderCrater(frame, ctx, crater, true)) {
          drew = true;
       }
-      // 2. A2 清透冰白薄膜真空泡 (12~36t)
+      // 2. 清透冰白薄膜真空泡 (12~36t)
       List<StellarisVacuumBubbleRenderer.BubbleDesc> list = buildActiveBubble(fx, frame.partialTick);
       if (list != null && StellarisVacuumBubbleRenderer.renderBubbles(frame, ctx, list, true) > 0) {
          drew = true;
       }
-      // 3. A4 14 波巨型 3D 星矢暗核（写 D24）
+      // 3. 14 波巨型 3D 星矢暗核（写 D24）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
          fx.syncSpearsAndBuild(frame);
          if (fx.spearBuilder.renderBody(frame, ctx)) {
             drew = true;
          }
       }
-      // 4. A5/A6 3D 球形切地冲击压波壳
+      // 4. 终幕 3D 球形切地冲击压波壳
       List<StellarisCurvatureShockwaveRenderer.ShockwaveDesc> waves = buildActiveShockwaves(fx, frame.partialTick);
       if (!waves.isEmpty() && StellarisCurvatureShockwaveRenderer.renderShockwaves(frame, ctx, waves, true) > 0) {
          drew = true;
       }
-      // 5. A6 最多 24 目标统一 3D Voronoi 活体晶化暗壳
+      // 5. 终幕最多 24 目标统一 3D Voronoi 活体晶化暗壳
       ensureShatterBuiltForFrame(fx, frame);
       if (fx.shatterActiveThisFrame && fx.shatterRenderer.drawBody(frame, ctx, 1.15F)) {
          drew = true;
@@ -385,7 +385,7 @@ final class VacuumCollapseCustomPass {
          }
       }
 
-      // Step 7.6：A5a 临触地地磁击穿高压电弧（110~118t） + A6 毁灭冲天巨柱柱周高压爬升闪电（134~162t）
+      // 临触地地磁击穿高压电弧（110~118t） + 终幕毁灭冲天巨柱柱周高压爬升闪电（134~162t）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
          && EngineShaders.lightningReady() && ctx.quality().lightningSteps() > 0) {
          float st = fx.storyTick(frame.partialTick);

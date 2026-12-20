@@ -5,6 +5,8 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnap
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusRenderModule;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.network.ModNetwork;
+import QWQ.QingYi.annihilationblade.network.SaCutsceneSkipPacket;
 import QWQ.QingYi.annihilationblade.render_engine.CameraShakeImpulse;
 import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
@@ -22,7 +24,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃 3.0 SA「空间破碎·万象裂隙」22.80s 六幕破界电影导演过场总控制器（Step T5）。
+ * 湮灭之刃 SA「空间破碎·万象裂隙」22.80s 六幕破界电影导演过场总控制器。
  * <p>
  * 统筹：
  * <ul>
@@ -312,7 +314,7 @@ public final class TerminusCutsceneController {
       this.advanceRenderFrame(0.0F);
    }
 
-   /** ESC 键 0ms 瞬时平滑跳过（不阻塞暂停菜单以外操作）。 */
+   /** ESC 键 0ms 瞬时平滑跳过（实战模式下同步通知服务端跳过过场并在 5 tick 后发伤害）。 */
    public boolean tryConsumeEscSkip() {
       if (this.mode == PlayMode.IDLE) {
          return false;
@@ -321,12 +323,25 @@ public final class TerminusCutsceneController {
          return true;
       }
       if (!this.skipping) {
-         this.skipping = true;
-         this.skipFadeRemainingSec = SKIP_FADE_SEC;
-         TerminusSpatialAudioDirector.fadeOutCutsceneAudio();
-         TerminusDirectorCamera.INSTANCE.deactivate();
+         boolean notifyServer = (this.mode == PlayMode.LIVE_HYBRID || this.mode == PlayMode.LIVE_SPACE_ONLY)
+            && Minecraft.getInstance().getConnection() != null;
+         this.skipLocally();
+         if (notifyServer) {
+            ModNetwork.sendSaCutsceneSkip(SaCutsceneSkipPacket.SA_TERMINUS_SPATIAL_FRACTURE);
+         }
       }
       return true;
+   }
+
+   /** 仅在本地平滑淡出退出过场（用于抢占、服务端中止与调试收尾，不向服务端回发跳过包）。 */
+   public void skipLocally() {
+      if (this.mode == PlayMode.IDLE || this.skipping) {
+         return;
+      }
+      this.skipping = true;
+      this.skipFadeRemainingSec = SKIP_FADE_SEC;
+      TerminusSpatialAudioDirector.fadeOutCutsceneAudio();
+      TerminusDirectorCamera.INSTANCE.deactivate();
    }
 
    public void clear() {
@@ -361,7 +376,7 @@ public final class TerminusCutsceneController {
       if (this.mode == PlayMode.LIVE_HYBRID || this.mode == PlayMode.LIVE_SPACE_ONLY) {
          TerminusSpatialFractureFx sa = this.boundSaRef.get();
          if (sa == null || !sa.alive() || sa.isCancelling()) {
-            this.tryConsumeEscSkip();
+            this.skipLocally();
             return;
          }
       }

@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// SE 3「伽马霆爆」Bucket 0：切向热浪空气畸变遮罩（Step 5.2 · Stage 2b WARP）
+// SE 3「伽马霆爆」Bucket 0：切向热浪空气畸变遮罩（Stage 2b WARP）
 //   - 在所有条件分支前以一致控制流求 vec2(dFdx(vAlong), dFdy(vAlong))，零 CPU 投影自动获得屏幕柱轴；
 //   - 融合 64³ Curl/Noise3D 高速上升对流热浪 + 柱周超音速径向压力折射波 + 接地热浪增幅；
 //   - 输出标准 RGBA16F WarpMask 协议 (uvDelta.x, uvDelta.y, safeDist * w, w)，无缝接入 st_warp_apply

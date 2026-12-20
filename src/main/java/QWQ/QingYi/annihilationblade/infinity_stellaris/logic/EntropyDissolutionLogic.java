@@ -110,7 +110,7 @@ public final class EntropyDissolutionLogic {
 
       if (target.level() instanceof ServerLevel level) {
          applyMarksInternal(level, player, target, 1, false, true);
-         // 若在 HIGH 优先级已触发热寂终结杀死目标（含保留死亡序列的 Boss），必须取消外层受击事件防止原版 actuallyHurt 二次调用 die()
+         // 若在 HIGH 优先级已触发热寂终结杀死目标（含保留死亡序列的 Boss），必须取消外层受击事件防止原版 actuallyHurt 二次调用 die
          if (!target.isAlive() || target.isRemoved()) {
             event.setCanceled(true);
          }
@@ -128,7 +128,7 @@ public final class EntropyDissolutionLogic {
    }
 
    /**
-    * 延迟终结叠熵入口：供 SA「真空衰变·坍缩」A4 七星齐射阶段调用。
+    * 延迟终结叠熵入口：供 SA「真空衰变·坍缩」七星齐射阶段调用。
     * 仅累加至满层前 1 层并输出反馈，不提前处决目标，把全场集体热寂晶化爆碎完整留给第 122 tick 终幕。
     */
    public static int applyMarksDeferred(ServerLevel level, Player player, LivingEntity target, int delta) {
@@ -237,8 +237,8 @@ public final class EntropyDissolutionLogic {
    /**
     * 安全热寂终结处决。
     * <ul>
-    *   <li>对 {@code Player}、{@code EnderDragon} 及 {@code forge:bosses} 完整保留原生 {@code tickDeath()} 死亡序列，
-    *       不设 {@code NoAi}、不强制 {@code discard()}，确保龙蛋、经验与末地传送门 100% 正常结算；</li>
+    *   <li>对 {@code Player}、{@code EnderDragon} 及 {@code forge:bosses} 完整保留原生 {@code tickDeath} 死亡序列
+    *       不设 {@code NoAi}、不强制 {@code discard}，确保龙蛋、经验与末地传送门 100% 正常结算；</li>
     *   <li>强制死亡前补齐 {@code setLastHurtByPlayer(attacker)} 保留玩家击杀战利品与经验；</li>
     *   <li>兜底保障拔刀剑杀敌数递增；</li>
     *   <li>仅当 {@code playHeatDeathFx = true} 时触发无尽星空冰青热寂音效与视觉占位/事件，彻底隔离魔龙夜陨跨刀调用。</li>
@@ -377,7 +377,7 @@ public final class EntropyDissolutionLogic {
       boolean preserveDeath = TerminusLogic.preservesDeathSequence(target);
       sendHeatDeathEventAndAudio(level, player, target, preserveDeath);
 
-      // 非 Boss 常规击杀延迟 1 tick 移除尸体：保证原版 die() 完整结算掉落物、经验与任务统计，同时消除 20 tick 红尸侧翻穿模
+      // 非 Boss 常规击杀延迟 1 tick 移除尸体：保证原版 die 完整结算掉落物、经验与任务统计，同时消除 20 tick 红尸侧翻穿模
       if (!preserveDeath) {
          ServerTickScheduler.schedule(1, () -> {
             if (!target.isAlive() && !target.isRemoved() && !TerminusLogic.preservesDeathSequence(target)) {
@@ -401,7 +401,7 @@ public final class EntropyDissolutionLogic {
 
    /**
     * 死亡事件专属击杀演播目标校验：
-    * 注意在 {@link LivingDeathEvent} 触发时目标生命值已归零，{@code target.isAlive()} 恒为 {@code false}，
+    * 注意在 {@link LivingDeathEvent} 触发时目标生命值已归零，{@code target.isAlive} 恒为 {@code false}
     * 因此绝不可复用要求存活的 {@link SlashBladeTargeting#canAttack}，改为校验非自杀、未移除、非友军且非普通盔甲架。
     */
    private static boolean canTriggerKillFinale(Player player, LivingEntity target) {
@@ -532,7 +532,7 @@ public final class EntropyDissolutionLogic {
    }
 
    /**
-    * Step 4.2：先广播 {@code FxTypes.STELLARIS_HEAT_DEATH (21)} 网络事件再执行处决，并播放三层距离衰减音效。
+    * 先广播 {@code FxTypes.STELLARIS_HEAT_DEATH (21)} 网络事件再执行处决，并播放三层距离衰减音效。
     * <p>
     * <ul>
     *   <li>内置同 tick 目标去重与玩家级音效节流（同 tick 最多 2 声主音效），防止满层处决双发与群体/SA 清算炸耳；</li>

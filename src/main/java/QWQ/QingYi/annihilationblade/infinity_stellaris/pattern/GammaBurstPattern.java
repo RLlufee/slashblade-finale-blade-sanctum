@@ -67,7 +67,7 @@ public final class GammaBurstPattern {
    ) {
    }
 
-   /** Step 5.3 绕柱 3D 体积分形闪电确定性锚点（顶锚锁定 3D 浮雕环缘，底锚由客户端贴合真实地表）。 */
+   /** 绕柱 3D 体积分形闪电确定性锚点（顶锚锁定 3D 浮雕环缘，底锚由客户端贴合真实地表）。 */
    public record LightningAnchor(
       Vec3 topWorld,
       Vec3 bottomNominalWorld,

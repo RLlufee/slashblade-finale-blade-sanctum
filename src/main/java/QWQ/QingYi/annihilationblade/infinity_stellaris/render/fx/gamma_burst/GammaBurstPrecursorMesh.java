@@ -46,7 +46,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * SE 3「伽马霆爆」先导校准激光、能量弹、星芒与凝结激波环动态网格构建器（Step 9.2 自 {@link GammaBurstFx} 拆出）。
+ * SE 3「伽马霆爆」先导校准激光、能量弹、星芒与凝结激波环动态网格构建器（自 {@link GammaBurstFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class GammaBurstPrecursorMesh {

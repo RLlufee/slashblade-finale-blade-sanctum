@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬渲染器（Step T3.3）。
+ * 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬渲染器。
  * <p>
  * 彻底淘汰旧版无贴图紫色剪影块，直接消费 {@link EntityMeshCapture.CapturedMesh} 真实生物皮肤网格：
  * <ol>

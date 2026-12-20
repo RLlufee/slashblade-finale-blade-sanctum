@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 掌中终焉 6.0 · T1.6-F 2.0 电影级七法则跨维度共振渲染器：
+ * 交互式黑洞碎镜 Tooltip · 电影级七法则跨维度共振渲染器：
  * <ol>
  *   <li><b>3 槽轻量真实过去帧环形缓冲（{@code ringFbos[3]} @ 0.30s/帧 → 真 {@code T -0.90s} 快照）</b>：
  *       锁定态期间低开销硬件 Blit 录制历史画面，投入「因果坍缩」瞬间直接冻结约 {@code 0.90s} 前的真实过去帧，
@@ -190,7 +190,7 @@ public final class TerminusResonanceVfxRenderer {
 
    /**
     * Pass Z1.6：在 Pass Z1.5（断空/裂界/归墟日晷）并刷新 {@code screenCopy} 之后、Z2A 碎镜之前运行。
-    * 返回 {@code true} 表示本帧向主帧缓冲写入了像素，调用方应同步执行一次 {@code recaptureShardBackdrop()} 供碎镜折射。
+    * 返回 {@code true} 表示本帧向主帧缓冲写入了像素，调用方应同步执行一次 {@code recaptureShardBackdrop} 供碎镜折射。
     */
    public boolean renderResonanceFieldPass(
       GuiGraphics graphics,

@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 客户端特效实例。生命周期：{@link FxManager#add} → 每 tick {@link #tick} → 每帧渲染回调 → {@link #finished()} 后移除。
+ * 客户端特效实例。生命周期：{@link FxManager#add} → 每 tick {@link #tick} → 每帧渲染回调 → {@link #finished} 后移除。
  * <p>
  * 实例本身始终存在（即使渲染器被关闭），以保证音效等时间轴事件照常触发；
  * 渲染器不可用时改为调用 {@link #tickFallback}，用少量原版粒子做降级表现。

@@ -140,7 +140,7 @@ public class PhantomJudgement extends SpecialEffect {
       Vec3 center = PhantomJudgementPattern.casterCenter(player.position(), player.getBbHeight());
       sequence.fxHandle = AnnihilationFxEvents.phantomStart(level, player, center, sequence.color, lockedEntityIds(level, locks));
 
-      // Step T6：全流程解离/裂变/结阵/收弦/晶爆/归刃音效统一由客户端 DimensionAcousticDirector 外部 .ogg 母带逐拍卡点，避免原版紫水晶音双音叠噪
+      // 全流程解离/裂变/结阵/收弦/晶爆/归刃音效统一由客户端 DimensionAcousticDirector 外部 .ogg 母带逐拍卡点，避免原版紫水晶音双音叠噪
       return true;
    }
 

@@ -16,7 +16,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃三阶段空间玻璃撕裂刀光共享动态 VBO 构建器（Step T2.4 连续 Catmull-Rom 逐点衰减版）。
+ * 湮灭之刃三阶段空间玻璃撕裂刀光共享动态 VBO 构建器。
  * <p>
  * 单次构网同时合批：
  * <ul>

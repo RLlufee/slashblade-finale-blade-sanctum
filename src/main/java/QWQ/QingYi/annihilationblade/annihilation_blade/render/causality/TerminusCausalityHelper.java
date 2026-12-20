@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 3「因果坍缩·时空裂痕」双端/离屏复用纯数学工具集（Step T3.3）。
+ * 湮灭之刃 SE 3「因果坍缩·时空裂痕」双端/离屏复用纯数学工具集。
  * <p>
  * 零 Minecraft 客户端单例依赖，提供：
  * <ul>

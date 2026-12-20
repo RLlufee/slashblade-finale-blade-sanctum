@@ -11,7 +11,7 @@ out vec4 outAux;
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 星穹引擎 3D 物理圆管浮雕法阵步进着色器（Step 1.6 ReliefPass MRT）：
+// 星穹引擎 3D 物理圆管浮雕法阵步进着色器（ReliefPass MRT）：
 //  - Attachment 0 (outColor, RGBA16F): 带 3D 管壁法线金属/冰晶高光、棱边菲涅尔与环形充能波的线性 HDR 辐射度；
 //  - Attachment 1 (outAux,   RGBA32F): ReliefMeta = vec4(最近命中距离, 剩余透射率, 场景深度距离, 命中法阵ID)。
 // 结合 GPU 预烘焙 2048²/4096² RuneCache 距离场 + 8 步亚像素精化，任意放大零锯齿，且允许光柱与万级粒子真实穿孔遮挡！
@@ -26,7 +26,7 @@ uniform float StTime;
 uniform vec2 OutSize;
 uniform vec4 ReliefConfig; // x = arrayCount, y = cacheTexSize, z = stepBudget (48..112), w = unused
 
-// 数组 uniform 由 Java 端经 glUniform4fv 在 shader.apply() 后直接上传（避开 Mojang Uniform 16-float 上限）
+// 数组 uniform 由 Java 端经 glUniform4fv 在 shader.apply 后直接上传（避开 Mojang Uniform 16-float 上限）
 uniform vec4 ArrayCenterRadius[ST_RELIEF_MAX]; // xyz = 相对相机中心, w = 世界半径
 uniform vec4 ArrayNormalSpin[ST_RELIEF_MAX];   // xyz = 单位法线,     w = 外环旋转弧度
 uniform vec4 ArrayMotion[ST_RELIEF_MAX];       // x = 内星阵旋转弧度, y = 管径倍率, z = 展开进度(0..1), w = HDR 强度
@@ -78,7 +78,7 @@ vec4 samplePlanarFields(
         dRunes = mix(dRunes, radius * 2.0, 0.35);
     }
 
-    // 中心天体平滑留空（Step 7.2 A3：随着黑洞诞生，内核心环/内微文/内六芒星沿 1-Lipschitz 距离平滑化细退让，
+    // 中心天体平滑留空（随着黑洞诞生，内核心环/内微文/内六芒星沿 1-Lipschitz 距离平滑化细退让，
     // 完整让出中央 36m 苍穹星窗给黑洞视界与吸积盘，并在 r=0.682 浮现精密内界星轨环框住黑洞）
     if (innerClear > 0.01) {
         float clearPad = max(baseTube * 2.4, 0.35);

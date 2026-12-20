@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎 v4.0 可复用 GPU 2D Verlet 物理曲率波纹与解析引力波环请求容器（Step 6.3 底座，供 SE 4 与 Step 7 SA A6 复用）。
+ * 星穹引擎 v4.0 可复用 GPU 2D Verlet 物理曲率波纹与解析引力波环请求容器（底座，供 SE 4 与 SA 复用）。
  * <p>
  * <ul>
  *   <li><b>瞬态波源脉冲（{@link #addImpulse}）</b>：注入 {@code Stage 4c RIPPLE} 的 {@code RG16F} 2D 阻尼波动方程求解器，

@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 3D 世界湮灭之刃 HDR 泛光静态 VBO 队列（Step T2.1 · >0.65 高能门控 + 64³ Noise3D 绑定 + 共享静态 VBO）。
+ * 3D 世界湮灭之刃 HDR 泛光静态 VBO 队列（>0.65 高能门控 + 64³ Noise3D 绑定 + 共享静态 VBO）。
  * <p>
  * 按 {@code (model, target)} 惰性烘焙静态 {@link VertexBuffer}，同时供 3D 世界 {@code hdrGeo} 与第一人称 {@code HandPostPass} 共享零冗余绘制。
  */

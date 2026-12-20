@@ -1,6 +1,6 @@
 #version 150
 
-// 背后双轨三轴浑天仪 × 立体多翎极星观测翼 × 双面蓝宝石棱镜星晶 顶点着色器（Step 3.5 · NEW_ENTITY）
+// 背后双轨三轴浑天仪 × 立体多翎极星观测翼 × 双面蓝宝石棱镜星晶 顶点着色器（NEW_ENTITY）
 // 支持 WingExtra.y 微小 NDC 深度负偏置，令 hdrGeo Pass 在共享 24-bit 硬件 Z-Buffer 下零 Z-Fighting 精确通过 GL_LEQUAL！
 in vec3 Position;
 in vec4 Color;

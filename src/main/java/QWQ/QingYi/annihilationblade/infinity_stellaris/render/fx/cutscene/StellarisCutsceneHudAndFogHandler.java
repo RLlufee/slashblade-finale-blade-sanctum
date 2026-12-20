@@ -26,7 +26,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * Step 9.6d (V5)：SA《真空衰变·坍缩》终极电影过场极简观测 HUD、中央深红色真空坍缩高危科普警报与地形雾监听器。
+ * SA《真空衰变·坍缩》终极电影过场极简观测 HUD、中央深红色真空坍缩高危科普警报与地形雾监听器。
  * <p>
  * <ul>
  *   <li>2.39:1 上下纯黑边硬核天文遥测：覆盖虫洞跨宇宙桥接、异宇宙伪真空失稳、光速真真空泡与 AdS 大挤压动态对数尺标；</li>
@@ -223,7 +223,7 @@ public final class StellarisCutsceneHudAndFogHandler {
    }
 
    /**
-    * Step V5 核心视觉组件：真空坍缩前于 2.39:1 有效画幅正中渲染「深红色高危宇宙学警报」。
+    * 核心视觉组件：真空坍缩前于 2.39:1 有效画幅正中渲染「深红色高危宇宙学警报」。
     * <p>
     * 美学与可读性规范：
     * <ul>
@@ -305,7 +305,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          ? (int)Math.round(Mth.sin(snap.timeSec() * 110.0F) * (1.0F - a) * 2.0F)
          : 0;
 
-      // 1. 高密 2px 丝滑羽化极夜黑曜猩红绒底（专为 Step 9.6e 斯皮策赤红星海强化高反差，文字刀锋清晰！）
+      // 1. 高密 2px 丝滑羽化极夜黑曜猩红绒底（专为 斯皮策赤红星海强化高反差，文字刀锋清晰！）
       int fadeW = Math.max(24, Math.round(panelW * 0.24F));
       int coreX0 = x0 + fadeW;
       int coreX1 = x1 - fadeW;

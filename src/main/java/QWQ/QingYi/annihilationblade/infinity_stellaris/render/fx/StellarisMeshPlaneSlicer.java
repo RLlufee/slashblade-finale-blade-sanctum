@@ -7,7 +7,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 星穹引擎 3D 活体网格精确平面多边形剖分与实心星海断面封口构筑器（Step 9.5）。
+ * 星穹引擎 3D 活体网格精确平面多边形剖分与实心星海断面封口构筑器。
  * <p>
  * 彻底解决旧版 {@code STRING_SLICE} 按三角形质心粗判象限导致的锯齿缺口与空心纸壳痛点：
  * <ul>

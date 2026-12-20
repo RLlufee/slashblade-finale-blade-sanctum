@@ -12,7 +12,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SA 专属实景天空奇观：「天空碎裂镜穹（Shattered Sky Mirror Dome）」Stage 2e SKY 通道构建器。
+ * 湮灭之刃 SA 专属实景天空奇观：「天空碎裂镜穹（Shattered Sky Mirror Dome）」Stage 2e SKY 通道构建器。
  * <p>
  * 彻底区别于无尽星空“积云洞 + 宇宙星云”：把天空像巨型玻璃穹顶一样击碎为多边形镜面碎块，
  * 破口深处透出原画冷蓝崩解星渊与 4D 超立方体线框，并在强碎裂期通过 {@link CloudSuppression#requestSkySuppress}

@@ -26,7 +26,7 @@ import org.joml.Vector3f;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.cutscene.StellarisCastBanner;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.presence.StellarisPresenceController;
 /**
- * SA「真空衰变·坍缩」逐帧演进（Tick）、音景/静音节奏、粒子发射与 3D 能量丝带通道（Step 9.2 自 {@link VacuumCollapseFx} 拆出）。
+ * SA「真空衰变·坍缩」逐帧演进（Tick）、音景/静音节奏、粒子发射与 3D 能量丝带通道（自 {@link VacuumCollapseFx} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class VacuumCollapseParticlesAndAudio {
@@ -43,7 +43,7 @@ final class VacuumCollapseParticlesAndAudio {
          VacuumCollapseFx.lastObserverRole = fx.isLocalCaster() ? "CASTER" : "SPEC";
       }
 
-      // 0. A1 触发极简天文幕标（192 格内所有玩家可见；A3A4 / A5A7 / AFTERMATH 专项跳过开场幕标）
+      // 0. 触发极简天文幕标（192 格内所有玩家可见；中后段/余韵 专项跳过开场幕标）
       if (!fx.openingBannerTriggered && !fx.isCancelling() && st >= 0.2F) {
          fx.openingBannerTriggered = true;
          boolean showOpen = fx.showcaseMode == VacuumCollapseFx.ShowcaseMode.LIVE
@@ -88,7 +88,7 @@ final class VacuumCollapseParticlesAndAudio {
          fx.refreshCasterAnchor(level, 0.0F);
       }
 
-      // 3. A4 14 波巨型星矢 + 64m 满域斐波那契天雷/流星火花触发（已移除模式 D 星海光幕与 Starlink 杂网）
+      // 3. 14 波巨型星矢 + 64m 满域斐波那契天雷/流星火花触发（已移除模式 D 星海光幕与 Starlink 杂网）
       if (!fx.isCancelling() && gAlpha > 0.05F
          && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7
          && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
@@ -115,7 +115,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 4. A5a 116t 坠地瞬间压爆火花 + A5b 真空倒吸 PCM (124t) + 129.0t 准时硬切 + A5c 5t 绝对死寂（分通道静音 + 粒子时间凝滞 0.05×）
+      // 4. 116t 坠地瞬间压爆火花 + 真空倒吸 PCM (124t) + 129.0t 准时硬切 + 5t 绝对死寂（分通道静音 + 粒子时间凝滞 0.05×）
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
       if (allowClimax && !fx.isCancelling()) {
          if (!fx.plungeSparksBurst && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH
@@ -124,7 +124,7 @@ final class VacuumCollapseParticlesAndAudio {
             burstPlungeImpactSparks(fx, EngineManager.particles(), gAlpha);
          }
 
-         // Step 9.8：外部 vacuum_inhale.ogg 为 1.30s (26t) 指数加速真空倒吸，提前 26t（519t）起播以在 545t 抵达吸气巅峰瞬间刀切死寂
+         // 外部 vacuum_inhale.ogg 为 1.30s (26t) 指数加速真空倒吸，提前 26t（519t）起播以在 545t 抵达吸气巅峰瞬间刀切死寂
          float inhaleStartTick = SevenStarPattern.TICK_SILENCE_START - 26.0F;
          if (!fx.inhaleAudioStarted && st >= inhaleStartTick && st < SevenStarPattern.TICK_SILENCE_START) {
             fx.inhaleAudioStarted = true;
@@ -155,7 +155,7 @@ final class VacuumCollapseParticlesAndAudio {
             }
          }
 
-         // 5. A6 Beat 1 — 光速断裂拍（134.0t 瞬间）：光爆星流 + 决定本客户端物理音速延迟拍数
+         // 5. 终幕 Beat 1 — 光速断裂拍（134.0t 瞬间）：光爆星流 + 决定本客户端物理音速延迟拍数
          if (!fx.climaxSparksBurst && st >= SevenStarPattern.TICK_FINAL_RECKONING) {
             fx.climaxSparksBurst = true;
             fx.stopInhaleAudio();
@@ -177,7 +177,7 @@ final class VacuumCollapseParticlesAndAudio {
             }
          }
 
-         // 6. A6 Beat 2 — 音速延迟重力轰鸣拍（地震弹节拍：134t + delayTicks）
+         // 6. 终幕 Beat 2 — 音速延迟重力轰鸣拍（地震弹节拍：134t + delayTicks）
          if (fx.climaxSparksBurst && !fx.soundBoomFired && fx.soundBoomDelayTicks >= 0) {
             float realSinceClimax = fx.currentAge() - fx.climaxRealAgeStart;
             if (realSinceClimax >= fx.soundBoomDelayTicks) {
@@ -193,13 +193,13 @@ final class VacuumCollapseParticlesAndAudio {
             }
          }
 
-         // 7. A7 无缝交接独立余韵（30s 主余韵 + 可选云洞伤疤）
+         // 7. 无缝交接独立余韵（30s 主余韵 + 可选云洞伤疤）
          if (!fx.aftermathHandedOff && st >= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
             fx.handoffToAftermathIfEligible();
          }
       }
 
-      // 8. 调试沙盒基础声景补发（A1~A5a 与关闭余韵时的 A7）
+      // 8. 调试沙盒基础声景补发（与关闭余韵时收尾）
       if (fx.debugShowcase && !fx.isCancelling()) {
          boolean playIntro = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4
             && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A5A7
@@ -239,7 +239,7 @@ final class VacuumCollapseParticlesAndAudio {
       }
    }
 
-   /** A5a 116t 黑洞轰然坠地瞬间：贴地高速溅射压爆星流。 */
+   /** 116t 黑洞轰然坠地瞬间：贴地高速溅射压爆星流。 */
    private static void burstPlungeImpactSparks(VacuumCollapseFx fx, GpuParticles particles, float gAlpha) {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       Vec3 core = fx.groundCenter.add(0.0, 1.4, 0.0);
@@ -294,7 +294,7 @@ final class VacuumCollapseParticlesAndAudio {
          );
       }
 
-      // 1b. Step 7.6：沿冲天巨柱狂暴垂直轰射的 96 枚炽白×切伦科夫冰青电离速度流线洪流
+      // 1b. 沿冲天巨柱狂暴垂直轰射的 96 枚炽白×切伦科夫冰青电离速度流线洪流
       int pillarCount = Math.max(32, Math.round(96 * rateScale));
       float baseJetR = Math.max(4.5F, fx.zoneRadius * 0.13F);
       for (int i = 0; i < pillarCount; i++) {
@@ -426,7 +426,7 @@ final class VacuumCollapseParticlesAndAudio {
       }
       float rateScale = SkyRenderBudget.current().particleRateScale();
 
-      // 1. A1 浑天仪升空螺旋星尘流 (0~22t)
+      // 1. 浑天仪升空螺旋星尘流 (0~22t)
       if (st < 24.0F) {
          Vec3 armPos = fx.armillaryWorldPos(st);
          int n = Math.max(2, Math.round(7 * rateScale));
@@ -447,7 +447,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 2. A2 成核奇点向心虹吸流线 (11~17t)
+      // 2. 成核奇点向心虹吸流线 (11~17t)
       float nuc = VacuumCollapseEnvironment.nucleationPulse(st);
       if (nuc > 0.08F && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
          Vec3 core = fx.groundCenter.add(0.0, 2.2, 0.0);
@@ -470,7 +470,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 3. A3~A5 巨型史瓦西黑洞吸积盘开普勒绕行星尘 (28~129t)
+      // 3. 巨型史瓦西黑洞吸积盘开普勒绕行星尘 (28~129t)
       float bhR = fx.currentBlackHoleRadius(st);
       if (st >= 28.0F && st < SevenStarPattern.TICK_SILENCE_START && bhR > 0.8F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
@@ -508,7 +508,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 4. A5 100~129t 全场蓝青星河狂暴倒灌流线（129t 进入死寂瞬间将在空中凝固！）
+      // 4. 100~129t 全场蓝青星河狂暴倒灌流线（129t 进入死寂瞬间将在空中凝固！）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
          && st >= SevenStarPattern.TICK_CRITICAL_PINCH && st < SevenStarPattern.TICK_SILENCE_START) {
          Vec3 bhTarget = fx.currentBlackHoleCenter(st);
@@ -534,7 +534,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 5. A6 冲天巨柱高速垂直喷涌火花洪流 + 漫天慢动作升腾冰青星尘（交接点自然过渡给 VacuumAftermathFx）
+      // 5. 终幕冲天巨柱高速垂直喷涌火花洪流 + 漫天慢动作升腾冰青星尘（交接点自然过渡给 VacuumAftermathFx）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && !fx.aftermathHandedOff && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
@@ -594,7 +594,7 @@ final class VacuumCollapseParticlesAndAudio {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
 
-      // 1. A1 施法者背后 → 天顶奇点 3 股纯青/星金双螺旋牵引丝带 (0~22t)
+      // 1. 开场施法者背后 → 天顶奇点 3 股纯青/星金双螺旋牵引丝带 (0~22t)
       if (st < 23.0F && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
          float ascAlpha = VacuumCollapseEnvironment.smoothstep(0.0F, 3.0F, st) * (1.0F - VacuumCollapseEnvironment.smoothstep(15.0F, 22.5F, st)) * gAlpha;
          if (ascAlpha > 0.02F) {
@@ -610,7 +610,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 2. A3~A5a 黑洞吸积盘 6 股纯正蓝青/白螺旋虹吸能量丝带 (28~116t)
+      // 2. 黑洞吸积盘 6 股纯正蓝青/白螺旋虹吸能量丝带 (28~116t)
       float bhR = fx.currentBlackHoleRadius(st);
       if (st >= 28.0F && st < SevenStarPattern.TICK_PLUNGE_IMPACT && bhR > 0.8F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
@@ -644,7 +644,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 3. A4 尾声：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
+      // 3. 尾声：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
       float linkStart = SevenStarPattern.TICK_PLUNGE_START - 8.0F;
       float linkEnd = SevenStarPattern.TICK_PLUNGE_START + 5.0F;
       if (st >= linkStart && st <= linkEnd && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {
@@ -671,7 +671,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 4. A5b (116~129t)：24 股高对比冰青/星白螺旋重力倒灌丝带疯狂抽向黑洞爆心
+      // 4. (116~129t)：24 股高对比冰青/星白螺旋重力倒灌丝带疯狂抽向黑洞爆心
       if (allowClimax && st >= SevenStarPattern.TICK_PLUNGE_IMPACT && st < SevenStarPattern.TICK_SILENCE_START) {
          float p = Mth.clamp((st - SevenStarPattern.TICK_PLUNGE_IMPACT) / (SevenStarPattern.TICK_SILENCE_START - SevenStarPattern.TICK_PLUNGE_IMPACT), 0.0F, 1.0F);
          float env = VacuumCollapseEnvironment.smoothstep(0.0F, 0.14F, p) * (1.0F - VacuumCollapseEnvironment.smoothstep(0.88F, 1.0F, p)) * gAlpha;
@@ -691,7 +691,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 5. A6：6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
+      // 5. 6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
       if (allowClimax && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.2F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);

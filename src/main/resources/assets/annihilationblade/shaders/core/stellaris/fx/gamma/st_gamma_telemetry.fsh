@@ -14,12 +14,12 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// SE 3「伽马霆爆」3×3 轴吸附地表精密遥测 × 柱外白昼压暗 × 沿柱多点 stWorldRelight × 非 Voronoi 黑体熔裂纹（Step 5.1~5.4）
+// SE 3「伽马霆爆」3×3 轴吸附地表精密遥测 × 柱外白昼压暗 × 沿柱多点 stWorldRelight × 非 Voronoi 黑体熔裂纹
 //   - 单次合批最多 2 座并发天基轨道炮，严格零纹理、零动态分支 fwidth UB；
 //   - 3×3 最小深度梯度 + 体素主轴平滑吸附（snapAxis），在斜坡、台阶与侧面崖壁上严丝合缝零黑线；
-//   - Step 5.1：蜂巢六边形靶心网、双反向收缩环/72刻度游标、四角括弧、雷达扇面、45° 连通电路、七段读数与预照亮；
-//   - Step 5.2：贯地期柱外空间衰减白昼压暗（独霸光源且保全 Stage 2e SKY 星海裂口辉光）+ 沿柱 3 点重打光；
-//   - Step 5.4：炮坑外围 12 主裂 + 单侧分叉 + 残缺冲击环 + 细密 craze 非 Voronoi 黑体冷却熔裂纹（经 Planck-CIE
+// - 蜂巢六边形靶心网、双反向收缩环/72刻度游标、四角括弧、雷达扇面、45° 连通电路、七段读数与预照亮；
+// - 贯地期柱外空间衰减白昼压暗（独霸光源且保全 Stage 2e SKY 星海裂口辉光）+ 沿柱 3 点重打光；
+// - 炮坑外围 12 主裂 + 单侧分叉 + 残缺冲击环 + 细密 craze 非 Voronoi 黑体冷却熔裂纹（经 Planck-CIE
 //     BlackbodyLut 由炽白冰青→电紫→岩浆绯红冷却，带掠射坡面容差与焦黑熔渣描边）+ 冷却电路余晖！
 // =================================================================================================
 #define ST_MAX_GAMMA_TELE 2
@@ -81,7 +81,7 @@ float evalTelemetryReadout(vec2 p, vec2 fwdXZ, float radius, float countdownSec,
     return mask;
 }
 
-// Step 7.5 宇宙星渊纯冷电离冷却色带（炽星白 → 切伦科夫冰青 → 皇家蓝 → 极夜深靛，杜绝粉红漂染）
+// 宇宙星渊纯冷电离冷却色带（炽星白 → 切伦科夫冰青 → 皇家蓝 → 极夜深靛，杜绝粉红漂染）
 vec3 evalMoltenBlackbody(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3 cWhite) {
     float h = stSaturate(heat);
     vec3 deepIndigo = vec3(0.06, 0.12, 0.34);
@@ -93,7 +93,7 @@ vec3 evalMoltenBlackbody(float heat, float phase, vec3 cCyan, vec3 cViolet, vec3
     return mix(col, vec3(0.98, 0.82, 0.44), hotGold);
 }
 
-// Step 5.4：非 Voronoi 有机分叉熔融裂纹（12 主漫步裂 + 单侧支裂 + 3 道噪声残缺冲击环 + 玻璃细裂 craze，带掠射容差防闪烁）
+// 非 Voronoi 有机分叉熔融裂纹（12 主漫步裂 + 单侧支裂 + 3 道噪声残缺冲击环 + 玻璃细裂 craze，带掠射容差防闪烁）
 void evalNonVoronoiMoltenCracks(
     vec2 pSurf,
     float hDist,
@@ -130,7 +130,7 @@ void evalNonVoronoiMoltenCracks(
     float bestLum = 0.0;
     float bestIsPrimary = 0.0;
 
-    // Step 9.3 扇区角窗口裁剪：主裂与支裂最大总偏角 <= ±49.8°，仅需检查相邻 5 个 30° 扇区（100% 数学等价，砍掉 58% 噪声求值）
+    // 扇区角窗口裁剪：主裂与支裂最大总偏角 <= ±49.8°，仅需检查相邻 5 个 30° 扇区（100% 数学等价，砍掉 58% 噪声求值）
     int kCenter = int(floor(mod(ang, ST_TAU) / ST_TAU * 12.0));
     int halfSpan = (hDist < 0.70) ? 6 : 2;
     for (int dk = -6; dk <= 5; dk++) {
@@ -340,7 +340,7 @@ void main() {
         float beamEnv = stSaturate(StrikeBeam[i].x);
         float beamTopRelY = max(4.0, StrikeBeam[i].y);
 
-        // ── Step 5.2：沿柱多点 stWorldRelight（解析柱轴最近点 + 接地焦散溅射 + 中高空炮口漫射，覆盖 5.4×R 崖壁与建筑） ──
+        // ── 沿柱多点 stWorldRelight（解析柱轴最近点 + 接地焦散溅射 + 中高空炮口漫射，覆盖 5.4×R 崖壁与建筑） ──
         if (beamEnv > 0.002 && hDist <= rad * 5.4 && local3.y >= -8.0 && local3.y <= beamTopRelY + 14.0) {
             vec3 colTint = mix(cCyan, cWhite, 0.42);
             vec3 splashTint = mix(cCyan, mix(cViolet, cWhite, 0.35), 0.35);
@@ -423,7 +423,7 @@ void main() {
             worldOut = mix(worldOut, max(worldOut * 0.34, cAbyss * 1.4), stSaturate(darkenAmt));
         }
 
-        // Step 9.3 几何包围早退（所有 *Fp 函数严格无 dFdx/fwidth/texture，100% 像素级数学等价）
+        // 几何包围早退（所有 *Fp 函数严格无 dFdx/fwidth/texture，100% 像素级数学等价）
         float surfLen = length(pSurf);
 
         // ── 2. 蜂巢六边形靶心度规网（随锁定由外向内扫亮，严格 edge0 < edge1 零跨卡 UB） ──
@@ -533,7 +533,7 @@ void main() {
         float critBoost = 1.0 + critPulse * (0.28 + 0.16 * sin(StTime * 18.0));
         vec3 teleFinal = teleRgb * (localAlpha * critBoost);
 
-        // ── 8b. Step 5.4 非 Voronoi 分叉黑体冷却熔裂纹（带掠射坡面容差与焦黑熔渣压暗，白昼草地/沙地同样锋利） ──
+        // ── 8b. 非 Voronoi 分叉黑体冷却熔裂纹（带掠射坡面容差与焦黑熔渣压暗，白昼草地/沙地同样锋利） ──
         float crackReveal = stSaturate(StrikeCrater[i].x);
         float coolingProg = stSaturate(StrikeCrater[i].y);
         float mouthNorm   = stSaturate(StrikeCrater[i].z);

@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 掌中观测终端 16 槽物理弯曲流星群模拟、角动量拖拽、水波纹池与多边形/走廊命中检测器（Step 9.2 自 {@link StellarisStickyTooltipController} 拆出）。
+ * 掌中观测终端 16 槽物理弯曲流星群模拟、角动量拖拽、水波纹池与多边形/走廊命中检测器（自 {@link StellarisStickyTooltipController} 拆出）。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisTooltipMeteorSim {
@@ -251,7 +251,7 @@ final class StellarisTooltipMeteorSim {
       twin.spawn(sx, sy, lead.vx * velMul, lead.vy * velMul, lead.maxAge * 0.95F, twinInten, twinTint);
    }
 
-   /** Step 8.6 熵增蚀解 0.84s 碎裂彩蛋：自芯片原点向外迸射 5 颗极寒冰白/冰青细流星。 */
+   /** 熵增蚀解 0.84s 碎裂彩蛋：自芯片原点向外迸射 5 颗极寒冰白/冰青细流星。 */
    static void spawnCryoShardMeteors(StellarisStickyTooltipController ctrl, float originGuiX, float originGuiY) {
       float[] angles = new float[]{-2.55F, -1.35F, -0.35F, 0.68F, 2.08F};
       for (int i = 0; i < 5; i++) {
@@ -314,7 +314,7 @@ final class StellarisTooltipMeteorSim {
       }
    }
 
-   /** Step 8.6 伽马霆爆 2.0：单门星穹龙骸炮开火瞬间顺炮轴侧翼迸发的高能星金/冰青伴射流星。 */
+   /** 伽马霆爆 2.0：单门星穹龙骸炮开火瞬间顺炮轴侧翼迸发的高能星金/冰青伴射流星。 */
    static void spawnGammaBeamSparkMeteors(StellarisStickyTooltipController ctrl, 
       StellarisStickyTooltipController.PinnedGeometry g,
       float cannonGuiX,
@@ -362,7 +362,7 @@ final class StellarisTooltipMeteorSim {
       }
    }
 
-   /** Step 8.6 真空衰变·坍缩内吸拍：于黑洞观测舱外围生成 7 颗伴旋陨落流星，在 3.6× 引力下螺旋坠入视界。 */
+   /** 真空衰变·坍缩内吸拍：于黑洞观测舱外围生成 7 颗伴旋陨落流星，在 3.6 × 引力下螺旋坠入视界。 */
    static void spawnVacuumInfallMeteors(StellarisStickyTooltipController ctrl, StellarisStickyTooltipController.PinnedGeometry g) {
       float cx = g.blackHoleEnabled() ? g.podCenterX() : (g.mainX() + g.mainW() * 0.5F);
       float cy = g.blackHoleEnabled() ? g.podCenterY() : (g.mainY() + g.mainH() * 0.5F);
@@ -390,7 +390,7 @@ final class StellarisTooltipMeteorSim {
       }
    }
 
-   /** Step 8.6 真空衰变·坍缩 0.80s 超新星爆发瞬间：自爆心向全屏 360° 齐射 8 颗高速星白/冰青/星金逃逸流星。 */
+   /** 真空衰变·坍缩 0.80s 超新星爆发瞬间：自爆心向全屏 360° 齐射 8 颗高速星白/冰青/星金逃逸流星。 */
    static void spawnVacuumEscapeMeteors(StellarisStickyTooltipController ctrl, StellarisStickyTooltipController.PinnedGeometry g, float originGuiX, float originGuiY) {
       float bhR = Math.max(24.0F, g.dualBodyPod() ? g.podOuterRadius() : 34.0F);
       for (int i = 0; i < 8; i++) {
@@ -610,7 +610,7 @@ final class StellarisTooltipMeteorSim {
          && my >= g.mainY() - pad && my <= g.mainY() + g.mainH() + pad) {
          return true;
       }
-      // Step 8.5：锁定态将下方（或贴底时上方）悬浮微玻璃读数条纳入保持区，阅读底栏绝不误解锁
+      // 锁定态将下方（或贴底时上方）悬浮微玻璃读数条纳入保持区，阅读底栏绝不误解锁
       if (ctrl.isPinned()) {
          int barY = StellarisStickyTooltipController.computeReadoutBarY(g);
          if (mx >= g.mainX() - pad && mx <= g.mainX() + g.mainW() + pad

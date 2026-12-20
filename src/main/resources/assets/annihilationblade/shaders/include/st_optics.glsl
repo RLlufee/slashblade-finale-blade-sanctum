@@ -1,4 +1,4 @@
-// Stellaris Engine 电影光学库（Step 1.6 升格版）：
+// Stellaris Engine 电影光学库（升格版）：
 //  1. Troy Sobotka AgX 电影级局部保真色调映射（守护冰青/电紫宝石色度 + 白昼强光穿透）；
 //  2. dFdx/dFdy 斜坡自适应双边升采样（1:1 满分辨率自动 texelFetch 短路）；
 //  3. 三重遮挡保护折射（SceneDepth + ReliefMeta）与球面双相压缩空气折射 + 世界锁定漫画刻面；
@@ -67,7 +67,7 @@ vec3 stAcesNarkowicz(vec3 x) {
     return stSaturate3((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
-// 局部恒等保真 × AgX 电影能量合成（Step 1.6 核心画质升级）：
+// 局部恒等保真 × AgX 电影能量合成（核心画质升级）：
 //  1. 零发光且世界处于 [0, 1] 时严格恒等于 worldLin * exposure（原版白昼/暗夜色彩 0.00% 偏移）；
 //  2. 有柔和外晕时经单调保底曲线杜绝白昼晴空出现脏灰暗圈；
 //  3. 中高能自发光顺滑切入 AgX 电影色调映射并赋予白昼强光穿透力（绝不被白天草地/晴空吃虚）；
@@ -260,7 +260,7 @@ vec2 stSphericalShockRefract(
     return refracted;
 }
 
-// 屏幕斜坡自适应 2x2 双边升采样（Step 1.6：带 dFdx/dFdy 连续斜坡容差 + 1:1 满分辨率短路）
+// 屏幕斜坡自适应 2x2 双边升采样（带 dFdx/dFdy 连续斜坡容差 + 1:1 满分辨率短路）
 vec4 stBilateralUpsampleSlope(
     sampler2D colorTex,
     sampler2D auxTex,
@@ -341,7 +341,7 @@ vec4 stBilateralUpsampleSlope(
     return blended * edgeSoft;
 }
 
-// ─────────────────────────── Step 3 电影级薄膜干涉 / 8-Tap 能量守恒星场 / 距离自适应线宽 AA ───────────────────────────
+// ─────────────────────────── 电影级薄膜干涉 / 8-Tap 能量守恒星场 / 距离自适应线宽 AA ───────────────────────────
 
 // 6 波长物理薄膜虹彩干涉（415 ~ 650 nm 精确斯涅尔光程差 Δ = 2·n·d·cosθ_t 积分至 Rec.709 线性色）
 // 相比 3 波长近似可平滑还原冷青→冰蓝→电紫→珍珠银→微金的真实多层镀膜珠光，绝无廉价荧光断层
@@ -386,7 +386,7 @@ vec3 stSoftKneeClamp(vec3 c, float kneeK) {
     return safeC * (1.0 / (1.0 + peak * max(kneeK, 0.0)));
 }
 
-// Step 7.5 无尽星空全域统一深空星穹色板（纯正极夜蓝黑 / 切伦科夫冰青 / 炽星白 / 极光深靛 R<=0.34 / 克制星金，彻底消除粉紫绯红偏色）
+// 无尽星空全域统一深空星穹色板（纯正极夜蓝黑 / 切伦科夫冰青 / 炽星白 / 极光深靛 R<=0.34 / 克制星金，彻底消除粉紫绯红偏色）
 vec3 stPhaseAbyss(float phase) {
     float p = stSaturate(phase);
     return mix(vec3(0.0012, 0.0030, 0.0115), vec3(0.0032, 0.0070, 0.0225), p);

@@ -94,7 +94,7 @@ public final class LoliBladeTheseusGuard {
       UNSET_REMOVED_METHOD = m;
    }
 
-   /** 使用静态缓存的方法引用调用 Entity.unsetRemoved()；消除运行时反射查找开销。 */
+   /** 使用静态缓存的方法引用调用 Entity.unsetRemoved；消除运行时反射查找开销。 */
    private static void unsetRemoved(Entity entity) {
       if (UNSET_REMOVED_METHOD != null) {
          try {

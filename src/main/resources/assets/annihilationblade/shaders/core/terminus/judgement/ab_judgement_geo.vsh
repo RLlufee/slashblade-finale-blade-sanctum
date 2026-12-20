@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃 3.0 SE 5「幻影审判·千刃星流」共用 3D 几何顶点着色器（OpenGL 3.2 Core / GLSL 150）
+// 湮灭之刃 SE 5「幻影审判·千刃星流」共用 3D 几何顶点着色器（OpenGL 3.2 Core / GLSL 150）
 // 匹配 DefaultVertexFormat.NEW_ENTITY（Mode.TRIANGLES）：
 //   Position = 相机相对 3D 坐标
 //   Color    = (r, g, b, a)（按各片元着色器约定编码相位/脉冲/蓝图/透明度）

@@ -39,7 +39,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntity
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisEntityShatterRenderer;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisMeshPlaneSlicer;
 /**
- * SE 2「宇宙弦切 2.0 · 次元裁界（Cosmic String Cut）」跨代重铸客户端总控特效（Step 9.5 · {@code FxTypes = 22}）。
+ * SE 2「宇宙弦切 · 次元裁界（Cosmic String Cut）」跨代重铸客户端总控特效（{@code FxTypes = 22}）。
  * <p>
  * 全面打通四幕戏剧节拍与星穹 v4.5 全管线：
  * <ol>
@@ -274,7 +274,7 @@ public final class StringCutFx extends EngineEffect {
       newestCastSeed = seed;
    }
 
-   // ─────────────────────────── 1. 网络双阶段入口 & 双幕实机验收沙盒 ───────────────────────────
+   // ─────────────────────────── 1. 网络双阶段入口 & 双幕调试沙盒 ───────────────────────────
 
    public static void handlePacket(ClientLevel level, EngineEventPacket packet) {
       if (level == null || packet == null || !packet.hasFinitePayload()) {

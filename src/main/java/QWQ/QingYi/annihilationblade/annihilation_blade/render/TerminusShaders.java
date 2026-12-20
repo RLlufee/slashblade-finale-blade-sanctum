@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 
 /**
- * 湮灭之刃 3.0 专属着色器注册与热重载中心。
+ * 湮灭之刃专属着色器注册与热重载中心。
  * <p>
  * 独立管理全部 {@code ab_*} 着色器：
  * <ul>
@@ -47,7 +47,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
-   // Step T2.1：刀体美学 3.0 × 4 子件护手精雕 × 锐锋退让刃壳
+   // 刀体渲染 × 4 子件护手精雕 × 锐锋退让刃壳
    @Nullable public static ShaderInstance bladeVoid;
    @Nullable public static ShaderInstance bladeHdr;
    @Nullable public static ShaderInstance bladeLuminous;
@@ -55,11 +55,11 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance bladeShell;
    @Nullable public static ShaderInstance bladeShellHdr;
 
-   // Step T2.2：破碎镜界光轮 × 逆向空间因果日晷 × 拔/纳刀震荡
+   // 破碎镜界光轮 × 逆向空间因果日晷 × 拔/纳刀震荡
    @Nullable public static ShaderInstance mirrorHaloBody;
    @Nullable public static ShaderInstance mirrorHaloHdr;
 
-   // Step T2.4：三阶段空间玻璃撕裂刀光 × 3D 黑曜紫晶反曲幻影刃 × 45° 菱形圣物 GUI 光环
+   // 三阶段空间玻璃撕裂刀光 × 3D 黑曜紫晶反曲幻影刃 × 45° 菱形圣物 GUI 光环
    @Nullable public static ShaderInstance slashArcBody;
    @Nullable public static ShaderInstance slashArc;
    @Nullable public static ShaderInstance phantomBladeBody;
@@ -67,7 +67,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance guiHalo;
    @Nullable public static ShaderInstance guiHaloOverlay;
 
-   // Step T3.1：B2 真 3D 区块世界切片 × B1 空间断面门 × B3 因果骨骼残影 × A3 实体单平面刚体剖分（SE 1 断空）
+   // 真 3D 区块世界切片 × 空间断面门 × 因果骨骼残影 × 实体单平面刚体剖分（SE 1 断空）
    @Nullable public static ShaderInstance worldSliceChunk;
    @Nullable public static ShaderInstance dankongWorldSlice;
    @Nullable public static ShaderInstance dankongPortalBody;
@@ -77,21 +77,21 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance dankongEntityBody;
    @Nullable public static ShaderInstance dankongEntityHdr;
 
-   // Step T3.2：SE 2 裂界·因果伤痕（神威）真 3D 非欧奇点 × 共享 D24 立体雕塑 × 活体 3D 螺旋 Voronoi 实体
+   // SE 2 裂界·因果伤痕（神威）真 3D 非欧奇点 × 共享 D24 立体雕塑 × 活体 3D 螺旋 Voronoi 实体
    @Nullable public static ShaderInstance worldRiftVortex;
    @Nullable public static ShaderInstance worldRiftGeoBody;
    @Nullable public static ShaderInstance worldRiftGeoHdr;
    @Nullable public static ShaderInstance worldRiftEntityBody;
    @Nullable public static ShaderInstance worldRiftEntityHdr;
 
-   // Step T3.3：SE 3 因果坍缩·时空裂痕真 3D 视差异界镜廊 × 冷靛纵瞳 × 碎镜折射 × 真皮肤潮汐拉丝吞噬
+   // SE 3 因果坍缩·时空裂痕真 3D 视差异界镜廊 × 冷靛纵瞳 × 碎镜折射 × 真皮肤潮汐拉丝吞噬
    @Nullable public static ShaderInstance causalityRiftBody;
    @Nullable public static ShaderInstance causalityRiftHdr;
    @Nullable public static ShaderInstance causalityRiftWarp;
    @Nullable public static ShaderInstance causalityDevourBody;
    @Nullable public static ShaderInstance causalityDevourHdr;
 
-   // Step T4.1：SE 4 归墟回响·因果反噬破界着色器（薄膜干涉六芒偏折镜 + 因果锁链光网 + B3 过去/玩家虚影 + 暗芯曲面刀弧）
+   // SE 4 归墟回响·因果反噬破界着色器（薄膜干涉六芒偏折镜 + 因果锁链光网 + 过去/玩家虚影 + 暗芯曲面刀弧）
    @Nullable public static ShaderInstance echoMirrorBody;
    @Nullable public static ShaderInstance echoMirrorHdr;
    @Nullable public static ShaderInstance echoMirrorWarp;
@@ -103,7 +103,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance echoSlashHdr;
    @Nullable public static ShaderInstance echoSlashWarp;
 
-   // Step T4.2：SE 5 幻影审判·千刃星流破界着色器（三阶 3D 刃体 + 零折角丝带/浮雕/刀弧/星芒 + 双层 3D 折射碎镜 + Stage 4 锯齿晶裂切缝）
+   // SE 5 幻影审判·千刃星流破界着色器（三阶 3D 刃体 + 零折角丝带/浮雕/刀弧/星芒 + 双层 3D 折射碎镜 + Stage 4 锯齿晶裂切缝）
    @Nullable public static ShaderInstance judgementBladeBody;
    @Nullable public static ShaderInstance judgementBladeHdr;
    @Nullable public static ShaderInstance judgementGeoBody;
@@ -113,7 +113,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance judgementGlassHdr;
    @Nullable public static ShaderInstance judgementShatter;
 
-   // Step T4.3：SE 6 虚无权域·万象湮灭破界着色器（双轨 B4 蓝图覆写 + ∅ 3D 巨构 + 14 层实体切片 + [REDACTED] 封条铭文）
+   // SE 6 虚无权域·万象湮灭破界着色器（双轨蓝图覆写 + ∅ 3D 巨构 + 14 层实体切片 + [REDACTED] 封条铭文）
    @Nullable public static ShaderInstance voidWorldChunk;
    @Nullable public static ShaderInstance voidDominionScene;
    @Nullable public static ShaderInstance voidMonolithBody;
@@ -123,7 +123,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance voidRedactionBody;
    @Nullable public static ShaderInstance voidRedactionHdr;
 
-   // Step T5：终极 SA「空间破碎·万象裂隙」全管线破界着色器（3D 机械双环炮/碎镜 + 天空碎裂镜穹 + 多块地形/非共点碎屏 + 五幕异空间过场 + 专属电影合成）
+   // 终极 SA「空间破碎·万象裂隙」全管线破界着色器（3D 机械双环炮/碎镜 + 天空碎裂镜穹 + 多块地形/非共点碎屏 + 五幕异空间过场 + 专属电影合成）
    @Nullable public static ShaderInstance saGeoBody;
    @Nullable public static ShaderInstance saGeoHdr;
    @Nullable public static ShaderInstance saGeoWarp;
@@ -136,7 +136,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance saAct5Supernova;
    @Nullable public static ShaderInstance saCinematicComposite;
 
-   // Step T5.5：四维超立方体独立真维度（annihilationblade:tesseract_4d）精确 3D DDA 空间与真实世界时间切片着色器
+   // 四维超立方体独立真维度（annihilationblade:tesseract_4d）精确 3D DDA 空间与真实世界时间切片着色器
    @Nullable public static ShaderInstance tesseract4d;
 
    private static int loadedCount;
@@ -174,7 +174,7 @@ public final class TerminusShaders {
       register(event, "terminus/tooltip/ab_tooltip_law_post", DefaultVertexFormat.POSITION, s -> tooltipLawPost = s);
       register(event, "terminus/tooltip/ab_tooltip_overlay", DefaultVertexFormat.POSITION, s -> tooltipOverlay = s);
 
-      // Step T2.1：刀体美学 3.0（静态绑定 GL_TEXTURE12 64³ Noise3D）
+      // 刀体渲染（静态绑定 GL_TEXTURE12 64³ Noise3D）
       registerNoise3d(event, "terminus/blade/ab_blade_void", DefaultVertexFormat.NEW_ENTITY, s -> bladeVoid = s);
       registerNoise3d(event, "terminus/blade/ab_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeHdr = s);
       registerNoise3d(event, "terminus/blade/ab_blade_luminous", DefaultVertexFormat.NEW_ENTITY, s -> bladeLuminous = s);
@@ -182,11 +182,11 @@ public final class TerminusShaders {
       register(event, "terminus/blade/ab_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
       register(event, "terminus/blade/ab_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
 
-      // Step T2.2：破碎镜界常驻奇观（静态绑定 GL_TEXTURE12 64³ Noise3D）
+      // 破碎镜界常驻奇观（静态绑定 GL_TEXTURE12 64³ Noise3D）
       registerNoise3d(event, "terminus/presence/ab_mirror_halo_body", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloBody = s);
       registerNoise3d(event, "terminus/presence/ab_mirror_halo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloHdr = s);
 
-      // Step T2.4：空间玻璃撕裂刀光 × 3D 反曲幻影刃 × 45° 菱形圣物 GUI 光环
+      // 空间玻璃撕裂刀光 × 3D 反曲幻影刃 × 45° 菱形圣物 GUI 光环
       registerNoise3d(event, "terminus/slash/ab_slash_arc_body", DefaultVertexFormat.NEW_ENTITY, s -> slashArcBody = s);
       registerNoise3d(event, "terminus/slash/ab_slash_arc", DefaultVertexFormat.NEW_ENTITY, s -> slashArc = s);
       registerNoise3d(event, "terminus/phantom/ab_phantom_blade_body", DefaultVertexFormat.NEW_ENTITY, s -> phantomBladeBody = s);
@@ -194,7 +194,7 @@ public final class TerminusShaders {
       register(event, "terminus/gui/ab_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
       register(event, "terminus/gui/ab_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
 
-      // Step T3.1：SE 1 断空全套破界着色器（B2 区块切片 + 双输出世界切片 + B1 断面门 + B3 残影斩线 + 3D 实体剖分）
+      // SE 1 断空全套破界着色器（区块切片 + 双输出世界切片 + 断面门 + 残影斩线 + 3D 实体剖分）
       register(event, "terminus/world/ab_world_slice_chunk", DefaultVertexFormat.BLOCK, s -> {
          worldSliceChunk = s;
          WorldSliceController.bindChunkShader(s);
@@ -207,21 +207,21 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/dankong/ab_dankong_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityBody = s);
       registerNoise3d(event, "terminus/dankong/ab_dankong_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dankongEntityHdr = s);
 
-      // Step T3.2：SE 2 裂界·神威破界着色器（Stage 4 双输出真 3D 非欧奇点 + 共享 D24 奇点雕塑 + 3D 螺旋 Voronoi 实体）
+      // SE 2 裂界·神威破界着色器（Stage 4 双输出真 3D 非欧奇点 + 共享 D24 奇点雕塑 + 3D 螺旋 Voronoi 实体）
       registerSceneDualNoise3d(event, "terminus/world_rift/ab_world_rift_vortex", s -> worldRiftVortex = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftGeoBody = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftGeoHdr = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_body", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityBody = s);
       registerNoise3d(event, "terminus/world_rift/ab_world_rift_entity_hdr", DefaultVertexFormat.NEW_ENTITY, s -> worldRiftEntityHdr = s);
 
-      // Step T3.3：SE 3 因果坍缩·时空裂痕破界着色器（真 3D 视差镜廊 + 冷靛纵瞳 + 碎镜折射 + 真皮肤潮汐吞噬）
+      // SE 3 因果坍缩·时空裂痕破界着色器（真 3D 视差镜廊 + 冷靛纵瞳 + 碎镜折射 + 真皮肤潮汐吞噬）
       registerNoise3d(event, "terminus/causality/ab_causality_rift_body", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftBody = s);
       registerNoise3d(event, "terminus/causality/ab_causality_rift_hdr", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftHdr = s);
       registerNoise3d(event, "terminus/causality/ab_causality_rift_warp", DefaultVertexFormat.NEW_ENTITY, s -> causalityRiftWarp = s);
       registerNoise3d(event, "terminus/causality/ab_causality_devour_body", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourBody = s);
       registerNoise3d(event, "terminus/causality/ab_causality_devour_hdr", DefaultVertexFormat.NEW_ENTITY, s -> causalityDevourHdr = s);
 
-      // Step T4.1：SE 4 归墟回响·因果反噬着色器
+      // SE 4 归墟回响·因果反噬着色器
       registerNoise3d(event, "terminus/echo/ab_echo_mirror_body", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorBody = s);
       registerNoise3d(event, "terminus/echo/ab_echo_mirror_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorHdr = s);
       register(event, "terminus/echo/ab_echo_mirror_warp", DefaultVertexFormat.NEW_ENTITY, s -> echoMirrorWarp = s);
@@ -233,7 +233,7 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/echo/ab_echo_slash_hdr", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashHdr = s);
       register(event, "terminus/echo/ab_echo_slash_warp", DefaultVertexFormat.NEW_ENTITY, s -> echoSlashWarp = s);
 
-      // Step T4.2：SE 5 幻影审判·千刃星流着色器
+      // SE 5 幻影审判·千刃星流着色器
       registerNoise3d(event, "terminus/judgement/ab_judgement_blade_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementBladeBody = s);
       registerNoise3d(event, "terminus/judgement/ab_judgement_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementBladeHdr = s);
       registerNoise3d(event, "terminus/judgement/ab_judgement_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> judgementGeoBody = s);
@@ -243,7 +243,7 @@ public final class TerminusShaders {
       registerNoise3d(event, "terminus/judgement/ab_judgement_glass_hdr", DefaultVertexFormat.NEW_ENTITY, s -> judgementGlassHdr = s);
       registerSceneDualNoise3d(event, "terminus/judgement/ab_judgement_shatter", s -> judgementShatter = s);
 
-      // Step T4.3：SE 6 虚无权域·万象湮灭着色器
+      // SE 6 虚无权域·万象湮灭着色器
       register(event, "terminus/void_dominion/ab_void_world_chunk", DefaultVertexFormat.BLOCK, s -> {
          voidWorldChunk = s;
          WorldSliceController.bindBlueprintChunkShader(s);
@@ -262,7 +262,7 @@ public final class TerminusShaders {
          EngineShaders.bindStaticSamplerUnit(s, "AtlasTex", GlGuard.WING_ATLAS_UNIT);
       });
 
-      // Step T5：SA「空间破碎·万象裂隙」全套着色器（11 套 OpenGL 3.2 Core 程序）
+      // SA「空间破碎·万象裂隙」全套着色器（11 套 OpenGL 3.2 Core 程序）
       registerNoise3d(event, "terminus/spatial_fracture/ab_sa_geo_body", DefaultVertexFormat.NEW_ENTITY, s -> saGeoBody = s);
       registerNoise3d(event, "terminus/spatial_fracture/ab_sa_geo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> saGeoHdr = s);
       register(event, "terminus/spatial_fracture/ab_sa_geo_warp", DefaultVertexFormat.NEW_ENTITY, s -> saGeoWarp = s);
@@ -275,7 +275,7 @@ public final class TerminusShaders {
       registerSceneDualNoise3d(event, "terminus/spatial_fracture/ab_sa_act5_supernova", s -> saAct5Supernova = s);
       register(event, "terminus/spatial_fracture/ab_sa_cinematic_composite", DefaultVertexFormat.POSITION, s -> saCinematicComposite = s);
 
-      // Step T5.5：四维超立方体真维度（双输出 MRT + Noise3D + GL_TEXTURE15 冻结世界切片快照）
+      // 四维超立方体真维度（双输出 MRT + Noise3D + GL_TEXTURE15 冻结世界切片快照）
       registerSceneDualNoise3d(event, "terminus/tesseract/ab_tesseract_4d", s -> {
          tesseract4d = s;
          EngineShaders.bindStaticSamplerUnit(s, "WorldSnapshotTex", GlGuard.WORLD_CAPTURE_UNIT);
@@ -480,7 +480,7 @@ public final class TerminusShaders {
       }
    }
 
-   /** 注册使用 64³ {@code Noise3D}（GL_TEXTURE12）的几何/空间着色器（供后续 T2~T5 复用）。 */
+   /** 注册使用 64³ {@code Noise3D}（GL_TEXTURE12）的几何/空间着色器（供后续 复用）。 */
    static void registerNoise3d(RegisterShadersEvent event, String name, VertexFormat format, Consumer<ShaderInstance> sink) {
       register(event, name, format, shader -> {
          sink.accept(shader);

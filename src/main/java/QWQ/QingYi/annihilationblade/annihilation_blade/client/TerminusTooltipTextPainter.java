@@ -31,7 +31,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
- * 掌中终焉 6.0 · 碎镜 3D 全息文字、命中热区、诗句微影、闭幕落句与降级底板绘制器（包内辅助）。
+ * 交互式黑洞碎镜 Tooltip · 碎镜 3D 全息文字、命中热区、诗句微影、闭幕落句与降级底板绘制器（包内辅助）。
  * <p>
  * 由 {@link TerminusTooltipRenderer} 委派，集中承载所有 GUI 字体排版、伴生微晶开关、无框微注与 Classic 降级视图。
  */
@@ -504,7 +504,7 @@ final class TerminusTooltipTextPainter {
    }
 
    /**
-    * T1.6-C 常规阅读路径补全：悬停凝视「执此刃者 / 无需胜利」碎镜时，在碎镜身侧以无框星尘微影浮现余下诗句，
+    * 常规阅读路径补全：悬停凝视「执此刃者 / 无需胜利」碎镜时，在碎镜身侧以无框星尘微影浮现余下诗句
     * 确保不触发拖拽吞噬彩蛋的玩家也能读全完整四句原诗，移走即无痕散去。
     */
    static void renderFinalVerseWhisper(
@@ -552,7 +552,7 @@ final class TerminusTooltipTextPainter {
    }
 
    /**
-    * T1.6-F 无框单行悬停联动微注：锁定态悬停 SA/SE 碎镜略作停留（>0.22s）后，在碎镜外侧以极克制无框单行微字
+    * 无框单行悬停联动微注：锁定态悬停 SA/SE 碎镜略作停留（>0.22s）后，在碎镜外侧以极克制无框单行微字
     * 提示当前场面的法则联动走向（如场上已有 Ψ-01 时悬停幻影审判提示“自 Ψ 时窗破门齐射”），绝不新增底部黑条！
     */
    static void renderHoveredResonanceWhisper(
@@ -672,7 +672,7 @@ final class TerminusTooltipTextPainter {
    }
 
    /**
-    * T1.6-C E 键闭幕落句「结局自会俯首。」：
+    * E 键闭幕落句「结局自会俯首。」：
     * 紧贴全分辨率 GPU 炽白白点与微弧太刀细刃寒芒，随 1.55→2.02s 扫锋光点逐字浮现并沉稳驻留至 2.65s；
     * 若本轮已亲手完成「执此刃者 → 无需胜利」吞噬改字，在细刃下方同步浮现克制暗金前韵形成三幕宿命闭环。
     */

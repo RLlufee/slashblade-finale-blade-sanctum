@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// SE 4「曲率撕裂」Stage 1b MODULATE 硬件单 Pass 明暗同混重力暗影与引力透镜焦散（Step 6.1）
+// SE 4「曲率撕裂」Stage 1b MODULATE 硬件单 Pass 明暗同混重力暗影与引力透镜焦散
 //   - 硬件混合模式：GL_DST_COLOR, GL_SRC_ALPHA, GL_ZERO, GL_ONE
 //     out.rgb = dst.rgb * (src.rgb + src.a)，单 DrawCall 同时覆盖：
 //       * 重力压暗暗影 (f <= 1.0) → src.rgb = darkTint * f, src.a = 0.0
@@ -91,7 +91,7 @@ void main() {
     float domFactor = mix(1.0, radialDark, insideDom * upWeight * alpha);
     float domBoost = (causticNet * 0.34 * insideDom + frontBand * 0.55 + rimFocus * 0.24) * upWeight * alpha;
 
-    // 2. 最多 8 个被俘获目标脚下的局部重力井压暗（预埋 Step 6.2 3D 漏斗深渊底）+ 外缘旋转爱因斯坦焦散环
+    // 2. 最多 8 个被俘获目标脚下的局部重力井压暗（预埋 3D 漏斗深渊底）+ 外缘旋转爱因斯坦焦散环
     int wellCount = clamp(int(CausticMeta.x + 0.5), 0, ST_MAX_CURV_WELLS);
     float wellDarkMul = 1.0;
     float wellBoostSum = 0.0;

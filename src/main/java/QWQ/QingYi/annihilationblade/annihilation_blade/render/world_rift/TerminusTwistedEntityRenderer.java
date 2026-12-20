@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」活体真 3D 实时对数螺旋绞拧 & Voronoi 碎解吞噬渲染器。
+ * 湮灭之刃 SE 2「裂界·因果伤痕（神威）」活体真 3D 实时对数螺旋绞拧 & Voronoi 碎解吞噬渲染器。
  * <p>
  * 彻底淘汰旧版 2D 屏幕 UV 假扭与无皮肤单色纸片，统一支持两条高精度 3D 演化链路：
  * <ol>

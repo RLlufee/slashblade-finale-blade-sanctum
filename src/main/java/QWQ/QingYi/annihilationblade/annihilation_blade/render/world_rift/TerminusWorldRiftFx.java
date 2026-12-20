@@ -48,13 +48,13 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 3.0 SE 2「裂界·因果伤痕（神威）」破界重铸主控制器（Step T3.2 · {@code FxTypes.TERMINUS_WORLD_RIFT = 30}）。
+ * 湮灭之刃 SE 2「裂界·因果伤痕（神威）」破界重铸主控制器（{@code FxTypes.TERMINUS_WORLD_RIFT = 30}）。
  * <p>
  * 全面落实冷靛深渊压底 × 空间冰青/裂界品红双锋切伦科夫撕裂边美学（0% 暖金，虚无权域内自动切纯黑瓷白 CAD），
  * 完整支持双模式协同演进：
  * <ul>
  *   <li><b>独立单链模式（断空关闭时）</b>：命中即静默原版实体，实时在真 3D 空间将真实皮肤网格沿对数螺旋拧成麻花、
- *       在体表撕开 Voronoi 玻璃张力裂纹，同步触发 B1 真 3D 非欧奇点与 360° 实景扭曲及地面截交灼环；
+ *       在体表撕开 Voronoi 玻璃张力裂纹，同步触发 真 3D 非欧奇点与 360° 实景扭曲及地面截交灼环；
  *       抵达 {@code SNAP_TICK=14t} 爆裂为 3D Voronoi 空间碎块被共享 D24 漆黑视界真实吞没，并射出双股折跃裂弧猎杀下一目标；</li>
  *   <li><b>断空两幕式联动模式（断空齐斩合缝后间隔 11t 爆发）</b>：通过 {@link TerminusDankongRiftBridge} 无损认领断空刚劈开的
  *       {@link MeshPlaneSlicer.SplitMesh} 两半残骸与战场冰青斩痕，奇点在两半深渊断缝中绽放将两截残骸反向拧成双股螺旋并碎解吞噬，

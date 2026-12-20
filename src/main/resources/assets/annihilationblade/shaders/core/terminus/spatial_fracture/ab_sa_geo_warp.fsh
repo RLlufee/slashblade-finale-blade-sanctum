@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 湮灭之刃 3.0 SA 实景 3D 空间空气剪切扭曲通道（Stage 2b WarpMask RGBA16F）
+// 湮灭之刃 SA 实景 3D 空间空气剪切扭曲通道（Stage 2b WarpMask RGBA16F）
 // 编码规范：RG = 屏幕空间像素偏移向量，B = vViewDist * weight（前景防鬼影深度门控），A = weight
 
 uniform sampler2D Sampler1; // 世界深度 R32F

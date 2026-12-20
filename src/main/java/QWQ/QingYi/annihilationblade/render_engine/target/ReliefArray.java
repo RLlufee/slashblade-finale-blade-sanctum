@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 3D 物理圆管浮雕星穹法阵描述符（Step 1.6 {@code ReliefPass} 输入）。
+ * 3D 物理圆管浮雕星穹法阵描述符（{@code ReliefPass} 输入）。
  * <p>
  * 每个实例描述一座悬浮在世界空间中的立体天体仪器/轨道聚焦阵：支持任意三维法线倾角、外环与内星阵独立反旋、
  * 3D 圆管厚度缩放、展开进度与 HDR 辐射倍率，并在 {@code st_relief.fsh} 中经由 {@code RuneCache} 距离场步进生成真实金属/冰晶立体受光与前后深度遮挡。
