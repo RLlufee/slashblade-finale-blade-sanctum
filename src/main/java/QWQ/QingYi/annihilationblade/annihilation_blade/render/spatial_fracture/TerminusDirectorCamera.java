@@ -166,8 +166,19 @@ public final class TerminusDirectorCamera {
          return vanillaFov;
       }
       if (this.stage == Stage.REENTRY_RETURN) {
-         float t = smoothstep(0.0F, 1.0F, this.stageProgress);
-         return Mth.lerp(t, this.currentFovDeg, (float)vanillaFov);
+         // [0.00..0.617] 4D 魔方迎面扑来神识极速坠向肉身（FOV 拉大至 96° 强化扑面压迫感）
+         // [0.617..1.00] 442.2t 魔方轰然砸入眉心：FOV 瞬间受击内缩压扁至 0.85x 再弹性回弹归位 1.0x！
+         float p = this.stageProgress;
+         float baseFov = (float)vanillaFov;
+         if (p < 0.617F) {
+            float approach = Mth.clamp(p / 0.617F, 0.0F, 1.0F);
+            float accel = approach * approach;
+            return Mth.lerp(accel, Math.max(baseFov, 76.0F), Math.min(108.0F, baseFov + 26.0F));
+         }
+         float u = Mth.clamp((p - 0.617F) / 0.383F, 0.0F, 1.0F);
+         // 阻尼弹簧冲击波：撞击刹那向内猛砸压缩，随后回弹稳稳锁回原版 FOV
+         float crunch = (float)(Math.exp(-u * 5.8) * Math.cos(u * 11.5));
+         return Mth.clamp(baseFov * (1.0F - 0.16F * crunch), 35.0F, 120.0F);
       }
       return this.currentFovDeg;
    }
@@ -295,27 +306,48 @@ public final class TerminusDirectorCamera {
             fovDeg = Mth.lerp(accel, 64.0F, 82.0F);
          }
          case REENTRY_RETURN -> {
-            // 破镜回场平滑俯冲归还玩家第一人称视角（零跳变）
-            float t = smoothstep(0.0F, 1.0F, p);
-            float easeOut = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
-            float yawRad = (float)Math.toRadians(vanillaYawDeg);
-            Vec3 backDir = new Vec3(Math.sin(yawRad), 0.0, -Math.cos(yawRad));
-            double startUp = this.enclosed ? Math.min(4.8, Math.max(1.8, this.ceilingClearance * 0.4)) : 9.5;
-            Vec3 startPos = vanillaEyePos.add(backDir.scale(this.enclosed ? 3.2 : 6.4)).add(0.0, startUp, 0.0);
-            desiredPos = startPos.lerp(vanillaEyePos, easeOut);
-            Vec3 safePos = resolveEightCornerCollision(level, vanillaEyePos, desiredPos);
-            Vec3 toCenter = this.impactCenter.add(0.0, 2.0, 0.0).subtract(safePos);
-            float startYaw = toCenter.lengthSqr() > 1.0E-4 ? computeYawDeg(toCenter) : vanillaYawDeg;
-            float startPitch = toCenter.lengthSqr() > 1.0E-4 ? computePitchDeg(toCenter) : vanillaPitchDeg;
-            this.currentRollDeg = Mth.lerp(easeOut, -6.5F, 0.0F);
-            this.currentFovDeg = 78.0F;
+            // [0.00..0.617 / 420~442.2t] 神识被高速扑来的 4D 魔方裹挟直贯本体（在魔方锁魂内腔中急速拉近）
+            // [0.617..1.00 / 442.2~456t] 轰然砸入第一人称肉身（0 位移锁定 vanillaEyePos + 躯干仰头受击弹性后坐！）
+            float impactSplit = 0.617F;
+            if (p < impactSplit) {
+               float u = Mth.clamp(p / impactSplit, 0.0F, 1.0F);
+               // 指数加速砸向本体眼位，在 u=1.0（442.2t 撞击帧）精确命中 vanillaEyePos！
+               float slamIn = u * u * (0.35F + 0.65F * u);
+               float yawRad = (float)Math.toRadians(vanillaYawDeg);
+               Vec3 backDir = new Vec3(Math.sin(yawRad), 0.0, -Math.cos(yawRad));
+               double startUp = this.enclosed ? Math.min(3.8, Math.max(1.5, this.ceilingClearance * 0.36)) : 6.8;
+               Vec3 startPos = vanillaEyePos.add(backDir.scale(this.enclosed ? 2.6 : 4.8)).add(0.0, startUp, 0.0);
+               desiredPos = startPos.lerp(vanillaEyePos, slamIn);
+               Vec3 safePos = resolveEightCornerCollision(level, vanillaEyePos, desiredPos);
+               Vec3 toCenter = this.impactCenter.add(0.0, 1.6, 0.0).subtract(safePos);
+               float startYaw = toCenter.lengthSqr() > 1.0E-4 ? computeYawDeg(toCenter) : vanillaYawDeg;
+               float startPitch = toCenter.lengthSqr() > 1.0E-4 ? computePitchDeg(toCenter) : vanillaPitchDeg;
+               this.currentRollDeg = Mth.lerp(slamIn, -7.5F, -4.8F);
+               this.currentFovDeg = 92.0F;
+               return new Pose(
+                  safePos,
+                  Mth.rotLerp(slamIn, startYaw, vanillaYawDeg),
+                  Mth.lerp(slamIn, startPitch, vanillaPitchDeg),
+                  this.currentRollDeg,
+                  this.currentFovDeg,
+                  slamIn < 0.96F
+               );
+            }
+
+            // 442.2t 砸入本体后：100% 第一人称本体坐标，施加“神识砸进颅腔”的仰头微震与侧倾阻尼回正！
+            float u = Mth.clamp((p - impactSplit) / (1.0F - impactSplit), 0.0F, 1.0F);
+            float damp = (float)Math.exp(-u * 6.2);
+            float pitchJolt = -4.6F * damp * Mth.cos(u * 13.5F);
+            float yawJolt = 1.4F * damp * Mth.sin(u * 17.0F);
+            this.currentRollDeg = -5.2F * damp * Mth.cos(u * 11.0F);
+            this.currentFovDeg = 70.0F;
             return new Pose(
-               safePos,
-               Mth.rotLerp(easeOut, startYaw, vanillaYawDeg),
-               Mth.lerp(easeOut, startPitch, vanillaPitchDeg),
+               vanillaEyePos,
+               vanillaYawDeg + yawJolt,
+               Mth.clamp(vanillaPitchDeg + pitchJolt, -89.5F, 89.5F),
                this.currentRollDeg,
                this.currentFovDeg,
-               easeOut < 0.92F
+               false
             );
          }
          default -> {

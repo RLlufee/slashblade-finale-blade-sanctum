@@ -181,18 +181,18 @@ final class TerminusSpatialCannonAndParticles {
             cursor += Mth.TWO_PI / 3.0F;
          }
 
-         // 4 组向轴心咬合的 3D 机械黑曜棱晶卡钳
-         float clampClose = 0.20F + 0.80F * Mth.clamp(charge * 0.65F + compress * 0.35F, 0.0F, 1.0F);
+         // 4 组修长黑曜磁轨导叶（沿发射轴线向前延伸夹持炮膛，彻底取代旧版粉尖小三角）
+         float clampClose = 0.25F + 0.75F * Mth.clamp(charge * 0.65F + compress * 0.35F, 0.0F, 1.0F) - 0.18F * recoil;
          for (int c = 0; c < 4; c++) {
-            float ang = spin1 * 0.45F + c * Mth.HALF_PI + 0.39F;
+            float ang = spin1 * 0.22F + c * Mth.HALF_PI + 0.39F;
             float cs = Mth.cos(ang), sn = Mth.sin(ang);
             Vector3f radDir = new Vector3f(axisU).mul(cs).fma(sn, axisV).normalize();
             Vector3f inward = new Vector3f(radDir).negate();
             Vector3f tang = new Vector3f(axisU).mul(-sn).fma(cs, axisV).normalize();
-            float mountR = r1Radius + (0.62F - 0.38F * clampClose) * vScale;
+            float mountR = r1Radius + (0.36F - 0.26F * clampClose) * vScale;
             Vector3f basePos = new Vector3f(r1Pos).fma(mountR, radDir);
             mb.emitMechanicalClamp(basePos, inward, tang, axisN,
-               (1.18F + 0.34F * clampClose) * vScale, 0.42F * vScale, 0.34F * vScale,
+               (1.38F + 0.26F * clampClose) * vScale, 0.34F * vScale, 0.28F * vScale,
                overload, bpMix, aCannon * Mth.clamp(open1, 0.0F, 1.0F), baseSeed + 30 + c);
          }
       }
@@ -202,22 +202,22 @@ final class TerminusSpatialCannonAndParticles {
          float cursor = spin2;
          for (int i = 0; i < 3; i++) {
             mb.emitBeveledRingArc(r2Pos, axisU, axisV, axisN, r2Radius,
-               0.28F * vScale, 0.26F * vScale, cursor, cursor + 1.56F, 14,
+               0.26F * vScale, 0.24F * vScale, cursor, cursor + 1.56F, 14,
                overload, bpMix, 0.78F, aCannon * Mth.clamp(open2, 0.0F, 1.0F), baseSeed + 40 + i);
             cursor += Mth.TWO_PI / 3.0F;
          }
 
-         // 6 道连接双环的收锋重墨黑曜×冰青螺旋导轨（彻底取代旧版紫色半透明塑料筒！）
-         int railPts = 14;
+         // 4 道紧绷纤细的准星激光聚束导丝（彻底消除白昼下像灰黑脏烟一样的宽螺旋带！）
+         int railPts = 10;
          Vector3f[] pts = new Vector3f[railPts];
          float[] ws = new float[railPts];
          float[] as = new float[railPts];
-         for (int r = 0; r < 6; r++) {
-            float baseAng = r * (Mth.TWO_PI / 6.0F) + spin1 * 0.75F;
+         for (int r = 0; r < 4; r++) {
+            float baseAng = r * Mth.HALF_PI + 0.39F + spin1 * 0.22F;
             for (int k = 0; k < railPts; k++) {
                float u = (float)k / (railPts - 1);
-               float ang = baseAng + u * (1.25F + 0.95F * charge);
-               float rad = Mth.lerp(u, r1Radius * 0.92F, r2Radius * 0.88F);
+               float ang = baseAng + u * (0.28F + 0.32F * charge);
+               float rad = Mth.lerp(u, r1Radius * 0.86F, r2Radius * 0.72F);
                float cs = Mth.cos(ang), sn = Mth.sin(ang);
                pts[k] = new Vector3f(
                   Mth.lerp(u, r1Pos.x, r2Pos.x) + (axisU.x * cs + axisV.x * sn) * rad,
@@ -225,22 +225,22 @@ final class TerminusSpatialCannonAndParticles {
                   Mth.lerp(u, r1Pos.z, r2Pos.z) + (axisU.z * cs + axisV.z * sn) * rad
                );
                float taper = Mth.sin(u * Mth.PI);
-               ws[k] = (0.045F + 0.085F * taper) * vScale;
-               as[k] = aCannon * Mth.clamp(open2, 0.0F, 1.0F) * (0.55F + 0.45F * charge) * (0.25F + 0.75F * taper);
+               ws[k] = (0.018F + 0.024F * taper) * vScale;
+               as[k] = aCannon * Mth.clamp(open2, 0.0F, 1.0F) * (0.55F + 0.45F * charge);
             }
             mb.emitCameraRibbon(pts, ws, as, TerminusSpatialFractureMeshBuilder.PART_CONDUIT,
-               overload, bpMix, (r & 1) == 0 ? 0.25F : 0.75F, baseSeed + 50 + r, true);
+               overload, bpMix, (r & 1) == 0 ? 0.25F : 0.75F, baseSeed + 50 + r, false);
          }
 
-         // 炮口压缩暗黑奇点预凝（24 ~ 44t）
-         if (t >= SpatialFracturePattern.CHARGE_START && t < SpatialFracturePattern.BEAM_FIRE_TICK + 5.0F) {
-            float preR = (0.22F + 0.62F * charge) * (1.0F - 0.55F * compress) * vScale;
-            float preOut = 1.0F - FxMath.window(t, SpatialFracturePattern.BEAM_FIRE_TICK, SpatialFracturePattern.BEAM_FIRE_TICK + 4.5F);
-            mb.emitSingularitySphere(r2Pos, preR, 10, 14, overload, bpMix, aCannon * preOut, baseSeed + 61);
+         // 炮口镇压黑洞奇点核（贯穿蓄能至发射全期 24 ~ 68t，压住炮膛白雾，展现纯黑吞光事件视界！）
+         if (t >= SpatialFracturePattern.CHARGE_START && t < SpatialFracturePattern.BEAM_HOLD_END_TICK) {
+            float preR = (0.28F + 0.52F * charge) * (1.0F - 0.25F * compress) * vScale;
+            float preOut = 1.0F - FxMath.window(t, SpatialFracturePattern.BEAM_HOLD_END_TICK - 8.0F, SpatialFracturePattern.BEAM_HOLD_END_TICK);
+            mb.emitSingularitySphere(r2Pos, preR, 12, 16, overload, bpMix, aCannon * preOut, baseSeed + 61);
          }
       }
 
-      // 暗曜墨芯空间主光束 + 3 道推进黑曜加速压环（40 ~ 70t）
+      // 立体锥形聚束暗曜墨芯空间主光束 + 炮口折角喷流激波 + 4 道缠绕撕裂电弧（40 ~ 70t）
       if (t >= SpatialFracturePattern.BEAM_FIRE_TICK && t < SpatialFracturePattern.BEAM_HOLD_END_TICK + 3.0F) {
          float beamExtend = FxMath.easeOutCubic(FxMath.window(t, SpatialFracturePattern.BEAM_FIRE_TICK, SpatialFracturePattern.BEAM_HIT_TICK));
          float beamFade = 1.0F - FxMath.window(t, SpatialFracturePattern.BEAM_HOLD_END_TICK - 10.0F, SpatialFracturePattern.BEAM_HOLD_END_TICK + 2.0F);
@@ -251,11 +251,11 @@ final class TerminusSpatialCannonAndParticles {
                Mth.lerp(beamExtend, r2Pos.y, relCenter.y),
                Mth.lerp(beamExtend, r2Pos.z, relCenter.z)
             );
-            int segs = 12;
+            int segs = 16;
             Vector3f[] bPts = new Vector3f[segs];
             float[] bWs = new float[segs];
             float[] bAs = new float[segs];
-            float coreWidth = (0.82F + 0.28F * Mth.sin(t * 2.1F)) * vScale * (0.45F + 0.55F * beamFade);
+            float coreWidth = (0.72F + 0.16F * Mth.sin(t * 2.6F)) * vScale * (0.45F + 0.55F * beamFade);
             for (int k = 0; k < segs; k++) {
                float u = (float)k / (segs - 1);
                bPts[k] = new Vector3f(
@@ -263,28 +263,51 @@ final class TerminusSpatialCannonAndParticles {
                   Mth.lerp(u, r2Pos.y, beamEnd.y),
                   Mth.lerp(u, r2Pos.z, beamEnd.z)
                );
-               bWs[k] = coreWidth * (0.78F + 0.42F * u);
-               bAs[k] = bAlpha * (u < 0.08F ? (u / 0.08F) : 1.0F);
+               // 炮口处呈猛烈膨胀漏斗激波颈（u < 0.12），中段凝练紧致，命中端微扩撕裂空间！
+               float muzzleFlare = (u < 0.14F) ? (1.0F + (1.0F - u / 0.14F) * 0.95F) : 1.0F;
+               float impactFlare = (u > 0.86F) ? (1.0F + ((u - 0.86F) / 0.14F) * 0.45F) : 1.0F;
+               bWs[k] = coreWidth * muzzleFlare * impactFlare;
+               bAs[k] = bAlpha * (u < 0.04F ? (u / 0.04F) : 1.0F);
             }
             mb.emitCameraRibbon(bPts, bWs, bAs, TerminusSpatialFractureMeshBuilder.PART_BEAM,
                1.0F, bpMix, 0.55F, baseSeed + 70, true);
 
-            // 沿光束轴向掠射的 3 道黑曜冰青加速压环
-            for (int k = 0; k < 3; k++) {
-               float phase = ((t - SpatialFracturePattern.BEAM_FIRE_TICK) * 0.095F + k * 0.333F) % 1.0F;
-               float u = phase * beamExtend;
-               Vector3f ringP = new Vector3f(
-                  Mth.lerp(u, r2Pos.x, relCenter.x),
-                  Mth.lerp(u, r2Pos.y, relCenter.y),
-                  Mth.lerp(u, r2Pos.z, relCenter.z)
-               );
-               float accR = (1.15F + phase * 1.45F) * vScale;
-               float accA = bAlpha * Mth.sin(phase * Mth.PI);
-               mb.emitBeveledRingArc(ringP, axisU, axisV, axisN, accR, 0.14F * vScale, 0.12F * vScale,
-                  phase * 4.0F, phase * 4.0F + 2.55F, 12, 1.0F, bpMix, 0.85F, accA, baseSeed + 75 + k);
-               mb.emitBeveledRingArc(ringP, axisU, axisV, axisN, accR, 0.14F * vScale, 0.12F * vScale,
-                  phase * 4.0F + Mth.PI, phase * 4.0F + Mth.PI + 2.55F, 12, 1.0F, bpMix, 0.45F, accA, baseSeed + 80 + k);
+            // 沿主光束高速前掠的 3 道折角撕裂空间电弧（打破死板笔直塑料筒感！）
+            int arcSegs = 14;
+            Vector3f[] aPts = new Vector3f[arcSegs];
+            float[] aWs = new float[arcSegs];
+            float[] aAs = new float[arcSegs];
+            for (int e = 0; e < 3; e++) {
+               float phBase = e * (Mth.TWO_PI / 3.0F) - t * 0.52F;
+               for (int k = 0; k < arcSegs; k++) {
+                  float u = (float)k / (arcSegs - 1);
+                  float jagAng = phBase + u * 8.5F + Mth.sin(u * 19.0F - t * 1.4F + e * 2.1F) * 0.65F;
+                  float helR = coreWidth * (0.62F + 0.36F * Mth.sin(u * 13.0F + e * 1.7F)) * Mth.sin(u * Mth.PI);
+                  float cs = Mth.cos(jagAng), sn = Mth.sin(jagAng);
+                  aPts[k] = new Vector3f(
+                     Mth.lerp(u, r2Pos.x, beamEnd.x) + (axisU.x * cs + axisV.x * sn) * helR,
+                     Mth.lerp(u, r2Pos.y, beamEnd.y) + (axisU.y * cs + axisV.y * sn) * helR,
+                     Mth.lerp(u, r2Pos.z, beamEnd.z) + (axisU.z * cs + axisV.z * sn) * helR
+                  );
+                  aWs[k] = (0.032F + 0.042F * Mth.sin(u * Mth.PI)) * vScale;
+                  aAs[k] = bAlpha * 0.92F;
+               }
+               mb.emitCameraRibbon(aPts, aWs, aAs, TerminusSpatialFractureMeshBuilder.PART_CONDUIT,
+                  1.0F, bpMix, e == 2 ? 0.92F : 0.35F, baseSeed + 85 + e, false);
             }
+
+            // 炮口前方 1 道极薄八边形音爆激波棱环（彻底取消光束中段那 3 个太阳能板小圈！）
+            float shockPhase = ((t - SpatialFracturePattern.BEAM_FIRE_TICK) * 0.12F) % 1.0F;
+            float su = shockPhase * 0.28F * beamExtend;
+            Vector3f ringP = new Vector3f(
+               Mth.lerp(su, r2Pos.x, beamEnd.x),
+               Mth.lerp(su, r2Pos.y, beamEnd.y),
+               Mth.lerp(su, r2Pos.z, beamEnd.z)
+            );
+            float accR = (1.35F + shockPhase * 1.65F) * vScale;
+            float accA = bAlpha * (1.0F - shockPhase) * 0.85F;
+            mb.emitBeveledRingArc(ringP, axisU, axisV, axisN, accR, 0.075F * vScale, 0.065F * vScale,
+               0.0F, Mth.TWO_PI - 0.02F, 8, 1.0F, bpMix, 0.90F, accA, baseSeed + 76);
          }
       }
    }
@@ -311,35 +334,40 @@ final class TerminusSpatialCannonAndParticles {
       float collapsePull = FxMath.window(t, SpatialFracturePattern.COLLAPSE_START_TICK, SpatialFracturePattern.IMPLOSION_START_TICK);
       float arcRadBase = Mth.clamp(radius * 0.68F, 8.0F, 46.0F) * (1.0F - 0.45F * collapsePull);
 
-      // 10 道立体错角倾斜平面的巨型暗芯刀弧，持续交错斩掠爆心
-      for (int i = 0; i < 10; i++) {
-         float period = 18.0F + (i % 4) * 5.0F;
-         float cycle = ((t - SpatialFracturePattern.STORM_START_TICK) + i * 7.3F + seed01 * 23.0F) / period;
+      // 7 道极窄高反差立体交叉双斜面空间裂痕（彻底根除图 2 飘在半空的扁平灰蓝宽弯月纸片！）
+      for (int i = 0; i < 7; i++) {
+         float period = 20.0F + (i % 4) * 5.5F;
+         float cycle = ((t - SpatialFracturePattern.STORM_START_TICK) + i * 8.1F + seed01 * 23.0F) / period;
          int cycleIdx = (int)Math.floor(cycle);
          float localP = cycle - cycleIdx;
-         if (localP > 0.72F) {
+         if (localP > 0.64F) {
             continue;
          }
-         float p01 = localP / 0.72F;
-         float headFrac = FxMath.easeOutCubic(Math.min(1.0F, p01 * 1.45F));
-         float tailFrac = FxMath.easeInQuad(Math.max(0.0F, (p01 - 0.16F) / 0.84F));
+         float p01 = localP / 0.64F;
+         float headFrac = FxMath.easeOutCubic(Math.min(1.0F, p01 * 1.55F));
+         float tailFrac = FxMath.easeInQuad(Math.max(0.0F, (p01 - 0.12F) / 0.88F));
          if (tailFrac >= headFrac - 0.03F) {
             continue;
          }
-         float yaw = (i * 0.628F + cycleIdx * 1.37F + seed01 * Mth.TWO_PI);
-         float tilt = 0.28F + 0.65F * (((i * 37 + cycleIdx * 19) & 15) / 15.0F) * ((i & 1) == 0 ? 1.0F : -1.0F);
-         Vector3f u = new Vector3f(Mth.cos(yaw), Mth.sin(tilt) * 0.55F, Mth.sin(yaw)).normalize();
+         float yaw = (i * 0.897F + cycleIdx * 1.43F + seed01 * Mth.TWO_PI);
+         float tilt = 0.34F + 0.62F * (((i * 37 + cycleIdx * 19) & 15) / 15.0F) * ((i & 1) == 0 ? 1.0F : -1.0F);
+         Vector3f u = new Vector3f(Mth.cos(yaw), Mth.sin(tilt) * 0.58F, Mth.sin(yaw)).normalize();
          Vector3f ref = new Vector3f(-Mth.sin(yaw), Mth.cos(tilt), Mth.cos(yaw)).normalize();
          Vector3f n = new Vector3f(u).cross(ref).normalize();
          Vector3f v = new Vector3f(n).cross(u).normalize();
 
-         float outerR = arcRadBase * (0.68F + 0.45F * ((i % 3) * 0.45F));
-         float innerR = outerR * 0.74F;
-         float arcAlpha = baseA * (1.0F - p01 * p01) * (0.72F + 0.28F * pulseBoost);
-         float tone = (i % 5 == 0) ? 0.92F : (0.25F + 0.45F * ((i & 1)));
+         float outerR = arcRadBase * (0.55F + 0.48F * ((i % 3) * 0.45F));
+         // 舒展弯月剃刀比例（innerR = 0.895 * outerR）：刀腹有足够深黑裂隙对比度、两端针尖归零，既不扁成宽纸片也不细成灰铁丝
+         float innerR = outerR * 0.895F;
+         float arcAlpha = baseA * (1.0F - p01 * p01) * (0.78F + 0.22F * pulseBoost);
+         float tone = (i % 4 == 0) ? 0.92F : (0.25F + 0.45F * ((i & 1)));
          mb.emitDomainSlashArc(relCenter, u, v, innerR, outerR,
-            -1.18F, 1.18F, 14, headFrac, tailFrac,
+            -1.08F, 1.08F, 18, headFrac, tailFrac,
             0.55F + 0.45F * pulseBoost, bpMix, tone, arcAlpha, baseSeed + 100 + i);
+         Vector3f vCross = new Vector3f(v).mul(0.965F).fma(0.26F, n).normalize();
+         mb.emitDomainSlashArc(relCenter, u, vCross, innerR, outerR,
+            -1.08F, 1.08F, 18, headFrac, tailFrac,
+            0.55F + 0.45F * pulseBoost, bpMix, tone, arcAlpha * 0.85F, baseSeed + 110 + i);
       }
    }
 

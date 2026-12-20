@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.annihilation_blade.render.spatial_fracture;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.tesseract.TesseractWorldSnapshot;
 import QWQ.QingYi.annihilationblade.modern_ui.TerminusRedactionAtlas;
 import QWQ.QingYi.annihilationblade.render_engine.EngineCutsceneBridge;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
@@ -61,10 +62,10 @@ public final class TerminusCutscenePass {
          default -> 32.0F;
       };
 
-      // 1. Act I -> Act II 跨幕溶解（Act I 写入 scratch -> Act II 读取 scratch 写 outScene）
+      // 1. Act I -> Act II 十字斩碎镜群与向四周拨幕揭露（先将 Act II 碎星核渲染进只读 scratchScene，再由 Act I 在三维镜群背后折射与拨幕揭露！）
       if (snap.act1Weight() > 0.005F && snap.act2Weight() > 0.005F && canPingPong) {
-         renderAct1(pipe, snap, scratchScene, 0, 0, false, false, blueNoise, noise3d, w, h, frameIdx, steps);
-         renderAct2(pipe, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), snap.act1Weight(),
+         renderAct2(pipe, snap, scratchScene, blueNoise, blueNoise, 0.0F, blueNoise, noise3d, w, h, frameIdx, steps);
+         renderAct1(pipe, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), true, false, true,
             blueNoise, noise3d, w, h, frameIdx, steps);
          return true;
       }
@@ -77,6 +78,7 @@ public final class TerminusCutscenePass {
             crossfadeMode ? st.currentEmitTex : blueNoise,
             crossfadeMode && st.hasSceneEmit,
             crossfadeMode,
+            false,
             blueNoise, noise3d, w, h, frameIdx, steps
          );
          return true;
@@ -114,12 +116,13 @@ public final class TerminusCutscenePass {
          return true;
       }
 
-      // 6. Act V 碎星超新星·破镜回场
+      // 6. Act V 4D 拓扑魔方迎面轰砸·神识归体
       if (snap.act5Weight() > 0.005F) {
          renderAct5(
             pipe, snap, outScene,
             crossfadeMode ? st.currentSceneTex : blueNoise,
             crossfadeMode ? st.currentEmitTex : blueNoise,
+            crossfadeMode,
             crossfadeMode && st.hasSceneEmit,
             blueNoise, noise3d, w, h, frameIdx
          );
@@ -133,13 +136,16 @@ public final class TerminusCutscenePass {
       EnginePipeline pipe,
       TerminusCutsceneController.FrameSnapshot snap,
       SceneTarget dst,
-      int prevSceneTex, int prevEmitTex, boolean hasPrevEmit, boolean isCrossfade,
+      int prevSceneTex, int prevEmitTex, boolean hasPrevEmit, boolean isCrossfade, boolean hasAct2Backdrop,
       int blueNoise, int noise3d, int w, int h, int frameIdx, float steps
    ) {
       ShaderInstance s = TerminusShaders.saAct1Mirrors;
-      boolean wcReady = WorldCapture.INSTANCE.ready();
-      int wcTex = wcReady ? WorldCapture.INSTANCE.atlasTexture() : blueNoise;
-      float wcFace = wcReady ? (float)WorldCapture.INSTANCE.faceSize() : 64.0F;
+      boolean wcLive = WorldCapture.INSTANCE.ready() && WorldCapture.INSTANCE.atlasTexture() != 0;
+      TesseractWorldSnapshot snapFallback = TesseractWorldSnapshot.INSTANCE;
+      boolean snapValid = !wcLive && snapFallback.isValid();
+      boolean wcReady = wcLive || snapValid;
+      int wcTex = wcLive ? WorldCapture.INSTANCE.atlasTexture() : (snapValid ? snapFallback.textureId() : blueNoise);
+      float wcFace = wcLive ? (float)WorldCapture.INSTANCE.faceSize() : (snapValid ? snapFallback.faceSize() : 64.0F);
       int nebulaTex = CinemaTextures.INSTANCE.textureOrFallback(CinemaTextures.Asset.TERMINUS_CAUSALITY_NEBULA, blueNoise);
 
       dst.bindWriteDual();
@@ -160,8 +166,14 @@ public final class TerminusCutscenePass {
       s.safeGetUniform("BreakMeta").set(
          isCrossfade ? snap.screenBreakProgress() : 0.0F,
          hasPrevEmit ? 1.0F : 0.0F,
-         Mth.sin(snap.act1Progress() * Mth.PI) * 0.08F,
+         Mth.sin(snap.act1Progress() * Mth.PI) * 0.08F * (1.0F - snap.act1FinalePart()),
          1.0F
+      );
+      s.safeGetUniform("FinaleMeta").set(
+         snap.act1FinaleCleave(),
+         snap.act1FinalePart(),
+         hasAct2Backdrop ? snap.act1Act2BackdropMix() : 0.0F,
+         snap.act1CleaveFlash()
       );
       pipe.drawFullscreen(s, programId -> EnginePipeline.bindNoise3D(programId, noise3d), null, w, h);
    }
@@ -250,7 +262,7 @@ public final class TerminusCutscenePass {
       EnginePipeline pipe,
       TerminusCutsceneController.FrameSnapshot snap,
       SceneTarget dst,
-      int worldColTex, int worldEmitTex, boolean hasWorldEmit,
+      int worldColTex, int worldEmitTex, boolean hasWorldScene, boolean hasWorldEmit,
       int blueNoise, int noise3d, int w, int h, int frameIdx
    ) {
       ShaderInstance s = TerminusShaders.saAct5Supernova;
@@ -262,14 +274,15 @@ public final class TerminusCutscenePass {
       RenderSystem.disableCull();
       RenderSystem.disableBlend();
 
-      RenderSystem.setShaderTexture(0, worldColTex > 0 ? worldColTex : blueNoise);
-      RenderSystem.setShaderTexture(1, worldEmitTex > 0 ? worldEmitTex : blueNoise);
+      RenderSystem.setShaderTexture(0, (hasWorldScene && worldColTex > 0) ? worldColTex : blueNoise);
+      RenderSystem.setShaderTexture(1, (hasWorldEmit && worldEmitTex > 0) ? worldEmitTex : blueNoise);
       RenderSystem.setShaderTexture(2, diskTex);
       RenderSystem.setShaderTexture(3, blueNoise);
 
       s.safeGetUniform("OutSize").set((float)w, (float)h);
       s.safeGetUniform("FrameMeta").set((float)frameIdx, snap.timeSec(), snap.seed01(), 0.0F);
       s.safeGetUniform("NovaMeta").set(snap.act5Progress(), snap.curtainSplit(), snap.reentryMix(), hasWorldEmit ? 1.0F : 0.0F);
+      s.safeGetUniform("SlamMeta").set(snap.slamCoil(), snap.slamBallistic(), snap.slamAftermath(), hasWorldScene ? 1.0F : 0.0F);
       pipe.drawFullscreen(s, programId -> EnginePipeline.bindNoise3D(programId, noise3d), null, w, h);
    }
 

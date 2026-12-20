@@ -20,6 +20,7 @@
     "uniforms": [
         { "name": "OutSize", "type": "float", "count": 2, "values": [1280.0, 720.0] },
         { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.37, 0.0] },
-        { "name": "NovaMeta", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] }
+        { "name": "NovaMeta", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] },
+        { "name": "SlamMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
     ]
 }

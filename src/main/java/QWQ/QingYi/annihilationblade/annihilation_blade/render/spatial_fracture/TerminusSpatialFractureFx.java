@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnap
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.causal.TerminusEntitySliceRenderer;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.judgement.TerminusJudgementSliceRenderer;
+import QWQ.QingYi.annihilationblade.annihilation_blade.render.tesseract.TesseractWorldSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
@@ -419,6 +420,12 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
       this.pulseBoost *= 0.88F;
       float att = this.distanceAttenuation();
 
+      // 在 Prologue 尾段至整个 Act I 镜面裂谷期间（48 ~ 146t），零区块重绘开销保活已抓好的 3×2 WorldCapture 图集，
+      // 彻底根除 63t 时 tickIdle 清空 validThisFrame 导致 Act I 退化为无快照兜底的问题！
+      if (this.age >= 48 && this.age <= 146 && !this.isCancelling()) {
+         WorldCapture.INSTANCE.keepAlive();
+      }
+
       // 保持被处决活体在 25t 碎解窗口内 100% 静默（0 红尸闪烁）
       if (this.detonated && !this.suppressedEntityIds.isEmpty()) {
          int post = this.age - this.detonateTick;
@@ -556,7 +563,10 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
    @Nullable
    @Override
    public WorldCapture.Request worldCaptureRequest(FxFrame frame, EngineQuality.Spec quality) {
-      // Prologue 实景期（0~60t）与回场预热期（438~468t）高优先捕获真实战场 3×2 立方图集供 Act I & Act V 碎镜实时折射！
+      // Prologue 实景期（0~62t）与回场预热期（434~470t）高优先捕获真实战场 3×2 立方图集，并同步刷新持久化快照
+      if (this.age <= 62 && WorldCapture.INSTANCE.ready()) {
+         TesseractWorldSnapshot.INSTANCE.maybeCaptureFromWorldCapture();
+      }
       if ((this.age <= 62 || (this.age >= SpatialFracturePattern.CAPTURE_PREWARM_TICK - 4 && this.age <= 470))
          && !this.isCancelling()) {
          return new WorldCapture.Request(this.impactCenter, Math.min(84.0F, this.radius * 2.2F), true, false);
@@ -695,11 +705,11 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
 
       // ─── 2. Stage 4 实景多效合一（多块地形刚体浮空 + 非共点碎镜切屏 + 深渊星裂地疤 + 冲击波） ───
       if (TerminusShaders.spatialWorldShatterReady()) {
-         // 2a. 6 条非共点碎镜切屏：Prologue 46~58t 破界瞬切 + 524~556t 实景终极碎屏（彻底告别 8 条米字黑棍！）
+         // 2a. 4 条透明无黑棍玻璃错位切屏：Prologue 46~56t 破界瞬切 + 524~540t 爆轰干脆闪切（0.65s 即咬合退场，绝不横挡战场视野！）
          float breakShatter = FxMath.easeOutCubic(FxMath.window(t, 46.0F, 50.0F))
-            * (1.0F - FxMath.window(t, 53.0F, 62.0F));
-         float detShatter = FxMath.easeOutCubic(FxMath.window(t, this.detonateTick, this.detonateTick + 4.0F))
-            * (1.0F - FxMath.easeInOutCubic(FxMath.window(t, this.detonateTick + 10.0F, this.detonateTick + 36.0F)));
+            * (1.0F - FxMath.window(t, 52.0F, 59.0F));
+         float detShatter = FxMath.easeOutCubic(FxMath.window(t, this.detonateTick, this.detonateTick + 2.5F))
+            * (1.0F - FxMath.easeInOutCubic(FxMath.window(t, this.detonateTick + 4.0F, this.detonateTick + 17.0F)));
          float shatterAmt = Mth.clamp(Math.max(breakShatter * 0.78F, detShatter), 0.0F, 1.0F) * env;
 
          // 2b. 8 板块地形刚体浮空错位（486 ~ 566t）

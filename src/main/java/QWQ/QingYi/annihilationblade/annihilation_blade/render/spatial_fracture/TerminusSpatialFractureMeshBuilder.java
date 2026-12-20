@@ -162,9 +162,14 @@ public final class TerminusSpatialFractureMeshBuilder {
                );
             }
          }
-         // 端盖封闭（首尾 45° 机械断口亮端盖：auxA = 0.96 触发亮切面与 Bloom）
+         // 端盖封闭（内凹暗膛 + 仅外圈 1.5px 金属亮切框：中心 auxB=0.0 沉黑，外缘 auxB=1.0 锐亮，彻底根除惨白泡沫断面！）
          if (s == 0 || s == segments) {
-            Vector3f capCenter = new Vector3f(center.x + rx * radius, center.y + ry * radius, center.z + rz * radius);
+            float recessSign = (s == 0) ? 1.0F : -1.0F;
+            Vector3f capCenter = new Vector3f(
+               center.x + rx * radius + axisN.x * (recessSign * axialDepth * 0.20F),
+               center.y + ry * radius + axisN.y * (recessSign * axialDepth * 0.20F),
+               center.z + rz * radius + axisN.z * (recessSign * axialDepth * 0.20F)
+            );
             Vector3f capNorm = new Vector3f(-axisU.x * sn + axisV.x * cs, -axisU.y * sn + axisV.y * cs, -axisU.z * sn + axisV.z * cs);
             if (s == 0) {
                capNorm.negate();
@@ -177,7 +182,7 @@ public final class TerminusSpatialFractureMeshBuilder {
                   capNorm,
                   0.5F, 0.5F, 0.0F, 0.0F, 1.0F, 1.0F,
                   overload, bpMix, tone, alpha,
-                  PART_CANNON_RING, seedByte, 0.95F, 0.96F, 1.0F
+                  PART_CANNON_RING, seedByte, 0.95F, 0.96F, 0.0F, 1.0F, 1.0F
                );
             }
          }
@@ -187,7 +192,7 @@ public final class TerminusSpatialFractureMeshBuilder {
       }
    }
 
-   // ───────────────────────────── 2. 3D 机械黑曜棱晶卡钳（四方位咬合炮口） ─────────────────────────────
+   // ───────────────────────────── 2. 3D 机械黑曜磁轨导轨翼（修长折角沿炮轴夹持聚束，彻底告别粉尖小三角） ─────────────────────────────
 
    public void emitMechanicalClamp(
       Vector3f basePos,
@@ -205,29 +210,44 @@ public final class TerminusSpatialFractureMeshBuilder {
       if (alpha <= 0.005F) {
          return;
       }
-      // 6 顶点双锥棱晶机械钳体（尾部厚实、尖端削成剃刀楔形直指炮口轴心）
-      Vector3f tip = new Vector3f(basePos).fma(length, inwardDir);
-      Vector3f shoulder = new Vector3f(basePos).fma(length * 0.28F, inwardDir);
-      Vector3f tail = new Vector3f(basePos).fma(-length * 0.16F, inwardDir);
+      // 修长精悍黑曜磁轨卡尺导叶：紧贴炮环外沿流线伸出，收窄黑面体量避免蝙蝠翼遮挡，突出锐利机械棱线
+      Vector3f foreTip = new Vector3f(basePos).fma(length * 0.52F, inwardDir).fma(length * 1.15F, axialDir);
+      Vector3f innerRail = new Vector3f(basePos).fma(length * 0.38F, inwardDir).fma(length * 0.22F, axialDir);
+      Vector3f aftRoot = new Vector3f(basePos).fma(length * 0.06F, inwardDir).fma(-length * 0.42F, axialDir);
+      Vector3f outerSpine = new Vector3f(basePos).fma(-length * 0.08F, inwardDir).fma(length * 0.28F, axialDir);
 
-      Vector3f pTop = new Vector3f(shoulder).fma(thick * 0.5F, axialDir);
-      Vector3f pBot = new Vector3f(shoulder).fma(-thick * 0.5F, axialDir);
-      Vector3f pLeft = new Vector3f(shoulder).fma(width * 0.5F, tangentDir);
-      Vector3f pRight = new Vector3f(shoulder).fma(-width * 0.5F, tangentDir);
+      Vector3f sideL = new Vector3f(basePos).fma(length * 0.16F, inwardDir).fma(length * 0.26F, axialDir).fma(width * 0.28F, tangentDir);
+      Vector3f sideR = new Vector3f(basePos).fma(length * 0.16F, inwardDir).fma(length * 0.26F, axialDir).fma(-width * 0.28F, tangentDir);
 
-      Vector3f[] ring = { pTop, pLeft, pBot, pRight };
-      for (int i = 0; i < 4; i++) {
-         Vector3f a = ring[i];
-         Vector3f b = ring[(i + 1) & 3];
-         // 前段刀锋斜面（指向炮心，uv.x = 1.0 at tip）
-         this.computeTriNormal(tip, a, b, this.tN);
-         emitTri(this.solidBuilder, tip, a, b, this.tN, 1.0F, 0.5F, 0.28F, 0.0F, 0.28F, 1.0F,
-            overload, bpMix, (i & 1) == 0 ? 0.25F : 0.75F, alpha, PART_CLAMP, seedByte, 0.85F, 0.75F, 0.5F);
-         // 后段护甲斜面
-         this.computeTriNormal(tail, b, a, this.tN);
-         emitTri(this.solidBuilder, tail, b, a, this.tN, 0.0F, 0.5F, 0.28F, 1.0F, 0.28F, 0.0F,
-            overload, bpMix, 0.15F, alpha, PART_CLAMP, seedByte, 0.25F, 0.35F, 0.5F);
-      }
+      // 内侧导能剃刀斜面（uv.x 在 innerRail -> foreTip 侧 = 1.0，仅内侧一线导能亮锋！）
+      this.computeTriNormal(foreTip, innerRail, sideL, this.tN);
+      emitTri(this.solidBuilder, foreTip, innerRail, sideL, this.tN, 1.0F, 1.0F, 1.0F, 0.25F, 0.18F, 0.5F,
+         overload, bpMix, 0.30F, alpha, PART_CLAMP, seedByte, 0.90F, 0.85F, 0.5F);
+      this.computeTriNormal(foreTip, sideR, innerRail, this.tN);
+      emitTri(this.solidBuilder, foreTip, sideR, innerRail, this.tN, 1.0F, 1.0F, 0.18F, 0.5F, 1.0F, 0.25F,
+         overload, bpMix, 0.70F, alpha, PART_CLAMP, seedByte, 0.90F, 0.85F, 0.5F);
+
+      // 外脊重装黑曜护甲面（uv.x <= 0.35，沉稳冷冽黑曜暗钢）
+      this.computeTriNormal(foreTip, sideL, outerSpine, this.tN);
+      emitTri(this.solidBuilder, foreTip, sideL, outerSpine, this.tN, 0.45F, 1.0F, 0.18F, 0.5F, 0.0F, 0.45F,
+         overload, bpMix, 0.18F, alpha, PART_CLAMP, seedByte, 0.35F, 0.40F, 0.5F);
+      this.computeTriNormal(foreTip, outerSpine, sideR, this.tN);
+      emitTri(this.solidBuilder, foreTip, outerSpine, sideR, this.tN, 0.45F, 1.0F, 0.0F, 0.45F, 0.18F, 0.5F,
+         overload, bpMix, 0.22F, alpha, PART_CLAMP, seedByte, 0.35F, 0.40F, 0.5F);
+
+      // 尾部锁扣斜面
+      this.computeTriNormal(aftRoot, outerSpine, sideL, this.tN);
+      emitTri(this.solidBuilder, aftRoot, outerSpine, sideL, this.tN, 0.0F, 0.0F, 0.0F, 0.45F, 0.18F, 0.5F,
+         overload, bpMix, 0.15F, alpha, PART_CLAMP, seedByte, 0.20F, 0.25F, 0.5F);
+      this.computeTriNormal(aftRoot, sideR, outerSpine, this.tN);
+      emitTri(this.solidBuilder, aftRoot, sideR, outerSpine, this.tN, 0.0F, 0.0F, 0.18F, 0.5F, 0.0F, 0.45F,
+         overload, bpMix, 0.15F, alpha, PART_CLAMP, seedByte, 0.20F, 0.25F, 0.5F);
+      this.computeTriNormal(aftRoot, sideL, innerRail, this.tN);
+      emitTri(this.solidBuilder, aftRoot, sideL, innerRail, this.tN, 0.35F, 0.0F, 0.18F, 0.5F, 1.0F, 0.25F,
+         overload, bpMix, 0.40F, alpha, PART_CLAMP, seedByte, 0.55F, 0.50F, 0.5F);
+      this.computeTriNormal(aftRoot, innerRail, sideR, this.tN);
+      emitTri(this.solidBuilder, aftRoot, innerRail, sideR, this.tN, 0.35F, 0.0F, 1.0F, 0.25F, 0.18F, 0.5F,
+         overload, bpMix, 0.40F, alpha, PART_CLAMP, seedByte, 0.55F, 0.50F, 0.5F);
    }
 
    // ───────────────────────────── 3. 收锋重墨黑曜螺旋导轨 & 暗芯断裂光束 ─────────────────────────────
@@ -619,18 +639,31 @@ public final class TerminusSpatialFractureMeshBuilder {
       float r, float g, float bl, float a,
       int partId, int seedByte, float extra, float auxA, float auxB
    ) {
+      emitTri(b, p0, p1, p2, n, u0, v0, u1, v1, u2, v2, r, g, bl, a, partId, seedByte, extra, auxA, auxB, auxB, auxB);
+   }
+
+   private static void emitTri(
+      BufferBuilder b,
+      Vector3f p0, Vector3f p1, Vector3f p2,
+      Vector3f n,
+      float u0, float v0, float u1, float v1, float u2, float v2,
+      float r, float g, float bl, float a,
+      int partId, int seedByte, float extra, float auxA, float auxB0, float auxB1, float auxB2
+   ) {
       int uv1u = (partId & 15) | ((seedByte & 255) << 4);
       int uv1v = Math.round(Mth.clamp(extra, 0.0F, 1.0F) * 16383.0F);
       int uv2u = Math.round(Mth.clamp(auxA, 0.0F, 1.0F) * 16383.0F);
-      int uv2v = Math.round(Mth.clamp(auxB, 0.0F, 1.0F) * 16383.0F);
+      int b0 = Math.round(Mth.clamp(auxB0, 0.0F, 1.0F) * 16383.0F);
+      int b1 = Math.round(Mth.clamp(auxB1, 0.0F, 1.0F) * 16383.0F);
+      int b2 = Math.round(Mth.clamp(auxB2, 0.0F, 1.0F) * 16383.0F);
       int cr = Math.round(Mth.clamp(r, 0.0F, 1.0F) * 255.0F);
       int cg = Math.round(Mth.clamp(g, 0.0F, 1.0F) * 255.0F);
       int cb = Math.round(Mth.clamp(bl, 0.0F, 1.0F) * 255.0F);
       int ca = Math.round(Mth.clamp(a, 0.0F, 1.0F) * 255.0F);
 
-      b.vertex(p0.x, p0.y, p0.z).color(cr, cg, cb, ca).uv(u0, v0).overlayCoords(uv1u, uv1v).uv2(uv2u, uv2v).normal(n.x, n.y, n.z).endVertex();
-      b.vertex(p1.x, p1.y, p1.z).color(cr, cg, cb, ca).uv(u1, v1).overlayCoords(uv1u, uv1v).uv2(uv2u, uv2v).normal(n.x, n.y, n.z).endVertex();
-      b.vertex(p2.x, p2.y, p2.z).color(cr, cg, cb, ca).uv(u2, v2).overlayCoords(uv1u, uv1v).uv2(uv2u, uv2v).normal(n.x, n.y, n.z).endVertex();
+      b.vertex(p0.x, p0.y, p0.z).color(cr, cg, cb, ca).uv(u0, v0).overlayCoords(uv1u, uv1v).uv2(uv2u, b0).normal(n.x, n.y, n.z).endVertex();
+      b.vertex(p1.x, p1.y, p1.z).color(cr, cg, cb, ca).uv(u1, v1).overlayCoords(uv1u, uv1v).uv2(uv2u, b1).normal(n.x, n.y, n.z).endVertex();
+      b.vertex(p2.x, p2.y, p2.z).color(cr, cg, cb, ca).uv(u2, v2).overlayCoords(uv1u, uv1v).uv2(uv2u, b2).normal(n.x, n.y, n.z).endVertex();
    }
 
    private VertexBuffer ensureSolidVbo() {

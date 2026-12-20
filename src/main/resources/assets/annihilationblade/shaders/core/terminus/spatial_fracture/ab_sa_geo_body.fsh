@@ -76,59 +76,78 @@ void main() {
     float outA = alpha;
 
     if (vPartId == 0) {
-        // 10 顶点斜切厚壁黑曜蓝钢炮环（压黑主体 + 拉丝微纹理 + 72/12 铂银刻度 + 45° 断口端盖）
-        float brush = sin(vUv.x * 96.0 + n3.r * 5.0) * 0.5 + 0.5;
-        float tick72 = smoothstep(0.92, 0.99, abs(cos(vUv.x * 72.0 * ST_PI)));
-        float tick12 = smoothstep(0.96, 0.996, abs(cos(vUv.x * 12.0 * ST_PI)));
-        float seamLine = smoothstep(0.12, 0.0, abs(vUv.y - 0.5));
-        float capBoost = smoothstep(0.75, 0.98, vAuxA);
-
-        vec3 obsidian = mix(AB_SA_ABYSS * 0.75, AB_SA_ROYAL * 0.34, brush * 0.45 + fresnel * 0.55);
-        vec3 accent = mix(AB_SA_CYAN, AB_SA_SILVER, tone);
-        col = obsidian + accent * (tick12 * 0.38 + tick72 * 0.14 + seamLine * 0.22)
-            + mix(AB_SA_CYAN, AB_SA_MAGENTA, overload * 0.55) * (capBoost * 0.42 + fresnel * 0.24);
-        outA = clamp(alpha * 0.97, 0.0, 1.0);
+        // 八角斜切厚壁黑曜重钢主炮环（彻底剔除 72 格太阳能光伏板横纹与惨白端盖！压深 88% 黑曜暗钢，仅勾勒双侧极细冷银冰青折棱）
+        float isCap = step(0.82, vAuxA);
+        if (isCap > 0.5) {
+            // 45° 机械断口端盖：膛芯深黑内凹（vAuxB < 0.80），仅最外圈 1.5px 金属切框（vAuxB >= 0.82）锐亮
+            float capRim = smoothstep(0.78, 0.93, vAuxB);
+            float innerGroove = smoothstep(0.32, 0.38, vAuxB) * (1.0 - smoothstep(0.38, 0.45, vAuxB));
+            col = AB_SA_ABYSS * 0.25
+                + AB_SA_ROYAL * (innerGroove * 0.35)
+                + mix(AB_SA_CYAN, AB_SA_SILVER, 0.45) * (capRim * 0.72);
+            outA = clamp(alpha * 0.99, 0.0, 1.0);
+        } else {
+            float brush = sin(vUv.x * 28.0 + n3.r * 2.4) * 0.5 + 0.5;
+            // 仅在八角倒角折棱处（vUv.y ~ 0.14 与 0.86）走极细 1.5px 精密冷棱，每段弧仅点缀 3 枚稀疏锚槽刻标
+            float bevelEdge = exp(-abs(vUv.y - 0.14) * 58.0) + exp(-abs(vUv.y - 0.86) * 58.0);
+            float sparseNotch = smoothstep(0.985, 0.998, abs(cos(vUv.x * 3.0 * ST_PI))) * (1.0 - smoothstep(0.18, 0.42, abs(vUv.y - 0.5)));
+            vec3 obsidian = mix(AB_SA_ABYSS * 0.32, AB_SA_ROYAL * 0.22, brush * 0.35 + fresnel * 0.50);
+            vec3 accent = mix(AB_SA_CYAN, AB_SA_SILVER, tone);
+            col = obsidian + accent * (bevelEdge * 0.52 + sparseNotch * 0.38) + AB_SA_CYAN * (fresnel * 0.18);
+            outA = clamp(alpha * 0.98, 0.0, 1.0);
+        }
     } else if (vPartId == 1) {
-        // 4 组 3D 机械黑曜棱晶卡钳：冷峻暗钢斜切面 + 边缘锐棱
-        float edgeBevel = 1.0 - smoothstep(0.0, 0.12, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
-        float tipPulse = smoothstep(0.55, 1.0, vUv.x) * (0.35 + 0.65 * overload);
-        col = mix(AB_SA_ABYSS * 0.65, AB_SA_ROYAL * 0.42, fresnel * 0.65 + n3.g * 0.25);
-        col += mix(AB_SA_SILVER, AB_SA_CYAN, 0.6) * (edgeBevel * 0.32);
-        col += mix(AB_SA_CYAN, AB_SA_MAGENTA, overload * 0.72) * (tipPulse * 0.48);
-        outA = clamp(alpha * 0.98, 0.0, 1.0);
-    } else if (vPartId == 2) {
-        // 双环空间吸积隧道与重墨黑曜螺旋导轨（外暗内透，彻底告别紫色塑料筒）
-        float coreBand = exp(-pow((vUv.y - 0.5) * 2.6, 2.0));
-        float streak = smoothstep(0.32, 0.85, n3.r * 0.6 + n3.g * 0.4);
-        float edgeRim = smoothstep(0.36, 0.49, abs(vUv.y - 0.5));
-        col = mix(AB_SA_ABYSS * 0.5, AB_SA_INDIGO * 0.45, streak * 0.55) + AB_SA_CYAN * (edgeRim * 0.30);
-        outA = alpha * clamp(coreBand * 0.82 + edgeRim * 0.45, 0.0, 0.94);
-    } else if (vPartId == 3) {
-        // 暗曜墨芯 × 冰青双锋空间断裂主光束（黑芯强锚定白昼对比度，绝不糊成白棍）
-        float vAbs = abs(vUv.y - 0.5) * 2.0;
-        float inkCore = 1.0 - smoothstep(0.32, 0.64, vAbs);
-        float bladeEdge = smoothstep(0.54, 0.82, vAbs) * (1.0 - smoothstep(0.86, 1.0, vAbs));
-        float flow = textureLod(Noise3D, vec3(vUv.x * 3.5 - AbTime * 3.2, vUv.y * 2.0, vSeed), 0.0).r;
-        col = AB_SA_ABYSS * (0.45 + 0.55 * flow) + mix(AB_SA_CYAN, AB_SA_SILVER, flow) * (bladeEdge * 0.65);
-        outA = alpha * clamp(inkCore * 0.95 + bladeEdge * 0.72, 0.0, 0.98);
-    } else if (vPartId == 4) {
-        // 绝对漆黑史瓦西奇点核（中心纯黑吞光，外缘仅留 1 缕冰青光子环）
-        float photonRim = pow(1.0 - ndv, 5.2);
-        col = AB_SA_ABYSS * 0.15 + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, overload * 0.5) * (photonRim * 0.85);
+        // 精悍黑曜磁轨卡尺导叶：哑光黑曜装甲 + 清晰的冷银结构棱边 + 内侧高能冰青导轨刃
+        float innerRazor = smoothstep(0.76, 0.98, vUv.x);
+        float outerBevel = exp(-min(vUv.x, abs(vUv.y - 0.45)) * 28.0) * 0.45;
+        float armorFacet = pow(fresnel, 1.5) * 0.42;
+        col = mix(AB_SA_ABYSS * 0.35, AB_SA_ROYAL * 0.32, armorFacet + n3.g * 0.16);
+        col += AB_SA_SILVER * (outerBevel * 0.55) + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.42) * (innerRazor * 0.92);
         outA = clamp(alpha * 0.99, 0.0, 1.0);
+    } else if (vPartId == 2) {
+        // 紧绷纤细准星导能丝与光束缠绕电弧
+        float vAbs = abs(vUv.y - 0.5) * 2.0;
+        float laserCore = exp(-vAbs * vAbs * 5.2);
+        vec3 arcTint = (tone > 0.85) ? mix(AB_SA_CYAN, AB_SA_MAGENTA, 0.55) : mix(AB_SA_CYAN, AB_SA_INDIGO, 0.35);
+        col = mix(arcTint * 0.72, AB_SA_STAR_WHITE, laserCore * 0.82);
+        outA = alpha * clamp(laserCore * 0.95, 0.0, 0.98);
+    } else if (vPartId == 3) {
+        // 立体空间撕裂主光束：中心 8% 极细白炽激光丝 + 60% 高不透明极夜渊黑×电光靛紫吸光暗柱（白昼强反差压场！）+ 外沿冰青撕裂锋
+        float vAbs = abs(vUv.y - 0.5) * 2.0;
+        float flowA = textureLod(Noise3D, vec3(vUv.x * 6.5 - AbTime * 5.4, vUv.y * 2.5, vSeed), 0.0).r;
+        float flowB = textureLod(Noise3D, vec3(vUv.x * 14.0 - AbTime * 8.8, vUv.y * 4.0, vSeed + 0.37), 0.0).g;
+        float jagV = vAbs + (flowA - 0.5) * 0.09 + (flowB - 0.5) * 0.05;
+
+        float needleCore = 1.0 - smoothstep(0.02, 0.085, vAbs);
+        float abyssSheath = smoothstep(0.05, 0.14, vAbs) * (1.0 - smoothstep(0.64, 0.76, jagV));
+        float tearRim = smoothstep(0.60, 0.74, jagV) * (1.0 - smoothstep(0.78, 0.96, jagV));
+
+        vec3 darkVoidCore = mix(vec3(0.002, 0.005, 0.020), AB_SA_INDIGO * 0.28, flowA * 0.45);
+        col = darkVoidCore * abyssSheath
+            + AB_SA_STAR_WHITE * (needleCore * 0.98)
+            + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.35) * (tearRim * 0.92);
+        outA = alpha * clamp(needleCore + abyssSheath * 0.98 + tearRim * 0.92, 0.0, 0.995);
+    } else if (vPartId == 4) {
+        // 绝对漆黑史瓦西奇点核
+        float photonRim = pow(1.0 - ndv, 6.2);
+        col = vec3(0.001, 0.002, 0.008) + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, overload * 0.5) * (photonRim * 0.92);
+        outA = clamp(alpha * 0.995, 0.0, 1.0);
     } else if (vPartId == 5) {
-        // 次元之花黑曜暗芯巨型 3D 刀弧
-        float headCut = smoothstep(vExtra - 0.06, vExtra, vUv.x);
-        float tailCut = 1.0 - smoothstep(vAuxB, vAuxB + 0.08, vUv.x);
+        // 实景舒展弯月剃刀空间裂痕：高不透明极夜空间黑缝 + 电光靛紫内唇 + 刺破白昼的冰青恒星白外锋！
+        float headCut = smoothstep(vExtra - 0.05, vExtra, vUv.x);
+        float tailCut = 1.0 - smoothstep(vAuxB, vAuxB + 0.07, vUv.x);
         float spanMask = (1.0 - headCut) * (1.0 - tailCut);
         if (spanMask <= 0.01) {
             discard;
         }
-        float jag = (n3.r - 0.5) * 0.18;
-        float bodyMask = smoothstep(0.08, 0.34, vUv.y + jag) * (1.0 - smoothstep(0.82, 0.98, vUv.y));
-        float sharpTip = smoothstep(0.76, 0.96, vUv.y);
-        col = AB_SA_ABYSS * 0.6 + AB_SA_ROYAL * (n3.g * 0.25) + mix(AB_SA_CYAN, AB_SA_SILVER, tone) * (sharpTip * 0.55);
-        outA = alpha * spanMask * clamp(bodyMask * 0.92 + sharpTip * 0.85, 0.0, 0.96);
+        float tipTaper = sin(clamp((vUv.x - vAuxB) / max(vExtra - vAuxB, 0.04), 0.0, 1.0) * ST_PI);
+        float darkSlit = smoothstep(0.06, 0.26, vUv.y) * (1.0 - smoothstep(0.74, 0.92, vUv.y));
+        float innerVein = exp(-pow((vUv.y - 0.68) * 11.0, 2.0));
+        float razorEdge = exp(-pow((vUv.y - 0.86) * 14.0, 2.0));
+        col = vec3(0.002, 0.004, 0.016) * darkSlit
+            + mix(AB_SA_ROYAL, AB_SA_INDIGO, 0.6) * (innerVein * 0.65)
+            + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.62) * (razorEdge * 1.05);
+        outA = alpha * spanMask * tipTaper * clamp(darkSlit * 0.96 + razorEdge * 0.99, 0.0, 0.99);
     } else if (vPartId == 6) {
         // 3D 实景折射厚晶碎镜片（采样 WorldCapture / 实景 + 去绿冷靛化 + 单侧迎光倒角）
         float edgeDist = vAuxA;

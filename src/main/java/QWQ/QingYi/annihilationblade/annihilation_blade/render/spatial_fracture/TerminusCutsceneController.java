@@ -153,6 +153,11 @@ public final class TerminusCutsceneController {
       float act3Weight,
       float act4Weight,
       float act5Weight,
+      // Act I -> Act II 十字斩碎镜群与向四周拨幕参数
+      float act1FinaleCleave,
+      float act1FinalePart,
+      float act1Act2BackdropMix,
+      float act1CleaveFlash,
       // Act II 碎星核参数
       float starCoreYaw,
       float starCorePitch,
@@ -171,9 +176,12 @@ public final class TerminusCutsceneController {
       float silenceMix,
       float slashStage,
       float slashFlash,
-      // Act V 超新星与破镜回场参数
+      // Act V 4D 拓扑魔方蓄力锁魂、狂暴砸脸与神识归体参数
       float curtainSplit,
       float reentryMix,
+      float slamCoil,
+      float slamBallistic,
+      float slamAftermath,
       CinemaPost cinemaPost
    ) implements EngineCutsceneBridge.CutsceneSnapshot {
    }
@@ -212,7 +220,14 @@ public final class TerminusCutsceneController {
 
    public boolean shouldHideFirstPersonHand() {
       FrameSnapshot s = this.latestSnapshot;
-      return s != null && s.active() && (s.opacity() > 0.05F || TerminusDirectorCamera.INSTANCE.isActive());
+      if (s == null || !s.active()) {
+         return false;
+      }
+      if (s.slamAftermath() > 0.04F) {
+         // 442.2t 4D 魔方将神识砸回本体的瞬间立即重现第一人称持刀双手，强化魂魄归体冲击感！
+         return false;
+      }
+      return s.opacity() > 0.05F || TerminusDirectorCamera.INSTANCE.isActive();
    }
 
    /** 由实战 {@link TerminusSpatialFractureFx} 启动双栖或纯异空间导演过场。 */
@@ -267,11 +282,11 @@ public final class TerminusCutsceneController {
          case DEBUG_FULL -> LIVE_DURATION_SEC;
          case DEBUG_SPACE_ONLY -> 20.0F;
          case DEBUG_PROLOGUE -> 3.4F;
-         case DEBUG_ACT1 -> 4.6F;
+         case DEBUG_ACT1 -> 5.2F;
          case DEBUG_ACT2 -> 4.8F;
          case DEBUG_ACT3 -> 5.0F;
-         case DEBUG_ACT4 -> 3.6F;
-         case DEBUG_ACT5 -> 4.6F;
+         case DEBUG_ACT4 -> 3.8F;
+         case DEBUG_ACT5 -> 5.0F;
          case DEBUG_ALERT -> 4.0F;
          default -> LIVE_DURATION_SEC;
       };
@@ -422,13 +437,23 @@ public final class TerminusCutsceneController {
       if (s.handoffFlash() > 0.01F) {
          optics.addFlash(0xBFF0FF, s.handoffFlash() * 0.55F);
       }
+      // Act V 4D 拓扑魔方迎面轰砸眉心与神识归体瞬态径向动态模糊 + 边缘棱镜色散冲击波
+      if (s.slamBallistic() > 0.25F && s.slamAftermath() <= 0.001F) {
+         float rush = (s.slamBallistic() - 0.25F) / 0.75F;
+         optics.zoomBlur = Math.max(optics.zoomBlur, rush * rush * 0.34F);
+         optics.aberration = Math.max(optics.aberration, rush * rush * 0.28F);
+      } else if (s.slamAftermath() > 0.001F && s.slamAftermath() < 0.75F) {
+         float decay = 1.0F - smoothstep(0.0F, 0.72F, s.slamAftermath());
+         optics.zoomBlur = Math.max(optics.zoomBlur, decay * 0.38F);
+         optics.aberration = Math.max(optics.aberration, decay * 0.44F);
+      }
    }
 
    private FrameSnapshot buildSnapshot(float tick, float skipMul) {
       float totalP = Mth.clamp(tick / LIVE_DURATION_TICKS, 0.0F, 1.0F);
       float timeSec = tick / 20.0F;
 
-      // ─── 1. 更新真 3D 导演机位状态（Prologue 0~56t 与 Reentry 444~456t） ───
+      // ─── 1. 更新真 3D 导演机位状态（Prologue 0~56t 与 420~456t 神识轰砸归体） ───
       if (this.mode.usesDirectorCamera && !this.skipping) {
          if (tick < 20.0F) {
             TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.SHOT0_IAIDO_STANCE, tick / 20.0F, 1.0F, true);
@@ -436,15 +461,16 @@ public final class TerminusCutsceneController {
             TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.SHOT1_CANNON_LOCK, (tick - 20.0F) / 20.0F, 1.0F, true);
          } else if (tick < 56.0F) {
             TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.SHOT2_BEAM_DIVE, (tick - 40.0F) / 16.0F, 0.85F, true);
-         } else if (tick >= 444.0F && tick < 456.0F) {
-            TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.REENTRY_RETURN, (tick - 444.0F) / 12.0F, 0.0F, false);
+         } else if (tick >= 420.0F && tick < 456.0F) {
+            // 420t 满屏过场态无感预切入，420~442.2t 随 4D 魔方轰向本体，442.2~456t 第一人称颅腔受击弹性回弹！
+            TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.REENTRY_RETURN, (tick - 420.0F) / 36.0F, 0.0F, tick < 443.0F);
          } else {
             TerminusDirectorCamera.INSTANCE.deactivate();
          }
       }
 
       // ─── 2. 计算 2.39:1 电影黑边、全屏过场不透明度与 Prologue 碎屏进度 ───
-      float letterbox = smoothstep(0.0F, 10.0F, tick) * (1.0F - smoothstep(446.0F, 456.0F, tick)) * skipMul;
+      float letterbox = smoothstep(0.0F, 10.0F, tick) * (1.0F - smoothstep(443.0F, 455.0F, tick)) * skipMul;
       float screenBreak = (this.mode == PlayMode.LIVE_SPACE_ONLY || this.mode == PlayMode.DEBUG_SPACE_ONLY)
          ? 0.0F
          : smoothstep(46.0F, 56.0F, tick);
@@ -453,38 +479,44 @@ public final class TerminusCutsceneController {
       if (this.mode == PlayMode.DEBUG_PROLOGUE) {
          opacity = tick >= 46.0F ? smoothstep(46.0F, 56.0F, tick) * 0.95F : 0.0F;
       } else if (this.mode == PlayMode.LIVE_HYBRID || this.mode == PlayMode.DEBUG_FULL) {
-         // 46~56t 碎屏交叉融合进入异空间，56~438t 100% 满屏独立 HDR 快速通道，438~456t 破镜回场交叉融合！
+         // 46~56t 碎屏交叉融合进入异空间，56~420t 100% 满屏独立 HDR 快速通道，
+         // 420~456t 切入实景融合通道：使扑面砸来的 4D 魔方内腔提前锁定玩家真实视野，并在 442.2t 迎面砸穿归体！
          if (tick < 46.0F) {
             opacity = 0.0F;
          } else if (tick < 56.0F) {
-            opacity = 0.92F; // 走 Stage 4d 交叉融合，使 ab_sa_act1_mirrors 采样真实世界做物理碎屏掀开！
-         } else if (tick < 438.0F) {
+            opacity = 0.92F;
+         } else if (tick < 420.0F) {
             opacity = 1.0F;
          } else {
-            opacity = 0.92F * (1.0F - smoothstep(452.0F, 456.0F, tick));
+            opacity = 0.94F * (1.0F - smoothstep(454.5F, 456.0F, tick));
          }
       } else {
-         opacity = smoothstep(0.0F, 4.0F, this.elapsedSec * 20.0F) * (1.0F - smoothstep(this.durationSec - 0.25F, this.durationSec, this.elapsedSec));
+         opacity = smoothstep(0.0F, 4.0F, this.elapsedSec * 20.0F) * (1.0F - smoothstep(this.durationSec - 0.12F, this.durationSec, this.elapsedSec));
          opacity = Mth.clamp(opacity, 0.0F, 1.0F);
-         if (opacity > 0.95F) {
+         if (tick >= 420.0F) {
+            opacity = Math.min(opacity, 0.94F * (1.0F - smoothstep(454.5F, 456.0F, tick)));
+         } else if (opacity > 0.95F) {
             opacity = 1.0F;
          }
       }
       opacity *= skipMul;
 
-      // ─── 3. 判定五幕阶段与平滑跨幕权重 ───
+      // ─── 3. 判定五幕阶段与物理叙事跨幕权重 ───
       ActPhase phase;
       float w1 = 0.0F, w2 = 0.0F, w3 = 0.0F, w4 = 0.0F, w5 = 0.0F;
       if (tick < 56.0F) {
          phase = ActPhase.PROLOGUE_CANNON;
          w1 = (tick >= 46.0F) ? 1.0F : 0.0F;
-      } else if (tick < 136.0F) {
+      } else if (tick < 142.0F) {
          phase = ActPhase.ACT1_MIRROR_CANYON;
          w1 = 1.0F;
-         if (tick > 128.0F) {
-            float b = smoothstep(128.0F, 136.0F, tick);
-            w1 = 1.0F - b;
-            w2 = b;
+         if (tick >= 106.0F) {
+            // 106~142t：Act II 碎星终焉核预先渲染进 scratchScene 作为真实深空底图，由 Act I 十字斩碎镜群并向四周拨开揭晓！
+            w2 = 1.0F;
+            this.triggerCueOnce(8);
+         }
+         if (tick >= 122.0F) {
+            this.triggerCueOnce(1);
          }
       } else if (tick < 220.0F) {
          phase = ActPhase.ACT2_SHATTERED_CORE;
@@ -510,24 +542,33 @@ public final class TerminusCutsceneController {
          phase = ActPhase.ACT5_SUPERNOVA_RETURN;
          w5 = 1.0F;
          this.triggerCueOnce(6);
+         if (tick >= 442.0F) {
+            this.triggerCueOnce(7);
+         }
       }
 
       if (tick >= SpatialFracturePattern.ALERT_START_TICK && tick < SpatialFracturePattern.BLUEPRINT_SWEEP_TICK + 4.0F) {
          this.triggerCueOnce(2);
       }
 
-      float p1 = Mth.clamp((tick - 56.0F) / 80.0F, 0.0F, 1.0F);
-      float p2 = Mth.clamp((tick - 136.0F) / 84.0F, 0.0F, 1.0F);
+      float p1 = Mth.clamp((tick - 56.0F) / 86.0F, 0.0F, 1.0F);
+      float p2 = Mth.clamp((tick - 114.0F) / 106.0F, 0.0F, 1.0F);
       float p3 = Mth.clamp((tick - 220.0F) / 90.0F, 0.0F, 1.0F);
       float p4 = Mth.clamp((tick - 310.0F) / 60.0F, 0.0F, 1.0F);
       float p5 = Mth.clamp((tick - 370.0F) / 86.0F, 0.0F, 1.0F);
 
-      // Act II 轨道机位与高维拓扑纵缝
-      float coreYaw = Mth.lerp(p2, -0.45F, 0.35F);
-      float corePitch = Mth.lerp(p2, 0.24F, 0.04F);
-      float coreDist = Mth.lerp(smoothstep(0.0F, 1.0F, p2), 5.2F, 3.6F);
-      float coreRoll = Mth.sin(p2 * Mth.PI) * 0.08F;
-      float slitOpen = smoothstep(0.32F, 0.90F, p2);
+      // Act I -> Act II 终幕「十字斩碎镜群 → 向四周拨开碎片帷幕发现碎星终焉核」
+      float act1FinaleCleave = smoothstep(106.0F, 117.0F, tick);
+      float act1FinalePart = smoothstep(114.5F, 141.5F, tick);
+      float act1Act2Mix = smoothstep(107.0F, 120.0F, tick);
+      float act1CleaveFlash = (tick >= 106.0F && tick < 117.0F) ? (1.0F - smoothstep(106.5F, 116.5F, tick)) : 0.0F;
+
+      // Act II 轨道机位与高维拓扑纵缝（镜群拨开初见时位于 6.05m 深空，随穿出碎片群平稳推近至 3.60m 主视角）
+      float coreYaw = Mth.lerp(p2, -0.52F, 0.35F);
+      float corePitch = Mth.lerp(p2, 0.26F, 0.04F);
+      float coreDist = Mth.lerp(smoothstep(0.0F, 1.0F, p2), 6.05F, 3.60F);
+      float coreRoll = Mth.sin(p2 * Mth.PI) * 0.07F;
+      float slitOpen = smoothstep(0.45F, 0.92F, p2);
 
       // 中央「现实格式化高危告警」（212 ~ 242t，撞满瞬间被 240t 纯白剃刀波前撕裂！）
       float alertIn = smoothstep(212.0F, 217.0F, tick);
@@ -540,7 +581,7 @@ public final class TerminusCutsceneController {
       float bpSlice = smoothstep(262.0F, 308.0F, tick);
       float bpRedact = smoothstep(254.0F, 282.0F, tick);
 
-      // Act IV 物理 CRT 纵→横折叠 + 0.5s 死寂 + 4 拍 12fps 手绘居合冲击帧
+      // Act IV 物理 CRT 纵→横折叠 + 0.5s 死寂 + 4 拍片切刃断界剃刀处决
       float crtV = smoothstep(310.0F, 326.0F, tick);
       float crtH = smoothstep(322.0F, 336.0F, tick);
       float silenceMix = smoothstep(335.0F, 338.0F, tick) * (1.0F - smoothstep(345.0F, 347.0F, tick));
@@ -548,11 +589,14 @@ public final class TerminusCutsceneController {
       float slashLocalFrac = (tick >= 346.0F && tick < 370.0F) ? ((tick - 346.0F) % 6.0F) / 6.0F : 1.0F;
       float slashFlash = (tick >= 346.0F && tick < 370.0F) ? (1.0F - smoothstep(0.0F, 0.55F, slashLocalFrac)) : 0.0F;
 
-      // Act V 黑幕沿第 4 拍劈开 + 碎星超新星 + 438~456t 破镜拼合回场
+      // Act V 多边形黑曜崩裂揭幕 + 4D 拓扑魔方蓄力锁魂（414~427t）→ 狂暴迎面砸脸（427~442.2t）→ 神识砸回本体（442.2~456t）
       float curtainSplit = smoothstep(370.0F, 379.0F, tick);
-      float reentryMix = smoothstep(438.0F, 456.0F, tick);
+      float reentryMix = smoothstep(436.0F, 456.0F, tick);
+      float slamCoil = (tick >= 414.0F) ? smoothstep(414.0F, 427.0F, tick) : 0.0F;
+      float slamBallistic = (tick >= 427.0F) ? Mth.clamp((tick - 427.0F) / 15.2F, 0.0F, 1.0F) : 0.0F;
+      float slamAftermath = (tick >= 442.2F) ? Mth.clamp((tick - 442.2F) / 13.8F, 0.0F, 1.0F) : 0.0F;
 
-      // ─── 4. 构建专属电影后处理与 12fps 冲击帧（0 暖金、蓝图/CRT 态自动单色纯白星芒！） ───
+      // ─── 4. 构建专属电影后处理与 12fps 冲击帧（移除遮挡 4D 魔方砸脸的水墨涂抹层，让真 3D 魔方贴脸撞击 100% 锐利直达视网膜！） ───
       boolean monoStreak = (tick >= 242.0F && tick < 348.0F);
       float impStrength = 0.0F;
       int impMode = 0;
@@ -562,41 +606,36 @@ public final class TerminusCutsceneController {
       float impBeat = 0.0F;
 
       if (tick >= 346.0F && tick < 370.0F) {
-         // 4 拍弯曲月牙居合斩：仅每拍起锋前 2.2t 施加克制作画强化，完整保真弯曲月牙刃弧（0 块状撕裂、0 荧光粉块！）
+         // 4 拍片切刃断界处决：仅在起刀 1.6t 施加克制高反差锐化，100% 保真 1.2px 剃刀细锋与玻璃断层！
          int beatIdx = Mth.clamp((int)((tick - 346.0F) / 6.0F), 0, 3);
          impBeat = (float)beatIdx;
          float beatIn = (tick - 346.0F) - beatIdx * 6.0F;
-         impStrength = (beatIn < 2.4F) ? (1.0F - smoothstep(1.2F, 2.4F, beatIn)) * 0.58F : 0.0F;
+         impStrength = (beatIn < 1.8F) ? (1.0F - smoothstep(0.7F, 1.8F, beatIn)) * 0.42F : 0.0F;
          impMode = 3;
          impTear = 0.0F;
          if (beatIdx == 0) {
-            impR = 0.96F; impG = 0.98F; impB = 1.00F; // 第 1 拍 纯黑白水墨月牙
+            impR = 0.96F; impG = 0.98F; impB = 1.00F;
          } else if (beatIdx == 1) {
-            impR = 0.20F; impG = 0.90F; impB = 1.00F; // 第 2 拍 空间冰青反挑
+            impR = 0.20F; impG = 0.90F; impB = 1.00F;
          } else if (beatIdx == 2) {
-            impR = 0.36F; impG = 0.30F; impB = 1.00F; // 第 3 拍 渊蓝靛紫错位断界
+            impR = 0.36F; impG = 0.30F; impB = 1.00F;
          } else {
-            impR = 0.24F; impG = 0.88F; impB = 1.00F; // 第 4 拍 冰青为主 + 极细洋红电离刃唇（告别刺眼粉红！）
+            impR = 0.24F; impG = 0.88F; impB = 1.00F;
          }
-      } else if (tick >= 434.0F && tick < 444.0F) {
-         // 破镜回场冷靛水墨拉丝速写转场
-         impMode = 4;
-         float u = (tick - 434.0F) / 10.0F;
-         impInk = Mth.sin(u * Mth.PI);
-         impStrength = impInk * 0.88F;
-         impR = 0.18F; impG = 0.88F; impB = 1.00F;
       }
 
       float streakW = (crtV > 0.35F && silenceMix < 0.5F && tick < 340.0F) ? 1.15F
-                    : ((phase == ActPhase.ACT5_SUPERNOVA_RETURN) ? 0.62F : 0.38F);
-      float bloomW = (phase == ActPhase.ACT4_CRT_ZERO && silenceMix > 0.5F) ? 0.42F : 0.54F;
+                    : ((phase == ActPhase.ACT5_SUPERNOVA_RETURN) ? 0.56F : 0.38F);
+      float bloomW = (phase == ActPhase.ACT4_CRT_ZERO && silenceMix > 0.5F) ? 0.42F : 0.52F;
       float ghostW = monoStreak ? 0.04F : 0.20F;
-      float handoffFlash = (tick >= 369.0F && tick < 375.0F) ? (1.0F - (tick - 369.0F) / 6.0F) * 0.85F : 0.0F;
+      float act4To5Flash = (tick >= 369.2F && tick < 373.8F) ? (1.0F - (tick - 369.2F) / 4.6F) * 0.52F : 0.0F;
+      float soulSlamFlash = (tick >= 441.8F && tick < 446.2F) ? (1.0F - Math.abs(tick - 442.4F) / 3.8F) * 0.46F : 0.0F;
+      float handoffFlash = Math.max(act4To5Flash, Math.max(0.0F, soulSlamFlash));
 
       CinemaPost post = new CinemaPost(
          1.04F, 0.15F, monoStreak ? 0.008F : 0.014F,
          bloomW, streakW, ghostW, 0.28F, 0.0F,
-         0.5F, 0.5F, (phase == ActPhase.ACT5_SUPERNOVA_RETURN && p5 < 0.6F) ? 0.32F : 0.0F, 0.95F, 0.22F, 0.84F, 1.00F, 0.78F,
+         0.5F, 0.5F, (phase == ActPhase.ACT5_SUPERNOVA_RETURN && slamAftermath < 0.01F) ? 0.30F : 0.0F, 0.95F, 0.22F, 0.84F, 1.00F, 0.78F,
          0.5F, 0.5F, 0.0F, 0.94F, 0.65F, 0.82F, 1.00F, 0.65F,
          0.55F,
          impStrength, impMode, impInk, impR, impG, impB, impTear,
@@ -608,10 +647,11 @@ public final class TerminusCutsceneController {
          screenBreak,
          p1, p2, p3, p4, p5,
          w1, w2, w3, w4, w5,
+         act1FinaleCleave, act1FinalePart, act1Act2Mix, act1CleaveFlash,
          coreYaw, corePitch, coreDist, coreRoll, slitOpen, alertAlpha, alertProg,
          bpSweep, bpSlice, bpRedact,
          crtV, crtH, silenceMix, slashStage, slashFlash,
-         curtainSplit, reentryMix,
+         curtainSplit, reentryMix, slamCoil, slamBallistic, slamAftermath,
          post
       );
    }
@@ -630,7 +670,15 @@ public final class TerminusCutsceneController {
          TerminusSpatialAudioDirector.playCutsceneActCue(bit);
          if (bit == 6) {
             CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_nova", CameraShakeImpulse.Style.LINEAR_SUSTAIN,
-               2.4F, 0.65F, 48.0F, 2.8F);
+               2.2F, 0.55F, 48.0F, 2.8F);
+         } else if (bit == 7) {
+            // 442t 4D 拓扑超立方体轰砸眉心·神识归体爆震脉冲！
+            CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_soul_slam", CameraShakeImpulse.Style.CRISP_EXPLOSION,
+               3.15F, 0.42F, 54.0F, 3.0F);
+         } else if (bit == 8) {
+            // 106.5t Act I 尾段破障十字斩碎镜群脉冲
+            CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_mirror_cleave", CameraShakeImpulse.Style.CRISP_EXPLOSION,
+               1.65F, 0.22F, 50.0F, 2.5F);
          }
       }
    }
@@ -640,11 +688,11 @@ public final class TerminusCutsceneController {
          case DEBUG_FULL -> u * LIVE_DURATION_TICKS;
          case DEBUG_SPACE_ONLY -> Mth.lerp(u, 56.0F, 456.0F);
          case DEBUG_PROLOGUE -> u * 58.0F;
-         case DEBUG_ACT1 -> Mth.lerp(u, 56.0F, 135.0F);
-         case DEBUG_ACT2 -> Mth.lerp(u, 136.0F, 219.0F);
+         case DEBUG_ACT1 -> Mth.lerp(u, 56.0F, 143.0F);
+         case DEBUG_ACT2 -> Mth.lerp(u, 140.0F, 219.0F);
          case DEBUG_ACT3 -> Mth.lerp(u, 220.0F, 309.0F);
-         case DEBUG_ACT4 -> Mth.lerp(u, 310.0F, 369.0F);
-         case DEBUG_ACT5 -> Mth.lerp(u, 370.0F, 455.0F);
+         case DEBUG_ACT4 -> Mth.lerp(u, 310.0F, 369.5F);
+         case DEBUG_ACT5 -> Mth.lerp(u, 370.0F, 455.8F);
          case DEBUG_ALERT -> Mth.lerp(u, 210.0F, 265.0F);
          default -> 0.0F;
       };

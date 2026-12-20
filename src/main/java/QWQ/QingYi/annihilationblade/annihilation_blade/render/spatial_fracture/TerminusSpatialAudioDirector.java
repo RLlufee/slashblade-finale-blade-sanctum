@@ -139,7 +139,14 @@ public final class TerminusSpatialAudioDirector {
             playFallback(p, 0.92F, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 1.10F, 1.66F, SoundEvents.AMETHYST_BLOCK_CHIME, 0.82F, 1.95F);
          }
          case 5 -> playFallback(p, 0.96F, SoundEvents.PLAYER_ATTACK_SWEEP, 1.35F, 1.32F, SoundEvents.GLASS_BREAK, 1.15F, 1.48F); // Act IV 居合单拍
-         case 6 -> playFallback(p, 1.00F, SoundEvents.WARDEN_SONIC_BOOM, 1.75F, 0.44F, SoundEvents.GLASS_BREAK, 1.65F, 0.58F); // Act V 破屏碎星超新星
+         case 6 -> playFallback(p, 1.00F, SoundEvents.WARDEN_SONIC_BOOM, 1.75F, 0.44F, SoundEvents.GLASS_BREAK, 1.65F, 0.58F); // Act V 破屏揭幕
+         case 7 -> {
+            // Act V 尾段：4D 拓扑超立方体迎面轰砸眉心·神识归体巨震（低频音爆重锤 + 锚定撞击 + 清脆碎晶炸裂）
+            DimensionAcousticDirector.requestDimensionField(0.45F, 0.65F, 0.04F);
+            playFallback(p, 1.00F, SoundEvents.WARDEN_SONIC_BOOM, 2.10F, 0.52F, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.45F, 0.72F);
+            playFallback(p, 0.95F, SoundEvents.GLASS_BREAK, 1.95F, 0.76F, SoundEvents.TRIDENT_HIT_GROUND, 1.55F, 0.62F);
+         }
+         case 8 -> playFallback(p, 0.96F, SoundEvents.PLAYER_ATTACK_SWEEP, 1.45F, 1.18F, SoundEvents.GLASS_BREAK, 1.55F, 0.88F); // Act I 尾段十字斩碎镜群拨幕
          default -> {
          }
       }
