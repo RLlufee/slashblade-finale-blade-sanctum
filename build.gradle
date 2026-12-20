@@ -150,8 +150,7 @@ dependencies {
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")
 
-    implementation files("libs/SlashBlade_Resharped-1.21.1/SlashBladeResharped-2.1.9-1.21.1.jar")
-    localRuntime files("libs/SlashBlade_Resharped-1.21.1/SlashBladeResharped-2.1.9-1.21.1.jar")
+    implementation "maven.modrinth:8T53F0sy:VltqleTS"
     implementation "maven.modrinth:XbiLGMMU:2.3.7-1.21.1-neoforge"
 }
 

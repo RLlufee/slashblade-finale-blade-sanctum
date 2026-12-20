@@ -211,6 +211,7 @@ public final class LoliBladeDefinitions {
          SUMMONED_SWORD_COLOR,
          false,
          Vec3.ZERO,
+         Vec3.ZERO, // firstPersonOffset（2.2.3 新增）：第一人称默认偏移
          Optional.of(BLADE_TEXTURE),
          Optional.of(BLADE_MODEL),
          List.of(LOLI_FACING_EXECUTION)
