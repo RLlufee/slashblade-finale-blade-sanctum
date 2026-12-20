@@ -76,5 +76,224 @@
         "stream": true
       }
     ]
+  },
+  "terminus_unsheathe": {
+    "sounds": [
+      "annihilationblade:terminus/terminus_unsheathe"
+    ]
+  },
+  "terminus_sheathe": {
+    "sounds": [
+      "annihilationblade:terminus/terminus_sheathe"
+    ]
+  },
+  "terminus_dankong_flash": {
+    "sounds": [
+      "annihilationblade:terminus/dankong_flash"
+    ]
+  },
+  "terminus_dankong_sheathe_cut": {
+    "sounds": [
+      "annihilationblade:terminus/dankong_sheathe_cut"
+    ]
+  },
+  "terminus_world_rift_twist": {
+    "sounds": [
+      "annihilationblade:terminus/world_rift_twist"
+    ]
+  },
+  "terminus_world_rift_snap": {
+    "sounds": [
+      "annihilationblade:terminus/world_rift_snap"
+    ]
+  },
+  "terminus_world_rift_implode": {
+    "sounds": [
+      "annihilationblade:terminus/world_rift_implode"
+    ]
+  },
+  "terminus_causality_rift_open": {
+    "sounds": [
+      "annihilationblade:terminus/causality_rift_open"
+    ]
+  },
+  "terminus_causality_devour": {
+    "sounds": [
+      "annihilationblade:terminus/causality_devour"
+    ]
+  },
+  "terminus_causality_rift_close": {
+    "sounds": [
+      "annihilationblade:terminus/causality_rift_close"
+    ]
+  },
+  "terminus_echo_deflect": {
+    "sounds": [
+      "annihilationblade:terminus/echo_deflect"
+    ]
+  },
+  "terminus_echo_trace_lock": {
+    "sounds": [
+      "annihilationblade:terminus/echo_trace_lock"
+    ]
+  },
+  "terminus_echo_counter_slash": {
+    "sounds": [
+      "annihilationblade:terminus/echo_counter_slash"
+    ]
+  },
+  "terminus_judgement_unsheathe": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_unsheathe"
+    ]
+  },
+  "terminus_judgement_launch": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_launch"
+    ]
+  },
+  "terminus_judgement_cage": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_cage"
+    ]
+  },
+  "terminus_judgement_detonate": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_detonate"
+    ]
+  },
+  "terminus_judgement_snap": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_snap"
+    ]
+  },
+  "terminus_judgement_recall": {
+    "sounds": [
+      "annihilationblade:terminus/judgement_recall"
+    ]
+  },
+  "terminus_void_dominion_open": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_open"
+    ]
+  },
+  "terminus_void_dominion_catalog": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_catalog"
+    ]
+  },
+  "terminus_void_dominion_sweep": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_sweep"
+    ]
+  },
+  "terminus_void_dominion_redact": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_redact"
+    ]
+  },
+  "terminus_void_dominion_collapse": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_collapse"
+    ]
+  },
+  "terminus_void_crt_zero": {
+    "sounds": [
+      "annihilationblade:terminus/void_crt_zero"
+    ]
+  },
+  "terminus_void_dominion_restore": {
+    "sounds": [
+      "annihilationblade:terminus/void_dominion_restore"
+    ]
+  },
+  "terminus_spatial_canon_charge": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_canon_charge"
+    ]
+  },
+  "terminus_spatial_beam_fire": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_beam_fire"
+    ]
+  },
+  "terminus_spatial_screen_break": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_screen_break"
+    ]
+  },
+  "terminus_spatial_cutscene_score": {
+    "sounds": [
+      {
+        "name": "annihilationblade:terminus/spatial_cutscene_score",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_spatial_alert_cue": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_alert_cue"
+    ]
+  },
+  "terminus_spatial_blueprint_sweep": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_blueprint_sweep"
+    ]
+  },
+  "terminus_spatial_soul_slam": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_soul_slam"
+    ]
+  },
+  "terminus_spatial_supernova_boom": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_supernova_boom"
+    ]
+  },
+  "terminus_spatial_aftermath_drone": {
+    "sounds": [
+      {
+        "name": "annihilationblade:terminus/spatial_aftermath_drone",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_spatial_aftermath_seal": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_aftermath_seal"
+    ]
+  },
+  "terminus_spatial_mirror_cleave": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_mirror_cleave"
+    ]
+  },
+  "terminus_spatial_katana_beat": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_katana_beat"
+    ]
+  },
+  "terminus_spatial_wall_shatter": {
+    "sounds": [
+      "annihilationblade:terminus/spatial_wall_shatter"
+    ]
+  },
+  "terminus_tesseract_interior_drone": {
+    "sounds": [
+      {
+        "name": "annihilationblade:terminus/tesseract_interior_drone",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_tesseract_portal_enter": {
+    "sounds": [
+      "annihilationblade:terminus/tesseract_portal_enter"
+    ]
+  },
+  "terminus_tesseract_portal_exit": {
+    "sounds": [
+      "annihilationblade:terminus/tesseract_portal_exit"
+    ]
   }
 }

@@ -57,6 +57,7 @@ import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
 import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
+import QWQ.QingYi.annihilationblade.render_engine.audio.TerminusAudioBank;
 import QWQ.QingYi.annihilationblade.render_engine.capture.CinemaTextures;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineQuality;
@@ -128,6 +129,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    public void onRegister() {
       TerminusConfigSnapshot.refresh();
       CinemaTextures.INSTANCE.startBackgroundPreload();
+      TerminusAudioBank.ensurePreloadedAsync();
 
       // 1. 拔刀/纳刀仪式与实时刀尖轨迹通道绑定
       TerminusBladeRenderer.setBladeEdgeSink(TerminusSlashTrailManager.INSTANCE);

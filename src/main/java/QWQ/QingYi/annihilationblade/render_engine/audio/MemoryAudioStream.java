@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import javax.sound.sampled.AudioFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -21,14 +22,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 原生流式可控 {@link SoundInstance} 与外部 {@code .ogg} 解码缓冲 {@link AudioStream} 实现（Step 9.8 外部音频版）。
+ * 原生流式可控 {@link SoundInstance}、静态 247 槽单发 {@link StaticClipSoundInstance} 与外部 {@code .ogg} 解码缓冲实现。
  * <p>
- * 完整保留并强化四项 OpenAL 电影级控制能力：
  * <ul>
- *   <li>突破原版 16 格硬静音墙，支持最远 360 格物理距离平滑衰减；</li>
- *   <li>支持无缝循环播放与 20Hz 动态包络调控（过场 0.27s 真空死寂压音、余韵与 D5 黑洞视界氛围渐入渐出）；</li>
- *   <li>支持 0 帧硬停（SA 545t 真空倒吸刀切截断）；</li>
- *   <li><b>双级无爆音淡出（Step 9.8 修复 4s 流式预缓冲延迟）</b>：ESC 跳过时同步在 20Hz {@code AL_GAIN} 与 44.1kHz 采样流两端施加半周期余弦淡出，0~50ms 瞬时响应且零咔哒爆音。</li>
+ *   <li><b>静态短音直通 {@code Library.Pool.STATIC}（247 槽）</b>：{@link StaticClipSoundInstance} 复用 MC 原生
+ *       {@link SoundBufferLibrary#getCompleteBuffer} 硬件静态缓冲，彻底摆脱 8 槽流式池拥堵与提前截断，同时支持 360m 平滑远距衰减与真 3D 方位；</li>
+ *   <li><b>长音/循环流式可控（{@link ControllableStreamInstance}）</b>：支持无缝循环、20Hz 动态包络、0 帧硬停与 45ms 双级无爆音余弦淡出；</li>
+ *   <li><b>Step T6a 修复两处底层 OpenAL/流式缺陷</b>：① 修复 {@code Channel.pumpBuffers(4)} 一次性预读 4 秒缓冲导致短于 4 秒流式音在第 1 tick（50ms）被误判播完而硬停的致命 Bug；
+ *       ② 修复 {@code relative=true} 叠加世界坐标导致单声道音效被甩向单边耳机的声像错乱（headless 归零 {@code (0,0,0)}，3D 切 {@code relative=false}）。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -50,7 +51,41 @@ public final class MemoryAudioStream {
       return Mth.clamp(rolloff * edgeFade, 0.0F, 1.0F);
    }
 
-   /** 绑定至外部 {@code .ogg} 解码切片 {@link OggAudioLoader.AudioClip} 的流式可控音效实例。 */
+   /**
+    * 走 Minecraft 原生 247 槽 {@code Library.Pool.STATIC} 硬件静态缓冲的高性能单发音效实例（对应 {@code sounds.json} 中非 stream 条目）。
+    * <p>
+    * 禁用 OpenAL 原生 16 格硬静音墙（{@link Attenuation#NONE}），以自定义物理距离函数实现 64m~360m 远距平滑衰减，
+    * 并严格区分头中立体声（{@code relative=true, (0,0,0)}）与真实 3D 世界方位（{@code relative=false, worldPos}）。
+    */
+   static final class StaticClipSoundInstance extends AbstractSoundInstance {
+      StaticClipSoundInstance(
+         SoundEvent event,
+         @Nullable Vec3 worldPos,
+         float finalGain,
+         float pitch,
+         boolean headless
+      ) {
+         super(event, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+         this.volume = Mth.clamp(finalGain, 0.005F, 1.0F);
+         this.pitch = Mth.clamp(pitch, 0.5F, 2.0F);
+         this.looping = false;
+         this.delay = 0;
+         this.attenuation = Attenuation.NONE;
+         if (headless || worldPos == null) {
+            this.relative = true;
+            this.x = 0.0;
+            this.y = 0.0;
+            this.z = 0.0;
+         } else {
+            this.relative = false;
+            this.x = worldPos.x;
+            this.y = worldPos.y;
+            this.z = worldPos.z;
+         }
+      }
+   }
+
+   /** 绑定至外部 {@code .ogg} 解码切片 {@link OggAudioLoader.AudioClip} 的流式可控音效实例（专用于长配乐与无缝循环氛围）。 */
    static final class ControllableStreamInstance extends AbstractTickableSoundInstance {
       private final OggAudioLoader.AudioClip clip;
       private final Vec3 worldPos;
@@ -80,6 +115,21 @@ public final class MemoryAudioStream {
          boolean headless,
          Set<ControllableStreamInstance> activeRegistry
       ) {
+         this(event, clip, worldPos, baseGain, 1.0F, looping, halfDist, maxDist, headless, activeRegistry);
+      }
+
+      ControllableStreamInstance(
+         SoundEvent event,
+         OggAudioLoader.AudioClip clip,
+         Vec3 worldPos,
+         float baseGain,
+         float pitch,
+         boolean looping,
+         double halfDist,
+         double maxDist,
+         boolean headless,
+         Set<ControllableStreamInstance> activeRegistry
+      ) {
          super(event, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
          this.clip = clip;
          this.worldPos = worldPos;
@@ -90,12 +140,19 @@ public final class MemoryAudioStream {
          this.activeRegistry = activeRegistry;
          this.looping = looping;
          this.delay = 0;
-         this.x = worldPos.x;
-         this.y = worldPos.y;
-         this.z = worldPos.z;
          this.attenuation = Attenuation.NONE;
-         this.relative = true;
-         this.pitch = 1.0F;
+         if (headless) {
+            this.relative = true;
+            this.x = 0.0;
+            this.y = 0.0;
+            this.z = 0.0;
+         } else {
+            this.relative = false;
+            this.x = worldPos.x;
+            this.y = worldPos.y;
+            this.z = worldPos.z;
+         }
+         this.pitch = Mth.clamp(pitch, 0.5F, 2.0F);
          Minecraft mcInit = Minecraft.getInstance();
          float initDistScale = headless
             ? 1.0F
@@ -103,10 +160,11 @@ public final class MemoryAudioStream {
                ? distanceGain(mcInit.player.position().distanceTo(worldPos), halfDist, maxDist)
                : 1.0F);
          this.volume = Math.max(0.001F, baseGain * initDistScale);
-         int clipTicks = Math.max(
-            20,
-            (int)Math.ceil((clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize())) / clip.format().getSampleRate() * 20.0) + 12
-         );
+         double durSec = (clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize()))
+            / Math.max(8000.0, clip.format().getSampleRate())
+            / Math.max(0.5, this.pitch);
+         // 给足 OpenAL 队列与尾韵播放窗口（真实时长 + 2.0s 保护），绝不在预读完 PCM 缓冲时提前截断！
+         int clipTicks = Math.max(30, (int)Math.ceil(durSec * 20.0) + 40);
          // 循环音按需常驻（最高 10 分钟保护，防止极端场景孤儿流泄漏）
          this.maxAgeTicks = looping ? (20 * 600) : clipTicks;
       }
@@ -146,8 +204,10 @@ public final class MemoryAudioStream {
          this.ageTicks++;
          Minecraft mc = Minecraft.getInstance();
          MemoryPcmAudioStream stream = this.activeStream;
+         // 关键修复：绝对不可检查 stream EOF 提前停音（Channel.pumpBuffers(4) 会在 t=0ms 一次性预读 4 秒缓冲）；
+         // 仅在主动硬停、OpenAL 真正销毁关闭流、切世界或超时保护时结束实例！
          if (this.hardStopRequested
-            || (stream != null && stream.isFinished())
+            || (stream != null && stream.isClosed())
             || mc.level == null
             || mc.player == null
             || this.ageTicks > this.maxAgeTicks) {
@@ -195,8 +255,8 @@ public final class MemoryAudioStream {
       private final AudioFormat format;
       private final boolean looping;
       private int cursor;
-      private boolean closed;
-      private volatile boolean finished;
+      private volatile boolean closed;
+      private volatile boolean eofReached;
       private volatile int fadeTotalFrames;
       private int fadeProcessedFrames;
 
@@ -213,8 +273,9 @@ public final class MemoryAudioStream {
          }
       }
 
-      boolean isFinished() {
-         return this.finished || this.closed;
+      /** 仅在 OpenAL Channel 真正播完并调用 {@link #close()} 后为 true（不可用 {@code eofReached} 判定）。 */
+      boolean isClosed() {
+         return this.closed;
       }
 
       @Override
@@ -225,13 +286,12 @@ public final class MemoryAudioStream {
       @Override
       @Nullable
       public ByteBuffer read(int size) throws IOException {
-         if (this.closed || this.finished || this.data.length == 0 || size <= 0) {
-            this.finished = true;
+         if (this.closed || this.eofReached || this.data.length == 0 || size <= 0) {
             return null;
          }
          int fadeTot = this.fadeTotalFrames;
          if (fadeTot > 0 && this.fadeProcessedFrames >= fadeTot) {
-            this.finished = true;
+            this.eofReached = true;
             return null;
          }
          int frameAlign = Math.max(2, this.format.getFrameSize());
@@ -245,13 +305,16 @@ public final class MemoryAudioStream {
          if (!this.looping) {
             int remain = this.data.length - this.cursor;
             if (remain <= 0) {
-               this.finished = true;
+               this.eofReached = true;
                return null;
             }
             int chunk = Math.min(req, remain);
             out = ByteBuffer.allocateDirect(chunk).order(ByteOrder.nativeOrder());
             out.put(this.data, this.cursor, chunk);
             this.cursor += chunk;
+            if (this.cursor >= this.data.length) {
+               this.eofReached = true;
+            }
          } else {
             out = ByteBuffer.allocateDirect(req).order(ByteOrder.nativeOrder());
             int written = 0;
@@ -285,7 +348,7 @@ public final class MemoryAudioStream {
             }
             this.fadeProcessedFrames += framesInChunk;
             if (this.fadeProcessedFrames >= fadeTot) {
-               this.finished = true;
+               this.eofReached = true;
             }
          }
 
@@ -296,7 +359,7 @@ public final class MemoryAudioStream {
       @Override
       public void close() {
          this.closed = true;
-         this.finished = true;
+         this.eofReached = true;
       }
    }
 }

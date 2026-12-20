@@ -57,7 +57,7 @@ public final class TesseractDimensionController {
             DimensionAcousticDirector.requestDimensionField(0.32F, 0.78F, 0.04F);
             if (!this.dronePlaying) {
                this.dronePlaying = true;
-               TerminusSpatialAudioDirector.startAftermathDrone(0.68F);
+               TerminusSpatialAudioDirector.startTesseractDrone(0.76F);
             }
          }
       } else {
@@ -114,7 +114,7 @@ public final class TesseractDimensionController {
    private void stopDroneIfNeeded() {
       if (this.dronePlaying) {
          this.dronePlaying = false;
-         TerminusSpatialAudioDirector.stopAftermathDrone();
+         TerminusSpatialAudioDirector.stopTesseractDrone();
       }
    }
 }

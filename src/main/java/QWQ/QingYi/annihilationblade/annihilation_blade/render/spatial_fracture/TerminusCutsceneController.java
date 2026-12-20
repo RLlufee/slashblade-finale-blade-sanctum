@@ -585,6 +585,10 @@ public final class TerminusCutsceneController {
       float crtV = smoothstep(310.0F, 326.0F, tick);
       float crtH = smoothstep(322.0F, 336.0F, tick);
       float silenceMix = smoothstep(335.0F, 338.0F, tick) * (1.0F - smoothstep(345.0F, 347.0F, tick));
+      TerminusSpatialAudioDirector.setScoreSilenceMask(silenceMix);
+      if ((this.mode == PlayMode.DEBUG_FULL || this.mode == PlayMode.DEBUG_SPACE_ONLY) && tick >= 46.0F && tick < 62.0F) {
+         TerminusSpatialAudioDirector.startCutsceneScoreIfIdle();
+      }
       float slashStage = tick >= 346.0F ? Mth.clamp((tick - 346.0F) / 6.0F, 0.0F, 4.0F) : 0.0F;
       float slashLocalFrac = (tick >= 346.0F && tick < 370.0F) ? ((tick - 346.0F) % 6.0F) / 6.0F : 1.0F;
       float slashFlash = (tick >= 346.0F && tick < 370.0F) ? (1.0F - smoothstep(0.0F, 0.55F, slashLocalFrac)) : 0.0F;
@@ -663,7 +667,7 @@ public final class TerminusCutsceneController {
       }
       this.lastCueMask |= mask;
       if (bit >= 10 && bit <= 13) {
-         TerminusSpatialAudioDirector.playCutsceneActCue(5);
+         TerminusSpatialAudioDirector.playCutsceneKatanaBeat(bit - 10);
          CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_slash", CameraShakeImpulse.Style.CRISP_EXPLOSION,
             1.35F + (bit - 10) * 0.35F, 0.16F, 52.0F, 2.6F);
       } else {

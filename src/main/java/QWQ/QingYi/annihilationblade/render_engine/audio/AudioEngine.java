@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -53,44 +54,73 @@ public final class AudioEngine {
    private AudioEngine() {
    }
 
-   /** 外部可控的流式音频句柄（支持 20Hz 动态包络、0 帧硬停以及 0~50ms 无爆音淡出）。 */
+   /** 外部可控的音频句柄（同时支持流式动态包络/淡出与 247 槽静态单发音停止）。 */
    public static final class Handle {
-      @Nullable private final MemoryAudioStream.ControllableStreamInstance instance;
+      @Nullable private final MemoryAudioStream.ControllableStreamInstance streamInstance;
+      @Nullable private final SoundInstance staticInstance;
+      private volatile boolean staticStopped;
 
       private Handle(@Nullable MemoryAudioStream.ControllableStreamInstance instance) {
-         this.instance = instance;
+         this.streamInstance = instance;
+         this.staticInstance = null;
       }
 
-      /** 更新音频实例的实时包络倍率（0.0..1.0，用于过场 0.27s 真空死寂抽空、余韵与 D5 视界氛围渐入渐出）。 */
+      private Handle(@Nullable SoundInstance staticInstance, boolean isStatic) {
+         this.streamInstance = null;
+         this.staticInstance = isStatic ? staticInstance : null;
+      }
+
+      /** 更新音频实例的实时包络倍率（0.0..1.0，用于过场绝对死寂抽空、余韵与视界氛围渐入渐出）。 */
       public void setEnvelope(float gain01) {
-         if (this.instance != null) {
-            this.instance.setEnvelope(gain01);
+         if (this.streamInstance != null) {
+            this.streamInstance.setEnvelope(gain01);
          }
       }
 
-      /** 立即停止并移出 OpenAL 播放队列（用于 SA 545t 真空倒吸硬切或打断取消）。 */
+      /** 立即停止并移出 OpenAL 播放队列（用于 SA 真空倒吸硬切或打断取消）。 */
       public void stopNow() {
-         if (this.instance != null) {
-            this.instance.requestHardStop();
+         if (this.streamInstance != null) {
+            this.streamInstance.requestHardStop();
             try {
                Minecraft mc = Minecraft.getInstance();
                if (mc != null && mc.getSoundManager() != null) {
-                  mc.getSoundManager().stop(this.instance);
+                  mc.getSoundManager().stop(this.streamInstance);
+               }
+            } catch (Throwable ignored) {
+            }
+         } else if (this.staticInstance != null && !this.staticStopped) {
+            this.staticStopped = true;
+            try {
+               Minecraft mc = Minecraft.getInstance();
+               if (mc != null && mc.getSoundManager() != null) {
+                  mc.getSoundManager().stop(this.staticInstance);
                }
             } catch (Throwable ignored) {
             }
          }
       }
 
-      /** 双级平滑余弦淡出并停止（用于按 ESC 跳过过场或离开黑洞视界，零 OpenAL 咔哒爆音与零 4s 预缓冲拖尾）。 */
+      /** 双级平滑余弦淡出并停止（流式音 0~50ms 余弦淡出；静态音立即停止）。 */
       public void fadeOutAndStop(float fadeSec) {
-         if (this.instance != null) {
-            this.instance.requestSmoothFadeOut(fadeSec);
+         if (this.streamInstance != null) {
+            this.streamInstance.requestSmoothFadeOut(fadeSec);
+         } else if (this.staticInstance != null) {
+            this.stopNow();
          }
       }
 
       public boolean isStopped() {
-         return this.instance == null || this.instance.isStopped();
+         if (this.streamInstance != null) {
+            return this.streamInstance.isStopped();
+         }
+         if (this.staticInstance != null) {
+            if (this.staticStopped) {
+               return true;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            return mc == null || mc.getSoundManager() == null || !mc.getSoundManager().isActive(this.staticInstance);
+         }
+         return true;
       }
    }
 
@@ -137,6 +167,7 @@ public final class AudioEngine {
    public static void onResourceReload() {
       stopAllLoops();
       DimensionAcousticDirector.onResourceReload();
+      TerminusAudioBank.onResourceReload();
       for (Runnable listener : RELOAD_LISTENERS) {
          listener.run();
       }
@@ -370,14 +401,108 @@ public final class AudioEngine {
       return startHeadlessStream(ModSounds.STELLARIS_BLACKHOLE_INTERIOR_DRONE.get(), clip, clampedGain, true);
    }
 
-   /** 通用流式外部 {@code .ogg} 播放入口（供湮灭之刃等模块播放自定义已解码母带，支持 0 爆音淡出）。 */
-   public static Handle playExternalClip(@Nullable OggAudioLoader.AudioClip clip, float gainScale, boolean looping) {
+   /** 通用 247 槽静态缓冲 3D 单发音播放入口（突破 8 槽流式上限与 16 格静音墙，支持真 3D 方位与音高微调）。 */
+   public static Handle playStaticSound3D(
+      @Nullable SoundEvent event,
+      @Nullable Vec3 worldPos,
+      float gainScale,
+      float pitch,
+      double halfDist,
+      double maxDist
+   ) {
       Minecraft mc = Minecraft.getInstance();
-      if (clip == null || mc == null || mc.level == null || mc.player == null) {
+      if (event == null || worldPos == null || mc == null || mc.level == null || mc.player == null || mc.getSoundManager() == null) {
          return new Handle(null);
       }
-      float clampedGain = Mth.clamp(gainScale, 0.05F, 1.35F);
-      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_SCORE.get(), clip, clampedGain, looping);
+      double dist = mc.player.position().distanceTo(worldPos);
+      if (dist > maxDist + 16.0) {
+         return new Handle(null);
+      }
+      float distGain = MemoryAudioStream.distanceGain(dist, halfDist, maxDist);
+      float finalGain = Mth.clamp(gainScale * distGain, 0.0F, 1.0F);
+      if (finalGain <= 0.015F) {
+         return new Handle(null);
+      }
+      MemoryAudioStream.StaticClipSoundInstance inst = new MemoryAudioStream.StaticClipSoundInstance(
+         event, worldPos, finalGain, pitch, false
+      );
+      try {
+         mc.getSoundManager().play(inst);
+      } catch (Throwable error) {
+         Annihilationblade.LOGGER.warn("[AudioEngine] Failed to play static 3D sound {}: {}", event.getLocation(), error.toString());
+         return new Handle(null);
+      }
+      return new Handle(inst, true);
+   }
+
+   /** 通用 247 槽静态缓冲无方向立体声单发音播放入口（专用于过场瞬态叠层与调试试听）。 */
+   public static Handle playStaticSoundHeadless(@Nullable SoundEvent event, float gainScale, float pitch) {
+      Minecraft mc = Minecraft.getInstance();
+      if (event == null || mc == null || mc.level == null || mc.player == null || mc.getSoundManager() == null) {
+         return new Handle(null);
+      }
+      float finalGain = Mth.clamp(gainScale, 0.0F, 1.0F);
+      if (finalGain <= 0.015F) {
+         return new Handle(null);
+      }
+      MemoryAudioStream.StaticClipSoundInstance inst = new MemoryAudioStream.StaticClipSoundInstance(
+         event, null, finalGain, pitch, true
+      );
+      try {
+         mc.getSoundManager().play(inst);
+      } catch (Throwable error) {
+         Annihilationblade.LOGGER.warn("[AudioEngine] Failed to play static headless sound {}: {}", event.getLocation(), error.toString());
+         return new Handle(null);
+      }
+      return new Handle(inst, true);
+   }
+
+   /** 通用流式外部 {@code .ogg} 播放入口（供湮灭之刃等模块播放自定义已解码母带，支持 0 爆音淡出）。 */
+   public static Handle playExternalClip(@Nullable OggAudioLoader.AudioClip clip, float gainScale, boolean looping) {
+      return playExternalClipHeadless(ModSounds.STELLARIS_CUTSCENE_SCORE.get(), clip, gainScale, 1.0F, looping);
+   }
+
+   /** 通用无距离衰减立体声外部 {@code .ogg} 播放入口（支持专属 SoundEvent 与音高微调）。 */
+   public static Handle playExternalClipHeadless(
+      @Nullable SoundEvent event,
+      @Nullable OggAudioLoader.AudioClip clip,
+      float gainScale,
+      float pitch,
+      boolean looping
+   ) {
+      Minecraft mc = Minecraft.getInstance();
+      if (event == null || clip == null || mc == null || mc.level == null || mc.player == null) {
+         return new Handle(null);
+      }
+      float clampedGain = Mth.clamp(gainScale, 0.03F, 1.45F);
+      return startHeadlessStream(event, clip, clampedGain, pitch, looping);
+   }
+
+   /** 通用 3D 物理远距平滑衰减外部 {@code .ogg} 播放入口（突破原版 16 格静音墙，支持音高微调）。 */
+   public static Handle playExternalClip3D(
+      @Nullable SoundEvent event,
+      @Nullable OggAudioLoader.AudioClip clip,
+      Vec3 worldPos,
+      float gainScale,
+      float pitch,
+      boolean looping,
+      double halfDist,
+      double maxDist
+   ) {
+      Minecraft mc = Minecraft.getInstance();
+      if (event == null || clip == null || worldPos == null || mc == null || mc.level == null || mc.player == null) {
+         return new Handle(null);
+      }
+      double dist = mc.player.position().distanceTo(worldPos);
+      if (dist > maxDist + 16.0) {
+         return new Handle(null);
+      }
+      float clampedGain = Mth.clamp(gainScale, 0.03F, 1.50F);
+      float initialDistGain = MemoryAudioStream.distanceGain(dist, halfDist, maxDist) * clampedGain;
+      if (initialDistGain <= 0.015F && !looping) {
+         return new Handle(null);
+      }
+      return startStream(event, clip, worldPos, clampedGain, pitch, looping, halfDist, maxDist);
    }
 
    /** 立即停止所有正在播放的星穹流式音频（切维度、登出、/stellaris debug clear 或资源重载时调用）。 */
@@ -500,26 +625,45 @@ public final class AudioEngine {
       double halfDist,
       double maxDist
    ) {
+      return startStream(event, clip, worldPos, baseGain, 1.0F, looping, halfDist, maxDist);
+   }
+
+   private static Handle startStream(
+      SoundEvent event,
+      OggAudioLoader.AudioClip clip,
+      Vec3 worldPos,
+      float baseGain,
+      float pitch,
+      boolean looping,
+      double halfDist,
+      double maxDist
+   ) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.getSoundManager() == null) {
          return new Handle(null);
       }
       pruneStoppedStreams();
       MemoryAudioStream.ControllableStreamInstance inst = new MemoryAudioStream.ControllableStreamInstance(
-         event, clip, worldPos, baseGain, looping, halfDist, maxDist, false, ACTIVE_STREAMS
+         event, clip, worldPos, baseGain, pitch, looping, halfDist, maxDist, false, ACTIVE_STREAMS
       );
       ACTIVE_STREAMS.add(inst);
       try {
          mc.getSoundManager().play(inst);
       } catch (Throwable error) {
          ACTIVE_STREAMS.remove(inst);
-         Annihilationblade.LOGGER.warn("[Stellaris Audio] Failed to start world .ogg stream {}: {}", event.getLocation(), error.toString());
+         Annihilationblade.LOGGER.warn("[AudioEngine] Failed to start world .ogg stream {}: {}", event.getLocation(), error.toString());
          return new Handle(null);
       }
       return new Handle(inst);
    }
 
    private static Handle startHeadlessStream(SoundEvent event, OggAudioLoader.AudioClip clip, float baseGain, boolean looping) {
+      return startHeadlessStream(event, clip, baseGain, 1.0F, looping);
+   }
+
+   private static Handle startHeadlessStream(
+      SoundEvent event, OggAudioLoader.AudioClip clip, float baseGain, float pitch, boolean looping
+   ) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.getSoundManager() == null) {
          return new Handle(null);
@@ -527,14 +671,14 @@ public final class AudioEngine {
       pruneStoppedStreams();
       Vec3 anchor = mc.player != null ? mc.player.position() : Vec3.ZERO;
       MemoryAudioStream.ControllableStreamInstance inst = new MemoryAudioStream.ControllableStreamInstance(
-         event, clip, anchor, baseGain, looping, 1000.0, 10000.0, true, ACTIVE_STREAMS
+         event, clip, anchor, baseGain, pitch, looping, 1000.0, 10000.0, true, ACTIVE_STREAMS
       );
       ACTIVE_STREAMS.add(inst);
       try {
          mc.getSoundManager().play(inst);
       } catch (Throwable error) {
          ACTIVE_STREAMS.remove(inst);
-         Annihilationblade.LOGGER.warn("[Stellaris Audio] Failed to start headless .ogg stream {}: {}", event.getLocation(), error.toString());
+         Annihilationblade.LOGGER.warn("[AudioEngine] Failed to start headless .ogg stream {}: {}", event.getLocation(), error.toString());
          return new Handle(null);
       }
       return new Handle(inst);

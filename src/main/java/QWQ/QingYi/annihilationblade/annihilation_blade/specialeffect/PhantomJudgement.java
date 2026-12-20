@@ -21,8 +21,6 @@ import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -142,9 +140,7 @@ public class PhantomJudgement extends SpecialEffect {
       Vec3 center = PhantomJudgementPattern.casterCenter(player.position(), player.getBbHeight());
       sequence.fxHandle = AnnihilationFxEvents.phantomStart(level, player, center, sequence.color, lockedEntityIds(level, locks));
 
-      // 服务端仅播放低沉凝练的启阵解离基音，其余全部裂变/结阵/收弦/晶爆/归刃音效由客户端逐拍卡点
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.35F, 1.45F);
-      level.playSound(null, center.x, center.y, center.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.95F, 0.72F);
+      // Step T6：全流程解离/裂变/结阵/收弦/晶爆/归刃音效统一由客户端 DimensionAcousticDirector 外部 .ogg 母带逐拍卡点，避免原版紫水晶音双音叠噪
       return true;
    }
 

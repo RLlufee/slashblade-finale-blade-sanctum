@@ -1,7 +1,6 @@
 package QWQ.QingYi.annihilationblade.render.client;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
-import QWQ.QingYi.annihilationblade.annihilation_blade.client.fx.SpatialFractureFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodBurstFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDashFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDomainFx;
@@ -31,7 +30,7 @@ public final class FxClientDispatcher {
    private static final Int2ObjectOpenHashMap<BiFunction<ClientLevel, FxEventPacket, FxInstance>> FACTORIES = new Int2ObjectOpenHashMap<>();
 
    static {
-      FACTORIES.put(FxTypes.SPATIAL_FRACTURE, SpatialFractureFx::new);
+      // FxTypes.SPATIAL_FRACTURE (1) 已由 Step T5d 验收封板迁至 TERMINUS_SPATIAL_FRACTURE (28)，最后一个旧巨石类 SpatialFractureFx 已于 Step T6 正式退役。
       // FxTypes.VACUUM_DECAY (2) 为 Step 0.5 过渡旧编号，Step 7 已全量迁至 STELLARIS_VACUUM_COLLAPSE (27)，旧类于 Step 9.2 退役。
       FACTORIES.put(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
       FACTORIES.put(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);

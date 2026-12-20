@@ -40,8 +40,6 @@ import org.lwjgl.openal.EXTEfx;
 public final class DimensionAcousticDirector {
    /** 通道来源注册表：sourceId -> 是否豁免滤波（true = 本模组/UI/主玩家技能，false = 世界环境）。 */
    private static final Map<Integer, Boolean> ACTIVE_SOURCES = new ConcurrentHashMap<>();
-   private static final Map<String, OggAudioLoader.AudioClip> TERMINUS_OGG_CACHE = new ConcurrentHashMap<>();
-   private static final Map<String, Boolean> TERMINUS_OGG_MISSING = new ConcurrentHashMap<>();
 
    // OpenAL EFX 硬件句柄（仅在 OpenAL 音频线程读写）
    private static volatile boolean efxAvailable;
@@ -402,13 +400,33 @@ public final class DimensionAcousticDirector {
       );
    }
 
-   /** 断空破门/瞬闪冷冽空间切音（预留 {@code terminus/dankong_flash.ogg} 槽位）。 */
+   /** 刀体日常拔刀出鞘冷钢清鸣（Step T6：{@code terminus/terminus_unsheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
+   public static void triggerBladeUnsheathe(Vec3 worldPos) {
+      if (worldPos == null) {
+         return;
+      }
+      TerminusAudioBank.play3D("terminus_unsheathe", worldPos, 0.72F, 1.0F, 24.0, 64.0, 160L);
+   }
+
+   /** 刀体日常纳刀归鞘金属落锁（Step T6：{@code terminus/terminus_sheathe.ogg}，内置 160ms 防滚轮狂切节流）。 */
+   public static void triggerBladeSheathe(Vec3 worldPos) {
+      if (worldPos == null) {
+         return;
+      }
+      TerminusAudioBank.play3D("terminus_sheathe", worldPos, 0.68F, 1.0F, 24.0, 64.0, 160L);
+   }
+
+   /** 断空破门/瞬闪冷冽空间切音（{@code terminus/dankong_flash.ogg}，随连闪序号递进微移调）。 */
    public static void triggerDankongFlash(Vec3 worldPos, float distanceFactor, int strikeIndex) {
       if (distanceFactor <= 0.05F) {
          return;
       }
       reverbTailTotalTicks = 18;
       reverbTailTicks = Math.max(reverbTailTicks, 14);
+      float oggPitch = Mth.clamp(0.95F + (strikeIndex % 6) * 0.045F, 0.92F, 1.22F);
+      if (TerminusAudioBank.play3D("dankong_flash", worldPos, 0.88F * distanceFactor, oggPitch, 40.0, 128.0, 35L) != null) {
+         return;
+      }
       float pitch = Mth.clamp(1.42F + (strikeIndex % 5) * 0.08F, 1.25F, 1.92F);
       playTerminusCueOrFallback(
          "dankong_flash",
@@ -823,8 +841,8 @@ public final class DimensionAcousticDirector {
    }
 
    /**
-    * 预留 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 自动探测播放接口：
-    * 若 Step T6 已部署母带 {@code .ogg} 则直出高清空间音频；否则用精调低频晶振复合层优雅过渡。
+    * 播放 {@code assets/annihilationblade/sounds/terminus/<cue>.ogg} 高清外部母带（Step T6 全量接通）；
+    * 若外部文件缺失或损坏，自动无痛回退至精调原版复合声景。
     */
    private static void playTerminusCueOrFallback(
       String cueName,
@@ -837,41 +855,42 @@ public final class DimensionAcousticDirector {
       if (mc.level == null) {
          return;
       }
-      OggAudioLoader.AudioClip clip = tryLoadTerminusOgg(cueName);
-      if (clip != null) {
-         // 未来 T6 放入 .ogg 后可无缝由 AudioEngine 统一播放；当前保留接口避免阻塞
+      float gain = Mth.clamp(distanceFactor, 0.0F, 1.0F);
+      if (tryPlayExternalCue(cueName, pos, gain)) {
          return;
       }
-      float gain = Mth.clamp(distanceFactor, 0.0F, 1.0F);
       mc.level.playLocalSound(pos.x, pos.y, pos.z, primaryFallback, SoundSource.PLAYERS, primaryVol * gain, primaryPitch, false);
       if (layerFallback != null) {
          mc.level.playLocalSound(pos.x, pos.y, pos.z, layerFallback, SoundSource.PLAYERS, layerVol * gain, layerPitch, false);
       }
    }
 
-   @Nullable
-   private static OggAudioLoader.AudioClip tryLoadTerminusOgg(String cueName) {
-      OggAudioLoader.AudioClip cached = TERMINUS_OGG_CACHE.get(cueName);
-      if (cached != null) {
-         return cached;
-      }
-      if (Boolean.TRUE.equals(TERMINUS_OGG_MISSING.get(cueName))) {
-         return null;
-      }
-      // 轻探测，避免每帧重复打开不存在资源
-      Minecraft mc = Minecraft.getInstance();
-      ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(Annihilationblade.MODID, "sounds/terminus/" + cueName + ".ogg");
-      if (mc.getResourceManager().getResource(loc).isEmpty()) {
-         TERMINUS_OGG_MISSING.put(cueName, Boolean.TRUE);
-         return null;
-      }
-      TERMINUS_OGG_MISSING.put(cueName, Boolean.TRUE);
-      return null;
+   /** 将逻辑槽位映射至 {@link TerminusAudioBank} 中的 42 组母带并应用合理音高、增益与高频防刷屏节流。 */
+   private static boolean tryPlayExternalCue(String cueName, Vec3 pos, float gain) {
+      return switch (cueName) {
+         case "judgement_split_sub" -> TerminusAudioBank.play3D("judgement_launch", pos, gain * 0.84F, 1.18F, 48.0, 140.0, 50L) != null;
+         case "judgement_split_tracker" -> TerminusAudioBank.play3D("judgement_launch", pos, gain * 0.78F, 1.36F, 48.0, 140.0, 50L) != null;
+         case "judgement_detonate_layer" -> TerminusAudioBank.hasClip("judgement_detonate");
+         case "judgement_recall_arrive" -> {
+            if (TerminusAudioBank.hasClip("judgement_recall")) {
+               TerminusAudioBank.play3D("terminus_sheathe", pos, gain * 0.42F, 1.10F, 36.0, 96.0, 80L);
+               yield true;
+            }
+            yield false;
+         }
+         case "void_dominion_redact" -> {
+            float p = 0.92F + (float)((System.nanoTime() & 0xFFL) / 255.0) * 0.24F;
+            yield TerminusAudioBank.play3D("void_dominion_redact", pos, gain * 0.68F, p, 42.0, 128.0, 32L) != null;
+         }
+         case "dankong_sheathe_cut", "judgement_detonate", "world_rift_snap", "echo_counter_slash" ->
+            TerminusAudioBank.play3D(cueName, pos, gain * 1.04F, 1.0F, 56.0, 180.0, 30L) != null;
+         case "void_crt_zero" -> TerminusAudioBank.play3D(cueName, pos, gain * 0.96F, 1.0F, 56.0, 180.0, 50L) != null;
+         default -> TerminusAudioBank.play3D(cueName, pos, gain * 0.90F, 1.0F, 48.0, 150.0, 40L) != null;
+      };
    }
 
    public static void onResourceReload() {
-      TERMINUS_OGG_CACHE.clear();
-      TERMINUS_OGG_MISSING.clear();
+      // 外部音库重载统一由 AudioEngine -> TerminusAudioBank.onResourceReload() 统筹
    }
 
    public static void resetState() {
@@ -890,8 +909,9 @@ public final class DimensionAcousticDirector {
    }
 
    public static String statusTag() {
-      return efxAvailable
+      String efx = efxAvailable
          ? String.format("EFX(lp=%.2f,rv=%.2f,src=%d)", currentLowpassMix, currentReverbMix, ACTIVE_SOURCES.size())
          : "SILENCER_FALLBACK";
+      return efx + "/" + TerminusAudioBank.statusTag();
    }
 }

@@ -21,8 +21,6 @@ import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -184,7 +182,7 @@ public class Dankong extends SpecialEffect {
          openIds,
          linkWorldRift
       );
-      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.2F, 1.8F);
+      // Step T6：开门/每刀瞬闪/纳刀死寂拍/齐斩爆裂全链路音频统一由客户端 DimensionAcousticDirector 外部 .ogg 母带精准卡点
       return true;
    }
 
@@ -278,7 +276,6 @@ public class Dankong extends SpecialEffect {
       ServerLevel level = sequence.level;
       player.teleportTo(level, sequence.origin.x, sequence.origin.y, sequence.origin.z, sequence.yRot, sequence.xRot);
       player.setDeltaMovement(Vec3.ZERO);
-      level.playSound(null, sequence.origin.x, sequence.origin.y, sequence.origin.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.4F, 0.6F);
       AnnihilationFxEvents.dankongFinish(sequence.fxHandle);
       sequence.sheathing = true;
       sequence.sheatheTicksRemaining = SHEATHE_DETONATE_TICKS;
@@ -427,7 +424,6 @@ public class Dankong extends SpecialEffect {
          sequence.fxHandle, level, player, travelStart, travelEnd, hitIds, packedOffsets, target.getBbHeight(),
          sequence.strikes++, ModConfig.COMMON.annihilationBlade.dankong.visualScale.getValue()
       );
-      level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.9F);
       player.swing(InteractionHand.MAIN_HAND, true);
    }
 

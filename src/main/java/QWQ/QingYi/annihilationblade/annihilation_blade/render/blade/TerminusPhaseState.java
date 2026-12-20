@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.item.AnnihilationBladeIte
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusBlueprintField;
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
+import QWQ.QingYi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -280,22 +281,24 @@ public final class TerminusPhaseState {
       }
    }
 
-   /** 触发拔刀仪式波（沿刃点亮波 + 刀鞘脉冲 + 广播破碎镜界/居合手势事件）。 */
+   /** 触发拔刀仪式波（沿刃点亮波 + 刀鞘脉冲 + 拔刀冷钢清鸣 + 广播破碎镜界/居合手势事件）。 */
    public static void triggerUnsheathe(@Nullable LocalPlayer player) {
       drawWaveElapsedSec = 0.0F;
       sheathPulseElapsedSec = 0.0F;
       if (player != null) {
+         DimensionAcousticDirector.triggerBladeUnsheathe(player.getEyePosition());
          for (int i = 0; i < LISTENERS.size(); i++) {
             LISTENERS.get(i).onUnsheathe(player);
          }
       }
    }
 
-   /** 触发纳刀归鞘仪式（合缝冷白封刃线 + 刀鞘呼应脉冲 + 广播破碎镜片合拢）。 */
+   /** 触发纳刀归鞘仪式（合缝冷白封刃线 + 刀鞘呼应脉冲 + 归鞘金属落锁 + 广播破碎镜片合拢）。 */
    public static void triggerSheathe(@Nullable LocalPlayer player) {
       sheathPulseElapsedSec = 0.0F;
       sheatheSealElapsedSec = 0.0F;
       if (player != null) {
+         DimensionAcousticDirector.triggerBladeSheathe(player.getEyePosition());
          for (int i = 0; i < LISTENERS.size(); i++) {
             LISTENERS.get(i).onSheathe(player);
          }

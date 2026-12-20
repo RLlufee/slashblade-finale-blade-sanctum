@@ -19,8 +19,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -110,8 +108,7 @@ public final class SpatialFractureExecutor {
       Vec3 center = getFractureCenter(level, player, config);
       Set<LivingEntity> initialTargets = gatherTargets(level, player, center, radius, maxTargets, config);
 
-      // 仅在施法者身前播放极低沉启阵共鸣，后续全部高潮与死寂拍由客户端声学导演卡点掌控
-      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.35F, 0.44F);
+      // Step T6：启阵与全部高潮/死寂拍音频统一由客户端 TerminusSpatialAudioDirector 外部 .ogg 母带精准卡点掌控，避免服务端原版信标声双音打架
 
       int[] initialIds = collectEntityIds(initialTargets, maxVisualized);
       int fxHandle = AnnihilationFxEvents.spatialFractureStart(

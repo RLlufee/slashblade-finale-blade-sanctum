@@ -30,9 +30,14 @@ import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusShardFi
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.ui.TerminusStickyTooltipController;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
+import QWQ.QingYi.annihilationblade.render_engine.audio.TerminusAudioBank;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -100,6 +105,14 @@ public final class TerminusDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TESSERACT_MODES = (ctx, builder) -> SharedSuggestionProvider.suggest(
       new String[]{"on", "blueprint", "off"}, builder
    );
+   private static final SuggestionProvider<CommandSourceStack> AUDIO_CUES = (ctx, builder) -> {
+      List<String> items = new ArrayList<>(TerminusAudioBank.totalCueCount() + 2);
+      items.add("status");
+      items.add("stop");
+      items.addAll(TerminusAudioBank.allCueNames());
+      return SharedSuggestionProvider.suggest(items, builder);
+   };
+   private static AudioEngine.Handle debugAudioHandle;
 
    private TerminusDebugCommand() {
    }
@@ -285,6 +298,15 @@ public final class TerminusDebugCommand {
                                     .executes(ctx -> toggleTesseractPreview(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))
                               )
                         )
+                        .then(
+                           Commands.literal("audio")
+                              .executes(ctx -> testAudioCue(ctx.getSource(), "status"))
+                              .then(
+                                 Commands.argument("cue", StringArgumentType.word())
+                                    .suggests(AUDIO_CUES)
+                                    .executes(ctx -> testAudioCue(ctx.getSource(), StringArgumentType.getString(ctx, "cue")))
+                              )
+                        )
                   )
                   .then(
                      Commands.literal("clear")
@@ -294,6 +316,10 @@ public final class TerminusDebugCommand {
                            TerminusCutsceneController.INSTANCE.clear();
                            TerminusSpatialFractureFx.clearLiveRegistry();
                            TerminusSpatialAftermathFx.clearActiveList();
+                           if (debugAudioHandle != null) {
+                              debugAudioHandle.fadeOutAndStop(0.08F);
+                              debugAudioHandle = null;
+                           }
                            EngineManager.clear();
                            ctx.getSource().sendSuccess(() -> Component.literal("[Terminus] Cleared active showcase instances & cutscenes."), false);
                            return 1;
@@ -629,6 +655,45 @@ public final class TerminusDebugCommand {
       TesseractDimensionController.INSTANCE.startDebugPreview(player.getEyePosition(), player.getLookAngle(), bp);
       source.sendSuccess(
          () -> Component.literal("[Terminus] Started 4D Tesseract preview (" + (bp ? "BLUEPRINT" : "COLD_INDIGO") + "). Tip: use /tesseract enter for the real dimension!"),
+         false
+      );
+      return 1;
+   }
+
+   private static int testAudioCue(CommandSourceStack source, String rawCue) {
+      String key = rawCue == null ? "status" : rawCue.toLowerCase(Locale.ROOT);
+      if ("status".equals(key)) {
+         source.sendSuccess(
+            () -> Component.literal("[Terminus Audio] " + DimensionAcousticDirector.statusTag() + " | activeStreams=" + AudioEngine.activeStreamCount()),
+            false
+         );
+         return 1;
+      }
+      if ("stop".equals(key)) {
+         if (debugAudioHandle != null) {
+            debugAudioHandle.fadeOutAndStop(0.06F);
+            debugAudioHandle = null;
+         }
+         AudioEngine.stopAllLoops();
+         source.sendSuccess(() -> Component.literal("[Terminus Audio] Stopped all active Terminus/Engine audio streams."), false);
+         return 1;
+      }
+      if (!TerminusAudioBank.allCueNames().contains(key)) {
+         source.sendFailure(Component.literal("[Terminus Audio] Unknown cue: " + key + " (use Tab completion or 'status'/'stop')"));
+         return 0;
+      }
+      if (debugAudioHandle != null) {
+         debugAudioHandle.fadeOutAndStop(0.05F);
+         debugAudioHandle = null;
+      }
+      boolean isLoop = key.endsWith("_drone");
+      debugAudioHandle = TerminusAudioBank.playHeadless(key, 0.92F, 1.0F, isLoop, 0L);
+      if (debugAudioHandle == null) {
+         source.sendFailure(Component.literal("[Terminus Audio] Failed to decode/play assets/annihilationblade/sounds/terminus/" + key + ".ogg"));
+         return 0;
+      }
+      source.sendSuccess(
+         () -> Component.literal("[Terminus Audio] Playing " + key + ".ogg" + (isLoop ? " (looping — run '/terminus debug test audio stop' to stop)" : "")),
          false
       );
       return 1;

@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.dimension;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.annihilation_blade.item.AnnihilationBladeItemSupport;
+import QWQ.QingYi.annihilationblade.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -18,7 +19,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -103,13 +103,13 @@ public final class TesseractPortalManager {
       ensureObservationPlatform(dest);
       setCooldown(player, server);
 
-      player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.1F, 0.62F);
+      player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.TERMINUS_TESSERACT_PORTAL_ENTER.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
       Entity moved = player.changeDimension(dest, fixedTeleporter(TesseractDimension.SPAWN_POS, 180.0F, -4.0F));
       if (moved instanceof ServerPlayer sp) {
          sp.fallDistance = 0.0F;
          sp.setDeltaMovement(Vec3.ZERO);
          sp.hurtMarked = true;
-         dest.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.15F, 0.72F);
+         dest.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.TERMINUS_TESSERACT_PORTAL_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
          sp.displayClientMessage(Component.translatable("message.annihilationblade.tesseract.entered"), true);
          return true;
       }
@@ -150,13 +150,13 @@ public final class TesseractPortalManager {
       Vec3 safePos = findSafeReturnPos(targetLevel, targetPos);
       setCooldown(player, server);
 
-      player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.85F);
+      player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.TERMINUS_TESSERACT_PORTAL_EXIT.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
       Entity moved = player.changeDimension(targetLevel, fixedTeleporter(safePos, targetYaw, targetPitch));
       if (moved instanceof ServerPlayer sp) {
          sp.fallDistance = 0.0F;
          sp.setDeltaMovement(Vec3.ZERO);
          sp.hurtMarked = true;
-         targetLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9F, 1.25F);
+         targetLevel.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.TERMINUS_TESSERACT_PORTAL_EXIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
          sp.displayClientMessage(Component.translatable("message.annihilationblade.tesseract.returned"), true);
          return true;
       }
