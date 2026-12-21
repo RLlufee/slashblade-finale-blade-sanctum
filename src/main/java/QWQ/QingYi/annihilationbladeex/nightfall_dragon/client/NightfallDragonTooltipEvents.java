@@ -2,7 +2,10 @@ package QWQ.QingYi.annihilationbladeex.nightfall_dragon.client;
 
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
+import QWQ.QingYi.annihilationbladeex.modern_ui.ModernUiCompat;
+import QWQ.QingYi.annihilationbladeex.modern_ui.TooltipStackBridge;
 import QWQ.QingYi.annihilationbladeex.nightfall_dragon.NightfallDragonDefinitions;
+import QWQ.QingYi.annihilationbladeex.render_engine.gl.ImmediatelyFastCompat;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -15,10 +18,23 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 
+/**
+ * 魔龙夜陨 1.21.1 专属 Tooltip 事件接管器（兼容 JEI/EMI 空栈桥接、ImmediatelyFast 批处理冲刷与 Modern UI 退让）。
+ */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = AnnihilationBladeEX.MODID, value = Dist.CLIENT)
 public final class NightfallDragonTooltipEvents {
+   private static final TooltipStackBridge STACK_BRIDGE = new TooltipStackBridge(NightfallDragonDefinitions::isNightfallDragon);
+
    private NightfallDragonTooltipEvents() {
+   }
+
+   @SubscribeEvent
+   public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
+      if (!ModConfig.CLIENT.clientTooltips.enableNightfallDragonRenderer.getValue()) {
+         return;
+      }
+      STACK_BRIDGE.onGatherComponents(event);
    }
 
    @SubscribeEvent
@@ -27,8 +43,10 @@ public final class NightfallDragonTooltipEvents {
          return;
       }
 
-      ItemStack stack = event.getItemStack();
-      if (!NightfallDragonDefinitions.isNightfallDragon(stack)) {
+      ItemStack stack = STACK_BRIDGE.resolveHoveredStack(
+         event.getItemStack(), event.getX(), event.getY(), event.getComponents()
+      );
+      if (stack.isEmpty() || !NightfallDragonDefinitions.isNightfallDragon(stack)) {
          return;
       }
 
@@ -36,7 +54,10 @@ public final class NightfallDragonTooltipEvents {
       TooltipFlag tooltipFlag = minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL;
       Item.TooltipContext context = minecraft.level == null ? Item.TooltipContext.EMPTY : Item.TooltipContext.of(minecraft.level);
       List<Component> vanillaLines = stack.getTooltipLines(context, minecraft.player, tooltipFlag);
-      NightfallDragonTooltipRenderer.render(event.getGraphics(), event.getFont(), stack, vanillaLines, event.getX(), event.getY());
+      ImmediatelyFastCompat.flushHudBatchingIfActive();
+      try (ModernUiCompat.Guard ignored = ModernUiCompat.suppressTooltip()) {
+         NightfallDragonTooltipRenderer.render(event.getGraphics(), event.getFont(), stack, vanillaLines, event.getX(), event.getY());
+      }
       event.setCanceled(true);
    }
 }

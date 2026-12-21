@@ -1,28 +1,32 @@
 package QWQ.QingYi.annihilationbladeex.nightfall_dragon.client;
 
-import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import QWQ.QingYi.annihilationbladeex.nightfall_dragon.entity.NightfallDragonScreenShakeEntity;
+import QWQ.QingYi.annihilationbladeex.render.client.core.FxCameraShake;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.api.distmarker.OnlyIn;
 
-@EventBusSubscriber(modid = AnnihilationBladeEX.MODID, value = Dist.CLIENT)
+/**
+ * 魔龙夜陨震屏实体的镜头震动来源。
+ * <p>
+ * 改由 {@link FxCameraShake} 统一汇聚并乘以全局「镜头震动强度」倍率与「镜头震动上限」，
+ * 在 {@code AnnihilationBladeEXClient} 初始化时注册。
+ */
+@OnlyIn(Dist.CLIENT)
 public final class NightfallDragonClientRuntimeEvents {
+   private static final float MAX_DEGREES = 25.0F;
+
    private NightfallDragonClientRuntimeEvents() {
    }
 
-   @SubscribeEvent
-   public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+   public static void contributeShake(float partialTick, float[] out) {
       Minecraft minecraft = Minecraft.getInstance();
       Player player = minecraft.player;
-      if (player == null || minecraft.isPaused()) {
+      if (player == null) {
          return;
       }
 
-      float partialTick = (float) event.getPartialTick();
       float age = player.tickCount + partialTick;
       float shakeAmplitude = 0.0F;
       for (NightfallDragonScreenShakeEntity shake : player.level().getEntitiesOfClass(NightfallDragonScreenShakeEntity.class, player.getBoundingBox().inflate(24.0D))) {
@@ -36,8 +40,8 @@ public final class NightfallDragonClientRuntimeEvents {
       }
 
       shakeAmplitude = Math.min(shakeAmplitude, 1.0F);
-      event.setPitch((float)(event.getPitch() + shakeAmplitude * Math.cos(age * 3.0F + 2.0F) * 25.0F));
-      event.setYaw((float)(event.getYaw() + shakeAmplitude * Math.cos(age * 5.0F + 1.0F) * 25.0F));
-      event.setRoll((float)(event.getRoll() + shakeAmplitude * Math.cos(age * 4.0F) * 25.0F));
+      out[0] += (float) (shakeAmplitude * Math.cos(age * 5.0F + 1.0F) * MAX_DEGREES);
+      out[1] += (float) (shakeAmplitude * Math.cos(age * 3.0F + 2.0F) * MAX_DEGREES);
+      out[2] += (float) (shakeAmplitude * Math.cos(age * 4.0F) * MAX_DEGREES);
    }
 }

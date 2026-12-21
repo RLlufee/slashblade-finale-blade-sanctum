@@ -3,6 +3,7 @@ package QWQ.QingYi.annihilationbladeex.infinity_stellaris.client;
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationbladeex.network.ModNetwork;
+import QWQ.QingYi.annihilationbladeex.registry.ModSpecialEffects;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -52,11 +53,13 @@ public final class InfinityStellarisAiErasureKeyHandler {
          return;
       }
 
-      boolean holdingBlade = InfinityStellarisItemSupport.isHoldingInfinityStellaris(player);
+      boolean holdingCurvature = InfinityStellarisItemSupport.isHoldingActiveSpecialEffect(
+         player, ModSpecialEffects.CURVATURE_RUPTURE.getId()
+      );
       boolean pendingState = curvatureEnabled;
       boolean clicked = false;
       while (TOGGLE_AI_ERASURE.consumeClick()) {
-         if (!holdingBlade) {
+         if (!holdingCurvature) {
             continue;
          }
          pendingState = !pendingState;

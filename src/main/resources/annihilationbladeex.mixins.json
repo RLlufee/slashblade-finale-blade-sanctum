@@ -8,6 +8,8 @@
     "EntityAbstractSummonedSwordMixin",
     "LivingEntityMixin",
     "LoliBladeLivingEntityMixin",
+    "LoliBladePlayerMixin",
+    "LoliBladeServerPlayerMixin",
     "LoliBladeEntityMixin"
   ],
   "client": [

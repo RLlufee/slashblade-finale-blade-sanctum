@@ -1,13 +1,24 @@
 package QWQ.QingYi.annihilationbladeex;
 
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.client.DankongBlinkKeyHandler;
+import QWQ.QingYi.annihilationbladeex.blood_prison.client.fx.BloodBurstFx;
+import QWQ.QingYi.annihilationbladeex.blood_prison.client.fx.BloodDashFx;
+import QWQ.QingYi.annihilationbladeex.blood_prison.client.fx.BloodDomainFx;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.client.InfinityStellarisAiErasureKeyHandler;
+import QWQ.QingYi.annihilationbladeex.loli_blade.client.fx.LoliJudgementFx;
 import QWQ.QingYi.annihilationbladeex.modern_ui.ModernUiInscriptionAtlas;
 import QWQ.QingYi.annihilationbladeex.modern_ui.TerminusRedactionAtlas;
 import QWQ.QingYi.annihilationbladeex.network.ClientSyncBridge;
+import QWQ.QingYi.annihilationbladeex.nightfall_dragon.client.NightfallDragonClientRuntimeEvents;
+import QWQ.QingYi.annihilationbladeex.nightfall_dragon.client.fx.CosmicDescentFx;
+import QWQ.QingYi.annihilationbladeex.nightfall_dragon.client.fx.JudgementCutFx;
+import QWQ.QingYi.annihilationbladeex.nightfall_dragon.client.fx.JudgementDomainFx;
+import QWQ.QingYi.annihilationbladeex.nightfall_dragon.client.fx.ScaleGuardFx;
 import QWQ.QingYi.annihilationbladeex.registry.ModItems;
+import QWQ.QingYi.annihilationbladeex.render.FxTypes;
 import QWQ.QingYi.annihilationbladeex.render.client.FxClientDispatcher;
+import QWQ.QingYi.annihilationbladeex.render.client.core.FxCameraShake;
 import QWQ.QingYi.annihilationbladeex.render.client.core.FxManager;
 import QWQ.QingYi.annihilationbladeex.render.network.FxClientBridge;
 import QWQ.QingYi.annihilationbladeex.render_engine.EngineManager;
@@ -64,6 +75,15 @@ public final class AnnihilationBladeEXClient {
                 FxClientDispatcher::handle,
                 FxClientDispatcher::handleSustain
         );
+        FxClientDispatcher.registerFactory(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_DASH, BloodDashFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_BURST, BloodBurstFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.JUDGEMENT_DOMAIN, JudgementDomainFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.JUDGEMENT_CUT, JudgementCutFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
+        FxCameraShake.addSource(NightfallDragonClientRuntimeEvents::contributeShake);
         FxManager.ensureRegistered();
         EngineManager.ensureShakeRegistered();
         AudioEngine.registerReloadListener(TerminusAudioBank::onResourceReload);

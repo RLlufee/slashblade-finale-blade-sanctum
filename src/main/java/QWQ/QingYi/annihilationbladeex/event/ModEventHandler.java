@@ -9,10 +9,16 @@ import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.PhantomJu
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.TerminusEcho;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.VoidDominion;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.visual.AnnihilationVisuals;
+import QWQ.QingYi.annihilationbladeex.blood_prison.logic.BloodPrisonLogic;
 import QWQ.QingYi.annihilationbladeex.common.BladeFlightManager;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationbladeex.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationbladeex.common.VoidRescueSupport;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.CosmicStringCutLogic;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.CurvatureRuptureLogic;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.EntropyDissolutionLogic;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.GammaThunderburstLogic;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.VacuumDecayCollapseLogic;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -166,7 +172,15 @@ public class ModEventHandler {
 
    @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void onHurt(LivingDamageEvent.Pre event) {
-      if (WorldRiftChain.isExecutingChain()) {
+      if (TerminusLogic.isExecuting() || WorldRiftChain.isExecutingChain()) {
+         return;
+      }
+      if (BloodPrisonLogic.isPhantomBurstDamage(event.getEntity())
+            || EntropyDissolutionLogic.isInternalExecution(event.getEntity())
+            || CosmicStringCutLogic.isInternalDamage(event.getEntity())
+            || GammaThunderburstLogic.isInternalDamage(event.getEntity())
+            || CurvatureRuptureLogic.isInternalDamage(event.getEntity())
+            || VacuumDecayCollapseLogic.isInternalDamage(event.getEntity())) {
          return;
       }
 

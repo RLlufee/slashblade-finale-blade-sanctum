@@ -4,13 +4,17 @@ import QWQ.QingYi.annihilationbladeex.common.ServerTickScheduler;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationbladeex.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
-import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.GammaThunderburstLogic;
 import QWQ.QingYi.annihilationbladeex.nightfall_dragon.NightfallDragonDefinitions;
 import QWQ.QingYi.annihilationbladeex.nightfall_dragon.item.NightfallDragonItemSupport;
+import QWQ.QingYi.annihilationbladeex.render.FxEvents;
+import QWQ.QingYi.annihilationbladeex.render.FxSustained;
+import QWQ.QingYi.annihilationbladeex.render.FxTypes;
+import QWQ.QingYi.annihilationbladeex.render.network.FxEventPacket;
 import java.util.ArrayList;
 import java.util.List;
 import mods.flammpfeil.slashblade.RegistryEvents;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
+import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.EntityJudgementCut;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -72,9 +76,23 @@ public final class NightfallDragonJudgementCutLogic {
       Vec3 center = serverPlayer.position().add(0.0, serverPlayer.getBbHeight() * 0.5, 0.0);
       level.playSound(null, center.x, center.y, center.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.3F, 0.55F);
 
+      // 启动客户端持续特效：夜陨法阵、次元边界与「次元斩·终」碎裂终幕（JudgementDomainFx）
+      int interval = getIntervalTicks();
+      int duration = Math.max(1, (anchors.size() - 1) * interval) + 2;
+      int fxHandle = FxSustained.start(level, new FxEventPacket(
+         FxTypes.JUDGEMENT_DOMAIN,
+         serverPlayer.position(),
+         serverPlayer.getLookAngle(),
+         (float) getRadius(),
+         getScale(),
+         anchors.size(),
+         serverPlayer.getRandom().nextLong(),
+         serverPlayer.getId(),
+         new int[0]), duration);
+
       for (int i = 0; i < anchors.size(); i++) {
          int index = i;
-         ServerTickScheduler.schedule(index * getIntervalTicks(), () -> spawnScheduledCut(serverPlayer, anchors.get(index), index));
+         ServerTickScheduler.schedule(index * interval, () -> spawnScheduledCut(serverPlayer, anchors.get(index), index, fxHandle));
       }
    }
 
@@ -166,8 +184,10 @@ public final class NightfallDragonJudgementCutLogic {
       return true;
    }
 
-   private static void spawnScheduledCut(ServerPlayer player, CutAnchor anchor, int index) {
+   private static void spawnScheduledCut(ServerPlayer player, CutAnchor anchor, int index, int fxHandle) {
       if (!player.isAlive() || !canUseSealedArt(player)) {
+         // 连斩被打断：通知客户端取消终幕并收起领域
+         FxSustained.stop(fxHandle);
          return;
       }
 
@@ -200,17 +220,17 @@ public final class NightfallDragonJudgementCutLogic {
       cut.setNoGravity(true);
       cut.setPos(position.x, position.y + 0.15, position.z);
 
-      BladeStateAccess.of(player.getMainHandItem()).ifPresent(state -> cut.setColor(state.getColorCode()));
+      int color = BladeStateAccess.of(player.getMainHandItem())
+         .map(ISlashBladeState::getColorCode)
+         .orElse(NightfallDragonDefinitions.SEALED_SUMMONED_SWORD_COLOR);
+      cut.setColor(color);
 
       level.addFreshEntity(cut);
 
-      GammaThunderburstLogic.spawnBolt(level, position, 0xB026FF);
-
-      double pScale = Math.max(0.5, getScale());
-      int pCount1 = (int) Math.round(5 * pScale);
-      int pCount2 = (int) Math.round(8 * pScale);
-      level.sendParticles(ParticleTypes.REVERSE_PORTAL, position.x, position.y + 0.2, position.z, pCount1, 0.45 * pScale, 0.08 * pScale, 0.45 * pScale, 0.05);
-      level.sendParticles(ParticleTypes.ENCHANT, position.x, position.y + 0.25, position.z, pCount2, 0.55 * pScale, 0.1 * pScale, 0.55 * pScale, 0.04);
+      // 切痕、空间裂片与紫电由客户端 JudgementCutFx 绘制；种子低 24 位携带刀色，高 32 位为随机种子
+      long seed = ((long) player.getRandom().nextInt() << 32) | (color & 0xFFFFFFL);
+      FxEvents.send(level, new FxEventPacket(FxTypes.JUDGEMENT_CUT, position, Vec3.ZERO, getScale(), 1.0F, index, seed,
+         player.getId(), new int[0]));
       level.playSound(null, position.x, position.y, position.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.45F, 0.85F + index % 4 * 0.08F);
    }
 

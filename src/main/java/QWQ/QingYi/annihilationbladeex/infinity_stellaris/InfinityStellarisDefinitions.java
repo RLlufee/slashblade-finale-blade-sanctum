@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public final class InfinityStellarisDefinitions {
    public static final String NAME = "infinity_stellaris";
    public static final String DESCRIPTION_ID = "item.annihilationbladeex.infinity_stellaris";
+   public static final float BASE_ATTACK_MODIFIER = 1000000.0F;
    private static final ResourceLocation COMBO_ROOT_ID = ResourceLocation.fromNamespaceAndPath("slashblade", "standby");
    private static final ResourceLocation BLADE_MODEL = ResourceLocation.fromNamespaceAndPath("annihilationbladeex", "model/infinity_stellaris.obj");
    private static final ResourceLocation BLADE_TEXTURE = ResourceLocation.fromNamespaceAndPath("annihilationbladeex", "model/infinity_stellaris.png");
@@ -112,7 +113,7 @@ public final class InfinityStellarisDefinitions {
       stack.set(DataComponents.RARITY, Rarity.EPIC);
       stack.set(SlashBladeDataComponents.BLADE_STATE_DATA.get(), new BladeStateData(
          DESCRIPTION_ID,
-         1000000.0F,
+         BASE_ATTACK_MODIFIER,
          proudSoul,
          killCount,
          refine,
