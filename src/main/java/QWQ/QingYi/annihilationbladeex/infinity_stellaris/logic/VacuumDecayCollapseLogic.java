@@ -164,6 +164,13 @@ public final class VacuumDecayCollapseLogic {
       }
    }
 
+   /**
+    * 协议 v18 过场跳过入口（Phase 4 迁入 600t 权威时间轴后接入 5 tick 快进清算）。
+    */
+   public static void skipCutscene(net.minecraft.server.level.ServerPlayer player) {
+      // Phase 1 占位：当前 2.9.4 无独立导演过场，安全忽略
+   }
+
    private static final class AnnihilationZone {
       private final ServerLevel level;
       private final Player player;

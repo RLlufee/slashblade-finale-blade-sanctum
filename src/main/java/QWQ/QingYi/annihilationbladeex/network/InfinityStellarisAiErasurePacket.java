@@ -30,6 +30,7 @@ public record InfinityStellarisAiErasurePacket(boolean enabled) implements Custo
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player && InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
                 CurvatureRuptureLogic.setAiErasureEnabled(player, packet.enabled());
+                ModNetwork.sendCurvatureRuptureSync(player, packet.enabled(), true);
             }
         });
     }

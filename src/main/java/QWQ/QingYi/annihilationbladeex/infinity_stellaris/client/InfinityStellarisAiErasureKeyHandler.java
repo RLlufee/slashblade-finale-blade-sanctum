@@ -14,93 +14,87 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.EventBusSubscriber.Bus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 无尽星空 AI 擦除按键处理类 (1.21.1 NeoForge)
+ * 曲率撕裂领域单键 {@code I} 客户端按键处理器（服务端权威回执同步，已移除高危 C 键绑定）。
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = AnnihilationBladeEX.MODID, value = Dist.CLIENT)
 public final class InfinityStellarisAiErasureKeyHandler {
-    private static final String KEY_NAME = "key.annihilationbladeex.toggle_infinity_ai_erasure";
-    private static final String KEY_RESTORE_NAME = "key.annihilationbladeex.toggle_infinity_ai_restore";
-    private static final String KEY_CATEGORY = "key.categories.annihilationbladeex";
-    private static final String MESSAGE_TOGGLE = "message.annihilationbladeex.infinity_ai_erasure_toggle";
-    private static final String MESSAGE_RESTORE_TOGGLE = "message.annihilationbladeex.infinity_ai_restore_toggle";
-    private static final String MESSAGE_RESTORE_WARNING = "message.annihilationbladeex.infinity_ai_restore_warning";
-    private static final String MESSAGE_STATE_ON = "message.annihilationbladeex.infinity_ai_erasure.on";
-    private static final String MESSAGE_STATE_OFF = "message.annihilationbladeex.infinity_ai_erasure.off";
+   private static final String KEY_NAME = "key.annihilationbladeex.toggle_infinity_ai_erasure";
+   private static final String KEY_CATEGORY = "key.categories.annihilationbladeex";
+   private static final String MESSAGE_TOGGLE = "message.annihilationbladeex.infinity_ai_erasure_toggle";
+   private static final String MESSAGE_STATE_ON = "message.annihilationbladeex.infinity_ai_erasure.on";
+   private static final String MESSAGE_STATE_OFF = "message.annihilationbladeex.infinity_ai_erasure.off";
 
-    private static final KeyMapping TOGGLE_AI_ERASURE = new KeyMapping(
-        KEY_NAME, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, KEY_CATEGORY
-    );
-    private static final KeyMapping TOGGLE_AI_RESTORE = new KeyMapping(
-        KEY_RESTORE_NAME, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, KEY_CATEGORY
-    );
-    private static boolean aiErasureEnabled;
-    private static boolean aiRestoreEnabled = true;
+   private static final KeyMapping TOGGLE_AI_ERASURE = new KeyMapping(
+      KEY_NAME, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, KEY_CATEGORY
+   );
+   private static boolean curvatureEnabled;
 
-    private InfinityStellarisAiErasureKeyHandler() {
-    }
+   private InfinityStellarisAiErasureKeyHandler() {
+   }
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
-        if (player == null) {
-            return;
-        }
+   /** 查询当前由服务端同步下来的曲率领域状态。 */
+   public static boolean isCurvatureEnabled() {
+      return curvatureEnabled;
+   }
 
-        if (!InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
-            while (TOGGLE_AI_ERASURE.consumeClick()) {
-            }
+   @SubscribeEvent
+   public static void onClientTick(ClientTickEvent.Post event) {
+      Minecraft minecraft = Minecraft.getInstance();
+      Player player = minecraft.player;
+      if (player == null) {
+         return;
+      }
 
-            while (TOGGLE_AI_RESTORE.consumeClick()) {
-            }
+      boolean holdingBlade = InfinityStellarisItemSupport.isHoldingInfinityStellaris(player);
+      boolean pendingState = curvatureEnabled;
+      boolean clicked = false;
+      while (TOGGLE_AI_ERASURE.consumeClick()) {
+         if (!holdingBlade) {
+            continue;
+         }
+         pendingState = !pendingState;
+         clicked = true;
+      }
 
-            aiErasureEnabled = false;
-            return;
-        }
+      if (clicked) {
+         // 仅提交目标状态，等待服务端 S2C 权威回执确认后再更新本地状态与提示
+         ModNetwork.sendInfinityStellarisAiErasure(pendingState);
+      }
+   }
 
-        while (TOGGLE_AI_ERASURE.consumeClick()) {
-            aiErasureEnabled = !aiErasureEnabled;
-            ModNetwork.sendInfinityStellarisAiErasure(aiErasureEnabled);
+   public static void applyServerSync(boolean enabled, boolean showMessage) {
+      curvatureEnabled = enabled;
+      if (showMessage) {
+         Player player = Minecraft.getInstance().player;
+         if (player != null) {
             player.displayClientMessage(
-                Component.translatable(MESSAGE_TOGGLE, Component.translatable(aiErasureEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)),
-                true
+               Component.translatable(MESSAGE_TOGGLE, Component.translatable(enabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)),
+               true
             );
-        }
+         }
+      }
+   }
 
-        while (TOGGLE_AI_RESTORE.consumeClick()) {
-            aiRestoreEnabled = !aiRestoreEnabled;
-            ModNetwork.sendInfinityStellarisAiRestore(aiRestoreEnabled);
-            player.displayClientMessage(
-                Component.translatable(MESSAGE_RESTORE_TOGGLE, Component.translatable(aiRestoreEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF))
-                    .append(Component.literal("  "))
-                    .append(Component.translatable(MESSAGE_RESTORE_WARNING)),
-                true
-            );
-        }
-    }
+   @SubscribeEvent
+   public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+      curvatureEnabled = false;
+   }
 
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        aiErasureEnabled = false;
-        aiRestoreEnabled = true;
-    }
+   @EventBusSubscriber(modid = AnnihilationBladeEX.MODID, bus = Bus.MOD, value = Dist.CLIENT)
+   public static final class ModBusEvents {
+      private ModBusEvents() {
+      }
 
-    @EventBusSubscriber(modid = AnnihilationBladeEX.MODID, bus = Bus.MOD, value = Dist.CLIENT)
-    public static final class ModBusEvents {
-        private ModBusEvents() {
-        }
-
-        @SubscribeEvent
-        public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-            event.register(TOGGLE_AI_ERASURE);
-            event.register(TOGGLE_AI_RESTORE);
-        }
-    }
+      @SubscribeEvent
+      public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
+         event.register(TOGGLE_AI_ERASURE);
+      }
+   }
 }

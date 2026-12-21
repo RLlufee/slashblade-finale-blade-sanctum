@@ -228,24 +228,6 @@ public final class AnnihilationVisuals {
       }
    }
 
-   public static void spawnStarlessJudgementCast(ServerLevel level, Vec3 start, Vec3 direction, Vec3 right, double range, double width) {
-      Vec3 forward = safeNormalize(direction, Z_AXIS);
-      Vec3 side = safeNormalize(right, X_AXIS);
-      Vec3 end = start.add(forward.scale(range));
-      level.playSound(null, start.x, start.y, start.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.2F, 1.75F);
-      level.playSound(null, start.x, start.y, start.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 0.8F, 1.35F);
-
-      for (int lane = -1; lane <= 1; lane++) {
-         Vec3 laneStart = start.add(side.scale(lane * width * 0.45)).add(0.0, Math.abs(lane) * 0.35, 0.0);
-         spawnEchoWave(level, laneStart, forward, side, range + Math.abs(lane) * 7.0, width, lane + 1);
-      }
-
-      spawnLine(level, start, end, ParticleTypes.END_ROD, 44, 0.01);
-      spawnLine(level, start.add(side.scale(width * 0.72)), end.add(side.scale(-width * 0.38)), ParticleTypes.ELECTRIC_SPARK, 32, 0.02);
-      spawnLine(level, start.add(side.scale(-width * 0.72)), end.add(side.scale(width * 0.38)), TERMINUS_GOLD, 32, 0.02);
-      level.sendParticles(ParticleTypes.FLASH, end.x, end.y, end.z, 1, 0.0, 0.0, 0.0, 0.0);
-   }
-
    public static void spawnSlashBridge(ServerLevel level, Vec3 start, Vec3 end, double width, RandomSource random) {
       Vec3 direction = safeNormalize(end.subtract(start), Z_AXIS);
       Vec3 right = safeNormalize(direction.cross(UP), X_AXIS);

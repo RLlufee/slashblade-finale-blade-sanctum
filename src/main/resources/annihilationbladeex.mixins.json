@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "QWQ.QingYi.annihilationbladeex.mixin",
+  "plugin": "QWQ.QingYi.annihilationbladeex.mixin.AnnihilationMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EntityAbstractSummonedSwordMixin",
@@ -10,7 +11,27 @@
     "LoliBladeEntityMixin"
   ],
   "client": [
-    "LightTextureMixin"
+    "LightTextureMixin",
+    "StellarisLevelRendererMixin",
+    "StellarisGameRendererMixin",
+    "StellarisIrisHandMixin",
+    "StellarisLegacyIrisHandMixin",
+    "StellarisSlashEffectRendererMixin",
+    "StellarisSummonedSwordRendererMixin",
+    "StellarisGuiItemMixin",
+    "StellarisKeyboardHandlerMixin",
+    "StellarisStringSliceEntityMixin",
+    "StellarisCameraMixin",
+    "StellarisMouseLockMixin",
+    "StellarisPlayerPoseMixin",
+    "TerminusFirstPersonHandMixin",
+    "TerminusWorldSliceMixin",
+    "TerminusOpenAlLibraryMixin",
+    "TerminusOpenAlChannelMixin",
+    "TerminusSoundEngineMixin",
+    "TerminusEchoEntityMixin",
+    "TerminusSkyOverrideMixin",
+    "TerminusCutsceneInputLockMixin"
   ],
   "server": []
 }

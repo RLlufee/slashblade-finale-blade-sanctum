@@ -46,9 +46,7 @@ public final class AnnihilationBladeDefinitions {
       prefix("terminus_echo"),
       prefix("void_dominion"),
       prefix("causality_collapse"),
-      prefix("starless_judgement"),
-      prefix("phantom_judgement"),
-      prefix("abyssal_decree")
+      prefix("phantom_judgement")
    );
 
    private AnnihilationBladeDefinitions() {

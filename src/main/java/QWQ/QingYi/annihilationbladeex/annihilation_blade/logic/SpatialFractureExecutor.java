@@ -260,6 +260,13 @@ public final class SpatialFractureExecutor {
       return new Vec3(Math.cos(yaw) * horizontal, Math.sin(pitch), Math.sin(yaw) * horizontal).normalize();
    }
 
+   /**
+    * 协议 v18 过场跳过入口（Phase 5 迁入 600t 权威时间轴后接入 5 tick 快进清算）。
+    */
+   public static void skipCutscene(net.minecraft.server.level.ServerPlayer player) {
+      // Phase 1 占位：当前 2.9.4 无独立导演过场，安全忽略
+   }
+
    private static int visualCount(int base, double visualScale) {
       return Math.max(1, (int)Math.round(base * visualScale));
    }

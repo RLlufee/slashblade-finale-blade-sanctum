@@ -3,16 +3,16 @@ package QWQ.QingYi.annihilationbladeex.event;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.AnnihilationBladeDefinitions;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.WorldRiftChain;
-import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.AbyssalDecree;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.CausalityCollapse;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.Dankong;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.PhantomJudgement;
-import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.StarlessJudgement;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.TerminusEcho;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.VoidDominion;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.visual.AnnihilationVisuals;
+import QWQ.QingYi.annihilationbladeex.common.BladeFlightManager;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationbladeex.common.SpecialEffectSupport;
+import QWQ.QingYi.annihilationbladeex.common.VoidRescueSupport;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,7 +47,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public class ModEventHandler {
    private static final int INVENTORY_SCAN_INTERVAL = 10;
    private static final int BLADE_REFRESH_INTERVAL = 20;
-   private static final Set<UUID> PLAYERS_WITH_FLIGHT = new HashSet<>();
+   private static final String FLIGHT_TOKEN = "annihilation_blade";
    private static final Map<UUID, Boolean> HAS_BLADE_CACHE = new HashMap<>();
    private static final Map<UUID, Integer> LAST_BLADE_SCAN_TICK = new HashMap<>();
 
@@ -241,12 +241,12 @@ public class ModEventHandler {
    public static void onPlayerTick(PlayerTickEvent.Post event) {
       Player player = event.getEntity();
       if (!player.level().isClientSide) {
-            UUID key = player.getUUID();
             boolean hasBlade = hasBladeInInventory(player);
             if (hasBlade && player.tickCount % BLADE_REFRESH_INTERVAL == 0) {
                refreshBladeGrowthData(player);
             }
 
+            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, hasBlade);
             if (hasBlade) {
                if (player.getHealth() < player.getMaxHealth()) {
                   player.setHealth(player.getMaxHealth());
@@ -254,25 +254,7 @@ public class ModEventHandler {
 
                player.getFoodData().setFoodLevel(20);
                player.getFoodData().setSaturation(20.0F);
-               if (!player.isCreative() && !player.isSpectator() && !player.getAbilities().mayfly) {
-                  player.getAbilities().mayfly = true;
-                  PLAYERS_WITH_FLIGHT.add(key);
-                  player.onUpdateAbilities();
-               }
-
-               if (player.getY() < -64.0) {
-                  player.teleportTo(player.getX(), 320.0, player.getZ());
-                  player.setDeltaMovement(0.0, 0.0, 0.0);
-                  if (!player.getAbilities().flying) {
-                     player.getAbilities().flying = true;
-                     player.onUpdateAbilities();
-                  }
-               }
-            } else if (!player.isCreative() && !player.isSpectator() && player.getAbilities().mayfly && PLAYERS_WITH_FLIGHT.contains(key)) {
-               player.getAbilities().mayfly = false;
-               player.getAbilities().flying = false;
-               PLAYERS_WITH_FLIGHT.remove(key);
-               player.onUpdateAbilities();
+               VoidRescueSupport.rescueIfInVoid(player);
             }
       }
    }
@@ -290,15 +272,12 @@ public class ModEventHandler {
 
    private static void clearPlayerState(Player player) {
       UUID id = player.getUUID();
-      PLAYERS_WITH_FLIGHT.remove(id);
       HAS_BLADE_CACHE.remove(id);
       LAST_BLADE_SCAN_TICK.remove(id);
       Dankong.clearPlayer(id);
       TerminusEcho.clearPlayer(id);
-      AbyssalDecree.clearPlayer(id);
       PhantomJudgement.clearPlayer(player.level(), id);
       CausalityCollapse.clearPlayer(id);
-      StarlessJudgement.clearPlayer(id);
       VoidDominion.clearPlayer(id);
    }
 }

@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,28 +31,40 @@ public final class ServerTickScheduler {
 
    @SubscribeEvent
    public static void onServerTick(ServerTickEvent.Post event) {
+      if (TASKS.isEmpty() && PENDING_ADDS.isEmpty()) {
+         return;
+      }
       iterating = true;
-      Iterator<ServerTickScheduler.DelayedTask> iterator = TASKS.iterator();
+      try {
+         Iterator<ServerTickScheduler.DelayedTask> iterator = TASKS.iterator();
 
-      while (iterator.hasNext()) {
-         ServerTickScheduler.DelayedTask task = iterator.next();
-         task.remainingTicks--;
-         if (task.remainingTicks <= 0) {
-            try {
-               task.action.run();
-            } catch (RuntimeException exception) {
-               AnnihilationBladeEX.LOGGER.warn("Failed to run delayed AnnihilationBlade task", exception);
+         while (iterator.hasNext()) {
+            ServerTickScheduler.DelayedTask task = iterator.next();
+            task.remainingTicks--;
+            if (task.remainingTicks <= 0) {
+               try {
+                  task.action.run();
+               } catch (RuntimeException exception) {
+                  AnnihilationBladeEX.LOGGER.warn("Failed to run delayed AnnihilationBlade task", exception);
+               }
+
+               iterator.remove();
             }
-
-            iterator.remove();
+         }
+      } finally {
+         iterating = false;
+         if (!PENDING_ADDS.isEmpty()) {
+            TASKS.addAll(PENDING_ADDS);
+            PENDING_ADDS.clear();
          }
       }
+   }
 
+   @SubscribeEvent
+   public static void onServerStopping(ServerStoppingEvent event) {
+      TASKS.clear();
+      PENDING_ADDS.clear();
       iterating = false;
-      if (!PENDING_ADDS.isEmpty()) {
-         TASKS.addAll(PENDING_ADDS);
-         PENDING_ADDS.clear();
-      }
    }
 
    private static final class DelayedTask {

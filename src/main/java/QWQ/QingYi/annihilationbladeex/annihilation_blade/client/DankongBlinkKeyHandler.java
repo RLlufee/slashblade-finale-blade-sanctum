@@ -2,7 +2,7 @@ package QWQ.QingYi.annihilationbladeex.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import QWQ.QingYi.annihilationbladeex.common.AnnihilationBladeItemSupport;
-import QWQ.QingYi.annihilationbladeex.network.DankongBlinkModePacket;
+import QWQ.QingYi.annihilationbladeex.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -10,14 +10,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.EventBusSubscriber.Bus;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 @OnlyIn(Dist.CLIENT)
@@ -44,14 +43,31 @@ public final class DankongBlinkKeyHandler {
          return;
       }
 
+      boolean pendingState = blinkEnabled;
+      boolean clicked = false;
       while (consumeToggleClick()) {
          if (!AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
             continue;
          }
+         pendingState = !pendingState;
+         clicked = true;
+      }
+      if (clicked) {
+         // 仅向服务端提交目标状态，等待 S2C 权威回执确认后再更新本地状态与提示
+         ModNetwork.sendDankongBlinkMode(pendingState);
+      }
+   }
 
-         blinkEnabled = !blinkEnabled;
-         PacketDistributor.sendToServer(new DankongBlinkModePacket(blinkEnabled));
-         player.displayClientMessage(Component.translatable(MESSAGE_TOGGLE, Component.translatable(blinkEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)), true);
+   public static void applyServerSync(boolean enabled, boolean showMessage) {
+      blinkEnabled = enabled;
+      if (showMessage) {
+         Player player = Minecraft.getInstance().player;
+         if (player != null) {
+            player.displayClientMessage(
+               Component.translatable(MESSAGE_TOGGLE, Component.translatable(enabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)),
+               true
+            );
+         }
       }
    }
 

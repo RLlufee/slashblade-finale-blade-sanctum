@@ -1,19 +1,38 @@
 package QWQ.QingYi.annihilationbladeex;
 
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.client.DankongBlinkKeyHandler;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
+import QWQ.QingYi.annihilationbladeex.infinity_stellaris.client.InfinityStellarisAiErasureKeyHandler;
+import QWQ.QingYi.annihilationbladeex.modern_ui.ModernUiInscriptionAtlas;
+import QWQ.QingYi.annihilationbladeex.modern_ui.TerminusRedactionAtlas;
+import QWQ.QingYi.annihilationbladeex.network.ClientSyncBridge;
 import QWQ.QingYi.annihilationbladeex.registry.ModItems;
+import QWQ.QingYi.annihilationbladeex.render.client.FxClientDispatcher;
+import QWQ.QingYi.annihilationbladeex.render.client.core.FxManager;
+import QWQ.QingYi.annihilationbladeex.render.network.FxClientBridge;
+import QWQ.QingYi.annihilationbladeex.render_engine.EngineManager;
+import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationbladeex.render_engine.audio.DimensionAcousticDirector;
+import QWQ.QingYi.annihilationbladeex.render_engine.audio.TerminusAudioBank;
+import QWQ.QingYi.annihilationbladeex.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationbladeex.render_engine.target.ShadowProxyLayer;
 import com.iafenvoy.jupiter.ConfigManager;
 import com.iafenvoy.jupiter.render.screen.ConfigSelectScreen;
 import mods.flammpfeil.slashblade.client.renderer.SlashBladeTEISR;
 import mods.flammpfeil.slashblade.client.renderer.model.BladeModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,7 +40,9 @@ import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.EventBusSubscriber.Bus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -35,6 +56,17 @@ public final class AnnihilationBladeEXClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ConfigManager.getInstance().registerConfigHandler(ModConfig.CLIENT);
+        ClientSyncBridge.registerHandlers(
+                DankongBlinkKeyHandler::applyServerSync,
+                InfinityStellarisAiErasureKeyHandler::applyServerSync
+        );
+        FxClientBridge.registerHandlers(
+                FxClientDispatcher::handle,
+                FxClientDispatcher::handleSustain
+        );
+        FxManager.ensureRegistered();
+        EngineManager.ensureShakeRegistered();
+        AudioEngine.registerReloadListener(TerminusAudioBank::onResourceReload);
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class,
                 () -> (container, parent) -> ConfigSelectScreen
                         .builder(Component.translatable("config.annihilationbladeex.title"), parent)
@@ -42,9 +74,30 @@ public final class AnnihilationBladeEXClient {
                         .client(ModConfig.CLIENT)
                         .build());
         event.enqueueWork(() -> {
+            EngineConfigSnapshot.refresh();
             registerBladeUserProperty(ModItems.ANNIHILATION_BLADE.get());
             registerBladeUserProperty(ModItems.NIGHTFALL_DRAGON.get());
         });
+    }
+
+    @SubscribeEvent
+    public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+            AudioEngine.onResourceReload();
+            DimensionAcousticDirector.onResourceReload();
+            ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
+            TerminusRedactionAtlas.INSTANCE.onResourceReload();
+        });
+    }
+
+    @SubscribeEvent
+    public static void onAddPlayerLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            EntityRenderer<? extends Player> renderer = event.getSkin(skin);
+            if (renderer instanceof PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new ShadowProxyLayer(playerRenderer));
+            }
+        }
     }
 
     private static void registerBladeUserProperty(Item item) {

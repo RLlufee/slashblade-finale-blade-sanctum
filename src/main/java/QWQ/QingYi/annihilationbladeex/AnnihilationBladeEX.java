@@ -30,9 +30,7 @@ public class AnnihilationBladeEX {
    public static final ResourceLocation TERMINUS_ECHO_ID = prefix("terminus_echo");
    public static final ResourceLocation VOID_DOMINION_ID = prefix("void_dominion");
    public static final ResourceLocation CAUSALITY_COLLAPSE_ID = prefix("causality_collapse");
-   public static final ResourceLocation STARLESS_JUDGEMENT_ID = prefix("starless_judgement");
    public static final ResourceLocation PHANTOM_JUDGEMENT_ID = prefix("phantom_judgement");
-   public static final ResourceLocation ABYSSAL_DECREE_ID = prefix("abyssal_decree");
    public static final String BLADE_TRANSLATION_KEY = "item." + MODID + ".annihilation_blade";
    public static final List<ResourceLocation> GOD_SPECIAL_EFFECTS = List.of(
       DANKONG_ID,
@@ -40,9 +38,7 @@ public class AnnihilationBladeEX {
       TERMINUS_ECHO_ID,
       VOID_DOMINION_ID,
       CAUSALITY_COLLAPSE_ID,
-      STARLESS_JUDGEMENT_ID,
-      PHANTOM_JUDGEMENT_ID,
-      ABYSSAL_DECREE_ID
+      PHANTOM_JUDGEMENT_ID
    );
 
    public AnnihilationBladeEX(IEventBus modEventBus, ModContainer modContainer) {

@@ -2,7 +2,9 @@ package QWQ.QingYi.annihilationbladeex.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
 import QWQ.QingYi.annihilationbladeex.common.AnnihilationBladeItemSupport;
+import QWQ.QingYi.annihilationbladeex.config.ModConfig;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.item.InfinityStellarisItemSupport;
+import QWQ.QingYi.annihilationbladeex.render_engine.gl.FxCompat;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.UUID;
@@ -12,10 +14,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
+/**
+ * 持刀永昼视界（{@code gamma = 15.0}）客户端统一管理器。
+ * <p>
+ * <ul>
+ *   <li>合并湮灭之刃与无尽星空的 10 tick 背包扫描缓存，消除冗余遍历与旧状态错误续期漏洞；</li>
+ *   <li>受 {@code ModConfig.CLIENT.clientRenderer.bladeFullbrightVision} 开关控制；</li>
+ *   <li>检测到 Iris/Oculus 光影包或星穹引擎处于「夺夜 / 世界压暗 / 导演过场」演出窗口时自动平滑退让回玩家原始亮度，
+ *       彻底避免 {@code gamma = 15.0} 洗平深空暗部与黑洞 HDR 对比度；</li>
+ *   <li>在 {@link ClientPlayerNetworkEvent.LoggingOut} 立即还原原始亮度，防止退游时将 {@code gamma:15.0} 误写入 {@code options.txt}。</li>
+ * </ul>
+ */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = AnnihilationBladeEX.MODID, value = Dist.CLIENT)
 public final class ClientBladeVision {
@@ -24,12 +38,24 @@ public final class ClientBladeVision {
    private static UUID lastPlayerId;
    private static int lastScanTick = Integer.MIN_VALUE;
    private static boolean cachedHasBlade;
+   private static boolean cachedHasInfinityStellaris;
+   private static int dramaticSuppressTicks;
    private static boolean gammaBoostActive;
    private static double savedGamma = -1.0D;
    private static Field gammaValueField;
+   private static boolean gammaFieldLookupFailed;
    private static boolean gammaFieldWarningLogged;
 
    private ClientBladeVision() {
+   }
+
+   /**
+    * 演出期间请求临时退让永昼亮度（供 SA 夺夜、伽马世界压暗、导演过场等每 tick 续期调用）。
+    */
+   public static void suppressFullbrightForTicks(int ticks) {
+      if (ticks > dramaticSuppressTicks) {
+         dramaticSuppressTicks = ticks;
+      }
    }
 
    public static boolean hasBladeInInventory() {
@@ -38,52 +64,103 @@ public final class ClientBladeVision {
          clearCache();
          return false;
       }
-
-      if (!AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
-         UUID playerId = player.getUUID();
-         if (playerId.equals(lastPlayerId) && player.tickCount - lastScanTick < INVENTORY_SCAN_INTERVAL) {
-            return cachedHasBlade;
-         }
-
-         for (ItemStack stack : player.getInventory().items) {
-            if (AnnihilationBladeItemSupport.isAnnihilationBlade(stack)) {
-               cache(player, true);
-               return true;
-            }
-         }
-
-         cache(player, false);
-         return false;
-      } else {
-         cache(player, true);
+      if (AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
          return true;
       }
+      ensureInventoryCache(player);
+      return cachedHasBlade;
+   }
+
+   public static boolean hasVisionBladeInInventory() {
+      Player player = Minecraft.getInstance().player;
+      if (player == null) {
+         clearCache();
+         return false;
+      }
+
+      if (AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)
+            || InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
+         return true;
+      }
+
+      ensureInventoryCache(player);
+      return cachedHasBlade || cachedHasInfinityStellaris;
+   }
+
+   private static void ensureInventoryCache(Player player) {
+      UUID playerId = player.getUUID();
+      if (playerId.equals(lastPlayerId)
+            && player.tickCount >= lastScanTick
+            && player.tickCount - lastScanTick < INVENTORY_SCAN_INTERVAL) {
+         return;
+      }
+
+      boolean hasAnnihilation = AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player);
+      boolean hasInfinity = InfinityStellarisItemSupport.isHoldingInfinityStellaris(player);
+      if (!hasAnnihilation || !hasInfinity) {
+         for (ItemStack stack : player.getInventory().items) {
+            if (!hasAnnihilation && AnnihilationBladeItemSupport.isAnnihilationBlade(stack)) {
+               hasAnnihilation = true;
+            }
+            if (!hasInfinity && InfinityStellarisItemSupport.isInfinityStellaris(stack)) {
+               hasInfinity = true;
+            }
+            if (hasAnnihilation && hasInfinity) {
+               break;
+            }
+         }
+      }
+      cache(player, hasAnnihilation, hasInfinity);
+   }
+
+   @SubscribeEvent
+   public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+      dramaticSuppressTicks = 0;
+      clearCache();
+      applyGammaBoost(Minecraft.getInstance(), false);
    }
 
    @SubscribeEvent
    public static void onClientTick(ClientTickEvent.Post event) {
       Minecraft minecraft = Minecraft.getInstance();
-      boolean shouldBoost = minecraft.player != null
-         && (hasBladeInInventory() || InfinityStellarisItemSupport.hasInfinityStellarisInInventory(minecraft.player));
+      if (minecraft.player == null) {
+         dramaticSuppressTicks = 0;
+         clearCache();
+         applyGammaBoost(minecraft, false);
+         return;
+      }
+
+      boolean suppressed = dramaticSuppressTicks > 0;
+      if (dramaticSuppressTicks > 0) {
+         dramaticSuppressTicks--;
+      }
+
+      boolean configEnabled = ModConfig.CLIENT.clientRenderer.bladeFullbrightVision.getValue();
+      boolean shaderPackYield = FxCompat.shaderPackActive();
+      boolean shouldBoost = configEnabled && !suppressed && !shaderPackYield && hasVisionBladeInInventory();
       applyGammaBoost(minecraft, shouldBoost);
    }
 
    private static void applyGammaBoost(Minecraft minecraft, boolean shouldBoost) {
+      if (minecraft == null || minecraft.options == null) {
+         return;
+      }
       OptionInstance<Double> gamma = minecraft.options.gamma();
       double currentGamma = gamma.get();
+      double targetGamma = gammaFieldLookupFailed ? 1.0D : FULL_BRIGHT_GAMMA;
       if (shouldBoost) {
          if (!gammaBoostActive) {
             savedGamma = currentGamma;
             gammaBoostActive = true;
-         } else if (currentGamma != FULL_BRIGHT_GAMMA && currentGamma != savedGamma) {
+         } else if (!sameGamma(currentGamma, targetGamma) && !sameGamma(currentGamma, savedGamma)) {
             savedGamma = currentGamma;
          }
 
-         if (currentGamma != FULL_BRIGHT_GAMMA) {
+         if (!sameGamma(currentGamma, targetGamma)) {
             setGammaValue(gamma, FULL_BRIGHT_GAMMA);
          }
       } else if (gammaBoostActive) {
-         if (savedGamma >= 0.0D && currentGamma == FULL_BRIGHT_GAMMA) {
+         if (savedGamma >= 0.0D && sameGamma(currentGamma, targetGamma)) {
             setGammaValue(gamma, savedGamma);
          }
 
@@ -103,6 +180,7 @@ public final class ClientBladeVision {
          valueField.set(gamma, value);
       } catch (IllegalAccessException | IllegalArgumentException exception) {
          gammaValueField = null;
+         gammaFieldLookupFailed = true;
          if (!gammaFieldWarningLogged) {
             AnnihilationBladeEX.LOGGER.warn("Failed to write gamma option value reflectively", exception);
             gammaFieldWarningLogged = true;
@@ -112,6 +190,9 @@ public final class ClientBladeVision {
    }
 
    private static Field getGammaValueField(OptionInstance<Double> gamma) {
+      if (gammaFieldLookupFailed) {
+         return null;
+      }
       if (gammaValueField != null && isGammaValueField(gammaValueField, gamma)) {
          return gammaValueField;
       }
@@ -125,6 +206,7 @@ public final class ClientBladeVision {
          }
       }
 
+      gammaFieldLookupFailed = true;
       if (!gammaFieldWarningLogged) {
          AnnihilationBladeEX.LOGGER.warn("Could not locate mutable OptionInstance value field for gamma fullbright");
          gammaFieldWarningLogged = true;
@@ -163,16 +245,17 @@ public final class ClientBladeVision {
       return Math.max(0.0D, Math.min(1.0D, value));
    }
 
-   private static void cache(Player player, boolean hasBlade) {
+   private static void cache(Player player, boolean hasBlade, boolean hasInfinity) {
       lastPlayerId = player.getUUID();
       lastScanTick = player.tickCount;
       cachedHasBlade = hasBlade;
+      cachedHasInfinityStellaris = hasInfinity;
    }
 
    private static void clearCache() {
       lastPlayerId = null;
       lastScanTick = Integer.MIN_VALUE;
       cachedHasBlade = false;
+      cachedHasInfinityStellaris = false;
    }
-
 }

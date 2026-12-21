@@ -34,7 +34,6 @@ public final class CurvatureRuptureLogic {
    private static final Map<UUID, Boolean> AI_ERASURE_ENABLED = new HashMap<>();
    private static final Map<UUID, FrozenMobState> FROZEN_MOBS = new HashMap<>();
    private static final Map<UUID, Map<UUID, Integer>> STRAIN_MARKS = new HashMap<>();
-   private static final Set<UUID> AI_RESTORE_DISABLED = new HashSet<>();
 
    private CurvatureRuptureLogic() {
    }
@@ -51,8 +50,12 @@ public final class CurvatureRuptureLogic {
       }
 
       if (!InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
+         boolean wasEnabled = isAiErasureEnabled(player);
          setAiErasureEnabled(player, false);
          releasePlayer(player);
+         if (wasEnabled && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            QWQ.QingYi.annihilationbladeex.network.ModNetwork.sendCurvatureRuptureSync(serverPlayer, false, false);
+         }
          return;
       }
 
@@ -77,26 +80,11 @@ public final class CurvatureRuptureLogic {
       }
    }
 
-   public static boolean isAiRestoreEnabled(Player player) {
-      return !AI_RESTORE_DISABLED.contains(player.getUUID());
-   }
-
-   public static void setAiRestoreEnabled(Player player, boolean enabled) {
-      UUID playerId = player.getUUID();
-      if (enabled) {
-         AI_RESTORE_DISABLED.remove(playerId);
-         restorePendingMobs(player);
-      } else {
-         AI_RESTORE_DISABLED.add(playerId);
-      }
-   }
-
    public static void clearPlayer(Player player) {
       UUID playerId = player.getUUID();
       AI_ERASURE_ENABLED.remove(playerId);
       STRAIN_MARKS.remove(playerId);
       releasePlayer(player);
-      AI_RESTORE_DISABLED.remove(playerId);
    }
 
    private static void freezeNearby(ServerLevel level, Player player) {
@@ -159,7 +147,7 @@ public final class CurvatureRuptureLogic {
       }
 
       UUID playerId = player.getUUID();
-      boolean restoreAi = isAiRestoreEnabled(player);
+      boolean keepNoAi = Boolean.TRUE.equals(ModConfig.COMMON.infinityStellaris.curvatureRupture.legacyKeepNoAiOnRelease.getValue());
       Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
       while (iterator.hasNext()) {
          Map.Entry<UUID, FrozenMobState> entry = iterator.next();
@@ -168,38 +156,13 @@ public final class CurvatureRuptureLogic {
             continue;
          }
 
-         if (!restoreAi) {
-            state.pendingRestoreOwners.add(playerId);
-            continue;
-         }
-
          if (!state.owners.isEmpty()) {
             continue;
          }
 
-         state.pendingRestoreOwners.remove(playerId);
-         restoreMob(server, entry.getKey(), state);
-         iterator.remove();
-      }
-   }
-
-   private static void restorePendingMobs(Player player) {
-      MinecraftServer server = player.getServer();
-      if (server == null || FROZEN_MOBS.isEmpty()) {
-         return;
-      }
-
-      UUID playerId = player.getUUID();
-      Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
-      while (iterator.hasNext()) {
-         Map.Entry<UUID, FrozenMobState> entry = iterator.next();
-         FrozenMobState state = entry.getValue();
-         if (!state.pendingRestoreOwners.contains(playerId) || !state.owners.isEmpty()) {
-            continue;
+         if (!keepNoAi) {
+            restoreMob(server, entry.getKey(), state);
          }
-
-         state.pendingRestoreOwners.remove(playerId);
-         restoreMob(server, entry.getKey(), state);
          iterator.remove();
       }
    }
@@ -313,7 +276,6 @@ public final class CurvatureRuptureLogic {
    private static final class FrozenMobState {
       private final boolean originalNoAi;
       private final Set<UUID> owners = new HashSet<>();
-      private final Set<UUID> pendingRestoreOwners = new HashSet<>();
 
       private FrozenMobState(boolean originalNoAi) {
          this.originalNoAi = originalNoAi;
