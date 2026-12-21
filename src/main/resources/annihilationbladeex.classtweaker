@@ -11,3 +11,9 @@ accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastPipeline Lcom/mo
 mutable field com/mojang/blaze3d/opengl/GlCommandEncoder lastPipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
 accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastProgram Lcom/mojang/blaze3d/opengl/GlProgram;
 mutable field com/mojang/blaze3d/opengl/GlCommandEncoder lastProgram Lcom/mojang/blaze3d/opengl/GlProgram;
+
+# 26.1.2 Retained-Mode GUI Stratum 切分桥接与零反射 Tooltip 首行文本读取
+accessible class net/minecraft/client/renderer/state/gui/GuiRenderState$Node
+accessible field net/minecraft/client/renderer/state/gui/GuiRenderState strata Ljava/util/List;
+accessible field net/minecraft/client/renderer/state/gui/GuiRenderState firstStratumAfterBlur I
+accessible field net/minecraft/client/gui/screens/inventory/tooltip/ClientTextTooltip text Lnet/minecraft/util/FormattedCharSequence;

@@ -20,6 +20,7 @@ public final class InfinityStellarisDefinitions {
     public static final String NAME = "infinity_stellaris";
     public static final Identifier ID = AnnihilationBladeex.prefix(NAME);
     public static final String DESCRIPTION_ID = "item.annihilationbladeex.infinity_stellaris";
+    public static final float BASE_ATTACK_MODIFIER = 1000000.0F;
     private static final Identifier COMBO_ROOT_ID = Identifier.fromNamespaceAndPath("slashblade", "standby");
     private static final Identifier BLADE_MODEL = AnnihilationBladeex.prefix("model/infinity_stellaris.obj");
     private static final Identifier BLADE_TEXTURE = AnnihilationBladeex.prefix("model/infinity_stellaris.png");

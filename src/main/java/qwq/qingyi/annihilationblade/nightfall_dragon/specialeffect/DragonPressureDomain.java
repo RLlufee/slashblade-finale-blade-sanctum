@@ -27,7 +27,7 @@ public class DragonPressureDomain extends SpecialEffect {
     }
 
     public static void onPlayerTick(Player player) {
-        if (player.level().isClientSide()) {
+        if (player.level().isClientSide() || player.tickCount % 10 != 0) {
             return;
         }
 
@@ -43,11 +43,13 @@ public class DragonPressureDomain extends SpecialEffect {
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, BUFF_TICKS, AMPLIFIER_III, false, true, true));
         }
 
-        if (player.tickCount % AURA_INTERVAL_TICKS == 0 && player.level() instanceof ServerLevel level) {
+        if (player.tickCount % AURA_INTERVAL_TICKS == 0
+                && player.level() instanceof ServerLevel level
+                && level.hasNearbyAlivePlayer(player.getX(), player.getY(), player.getZ(), 64.0D)) {
             level.sendParticles(
                     PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F),
                     player.getX(),
-                    player.getY() + 0.9D,
+                    player.getY() + player.getBbHeight() * 0.55D,
                     player.getZ(),
                     AURA_DRAGON_BREATH_PARTICLES,
                     0.85D,
@@ -58,7 +60,7 @@ public class DragonPressureDomain extends SpecialEffect {
             level.sendParticles(
                     ParticleTypes.ENCHANT,
                     player.getX(),
-                    player.getY() + 1.0D,
+                    player.getY() + player.getBbHeight() * 0.48D,
                     player.getZ(),
                     AURA_ENCHANT_PARTICLES,
                     1.05D,

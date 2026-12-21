@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
+import qwq.qingyi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
+import qwq.qingyi.annihilationblade.modern_ui.TerminusRedactionAtlas;
 import qwq.qingyi.annihilationblade.render_engine.audio.AudioEngine;
 import qwq.qingyi.annihilationblade.render_engine.audio.AudioSilencer;
 import qwq.qingyi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
@@ -20,6 +22,7 @@ import qwq.qingyi.annihilationblade.render_engine.gl.CloudSuppression;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineClock;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import qwq.qingyi.annihilationblade.render_engine.gl.SkyRenderBudget;
+import qwq.qingyi.annihilationblade.render_engine.gui.EngineGuiBridge;
 import qwq.qingyi.annihilationblade.render_engine.optics.OpticsState;
 import qwq.qingyi.annihilationblade.render_engine.particles.GpuParticles;
 import qwq.qingyi.annihilationblade.render_engine.particles.RibbonParticles;
@@ -452,6 +455,9 @@ public final class EngineManager {
             module.onLoggingOut();
         }
         EnginePipeline.INSTANCE.release();
+        EngineGuiBridge.destroy();
+        ModernUiInscriptionAtlas.INSTANCE.destroy();
+        TerminusRedactionAtlas.INSTANCE.destroy();
     }
 
     public static String probeViewAreaAccess() {

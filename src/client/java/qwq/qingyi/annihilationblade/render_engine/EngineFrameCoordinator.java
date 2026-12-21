@@ -170,6 +170,7 @@ public final class EngineFrameCoordinator {
         matricesCaptured = true;
         inLevelRender = true;
         WorldSliceController.beginWorldFrame();
+        EngineHookRegistry.beginDirectBladeWorldFrame();
         EngineManager.prepareWorldSlice(lastCameraPos, lastPartialTick);
         for (RenderModule module : EngineManager.modules()) {
             module.onBeginWorldFrame();
@@ -199,6 +200,7 @@ public final class EngineFrameCoordinator {
                 context.bufferSource().endBatch();
             }
             EngineGlBackend.bindTargetWrite(mc.getMainRenderTarget(), false);
+            EngineHookRegistry.flushDirectBladeWorld(VIEW, PROJECTION);
         } catch (Throwable ignored) {
         }
 
@@ -232,6 +234,8 @@ public final class EngineFrameCoordinator {
             if (!matricesCaptured || FxCompat.shadowPass()) {
                 return;
             }
+            // 兜底刷新开启光影包或跳过 BEFORE_TRANSLUCENT_TERRAIN 时的 3D 世界直绘刀身
+            EngineHookRegistry.flushDirectBladeWorld(VIEW, PROJECTION);
             Minecraft mc = Minecraft.getInstance();
             Camera camera = lastCamera != null ? lastCamera : mc.gameRenderer.getMainCamera();
             if (camera == null) {

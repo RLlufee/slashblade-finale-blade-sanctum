@@ -242,6 +242,11 @@ public final class EngineCutsceneBridge {
       return pickCameraDirector() != null;
    }
 
+   /** 当前是否存在任意处于活跃态的电影过场导演（供 HUD 守卫与跨系统查询使用）。 */
+   public static boolean isAnyCutsceneActive() {
+      return pickAnyActiveDirector() != null;
+   }
+
    @Nullable
    public static CameraPose computeCameraPose(
       BlockGetter level, Entity entity, Vec3 vanillaPos, float vanillaYaw, float vanillaPitch, float partialTick

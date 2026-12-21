@@ -3,9 +3,6 @@ package qwq.qingyi.annihilationblade.blood_prison.logic;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent.DoSlashEvent;
 import mods.flammpfeil.slashblade.init.SBEntityTypes;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,12 +22,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
-import qwq.qingyi.annihilationblade.annihilation_blade.visual.AnnihilationVisuals;
 import qwq.qingyi.annihilationblade.blood_prison.BloodPrisonDefinitions;
 import qwq.qingyi.annihilationblade.common.SlashBladeStateSupport;
 import qwq.qingyi.annihilationblade.common.SlashBladeTargeting;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.network.ModNetwork;
+import qwq.qingyi.annihilationblade.render.FxEvents;
+import qwq.qingyi.annihilationblade.render.FxSustained;
+import qwq.qingyi.annihilationblade.render.FxTypes;
+import qwq.qingyi.annihilationblade.render.network.FxEventPacket;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,7 +46,6 @@ import java.util.UUID;
 public final class BloodPrisonLogic {
     public static final String BLOOD_PRISON_TRANSLATION_KEY = "item.annihilationbladeex.blood_prison";
     private static final Identifier MAX_HEALTH_MODIFIER_ID = Identifier.fromNamespaceAndPath(AnnihilationBladeex.MOD_ID, "blood_prison_max_health");
-    private static final ParticleOptions DRAGON_BREATH_PARTICLE = PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F);
     private static final double MAX_HEALTH_BONUS = 40.0;
     private static final float MIN_HEALTH = 8.0F;
     private static final int SHIELD_BUFF_TICKS = 100;
@@ -89,6 +88,10 @@ public final class BloodPrisonLogic {
         }
     }
 
+    public static boolean isPhantomBurstDamage(LivingEntity target) {
+        return target != null && PHANTOM_BURST_TARGETS.contains(target.getUUID());
+    }
+
     private static void cacheBloodPrisonState(Player player, boolean hasBloodPrison) {
         UUID id = player.getUUID();
         HAS_BLOOD_PRISON_CACHE.put(id, hasBloodPrison);
@@ -118,16 +121,31 @@ public final class BloodPrisonLogic {
             double radius = config.radius.getValue();
             double visualScale = config.visualScale.getValue();
             BloodPrisonDefinitions.ensureStats(player.getMainHandItem(), level);
-            DOMAINS.put(player.getUUID(), new Domain(player.position(), level.getGameTime() + durationTicks));
+
+            int fxHandle = FxSustained.start(level, new FxEventPacket(
+                    FxTypes.BLOOD_DOMAIN,
+                    player.position(),
+                    player.getLookAngle(),
+                    (float) radius,
+                    (float) visualScale,
+                    config.pulseIntervalTicks.getValue(),
+                    player.getRandom().nextLong(),
+                    player.getId(),
+                    new int[0]
+            ), durationTicks);
+            Domain previous = DOMAINS.put(
+                    player.getUUID(),
+                    new Domain(player.position(), level.getGameTime() + durationTicks, fxHandle)
+            );
+            if (previous != null) {
+                FxSustained.stop(previous.fxHandle);
+            }
             if (player instanceof ServerPlayer serverPlayer) {
                 ModNetwork.sendBloodPrisonDomain(serverPlayer, durationTicks);
             }
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.4F, 0.55F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55F, 1.45F);
-            level.sendParticles(DRAGON_BREATH_PARTICLE, player.getX(), player.getY() + 0.15, player.getZ(), visualCount(120, visualScale), radius * 0.3, 0.15 * visualScale, radius * 0.3, 0.03);
-            level.sendParticles(ParticleTypes.CRIMSON_SPORE, player.getX(), player.getY() + 0.2, player.getZ(), visualCount(180, visualScale), radius * 0.8, 0.25 * visualScale, radius * 0.8, 0.08);
-            AnnihilationVisuals.spawnBloodPrisonDomainPulse(level, player.position(), radius * visualScale);
         }
     }
 
@@ -153,45 +171,50 @@ public final class BloodPrisonLogic {
     }
 
     public static float onHurt(LivingEntity target, DamageSource damageSource, float amount) {
-        if (damageSource.getEntity() instanceof Player player && isBloodPrison(player.getMainHandItem())) {
-            if (!(damageSource.getDirectEntity() instanceof EntityAbstractSummonedSword)) {
-                if (SlashBladeTargeting.canAttack(player, target)) {
-                    float missing = Math.max(0.0F, player.getMaxHealth() - player.getHealth());
-                    float damageBonus = (float) Math.floor(missing / 2.0F) * (player.getMaxHealth() * 0.001F);
-                    float newAmount = amount + damageBonus;
-                    Domain domain = DOMAINS.get(player.getUUID());
-                    if (domain != null) {
-                        domain.damageDealt += newAmount;
+        Player player = bloodPrisonDirectAttacker(damageSource);
+        if (player == null || !SlashBladeTargeting.canAttack(player, target)) {
+            return amount;
+        }
+
+        float missing = Math.max(0.0F, player.getMaxHealth() - player.getHealth());
+        float damageBonus = (float) Math.floor(missing / 2.0F) * (player.getMaxHealth() * 0.001F);
+        float newAmount = amount + damageBonus;
+        Domain domain = DOMAINS.get(player.getUUID());
+        if (domain != null) {
+            domain.damageDealt += newAmount;
+        }
+
+        if (!PHANTOM_BURST_TARGETS.contains(target.getUUID())) {
+            Map<UUID, Integer> playerMarks = MARKS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>());
+            int marks = playerMarks.getOrDefault(target.getUUID(), 0) + 1;
+            if (marks < 10) {
+                playerMarks.put(target.getUUID(), marks);
+            } else {
+                playerMarks.remove(target.getUUID());
+                float burstDamage = target.getMaxHealth() * 0.05F;
+                UUID targetId = target.getUUID();
+                PHANTOM_BURST_TARGETS.add(targetId);
+
+                try {
+                    if (target.level() instanceof ServerLevel level) {
+                        target.hurtServer(level, level.damageSources().indirectMagic(player, player), burstDamage);
+                        spawnPhantomSwordBurst(level, player, target);
                     }
-
-                    if (!PHANTOM_BURST_TARGETS.contains(target.getUUID())) {
-                        Map<UUID, Integer> playerMarks = MARKS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>());
-                        int marks = playerMarks.getOrDefault(target.getUUID(), 0) + 1;
-                        if (marks < 10) {
-                            playerMarks.put(target.getUUID(), marks);
-                        } else {
-                            playerMarks.remove(target.getUUID());
-                            float burstDamage = target.getMaxHealth() * 0.05F;
-                            UUID targetId = target.getUUID();
-                            PHANTOM_BURST_TARGETS.add(targetId);
-
-                            try {
-                                if (target.level() instanceof ServerLevel level) {
-                                    target.hurtServer(level, level.damageSources().indirectMagic(player, player), burstDamage);
-                                    spawnPhantomSwordBurst(level, player, target);
-                                }
-                            } finally {
-                                PHANTOM_BURST_TARGETS.remove(targetId);
-                            }
-                        }
-                    }
-
-                    return newAmount;
+                } finally {
+                    PHANTOM_BURST_TARGETS.remove(targetId);
                 }
             }
         }
 
-        return amount;
+        return newAmount;
+    }
+
+    private static Player bloodPrisonDirectAttacker(DamageSource source) {
+        return source.getEntity() instanceof Player player
+                && source.getDirectEntity() == player
+                && isBloodPrison(player.getMainHandItem())
+                ? player
+                : null;
     }
 
     public static void onDeath(LivingEntity target, DamageSource damageSource) {
@@ -269,29 +292,8 @@ public final class BloodPrisonLogic {
             } else if (level.getGameTime() >= domain.expiresAt) {
                 player.heal(domain.damageDealt * 0.2F);
                 removeDomain(player);
-            } else {
-                ModConfig.Domain config = ModConfig.COMMON.bloodPrison.domain;
-                double radius = config.radius.getValue();
-                double visualScale = config.visualScale.getValue();
-                if (level.getGameTime() % config.borderIntervalTicks.getValue() == 0L) {
-                    for (double offset = -radius; offset <= radius; offset += 2.0) {
-                        level.sendParticles(DRAGON_BREATH_PARTICLE, domain.center.x + offset, domain.center.y + 0.1, domain.center.z - radius, 1, 0.0, 0.0, 0.0, 0.0);
-                        level.sendParticles(DRAGON_BREATH_PARTICLE, domain.center.x + offset, domain.center.y + 0.1, domain.center.z + radius, 1, 0.0, 0.0, 0.0, 0.0);
-                        level.sendParticles(DRAGON_BREATH_PARTICLE, domain.center.x - radius, domain.center.y + 0.1, domain.center.z + offset, 1, 0.0, 0.0, 0.0, 0.0);
-                        level.sendParticles(DRAGON_BREATH_PARTICLE, domain.center.x + radius, domain.center.y + 0.1, domain.center.z + offset, 1, 0.0, 0.0, 0.0, 0.0);
-                    }
-
-                    level.sendParticles(ParticleTypes.CRIMSON_SPORE, domain.center.x, domain.center.y + 0.15, domain.center.z, visualCount(18, visualScale), radius * 0.65, 0.05 * visualScale, radius * 0.65, 0.015);
-                }
-
-                if (level.getGameTime() % config.playerAuraIntervalTicks.getValue() == 0L) {
-                    level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0, player.getZ(), visualCount(8, visualScale), 1.2 * visualScale, 0.5 * visualScale, 1.2 * visualScale, 0.05);
-                }
-
-                if (level.getGameTime() % config.pulseIntervalTicks.getValue() == 0L) {
-                    AnnihilationVisuals.spawnBloodPrisonDomainPulse(level, domain.center, radius * visualScale);
-                }
             }
+            // 血狱领域持续期间的边界、血气与脉冲视觉全部由客户端 BloodDomainFx 绘制，服务端不再刷屏发送粒子
         }
     }
 
@@ -312,10 +314,18 @@ public final class BloodPrisonLogic {
                 target.hurtServer(level, level.damageSources().indirectMagic(player, player), 20.0F);
                 domain.damageDealt += 20.0F;
                 level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 0.75F);
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(), 3, 0.45, 0.45, 0.45, 0.0);
-                level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(), 24, 0.75, 0.75, 0.75, 0.12);
                 Vec3 hit = target.position().add(0.0, target.getBbHeight() * 0.58, 0.0);
-                AnnihilationVisuals.spawnBloodPrisonDash(level, from, hit, player.getRandom());
+                FxEvents.send(level, new FxEventPacket(
+                        FxTypes.BLOOD_DASH,
+                        from,
+                        hit.subtract(from),
+                        1.0F,
+                        1.0F,
+                        0,
+                        player.getRandom().nextLong(),
+                        player.getId(),
+                        new int[0]
+                ));
             }
         }
     }
@@ -329,11 +339,22 @@ public final class BloodPrisonLogic {
         for (int i = 0; i < swordCount; i++) {
             double angle = (Math.PI * 2) * i / swordCount;
             Vec3 start = center.add(Math.cos(angle) * 4.0 * visualScale, (3.0 + i % 3) * visualScale, Math.sin(angle) * 4.0 * visualScale);
-            AnnihilationVisuals.spawnSlashBridge(level, start, center, 0.55 * visualScale, player.getRandom());
             spawnPhantomSword(level, player, start, center, i);
         }
 
-        AnnihilationVisuals.spawnBloodPrisonBurst(level, center, Math.max(1.2, target.getBbWidth() * config.burstRadiusScale.getValue()) * visualScale, player.getRandom());
+        float burstRadius = (float) (Math.max(1.2, target.getBbWidth() * config.burstRadiusScale.getValue()) * visualScale);
+        int delay = Math.min(255, config.swordDelayTicks.getValue());
+        FxEvents.send(level, new FxEventPacket(
+                FxTypes.BLOOD_BURST,
+                center,
+                Vec3.ZERO,
+                burstRadius,
+                (float) visualScale,
+                Math.min(255, swordCount) | delay << 8,
+                player.getRandom().nextLong(),
+                player.getId(),
+                new int[0]
+        ));
         level.playSound(null, center.x, center.y, center.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.75F, 1.7F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0F, 0.55F);
     }
@@ -356,8 +377,12 @@ public final class BloodPrisonLogic {
     }
 
     private static void removeDomain(Player player) {
-        if (DOMAINS.remove(player.getUUID()) != null && player instanceof ServerPlayer serverPlayer) {
-            ModNetwork.sendBloodPrisonDomain(serverPlayer, 0);
+        Domain removed = DOMAINS.remove(player.getUUID());
+        if (removed != null) {
+            FxSustained.stop(removed.fxHandle);
+            if (player instanceof ServerPlayer serverPlayer) {
+                ModNetwork.sendBloodPrisonDomain(serverPlayer, 0);
+            }
         }
     }
 
@@ -388,18 +413,16 @@ public final class BloodPrisonLogic {
         return (float) (-Mth.atan2(direction.y, horizontal) * 180.0F / (float) Math.PI);
     }
 
-    private static int visualCount(int base, double visualScale) {
-        return Math.max(1, (int) Math.round(base * visualScale));
-    }
-
     private static final class Domain {
         private final Vec3 center;
         private final long expiresAt;
+        private final int fxHandle;
         private float damageDealt;
 
-        private Domain(Vec3 center, long expiresAt) {
+        private Domain(Vec3 center, long expiresAt, int fxHandle) {
             this.center = center;
             this.expiresAt = expiresAt;
+            this.fxHandle = fxHandle;
         }
     }
 

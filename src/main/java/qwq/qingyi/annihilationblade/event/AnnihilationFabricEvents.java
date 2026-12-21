@@ -2,9 +2,13 @@ package qwq.qingyi.annihilationblade.event;
 
 import cn.sh1rocu.slashblade.api.event.LivingExperienceDropEvent;
 import cn.sh1rocu.slashblade.api.event.PlayerTickEvent;
+import java.util.UUID;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.InteractionResult;
@@ -27,14 +31,13 @@ import qwq.qingyi.annihilationblade.loli_blade.LoliBladeDefinitions;
 import qwq.qingyi.annihilationblade.loli_blade.logic.LoliBladeCombatLogic;
 import qwq.qingyi.annihilationblade.loli_blade.logic.LoliBladeDefenseLogic;
 import qwq.qingyi.annihilationblade.loli_blade.specialeffect.LoliFacingExecution;
+import qwq.qingyi.annihilationblade.network.SaCutsceneSkipPacket;
 import qwq.qingyi.annihilationblade.nightfall_dragon.logic.NightfallDragonFinalFormLogic;
 import qwq.qingyi.annihilationblade.nightfall_dragon.logic.NightfallDragonReachLogic;
 import qwq.qingyi.annihilationblade.nightfall_dragon.specialeffect.DemonicBloodParasite;
 import qwq.qingyi.annihilationblade.nightfall_dragon.specialeffect.DragonPressureDomain;
 import qwq.qingyi.annihilationblade.nightfall_dragon.specialeffect.OuterGodScar;
 import qwq.qingyi.annihilationblade.nightfall_dragon.specialeffect.ReverseScaleHunt;
-
-import java.util.UUID;
 
 /**
  * 模组公共/服务端事件总控中心，统一桥接 Fabric API、SlashBlade-Refabricated 与方法级 Mixin 钩子。
@@ -47,6 +50,21 @@ public final class AnnihilationFabricEvents {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(AnnihilationFabricEvents::onAllowDamage);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(AnnihilationFabricEvents::onAfterDamage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(AnnihilationFabricEvents::onAllowDeath);
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            EntropyDissolutionLogic.onLivingDeath(entity, damageSource);
+            CurvatureRuptureLogic.onLivingDeath(entity);
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            EntropyDissolutionLogic.onEntityLeaveLevel(entity);
+            CurvatureRuptureLogic.onEntityLeaveLevel(entity);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+                InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer));
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
+                InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> InfinityStellarisLogic.onServerStopping());
+
+        SaCutsceneSkipPacket.registerHandlers(null, VacuumDecayCollapseLogic::skipCutscene);
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClientSide()) {
@@ -62,7 +80,6 @@ public final class AnnihilationFabricEvents {
                 (player, origin, destination) -> onPlayerChangedDimension(player)
         );
 
-        // 先注册原 1.21.1 中的 HIGHEST 优先级斩击监听器，确保执行顺序一致
         SlashBladeEvent.DO_SLASH.register(LoliFacingExecution::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(Dankong::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(VoidDominion::onDoingSlash);
@@ -70,6 +87,7 @@ public final class AnnihilationFabricEvents {
         SlashBladeEvent.DO_SLASH.register(TerminusEcho::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(BloodPrisonLogic::onSlash);
         SlashBladeEvent.DO_SLASH.register(CosmicStringCutLogic::onDoingSlash);
+        SlashBladeEvent.DO_SLASH.register(GammaThunderburstLogic::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(OuterGodScar::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(ReverseScaleHunt::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(NightfallDragonFinalFormLogic::onDoingSlash);
@@ -86,7 +104,6 @@ public final class AnnihilationFabricEvents {
     }
 
     private static boolean onAllowDamage(LivingEntity target, DamageSource source, float amount) {
-        // 先检查高优先级免伤与拦截逻辑，任意返回 true 即取消本次受击
         if (LoliBladeDefenseLogic.shouldCancelIncomingDamage(target, source, amount)) {
             return false;
         }
@@ -96,7 +113,7 @@ public final class AnnihilationFabricEvents {
         if (NightfallDragonFinalFormLogic.shouldCancelIncomingDamage(target, source, amount)) {
             return false;
         }
-        if (InfinityStellarisLogic.shouldCancelIncomingDamage(target)) {
+        if (InfinityStellarisLogic.shouldCancelIncomingDamage(target, source)) {
             return false;
         }
         if (ModEventHandler.shouldCancelGodBladeAttack(target, source)) {
@@ -106,20 +123,18 @@ public final class AnnihilationFabricEvents {
             return false;
         }
 
-        // 未被取消时依次触发不拦截事件的受击附加特效
         BloodPrisonLogic.onAttack(target, source);
-        EntropyDissolutionLogic.onHurt(target, source);
-        GammaThunderburstLogic.onHurt(target, source);
+        if (EntropyDissolutionLogic.onHurt(target, source)) {
+            return false;
+        }
         return true;
     }
 
-    /**
-     * 供 {@link qwq.qingyi.annihilationblade.mixin.LivingEntityDamageMixin} 与
-     * {@link qwq.qingyi.annihilationblade.mixin.PlayerDamageMixin} 调用的护甲前伤害修改钩子；
-     * 返回 {@link Float#NEGATIVE_INFINITY} 时直接中止后续原版扣血流程。
-     */
     public static float onLivingDamagePre(LivingEntity target, DamageSource source, float amount) {
         if (LoliBladeDefenseLogic.shouldCancelLivingHurt(target)) {
+            return Float.NEGATIVE_INFINITY;
+        }
+        if (InfinityStellarisLogic.shouldCancelLivingHurt(target)) {
             return Float.NEGATIVE_INFINITY;
         }
         if (DemonicBloodParasite.onHurt(target, source, amount)) {
@@ -159,7 +174,6 @@ public final class AnnihilationFabricEvents {
         return true;
     }
 
-    /** 供 {@link qwq.qingyi.annihilationblade.mixin.LivingEntityDropsMixin} 调用的无掉落判定钩子。 */
     public static boolean shouldCancelDrops(LivingEntity entity) {
         return VacuumDecayCollapseLogic.shouldCancelDrops(entity);
     }
@@ -192,7 +206,7 @@ public final class AnnihilationFabricEvents {
         BloodPrisonLogic.onPlayerLogout(player);
         CurvatureRuptureLogic.clearPlayer(player);
         EntropyDissolutionLogic.clearPlayer(id);
-        CosmicStringCutLogic.clearPlayer(id);
+        CosmicStringCutLogic.clearPlayer(player);
         InfinityStellarisLogic.onPlayerLogout(player);
         NightfallDragonReachLogic.onPlayerLogout(player);
         DemonicBloodParasite.onPlayerLogout(player);
@@ -212,12 +226,12 @@ public final class AnnihilationFabricEvents {
         BloodPrisonLogic.onPlayerChangedDimension(player);
         CurvatureRuptureLogic.clearPlayer(player);
         EntropyDissolutionLogic.clearPlayer(id);
-        CosmicStringCutLogic.clearPlayer(id);
+        CosmicStringCutLogic.clearPlayer(player);
         InfinityStellarisLogic.onPlayerChangedDimension(player);
         NightfallDragonReachLogic.onPlayerChangedDimension(player);
         DemonicBloodParasite.onPlayerChangedDimension(player);
         NightfallDragonFinalFormLogic.onPlayerChangedDimension(player);
-        LoliBladeDefenseLogic.clearPlayerState(player);
+        LoliBladeDefenseLogic.onPlayerChangedDimension(player);
         LoliBladeCombatLogic.clearPlayerState(id);
     }
 }

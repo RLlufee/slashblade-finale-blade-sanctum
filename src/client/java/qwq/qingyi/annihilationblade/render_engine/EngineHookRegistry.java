@@ -6,9 +6,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.fog.FogData;
+import org.joml.Matrix4f;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -110,6 +114,24 @@ public final class EngineHookRegistry {
       boolean tryPushStasis(Entity entity, int renderFrameSeq, PoseStack poseStack);
    }
 
+   /** 电影过场雾效与深空天穹雾色覆写钩子（MC 26.1.2 {@link FogData} 适配）。 */
+   public interface FogHook {
+      String hookId();
+
+      void onSetupFog(FogData fogData, Camera camera, float partialTick);
+   }
+
+   /** MC 26.1.2 刀身原生着色器直绘队列钩子（供无尽星空 / 湮灭之刃第一人称与 3D 世界直绘复用）。 */
+   public interface DirectBladeFlushHook {
+      String hookId();
+
+      void beginWorldFrame();
+
+      void flushFirstPerson(Minecraft mc);
+
+      void flushWorld(Matrix4f view, Matrix4f projection);
+   }
+
    private static final List<GuiItemHaloHook> GUI_HALO_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SlashEffectHook> SLASH_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<SummonedSwordHook> SWORD_HOOKS = new CopyOnWriteArrayList<>();
@@ -117,6 +139,8 @@ public final class EngineHookRegistry {
    private static final List<PlayerPoseHook> PLAYER_POSE_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<FirstPersonHandHook> FIRST_PERSON_HAND_HOOKS = new CopyOnWriteArrayList<>();
    private static final List<EntityStasisHook> ENTITY_STASIS_HOOKS = new CopyOnWriteArrayList<>();
+   private static final List<FogHook> FOG_HOOKS = new CopyOnWriteArrayList<>();
+   private static final List<DirectBladeFlushHook> DIRECT_BLADE_HOOKS = new CopyOnWriteArrayList<>();
 
    private EngineHookRegistry() {
    }
@@ -175,6 +199,66 @@ public final class EngineHookRegistry {
       }
       ENTITY_STASIS_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
       ENTITY_STASIS_HOOKS.add(hook);
+   }
+
+   public static void registerFogHook(@Nullable FogHook hook) {
+      if (hook == null) {
+         return;
+      }
+      FOG_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
+      FOG_HOOKS.add(hook);
+   }
+
+   public static void registerDirectBladeFlush(@Nullable DirectBladeFlushHook hook) {
+      if (hook == null) {
+         return;
+      }
+      DIRECT_BLADE_HOOKS.removeIf(existing -> existing.hookId().equals(hook.hookId()));
+      DIRECT_BLADE_HOOKS.add(hook);
+   }
+
+   public static boolean hasPlayerPoseHooks() {
+      return !PLAYER_POSE_HOOKS.isEmpty();
+   }
+
+   public static boolean hasEntityStasisHooks() {
+      return !ENTITY_STASIS_HOOKS.isEmpty();
+   }
+
+   public static void applyFogOverrides(@Nullable FogData fogData, Camera camera, float partialTick) {
+      if (fogData == null || FOG_HOOKS.isEmpty()) {
+         return;
+      }
+      for (int i = 0; i < FOG_HOOKS.size(); i++) {
+         FOG_HOOKS.get(i).onSetupFog(fogData, camera, partialTick);
+      }
+   }
+
+   public static void beginDirectBladeWorldFrame() {
+      if (DIRECT_BLADE_HOOKS.isEmpty()) {
+         return;
+      }
+      for (int i = 0; i < DIRECT_BLADE_HOOKS.size(); i++) {
+         DIRECT_BLADE_HOOKS.get(i).beginWorldFrame();
+      }
+   }
+
+   public static void flushDirectBladeFirstPerson(Minecraft mc) {
+      if (DIRECT_BLADE_HOOKS.isEmpty()) {
+         return;
+      }
+      for (int i = 0; i < DIRECT_BLADE_HOOKS.size(); i++) {
+         DIRECT_BLADE_HOOKS.get(i).flushFirstPerson(mc);
+      }
+   }
+
+   public static void flushDirectBladeWorld(Matrix4f view, Matrix4f projection) {
+      if (DIRECT_BLADE_HOOKS.isEmpty()) {
+         return;
+      }
+      for (int i = 0; i < DIRECT_BLADE_HOOKS.size(); i++) {
+         DIRECT_BLADE_HOOKS.get(i).flushWorld(view, projection);
+      }
    }
 
    public static void renderGuiHaloUnderlay(
@@ -299,6 +383,8 @@ public final class EngineHookRegistry {
          + ENTITY_SUPPRESSION_HOOKS.size()
          + PLAYER_POSE_HOOKS.size()
          + FIRST_PERSON_HAND_HOOKS.size()
-         + ENTITY_STASIS_HOOKS.size();
+         + ENTITY_STASIS_HOOKS.size()
+         + FOG_HOOKS.size()
+         + DIRECT_BLADE_HOOKS.size();
    }
 }

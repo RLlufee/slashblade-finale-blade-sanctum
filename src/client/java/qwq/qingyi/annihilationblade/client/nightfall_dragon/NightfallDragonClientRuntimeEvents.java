@@ -5,20 +5,22 @@ import net.minecraft.world.entity.player.Player;
 import qwq.qingyi.annihilationblade.nightfall_dragon.entity.NightfallDragonScreenShakeEntity;
 
 /**
- * 永夜魔龙屏幕震动角度采样逻辑，由 {@code CameraMixin} 在相机对齐阶段调用。
+ * 魔龙夜陨震屏实体的镜头震动来源。
+ * <p>
+ * 统一经 {@link qwq.qingyi.annihilationblade.render.client.core.FxCameraShake} 汇聚至
+ * {@link qwq.qingyi.annihilationblade.render_engine.EngineCameraShake} 并受全局震屏倍率与角度上限约束。
  */
 public final class NightfallDragonClientRuntimeEvents {
-    public record ShakeOffset(float pitchDelta, float yawDelta, float rollDelta) {
-    }
+    private static final float MAX_DEGREES = 25.0F;
 
     private NightfallDragonClientRuntimeEvents() {
     }
 
-    public static ShakeOffset sampleCameraShake(float partialTick) {
+    public static void contributeShake(float partialTick, float[] out) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || minecraft.isPaused()) {
-            return null;
+            return;
         }
 
         float age = player.tickCount + partialTick;
@@ -33,14 +35,12 @@ public final class NightfallDragonClientRuntimeEvents {
         }
 
         if (shakeAmplitude <= 0.0F) {
-            return null;
+            return;
         }
 
         shakeAmplitude = Math.min(shakeAmplitude, 1.0F);
-        return new ShakeOffset(
-                (float) (shakeAmplitude * Math.cos(age * 3.0F + 2.0F) * 25.0F),
-                (float) (shakeAmplitude * Math.cos(age * 5.0F + 1.0F) * 25.0F),
-                (float) (shakeAmplitude * Math.cos(age * 4.0F) * 25.0F)
-        );
+        out[0] += (float) (shakeAmplitude * Math.cos(age * 5.0F + 1.0F) * MAX_DEGREES);
+        out[1] += (float) (shakeAmplitude * Math.cos(age * 3.0F + 2.0F) * MAX_DEGREES);
+        out[2] += (float) (shakeAmplitude * Math.cos(age * 4.0F) * MAX_DEGREES);
     }
 }

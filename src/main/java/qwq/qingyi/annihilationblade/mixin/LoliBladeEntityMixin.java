@@ -42,6 +42,7 @@ public abstract class LoliBladeEntityMixin implements LoliBladeEntityAccess {
    private void annihilationblade$loliBlockRemove(Entity.RemovalReason reason, CallbackInfo ci) {
       Entity self = (Entity) (Object) this;
       if (reason == Entity.RemovalReason.KILLED
+         && !self.level().isClientSide()
          && self instanceof Player player
          && ModConfig.COMMON.loliBlade.ultimateInvincible.getValue()
          && LoliBladeProtectionManager.isProtected(player.getUUID())) {

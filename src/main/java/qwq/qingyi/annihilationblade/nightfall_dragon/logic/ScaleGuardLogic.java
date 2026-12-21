@@ -13,6 +13,9 @@ import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import qwq.qingyi.annihilationblade.nightfall_dragon.entity.ScaleGuardSwordEntity;
 import qwq.qingyi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
+import qwq.qingyi.annihilationblade.render.FxEvents;
+import qwq.qingyi.annihilationblade.render.FxTypes;
+import qwq.qingyi.annihilationblade.render.network.FxEventPacket;
 
 /**
  * 护身逆鳞解放逻辑（觉醒形态）：召唤环绕自身的高速幻影剑阵并在收束后向下俯冲爆破。
@@ -54,7 +57,18 @@ public final class ScaleGuardLogic {
         Vec3 center = serverPlayer.position().add(0.0D, 1.1D, 0.0D);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1.8F, 0.55F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.3F, 0.65F);
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y, center.z, 48, 1.9D, 0.55D, 1.9D, 0.035D);
+        // 龙鳞护盾、剑光拖尾、能量丝与砸地冲击由客户端 ScaleGuardFx 按剑阵公式复现绘制
+        FxEvents.send(level, new FxEventPacket(
+                FxTypes.SCALE_GUARD,
+                serverPlayer.position(),
+                serverPlayer.getLookAngle(),
+                (float) ((ScaleGuardSwordEntity.ORBIT_RADIUS + ScaleGuardSwordEntity.OUTWARD_DISTANCE) * ScaleGuardSwordEntity.SWORD_SIZE_SCALE),
+                1.0F,
+                swordCount,
+                serverPlayer.getRandom().nextLong(),
+                serverPlayer.getId(),
+                new int[0]
+        ));
     }
 
     private static boolean canUseAwakenedArt(Player player) {

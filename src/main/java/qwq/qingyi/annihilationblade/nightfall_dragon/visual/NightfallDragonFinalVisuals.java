@@ -1,6 +1,5 @@
 package qwq.qingyi.annihilationblade.nightfall_dragon.visual;
 
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -12,7 +11,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import qwq.qingyi.annihilationblade.common.SpecialEffectSupport;
 
@@ -36,37 +34,6 @@ public final class NightfallDragonFinalVisuals {
 
     private static ParticleOptions flashWhite() {
         return ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF);
-    }
-
-    public static void spawnGodBodyAura(ServerLevel level, Player player) {
-        Vec3 center = player.position().add(0.0D, player.getBbHeight() * 0.58D, 0.0D);
-        int age = player.tickCount;
-        if (age % 20 == 0) {
-            sendParticles(level, dragonBreath(), center.x, center.y, center.z, 10, 0.85D, 0.65D, 0.85D, 0.025D);
-            sendParticles(level, ParticleTypes.END_ROD, center.x, center.y + 0.18D, center.z, 5, 0.55D, 0.45D, 0.55D, 0.012D);
-            spawnFootHalo(level, player.position(), age);
-        }
-    }
-
-    public static void spawnDomainFrame(ServerLevel level, Vec3 center, int age) {
-        double radius = 64.0D;
-        double y = center.y + 0.15D + Math.sin(age * 0.18D) * 0.25D;
-        BlockParticleOption obsidian = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CRYING_OBSIDIAN.defaultBlockState());
-        for (int i = 0; i < 48; i++) {
-            double angle = Math.PI * 2.0D * i / 48.0D;
-            double x = center.x + Math.cos(angle) * radius;
-            double z = center.z + Math.sin(angle) * radius;
-            spawnParticle(level, obsidian, x, y, z, 1, 0.04D);
-            if (i % 3 == 0) {
-                spawnParticle(level, ParticleTypes.REVERSE_PORTAL, x, y + 0.2D, z, 1, 0.12D);
-            }
-        }
-
-        sendParticles(level, ParticleTypes.SQUID_INK, center.x, center.y + 0.8D, center.z, 60, 12.0D, 4.0D, 12.0D, 0.08D);
-        sendParticles(level, dragonBreath(), center.x, center.y + 0.8D, center.z, 60, 18.0D, 5.0D, 18.0D, 0.12D);
-        if (age % 40 == 0) {
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.6F, 0.45F);
-        }
     }
 
     public static void spawnPiercingBladeWave(ServerLevel level, Player player, Vec3 start, Vec3 end) {
@@ -122,25 +89,11 @@ public final class NightfallDragonFinalVisuals {
         level.playSound(null, center.x, center.y, center.z, SoundEvents.WITHER_DEATH, SoundSource.PLAYERS, 1.2F, 0.75F);
     }
 
-    private static void spawnFootHalo(ServerLevel level, Vec3 footPos, int age) {
-        double radius = 1.85D + Math.sin(age * 0.15D) * 0.15D;
-        for (int i = 0; i < 8; i++) {
-            double angle = Math.PI * 2.0D * i / 8.0D + age * 0.03D;
-            double x = footPos.x + Math.cos(angle) * radius;
-            double z = footPos.z + Math.sin(angle) * radius;
-            sendParticles(level, dragonBreath(), x, footPos.y + 0.05D, z, 1, 0.01D, 0.01D, 0.01D, 0.005D);
-        }
-    }
-
     private static void spawnLine(ServerLevel level, Vec3 start, Vec3 end, ParticleOptions particle, int samples) {
         for (int i = 0; i <= samples; i++) {
             Vec3 pos = start.lerp(end, i / (double) samples);
             sendParticles(level, particle, pos.x, pos.y, pos.z, 1, 0.02D, 0.02D, 0.02D, 0.01D);
         }
-    }
-
-    private static void spawnParticle(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double speed) {
-        sendParticles(level, particle, x, y, z, count, 0.04D, 0.04D, 0.04D, speed);
     }
 
     private static void sendParticles(

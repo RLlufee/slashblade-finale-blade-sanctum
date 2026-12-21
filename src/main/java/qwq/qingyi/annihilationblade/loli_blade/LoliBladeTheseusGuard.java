@@ -1,5 +1,6 @@
 package qwq.qingyi.annihilationblade.loli_blade;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +23,10 @@ public final class LoliBladeTheseusGuard {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(LoliBladeTheseusGuard::onServerTick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ABSENT_TICKS.clear();
+            LoliBladeProtectionManager.clearAll();
+        });
     }
 
     private static void onServerTick(MinecraftServer server) {

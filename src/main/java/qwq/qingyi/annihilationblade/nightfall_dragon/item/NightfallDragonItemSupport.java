@@ -1,6 +1,7 @@
 package qwq.qingyi.annihilationblade.nightfall_dragon.item;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,6 +57,16 @@ public final class NightfallDragonItemSupport {
         }
         ItemStack offHand = entity.getOffhandItem();
         return isNightfallDragon(offHand) ? offHand : ItemStack.EMPTY;
+    }
+
+    /** 实体当前手持的终极形态魔龙夜陨是否带有指定 SE（双端可用，供客户端零发包驱动常驻光环）。 */
+    public static boolean holdsFinalWithEffect(LivingEntity entity, Identifier effectId) {
+        ItemStack stack = heldNightfallDragon(entity);
+        return !stack.isEmpty()
+                && NightfallDragonDefinitions.isFinal(stack)
+                && SlashBladeStateSupport.state(stack)
+                .map(state -> state.hasSpecialEffect(effectId))
+                .orElse(false);
     }
 
     public static boolean isDirectNightfallAttack(Player player, DamageSource source) {

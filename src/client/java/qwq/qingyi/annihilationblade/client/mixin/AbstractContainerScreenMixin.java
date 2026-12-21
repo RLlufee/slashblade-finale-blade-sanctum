@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import qwq.qingyi.annihilationblade.client.render.CustomTooltipDispatcher;
 
 /**
- * 拦截容器与创造模式物品栏中的悬停 Tooltip，交由模组自定义 Tooltip 渲染器绘制。
+ * 拦截容器与创造模式物品栏中的悬停 Tooltip，同步刷新空栈桥接快照并交由模组自定义 Tooltip 渲染器绘制。
  */
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
@@ -36,6 +36,7 @@ public abstract class AbstractContainerScreenMixin {
     ) {
         if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
             ItemStack stack = this.hoveredSlot.getItem();
+            CustomTooltipDispatcher.onItemTooltipSeen(stack, mouseX, mouseY);
             if (CustomTooltipDispatcher.scheduleTooltip(graphics, Minecraft.getInstance().font, stack, mouseX, mouseY)) {
                 ci.cancel();
             }

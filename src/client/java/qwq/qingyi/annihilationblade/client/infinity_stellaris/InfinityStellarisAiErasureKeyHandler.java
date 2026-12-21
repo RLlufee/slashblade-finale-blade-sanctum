@@ -7,8 +7,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
+import qwq.qingyi.annihilationblade.AnnihilationBladeex;
 import qwq.qingyi.annihilationblade.client.AnnihilationBladeexClient;
 import qwq.qingyi.annihilationblade.client.network.ModClientNetwork;
 import qwq.qingyi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
@@ -17,6 +19,7 @@ import qwq.qingyi.annihilationblade.infinity_stellaris.item.InfinityStellarisIte
  * 无尽星空曲率撕裂（AI 擦除）开关按键处理（服务端权威回执同步，已移除高危 C 键永久禁用 AI 恢复机制）。
  */
 public final class InfinityStellarisAiErasureKeyHandler {
+    private static final Identifier CURVATURE_RUPTURE_ID = AnnihilationBladeex.prefix("curvature_rupture");
     private static final String KEY_NAME = "key.annihilationbladeex.toggle_infinity_ai_erasure";
     private static final String MESSAGE_TOGGLE = "message.annihilationbladeex.infinity_ai_erasure_toggle";
     private static final String MESSAGE_STATE_ON = "message.annihilationbladeex.infinity_ai_erasure.on";
@@ -63,10 +66,10 @@ public final class InfinityStellarisAiErasureKeyHandler {
             return;
         }
 
-        if (!InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
+        if (!InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)
+                && !InfinityStellarisItemSupport.isHoldingActiveSpecialEffect(player, CURVATURE_RUPTURE_ID)) {
             while (TOGGLE_AI_ERASURE.consumeClick()) {
             }
-            aiErasureEnabled = false;
             return;
         }
 

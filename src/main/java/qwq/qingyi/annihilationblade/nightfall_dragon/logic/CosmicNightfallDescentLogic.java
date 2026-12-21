@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,12 +19,14 @@ import qwq.qingyi.annihilationblade.common.SlashBladeTargeting;
 import qwq.qingyi.annihilationblade.common.SpecialEffectSupport;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.infinity_stellaris.logic.EntropyDissolutionLogic;
-import qwq.qingyi.annihilationblade.infinity_stellaris.logic.GammaThunderburstLogic;
 import qwq.qingyi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import qwq.qingyi.annihilationblade.nightfall_dragon.entity.NightfallDragonScreenShakeEntity;
 import qwq.qingyi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import qwq.qingyi.annihilationblade.nightfall_dragon.specialeffect.DemonicBloodParasite;
 import qwq.qingyi.annihilationblade.nightfall_dragon.visual.NightfallDragonFinalVisuals;
+import qwq.qingyi.annihilationblade.render.FxSustained;
+import qwq.qingyi.annihilationblade.render.FxTypes;
+import qwq.qingyi.annihilationblade.render.network.FxEventPacket;
 
 import java.util.List;
 
@@ -31,7 +34,6 @@ import java.util.List;
  * 永夜神降 SA 逻辑（终焉形态）：牵引目标至焦点后降下多波星陨剑雨并引爆终焉坍缩核心。
  */
 public final class CosmicNightfallDescentLogic {
-    private static final int METEOR_WAVE_INTERVAL = 2;
     private static final float COLLAPSE_MAX_HEALTH_RATIO = 0.15F;
 
     private CosmicNightfallDescentLogic() {
@@ -87,21 +89,41 @@ public final class CosmicNightfallDescentLogic {
         level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 2.5F, 0.5F);
         level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 2.2F, 0.6F);
 
+        // 启动客户端持续特效（裂隙、暗星、星雨、坍缩全部由 CosmicDescentFx 绘制），同一种子保证两端落点一致
+        int waves = getMeteorWaves();
+        int swordsPerWave = getSwordsPerWave();
+        long seed = serverPlayer.getRandom().nextLong();
+        RandomSource meteorRandom = RandomSource.create(seed);
+        int fxHandle = FxSustained.start(level, new FxEventPacket(
+                FxTypes.COSMIC_DESCENT,
+                focalPoint,
+                serverPlayer.getLookAngle(),
+                (float) getExplosionRadius(),
+                (float) getVortexRadius(),
+                CosmicDescentPattern.pack(waves, swordsPerWave),
+                seed,
+                serverPlayer.getId(),
+                new int[0]
+        ), CosmicDescentPattern.duration(waves) + 1);
+
         pullTargetsToFocalPoint(level, serverPlayer, focalPoint);
 
-        int waves = getMeteorWaves();
         for (int wave = 0; wave < waves; wave++) {
             int waveIndex = wave;
-            ServerTickScheduler.schedule(6 + wave * METEOR_WAVE_INTERVAL, () -> {
+            ServerTickScheduler.schedule(CosmicDescentPattern.waveTick(wave), () -> {
                 if (serverPlayer.isAlive()) {
-                    spawnMeteorWave(level, serverPlayer, focalPoint, waveIndex);
+                    spawnMeteorWave(level, serverPlayer, focalPoint, waveIndex, swordsPerWave, meteorRandom);
+                } else {
+                    FxSustained.stop(fxHandle);
                 }
             });
         }
 
-        ServerTickScheduler.schedule(38, () -> {
+        ServerTickScheduler.schedule(CosmicDescentPattern.COLLAPSE_TICK, () -> {
             if (serverPlayer.isAlive()) {
                 triggerCoreCollapse(level, serverPlayer, focalPoint);
+            } else {
+                FxSustained.stop(fxHandle);
             }
         });
     }
@@ -134,16 +156,18 @@ public final class CosmicNightfallDescentLogic {
             target.setDeltaMovement(target.getDeltaMovement().add(0.0D, 0.35D, 0.0D));
             target.needsSync = true;
         }
-
-        NightfallDragonFinalVisuals.spawnBladeOrbitBurst(level, ParticleTypes.REVERSE_PORTAL, focalPoint, 150);
     }
 
-    private static void spawnMeteorWave(ServerLevel level, ServerPlayer player, Vec3 focalPoint, int waveIndex) {
-        int swordsPerWave = getSwordsPerWave();
+    private static void spawnMeteorWave(
+            ServerLevel level,
+            ServerPlayer player,
+            Vec3 focalPoint,
+            int waveIndex,
+            int swordsPerWave,
+            RandomSource meteorRandom
+    ) {
         for (int s = 0; s < swordsPerWave; s++) {
-            double angle = waveIndex * 0.85D + s * (Math.PI * 2.0D / Math.max(1, swordsPerWave)) + player.getRandom().nextDouble() * 0.5D;
-            double offsetRadius = waveIndex % 3 == 0 ? 1.5D : 7.5D + (waveIndex % 5) * 3.6D;
-            Vec3 meteorImpact = focalPoint.add(Math.cos(angle) * offsetRadius, 0.0D, Math.sin(angle) * offsetRadius);
+            Vec3 meteorImpact = CosmicDescentPattern.impact(focalPoint, waveIndex, s, swordsPerWave, meteorRandom);
             Vec3 meteorOrigin = meteorImpact.add(0.0D, 32.0D, 0.0D);
 
             EntityAbstractSummonedSword sword = new EntityAbstractSummonedSword(SBEntityTypes.SUMMONED_SWORD, level);
@@ -158,8 +182,7 @@ public final class CosmicNightfallDescentLogic {
             sword.shoot(0.0D, -3.5D, 0.0D, 3.5F, 0.0F);
             level.addFreshEntity(sword);
 
-            level.sendParticles(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F), meteorImpact.x, meteorImpact.y + 0.5D, meteorImpact.z, 36, 2.4D, 0.8D, 2.4D, 0.12D);
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, meteorImpact.x, meteorImpact.y + 0.5D, meteorImpact.z, 28, 1.8D, 1.0D, 1.8D, 0.08D);
+            // 流星、落地闪光与冲击环由客户端 CosmicDescentFx 统一绘制
             level.playSound(null, meteorImpact.x, meteorImpact.y, meteorImpact.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.0F, 1.1F);
 
             AABB area = new AABB(meteorImpact.x - 12.0D, meteorImpact.y - 6.0D, meteorImpact.z - 12.0D, meteorImpact.x + 12.0D, meteorImpact.y + 6.0D, meteorImpact.z + 12.0D);
@@ -179,16 +202,7 @@ public final class CosmicNightfallDescentLogic {
         level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3.0F, 0.5F);
         NightfallDragonScreenShakeEntity.spawn(level, focalPoint, 96.0F, 0.35F, 5, 30);
 
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, focalPoint.x, focalPoint.y + 1.0D, focalPoint.z, 12, 4.5D, 4.5D, 4.5D, 0.0D);
-        level.sendParticles(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F), focalPoint.x, focalPoint.y + 1.0D, focalPoint.z, 256, 13.5D, 4.5D, 13.5D, 0.25D);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, focalPoint.x, focalPoint.y + 1.0D, focalPoint.z, 192, 12.0D, 6.0D, 12.0D, 0.35D);
-
-        for (int i = 0; i < 24; i++) {
-            double angle = i * (Math.PI * 2.0D / 24.0D);
-            double r = 12.0D + (i % 3) * 12.0D;
-            Vec3 boltPos = focalPoint.add(Math.cos(angle) * r, 0.0D, Math.sin(angle) * r);
-            GammaThunderburstLogic.spawnBolt(level, boltPos, 0xB026FF);
-        }
+        // 坍缩爆发、冲击波与三重环 24 道落雷均由客户端 CosmicDescentFx 统一绘制
 
         float baseDamage = NightfallDragonDefinitions.BASE_ATTACK_DAMAGE * getCollapsePanelMultiplier();
         List<LivingEntity> targets = SpecialEffectSupport.radialTargets(level, player, focalPoint, getExplosionRadius());

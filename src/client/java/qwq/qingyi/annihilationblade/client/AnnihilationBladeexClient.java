@@ -20,25 +20,49 @@ import qwq.qingyi.annihilationblade.client.annihilation_blade.ClientBladeVision;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.DankongBlinkKeyHandler;
 import qwq.qingyi.annihilationblade.client.blood_prison.BloodPrisonClientEffects;
 import qwq.qingyi.annihilationblade.client.blood_prison.BloodPrisonOverlay;
+import qwq.qingyi.annihilationblade.client.blood_prison.fx.BloodBurstFx;
+import qwq.qingyi.annihilationblade.client.blood_prison.fx.BloodDashFx;
+import qwq.qingyi.annihilationblade.client.blood_prison.fx.BloodDomainFx;
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.InfinityStellarisAiErasureKeyHandler;
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.InfinityStellarisClientEvents;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.InfinityStellarisTooltipEvents;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.StellarisRenderModule;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.blade.StellarisBladeRenderer;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.debug.StellarisDebugCommand;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.debug.StellarisDebugOverlay;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.cutscene.StellarisCastBanner;
+import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.cutscene.StellarisCutsceneHudAndFogHandler;
+import qwq.qingyi.annihilationblade.client.loli_blade.fx.LoliJudgementFx;
 import qwq.qingyi.annihilationblade.client.network.ModClientNetwork;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonClientEvents;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonClientRuntimeEvents;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonModeKeyHandler;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonRenderEvents;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.fx.CosmicDescentFx;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.fx.JudgementCutFx;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.fx.JudgementDomainFx;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.fx.NightfallAuraTracker;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.fx.ScaleGuardFx;
+import qwq.qingyi.annihilationblade.client.render.ScreenInputRouter;
 import qwq.qingyi.annihilationblade.config.ModConfig;
+import qwq.qingyi.annihilationblade.modern_ui.ModernUiCompat;
+import qwq.qingyi.annihilationblade.modern_ui.ModernUiInscriptionAtlas;
+import qwq.qingyi.annihilationblade.modern_ui.TerminusRedactionAtlas;
 import qwq.qingyi.annihilationblade.network.ClientSyncBridge;
 import qwq.qingyi.annihilationblade.registry.ModItems;
+import qwq.qingyi.annihilationblade.render.FxTypes;
 import qwq.qingyi.annihilationblade.render.client.FxClientDispatcher;
+import qwq.qingyi.annihilationblade.render.client.core.FxCameraShake;
 import qwq.qingyi.annihilationblade.render.client.core.FxManager;
 import qwq.qingyi.annihilationblade.render.client.pipeline.FxShaders;
 import qwq.qingyi.annihilationblade.render.network.FxClientBridge;
-import qwq.qingyi.annihilationblade.render_engine.EngineCameraShake;
 import qwq.qingyi.annihilationblade.render_engine.EngineFrameCoordinator;
 import qwq.qingyi.annihilationblade.render_engine.EngineManager;
+import qwq.qingyi.annihilationblade.render_engine.EnginePipeline;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineShaders;
+import qwq.qingyi.annihilationblade.render_engine.gui.CutsceneHudGuard;
+import qwq.qingyi.annihilationblade.render_engine.gui.EngineGuiBridge;
 import qwq.qingyi.annihilationblade.render_engine.target.ShadowProxyLayer;
 
 /**
@@ -79,22 +103,37 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
         NightfallDragonClientEvents.register();
         NightfallDragonRenderEvents.register();
 
-        // 统一相机震动入口：桥接既有夜龙运行时震屏源至 EngineCameraShake
-        EngineCameraShake.addSource((partialTick, out) -> {
-            NightfallDragonClientRuntimeEvents.ShakeOffset offset =
-                    NightfallDragonClientRuntimeEvents.sampleCameraShake(partialTick);
-            if (offset != null) {
-                out[0] += offset.yawDelta();
-                out[1] += offset.pitchDelta();
-                out[2] += offset.rollDelta();
-            }
-        });
+        // 注册三把副刀全部 8 套 GPU 特效动态工厂与魔龙终极常驻光环追踪器
+        FxClientDispatcher.registerFactory(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_DASH, BloodDashFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.BLOOD_BURST, BloodBurstFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.JUDGEMENT_DOMAIN, JudgementDomainFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.JUDGEMENT_CUT, JudgementCutFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
+        FxClientDispatcher.registerFactory(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
+        NightfallAuraTracker.register();
+
+        // 统一相机震动入口：桥接魔龙夜陨震屏源至 FxCameraShake / EngineCameraShake
+        FxCameraShake.addSource(NightfallDragonClientRuntimeEvents::contributeShake);
 
         // 渲染引擎帧协调器、旧特效参与者与配置快照初始化（由 EngineManager 统一接管音频 Tick/断连生命周期）
         EngineConfigSnapshot.refresh();
+        EnginePipeline.registerInscriptionAtlasProvider(ModernUiInscriptionAtlas.INSTANCE);
         EngineManager.ensureShakeRegistered();
         FxManager.ensureRegistered();
         EngineFrameCoordinator.register();
+        ScreenInputRouter.register();
+        CutsceneHudGuard.register();
+
+        // 注册无尽星空 3.0 渲染模块、原生刀身直绘、液态玻璃交互 Tooltip、过场 HUD/雾效与调试指令套件
+        StellarisRenderModule.register();
+        StellarisBladeRenderer.register();
+        InfinityStellarisTooltipEvents.register();
+        StellarisCastBanner.register();
+        StellarisCutsceneHudAndFogHandler.register();
+        StellarisDebugOverlay.register();
+        StellarisDebugCommand.register();
 
         // 光影 Shadow Pass 玩家外挂阴影层（仅对 AvatarRenderer 注册）
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
@@ -103,7 +142,7 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
             }
         });
 
-        // 客户端资源包重载（含启动首次加载与 F3+T 热重载）：加载 18 组旧特效 + 106 组星穹 Core + 2 组 TBO + OpenAL 音频库
+        // 客户端资源包重载（含启动首次加载与 F3+T 热重载）：加载 18 组旧特效 + 106 组星穹 Core + 2 组 TBO + OpenAL 音频库 + GUI/铭文离屏缓存
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 AnnihilationBladeex.prefix("render_engine_reload"),
                 new SimpleReloadListener<Void>() {
@@ -116,8 +155,18 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
                     protected void apply(Void data, PreparableReloadListener.SharedState state) {
                         FxShaders.onResourceReload(state.resourceManager());
                         EngineShaders.onResourceReload(state.resourceManager());
+                        EngineGuiBridge.onResourceReload();
+                        ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
+                        TerminusRedactionAtlas.INSTANCE.onResourceReload();
                     }
                 }
+        );
+
+        AnnihilationBladeex.LOGGER.info(
+                "[AnnihilationBladeEX Client] GUI/HUD/ModernUI/FX bridges initialized: {}, {}, {}, subBladeFxFactories=8.",
+                ModernUiCompat.statusSummary(),
+                CutsceneHudGuard.statusSummary(),
+                EngineGuiBridge.statusSummary()
         );
 
         ModelLoadingPlugin.register(this);

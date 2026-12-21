@@ -45,7 +45,8 @@ public abstract class LoliBladePlayerMixin {
 
    private boolean annihilationblade$isProtected() {
       Player self = (Player) (Object) this;
-      return ModConfig.COMMON.loliBlade.ultimateInvincible.getValue()
+      return !self.level().isClientSide()
+         && ModConfig.COMMON.loliBlade.ultimateInvincible.getValue()
          && LoliBladeProtectionManager.isProtected(self.getUUID());
    }
 }

@@ -83,7 +83,7 @@ public abstract class LoliBladeLivingEntityMixin implements LoliBladeLivingEntit
 
    private boolean annihilationblade$isProtected() {
       LivingEntity self = (LivingEntity) (Object) this;
-      if (!(self instanceof Player player)) {
+      if (self.level().isClientSide() || !(self instanceof Player player)) {
          return false;
       }
       if (!ModConfig.COMMON.loliBlade.ultimateInvincible.getValue()) {

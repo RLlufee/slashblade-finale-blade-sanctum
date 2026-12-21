@@ -25,9 +25,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import qwq.qingyi.annihilationblade.common.BladeFlightManager;
 import qwq.qingyi.annihilationblade.common.SlashBladeStateSupport;
 import qwq.qingyi.annihilationblade.common.SlashBladeTargeting;
 import qwq.qingyi.annihilationblade.common.SpecialEffectSupport;
+import qwq.qingyi.annihilationblade.common.VoidRescueSupport;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.infinity_stellaris.logic.EntropyDissolutionLogic;
 import qwq.qingyi.annihilationblade.infinity_stellaris.logic.GammaThunderburstLogic;
@@ -61,7 +63,7 @@ public final class NightfallDragonFinalFormLogic {
     private static final double WORLD_CLEAVING_LIGHTNING_MIN_DISTANCE = 2.5D;
     private static final float MAX_CREATION_SHIELD_HEALTH = 200.0F;
 
-    private static final Set<UUID> PLAYERS_WITH_FLIGHT = new HashSet<>();
+    private static final String FLIGHT_TOKEN = "nightfall_dragon";
     private static final Set<UUID> INTERNAL_FINAL_DAMAGE = new HashSet<>();
     private static final Map<UUID, Long> BLADE_STORM_SWORD_IDS = new HashMap<>();
     private static final Map<UUID, FrozenMobState> FROZEN_MOBS = new HashMap<>();
@@ -157,9 +159,11 @@ public final class NightfallDragonFinalFormLogic {
         purgeSuppression(player.level().getGameTime());
 
         if (!hasFinalFormInInventory(player)) {
-            if (PLAYERS_WITH_FLIGHT.contains(playerId) || ownsFrozenMob(playerId)) {
-                clearPlayer(player);
+            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
+            if (ownsFrozenMob(playerId)) {
+                clearCombatState(player);
             }
+            clampCreationShield(player);
             return;
         }
 
@@ -170,6 +174,8 @@ public final class NightfallDragonFinalFormLogic {
 
         if (hasFinalEffect(stack, ModSpecialEffects.DRAGON_GOD_BODY_ID)) {
             refreshGodBody(player);
+        } else {
+            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
         }
 
         if (!isHoldingFinalForm(player)) {
@@ -210,31 +216,18 @@ public final class NightfallDragonFinalFormLogic {
     }
 
     public static void onPlayerChangedDimension(Player player) {
-        clearPlayer(player);
+        // 跨维度仅清理战斗冻结态与护盾上限，不主动撤销共享飞行持锁防过传送门坠落
+        clearCombatState(player);
+        clampCreationShield(player);
     }
 
     private static void refreshGodBody(Player player) {
         restoreBearer(player);
         clampCreationShield(player);
         removeHarmfulEffects(player);
-        if (player.level() instanceof ServerLevel level) {
-            NightfallDragonFinalVisuals.spawnGodBodyAura(level, player);
-        }
-
-        if (!player.isCreative() && !player.isSpectator() && !player.getAbilities().mayfly) {
-            player.getAbilities().mayfly = true;
-            PLAYERS_WITH_FLIGHT.add(player.getUUID());
-            player.onUpdateAbilities();
-        }
-
-        if (player.getY() < -64.0D) {
-            player.teleportTo(player.getX(), 320.0D, player.getZ());
-            player.setDeltaMovement(0.0D, 0.0D, 0.0D);
-            if (!player.getAbilities().flying) {
-                player.getAbilities().flying = true;
-                player.onUpdateAbilities();
-            }
-        }
+        // 龙神之躯光环由客户端 NightfallAuraFx 零发包绘制，服务端不再刷屏发粒子
+        BladeFlightManager.syncToken(player, FLIGHT_TOKEN, true);
+        VoidRescueSupport.rescueIfInVoid(player);
     }
 
     private static void restoreBearer(Player player) {
@@ -318,7 +311,10 @@ public final class NightfallDragonFinalFormLogic {
 
     private static void activateDomain(ServerLevel level, Player player) {
         Vec3 center = player.position();
-        NightfallDragonFinalVisuals.spawnDomainFrame(level, center, player.tickCount);
+        // 绝对湮灭结界 3D 视觉由客户端 NightfallAuraFx 绘制；服务端仅保留 40t 结界脉冲音效
+        if (player.tickCount % 40 == 0) {
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.6F, 0.45F);
+        }
         List<LivingEntity> targets = SpecialEffectSupport.limit(SpecialEffectSupport.radialTargets(level, player, center, getDomainRadius()), getDomainMaxTargets());
         Set<UUID> activeMobs = new HashSet<>();
         for (LivingEntity target : targets) {
@@ -532,11 +528,7 @@ public final class NightfallDragonFinalFormLogic {
     private static void clearPlayer(Player player) {
         clearCombatState(player);
         clampCreationShield(player);
-        if (!player.isCreative() && !player.isSpectator() && PLAYERS_WITH_FLIGHT.remove(player.getUUID())) {
-            player.getAbilities().mayfly = false;
-            player.getAbilities().flying = false;
-            player.onUpdateAbilities();
-        }
+        BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
     }
 
     private static void clearCombatState(Player player) {
