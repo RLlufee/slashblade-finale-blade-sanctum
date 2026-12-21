@@ -1,0 +1,118 @@
+name: Build (26.1.2 Fabric)
+
+on:
+  push:
+    # 每次推送到任意分支时触发构建（避免推送 Tag 时与分支推送重复触发）
+    branches:
+      - '**'
+  # 允许在 GitHub Actions 页面手动触发构建
+  workflow_dispatch:
+
+# 遵循最小权限原则：仅需读取仓库内容
+permissions:
+  contents: read
+
+# 同一分支连续推送时自动取消旧的构建任务，节省 Runner 时间
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Fabric 26.1.2
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 配置 JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          # 启用 PR/日志编译器问题匹配注释
+          problem-matcher: true
+
+      - name: 配置 Gradle 与缓存
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # 26.1.2-fabric 非仓库默认分支，显式允许本分支写入独立的 Gradle 依赖缓存
+          cache-read-only: ${{ github.ref != 'refs/heads/26.1.2-fabric' }}
+
+      - name: 拉取并构建前置依赖（SlashBlade-Refabricated 26.1）
+        shell: bash
+        run: |
+          rm -rf libs/SlashBlade-Refabricated
+          git clone --depth 1 --branch 26.1 https://github.com/Sh1roCu/SlashBlade-Refabricated.git libs/SlashBlade-Refabricated
+          pushd libs/SlashBlade-Refabricated
+          chmod +x gradlew
+          ./gradlew jar --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx3G
+          popd
+
+          shopt -s nullglob
+          sb_jars=()
+          for f in libs/SlashBlade-Refabricated/build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar|*-javadoc.jar) continue ;;
+              *) sb_jars+=("$f") ;;
+            esac
+          done
+          if [ "${#sb_jars[@]}" -eq 0 ]; then
+            echo "::error::未在 libs/SlashBlade-Refabricated/build/libs/ 下找到前置 Jar 产物"
+            exit 1
+          fi
+          echo "SLASHBLADE_JAR=${sb_jars[0]}" >> "$GITHUB_ENV"
+          echo "使用前置依赖: ${sb_jars[0]}"
+          ls -lh "${sb_jars[0]}"
+
+      - name: 执行 Gradle 构建
+        shell: bash
+        run: |
+          # Linux Runner 上确保 gradlew 具备可执行权限
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace "-Pslashblade_jar=${SLASHBLADE_JAR}"
+
+      - name: 校验构建产物（Jar / fabric.mod.json / Mixins）
+        shell: bash
+        run: |
+          shopt -s nullglob
+          filtered=()
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar|*-javadoc.jar) continue ;;
+              *) filtered+=("$f") ;;
+            esac
+          done
+          if [ "${#filtered[@]}" -eq 0 ]; then
+            echo "::error::未在 build/libs/ 下找到主 Jar 产物"
+            exit 1
+          fi
+          for jar_file in "${filtered[@]}"; do
+            echo "校验产物: $jar_file"
+            jar tf "$jar_file" | grep -qx "fabric.mod.json" || {
+              echo "::error::$jar_file 缺少 fabric.mod.json"
+              exit 1
+            }
+            jar tf "$jar_file" | grep -qx "annihilationbladeex.mixins.json" || {
+              echo "::error::$jar_file 缺少 annihilationbladeex.mixins.json"
+              exit 1
+            }
+            jar tf "$jar_file" | grep -qx "annihilationbladeex.client.mixins.json" || {
+              echo "::error::$jar_file 缺少 annihilationbladeex.client.mixins.json"
+              exit 1
+            }
+            ls -lh "$jar_file"
+          done
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: slashblade-finale-blade-sanctum-26.1.2-fabric-${{ github.run_number }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-javadoc.jar
+          if-no-files-found: error
+          retention-days: 14
