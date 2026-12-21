@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationbladeex.event;
 
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.AnnihilationBladeDefinitions;
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.AnnihilationInputRouter;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.WorldRiftChain;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.CausalityCollapse;
@@ -8,7 +9,6 @@ import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.Dankong;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.PhantomJudgement;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.TerminusEcho;
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.VoidDominion;
-import QWQ.QingYi.annihilationbladeex.annihilation_blade.visual.AnnihilationVisuals;
 import QWQ.QingYi.annihilationbladeex.blood_prison.logic.BloodPrisonLogic;
 import QWQ.QingYi.annihilationbladeex.common.BladeFlightManager;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeTargeting;
@@ -19,32 +19,36 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.CurvatureRuptureL
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.EntropyDissolutionLogic;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.GammaThunderburstLogic;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.VacuumDecayCollapseLogic;
-import java.awt.Color;
+import QWQ.QingYi.annihilationbladeex.registry.ModSpecialEffects;
+import QWQ.QingYi.annihilationbladeex.common.SlashBladeStateSupport;
+import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -65,7 +69,7 @@ public class ModEventHandler {
       if (!isGodBlade(player.getMainHandItem()) && !isGodBlade(player.getOffhandItem())) {
          UUID id = player.getUUID();
          Integer lastScan = LAST_BLADE_SCAN_TICK.get(id);
-         if (lastScan != null && player.tickCount - lastScan < INVENTORY_SCAN_INTERVAL) {
+         if (lastScan != null && player.tickCount >= lastScan && player.tickCount - lastScan < INVENTORY_SCAN_INTERVAL) {
             return HAS_BLADE_CACHE.getOrDefault(id, false);
          }
 
@@ -103,6 +107,18 @@ public class ModEventHandler {
       if (isGodBlade(stack)) {
          AnnihilationBladeDefinitions.ensureStats(stack, player.level());
       }
+   }
+
+   private static boolean hasGodBladeInHands(Player player) {
+      return isGodBlade(player.getMainHandItem()) || isGodBlade(player.getOffhandItem());
+   }
+
+   private static boolean isDirectGodBladeAttack(DamageSource source, Player player) {
+      return isGodBlade(player.getMainHandItem()) && source.getDirectEntity() == player && "player".equals(source.getMsgId());
+   }
+
+   private static boolean isGodBladeSlashEntityAttack(Entity directSource, Player player) {
+      return directSource != null && directSource.getType().toString().contains("slashblade") && hasGodBladeInHands(player);
    }
 
    @SubscribeEvent
@@ -143,14 +159,22 @@ public class ModEventHandler {
 
       while (it.hasNext()) {
          String text = it.next().getString();
-         if (text.contains("\u653b\u51fb\u4f24\u5bb3")
+         if (text.contains("攻击伤害")
+            || text.contains("攻擊傷害")
             || text.contains("Attack Damage")
-            || text.contains("\u5728\u4e3b\u624b\u65f6")
+            || text.contains("在主手时")
+            || text.contains("在慣用手時")
             || text.contains("When in main hand")
-            || text.contains("\u653b\u51fb\u901f\u5ea6")
+            || text.contains("When in Main Hand")
+            || text.contains("攻击速度")
+            || text.contains("攻擊速度")
             || text.contains("Attack Speed")
-            || text.contains("\u8303\u56f4")
-            || text.contains("Range")) {
+            || text.contains("攻击范围")
+            || text.contains("攻擊範圍")
+            || text.contains("攻击距离")
+            || text.contains("攻擊距離")
+            || text.contains("Attack Range")
+            || text.contains("Entity Reach")) {
             it.remove();
          }
       }
@@ -163,7 +187,7 @@ public class ModEventHandler {
 
       for (int i = 0; i < rawText.length(); i++) {
          float hue = ((float)(time % 3000L) / 3000.0F + i * 0.08F) % 1.0F;
-         int rgb = Color.HSBtoRGB(hue, 1.0F, 1.0F);
+         int rgb = Mth.hsvToRgb(hue, 1.0F, 1.0F);
          rainbowText.append(Component.literal(String.valueOf(rawText.charAt(i))).withStyle(style -> style.withColor(rgb)));
       }
 
@@ -175,6 +199,7 @@ public class ModEventHandler {
       if (TerminusLogic.isExecuting() || WorldRiftChain.isExecutingChain()) {
          return;
       }
+
       if (BloodPrisonLogic.isPhantomBurstDamage(event.getEntity())
             || EntropyDissolutionLogic.isInternalExecution(event.getEntity())
             || CosmicStringCutLogic.isInternalDamage(event.getEntity())
@@ -186,38 +211,27 @@ public class ModEventHandler {
 
       Entity source = event.getSource().getEntity();
       Entity directSource = event.getSource().getDirectEntity();
-      if (source instanceof Player player) {
-         boolean shouldKill = isGodBlade(player.getMainHandItem());
-         if (directSource != null && directSource.getType().toString().contains("slashblade")) {
-            shouldKill = shouldKill || hasBladeInInventory(player);
-         }
-
-         if (shouldKill && SlashBladeTargeting.canAttack(player, event.getEntity())) {
-            if (event.getEntity().level() instanceof ServerLevel level) {
-               WorldRiftChain.scheduleFromDamage(level, player, event.getEntity());
-            }
-
-            if (!TerminusLogic.isMarkedForDeath(event.getEntity())) {
-               event.setNewDamage(10000.0F);
-               TerminusLogic.markForDeath(event.getEntity());
-               if (event.getEntity().level() instanceof ServerLevel level) {
-                  AnnihilationVisuals.spawnExecutionBurst(level, event.getEntity(), player.getRandom());
-               }
-
-               if (player.distanceTo(event.getEntity()) < 6.0F) {
-                  event.getEntity()
-                     .level()
-                     .playSound(
-                        null,
-                        event.getEntity().getX(),
-                        event.getEntity().getY(),
-                        event.getEntity().getZ(),
-                        SoundEvents.TRIDENT_THUNDER,
-                        SoundSource.PLAYERS,
-                        0.5F,
-                        2.0F
-                     );
-               }
+      if (source instanceof ServerPlayer player && SlashBladeTargeting.canAttack(player, event.getEntity())) {
+         boolean isDirect = directSource == player && "player".equals(event.getSource().getMsgId());
+         boolean isSlashEntity = directSource != null && directSource.getType().toString().contains("slashblade");
+         if (isDirect || isSlashEntity) {
+            // 开放给任意挂载 WORLD_RIFT 的拔刀剑（支持 SE 独立拆出移植）
+            ItemStack main = player.getMainHandItem();
+            ItemStack off = player.getOffhandItem();
+            ISlashBladeState mainState = SlashBladeStateSupport.state(main).orElse(null);
+            ISlashBladeState state = (mainState != null && !mainState.isBroken() && !mainState.isSealed()
+                  && mainState.hasSpecialEffect(ModSpecialEffects.WORLD_RIFT.getId()))
+               ? mainState
+               : (!isDirect ? SlashBladeStateSupport.state(off).orElse(null) : null);
+            // 仅在刀上挂载 WORLD_RIFT 且断空处于关闭状态（非激活、且配置/Shift/Ctrl 关闭或无断空）时走独立单链裂界
+            if (state != null
+                  && !state.isBroken()
+                  && !state.isSealed()
+                  && state.hasSpecialEffect(ModSpecialEffects.WORLD_RIFT.getId())
+                  && !Dankong.isActive(player)
+                  && Dankong.isDisabledFor(player, state)
+                  && event.getEntity().level() instanceof ServerLevel level) {
+               WorldRiftChain.tryTriggerFromHit(level, player, event);
             }
          }
       }
@@ -234,8 +248,26 @@ public class ModEventHandler {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onLivingAttack(LivingIncomingDamageEvent event) {
-      if (!event.getEntity().level().isClientSide) {
-         if (event.getEntity() instanceof Player player && hasBladeInInventory(player)) {
+      if (event.getEntity().level().isClientSide) {
+         return;
+      }
+      if (event.getEntity() instanceof ServerPlayer player) {
+         if (hasBladeInInventory(player)) {
+            event.setCanceled(true);
+            TerminusEcho.onAbsorbedAttack(player, event.getSource(), event.getAmount(), null, false);
+         } else {
+            TerminusEcho.tryInterceptExternalAttack(player, event);
+         }
+         return;
+      }
+      // 断空滞留定格态保护：非终焉处决执行栈内，拦截对断空定格目标的外部偷杀以及玩家残留刀光波及伤害，0 红尸泄漏
+      if (!TerminusLogic.isExecuting()) {
+         if (Dankong.isEntityHeldByDankong(event.getEntity().getUUID())) {
+            event.setCanceled(true);
+            return;
+         }
+         if (event.getSource().getEntity() instanceof ServerPlayer attacker
+               && (Dankong.isActive(attacker) || AnnihilationInputRouter.isPendingDankongWindow(attacker))) {
             event.setCanceled(true);
          }
       }
@@ -255,21 +287,23 @@ public class ModEventHandler {
    public static void onPlayerTick(PlayerTickEvent.Post event) {
       Player player = event.getEntity();
       if (!player.level().isClientSide) {
-            boolean hasBlade = hasBladeInInventory(player);
-            if (hasBlade && player.tickCount % BLADE_REFRESH_INTERVAL == 0) {
-               refreshBladeGrowthData(player);
+         boolean hasBlade = hasBladeInInventory(player);
+         if (hasBlade && player.tickCount % BLADE_REFRESH_INTERVAL == 0) {
+            refreshBladeGrowthData(player);
+         }
+
+         if (hasBlade) {
+            if (player.getHealth() < player.getMaxHealth()) {
+               player.setHealth(player.getMaxHealth());
             }
 
-            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, hasBlade);
-            if (hasBlade) {
-               if (player.getHealth() < player.getMaxHealth()) {
-                  player.setHealth(player.getMaxHealth());
-               }
-
-               player.getFoodData().setFoodLevel(20);
-               player.getFoodData().setSaturation(20.0F);
-               VoidRescueSupport.rescueIfInVoid(player);
-            }
+            player.getFoodData().setFoodLevel(20);
+            player.getFoodData().setSaturation(20.0F);
+            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, true);
+            VoidRescueSupport.rescueIfInVoid(player);
+         } else {
+            BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
+         }
       }
    }
 
@@ -284,11 +318,33 @@ public class ModEventHandler {
       clearPlayerState(event.getEntity());
    }
 
+   @SubscribeEvent
+   public static void onPlayerRespawn(PlayerRespawnEvent event) {
+      UUID id = event.getEntity().getUUID();
+      HAS_BLADE_CACHE.remove(id);
+      LAST_BLADE_SCAN_TICK.remove(id);
+   }
+
+   @SubscribeEvent
+   public static void onPlayerClone(Clone event) {
+      UUID id = event.getEntity().getUUID();
+      HAS_BLADE_CACHE.remove(id);
+      LAST_BLADE_SCAN_TICK.remove(id);
+   }
+
+   @SubscribeEvent
+   public static void onServerStopping(ServerStoppingEvent event) {
+      HAS_BLADE_CACHE.clear();
+      LAST_BLADE_SCAN_TICK.clear();
+   }
+
    private static void clearPlayerState(Player player) {
       UUID id = player.getUUID();
       HAS_BLADE_CACHE.remove(id);
       LAST_BLADE_SCAN_TICK.remove(id);
+      AnnihilationInputRouter.clearPlayer(id);
       Dankong.clearPlayer(id);
+      WorldRiftChain.clearPlayer(id);
       TerminusEcho.clearPlayer(id);
       PhantomJudgement.clearPlayer(player.level(), id);
       CausalityCollapse.clearPlayer(id);

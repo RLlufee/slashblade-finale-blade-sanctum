@@ -1,8 +1,8 @@
 package QWQ.QingYi.annihilationbladeex.annihilation_blade.logic;
 
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.item.AnnihilationBladeItemSupport;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeTargeting;
-import QWQ.QingYi.annihilationbladeex.common.SpecialEffectSupport;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -17,17 +17,6 @@ public class TerminusLogic {
    /** 当前服务端线程是否正处于 TerminusLogic 终焉处决调用栈内，用于防止命中监听误拦截其他 SE/SA 的终焉处决。 */
    public static boolean isExecuting() {
       return executionDepth > 0;
-   }
-
-   public static void markForDeath(LivingEntity target) {
-      if (target.getHealth() > 0.0F) {
-         target.setHealth(0.1F);
-         target.invulnerableTime = 0;
-      }
-   }
-
-   public static boolean isMarkedForDeath(LivingEntity target) {
-      return target.getHealth() <= 0.1F && target.invulnerableTime == 0;
    }
 
    public static void execute(LivingEntity target, Player attacker) {
@@ -62,8 +51,9 @@ public class TerminusLogic {
 
    /**
     * 静默终焉处决：完整执行伤害、死亡事件、战利品/经验掉落与拔刀剑杀敌数结算，
-    * 随后立即移除常规非玩家实体残尸，跳过原版 20 tick 侧翻红尸动画；
-    * 对玩家、末影龙及带有 {@code c:bosses} 标签的 Boss 保留原生 {@code tickDeath} 死亡结算流程。
+    * 随后立即移除常规非玩家实体残尸，跳过原版 20 tick 侧翻红尸动画，避免与 3D 螺旋/碎解残骸重影穿帮。
+    * 对玩家、末影龙及带有 {@code forge:bosses} 标签的 Boss 保留原生 {@code tickDeath} 死亡结算流程
+    * 避免跳过经验/龙蛋/传送门生成或 Boss 多阶段死亡逻辑。
     */
    public static void executeSilent(LivingEntity target, Player attacker) {
       execute(target, attacker);
@@ -80,6 +70,7 @@ public class TerminusLogic {
       return target.getType().is(Tags.EntityTypes.BOSSES);
    }
 
+   /** 查找用于记入杀敌数的拔刀剑：优先主手，其次副手，延迟处决期间切走快捷栏时回退搜索背包中的湮灭之刃。 */
    private static ItemStack findScoringBlade(Player attacker) {
       ItemStack main = attacker.getMainHandItem();
       if (SlashBladeStateSupport.isSlashBlade(main)) {
@@ -90,7 +81,7 @@ public class TerminusLogic {
          return off;
       }
       for (ItemStack stack : attacker.getInventory().items) {
-         if (SpecialEffectSupport.isAnnihilationBlade(stack)) {
+         if (AnnihilationBladeItemSupport.isAnnihilationBlade(stack)) {
             return stack;
          }
       }

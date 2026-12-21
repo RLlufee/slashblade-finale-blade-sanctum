@@ -1,0 +1,40 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "srcalpha",
+        "dstrgb": "1-srcalpha"
+    },
+    "vertex": "annihilationbladeex:stellaris/core/st_screen",
+    "fragment": "annihilationbladeex:terminus/dankong/ab_dankong_world_slice",
+    "attributes": [
+        "Position"
+    ],
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" },
+        { "name": "Sampler2" },
+        { "name": "Sampler3" }
+    ],
+    "uniforms": [
+        { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+        { "name": "InvView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+        { "name": "ViewProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+        { "name": "StTime", "type": "float", "count": 1, "values": [0.0] },
+        { "name": "OutSize", "type": "float", "count": 2, "values": [1280.0, 720.0] },
+        { "name": "CameraFrac", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "BladePhase", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SliceAnchorRad", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 38.0] },
+        { "name": "SlicePlane0", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] },
+        { "name": "SlicePlane1", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 0.0] },
+        { "name": "SliceDisp0", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 1.0] },
+        { "name": "SliceDisp1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SliceDisp2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SliceDisp3", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SliceVisualMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "ScreenCutsA", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+        { "name": "ScreenCutsB", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+        { "name": "ScreenCutsC", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+        { "name": "ScreenCutsD", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+        { "name": "ScreenSliceMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+    ]
+}

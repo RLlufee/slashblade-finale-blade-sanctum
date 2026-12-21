@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationbladeex.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
-import QWQ.QingYi.annihilationbladeex.common.AnnihilationBladeItemSupport;
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.item.AnnihilationBladeItemSupport;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.item.InfinityStellarisItemSupport;
 import QWQ.QingYi.annihilationbladeex.render_engine.gl.FxCompat;

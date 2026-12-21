@@ -18,19 +18,29 @@ public class ItemAnnihilationCore extends Item {
       super(new Properties().stacksTo(1));
    }
 
+   @Override
    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
       ItemStack itemStack = player.getItemInHand(hand);
-      if (!level.isClientSide) {
-         ItemStack godSword = getGodBladeFromManager(level);
-         if (!godSword.isEmpty() && player.getInventory().add(godSword)) {
-            itemStack.shrink(1);
-            return InteractionResultHolder.success(itemStack);
-         }
+      if (level.isClientSide) {
+         return InteractionResultHolder.sidedSuccess(itemStack, true);
       }
-
-      return InteractionResultHolder.fail(itemStack);
+      ItemStack godSword = getGodBladeFromManager(level);
+      if (godSword.isEmpty()) {
+         return InteractionResultHolder.fail(itemStack);
+      }
+      // 核心默认不可堆叠：直接替换当前手持槽位，彻底解决满背包时核心占最后一格导致唤醒失败的问题
+      if (itemStack.getCount() <= 1) {
+         player.setItemInHand(hand, godSword);
+         return InteractionResultHolder.consume(godSword);
+      }
+      itemStack.shrink(1);
+      if (!player.getInventory().add(godSword)) {
+         player.drop(godSword, false);
+      }
+      return InteractionResultHolder.consume(itemStack);
    }
 
+   @Override
    public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
       super.appendHoverText(stack, context, tooltip, flag);
       tooltip.add(Component.translatable("item.annihilationbladeex.annihilation_core.tip"));

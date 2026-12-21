@@ -1,7 +1,7 @@
 package QWQ.QingYi.annihilationbladeex.annihilation_blade.client;
 
 import QWQ.QingYi.annihilationbladeex.AnnihilationBladeEX;
-import QWQ.QingYi.annihilationbladeex.common.AnnihilationBladeItemSupport;
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.specialeffect.Dankong;
 import QWQ.QingYi.annihilationbladeex.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -46,7 +46,7 @@ public final class DankongBlinkKeyHandler {
       boolean pendingState = blinkEnabled;
       boolean clicked = false;
       while (consumeToggleClick()) {
-         if (!AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
+         if (!Dankong.isHoldingDankongBlade(player)) {
             continue;
          }
          pendingState = !pendingState;

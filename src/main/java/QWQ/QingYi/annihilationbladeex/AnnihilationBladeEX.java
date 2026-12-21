@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationbladeex;
 
+import QWQ.QingYi.annihilationbladeex.annihilation_blade.logic.AnnihilationInputRouter;
 import QWQ.QingYi.annihilationbladeex.network.ModNetwork;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
 import QWQ.QingYi.annihilationbladeex.registry.ModEntities;
@@ -50,6 +51,7 @@ public class AnnihilationBladeEX {
       ModSounds.register(modEventBus);
       ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
       modEventBus.addListener(ModNetwork::registerPayloads);
+      AnnihilationInputRouter.registerInputListener();
       ConfigManager.getInstance().registerServerConfigHandler(ModConfig.COMMON, ServerConfigManager.PermissionChecker.IS_OPERATOR);
    }
 
