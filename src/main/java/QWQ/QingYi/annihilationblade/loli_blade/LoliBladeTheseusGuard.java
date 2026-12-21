@@ -8,18 +8,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 服务端每 tick 校验受保护玩家实体是否仍“在世界中”。
- * 硬移除后 onPlayerTick 不再触发、复活失败的终极解法
- * 也不依赖 {@code LivingDeathEvent}。
+ * 逻辑服务端（单人集成服 + 独立服务端）每 tick 校验受保护玩家实体是否仍“在世界中”。
+ * 硬移除后 onPlayerTick 不再触发、复活失败的终极解法，也不依赖 {@code LivingDeathEvent}。
  */
-@Mod.EventBusSubscriber(modid = "annihilationblade", value = Dist.DEDICATED_SERVER)
+@Mod.EventBusSubscriber(modid = "annihilationblade")
 public final class LoliBladeTheseusGuard {
    /** 连续缺席多少 tick 后才尝试重建，避开维度切换造成的短暂 removed 状态。 */
    private static final int RECONSTRUCT_DELAY = 3;
@@ -56,6 +55,11 @@ public final class LoliBladeTheseusGuard {
             ABSENT_TICKS.remove(id);
          }
       }
+   }
+
+   @SubscribeEvent
+   public static void onServerStopping(ServerStoppingEvent event) {
+      ABSENT_TICKS.clear();
    }
 
    /**
