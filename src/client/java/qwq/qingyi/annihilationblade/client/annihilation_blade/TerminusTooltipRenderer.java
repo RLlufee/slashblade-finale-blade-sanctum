@@ -45,9 +45,7 @@ public final class TerminusTooltipRenderer {
             AnnihilationBladeex.prefix("terminus_echo"),
             AnnihilationBladeex.prefix("void_dominion"),
             AnnihilationBladeex.prefix("causality_collapse"),
-            AnnihilationBladeex.prefix("starless_judgement"),
-            AnnihilationBladeex.prefix("phantom_judgement"),
-            AnnihilationBladeex.prefix("abyssal_decree")
+            AnnihilationBladeex.prefix("phantom_judgement")
     );
 
     private static final int BLACK_HOLE_TEXTURE_WIDTH = 1600;

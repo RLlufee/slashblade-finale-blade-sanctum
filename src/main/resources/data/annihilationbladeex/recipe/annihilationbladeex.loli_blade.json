@@ -5,7 +5,7 @@
   "key": {
     "B": {
       "fabric:type": "slashblade:blade",
-      "items": "slashblade:slashblade",
+      "items": "annihilationbladeex:annihilation_blade",
       "request": {
         "name": "annihilationbladeex:annihilation_blade",
         "kill": 2500,

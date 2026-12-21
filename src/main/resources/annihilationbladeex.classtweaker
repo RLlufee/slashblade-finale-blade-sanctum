@@ -1,0 +1,13 @@
+classTweaker v2 official
+
+# 星穹渲染引擎世界视图边界探测（只读）
+accessible field net/minecraft/client/renderer/LevelRenderer viewArea Lnet/minecraft/client/renderer/ViewArea;
+
+# 26.1.2 Blaze3D OpenGL 后端识别、RenderTarget FBO 解析与四方状态一致性守卫
+accessible class com/mojang/blaze3d/opengl/GlDevice
+accessible field com/mojang/blaze3d/systems/GpuDevice backend Lcom/mojang/blaze3d/systems/GpuDeviceBackend;
+accessible field com/mojang/blaze3d/systems/CommandEncoder backend Lcom/mojang/blaze3d/systems/CommandEncoderBackend;
+accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastPipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+mutable field com/mojang/blaze3d/opengl/GlCommandEncoder lastPipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastProgram Lcom/mojang/blaze3d/opengl/GlProgram;
+mutable field com/mojang/blaze3d/opengl/GlCommandEncoder lastProgram Lcom/mojang/blaze3d/opengl/GlProgram;

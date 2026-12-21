@@ -33,7 +33,6 @@ public final class CurvatureRuptureLogic {
     private static final Map<UUID, Boolean> AI_ERASURE_ENABLED = new HashMap<>();
     private static final Map<UUID, FrozenMobState> FROZEN_MOBS = new HashMap<>();
     private static final Map<UUID, Map<UUID, Integer>> STRAIN_MARKS = new HashMap<>();
-    private static final Set<UUID> AI_RESTORE_DISABLED = new HashSet<>();
 
     private CurvatureRuptureLogic() {
     }
@@ -74,26 +73,11 @@ public final class CurvatureRuptureLogic {
         }
     }
 
-    public static boolean isAiRestoreEnabled(Player player) {
-        return !AI_RESTORE_DISABLED.contains(player.getUUID());
-    }
-
-    public static void setAiRestoreEnabled(Player player, boolean enabled) {
-        UUID playerId = player.getUUID();
-        if (enabled) {
-            AI_RESTORE_DISABLED.remove(playerId);
-            restorePendingMobs(player);
-        } else {
-            AI_RESTORE_DISABLED.add(playerId);
-        }
-    }
-
     public static void clearPlayer(Player player) {
         UUID playerId = player.getUUID();
         AI_ERASURE_ENABLED.remove(playerId);
         STRAIN_MARKS.remove(playerId);
         releasePlayer(player);
-        AI_RESTORE_DISABLED.remove(playerId);
     }
 
     private static void freezeNearby(ServerLevel level, Player player) {
@@ -156,7 +140,6 @@ public final class CurvatureRuptureLogic {
         }
 
         UUID playerId = player.getUUID();
-        boolean restoreAi = isAiRestoreEnabled(player);
         Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<UUID, FrozenMobState> entry = iterator.next();
@@ -165,33 +148,7 @@ public final class CurvatureRuptureLogic {
                 continue;
             }
 
-            if (!restoreAi) {
-                state.pendingRestoreOwners.add(playerId);
-                continue;
-            }
-
             if (!state.owners.isEmpty()) {
-                continue;
-            }
-
-            state.pendingRestoreOwners.remove(playerId);
-            restoreMob(server, entry.getKey(), state);
-            iterator.remove();
-        }
-    }
-
-    private static void restorePendingMobs(Player player) {
-        MinecraftServer server = player.level() instanceof ServerLevel sl ? sl.getServer() : null;
-        if (server == null || FROZEN_MOBS.isEmpty()) {
-            return;
-        }
-
-        UUID playerId = player.getUUID();
-        Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, FrozenMobState> entry = iterator.next();
-            FrozenMobState state = entry.getValue();
-            if (!state.pendingRestoreOwners.contains(playerId) || !state.owners.isEmpty()) {
                 continue;
             }
 

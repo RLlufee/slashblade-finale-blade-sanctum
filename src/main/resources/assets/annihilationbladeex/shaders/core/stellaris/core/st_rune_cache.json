@@ -1,0 +1,14 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationbladeex:stellaris/core/st_screen",
+  "fragment": "annihilationbladeex:stellaris/core/st_rune_cache",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [],
+  "uniforms": []
+}

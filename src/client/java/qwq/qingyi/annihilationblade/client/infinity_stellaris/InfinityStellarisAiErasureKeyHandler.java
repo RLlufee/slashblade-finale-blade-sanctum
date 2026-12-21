@@ -14,14 +14,11 @@ import qwq.qingyi.annihilationblade.client.network.ModClientNetwork;
 import qwq.qingyi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 
 /**
- * 无尽星空 AI 擦除与复原开关按键处理。
+ * 无尽星空曲率撕裂（AI 擦除）开关按键处理（服务端权威回执同步，已移除高危 C 键永久禁用 AI 恢复机制）。
  */
 public final class InfinityStellarisAiErasureKeyHandler {
     private static final String KEY_NAME = "key.annihilationbladeex.toggle_infinity_ai_erasure";
-    private static final String KEY_RESTORE_NAME = "key.annihilationbladeex.toggle_infinity_ai_restore";
     private static final String MESSAGE_TOGGLE = "message.annihilationbladeex.infinity_ai_erasure_toggle";
-    private static final String MESSAGE_RESTORE_TOGGLE = "message.annihilationbladeex.infinity_ai_restore_toggle";
-    private static final String MESSAGE_RESTORE_WARNING = "message.annihilationbladeex.infinity_ai_restore_warning";
     private static final String MESSAGE_STATE_ON = "message.annihilationbladeex.infinity_ai_erasure.on";
     private static final String MESSAGE_STATE_OFF = "message.annihilationbladeex.infinity_ai_erasure.off";
 
@@ -31,26 +28,33 @@ public final class InfinityStellarisAiErasureKeyHandler {
             GLFW.GLFW_KEY_I,
             AnnihilationBladeexClient.KEY_CATEGORY
     );
-    private static final KeyMapping TOGGLE_AI_RESTORE = new KeyMapping(
-            KEY_RESTORE_NAME,
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_C,
-            AnnihilationBladeexClient.KEY_CATEGORY
-    );
     private static boolean aiErasureEnabled;
-    private static boolean aiRestoreEnabled = true;
 
     private InfinityStellarisAiErasureKeyHandler() {
     }
 
     public static void register() {
         KeyMappingHelper.registerKeyMapping(TOGGLE_AI_ERASURE);
-        KeyMappingHelper.registerKeyMapping(TOGGLE_AI_RESTORE);
         ClientTickEvents.END_CLIENT_TICK.register(InfinityStellarisAiErasureKeyHandler::onClientTick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> {
-            aiErasureEnabled = false;
-            aiRestoreEnabled = true;
-        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> aiErasureEnabled = false);
+    }
+
+    /** 查询当前由服务端同步下来的曲率领域状态。 */
+    public static boolean isCurvatureEnabled() {
+        return aiErasureEnabled;
+    }
+
+    public static void applyServerSync(boolean enabled, boolean showMessage) {
+        aiErasureEnabled = enabled;
+        if (showMessage) {
+            Player player = Minecraft.getInstance().player;
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable(
+                        MESSAGE_TOGGLE,
+                        Component.translatable(enabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)
+                ));
+            }
+        }
     }
 
     private static void onClientTick(Minecraft minecraft) {
@@ -62,32 +66,19 @@ public final class InfinityStellarisAiErasureKeyHandler {
         if (!InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
             while (TOGGLE_AI_ERASURE.consumeClick()) {
             }
-            while (TOGGLE_AI_RESTORE.consumeClick()) {
-            }
             aiErasureEnabled = false;
             return;
         }
 
+        boolean pendingState = aiErasureEnabled;
+        boolean clicked = false;
         while (TOGGLE_AI_ERASURE.consumeClick()) {
-            aiErasureEnabled = !aiErasureEnabled;
-            ModClientNetwork.sendInfinityStellarisAiErasure(aiErasureEnabled);
-            player.sendOverlayMessage(Component.translatable(
-                    MESSAGE_TOGGLE,
-                    Component.translatable(aiErasureEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)
-            ));
+            pendingState = !pendingState;
+            clicked = true;
         }
-
-        while (TOGGLE_AI_RESTORE.consumeClick()) {
-            aiRestoreEnabled = !aiRestoreEnabled;
-            ModClientNetwork.sendInfinityStellarisAiRestore(aiRestoreEnabled);
-            player.sendOverlayMessage(
-                    Component.translatable(
-                                    MESSAGE_RESTORE_TOGGLE,
-                                    Component.translatable(aiRestoreEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)
-                            )
-                            .append(Component.literal("  "))
-                            .append(Component.translatable(MESSAGE_RESTORE_WARNING))
-            );
+        if (clicked) {
+            // 向服务端提交目标状态，等待 S2C 权威回执确认后再同步本地状态与提示
+            ModClientNetwork.sendInfinityStellarisAiErasure(pendingState);
         }
     }
 }

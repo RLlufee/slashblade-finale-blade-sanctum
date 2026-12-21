@@ -4,5 +4,296 @@
     "sounds": [
       "annihilationbladeex:loli_success"
     ]
+  },
+  "stellaris_vacuum_inhale": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/vacuum_inhale",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_gravitic_boom": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/gravitic_boom",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_aftermath_drone": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/aftermath_drone",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_horizon_seal": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/horizon_seal",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_score": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/cutscene_score",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_warp": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/cutscene_warp",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_breach": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/cutscene_breach",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_blackhole_enter": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/blackhole_enter",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_blackhole_interior_drone": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:stellaris/blackhole_interior_drone",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_unsheathe": {
+    "sounds": [
+      "annihilationbladeex:terminus/terminus_unsheathe"
+    ]
+  },
+  "terminus_sheathe": {
+    "sounds": [
+      "annihilationbladeex:terminus/terminus_sheathe"
+    ]
+  },
+  "terminus_dankong_flash": {
+    "sounds": [
+      "annihilationbladeex:terminus/dankong_flash"
+    ]
+  },
+  "terminus_dankong_sheathe_cut": {
+    "sounds": [
+      "annihilationbladeex:terminus/dankong_sheathe_cut"
+    ]
+  },
+  "terminus_world_rift_twist": {
+    "sounds": [
+      "annihilationbladeex:terminus/world_rift_twist"
+    ]
+  },
+  "terminus_world_rift_snap": {
+    "sounds": [
+      "annihilationbladeex:terminus/world_rift_snap"
+    ]
+  },
+  "terminus_world_rift_implode": {
+    "sounds": [
+      "annihilationbladeex:terminus/world_rift_implode"
+    ]
+  },
+  "terminus_causality_rift_open": {
+    "sounds": [
+      "annihilationbladeex:terminus/causality_rift_open"
+    ]
+  },
+  "terminus_causality_devour": {
+    "sounds": [
+      "annihilationbladeex:terminus/causality_devour"
+    ]
+  },
+  "terminus_causality_rift_close": {
+    "sounds": [
+      "annihilationbladeex:terminus/causality_rift_close"
+    ]
+  },
+  "terminus_echo_deflect": {
+    "sounds": [
+      "annihilationbladeex:terminus/echo_deflect"
+    ]
+  },
+  "terminus_echo_trace_lock": {
+    "sounds": [
+      "annihilationbladeex:terminus/echo_trace_lock"
+    ]
+  },
+  "terminus_echo_counter_slash": {
+    "sounds": [
+      "annihilationbladeex:terminus/echo_counter_slash"
+    ]
+  },
+  "terminus_judgement_unsheathe": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_unsheathe"
+    ]
+  },
+  "terminus_judgement_launch": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_launch"
+    ]
+  },
+  "terminus_judgement_cage": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_cage"
+    ]
+  },
+  "terminus_judgement_detonate": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_detonate"
+    ]
+  },
+  "terminus_judgement_snap": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_snap"
+    ]
+  },
+  "terminus_judgement_recall": {
+    "sounds": [
+      "annihilationbladeex:terminus/judgement_recall"
+    ]
+  },
+  "terminus_void_dominion_open": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_open"
+    ]
+  },
+  "terminus_void_dominion_catalog": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_catalog"
+    ]
+  },
+  "terminus_void_dominion_sweep": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_sweep"
+    ]
+  },
+  "terminus_void_dominion_redact": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_redact"
+    ]
+  },
+  "terminus_void_dominion_collapse": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_collapse"
+    ]
+  },
+  "terminus_void_crt_zero": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_crt_zero"
+    ]
+  },
+  "terminus_void_dominion_restore": {
+    "sounds": [
+      "annihilationbladeex:terminus/void_dominion_restore"
+    ]
+  },
+  "terminus_spatial_canon_charge": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_canon_charge"
+    ]
+  },
+  "terminus_spatial_beam_fire": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_beam_fire"
+    ]
+  },
+  "terminus_spatial_screen_break": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_screen_break"
+    ]
+  },
+  "terminus_spatial_cutscene_score": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:terminus/spatial_cutscene_score",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_spatial_alert_cue": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_alert_cue"
+    ]
+  },
+  "terminus_spatial_blueprint_sweep": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_blueprint_sweep"
+    ]
+  },
+  "terminus_spatial_soul_slam": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_soul_slam"
+    ]
+  },
+  "terminus_spatial_supernova_boom": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_supernova_boom"
+    ]
+  },
+  "terminus_spatial_aftermath_drone": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:terminus/spatial_aftermath_drone",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_spatial_aftermath_seal": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_aftermath_seal"
+    ]
+  },
+  "terminus_spatial_mirror_cleave": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_mirror_cleave"
+    ]
+  },
+  "terminus_spatial_katana_beat": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_katana_beat"
+    ]
+  },
+  "terminus_spatial_wall_shatter": {
+    "sounds": [
+      "annihilationbladeex:terminus/spatial_wall_shatter"
+    ]
+  },
+  "terminus_tesseract_interior_drone": {
+    "sounds": [
+      {
+        "name": "annihilationbladeex:terminus/tesseract_interior_drone",
+        "stream": true
+      }
+    ]
+  },
+  "terminus_tesseract_portal_enter": {
+    "sounds": [
+      "annihilationbladeex:terminus/tesseract_portal_enter"
+    ]
+  },
+  "terminus_tesseract_portal_exit": {
+    "sounds": [
+      "annihilationbladeex:terminus/tesseract_portal_exit"
+    ]
   }
 }

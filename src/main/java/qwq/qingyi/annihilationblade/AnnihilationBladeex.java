@@ -5,6 +5,8 @@ import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
+import qwq.qingyi.annihilationblade.common.BladeFlightManager;
+import qwq.qingyi.annihilationblade.common.EntitySuspensionManager;
 import qwq.qingyi.annihilationblade.common.ServerTickScheduler;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.event.AnnihilationFabricEvents;
@@ -17,6 +19,7 @@ import qwq.qingyi.annihilationblade.registry.ModItems;
 import qwq.qingyi.annihilationblade.registry.ModSlashArts;
 import qwq.qingyi.annihilationblade.registry.ModSounds;
 import qwq.qingyi.annihilationblade.registry.ModSpecialEffects;
+import qwq.qingyi.annihilationblade.render.FxSustained;
 
 import java.util.List;
 
@@ -35,9 +38,7 @@ public class AnnihilationBladeex implements ModInitializer {
     public static final Identifier TERMINUS_ECHO_ID = prefix("terminus_echo");
     public static final Identifier VOID_DOMINION_ID = prefix("void_dominion");
     public static final Identifier CAUSALITY_COLLAPSE_ID = prefix("causality_collapse");
-    public static final Identifier STARLESS_JUDGEMENT_ID = prefix("starless_judgement");
     public static final Identifier PHANTOM_JUDGEMENT_ID = prefix("phantom_judgement");
-    public static final Identifier ABYSSAL_DECREE_ID = prefix("abyssal_decree");
     public static final String BLADE_TRANSLATION_KEY = "item." + MODID + ".annihilation_blade";
 
     public static final List<Identifier> GOD_SPECIAL_EFFECTS = List.of(
@@ -46,9 +47,7 @@ public class AnnihilationBladeex implements ModInitializer {
             TERMINUS_ECHO_ID,
             VOID_DOMINION_ID,
             CAUSALITY_COLLAPSE_ID,
-            STARLESS_JUDGEMENT_ID,
-            PHANTOM_JUDGEMENT_ID,
-            ABYSSAL_DECREE_ID
+            PHANTOM_JUDGEMENT_ID
     );
 
     @Override
@@ -63,6 +62,9 @@ public class AnnihilationBladeex implements ModInitializer {
         ModCreativeTabs.register();
         ModNetwork.register();
         ServerTickScheduler.register();
+        BladeFlightManager.register();
+        EntitySuspensionManager.register();
+        FxSustained.register();
         LoliBladeTheseusGuard.register();
         AnnihilationFabricEvents.register();
     }

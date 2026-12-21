@@ -5,11 +5,9 @@ import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
-import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.AbyssalDecree;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.CausalityCollapse;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.Dankong;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.PhantomJudgement;
-import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.StarlessJudgement;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.TerminusEcho;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.VoidDominion;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.WorldRift;
@@ -36,9 +34,7 @@ public final class ModSpecialEffects {
     public static final Identifier TERMINUS_ECHO_ID = AnnihilationBladeex.prefix("terminus_echo");
     public static final Identifier VOID_DOMINION_ID = AnnihilationBladeex.prefix("void_dominion");
     public static final Identifier CAUSALITY_COLLAPSE_ID = AnnihilationBladeex.prefix("causality_collapse");
-    public static final Identifier STARLESS_JUDGEMENT_ID = AnnihilationBladeex.prefix("starless_judgement");
     public static final Identifier PHANTOM_JUDGEMENT_ID = AnnihilationBladeex.prefix("phantom_judgement");
-    public static final Identifier ABYSSAL_DECREE_ID = AnnihilationBladeex.prefix("abyssal_decree");
 
     public static final Identifier BLOOD_LEECH_ID = AnnihilationBladeex.prefix("blood_leech");
     public static final Identifier SPIRIT_SHIELD_ID = AnnihilationBladeex.prefix("spirit_shield");
@@ -64,9 +60,7 @@ public final class ModSpecialEffects {
     public static final SpecialEffect TERMINUS_ECHO = register(TERMINUS_ECHO_ID, new TerminusEcho());
     public static final SpecialEffect VOID_DOMINION = register(VOID_DOMINION_ID, new VoidDominion());
     public static final SpecialEffect CAUSALITY_COLLAPSE = register(CAUSALITY_COLLAPSE_ID, new CausalityCollapse());
-    public static final SpecialEffect STARLESS_JUDGEMENT = register(STARLESS_JUDGEMENT_ID, new StarlessJudgement());
     public static final SpecialEffect PHANTOM_JUDGEMENT = register(PHANTOM_JUDGEMENT_ID, new PhantomJudgement());
-    public static final SpecialEffect ABYSSAL_DECREE = register(ABYSSAL_DECREE_ID, new AbyssalDecree());
 
     public static final SpecialEffect BLOOD_LEECH = register(BLOOD_LEECH_ID, new SpecialEffect(0, false, false));
     public static final SpecialEffect SPIRIT_SHIELD = register(SPIRIT_SHIELD_ID, new SpecialEffect(0, false, false));

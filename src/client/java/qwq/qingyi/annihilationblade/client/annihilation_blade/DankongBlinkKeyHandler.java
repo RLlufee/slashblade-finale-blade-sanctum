@@ -45,17 +45,31 @@ public final class DankongBlinkKeyHandler {
             return;
         }
 
+        boolean pendingState = blinkEnabled;
+        boolean clicked = false;
         while (consumeToggleClick()) {
             if (!AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
                 continue;
             }
+            pendingState = !pendingState;
+            clicked = true;
+        }
+        if (clicked) {
+            // 向服务端提交目标状态，等待 S2C 权威回执确认后再同步本地状态与提示
+            ModClientNetwork.sendDankongBlinkMode(pendingState);
+        }
+    }
 
-            blinkEnabled = !blinkEnabled;
-            ModClientNetwork.sendDankongBlinkMode(blinkEnabled);
-            player.sendOverlayMessage(Component.translatable(
-                    MESSAGE_TOGGLE,
-                    Component.translatable(blinkEnabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)
-            ));
+    public static void applyServerSync(boolean enabled, boolean showMessage) {
+        blinkEnabled = enabled;
+        if (showMessage) {
+            Player player = Minecraft.getInstance().player;
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable(
+                        MESSAGE_TOGGLE,
+                        Component.translatable(enabled ? MESSAGE_STATE_ON : MESSAGE_STATE_OFF)
+                ));
+            }
         }
     }
 

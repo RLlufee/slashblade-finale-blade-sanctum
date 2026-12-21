@@ -3,6 +3,7 @@
 	"package": "qwq.qingyi.annihilationblade.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"EntityAbstractSummonedSwordMixin",
 		"LivingEntityDamageMixin",
 		"PlayerDamageMixin",
 		"LivingEntityDropsMixin",

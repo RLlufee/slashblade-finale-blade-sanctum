@@ -26,6 +26,7 @@ public record InfinityStellarisAiErasurePacket(boolean enabled) implements Custo
     public void handleOnServer(ServerPlayer player) {
         if (InfinityStellarisItemSupport.isHoldingInfinityStellaris(player)) {
             CurvatureRuptureLogic.setAiErasureEnabled(player, this.enabled);
+            ModNetwork.sendCurvatureRuptureSync(player, this.enabled, true);
         }
     }
 }

@@ -26,6 +26,7 @@ public record DankongBlinkModePacket(boolean enabled) implements CustomPacketPay
     public void handleOnServer(ServerPlayer player) {
         if (AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
             Dankong.setBlinkEnabled(player, this.enabled);
+            ModNetwork.sendDankongBlinkModeSync(player, this.enabled, true);
         }
     }
 }

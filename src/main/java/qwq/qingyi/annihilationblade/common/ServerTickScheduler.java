@@ -1,5 +1,6 @@
 package qwq.qingyi.annihilationblade.common;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
 
@@ -9,7 +10,7 @@ import java.util.List;
 
 /**
  * 服务端延迟任务调度器。
- * 在服务端每 tick 末递减剩余刻数并在归零时执行回调，支持迭代过程中安全重入追加新任务。
+ * 在服务端每 tick 末递减剩余刻数并在归零时执行回调，支持迭代过程中安全重入追加新任务，并在停服时清空防切档残留。
  */
 public final class ServerTickScheduler {
     private static final List<DelayedTask> TASKS = new ArrayList<>();
@@ -21,6 +22,13 @@ public final class ServerTickScheduler {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> onServerTick());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearAll());
+    }
+
+    public static void clearAll() {
+        TASKS.clear();
+        PENDING_ADDS.clear();
+        iterating = false;
     }
 
     public static void schedule(int ticks, Runnable action) {

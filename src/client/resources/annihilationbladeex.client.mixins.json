@@ -6,7 +6,10 @@
     "AbstractContainerScreenMixin",
     "CameraMixin",
     "GuiGraphicsExtractorMixin",
-    "LightmapRenderStateExtractorMixin"
+    "LightmapRenderStateExtractorMixin",
+    "TerminusOpenAlChannelMixin",
+    "TerminusOpenAlLibraryMixin",
+    "TerminusSoundEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

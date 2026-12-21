@@ -11,16 +11,16 @@ import net.minecraft.world.item.ItemStack;
 import qwq.qingyi.annihilationblade.annihilation_blade.AnnihilationBladeDefinitions;
 import qwq.qingyi.annihilationblade.annihilation_blade.logic.TerminusLogic;
 import qwq.qingyi.annihilationblade.annihilation_blade.logic.WorldRiftChain;
-import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.AbyssalDecree;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.CausalityCollapse;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.Dankong;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.PhantomJudgement;
-import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.StarlessJudgement;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.TerminusEcho;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.VoidDominion;
 import qwq.qingyi.annihilationblade.annihilation_blade.visual.AnnihilationVisuals;
+import qwq.qingyi.annihilationblade.common.BladeFlightManager;
 import qwq.qingyi.annihilationblade.common.SlashBladeTargeting;
 import qwq.qingyi.annihilationblade.common.SpecialEffectSupport;
+import qwq.qingyi.annihilationblade.common.VoidRescueSupport;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,7 +34,7 @@ import java.util.UUID;
 public final class ModEventHandler {
     private static final int INVENTORY_SCAN_INTERVAL = 10;
     private static final int BLADE_REFRESH_INTERVAL = 20;
-    private static final Set<UUID> PLAYERS_WITH_FLIGHT = new HashSet<>();
+    private static final String FLIGHT_TOKEN = "annihilation_blade";
     private static final Map<UUID, Boolean> HAS_BLADE_CACHE = new HashMap<>();
     private static final Map<UUID, Integer> LAST_BLADE_SCAN_TICK = new HashMap<>();
 
@@ -170,25 +170,10 @@ public final class ModEventHandler {
 
                 player.getFoodData().setFoodLevel(20);
                 player.getFoodData().setSaturation(20.0F);
-                if (!player.isCreative() && !player.isSpectator() && !player.getAbilities().mayfly) {
-                    player.getAbilities().mayfly = true;
-                    PLAYERS_WITH_FLIGHT.add(key);
-                    player.onUpdateAbilities();
-                }
-
-                if (player.getY() < -64.0) {
-                    player.teleportTo(player.getX(), 320.0, player.getZ());
-                    player.setDeltaMovement(0.0, 0.0, 0.0);
-                    if (!player.getAbilities().flying) {
-                        player.getAbilities().flying = true;
-                        player.onUpdateAbilities();
-                    }
-                }
-            } else if (!player.isCreative() && !player.isSpectator() && player.getAbilities().mayfly && PLAYERS_WITH_FLIGHT.contains(key)) {
-                player.getAbilities().mayfly = false;
-                player.getAbilities().flying = false;
-                PLAYERS_WITH_FLIGHT.remove(key);
-                player.onUpdateAbilities();
+                BladeFlightManager.syncToken(player, FLIGHT_TOKEN, true);
+                VoidRescueSupport.rescueIfInVoid(player);
+            } else {
+                BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
             }
         }
     }
@@ -204,15 +189,12 @@ public final class ModEventHandler {
 
     private static void clearPlayerState(Player player) {
         UUID id = player.getUUID();
-        PLAYERS_WITH_FLIGHT.remove(id);
         HAS_BLADE_CACHE.remove(id);
         LAST_BLADE_SCAN_TICK.remove(id);
         Dankong.clearPlayer(id);
         TerminusEcho.clearPlayer(id);
-        AbyssalDecree.clearPlayer(id);
         PhantomJudgement.clearPlayer(player.level(), id);
         CausalityCollapse.clearPlayer(id);
-        StarlessJudgement.clearPlayer(id);
         VoidDominion.clearPlayer(id);
     }
 }
