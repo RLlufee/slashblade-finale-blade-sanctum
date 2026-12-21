@@ -11,7 +11,7 @@
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
 [![Forge](https://img.shields.io/badge/Forge-47.4.21-006699?style=for-the-badge&logo=forge&logoColor=white)](https://files.minecraftforge.net/)
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net/)
-[![Version](https://img.shields.io/badge/Version-2.9.4--hotfix1-8e44ad?style=for-the-badge&logo=semver&logoColor=white)](#)
+[![Version](https://img.shields.io/badge/Version-3.0.0--1.20.1--forge-8e44ad?style=for-the-badge&logo=semver&logoColor=white)](#)
 [![Mod ID](https://img.shields.io/badge/Mod_ID-annihilationblade-0984E3?style=for-the-badge&logo=codefactor&logoColor=white)](#)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-青衣__璃-FF7675?style=for-the-badge)](#)
