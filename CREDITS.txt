@@ -1,0 +1,131 @@
+NeoForge & Minecraft Modding Ecosystem Credits
+
+This mod targets Minecraft 1.21.1 on NeoForge (https://neoforged.net/), built upon the
+open-source foundations of NeoForge, FancyModLoader (FML), Mixin / SpongePowered,
+LWJGL 3, and the wider Minecraft modding community.
+
+#=========================================================================
+
+SlashBlade: Finale Blade Sanctum - FX Renderer / 专属特效渲染器
+
+The dedicated FX renderer (package QWQ.QingYi.annihilationbladeex.render) was written
+for this mod. Its design was informed by the following projects:
+
+  * ArcaneVortex by Luoee (All Rights Reserved; embedded sub-library modelloader 1.0.5 is MIT License)
+      Concept and architecture reference only (shader-pack Iris/Oculus compatibility strategy,
+      drawing custom effects after shader-pack composite and skipping the shadow pass; public
+      astrophysics/graphics concepts for the Stellaris Engine such as bob-stabilized lensing,
+      erfInv Gaussian vertical disk sampling, integer-harmonic Keplerian rings, independent
+      Doppler bloom weighting, Sodium/Embeddium-compatible world capture, single-pass emit/absorb
+      deep-space sky, and separable liquid-glass tooltips). No code, shaders, constants,
+      models, native binaries, or textures were copied.
+  * Fantasy Ending by Luoee (MIT License)
+      In-level render task dispatching, beam/sphere/trail primitive ideas.
+  * UsefulMagic by CooStack (GPL-3.0)
+      Sustained, server-synchronised render effects ("server render entity" idea);
+      layered turbulent beam, atmospheric reentry shell, wave-displaced barrier,
+      edge-focused dash blur, filmic flash and Bayer8 dithering ideas.
+      No code, shaders or textures were copied.
+  * The Shooting Star (Demo) by rimuru.dev (All Rights Reserved)
+      Architecture reference only (depth snapshot, FX-only HDR bloom chain, screen
+      composite with flash / aberration / radial blur). No code or shaders were copied.
+
+  * Epic Fight Nightfall (efn)
+      Visual concept reference only for faceted glass space-shattering and flying prism
+      shards (Yamato SpaceBroken) applied conceptually in TerminusSpatialFractureFx and
+      fx_fracture_scene.fsh. No code or shaders were copied.
+
+  * StellarDecay (LGPL-3.0)
+      Visual and gameplay-choreography concept reference only for multi-tier splitting
+      shard formations, organic curved pursuit, orbiting blade cages, intersecting slash
+      strings, and returning shard streams (Thousand Blade / KillFishShard / BrokenSpiritBlade),
+      reimagined independently via the dedicated FX renderer in TerminusJudgementFx and
+      Style.CRYSTAL_SHARD. No code, models, or textures were copied.
+
+  * Draconic Evolution by brandon3055 (CoFH "Don't Be a Jerk" License / All Rights Reserved)
+      Visual concept reference only for multi-wave obliteration detonation choreography:
+      oblate turbulent core detonation sphere, high-speed leading horizontal shear waves,
+      staggered multi-tier blast wave domes, whiteout erasure fog veils, and blast-anchored
+      radial lens-flare flash with gradual retreat (ExplosionFX / explosion_flash concept),
+      reimagined independently in the Stellaris Engine (VacuumCollapseFx,
+      StellarisCurvatureShockwaveRenderer, st_curvature_shockwave, st_geometry, and
+      st_composite). No code, shaders, models, textures, or audio assets were copied.
+
+#=========================================================================
+
+SlashBlade: Finale Blade Sanctum - Stellaris Engine / 星穹渲染引擎
+(packages QWQ.QingYi.annihilationbladeex.render_engine & infinity_stellaris)
+
+All Stellaris Engine Java classes, OpenGL 3.2 Core shaders, and assets were written
+independently for this mod (licensed under GNU GPL-3.0). Its architecture and visual
+design were informed by the following additional projects:
+
+  * Re-Avaritia (Re-Avaritia-neo-26.1.2) by cnlimiter (MIT License)
+      High-contrast layered starfield, deep-space "window into the cosmos" aesthetic,
+      and circular relic item halo concepts. Rewritten independently in GLSL/Java;
+      no code or textures were copied.
+  * Thaumic Skyfall (thaumicstrike) by one_point_fc (MIT License)
+      OpenGL sampler-object isolation (glBindSampler cleanup), 8-frame ring-buffered
+      GL_TIMESTAMP GPU timing, AFTER_BLOCK_ENTITIES depth capture, Iris hand defer,
+      slope-tolerant bilateral upsampling, triple-occluded refraction, ground-conforming
+      beam termination, and 3D relief distance-field concepts. Rewritten independently.
+  * Apex Arcana (grandsigil) by HanHoYoung (MIT License)
+      Far-Face-Only 3D box volumetric raymarching, world-locked micro-sparkle, shared
+      32-bit integer hashing, non-Voronoi branching fracture patterns, and smooth-corrected
+      clock concepts. Rewritten independently.
+  * StarFantasy SlashBlade (starfantasy_slashblade) by Funits (Code: MIT License; Art: ARR)
+      RenderOverrideEvent 3D/GUI projection separation, pre-gamma alpha thresholding,
+      single-pass dark-core + emissive blending, and wing/orbit panel concepts.
+      Rewritten independently; no art assets were copied.
+  * Super-Tier Magic (super-tier-magic / flametalisman) (MIT License)
+      Dynamic sky-spell rendering budget (SkyRenderBudget) and snapshot-based smooth
+      cancel fade-out concepts. Rewritten independently.
+  * Modern UI by BloCamLimb (GNU LGPL-3.0-or-later; includes Apache-2.0 AOSP-derived
+      attributions per Modern UI NOTICE: Android Code, Copyright (C) 2006 The Android
+      Open Source Project)
+      Client-only high-DPI typography and dynamic glyph atlas architecture concepts
+      (java.awt.Font / Graphics2D / GlyphVector to A8 OpenGL texture atlas) and runtime
+      tooltip compatibility. No binaries were bundled; attributions preserved per LGPL-3.0
+      and Apache-2.0 NOTICE requirements.
+  * Jupiter by IAFEnvoy (GNU LGPL-3.0)
+      Binary runtime dependency for mod configuration containers and UI.
+  * SnowWaifuSpell (GNU GPL-3.0)
+      Concept reference only for immutable configuration snapshots and defensive reflection.
+      No code or assets were copied.
+  * FatePhantasms by AutoMods (All Rights Reserved)
+      Concept reference only for dual-package Iris/Oculus detection, shadow-pass skipping,
+      and 3-ray dynamic terrain fog for high-altitude cinematics. No code, shaders, or
+      assets were copied.
+  * Illusory Essence by dinzeer (No explicit license; treated as ARR)
+      Concept reference only for ribbon lateral-vector smoothing along high-curvature trails.
+      No code, models, or assets were copied.
+  * Real Astronomical Imagery Assets (textures/stellaris/cinema/*.jpg)
+      Public-domain / authorized deep-space photographs from NASA, ESA, CSA, STScI, ESO,
+      and Spitzer/Hubble/JWST programs (Milky Way 360 panorama, M51 Whirlpool Galaxy,
+      NGC 4242, IC 5201 barred spiral galaxy, Cosmic Cliffs NGC 3324, Mystic Mountain
+      HH 901/902, Horsehead Nebula),
+      downsampled, dark-floor calibrated, and cleaned for non-commercial mod cinematics.
+      See assets/annihilationbladeex/textures/stellaris/cinema/CREDITS.txt for details.
+
+#=========================================================================
+
+SlashBlade: Finale Blade Sanctum - Shared Render Engine & Annihilation Blade
+(packages QWQ.QingYi.annihilationbladeex.render_engine & annihilation_blade)
+
+All shared render engine classes, Annihilation Blade shaders, shaders/include
+libraries, and 4D Tesseract dimension assets were written independently for this mod
+(licensed under GNU GPL-3.0). Runtime compatibility hooks for Sodium, Iris, and
+ImmediatelyFast use defensive reflection with zero hard binary coupling.
+
+External Audio Assets Attribution (assets/annihilationbladeex/sounds/):
+  * Annihilation Blade Audio Masters (sounds/terminus/*.ogg, 42 tracks)
+      All raw source audio clips were obtained from Pixabay (https://pixabay.com/)
+      under the Pixabay Content License (royalty-free), and were independently edited,
+      layered, normalized, and mastered to 44.1 kHz Ogg Vorbis for this mod.
+  * Infinity Stellaris Audio Masters (sounds/stellaris/*.ogg, 9 tracks)
+      Incorporates CC0 1.0 Public Domain audio clips from Kenney (Sci-Fi Sounds,
+      Impact Sounds; https://kenney.nl/) and OpenGameArt.org ("Cosmic Priest";
+      https://opengameart.org/content/cosmic-priest), layered and mastered alongside
+      original procedural synthesis.
+
+Thank you to these authors.

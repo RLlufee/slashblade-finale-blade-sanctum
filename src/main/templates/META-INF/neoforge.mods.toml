@@ -1,88 +1,64 @@
-# This is an example neoforge.mods.toml file. It contains the data relating to the loading mods.
-# There are several mandatory fields (#mandatory), and many more that are optional (#optional).
-# The overall format is standard TOML format, v0.5.0.
-# Note that there are a couple of TOML lists in this file.
-# Find more information on toml format here:  https://github.com/toml-lang/toml
-
-# The name of the mod loader type to load - for regular FML @Mod mods it should be javafml
 modLoader="javafml" #mandatory
-
-# A version range to match for said mod loader - for regular FML @Mod it will be the FML version. This is currently 2.
 loaderVersion="${loader_version_range}" #mandatory
-
-# The license for you mod. This is mandatory metadata and allows for easier comprehension of your redistributive properties.
-# Review your options at https://choosealicense.com/. All rights reserved is the default copyright stance, and is thus the default here.
 license="${mod_license}"
+issueTrackerURL="https://github.com/RLlufee/slashblade-finale-blade-sanctum/issues"
 
-# A URL to refer people to when problems occur with this mod
-#issueTrackerURL="https://change.me.to.your.issue.tracker.example.invalid/" #optional
-
-# A list of mods - how many allowed here is determined by the individual mod loader
 [[mods]] #mandatory
-
-# The modid of the mod
 modId="${mod_id}" #mandatory
-
-# The version number of the mod
 version="${mod_version}" #mandatory
-
-# A display name for the mod
 displayName="${mod_name}" #mandatory
-
-# A URL to query for updates for this mod. See the JSON update specification https://docs.neoforged.net/docs/misc/updatechecker/
-#updateJSONURL="https://change.me.example.invalid/updates.json" #optional
-
-# A URL for the "homepage" for this mod, displayed in the mod UI
-#displayURL="https://change.me.to.your.mods.homepage.example.invalid/" #optional
-
-# A file name (in the root of the mod JAR) containing a logo for display
-#logoFile="examplemod.png" #optional
-
-# A text field displayed in the mod UI
-#credits="" #optional
-
+displayURL="https://github.com/RLlufee/slashblade-finale-blade-sanctum"
+logoFile="icon.png"
+credits="See CREDITS.txt for open-source references, astronomical imagery, and audio attributions."
 authors="${mod_authors}"
-
-# The description text for the mod (multi line!) (#mandatory)
 description='''
-${mod_description}
+§f§lSlashBlade: Finale Blade Sanctum§r
+§7Where fractured horizons bow to steel, and dying stars remember the edge.§r
+§8──────────────────§r
+
+§7Beyond the ordinary forge lies a quiet sanctum of five final blades—each shaped not merely to cut flesh, but to rewrite space, bend light, and pass judgement upon the world itself. Built for §fSlashBlade: Resharped§7, its twin sovereign blades are forged upon a bespoke linear HDR rendering architecture.
+
+§b◆ The Twin Sovereigns
+
+§d§lAnnihilation Blade§r §8— §7The Terminus of Space & Causality
+§7Sheathed in cold-indigo starlight and crowned by a fractured halo of drifting mirrors. It cleaves living geometry across severed planes, twists reality into non-Euclidean singularities, redacts the battlefield into stark monochrome architectural blueprints, and tears open a lingering rift into an independent §f4D Tesseract dimension§7.
+
+§b§lInfinity Stellaris§r §8— §7The Law of Relativistic Cosmos
+§7Born of general relativity and deep-space stillness. It bends the world through geodesic Schwarzschild lensing, suspends foes in Alcubierre curvature wells, invokes cosmic strings and orbital gamma bursts, and unfolds a cross-universe §fVacuum Decay§7 elegy before silence returns.
+
+§b◆ The Sanctum Relics
+
+§fNightfall Dragon§r §7— Shifting stances of dragon-soul blades, sealed fissures, and dark-star descent.
+§fBlood Prison§r §7— Crimson domains, lifesteal aegises, and relentless phantom pursuit.
+§fLoli Blade§r §7— A whimsical anomaly of absolute sanctuary and sweeping wide-area strikes.
+
+§b◆ Architecture & Craft
+
+§7• §fLinear HDR Pipeline§7 — AgX filmic tonemapping, dual-frequency bloom, anamorphic streaks, and four adaptive quality tiers.
+§7• §fCinematic Slash Arts§7 — Multi-act director sequences with instant ESC skip, real-world fallback modes, and multiplayer spectator etiquette.
+§7• §fBespoke Tooltips & Audio§7 — Interactive singularity-shard and liquid-glass inspection terminals paired with over fifty mastered spatial audio tracks and OpenAL EFX acoustics.
+§7• §fModern Compatibility§7 — Designed to coexist gracefully with Sodium, Iris shader packs, ImmediatelyFast, Modern UI, JEI/EMI, dedicated servers, and four full localizations.
+
+§8──────────────────§r
+§7Draw lightly—some endings do not ask permission.§r
 '''
 
-# The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
 [[mixins]]
 config="${mod_id}.mixins.json"
 
-# The [[accessTransformers]] block allows you to declare where your AT file is.
-# If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 [[accessTransformers]]
 file="META-INF/accesstransformer.cfg"
 
-# The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
-
-# A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
-[[dependencies.${mod_id}]] #optional
-    # the modid of the dependency
-    modId="neoforge" #mandatory
-    # The type of the dependency. Can be one of "required", "optional", "incompatible" or "discouraged" (case insensitive).
-    # 'required' requires the mod to exist, 'optional' does not
-    # 'incompatible' will prevent the game from loading when the mod exists, and 'discouraged' will show a warning
-    type="required" #mandatory
-    # Optional field describing why the dependency is required or why it is incompatible
-    # reason="..."
-    # The version range of the dependency
-    versionRange="[${neo_version},)" #mandatory
-    # An ordering relationship for the dependency.
-    # BEFORE - This mod is loaded BEFORE the dependency
-    # AFTER - This mod is loaded AFTER the dependency
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
     ordering="NONE"
-    # Side this dependency is applied on - BOTH, CLIENT, or SERVER
     side="BOTH"
 
-# Here's another dependency
 [[dependencies.${mod_id}]]
     modId="minecraft"
     type="required"
-    # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
@@ -100,9 +76,3 @@ file="META-INF/accesstransformer.cfg"
     versionRange="[2.3.7,)"
     ordering="AFTER"
     side="BOTH"
-
-# Features are specific properties of the game environment, that you may want to declare you require. This example declares
-# that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
-# stop your mod loading on the server for example.
-#[features.${mod_id}]
-#openGLVersion="[3.2,)"

@@ -15,8 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * <ul>
  *   <li>配置路径与全部本地化键统一归属 {@code annihilationbladeex}；</li>
- *   <li>永久保留 1.21.1 独有的 {@code ClientTooltips#enableNightfallDragonRenderer}；</li>
- *   <li>为尚未升级至 Phase 4/5 的旧版逻辑保留轻量过渡别名与标记为 {@code @Deprecated} 的过渡字段，确保逐阶段迁移零编译中断。</li>
+ *   <li>永久保留 1.21.1 独有的 {@code ClientTooltips#enableNightfallDragonRenderer}。</li>
  * </ul>
  */
 public final class ModConfig {
@@ -559,13 +558,6 @@ public final class ModConfig {
       public final IntegerEntry cooldownTicks;
       public final IntegerEntry maxActiveCounters;
       public final DoubleEntry visualScale;
-      // 过渡兼容字段：供尚未迁至 Phase 5 的 2.9.4 旧 TerminusEcho 逻辑继续编译，Phase 5 完成后移除
-      @Deprecated public final DoubleEntry range;
-      @Deprecated public final DoubleEntry width;
-      @Deprecated public final IntegerEntry echoCount;
-      @Deprecated public final IntegerEntry echoInterval;
-      @Deprecated public final IntegerEntry maxActiveSequences;
-      @Deprecated public final IntegerEntry maxTargetsPerWave;
 
       private TerminusEcho() {
          super("annihilation_blade.terminus_echo", "config.annihilationbladeex.annihilation_blade.terminus_echo.title");
@@ -577,12 +569,6 @@ public final class ModConfig {
          this.cooldownTicks = intValue("cooldown_ticks", 10, 0, 200, "两次受击因果反噬之间的触发冷却（tick），建议 8-30。", "Trigger cooldown between causal reprisals in ticks. Suggested: 8-30.");
          this.maxActiveCounters = intValue("max_active_counters", 3, 1, 8, "同一玩家最多同时推进的因果反噬数量，建议 2-4。", "Maximum simultaneous causal reprisals per player. Suggested: 2-4.");
          this.visualScale = visualScale(1.0);
-         this.range = doubleValue("range", 36.0, 8.0, 96.0, "【过渡保留】旧归墟回响射程。", "[Transitional] Legacy Terminus Echo range.");
-         this.width = doubleValue("width", 4.4, 1.0, 16.0, "【过渡保留】旧归墟回响宽度。", "[Transitional] Legacy Terminus Echo width.");
-         this.echoCount = intValue("echo_count", 5, 1, 12, "【过渡保留】旧归墟回响波次。", "[Transitional] Legacy Terminus Echo wave count.");
-         this.echoInterval = intValue("echo_interval_ticks", 3, 1, 12, "【过渡保留】旧归墟回响间隔。", "[Transitional] Legacy Terminus Echo interval.");
-         this.maxActiveSequences = intValue("max_active_sequences", 2, 1, 8, "【过渡保留】旧并发上限。", "[Transitional] Legacy max active sequences.");
-         this.maxTargetsPerWave = intValue("max_targets_per_wave", 32, 1, 128, "【过渡保留】旧每波目标上限。", "[Transitional] Legacy max targets per wave.");
       }
    }
 
@@ -623,9 +609,6 @@ public final class ModConfig {
       public final IntegerEntry scarDurationTicks;
       public final IntegerEntry cooldownTicks;
       public final DoubleEntry visualScale;
-      // 过渡兼容字段：供尚未迁至 Phase 5 的 2.9.4 旧 CausalityCollapse 逻辑继续编译，Phase 5 完成后移除
-      @Deprecated public final DoubleEntry chainRadius;
-      @Deprecated public final IntegerEntry maxChain;
 
       private CausalityCollapse() {
          super("annihilation_blade.causality_collapse", "config.annihilationbladeex.annihilation_blade.causality_collapse.title");
@@ -642,8 +625,6 @@ public final class ModConfig {
          this.scarDurationTicks = intValue("scar_duration_ticks", 64, 20, 200, "单道因果时空裂痕存续总时长（tick，默认 64）。", "Lifetime in ticks of each causal spacetime rift scar.");
          this.cooldownTicks = intValue("cooldown_ticks", 16, 0, 120, "独立挥刀触发单道因果裂痕的冷却 tick，建议 12-30。", "Standalone slash causal rift cooldown in ticks.");
          this.visualScale = visualScale(1.0);
-         this.chainRadius = doubleValue("chain_radius", 14.0, 2.0, 48.0, "【过渡保留】旧因果坍缩连锁半径。", "[Transitional] Legacy chain radius.");
-         this.maxChain = intValue("max_chain", 18, 1, 96, "【过渡保留】旧因果坍缩最大连锁数。", "[Transitional] Legacy max chain.");
       }
    }
 
@@ -658,12 +639,6 @@ public final class ModConfig {
       public final IntegerEntry maxTargets;
       public final IntegerEntry cooldownTicks;
       public final DoubleEntry visualScale;
-      // 过渡兼容字段：供尚未迁至 Phase 5 的 2.9.4 旧 PhantomJudgement 逻辑继续编译，Phase 5 完成后移除
-      @Deprecated public final IntegerEntry searchTicks;
-      @Deprecated public final IntegerEntry rainSwordsPerTarget;
-      @Deprecated public final IntegerEntry fallingSwordDelayTicks;
-      @Deprecated public final IntegerEntry lingerTicks;
-      @Deprecated public final IntegerEntry maxLingeringSwords;
 
       private PhantomJudgement() {
          super("annihilation_blade.phantom_judgement", "config.annihilationbladeex.annihilation_blade.phantom_judgement.title");
@@ -677,11 +652,6 @@ public final class ModConfig {
          this.maxTargets = intValue("max_targets", 24, 1, 96, "幻影审判最多锁定目标数，建议 12-36。", "Maximum Phantom Judgement targets. Suggested: 12-36.");
          this.cooldownTicks = intValue("cooldown_ticks", 20, 0, 240, "左键发射冷却 tick，建议 20-60。", "Left-click launch cooldown in ticks. Suggested: 20-60.");
          this.visualScale = visualScale(1.0);
-         this.searchTicks = intValue("search_ticks", 20, 4, 80, "【过渡保留】旧索敌持续 tick。", "[Transitional] Legacy search ticks.");
-         this.rainSwordsPerTarget = intValue("rain_swords_per_target", 6, 1, 16, "【过渡保留】旧单目标剑雨数。", "[Transitional] Legacy rain swords per target.");
-         this.fallingSwordDelayTicks = intValue("falling_sword_delay_ticks", 24, 0, 80, "【过渡保留】旧剑雨坠落延迟。", "[Transitional] Legacy falling sword delay.");
-         this.lingerTicks = intValue("linger_ticks", 60, 0, 200, "【过渡保留】旧驻留 tick。", "[Transitional] Legacy linger ticks.");
-         this.maxLingeringSwords = intValue("max_lingering_swords", 96, 0, 256, "【过渡保留】旧最大驻留剑数。", "[Transitional] Legacy max lingering swords.");
       }
    }
 
