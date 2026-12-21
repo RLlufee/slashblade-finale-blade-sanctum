@@ -7,8 +7,15 @@
     "CameraMixin",
     "GuiGraphicsExtractorMixin",
     "LightmapRenderStateExtractorMixin",
+    "StellarisGameRendererMixin",
+    "StellarisIrisHandMixin",
+    "StellarisKeyboardHandlerMixin",
+    "StellarisLevelRendererMixin",
+    "StellarisMouseLockMixin",
+    "TerminusCutsceneInputLockMixin",
     "TerminusOpenAlChannelMixin",
     "TerminusOpenAlLibraryMixin",
+    "TerminusSkyOverrideMixin",
     "TerminusSoundEngineMixin"
   ],
   "injectors": {

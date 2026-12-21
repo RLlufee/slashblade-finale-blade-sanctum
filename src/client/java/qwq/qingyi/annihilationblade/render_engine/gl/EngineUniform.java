@@ -312,6 +312,11 @@ public final class EngineUniform {
         this.dirty = true;
     }
 
+    /** 将当前脏值立即提交至已绑定的 OpenGL 着色器程序（兼容 1.21.1 {@code Uniform#upload()}）。 */
+    public void upload() {
+        this.uploadIfDirty();
+    }
+
     /** 将脏值提交给当前绑定的 OpenGL 着色器程序（由 {@link EngineShaderProgram#apply()} 调用）。 */
     void uploadIfDirty() {
         if (this.dummy || !this.dirty || this.location < 0) {

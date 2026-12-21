@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.ClientBladeVision;
 
 /**
- * 在局部光照状态提取阶段为持有湮灭之刃（或星穹无界）的玩家提供夜视级亮度，
- * 避免向实体写入真实药水效果而弹出状态图标。
+ * 在局部光照状态提取阶段为持有湮灭之刃或无尽星空的玩家提供无图标夜视级亮度，
+ * 并联动 {@link ClientBladeVision#shouldApplyNightVision()}，在配置关闭、光影包开启或夺夜演出期间自动退让。
  */
 @Mixin(LightmapRenderStateExtractor.class)
 public abstract class LightmapRenderStateExtractorMixin {
@@ -29,7 +29,7 @@ public abstract class LightmapRenderStateExtractorMixin {
             )
     )
     private void annihilationbladeex$applyBladeNightVision(LightmapRenderState state, float partialTick, CallbackInfo ci) {
-        if (this.minecraft.player != null && ClientBladeVision.hasBladeInInventory()) {
+        if (this.minecraft.player != null && ClientBladeVision.shouldApplyNightVision()) {
             state.nightVisionEffectIntensity = Math.max(state.nightVisionEffectIntensity, 1.0F);
         }
     }

@@ -4,12 +4,12 @@ import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry;
 import mods.flammpfeil.slashblade.client.ClientHandler;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -24,19 +24,26 @@ import qwq.qingyi.annihilationblade.client.infinity_stellaris.InfinityStellarisA
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.InfinityStellarisClientEvents;
 import qwq.qingyi.annihilationblade.client.network.ModClientNetwork;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonClientEvents;
+import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonClientRuntimeEvents;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonModeKeyHandler;
 import qwq.qingyi.annihilationblade.client.nightfall_dragon.NightfallDragonRenderEvents;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.network.ClientSyncBridge;
 import qwq.qingyi.annihilationblade.registry.ModItems;
-import qwq.qingyi.annihilationblade.render_engine.audio.AudioEngine;
-import qwq.qingyi.annihilationblade.render_engine.audio.AudioSilencer;
-import qwq.qingyi.annihilationblade.render_engine.audio.DimensionAcousticDirector;
+import qwq.qingyi.annihilationblade.render.client.FxClientDispatcher;
+import qwq.qingyi.annihilationblade.render.client.core.FxManager;
+import qwq.qingyi.annihilationblade.render.client.pipeline.FxShaders;
+import qwq.qingyi.annihilationblade.render.network.FxClientBridge;
+import qwq.qingyi.annihilationblade.render_engine.EngineCameraShake;
+import qwq.qingyi.annihilationblade.render_engine.EngineFrameCoordinator;
+import qwq.qingyi.annihilationblade.render_engine.EngineManager;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
-import qwq.qingyi.annihilationblade.render_engine.gl.EngineGlBridgeSelfTest;
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineShaders;
+import qwq.qingyi.annihilationblade.render_engine.target.ShadowProxyLayer;
 
 /**
- * 模组 Fabric 客户端入口，负责客户端配置与配置界面、网络收包、音频生命周期、按键映射、HUD、实体渲染与拔刀剑模型烘焙包装。
+ * 模组 Fabric 客户端入口，负责配置与配置界面、网络收包、星穹渲染引擎与旧特效管线、音频与着色器热重载、
+ * 玩家光影阴影层、按键映射、HUD、实体渲染与拔刀剑模型烘焙包装。
  */
 public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoadingPlugin {
     public static final KeyMapping.Category KEY_CATEGORY =
@@ -57,6 +64,10 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
                 DankongBlinkKeyHandler::applyServerSync,
                 InfinityStellarisAiErasureKeyHandler::applyServerSync
         );
+        FxClientBridge.registerHandlers(
+                FxClientDispatcher::handle,
+                FxClientDispatcher::handleSustain
+        );
         ModClientNetwork.register();
         DankongBlinkKeyHandler.register();
         InfinityStellarisAiErasureKeyHandler.register();
@@ -68,20 +79,33 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
         NightfallDragonClientEvents.register();
         NightfallDragonRenderEvents.register();
 
-        // Phase 1 配置快照与音频引擎生命周期（后续 Phase 2 引入 EngineManager 后统一收口）
+        // 统一相机震动入口：桥接既有夜龙运行时震屏源至 EngineCameraShake
+        EngineCameraShake.addSource((partialTick, out) -> {
+            NightfallDragonClientRuntimeEvents.ShakeOffset offset =
+                    NightfallDragonClientRuntimeEvents.sampleCameraShake(partialTick);
+            if (offset != null) {
+                out[0] += offset.yawDelta();
+                out[1] += offset.pitchDelta();
+                out[2] += offset.rollDelta();
+            }
+        });
+
+        // 渲染引擎帧协调器、旧特效参与者与配置快照初始化（由 EngineManager 统一接管音频 Tick/断连生命周期）
         EngineConfigSnapshot.refresh();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            EngineConfigSnapshot.refresh();
-            AudioSilencer.tick();
-            DimensionAcousticDirector.tickClient(client.isPaused());
+        EngineManager.ensureShakeRegistered();
+        FxManager.ensureRegistered();
+        EngineFrameCoordinator.register();
+
+        // 光影 Shadow Pass 玩家外挂阴影层（仅对 AvatarRenderer 注册）
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+            if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
+                helper.register(new ShadowProxyLayer(avatarRenderer));
+            }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            AudioSilencer.restoreNow();
-            DimensionAcousticDirector.resetState();
-            AudioEngine.stopAllLoops();
-        });
+
+        // 客户端资源包重载（含启动首次加载与 F3+T 热重载）：加载 18 组旧特效 + 106 组星穹 Core + 2 组 TBO + OpenAL 音频库
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
-                AnnihilationBladeex.prefix("audio_reload"),
+                AnnihilationBladeex.prefix("render_engine_reload"),
                 new SimpleReloadListener<Void>() {
                     @Override
                     protected Void prepare(PreparableReloadListener.SharedState state) {
@@ -90,8 +114,8 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
 
                     @Override
                     protected void apply(Void data, PreparableReloadListener.SharedState state) {
-                        AudioEngine.onResourceReload();
-                        EngineGlBridgeSelfTest.runAfterReload(state.resourceManager());
+                        FxShaders.onResourceReload(state.resourceManager());
+                        EngineShaders.onResourceReload(state.resourceManager());
                     }
                 }
         );

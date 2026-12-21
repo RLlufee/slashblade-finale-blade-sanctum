@@ -190,4 +190,21 @@ public final class EngineGlBackend {
         Minecraft mc = Minecraft.getInstance();
         return mc == null ? 0 : depthTextureId(mc.getMainRenderTarget());
     }
+
+    /**
+     * 绑定指定 {@link RenderTarget} 托管 FBO 为当前绘制目标（可选同步视口，等价 1.21.1 {@code RenderTarget#bindWrite(boolean)}）。
+     */
+    public static void bindTargetWrite(@Nullable RenderTarget rt, boolean setViewport) {
+        if (rt == null) {
+            return;
+        }
+        int fbo = resolveTargetFbo(rt);
+        if (fbo <= 0) {
+            return;
+        }
+        EngineGlState.bindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, fbo);
+        if (setViewport) {
+            EngineGlState.viewport(0, 0, Math.max(1, rt.width), Math.max(1, rt.height));
+        }
+    }
 }

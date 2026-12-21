@@ -88,6 +88,7 @@ public final class EngineShaderProgram implements AutoCloseable {
     @Nullable public final EngineUniform FOG_SHAPE;
     @Nullable public final EngineUniform GAME_TIME;
     @Nullable public final EngineUniform SCREEN_SIZE;
+    @Nullable public final EngineUniform CHUNK_OFFSET;
 
     public EngineShaderProgram(ResourceProvider provider, Identifier id, VertexFormat vertexFormat) throws IOException {
         RenderSystem.assertOnRenderThread();
@@ -164,6 +165,7 @@ public final class EngineShaderProgram implements AutoCloseable {
         this.FOG_SHAPE = this.getUniform("FogShape");
         this.GAME_TIME = this.getUniform("GameTime");
         this.SCREEN_SIZE = this.getUniform("ScreenSize");
+        this.CHUNK_OFFSET = this.getUniform("ChunkOffset");
 
         this.refreshLocations();
     }

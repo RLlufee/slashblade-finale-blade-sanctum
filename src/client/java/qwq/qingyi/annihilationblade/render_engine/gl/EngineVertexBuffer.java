@@ -31,6 +31,7 @@ public final class EngineVertexBuffer implements AutoCloseable {
     private static int sharedQuadEbo;
     private static int sharedQuadIndexCapacity;
     private static VertexFormat.IndexType sharedQuadIndexType = VertexFormat.IndexType.SHORT;
+    @Nullable private static EngineVertexBuffer immediateScratch;
 
     private int vaoId;
     private int vboId;
@@ -159,6 +160,37 @@ public final class EngineVertexBuffer implements AutoCloseable {
         shader.apply();
         this.draw();
         shader.clear();
+    }
+
+    /**
+     * 立即绘制 {@link MeshData}（替代已移除的 {@code BufferUploader.drawWithShader}）。
+     * 内部复用单个渲染线程 VBO，并在上传结束时无条件关闭 {@code mesh} 杜绝堆外内存泄漏。
+     */
+    public static void drawImmediate(
+            @Nullable MeshData mesh,
+            Matrix4fc modelView,
+            Matrix4fc projection,
+            @Nullable EngineShaderProgram shader
+    ) {
+        if (mesh == null) {
+            return;
+        }
+        if (shader == null || shader.isClosed()) {
+            mesh.close();
+            return;
+        }
+        if (immediateScratch == null || immediateScratch.isInvalid()) {
+            immediateScratch = new EngineVertexBuffer();
+        }
+        immediateScratch.bind();
+        immediateScratch.upload(mesh);
+        immediateScratch.drawWithShader(modelView, projection, shader);
+        unbind();
+    }
+
+    /** 使用当前 {@link RenderSystem#getModelViewStack()} 与 {@link EngineGlState#getProjectionMatrix()} 立即绘制。 */
+    public static void drawImmediate(@Nullable MeshData mesh, @Nullable EngineShaderProgram shader) {
+        drawImmediate(mesh, RenderSystem.getModelViewStack(), EngineGlState.getProjectionMatrix(), shader);
     }
 
     private static int toGlDrawMode(VertexFormat.Mode mode) {
