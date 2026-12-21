@@ -12,7 +12,7 @@
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
 [![NeoForge](https://img.shields.io/badge/NeoForge-21.1.228-orange?style=for-the-badge&logo=neoforge&logoColor=white)](https://neoforged.net/)
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net/)
-[![Version](https://img.shields.io/badge/Version-2.9.4--hotfix1-8e44ad?style=for-the-badge&logo=semver&logoColor=white)](#)
+[![Version](https://img.shields.io/badge/Version-3.0.0--1.21.1--neoforge-8e44ad?style=for-the-badge&logo=semver&logoColor=white)](#)
 [![Mod ID](https://img.shields.io/badge/Mod_ID-annihilationbladeex-0984E3?style=for-the-badge&logo=codefactor&logoColor=white)](#)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-青衣__璃-FF7675?style=for-the-badge)](#)
@@ -32,7 +32,7 @@
 本模组围绕 **“终焉、裂界、坍缩、审判、血狱、宇宙法则、混沌魔龙、萝莉法则”** 八大核心主题构建，提供了 **5 把机制独特的顶级命名刀**、完整严谨的 **SA / SE 战斗链路**、支持 Jupiter 配置系统的 **低风险参数调节**，以及兼具极佳视觉冲击力与流畅实战体验的 **动态渲染与控制体系**。
 
 > [!NOTE]
-> 当前 README 对应版本 **`2.9.4-hotfix1-1.21.1-neoforge`**。本版本已全面适配 **SlashBlade Resharped 2.1.9+**（19 参 `BladeStateData`）与 NeoForge 21.1 渲染/数据组件体系，修复了附魔运行时整份覆盖缺陷，补齐了萝莉刀与魔龙夜陨旗舰级 Tooltip 重绘体系。
+> 当前 README 对应版本 **`3.0.0-1.21.1-neoforge`**。本版本已全面适配 **SlashBlade Resharped 2.1.9+**（19 参 `BladeStateData`）与 NeoForge 21.1 渲染/数据组件体系，修复了附魔运行时整份覆盖缺陷，补齐了萝莉刀与魔龙夜陨旗舰级 Tooltip 重绘体系。
 
 ---
 
@@ -336,7 +336,7 @@ $env:JAVA_TOOL_OPTIONS = '-Dfile.encoding=UTF-8'
 
 构建成功后产物输出路径：
 ```
-build/libs/slashblade：finale-blade-sanctum-2.9.4-hotfix1-1.21.1-neoforge.jar
+build/libs/slashblade：finale-blade-sanctum-3.0.0-1.21.1-neoforge.jar
 ```
 
 ---
