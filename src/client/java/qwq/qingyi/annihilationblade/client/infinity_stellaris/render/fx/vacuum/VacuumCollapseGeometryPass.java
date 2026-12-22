@@ -81,13 +81,13 @@ final class VacuumCollapseGeometryPass {
    }
 
    /**
-    * 全分辨率线性 HDR 3D 几何奇观层（核心视觉盛宴）：
+    * 全分辨率线性 HDR 3D 几何特效层：
     * <ul>
     *   <li>：黑洞吸积盘外围 2 道极细中空天文轨道刻度环（彻底取代笨重发白浮雕盘）；</li>
     *   <li>满域天雷落点锐利冰青激波环；</li>
     *   <li>黑洞再入大气蓝青燃烧激波锥（REENTRY）+ 天顶等离子轨尾（PLASMA_BEAM）+ 116t 接地马赫激波裙（SHOCK_CONE）；</li>
     *   <li>42 枚 3D 黑曜冰晶碎刃螺旋倒灌（CRYSTAL_SHARD）；</li>
-    *   <li>终幕 （134~168t）七大极锐宇宙奇观：韦布 8 芒星核（GLOW）、100m 对数旋涡星系盘（DISK）、140m 双极伽马喷流（PLASMA_BEAM）
+    *   <li>终幕 （134~168t）七重宇宙特效：韦布 8 芒星核（GLOW）、100m 对数旋涡星系盘（DISK）、140m 双极伽马喷流（PLASMA_BEAM）
     *       85m 三轴正交超细浑天星环（RIBBON torus）、54 枚弹射烧蚀冰晶（CRYSTAL_SHARD）、&lt;=8m 贴地冰雾低矮激波环（SHOCK_CONE + RING）。</li>
     * </ul>
     */
@@ -103,7 +103,7 @@ final class VacuumCollapseGeometryPass {
       }
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
 
-      // ─── 1. ：巨型黑洞吸积盘外围 2 道极细中空天文轨道刻度环（零发白盘面，纯正冰青 + <5% 克制星金刻度） ───
+      // ─── 1. ：巨型黑洞吸积盘外围 2 道极细中空天文轨道刻度环（零发白盘面，纯冰青 + <5% 克制星金刻度） ───
       float bhR = fx.currentBlackHoleRadius(st);
       float bhFade = fx.blackHoleFadeEnv(st, gAlpha);
       if (bhR > 0.8F && bhFade > 0.01F && st < SevenStarPattern.TICK_IMPLOSION_START + 2.0F) {
@@ -229,7 +229,7 @@ final class VacuumCollapseGeometryPass {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          Vector3f coreRel = frame.rel(fx.groundCenter.add(0.0, 3.6, 0.0));
 
-         // 奇观 (1)：超锐韦布望远镜 8 芒针尖衍射爆心星核（伴随初爆耀斑炸裂天地）
+         // 特效阶段 (1)：超锐韦布望远镜 8 芒针尖衍射爆心星核（伴随初爆耀斑碎裂天地）
          float coreA = VacuumCollapseEnvironment.smoothstep(0.0F, 0.6F, cAge) * (1.0F - VacuumCollapseEnvironment.smoothstep(8.0F, 24.0F, cAge)) * gAlpha;
          if (coreA > 0.008F) {
             float coreSize = Mth.lerp(VacuumCollapseEnvironment.smoothstep(0.0F, 12.0F, cAge), 28.0F, 48.0F) * fx.visualScale;
@@ -238,7 +238,7 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 奇观 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath 初期 无缝衔接！）
+         // 特效阶段 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath 初期无缝衔接！）
          float galUnfurl = 1.0F - (float)Math.pow(1.0F - VacuumCollapseEnvironment.smoothstep(1.5F, 14.0F, cAge), 2.4);
          float galFade = VacuumCollapseEnvironment.smoothstep(1.8F, 5.5F, cAge) * (fx.aftermathHandedOff ? (1.0F - VacuumCollapseEnvironment.smoothstep(34.0F, 38.0F, cAge)) : (1.0F - VacuumCollapseEnvironment.smoothstep(24.0F, 36.0F, cAge))) * gAlpha;
          if (galFade > 0.008F) {
@@ -253,7 +253,7 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 奇观 (3)：毁灭级五层冲天伽马巨柱（2.6t 瞬刺 195m 苍穹 · 19m 级粗度 · 底座沸腾喷发裙 · 5 道高速升空马赫环 · 贯天穿穹顶爆环）
+         // 特效阶段 (3)：毁灭级五层冲天伽马巨柱（2.6t 瞬刺 195m 苍穹 · 19m 级粗度 · 底座沸腾喷发裙 · 5 道高速升空马赫环 · 贯天穿穹顶爆环）
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);
          if (jetEnv > 0.008F) {
             float curH = fx.climaxJetCurrentHeight(cAge);
@@ -364,7 +364,7 @@ final class VacuumCollapseGeometryPass {
             }
          }
 
-         // 奇观 (4)：80~90m 三轴正交超细浑天星环（Style.RIBBON torus，0.22m 纤细钢丝光环，恢弘却零遮挡）
+         // 特效阶段 (4)：80~90m 三轴正交超细浑天星环（Style.RIBBON torus，0.22m 纤细钢丝光环，大尺度且零遮挡）
          float armEnv = VacuumCollapseEnvironment.smoothstep(0.0F, 2.4F, cAge) * (1.0F - VacuumCollapseEnvironment.smoothstep(18.0F, 34.0F, cAge)) * gAlpha;
          if (armEnv > 0.01F && (!fx.enclosedSpace || fx.ceilingClearance >= 18.0F)) {
             float armExpand = 1.0F - (float)Math.pow(1.0F - VacuumCollapseEnvironment.smoothstep(0.0F, 12.0F, cAge), 2.5);
@@ -392,14 +392,14 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 奇观 (5)：54 枚弹射烧蚀 3D 黑曜冰晶碎刃（发光青白晶脉与尾烧蚀）
+         // 特效阶段 (5)：54 枚弹射烧蚀 3D 黑曜冰晶碎刃（发光青白晶脉与尾烧蚀）
          float shardProg = Mth.clamp(cAge / 30.0F, 0.0F, 1.0F);
          float shardAlpha = VacuumCollapseEnvironment.smoothstep(0.0F, 0.06F, shardProg) * (1.0F - VacuumCollapseEnvironment.smoothstep(0.75F, 1.0F, shardProg)) * gAlpha;
          if (shardAlpha > 0.01F) {
             drawEjectedCrystalShards(fx, geo, frame, shardProg, shardAlpha, false);
          }
 
-         // 奇观 (6)：双波次高速贴地高压冲击锋环（配合 DE 多层 3D 扁球波穹横扫整片 1.48× 战场！）
+         // 特效阶段 (6)：双波次高速贴地高压冲击锋环（配合 DE 多层 3D 扁球波穹横扫整片 1.48× 战场！）
          if (cAge <= 26.0F) {
             for (int waveIdx = 0; waveIdx < 2; waveIdx++) {
                float wStart = waveIdx * 3.2F;

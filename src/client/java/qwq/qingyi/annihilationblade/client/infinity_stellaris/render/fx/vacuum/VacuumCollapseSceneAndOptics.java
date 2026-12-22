@@ -494,7 +494,7 @@ final class VacuumCollapseSceneAndOptics {
       float bloomBoost = (0.10F + 0.24F * nuc + 0.22F * bhBirthPulse + 0.12F * spearImpactPulse + 0.38F * plungeImpactPulse + 0.62F * climaxPulse) * redrawFade * spectatorEnv;
       optics.addBloomMultiplier(1.0F + bloomBoost);
 
-      // 2. 纯正冰青×星白径向体积光（God Rays）：终幕启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
+      // 2. 纯冰青×星白径向体积光（God Rays）：终幕启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
       int godRgb = VacuumCollapseEnvironment.blendRgb(VacuumCollapseFx.COL_CYAN, VacuumCollapseFx.COL_WHITE, Math.max(nuc, climaxPulse) * 0.65F);
       Vec3 lightFocus = st < 16.0F ? fx.armillaryWorldPos(st) : (st >= SevenStarPattern.TICK_IMPLOSION_START && allowClimax ? groundCore : fx.currentBlackHoleCenter(st));
       float godStr = (0.38F + 0.30F * nuc + 0.36F * bhBirthPulse + 0.52F * plungeImpactPulse + 1.48F * climaxPulse)
@@ -511,7 +511,7 @@ final class VacuumCollapseSceneAndOptics {
          }
       }
 
-      // 3. 电影水平变形星芒（纯正冰青/星白）+ 音速轰鸣拍驱动强冰青色散
+      // 3. 电影水平变形星芒（纯冰青/星白）+ 音速轰鸣拍驱动强冰青色散
       float streakPeak = Math.max(
          Math.max(1.20F * nuc, Math.max(0.92F * bhBirthPulse, 0.52F * spearImpactPulse)),
          Math.max(1.30F * plungeImpactPulse, Math.max(1.55F * singStr, 2.00F * climaxPulse))
@@ -526,7 +526,7 @@ final class VacuumCollapseSceneAndOptics {
          optics.addAberration(aberr);
       }
 
-      // 4. 终幕 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→宏大丝滑退潮 + 施法者冲击帧
+      // 4. 终幕 Beat 1 (134.0t 抹除光爆拍)：DE 风格爆心放射耀斑单波极速冲顶→大尺度平滑退潮 + 施法者冲击帧
       if (!fx.isCancelling() && allowClimax && climaxAge >= 0.0F) {
          float curRealAge = fx.age(frame.partialTick);
          if (fx.climaxRealAgeStart < 0.0F) {
@@ -540,7 +540,7 @@ final class VacuumCollapseSceneAndOptics {
                optics.requestImpactFrame(ImpactFrameSequencer.Preset.VACUUM_CLIMAX, elapsedSec, impEnv * gAlpha);
             }
          }
-         // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 宏大丝滑退潮（严守单波零高频闪变！）
+         // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 大尺度平滑退潮（严守单波零高频闪变！）
          if (realClimaxTicks <= 16.5F && spectatorGentle > 0.01F) {
             float flareEnv;
             if (realClimaxTicks < 2.2F) {
@@ -636,7 +636,7 @@ final class VacuumCollapseSceneAndOptics {
             float rumble = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START - 0.8F, st) * 0.28F;
             plungeShake = Math.max(baseP, rumble);
          }
-         // 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷震撼！）
+         // 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷强冲击！）
          if (fx.soundBoomFired && fx.soundBoomRealAge >= 0.0F) {
             float dtB = fx.age(frame.partialTick) - fx.soundBoomRealAge;
             if (dtB >= 0.0F && dtB <= 26.0F) {

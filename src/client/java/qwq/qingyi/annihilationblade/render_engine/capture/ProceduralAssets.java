@@ -420,7 +420,7 @@ public final class ProceduralAssets {
             }
          }
 
-         // 阶段 0：团簇-空洞松弛直至收敛出极度均匀的初始二值分布
+         // 阶段 0：团簇-空洞松弛直至收敛出高度均匀的初始二值分布
          for (int iter = 0; iter < 256; iter++) {
             int cluster = findExtreme(baseBits, baseEnergy, true, true);
             baseBits[cluster] = false;
@@ -704,7 +704,7 @@ public final class ProceduralAssets {
             float sepDot = (float)Math.sqrt((Math.abs(gx) - 0.94F) * (Math.abs(gx) - 0.94F) + gy * gy) - 0.08F;
             dGlyph = Math.min(dGlyph, Math.max(sepDot, 0.0F));
 
-            // 精致天文几何铭文主干（圆环 / 十字星标 / 日食弧 / 45° 电路折线 / 菱星）
+            // 精细天文几何铭文主干（圆环 / 十字星标 / 日食弧 / 45° 电路折线 / 菱星）
             if ((gh & 1) != 0) {
                dGlyph = Math.min(dGlyph, Math.max(Math.abs(gx), Math.abs(gy) - 0.54F));
             }

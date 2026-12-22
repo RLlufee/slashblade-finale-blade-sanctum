@@ -5,12 +5,12 @@
 #moj_import <annihilationbladeex:st_optics_cosmic.glsl>
 
 // =================================================================================================
-// 立体体积星海光幕全分辨率双边升采样 × 极夜墨黑深空窗 × 璀璨钻石 3D 视差星海（v4）
+// 立体体积星海光幕全分辨率双边升采样 × 极夜墨黑深空窗 × 明亮钻石 3D 视差星海（v4）
 //   - Mode 0 (Body): 极速极夜纯墨黑蓝深空吸光窗（#01030B，上限 0.988），白昼撕开真黑深空；
 //   - Mode 1 (HDR):
 //       1) 切平面高密 3D 视差星海全面提亮：上百颗锐利钻石星尘 + 中景蓝白金繁星 + 稀世细芒钻石主星 +
-//          微光银河星带底辉，令每一寸黑曜窗都化作一眼惊艳的璀璨无尽星海（绝非黑烟）；
-//       2) 精致哈勃比例 6 座遥远倾斜旋涡星系；
+//          微光银河星带底辉，令黑曜窗呈现明亮的无尽星海（绝非黑烟）；
+//       2) 精细哈勃比例 6 座遥远倾斜旋涡星系；
 //       3) 重叠防洗白归一化 + 宝石保色相软膝盖，2K 8 面压测全通 < 1.5ms。
 // =================================================================================================
 uniform sampler2D Sampler0; // StellarisVeilTarget Attachment 0: (emit.rgb, sumTau)
@@ -115,7 +115,7 @@ void sampleVeilBilateral(vec2 uv, float fullSceneT, float depthSlope, out vec4 o
     outMeta = ((m00 * w00 + m10 * w10 + m01 * w01 + m11 * w11) * invW) * edgeSoft;
 }
 
-// 切平面角距投影璀璨 3D 球面星海层（零体素跳变 + 10× 可见钻石星海 + 针锋星芒）
+// 切平面角距投影明亮 3D 球面星海层（零体素跳变 + 10× 可见钻石星海 + 针锋星芒）
 vec3 evalVeilStarLayer8Tap(
     vec3 dir,
     float scale,
@@ -221,7 +221,7 @@ vec3 evalVeilStarLayer8Tap(
     return max(stSanitize(total * nyquist), vec3(0.0));
 }
 
-// 精致深空比例 6 座遥远微缩旋涡星系（哈勃深空尺度，柔美暖金核球 × 蓝青螺旋尘臂）
+// 精细深空比例 6 座遥远微缩旋涡星系（哈勃深空尺度，柔美暖金核球 × 蓝青螺旋尘臂）
 vec3 evalMicroSpiralGalaxies(vec3 dir, float time, float phase) {
     const vec3 dirs[6] = vec3[6](
         vec3( 0.440,  0.330,  0.835),
@@ -328,7 +328,7 @@ void main() {
     float overlapNorm = 1.0 / (1.0 + max(meta.g - 1.05, 0.0) * 0.72);
     vec3 clampedCloud = stSoftKneeClamp(rawEmit * overlapNorm, 0.66);
 
-    // 2) 100% 原生全分辨率 24-tap 璀璨三层 3D 视差星海 + 6 座哈勃微缩旋涡星系
+    // 2) 100% 原生全分辨率 24-tap 明亮三层 3D 视差星海 + 6 座哈勃微缩旋涡星系
     float starWindow = smoothstep(0.10, 0.78, sumTau);
     vec3 fullResStars = vec3(0.0);
     float starPinSpike = 0.0;

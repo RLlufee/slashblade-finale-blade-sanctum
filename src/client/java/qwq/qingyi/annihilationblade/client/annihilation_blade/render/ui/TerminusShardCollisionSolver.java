@@ -149,7 +149,7 @@ final class TerminusShardCollisionSolver {
                         boolean hushedFinalVerse = (a.isFinalVerse() && (a.dragged || a.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL))
                            || (b.isFinalVerse() && (b.dragged || b.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL));
                         if (hushedFinalVerse) {
-                           // 送入视界途中的终章诗句碎镜收掉刺眼强闪与密集火星，保持沉静仪式感
+                           // 送入视界途中的末句诗文碎镜收掉刺眼强闪与密集火星，保持沉静节奏感
                            a.impactFlash = Math.max(a.impactFlash, 0.14F + hitStrength * 0.16F);
                            b.impactFlash = Math.max(b.impactFlash, 0.14F + hitStrength * 0.16F);
                            physics.spawnImpactRing(contactX, contactY, 3.0F, 12.0F + hitStrength * 10.0F, TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.24F, 0.26F);

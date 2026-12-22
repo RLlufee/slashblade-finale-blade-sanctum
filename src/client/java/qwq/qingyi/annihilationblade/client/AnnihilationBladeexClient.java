@@ -109,7 +109,7 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
         NightfallDragonClientEvents.register();
         NightfallDragonRenderEvents.register();
 
-        // 注册三把副刀全部 8 套 GPU 特效动态工厂与魔龙终极常驻光环追踪器
+        // 注册三把副刀全部 8 套 GPU 特效动态工厂与魔龙终焉态常驻光环追踪器
         FxClientDispatcher.registerFactory(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
         FxClientDispatcher.registerFactory(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
         FxClientDispatcher.registerFactory(FxTypes.BLOOD_DASH, BloodDashFx::new);

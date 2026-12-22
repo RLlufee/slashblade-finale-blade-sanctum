@@ -508,7 +508,7 @@ public final class StarSeaVeilManager {
          }
       }
 
-      // 2. 更新追踪剑存续态并在剑体消散瞬间爆出精致菱晶碎钻
+      // 2. 更新追踪剑存续态并在剑体消散瞬间爆出精细菱晶碎钻
       var swordIt = this.trackedSwords.values().iterator();
       while (swordIt.hasNext()) {
          StarSeaVeilData.TrackedSword tr = swordIt.next();

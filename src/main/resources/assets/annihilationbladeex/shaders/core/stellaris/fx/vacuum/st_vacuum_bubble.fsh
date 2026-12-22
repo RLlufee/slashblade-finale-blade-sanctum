@@ -70,7 +70,7 @@ void main() {
     float seamGap = abs(sceneDist - vFragDist);
     float groundSeam = (rawDepth < 0.9999) ? exp(-seamGap * 4.2) : 0.0;
 
-    // 64³ Curl 3D 噪声驱动清透真空泡冷白冰青薄膜干涉（压低红粉分量，凸显透白冰晶皂膜质感）
+    // 64³ Curl 3D 噪声驱动清透真空泡冷白冰青薄膜干涉（压低红粉分量，凸显透白冰晶皂膜表现）
     vec4 n3 = texture(Noise3D, fract(n * 1.35 + vec3(StTime * 0.14, -prog * 0.95, seed)));
     vec4 n3Fine = texture(Noise3D, fract(n * 3.10 - vec3(StTime * 0.22, prog * 1.4, -seed)));
     float filmNm = 390.0 + 220.0 * n3.r + 95.0 * n3Fine.g + 120.0 * prog;

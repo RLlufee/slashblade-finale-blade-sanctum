@@ -30,7 +30,7 @@ void main() {
     vec3 baryFw = max(fwidth(vBary), vec3(1.0e-4));
     vec3 baryPx = vBary / baryFw;
     float minBaryPx = min(baryPx.x, min(baryPx.y, baryPx.z));
-    // 极克制微棱光，彻底告别全三角网格亮白铁丝鸟巢！
+    // 极克制微棱光，避免全三角网格亮白铁丝鸟巢！
     float baryHairline = 1.0 - smoothstep(0.10, 0.85, minBaryPx);
 
     float alpha = vColor.a;
@@ -92,7 +92,7 @@ void main() {
         emitCol += (mix(cIndigo, cCyan, 0.74) + cMag * 0.14) * (capRim * (0.95 + 0.65 * shatter));
     }
 
-    // 高级深邃冷靛/皇家蓝边缘辉光 + 仅烧蚀前沿燃起一抹冷冰青，零泛白噪杂！
+    // 深邃冷靛/皇家蓝边缘辉光 + 仅烧蚀前沿燃起一抹冷冰青，零泛白噪杂！
     vec3 crackTint = mix(cIndigo, cCyan, 0.48) + cMag * (0.10 * clamp(strain + burnRim, 0.0, 1.0));
     emitCol += crackTint * (crackLine * (0.48 + 0.36 * strain + 0.28 * shatter));
     emitCol += mix(cIndigo, cCyan, 0.45) * (fresnel * (0.08 + 0.14 * strain + 0.12 * shatter));

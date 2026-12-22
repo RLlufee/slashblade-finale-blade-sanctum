@@ -15,11 +15,11 @@ out vec4 outEmit;
 #moj_import <annihilationbladeex:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
-// 星穹引擎 SA「真空衰变·坍缩」Stage 4 双输出地表刻蚀 × 均衡美学量子蓝图态 × 球面空气折射 Pass
+// 星穹引擎 SA「真空衰变·坍缩」Stage 4 双输出地表刻蚀 × 均衡风格量子蓝图态 × 球面空气折射 Pass
 //   - 3×3 最小深度梯度 + 体素主轴吸附（stSnapVoxelAxis / stTriplanarVoxelUv），零方块棱角黑线与斜坡畸变；
 // - 地表刻蚀：连续积分测绘波前、六边形度规晶格、45° 连通星轨电路与过孔、7 条中心→锚点高能母线、
 //     以及 7 座星座锚点的收缩虚线环、四角括弧与永远正立面向玩家的七段光年读数「XX.XX ly」；
-// - 均衡极繁美学量子蓝图态：真空泡扫过处压暗抽色为深邃极夜钴蓝并保留完整体素立体光影，
+// - 均衡高密度风格量子蓝图态：真空泡扫过处压暗抽色为深邃极夜钴蓝并保留完整体素立体光影，
 //     叠加世界锁定毫米级体素棱边微线与 3D 等高线量子扫描脉冲，绝不杂乱花哨抢黑洞戏份；
 // - 球面双色压缩空气折射（stSphericalShockRefract + 三重深度防鬼影）+ 动态 stWorldRelight 重打光；
 // - 预留 AftermathMeta（掠射防闪烁焦痕）与 RedrawMeta（棱镜现实重绘波），零返工衔接。
@@ -97,7 +97,7 @@ void evalVacuumMoltenCracks(
     float mainHalo = exp(-mainArcDist / max(mainWidth * 2.1, 0.24))
         * (1.0 - smoothstep(mainReach * 0.86, mainReach + 0.08, rProg));
 
-    // 2. 28 道树状次级分岔裂隙（在中远段斜向分叉出细腻星空裂脉）
+    // 2. 28 道树状次级分岔裂隙（在中远段斜向分叉出细密星空裂脉）
     float subWave = ang * 28.0 + hDist * 0.36 * ((mod(mainId, 2.0) < 0.5) ? 1.0 : -1.0) + (nSample.g - 0.5) * 5.2;
     float subFrac = abs(fract((subWave + ST_PI) / ST_TAU) - 0.5) * 2.0;
     float subArcDist = subFrac * (ST_PI * max(hDist, 1.5) / 28.0);
@@ -281,7 +281,7 @@ void main() {
     vec3 worldOut = sceneCol;
     vec3 domainEmit = vec3(0.0);
 
-    // 3. 清爽宏大「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
+    // 3. 清爽大尺度「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
     //    仅在朝上表面投影大尺度稀疏极坐标天文线（16m 同心圆、8 方位辐线、32m 星座斜线）与缓慢青白扫描波，全力衬托上方星海与黑洞！
     float upSurface = smoothstep(0.45, 0.85, snapN.y);
     if (bpStrength > 0.003 && bubbleR > 0.5) {
@@ -289,7 +289,7 @@ void main() {
         float bpMask = insideBubble * bpStrength;
         if (bpMask > 0.003) {
             float luma = stLuma(sceneCol);
-            // 纯正极夜深钴蓝基调（彻底告别发闷灰紫泥地），保留 ~22% 原地形光影层次
+            // 标准极夜深钴蓝基调（避免发闷灰紫泥地），保留 ~22% 原地形光影层次
             vec3 bpDark = vec3(0.004, 0.014, 0.044);
             vec3 bpMid  = vec3(0.016, 0.064, 0.168);
             vec3 bpTone = mix(bpDark, bpMid, smoothstep(0.02, 0.72, luma)) + sceneCol * 0.22;
@@ -358,7 +358,7 @@ void main() {
             float groundPad = eMask * (1.0 - bpStrength * 0.65) * 0.30;
             worldOut = mix(worldOut, worldOut * vec3(0.16, 0.28, 0.52), groundPad);
 
-            // 仅保留 2 道极简宏大结界圆环：中环 0.50R + 清晰外边界环 0.98R
+            // 仅保留 2 道极简大尺度结界圆环：中环 0.50R + 清晰外边界环 0.98R
             float midRing = stDashedRingFp(relToCenter.xz, zoneR * 0.50, 0.12, 48.0, -etchClock * 0.06, fpBase) * 0.55;
             float outerRing = stDashedRingFp(relToCenter.xz, zoneR * 0.98, 0.22, 96.0, etchClock * 0.04, fpBase) * 1.15;
             vec3 ringCol = mix(cCyan, cWhite, 0.35) * ((midRing + outerRing) * eMask * (0.45 + 0.55 * upSurface));

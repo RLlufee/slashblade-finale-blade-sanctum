@@ -42,13 +42,13 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃终极 SA「空间破碎·万象裂隙」实景 × 过场旗舰调度器。
+ * 湮灭之刃奥义 SA「空间破碎·万象裂隙」实景 × 过场主调度器。
  * <p>
  * 严格锁步 {@link SpatialFracturePattern} 双端权威 600t（30.00s）时间轴：
  * <ul>
  *   <li><b>0 ~ 56t（Prologue 实景破界）</b>：厚壁 8 角斜切倒角双黑曜蓝钢炮环 + 4 组棱晶卡钳 + 6 道螺旋导轨 + 暗芯主光束；
  *       自动为本机施法者拉起 22.80s 六幕电影过场（{@code EPIC_HYBRID} / {@code SPACE_ONLY}），并全程预热 3×2 真实战场 {@link WorldCapture}；</li>
- *   <li><b>旁观者 & {@code OFF} 纯实景档</b>：完整享受实景双环炮、天空碎裂镜穹、10 道次元之花暗芯巨弧、三次空间潮汐聚敌脉冲与终极爆轰；</li>
+ *   <li><b>旁观者 & {@code OFF} 纯实景档</b>：完整享受实景双环炮、天空碎裂镜穹、10 道次元之花暗芯巨弧、三次空间潮汐聚敌脉冲与最终爆轰；</li>
  *   <li><b>456 ~ 600t（实景回归高潮与终焉清算）</b>：天空碎裂镜穹 + 双轨多块地形刚体错位（Track A 原版区块 + Track B 8 板块 Voronoi）
  *       + 6 条非共点碎镜切屏（彻底消灭图 5 蜘蛛腿黑棍）+ 520t 3D 活体预抓拍 + 524t 6 块真皮肤凌迟碎解（常规怪零红尸 / Boss 保原版演出）
  *       + 音速延迟爆轰 + 零歪头绵长脆震 + 576t 无缝交接 30s 独立空间余韵；</li>
@@ -714,7 +714,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
       float bp = TerminusBlueprintField.sampleForEffect(this.impactCenter, this.debugForceBlueprint);
       this.cachedBpMix = bp;
 
-      // ─── 1. Stage 2e 天空碎裂镜穹（44 ~ 596t，露天主世界 / 末地启用；576t 后优雅淡出交接给独立余韵） ───
+      // ─── 1. Stage 2e 天空碎裂镜穹（44 ~ 596t，露天主世界 / 末地启用；576t 后平滑淡出交接给独立余韵） ───
       if (this.usesShatteredSkyDome() && t >= 44.0F) {
          float skyIn = FxMath.easeOutCubic(FxMath.window(t, 44.0F, 68.0F));
          float skyOut = 1.0F - FxMath.window(t, SpatialFracturePattern.AFTERMATH_HANDOFF_TICK, SpatialFracturePattern.TOTAL_LIFETIME - 2.0F);
@@ -756,7 +756,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
             0.0F, 0.92F
          ) * env;
 
-         // 2e. 终极超新星扩散冲击波
+         // 2e. 最终超新星扩散冲击波
          float shockP = FxMath.window(t, this.detonateTick, this.detonateTick + SpatialFracturePattern.SHOCK_DURATION);
          float shockR = FxMath.easeOutCubic(shockP) * this.radius * 1.45F;
          float shockStr = (shockP > 0.001F && shockP < 0.999F) ? (1.0F - shockP) * (1.0F - shockP) * env : 0.0F;

@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃刀体美学顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
+// 湮灭之刃刀体外观顶点着色器（匹配 DefaultVertexFormat.NEW_ENTITY）
 // 输出 OBJ 局部坐标 vObjPos、视图坐标/法线与无极点世界视向 vWorldViewDir，供深渊封腔、4 子件护手精雕与蓝图 CAD 相变使用
 in vec3 Position;
 in vec4 Color;

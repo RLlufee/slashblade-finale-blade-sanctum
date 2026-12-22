@@ -116,7 +116,7 @@ public final class TerminusCausalityHelper {
       outSpine.set(sr * t0x + cr * b0x, sr * t0y + cr * b0y, sr * t0z + cr * b0z).normalize();
    }
 
-   /** 非对称三频裂口锯齿脊线偏移（归一化至 halfH，自带两处自然崩折角，告别对称纺锤）。 */
+   /** 非对称三频裂口锯齿脊线偏移（归一化至 halfH，自带两处自然崩折角，避免对称纺锤）。 */
    public static float evalRiftJag(float u, float seedPhase) {
       float mainWave = (float)Math.sin(u * 3.6 + seedPhase) * 0.052F;
       float midKink = (float)Math.sin(u * 9.8 + seedPhase * 2.13) * 0.024F;
@@ -221,7 +221,7 @@ public final class TerminusCausalityHelper {
       return (1.0F + 0.62F * stretchArch) * collapse;
    }
 
-   /** 吞噬第 2 拍：法向/横向压扁系数（采用凌厉二次加速曲线，1.2..12.2t 内果断收薄成丝带钻入狭缝）。 */
+   /** 吞噬第 2 拍：法向/横向压扁系数（采用二次加速曲线，1.2..12.2t 内果断收薄成丝带钻入狭缝）。 */
    public static float devourFlattenScale(float localAge) {
       float w = FxMath.window(localAge, 1.2F, 12.2F);
       float k = w * w;

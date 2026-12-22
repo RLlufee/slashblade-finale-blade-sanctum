@@ -267,7 +267,7 @@ void main() {
             // 按面板短边适配六芒星圆盘直径，令几何星阵饱满居中且永不露方形硬边
             float fitDia = max(min(mainHalf.x, mainHalf.y) * 2.16, mainHalf.y * 2.12);
 
-            // 鼠标 3D 厚度视差（星图沉于蓝宝石玻璃表面之下约 5mm 景深）+ 倒角与水波优雅光学折射偏移 + 宇宙弦 Gott 双像剪切断层
+            // 鼠标 3D 厚度视差（星图沉于蓝宝石玻璃表面之下约 5mm 景深）+ 倒角与水波平滑光学折射偏移 + 宇宙弦 Gott 双像剪切断层
             vec2 normCursor = clamp((CursorMeta.xy - mainCenter) / mainHalf, vec2(-1.0), vec2(1.0));
             vec2 parallaxPx = -normCursor * (5.2 * guiScale);
             vec2 refractPx = N.xy * (8.5 * guiScale) + waveGrad * (7.2 * guiScale) + stringShearPx * 1.15;
@@ -286,7 +286,7 @@ void main() {
                 float starLod = clamp(log2(max(ArtStyle.w, 256.0) / max(fitDia, 1.0)) - 0.30, 0.0, 4.5);
                 vec3 rawStar = max(stSanitize(textureLod(Sampler5, starUv, starLod).rgb), vec3(0.0));
 
-                // 软膝盖压制中心过曝星核，分离深空星云氛围雾底与锐利六芒星几何亮线（兼顾华丽度与护字对比度）
+                // 软膝盖压制中心过曝星核，分离深空星云氛围雾底与锐利六芒星几何亮线（兼顾丰富度与护字对比度）
                 vec3 calmStar = rawStar / (vec3(1.0) + rawStar * 0.92);
                 float peak = max(calmStar.r, max(calmStar.g, calmStar.b));
                 float lineMask = smoothstep(0.24, 0.62, peak);
@@ -337,7 +337,7 @@ void main() {
         glassCol += (microCol + vec3(0.08, 0.42, 0.86) * topLift + vec3(0.04, 0.24, 0.62) * wideAura) * interiorMask * (1.0 - podBlend * 0.95);
     }
 
-    // 优雅通透的水波环双光源物理反光（左上切伦科夫银青迎光弧 × 右下克制星金背光弧 + 柔和焦散）
+    // 平滑通透的水波环双光源物理反光（左上切伦科夫银青迎光弧 × 右下克制星金背光弧 + 柔和焦散）
     if (rippleCount > 0) {
         float crest = smoothstep(0.12, 0.80, abs(waveH));
         vec2 keyDir2 = normalize(vec2(-0.66, 0.72));
@@ -379,7 +379,7 @@ void main() {
                 vec2 artUv = vec2(0.515 + artScaleDelta.x / artAspect, 0.50 + artScaleDelta.y) + artDrift;
                 float artLod = clamp(log2(853.0 / max(PodViewport.z * 2.1 * artZoom, 1.0)) - 0.25, 0.0, 4.0);
                 vec3 sampledArt = max(stSanitize(textureLod(Sampler6, clamp(artUv, vec2(0.002), vec2(0.998)), artLod).rgb), vec3(0.0));
-                // 蓝宝石内舱边缘暗角 + 极细 72 刻度天文表圈，令手绘原画与实时黑洞共享同款高级仪表盘语言
+                // 蓝宝石内舱边缘暗角 + 极细 72 刻度天文表圈，令手绘原画与实时黑洞共享同款统一仪表盘风格
                 float artVignette = 1.0 - smoothstep(0.76, 1.02, podR) * 0.42;
                 float aAng = stSafeAtan(podDelta.y, podDelta.x);
                 float tickArc = smoothstep(0.90, 0.992, cos((aAng + timeSec * 0.16) * 72.0)) * (1.0 - smoothstep(0.015, 0.042, abs(podR - 0.855)));
@@ -444,7 +444,7 @@ void main() {
                               + vec3(1.00, 0.94, 0.78) * (headCore * 1.45)
                               + vec3(0.32, 0.94, 1.00) * (headHalo * 0.55);
                 } else if (pinLocked >= 0.5) {
-                    // 已锁定：高级双色流动锁环（冰青 × 天文星金流转闭环）
+                    // 已锁定：双色流动锁环（冰青 × 天文星金流转闭环）
                     float orbitPhase = 0.5 + 0.5 * cos(flangeAng * 2.0 - timeSec * 1.45);
                     vec3 lockCol = mix(vec3(0.18, 0.92, 1.00), vec3(1.00, 0.82, 0.36), orbitPhase * 0.64);
                     glassCol += lockCol * (trackGlow * 0.52 + trackCore * 0.86);
@@ -465,7 +465,7 @@ void main() {
         glassCol += vec3(0.10, 0.74, 1.00) * (neckFactor * (1.0 - interiorMask * 0.45) * (0.075 + abs(waveH) * 0.09) * pulse);
     }
 
-    // 7.5 5+1「宇宙法则」液态玻璃光学表面奇观（克制护字对比度 × 倒角与波前电影级焦散，0% 粉紫）
+    // 7.5 5+1「宇宙法则」液态玻璃光学表面效果（克制护字对比度 × 倒角与波前焦散，0% 粉紫）
     if (lawType > 0 && lawInten > 0.004) {
         vec3 lawCyan  = vec3(0.12, 0.92, 1.00);
         vec3 lawRoyal = vec3(0.16, 0.46, 1.00);
@@ -499,7 +499,7 @@ void main() {
             float behindFrost = 1.0 - smoothstep(rFrost - 26.0 * guiScale, rFrost + 6.0 * guiScale, distLawPx);
             float frostEnv = smoothstep(0.0, 0.09, tEnt) * (1.0 - smoothstep(0.83, 0.96, tEnt));
             float shatterFlash = exp(-pow((tEnt - 0.84) / 0.048, 2.0));
-            // 仅挖空黑洞表镜内 74% 中心（露出减速熄光的吸积盘），允许外沿 74%~100% 蓝宝石表框凝结优雅冷霜！
+            // 仅挖空黑洞表镜内 74% 中心（露出减速熄光的吸积盘），允许外沿 74%~100% 蓝宝石表框凝结薄冷霜！
             float podCoreMask = 1.0 - smoothstep(0.68, 0.88, length(podDomeDelta));
             float podClearMask = 1.0 - podDomeMask * podCoreMask * 0.92;
 

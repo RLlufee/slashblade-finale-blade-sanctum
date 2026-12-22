@@ -18,7 +18,7 @@ final class StellarisTooltipGammaArray {
    /** 伽马霆爆 2.0 预分配 0-GC 星穹龙骸轨道炮槽位（驱动滑入急停、追鼠锁敌、张颚蓄力、脉动爆射与后坐力弹飞）。 */
    static final class GammaCannonSlot {
       boolean active;
-      int tier; // 0 = 追猎/环阵星穹龙骸炮, 1 = 压轴双子星穹龙王重炮
+      int tier; // 0 = 追猎/环阵星穹龙骸炮, 1 = 终段双子星穹龙王重炮
       boolean trackMouse;
       boolean locked;
       boolean fired;
@@ -156,7 +156,7 @@ final class StellarisTooltipGammaArray {
       float aimCursorX = Float.isNaN(ctrl.gammaLiveMouseX) ? ctrl.lawOriginGuiX : ctrl.gammaLiveMouseX;
       float aimCursorY = Float.isNaN(ctrl.gammaLiveMouseY) ? ctrl.lawOriginGuiY : ctrl.gammaLiveMouseY;
       if (ctrl.gammaDebugSyntheticCursor && !ctrl.gammaUserMovedMouse && geom != null) {
-         // 调试循环模式：构造自然优雅的 8 字巡游虚光标，直观演示追鼠旋转与交错集火
+         // 调试循环模式：构造自然平滑的 8 字巡游虚光标，直观演示追鼠旋转与交错集火
          float phase = t * 2.15F + ctrl.lawSeed * Mth.TWO_PI;
          aimCursorX = panelCx + Mth.sin(phase) * Math.min(geom.mainW() * 0.58F, sw * 0.26F);
          aimCursorY = panelCy + Mth.sin(phase * 2.0F) * Math.min(geom.mainH() * 0.36F, sh * 0.20F);
@@ -193,7 +193,7 @@ final class StellarisTooltipGammaArray {
             float ringTargetX = Mth.lerp(0.55F, panelCx, aimCursorX);
             float ringTargetY = Mth.lerp(0.55F, panelCy, aimCursorY);
             float ringAng = resolveRingCannonAngle(ctrl, i);
-            // 沿环阵切线方向给微小交错偏置，形成凌厉斜交星阵而非挤死中心
+            // 沿环阵切线方向给微小交错偏置，形成锐利斜交星阵而非挤死中心
             float tangX = -Mth.sin(ringAng) * 28.0F * ctrl.gammaRingDir;
             float tangY = Mth.cos(ringAng) * 22.0F * ctrl.gammaRingDir;
             spawnGammaCannonSlot(ctrl, 
@@ -207,8 +207,8 @@ final class StellarisTooltipGammaArray {
          }
       }
 
-      // 第二幕压轴：双子巨兽级「星穹龙王重炮」（1.72× 巨幅压迫，绝不裁边，t=1.66s 同步降临 → 1.98~2.14s 0.16s 凝时抽光停拍 →
-      // 2.14~2.50s 原地硬抗高频狂轰 + 2.38s 二次过载暴涨 → 2.50s 恐怖反冲高速掀飞 + 2.92s 白热抽丝断灭）
+      // 第二幕终段：双子大型「星穹龙王重炮」（1.72× 巨幅压迫，绝不裁边，t=1.66s 同步降临 → 1.98~2.14s 0.16s 凝时抽光停拍 →
+      // 2.14~2.50s 原地硬抗高频连续轰击 + 2.38s 二次过载暴涨 → 2.50s 强力反冲高速掀飞 + 2.92s 白热抽丝断灭）
       if ((ctrl.gammaWaveMask & (1 << 8)) == 0 && t >= 1.66F) {
          ctrl.gammaWaveMask |= (1 << 8);
          float fTargetX = Mth.clamp(aimCursorX, sw * 0.28F, sw * 0.70F);
@@ -287,7 +287,7 @@ final class StellarisTooltipGammaArray {
          float dirY = Mth.sin(c.angleGuiRad);
 
          // 位置动力学：切线弧滑入过冲 → 蓄力逆轴回缩（龙王含高压锁定微颤） →
-         // 小炮直接二次加速后坐弹飞；终极龙王改为「首震猛挫 → 0.36s 原地硬抗狂轰剧震 → 过载后恐怖反冲掀飞」！
+         // 小炮直接二次加速后坐弹飞；主炮龙王改为「首震猛挫 → 0.36s 原地硬抗连续轰击剧震 → 过载后强力反冲掀飞」！
          float perpX = -dirY;
          float perpY = dirX;
          if (c.age < c.enterDur) {
@@ -309,7 +309,7 @@ final class StellarisTooltipGammaArray {
          } else {
             float ft = c.age - c.fireTime;
             if (c.tier == 1) {
-               // 终极龙王两段式狂轰动力学：前 0.048s 猛挫 16px → 0.048~0.36s 硬抗高频颤抖原地倾泻 → 0.36s 后爆发掀飞！
+               // 主炮龙王两段式连续轰击动力学：前 0.048s 猛挫 16px → 0.048~0.36s 硬抗高频颤抖原地倾泻 → 0.36s 后爆发掀飞！
                float kickSnap = 16.0F * StellarisTooltipReadoutResolver.smoothstep(0.0F, 0.048F, ft);
                float braceCreep = 7.0F * StellarisTooltipReadoutResolver.smoothstep(0.048F, 0.36F, ft);
                float launchT = Math.max(0.0F, ft - 0.36F);
@@ -323,7 +323,7 @@ final class StellarisTooltipGammaArray {
                float px = c.anchorX - dirX * (recoilDist + jAxial) + perpX * jPerp;
                float py = c.anchorY - dirY * (recoilDist + jAxial) + perpY * jPerp;
                if (ft < 0.36F) {
-                  // 原地硬抗狂轰期严格保持在安全框内，确保 1.72× 双巨兽龙首与三重星穹法环 100% 完整入镜！
+                  // 原地硬抗连续轰击期严格保持在安全框内，确保 1.72× 双巨兽龙首与三重星穹法环 100% 完整入镜！
                   px = Mth.clamp(px, 70.0F, sw - 70.0F);
                   py = Mth.clamp(py, 58.0F, sh - 58.0F);
                }
@@ -431,7 +431,7 @@ final class StellarisTooltipGammaArray {
 
    /**
 
-   /** 为本场伽马霆爆一次性随机编排追猎 4 炮极角（含洗牌）、环阵旋转与轮向、以及 4 套压轴双龙王阵型（防连重）。 */
+   /** 为本场伽马霆爆一次性随机编排追猎 4 炮极角（含洗牌）、环阵旋转与轮向、以及 4 套终段双龙王阵型（防连重）。 */
    static void rollGammaFormation(StellarisTooltipShowcaseController ctrl) {
       float baseA = ctrl.nextLawRand01() * Mth.TWO_PI;
       for (int i = 0; i < 4; i++) {
@@ -606,7 +606,7 @@ final class StellarisTooltipGammaArray {
             ringAng, 14.0F, 28.0F, 22.0F, marginX, marginY, baseScale, g, TEMP_ANCHOR_XY
          );
       } else {
-         // 第三幕压轴双子星穹龙王重炮：4 套天然 75°~105° 相邻象限大交叉阵型动态轮抽（全避开右侧黑洞，绝无对角浅角粘连！）
+         // 第三幕终段双子星穹龙王重炮：4 套天然 75°~105° 相邻象限大交叉阵型动态轮抽（全避开右侧黑洞，绝无对角浅角粘连！）
          boolean isFirst = (formationId == 8);
          float ja = ctrl.gammaSovJitterA;
          float jb = ctrl.gammaSovJitterB;
@@ -698,7 +698,7 @@ final class StellarisTooltipGammaArray {
       float ax = TEMP_ANCHOR_XY[0];
       float ay = TEMP_ANCHOR_XY[1];
 
-      // 入场起点：自面板中心经锚点向外延伸 108~135 GUI px，形成利落凌厉的场外飞入动势
+      // 入场起点：自面板中心经锚点向外延伸 108~135 GUI px，形成利落锐利的场外飞入动势
       float outX = ax - panelCx;
       float outY = ay - panelCy;
       float outLen = Math.max(1.0F, Mth.sqrt(outX * outX + outY * outY));
@@ -750,7 +750,7 @@ final class StellarisTooltipGammaArray {
             charge01 = Math.max(0.0F, 1.0F - (age - c.fireTime) / 0.045F);
          }
 
-         // 4. 呼吸脉动粗光束包络（小炮利落疾射；终极龙王含 1.58× 首爆瞬胀 + 0.24s 二次过载暴涨 + 白热抽丝断灭）
+         // 4. 呼吸脉动粗光束包络（小炮利落疾射；主炮龙王含 1.58× 首爆瞬胀 + 0.24s 二次过载暴涨 + 白热抽丝断灭）
          float beamWidthScale = 0.0F;
          float beamIntensity = 0.0F;
          float beamReach01 = 0.0F;

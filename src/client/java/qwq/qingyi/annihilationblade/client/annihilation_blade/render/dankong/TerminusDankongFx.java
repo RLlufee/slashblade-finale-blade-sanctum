@@ -50,12 +50,12 @@ import org.joml.Vector3f;
 /**
  * 湮灭之刃 SE 1「断空·瞬狱终闪」破界重铸主控制器（{@code FxTypes.TERMINUS_DANKONG = 29}）。
  * <p>
- * 全面统筹五大破界能力，呈现纯冷靛原画美学（0% 暖金）与极致居合仪式感：
+ * 全面统筹五大破界能力，呈现纯冷靛原画风格（0% 暖金）与居合节奏感：
  * <ul>
- *   <li><b>真 3D 空间断面门</b>：起点宏伟主门 + 关键落点穿刺副门（写入共享 D24、独立歪斜实景折射 + 星渊镜廊）；</li>
+ *   <li><b>真 3D 空间断面门</b>：起点大尺度主门 + 关键落点穿刺副门（写入共享 D24、独立歪斜实景折射 + 星渊镜廊）；</li>
  *   <li><b>双轨真实世界 3D 空间切片</b>：纳刀合鞘瞬间原版走真区块几何 Mixin 切割，Embeddium/光影自动走高精度深度 3D 重建切片；</li>
  *   <li><b>因果骨骼历史居合残影</b>：基于真实 36 tick 历史姿态烘焙立体冷靛线框残影与手中 3D 湮灭之刃，胸口连出棱柱因果斩线；</li>
- *   <li><b>极致居合实体剖分节拍</b>：瞬闪期实体冷峻定格留 2px 冰青切缝微颤，纳刀 0ms 死寂后与真实世界切片同步一分为二露出深渊星海断面；</li>
+ *   <li><b>居合实体剖分节拍</b>：瞬闪期实体冷峻定格留 2px 冰青切缝微颤，纳刀 0ms 死寂后与真实世界切片同步一分为二露出深渊星海断面；</li>
  *   <li><b>姿态运镜与硬件 OpenAL EFX 声场</b>：居合姿态、纳刀微停顿、0ms 死寂低通闷响与 2.5s 耳鸣回升，并自动感应蓝图球壳与神威联动。</li>
  * </ul>
  */
@@ -144,7 +144,7 @@ public final class TerminusDankongFx extends EngineEffect {
       }
    }
 
-   /** 专供 {@code /terminus debug test dankong} 启动完整电影级四幕自演剧本的构造函数。 */
+   /** 专供 {@code /terminus debug test dankong} 启动完整四幕自演剧本的构造函数。 */
    private TerminusDankongFx(ClientLevel level, LocalPlayer player, DebugMode mode) {
       super(72);
       this.scale = 1.05F;
@@ -202,7 +202,7 @@ public final class TerminusDankongFx extends EngineEffect {
    }
 
    private void initOriginOpen(ClientLevel level, int[] targetIds) {
-      // 1. 起点背后 1.65m 展开宏伟 空间断面门（严格置于玩家身后，归位纳刀时绝不遮挡正前方视野！）
+      // 1. 起点背后 1.65m 展开大尺度空间断面门（严格置于玩家身后，归位纳刀时绝不遮挡正前方视野！）
       Vec3 portalPos = this.originChest.add(-this.horizLook.x * 1.65, 0.18, -this.horizLook.z * 1.65);
       Vector3f tiltUp = new Vector3f(-this.horizLook.z * 0.23F, 0.97F, this.horizLook.x * 0.23F).normalize();
       this.portals.add(new PortalEntry(portalPos, new Vector3f(this.horizLook), tiltUp, 1.15F * this.scale, 2.15F * this.scale, 0, true, 0.0F));
@@ -386,7 +386,7 @@ public final class TerminusDankongFx extends EngineEffect {
          }
       }
 
-      // 5. 极致居合实体预剖分 + 瞬闪双侧冰晶爆发（按网格真实质心 100% 一分为二）
+      // 5. 居合实体预剖分 + 瞬闪双侧冰晶爆发（按网格真实质心 100% 一分为二）
       int resolvedId = livingTarget != null ? livingTarget.getId() : fallbackEntityId;
       this.enqueueSlicedTarget(livingTarget, resolvedId, targetFeet, targetCenter, cutSeg[0], cutSeg[1], subSegs[0], subSegs[1], bodyW, bodyH, slashNormal, slashTangent, strikeIndex);
       this.pendingCrystalBursts.add(new StrikeBurst(targetCenter, new Vector3f(slashNormal), new Vector3f(slashTangent)));
@@ -677,7 +677,7 @@ public final class TerminusDankongFx extends EngineEffect {
          }
       }
 
-      // 瞬闪路径丝线、贴身主/交叉斩痕 & 纳刀死寂拍疾速延展的极细空间切丝（复刻旧版 longLine 蓄势仪式感且绝不糊脸！）
+      // 瞬闪路径丝线、贴身主/交叉斩痕 & 纳刀死寂拍疾速延展的极细空间切丝（复刻旧版 longLine 蓄势节奏感且绝不糊脸！）
       int lineCount = this.lines.size();
       float longWireExt = (st >= 0.0F && st < TerminusDankongPattern.SLICE_REJOIN_END)
          ? TerminusDankongPattern.smoothstep(0.0F, 2.0F, st) : 0.0F;
@@ -701,7 +701,7 @@ public final class TerminusDankongFx extends EngineEffect {
             float freshFlare = (line.isTargetCut && localAge < 2.8F) ? (1.0F - localAge / 2.8F) * 1.15F : 0.0F;
             float lEnergy = (line.isTargetCut ? 1.35F : 0.78F) + freshFlare + freezeW * 1.35F + detFlash * 1.85F;
             this.geoBuilder.addPrismSlashLine(frame, mid.subtract(halfSpan), mid.add(halfSpan), width, lEnergy, (i % 8) / 8.0F, baseMag, bp, alpha);
-            // 纳刀死寂拍：每道主生物斩痕沿真实刀向拉出凌厉 2.2cm 空间切丝，连缀整片战场蓄势待斩！
+            // 纳刀死寂拍：每道主生物斩痕沿真实刀向拉出锐利 2.2cm 空间切丝，连缀整片战场蓄势待斩！
             if (line.isTargetCut && !line.isSubCut && longWireExt > 0.01F && longWireAlpha > 0.01F) {
                Vec3 dir = line.end.subtract(line.start);
                double dLen = dir.length();
@@ -784,7 +784,7 @@ public final class TerminusDankongFx extends EngineEffect {
       }
       this.geoBuilder.uploadFrame();
 
-      // 3. 构建 极致居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠！）
+      // 3. 构建居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠！）
       if (this.worldRiftLinkage && !this.cutRailsPublished && st >= TerminusDankongPattern.SHEATHE_FREEZE_END && TerminusConfigSnapshot.current().comboResonanceEnabled()) {
          this.cutRailsPublished = true;
          for (int i = 0; i < this.lines.size(); i++) {

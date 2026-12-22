@@ -202,7 +202,7 @@ public final class TerminusTwistedEntityRenderer {
       float offZ = (float)(feetPos.z - vortexCenter.z);
       float halfH = Math.max(0.42F, mesh.height * 0.50F);
 
-      // 活体段优雅且具张力的 3D 麻花旋卷（保持清晰人形轮廓同时腰腹深拧入涡），碎解段加速卷入纯黑视界
+      // 活体段平滑且具张力的 3D 麻花旋卷（保持清晰人形轮廓同时腰腹深拧入涡），碎解段加速卷入纯黑视界
       float baseTwist = spinSign * (twistStrain * 3.85F + shatterProg * 5.20F);
       float globalSpin = spinSign * (twistStrain * 1.15F + implodeProg * implodeProg * 6.40F);
       float radialScale = Math.max(0.018F, (1.0F - implodeProg * 0.96F) * (1.0F - 0.24F * twistStrain));
@@ -244,7 +244,7 @@ public final class TerminusTwistedEntityRenderer {
 
          float cLen = (float)Math.sqrt(ccx * ccx + ccy * ccy + ccz * ccz);
          float invCLen = cLen > 1.0E-4F ? (1.0F / cLen) : 0.0F;
-         // 收紧外崩半径并增强切向旋卷吸入，让暗曜碎块优雅紧凑地卷入纯黑视界而非漫天乱炸
+         // 收紧外崩半径并增强切向旋卷吸入，让暗曜碎块平滑紧凑地卷入纯黑视界而非漫天乱炸
          float burstMag = explodeEnv * (0.24F + 0.40F * h1) * Math.max(0.58F, mesh.width);
          float bx = (cLen > 1.0E-4F ? ccx * invCLen : rAx) * burstMag;
          float by = (cLen > 1.0E-4F ? ccy * invCLen : rAy) * burstMag;

@@ -57,7 +57,7 @@ vec3 geodesicAccel(vec3 p, float h2, float rs) {
     return (-1.5 * rs * h2 * invR5) * p;
 }
 
-// 深邃黑天鹅绒宇宙 + 针尖级四层恒星场（彻底压低灰蓝雾底，拉爆星海与黑洞反差！）
+// 深邃黑天鹅绒宇宙 + 针尖级四层恒星场（彻底压低灰蓝雾底，提高星海与黑洞的明暗对比）
 vec3 evalLensedCosmosHdr(sampler2D milkySampler, vec3 dir, float timeSec, float inBp) {
     vec3 d = normalize(dir);
     vec2 gxy = abRot2(0.58) * d.xy;
@@ -117,7 +117,7 @@ vec3 evalLensedCosmosHdr(sampler2D milkySampler, vec3 dir, float timeSec, float 
     return outVoid;
 }
 
-// 统一电影级双色温吸积盘调色（严格三阶电影反差：天鹅绒深黑暗尘 × 皇家蓝紫/清透洋粉 ↔ 午夜星海蓝/电光冰青 × 白炽浪尖）
+// 统一双色温吸积盘调色（严格三阶电影反差：天鹅绒深黑暗尘 × 皇家蓝紫/清透洋粉 ↔ 午夜星海蓝/电光冰青 × 白炽浪尖）
 vec3 evalDiskPalette(float temp, float lacySilk, float hotCrest, float doppler, float gFactor, float uNorm) {
     vec3 cDeepBlue = vec3(0.004, 0.036, 0.165);
     vec3 cStarBlue = vec3(0.022, 0.36, 0.88);

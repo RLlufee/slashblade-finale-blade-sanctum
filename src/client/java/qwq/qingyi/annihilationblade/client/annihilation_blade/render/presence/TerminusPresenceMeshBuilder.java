@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 湮灭之刃「多层空间破裂」五层高层几何组装器。
  * <p>
- * 继承 {@link TerminusPresencePrimitives}，按硬件 D24 深度与双面物理折射分层组装五层奇观：
+ * 继承 {@link TerminusPresencePrimitives}，按硬件 D24 深度与双面物理折射分层组装五层结构：
  * <ol>
  *   <li><b>中心三维空间裂口</b>：21 节点非对称折线（中段宽阔张开、两端针尖收束）、真 3D 楔形深黑凹谷腔（写 D24）、
  *       一侧向外翻卷的立体晶体折唇 + 另一侧压暗坍陷折唇 + 后方错位折面 + 3 条不等长非对称折角分叉；</li>
@@ -144,7 +144,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
    private final float[] polyV = new float[8];
    private final float[] polyDirRim = new float[8];
 
-   /** 向四通道动态缓冲追加一位玩家的完整五层空间破裂奇观。 */
+   /** 向四通道动态缓冲追加一位玩家的完整五层空间破裂特效。 */
    public void appendPresence(
       FxFrame frame,
       Vec3 feetPos,
@@ -284,7 +284,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
       float rVx = leftX * sinT, rVy = cosT, rVz = leftZ * sinT;
       float rNx = backX, rNy = 0.0F, rNz = backZ;
 
-      // 明显张开的中段 + 两端长锐针尖收束 + 真实三维纵深（保持凌厉刀伤裂谷比例，不张成胖菱形）
+      // 明显张开的中段 + 两端长锐针尖收束 + 真实三维纵深（保持狭长刀伤裂谷比例，不张成胖菱形）
       float halfH = (0.65F + 0.16F * openness) * scale;
       float maxHalfW = (0.070F + 0.072F * openness) * scale;
       float cavityDepth = (0.145F + 0.070F * openness) * scale;
@@ -619,7 +619,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
 
    /**
     * 方案 C 主碎镜「断界墨影 × 锋尖双细丝」3D 扭转切痕带构建器：
-    * 采用 Catmull-Rom 2× 弧线细分 + 尾端刀锋收拢 + 速度门控（待机 0 杂乱，奔跑/急转/拔刀丝滑绽放）。
+    * 采用 Catmull-Rom 2× 弧线细分 + 尾端刀锋收拢 + 速度门控（待机 0 杂乱，奔跑/急转/拔刀平滑绽放）。
     */
    private void buildShardTrailRibbons(FxFrame frame, TerminusPresencePhysics phys, int shardBudget, float combat, float vis) {
       if (vis <= 0.04F) {
@@ -673,12 +673,12 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
          }
          float lenT = Mth.clamp((totalLen - 0.045F) / 0.20F, 0.0F, 1.0F);
          float lenGate = lenT * lenT * (3.0F - 2.0F * lenT);
-         // 短距瞬爆用更凌厉的内凹楔形收束 (exp=0.66)，长距冲刺/急转用修长刀锋燕尾收束 (exp=0.90)
+         // 短距瞬爆用更尖锐的内凹楔形收束 (exp=0.66)，长距冲刺/急转用修长刀锋燕尾收束 (exp=0.90)
          float aspectMix = Mth.clamp(totalLen / 0.90F, 0.0F, 1.0F);
          float taperExp = Mth.lerp(aspectMix, 0.66F, 0.90F);
          float taperAmp = Mth.lerp(aspectMix, 0.96F, 0.90F + 0.06F * tear);
 
-         // 逐段进行 Catmull-Rom 2× 平滑细分，急转弯 280°/s 亦成丝滑空间弧线
+         // 逐段进行 Catmull-Rom 2× 平滑细分，急转弯 280°/s 亦成平滑空间弧线
          float pBx = 0.0F, pBy = 0.0F, pBz = 0.0F, pTx = 0.0F, pTy = 0.0F, pTz = 0.0F;
          float pU = 0.0F, pOvc = 0.0F, pEng = 0.0F, pAlp = 0.0F;
          int pSpd = 0;

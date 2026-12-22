@@ -242,7 +242,7 @@ void main() {
         // 核心主视觉：科学计数法开尔文温度读数（微上移留出下方熵层晶体格条）
         vec2 readoutP = (q - vec2(0.0, 0.08)) / 0.44;
         float readout = stKelvinSciReadoutFp(readoutP, log10K, float(vZeroLocked), qFoot / 0.44);
-        // 命中滚字期间叠一层极精致的微扫描线增强电子仪器质感
+        // 命中滚字期间叠一层精细的微扫描线增强电子仪器表现
         float scanShimmer = 0.88 + 0.12 * sin(q.y * 95.0 - StTime * 28.0);
         readout *= mix(1.0, scanShimmer, 0.25 + 0.55 * hitPulse);
 

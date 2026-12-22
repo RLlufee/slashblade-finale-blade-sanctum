@@ -5,7 +5,7 @@
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃背后常驻奇观「多层空间破裂」五层 Body Pass（OpenGL 3.2 Core / GLSL 150）
+// 湮灭之刃背后常驻特效「多层空间破裂」五层 Body Pass（OpenGL 3.2 Core / GLSL 150）
 //   - 0 递减 smoothstep，0 动态分支导数，0 保留关键字，0 活动 FBO 自采样；
 //   - 严格贯彻冷色体系：极夜蓝黑 × 深空蓝 × 皇家蓝 × 电光靛紫为主体，冰青/铂银白专攻锋边与脉冲，
 //     洋红仅在裂口过载、拔刀峰值或少数分叉短暂出现；
@@ -130,7 +130,7 @@ vec3 evalShardCrystalFacetN(vec3 baseN, vec2 uv, float seed, out float outRidge)
     return facetedN;
 }
 
-// 物理冷穹顶天光-地平线镜面反射（赋予厚晶镜片真实的上亮下暗玻璃切面层次，告别死紫平涂！）
+// 物理冷穹顶天光-地平线镜面反射（赋予厚晶镜片真实的上亮下暗玻璃切面层次，避免死紫平涂！）
 vec3 evalSkyHorizonCrystalRefl(vec3 reflDir, float phase) {
     float ry = reflDir.y;
     vec3 deepGround = abPhaseAbyss(phase) * 0.90;
@@ -321,7 +321,7 @@ void main() {
         float crystalLip = 1.0 - smoothstep(0.04, 0.76, distOut);
         float outerFade = (1.0 - smoothstep(0.48, 1.0, distOut)) * tipEnv;
 
-        // 严格门控洋红：待机保持纯粹冷蓝黑×冰青，仅在拔刀过载、高解放态或分叉脉冲燃起冷洋红
+        // 严格门控洋红：待机保持纯冷蓝黑×冰青，仅在拔刀过载、高解放态或分叉脉冲燃起冷洋红
         float magGate = stSaturate(tear * 1.15 + phase * 0.58 + (isBranch ? (0.06 + 0.24 * combat) : 0.0));
 
         vec3 nearCol = mix(cAbyss * 1.2 + cRoyal * 0.18, mix(cCyan, cWhite, 0.46), razorCut * rimBright)
@@ -387,7 +387,7 @@ void main() {
             vec3 gradedWorld = gradeWorldToObsidianIndigo(rawWorld, phase, 0.95);
             vec3 skyMirror = evalSkyHorizonCrystalRefl(reflDir, phase);
 
-            // 深邃黑曜深空蓝主玻璃体 + 清晰的错位现实剪影 + 物理天空明暗过渡（还原顶级厚晶玻璃通透感！）
+            // 深邃黑曜深空蓝主玻璃体 + 清晰的错位现实剪影 + 物理天空明暗过渡（模拟厚晶玻璃通透感！）
             vec3 abyssDepth = abEvalAbyssRiftParallax(skewedDir, vUv, seed, phase, StTime, Noise3D, hasNoise3D);
             vec3 royalBody = mix(cAbyss * 0.85 + cRoyal * 0.045, cAbyss * 0.78 + cRoyal * 0.060 + cIndigo * 0.022, smoothstep(0.24, 0.86, seed));
             vec3 mirrorGlass = mix(royalBody + abyssDepth * 0.28, gradedWorld * 0.86 + royalBody * 0.32 + abyssDepth * 0.14, worldValid * 0.86);
@@ -528,7 +528,7 @@ void main() {
             // 装甲接缝略压暗，强化机械分块立体折光
             metal *= (1.0 - seamGroove * 0.38);
 
-            // 内槽厚壁反射镂空槽内悬浮能丝的幽青二次反光，360° 侧面/俯拍厚重感瞬间爆棚！
+            // 内槽厚壁反射镂空槽内悬浮能丝的幽青二次反光，在侧面与俯拍视角下均保持实体厚度
             vec3 slotBounce = isInnerSlotWall ? (cRoyal * 0.16 + cCyan * (0.14 + 0.22 * flowPulse + 0.18 * ignite)) : vec3(0.0);
             // 45° 斩裂断口截面：炙冷冰青×铂银切口余辉（拔刀燃起冷洋红）
             vec3 cutFaceGlow = isCutCap
@@ -586,7 +586,7 @@ void main() {
             bpLine = smoothstep(0.55, 1.0, tipFactor) * 0.95;
         }
     } else if (vPartType == 6) {
-        // ══ 6. 裂口后方 3 片不完整透明折射薄片（草地净透优化：去浅绿薄雾，仅留清透冷银斜反光 + 精致短空间裂纹） ══
+        // ══ 6. 裂口后方 3 片不完整透明折射薄片（草地净透优化：去浅绿薄雾，仅留清透冷银斜反光 + 精细短空间裂纹） ══
         float edgeDist = vPack.x;
         float rimMask = vPack.y;
         float softRimBand = smoothstep(0.88, 0.965, edgeDist) * (1.0 - smoothstep(0.97, 1.0, edgeDist));
@@ -606,7 +606,7 @@ void main() {
         bpLine = shortCrack * 0.48;
         bpMinor = sheen * 0.12;
     } else if (vPartType == 7) {
-        // ══ 7. 拔刀微倾空间波纹环（真断裂空间冲击弧段 × 前锐后拖激波断面，彻底告别封闭双层椭圆铁丝！） ══
+        // ══ 7. 拔刀微倾空间波纹环（真断裂空间冲击弧段 × 前锐后拖激波断面，避免封闭双层椭圆铁丝！） ══
         float theta = vUv.x * ST_TAU;
         float rBand = abs(vUv.y - 0.5) * 2.0;
         // 3 处彻底断开归零的空间破裂缺口（只留 3 段长短不一的高能空间冲击弧段）
@@ -652,7 +652,7 @@ void main() {
         float spdNorm = vPack.x;               // 局部节点速度归一化
         float isOuter = vPack.y;               // 外圈大镜=1.0 / 内圈精锐=0.25
 
-        // 头端丝滑析出 + 尾端凌厉刀锋衰减（零方盒平截！）
+        // 头端平滑析出 + 尾端锐利尖端衰减（零方盒平截！）
         float headSoft = smoothstep(0.0, 0.038, uAlong);
         float tailFade = stSafePow(max(1.0 - uAlong, 0.0), 1.55);
 
@@ -679,7 +679,7 @@ void main() {
         float midHair = exp(-pow((vAcross - 0.50) / 0.018, 2.0)) * crackWisp * 0.22 * (1.0 - uAlong * 0.62);
         float bladeSum = stSaturate(upperBlade + lowerBlade + midHair);
 
-        // 高级黑曜蓝墨影吃光遮蔽度：在白昼晴空与亮绿草地上真正压出深邃暗蓝墨影，绝不发灰洗白！
+        // 深黑曜蓝墨影吃光遮蔽度：在白昼晴空与亮绿草地上真正压出深邃暗蓝墨影，绝不发灰洗白！
         float facingSoft = 0.52 + 0.48 * abs(dot(N, viewDirWorld));
         float bodyAlpha = env * (0.42 + 0.32 * edgeKeep + 0.20 * crackWisp) * facingSoft * (0.88 + 0.12 * isOuter);
         float bladeAlpha = env * bladeSum * (0.88 + 0.12 * overcharge);

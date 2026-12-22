@@ -207,7 +207,7 @@ final class StarSeaVeilRenderSupport {
       Vec3 right = horiz.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
       Vec3 up = new Vec3(0.0, 1.0, 0.0);
 
-      // 1. 巨幅弯曲立体星海银河拱桥（新月流线首尾优雅收拢探地，中段宽阔厚实 4.2m × 1.6m，正面仰观与内部穿行皆震撼）
+      // 1. 巨幅弯曲立体星海银河拱桥（新月流线首尾平滑收拢探地，中段宽阔厚实 4.2m × 1.6m，正面仰观与内部穿行皆强冲击）
       Vec3 anchor = feetPos.add(horiz.scale(5.8)).add(up.scale(0.35));
       List<Vec3> archRailA = new ArrayList<>(12);
       List<Vec3> archRailB = new ArrayList<>(12);

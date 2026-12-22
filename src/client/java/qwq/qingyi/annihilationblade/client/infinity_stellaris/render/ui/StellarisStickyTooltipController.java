@@ -19,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
  *       拉起全屏中心通透的极夜观测剧场暗角，并在 {@code 0.06~0.42s} 齐射 4 颗左上角序幕流星（含 1 颗擦掠右上黑洞舱的引力偏折流星）；</li>
  *   <li><b>8 槽真实物理弯曲流星池（0 GC）</b>：每颗流星维护 8 节点轨迹历史并以弱场史瓦西引力加速度积分，
  *       掠过液态玻璃背后时自动被玻璃厚倒角 Snell 折射，擦近黑洞观测舱时弯曲成真实相对论弧线，撞入视界外缘触发吸积微闪；</li>
- *   <li><b>黑洞观测舱滚轮无级微距变焦</b>：锁定态光标位于观测舱圆内滚动滚轮，可在 {@code 0.85× ~ 1.65×} 间丝滑推近/拉远，
+ *   <li><b>黑洞观测舱滚轮无级微距变焦</b>：锁定态光标位于观测舱圆内滚动滚轮，可在 {@code 0.85× ~ 1.65×} 间平滑推近/拉远，
  *       同步作用于实时 32 步 Binet 黑洞与手绘黑洞原画，且绝不误触背包/JEI 翻页；</li>
  *   <li><b>零粘手解锁与面板内点击保护</b>：保持区覆盖源槽、梯形安全走廊与双体面板；背离移出或点击外侧/按 ESC 0ms 立即解散。</li>
  * </ol>
@@ -91,7 +91,7 @@ public final class StellarisStickyTooltipController {
    ) {
    }
 
-   /** 统一计算悬浮微玻璃动态读数条（Option A）的屏幕逻辑 Y 坐标（优先主面板下方 6px，贴底时优雅翻转至上方）。 */
+   /** 统一计算悬浮微玻璃动态读数条（Option A）的屏幕逻辑 Y 坐标（优先主面板下方 6px，贴底时平滑翻转至上方）。 */
    public static int computeReadoutBarY(PinnedGeometry g) {
       int below = g.mainY() + g.mainH() + READOUT_BAR_GAP;
       if (below + READOUT_BAR_HEIGHT + 4 <= g.screenH()) {
@@ -129,7 +129,7 @@ public final class StellarisStickyTooltipController {
    float podZoom = 1.0F;
    float starRotRad;
    float starAngularImpulse;
-   // 连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期丝滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
+   // 连续积分黑洞舱时钟（熵增 0.00 K 冻结与真空衰变死寂停拍期平滑减速/停转，杜绝乘大 timeSec 的相位倒转跳变）
    float bhClockSec;
    // 左键围绕中心极坐标拖拽液态玻璃顺势拨动外域浑天仪与内腔六芒星的角动量状态
    float armSpinOffsetRad;
@@ -387,7 +387,7 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.INSTANCE.reset();
    }
 
-   /** 解除锁定并优雅进入平滑淡出态（不粘手、零输入阻断，同时保留残影几何与衰减中的流星/浑天仪平滑消散）。 */
+   /** 解除锁定并进入平滑淡出态（不粘手、零输入阻断，同时保留残影几何与衰减中的流星/浑天仪平滑消散）。 */
    public void unpin() {
       if (this.lockedGeometry != null && !this.pinnedStack.isEmpty()) {
          this.lastRenderedGeometry = this.lockedGeometry;
@@ -653,7 +653,7 @@ public final class StellarisStickyTooltipController {
          return false;
       }
 
-      // 平滑淡出态：鼠标移走或刚解锁，在 0.25s（划到相邻物品提示时加速至 0.10s）内优雅消散
+      // 平滑淡出态：鼠标移走或刚解锁，在 0.25s（划到相邻物品提示时加速至 0.10s）内平滑消散
       if (this.visibilityProgress > 0.002F
          && this.lastRenderedGeometry != null
          && !this.lastRenderedStack.isEmpty()
@@ -856,7 +856,7 @@ public final class StellarisStickyTooltipController {
          this.pushRipple(geom.mainX() + geom.mainW() * 0.5F, geom.mainY() + geom.mainH() * 0.5F, 0.72F);
       }
 
-      // 第 2 拍（0.04s）：二阶欠阻尼弹簧注入初速，驱动外域大浑天仪过冲舒展至 ~1.07 再优雅回弹稳停 1.00
+      // 第 2 拍（0.04s）：二阶欠阻尼弹簧注入初速，驱动外域大浑天仪过冲舒展至 ~1.07 再平滑回弹稳停 1.00
       this.armillaryExpandVel = Math.max(this.armillaryExpandVel, 4.4F);
 
       // 第 3 拍（0.04~0.55s）：排入 7 颗左上角序幕流星齐射（其中第 2/5 颗精准擦掠右上黑洞舱上演引力弯折首秀）
@@ -893,7 +893,7 @@ public final class StellarisStickyTooltipController {
          }
       }
 
-      // 外域浑天仪二阶欠阻尼过冲弹簧（stiffness=115, damping=13.2 → ζ≈0.61，约 0.42s 优雅过冲回弹定格）
+      // 外域浑天仪二阶欠阻尼过冲弹簧（stiffness=115, damping=13.2 → ζ≈0.61，约 0.42s 平滑过冲回弹定格）
       boolean pinnedNow = (this.phase == PinPhase.PINNED);
       if (pinnedNow) {
          float target = 1.0F;
@@ -935,7 +935,7 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.INSTANCE.tick(dt, pinnedNow, geom, this.showcaseCallback);
       StellarisTooltipShowcaseController.ShowcaseState sc = StellarisTooltipShowcaseController.INSTANCE.snapshotState();
 
-      // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期丝滑冻结！）
+      // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期平滑冻结！）
       float baseOmega = pinnedNow ? 0.32F : 0.22F;
       StellarisTooltipMeteorSim.advanceStarRotation(this, dt, baseOmega, sc.hexFreezeFactor());
       StellarisTooltipMeteorSim.advanceArmillarySpin(this, dt, sc.hexFreezeFactor());

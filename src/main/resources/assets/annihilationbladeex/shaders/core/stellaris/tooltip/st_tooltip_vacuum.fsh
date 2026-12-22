@@ -5,15 +5,15 @@
 #moj_import <annihilationbladeex:st_avaritia_cosmic.glsl>
 
 // =================================================================================================
-// 星穹引擎 压轴终章：法则 5「真空衰变·坍缩（Vacuum Decay · Collapse · 2.95s）」全屏空间后处理 Pass
-//   四幕宇宙史诗叙事（全屏空间覆盖背包/JEI/浑天仪/液态玻璃与黑洞观测舱，纯深空蓝青金白 0% 粉紫）：
+// 星穹引擎终段终段：法则 5「真空衰变·坍缩（Vacuum Decay · Collapse · 2.95s）」全屏空间后处理 Pass
+//   四幕宇宙大尺度叙事（全屏空间覆盖背包/JEI/浑天仪/液态玻璃与黑洞观测舱，纯深空蓝青金白 0% 粉紫）：
 //     1. 第一幕 (0.00~0.62s)：全屏史瓦西径向引力吸入 + 轻微涡旋拉长 + 双重深钴/冰青向心引力环急速收缩
 //     2. 第二幕 (0.62~0.80s)：招牌 0.18s「瞬暗抽光死寂停拍」——外域压入 76% 极夜黑丝绒（文字核心清透护读）、
 //                             全屏引力拉伸定格、黑洞奇点针尖白热与极细水平冰白变形针芒蓄满势能
 //     3. 第三幕 (0.80~1.48s)：抹除超新星爆发——8-tap 蓝噪径向缩放冲击模糊 + 双重超新星激波
 //                             + 撕开「无尽星空本源宇宙裂窗」（调用 stEvalAvaritiaCosmic 16 层星海与螺旋星系）与 8 道星海裂隙
 //     4. 第四幕 (0.86~2.95s)：全屏「6 波长纯深空棱镜玻璃现实重绘波」（深钴→皇家蓝→切伦科夫青→冰绿青→星白→星金），
-//                             波前外侧维持真空暗场拉伸，波前本身棱镜折射，波前内侧重绘为清晰璀璨新现实！
+//                             波前外侧维持真空暗场拉伸，波前本身棱镜折射，波前内侧重绘为清晰明亮新现实！
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 完整全屏前置合成缓冲
@@ -178,7 +178,7 @@ void main() {
         // 第三幕 (0.79~1.62s)：抹除超新星爆发 × 8-tap 蓝噪径向冲击模糊 × 「无尽星空本源宇宙裂窗」× 8 道星裂
         // =========================================================================================
         if (stBoom > -0.015) {
-            // 3.1 0.80~1.08s 8-tap 蓝噪径向缩放冲击模糊强度（主面板正文中心适度克制防字晕，外域狂暴冲刺！）
+            // 3.1 0.80~1.08s 8-tap 蓝噪径向缩放冲击模糊强度（主面板正文中心适度克制防字晕，外域高强度冲刺！）
             float zoomBurst = smoothstep(-0.008, 0.016, stBoom) * exp(-max(stBoom, 0.0) * 9.5) * intensity;
             radialBlurAmp = zoomBurst * smoothstep(podR * 0.25, podR * 1.45, distC) * mix(1.0, 0.34, textInterior);
 
@@ -203,7 +203,7 @@ void main() {
                           + cGold  * (hBoom * 0.38 + vBoom * 0.44 + cFlash * 0.35)) * (boomFlash * safeBoom);
             }
 
-            // 3.3 「无尽星空本源宇宙裂窗」+ 7 道刀锋折角深空星海裂隙（0.80~1.34s 围绕黑洞盛开，1.38s 优雅愈合把 C 位让给 6 波长重绘波！）
+            // 3.3 「无尽星空本源宇宙裂窗」+ 7 道刀锋折角深空星海裂隙（0.80~1.34s 围绕黑洞盛开，1.38s 平滑愈合把 C 位让给 6 波长重绘波！）
             float riftEnv = smoothstep(0.0, 0.052, stBoom) * (1.0 - smoothstep(0.28, 0.56, stBoom)) * intensity;
             if (riftEnv > 0.002) {
                 float riftReach = mix(podR * 1.15, podR * 2.95, smoothstep(0.0, 0.20, stBoom));
@@ -226,7 +226,7 @@ void main() {
                             continue;
                         }
                         float uK = stSaturate((distC - podR * 0.72) / max(kLen - podR * 0.72, 1.0));
-                        // 仅 1 处刚性微小折角（三角折线），保持刀锋级凌厉直线裂口而非波浪触须！
+                        // 仅 1 处刚性微小折角（三角折线），保持刀锋级锐利直线裂口而非波浪触须！
                         float kink = (abs(fract(uK * 0.85 + ch.z * 0.5) * 2.0 - 1.0) - 0.5) * 7.5 * guiScale * uK;
                         float dA = fract((angC - bAng) / ST_TAU + 0.5) - 0.5;
                         float arcD = abs(dA * ST_TAU * distC - kink);
@@ -251,7 +251,7 @@ void main() {
         }
 
         // =========================================================================================
-        // 第四幕 (0.85~2.95s)：史诗全屏「6 波长纯深空棱镜玻璃现实重绘波（6-Band Prism Redraw Wave）」
+        // 第四幕 (0.85~2.95s)：大尺度全屏「6 波长纯深空棱镜玻璃现实重绘波（6-Band Prism Redraw Wave）」
         // =========================================================================================
         if (stRedraw > -0.015) {
             float waveEnv = smoothstep(-0.015, 0.045, stRedraw) * (1.0 - smoothstep(1.65, 2.09, stRedraw)) * intensity;
@@ -281,7 +281,7 @@ void main() {
                 // 棱镜中心锋利白热焦散主脊 + 沿环缓缓旋进的星金/冰青折射闪烁纹
                 float causticRipple = 0.72 + 0.28 * cos(angC * 6.0 - stRedraw * 5.2 + seedPhase);
                 float razorSpine = exp(-pow(drMain / max(1.85 * guiScale, 1.15), 2.0)) * causticRipple;
-                // 波后新生现实内侧漂浮的细腻再生星金×冰青微尘（仅在波前内侧 0~75px 窄带闪耀，迅速还画面清净）
+                // 波后新生现实内侧漂浮的细密再生星金×冰青微尘（仅在波前内侧 0~75px 窄带闪耀，迅速还画面清净）
                 float wakeBand = smoothstep(rRedraw - 78.0 * guiScale, rRedraw - 12.0 * guiScale, distC)
                                * (1.0 - smoothstep(rRedraw - 8.0 * guiScale, rRedraw + 6.0 * guiScale, distC));
                 float wakeDust = stSafePow(stNoise2(pPx / max(16.0 * guiScale, 9.0) + vec2(stRedraw * 1.4, -stRedraw * 1.1)), 5.0) * wakeBand;
@@ -352,7 +352,7 @@ void main() {
         vec3 cBgLin, cStarsLin;
         stEvalAvaritiaCosmic(cosmicDir, timeSec * 1.35 + lawSeed * 5.0, 1.15, bladePhase, 1.45, cBgLin, cStarsLin);
         vec3 cosmicSrgb = stLinearToSrgb(stSaturate3(cBgLin * 0.90 + cStarsLin * 1.25));
-        // 再次确保宇宙裂窗内纯正蓝青金白（0% 粉紫）
+        // 再次确保宇宙裂窗内标准蓝青金白（0% 粉紫）
         float cRbMin = min(cosmicSrgb.r, cosmicSrgb.b);
         cosmicSrgb.g += max(cRbMin * 0.76 - cosmicSrgb.g, 0.0);
         sceneRgb = mix(sceneRgb, cosmicSrgb, riftClamped * 0.92);

@@ -31,7 +31,7 @@ public final class TerminusCameraDynamics implements EngineCameraShake.Cinematic
       if (!TerminusConfigSnapshot.current().customPoseMixinEnabled()) {
          return;
       }
-      // 取消频繁视野抽拉（零 FOV 抖动），仅保留极轻拔刀滚转仪式感
+      // 取消频繁视野抽拉（零 FOV 抖动），仅保留极轻拔刀滚转节奏感
       this.rollVel += 4.2F;
    }
 
@@ -52,7 +52,7 @@ public final class TerminusCameraDynamics implements EngineCameraShake.Cinematic
 
    /** SE 2 裂界·神威蓄压期保持电影定焦沉稳（零 FOV 抽风、零滚转晃动，反衬世界撕裂威压）。 */
    public void kickWorldRiftPull(float strength) {
-      // 故意留空：稳镜头才显空间撕裂的宏大重量感
+      // 故意留空：稳镜头才显空间撕裂的大尺度重量感
    }
 
    /** SE 2 裂界·神威临界裂界瞬间仅施以极克制的微倾点触（绝不抽拉 FOV）。 */

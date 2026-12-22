@@ -14,7 +14,7 @@ public final class CosmicDescentPattern {
     public static final int FIRST_WAVE_TICK = 6;
     /** 每波间隔 tick。 */
     public static final int WAVE_INTERVAL = 2;
-    /** 暗星坍缩（终极爆发）的 tick。 */
+    /** 暗星坍缩（最终爆发）的 tick。 */
     public static final int COLLAPSE_TICK = 38;
     /** 坍缩时落雷的数量与三重环半径。 */
     public static final int COLLAPSE_BOLTS = 24;

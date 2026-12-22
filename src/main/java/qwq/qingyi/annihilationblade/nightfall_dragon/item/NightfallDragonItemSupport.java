@@ -59,7 +59,7 @@ public final class NightfallDragonItemSupport {
         return isNightfallDragon(offHand) ? offHand : ItemStack.EMPTY;
     }
 
-    /** 实体当前手持的终极形态魔龙夜陨是否带有指定 SE（双端可用，供客户端零发包驱动常驻光环）。 */
+    /** 实体当前手持的终焉形态魔龙夜陨是否带有指定 SE（双端可用，供客户端零发包驱动常驻光环）。 */
     public static boolean holdsFinalWithEffect(LivingEntity entity, Identifier effectId) {
         ItemStack stack = heldNightfallDragon(entity);
         return !stack.isEmpty()

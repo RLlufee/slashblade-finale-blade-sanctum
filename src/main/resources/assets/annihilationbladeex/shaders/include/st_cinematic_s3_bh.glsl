@@ -1,9 +1,9 @@
 // =================================================================================================
-// 星穹电影管线 (V6)：Act V 卡冈图雅超级黑洞 — 电影级辐射传输吸积盘、死去异宇宙星骸潮汐带与马赫双极喷流库
+// 星穹电影管线 (V6)：Act V 卡冈图雅超级黑洞 — 辐射传输吸积盘、死去异宇宙星骸潮汐带与马赫双极喷流库
 //   1. 统一连续解析高斯分层积分（彻底消除旧版 Erf 分支切换导致的同心步长波纹！）；
-//   2. 1024×1024 无损 MHD 丝状吸积盘 + 真实暗尘埃吸收/发射辐射传输 + 震撼《星际穿越》级金青多普勒反差（迎面切伦科夫炽青白 × 赤道熔金暗尘 × 背离深铜赤）；
+//   2. 1024×1024 无损 MHD 丝状吸积盘 + 真实暗尘埃吸收/发射辐射传输 + 强冲击《星际穿越》级金青多普勒反差（迎面切伦科夫炽青白 × 赤道熔金暗尘 × 背离深铜赤）；
 //   3. 衔接 Act IV AdS 大挤压：以“死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧 × 恒星余烬星团碎芒”
-//      全面替代旧版机械浑天仪铁块（0% 硬边金属块、0% 锯齿虚线、优雅衬托卡冈图雅本体！）；
+//      全面替代旧版机械浑天仪铁块（0% 硬边金属块、0% 锯齿虚线、平滑衬托卡冈图雅本体！）；
 //   4. 高准直马赫激波菱形结双极相对论喷流。
 // =================================================================================================
 
@@ -140,7 +140,7 @@ void evalCineDiskPointV2(
         colEmit = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         colEmit = mix(colEmit, vec3(0.24, 0.90, 1.00), smoothstep(1.38, 2.30, gDoppler) * ntTemp * 0.55);
     } else {
-        // 深化 AgX 高饱和甜点区：彻底压去干涩浅米灰/卡其色，拉满《星际穿越》炽熔琥珀金 × 深邃黑曜尘峡 × 电光冰青宝石级反差！
+        // 深化 AgX 高饱和甜点区：彻底压去干涩浅米灰/卡其色，强化《星际穿越》炽熔琥珀金 × 深邃黑曜尘峡 × 电光冰青宝石级反差！
         float baseK = mix(1550.0, 12600.0, stSafePow(ntTemp, 0.78)) + shockHot * 3600.0 * ntTemp;
         vec3 physBb = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         vec3 goldenCore   = mix(vec3(0.95, 0.26, 0.022), vec3(1.16, 0.60, 0.10), stSaturate(ntTemp * 0.62 + shockHot * 0.48));
@@ -157,7 +157,7 @@ void evalCineDiskPointV2(
         colEmit = mix(colEmit, vec3(0.98, 0.99, 1.00), smoothstep(1.66, 2.58, gTotal) * smoothstep(0.48, 0.88, shockHot) * 0.52);
     }
 
-    // 3. 精准校准物理辐射传输（深化黑曜暗尘峡谷吸收，雕出清晰凌厉的暗纹丝流与炽亮光河！）
+    // 3. 精准校准物理辐射传输（深化黑曜暗尘峡谷吸收，雕出清晰的暗纹丝流与炽亮光河！）
     float wStep = vertG * stepDs;
     float gasDens = radialEnv * (0.12 + 1.92 * filSharp);
     float dustAbsorb = radialEnv * dustBand * 2.25;
@@ -365,12 +365,12 @@ void evalUniverseBetaTidalDebris(
     float radialClampFeather = smoothstep(3.40, 3.98, r) * (1.0 - smoothstep(5.45, 6.10, r));
     float wideEnv = exp(-(dr * dr) / (0.64 * 0.64)) * radialClampFeather;
 
-    // 两段非对称断裂潮汐尾（360° 绝不闭合！呈现被黑洞扯断的两缕宏伟残骸云尾）
+    // 两段非对称断裂潮汐尾（360° 绝不闭合！呈现被黑洞扯断的两缕大尺度残骸云尾）
     float tailWingA = stSafePow(0.5 + 0.5 * cos(aSpin - 0.55), 2.4);
     float tailWingB = stSafePow(0.5 + 0.5 * cos(aSpin + 2.55), 3.2) * 0.75;
     float wingMask = max(tailWingA, tailWingB);
 
-    // 螺旋剪切 3D 体积尘埃纤维（自然破碎星云质感，0% 人工硬圈线条！）
+    // 螺旋剪切 3D 体积尘埃纤维（自然破碎星云表现，0% 人工硬圈线条！）
     float swirlAng = aSpin + log(max(r / 3.4, 1.0)) * 2.8;
     vec3 dustCoordA = vec3(cos(swirlAng) * 1.9, sin(swirlAng) * 1.9, (r - 3.4) * 0.85 - timeSec * 0.08);
     vec3 dustCoordB = vec3(cos(swirlAng) * 3.8 + 0.31, sin(swirlAng) * 3.8 - 0.23, (r - 3.4) * 1.65 + 0.42);
@@ -379,7 +379,7 @@ void evalUniverseBetaTidalDebris(
     float dustFilament = smoothstep(0.32, 0.86, nDustA * 0.60 + nDustB * 0.40);
     float fineDust     = smoothstep(0.54, 0.92, nDustB) * dustFilament;
 
-    // 1) 死去异宇宙 (Universe-β) 宽柔暖金星骸尘云潮汐带（极度克制柔散，自然融入宇宙深空！）
+    // 1) 死去异宇宙 (Universe-β) 宽柔暖金星骸尘云潮汐带（高度克制柔散，自然融入宇宙深空！）
     vec3 dustCol = mix(amberDust, goldHot, 0.35 + 0.55 * nDustA) * (wideEnv * wingMask * dustFilament * 0.24)
                  + mix(goldHot, starW, 0.40) * (wideEnv * wingMask * fineDust * 0.22);
 
@@ -447,7 +447,7 @@ void evalDiveBipolarJetV2(
 
     // 破极两段式相对论加速：
     //   - birthProg 0.08..0.24：磁层南北极冠蓄能蓝白辉冠；
-    //   - birthProg 0.24..0.56：尖端携天体物理抛物面马赫弓形激波伞，以清晰震撼速度从 0.82 穿刺至 4.85 划破整块 2.39:1 宽银幕！
+    //   - birthProg 0.24..0.56：尖端携天体物理抛物面马赫弓形激波伞，以高辨识度速度从 0.82 穿刺至 4.85 划破整块 2.39:1 宽银幕！
     //   - birthProg 0.56..0.76：突破天幕边界疾射至 14.5 形成类星体永恒双极巨柱！
     float breakoutU = smoothstep(0.24, 0.76, birthProg);
     float activeJetLen = mix(0.82, 4.85, smoothstep(0.0, 0.62, breakoutU))
@@ -522,7 +522,7 @@ void evalDiveBipolarJetV2(
             float tipMask = 1.0 - smoothstep(activeJetLen - 0.38, activeJetLen + 0.06, ah);
             float dHead = ah - activeJetLen;
             float bowFlare = max(coneR * 1.65, 0.38);
-            // 1) 针尖级终极马赫工作面炽核 (Pin-sharp Terminal Mach Diamond)
+            // 1) 针尖级最终马赫工作面炽核 (Pin-sharp Terminal Mach Diamond)
             float headHotspot = exp(-(dHead * dHead) / 0.015 - (r * r) / max(coneR * coneR * 0.24, 0.006)) * headActive;
             // 2) 极薄刀锋中空抛物面弓形激波壳（与中央高准直喷流柱之间留出暗腔反差，锐利如超音速弹道激波！）
             float bowSurface = dHead + (r * r) / max(bowFlare * 0.40, 0.14);

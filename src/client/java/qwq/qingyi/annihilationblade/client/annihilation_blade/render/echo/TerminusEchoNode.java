@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器（电影级升格）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器。
  */
 public final class TerminusEchoNode {
    public static final int MIRROR_SHARD_COUNT = 12;

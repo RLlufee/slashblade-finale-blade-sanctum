@@ -130,7 +130,7 @@ void main() {
         float coreBand = smoothstep(0.18, 0.56, v) * (1.0 - smoothstep(0.91, 0.98, v));
         float ribbonDarkScale = isRibbon ? mix(0.36, 0.92, smoothstep(0.22, 0.82, vArcMeta.g)) : 1.0;
         float darkAlpha = stSaturate(shapeMask * lifeFade * mix(0.95, 0.48, isCompanion) * ribbonDarkScale * (0.62 + 0.38 * coreBand));
-        // 深渊暗腔里稀疏闪烁圆形针尖碎星（乘圆形径向高斯，彻底告别方块马赛克）
+        // 深渊暗腔里稀疏闪烁圆形针尖碎星（乘圆形径向高斯，避免方块马赛克）
         vec2 starGrid = vec2(u * 96.0, v * 32.0);
         vec2 starLocal = fract(starGrid) - 0.5;
         float starHash = stHash12(floor(starGrid));
@@ -146,7 +146,7 @@ void main() {
         return;
     }
 
-    // ── Stage 1：HDR 极致凌厉单锋切刃 + 空间撕裂电弧（绝不糊宽条） ──
+    // ── Stage 1：HDR 高锐度单锋切刃 + 空间撕裂电弧（绝不糊宽条） ──
     // 主刃锋：极锐利 1.5px 恒星白核心 + 紧贴外侧冰青切伦科夫流光
     float razorWhite = exp(-pow((v - 0.915) / (isCompanion > 0.5 ? 0.016 : 0.018), 2.0));
     float razorCyan = exp(-pow((v - 0.885) / (isCompanion > 0.5 ? 0.036 : 0.048), 2.0));

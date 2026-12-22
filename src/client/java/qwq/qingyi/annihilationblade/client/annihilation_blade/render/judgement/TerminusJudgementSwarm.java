@@ -319,7 +319,7 @@ final class TerminusJudgementSwarm {
          }
          int spanTicks = Math.max(2, s.arriveTick - s.pursueStartTick);
          double u = Math.max(0.0, Math.min(1.0, (double)(simTick - s.pursueStartTick + 1) / spanTicks));
-         // 重击式蓄势->爆发急停曲线（短促蓄力后高速突刺入轨，告别轻飘飘匀速漂浮感）
+         // 重击式蓄势->爆发急停曲线（短促蓄力后高速突刺入轨，避免轻飘飘匀速漂浮感）
          double smooth = u < 0.22
             ? 0.08 * Math.pow(u / 0.22, 2.2)
             : 0.08 + 0.92 * (1.0 - Math.pow(1.0 - (u - 0.22) / 0.78, 2.8));

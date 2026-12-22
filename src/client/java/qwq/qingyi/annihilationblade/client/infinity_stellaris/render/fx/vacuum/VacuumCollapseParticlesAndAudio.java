@@ -266,7 +266,7 @@ final class VacuumCollapseParticlesAndAudio {
       float rateScale = SkyRenderBudget.current().particleRateScale();
       Vec3 core = fx.groundCenter.add(0.0, 3.0, 0.0);
 
-      // 1. 爆心半球高速纯正蓝青星白星流爆发（零粉红紫）
+      // 1. 爆心半球高速标准蓝青星白星流爆发（零粉红紫）
       int radialCount = Math.max(64, Math.round(240 * rateScale));
       for (int i = 0; i < radialCount; i++) {
          double theta = VacuumCollapseEnvironment.hash01(fx.seed + 7100L, i * 11) * Math.PI * 2.0;
@@ -292,7 +292,7 @@ final class VacuumCollapseParticlesAndAudio {
          );
       }
 
-      // 1b. 沿冲天巨柱狂暴垂直轰射的 96 枚炽白×切伦科夫冰青电离速度流线洪流
+      // 1b. 沿冲天巨柱高强度垂直轰射的 96 枚炽白×切伦科夫冰青电离速度流线洪流
       int pillarCount = Math.max(32, Math.round(96 * rateScale));
       float baseJetR = Math.max(4.5F, fx.zoneRadius * 0.13F);
       for (int i = 0; i < pillarCount; i++) {
@@ -506,7 +506,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 4. 100~129t 全场蓝青星河狂暴倒灌流线（129t 进入死寂瞬间将在空中凝固！）
+      // 4. 100~129t 全场蓝青星河高强度倒灌流线（129t 进入死寂瞬间将在空中凝固！）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
          && st >= SevenStarPattern.TICK_CRITICAL_PINCH && st < SevenStarPattern.TICK_SILENCE_START) {
          Vec3 bhTarget = fx.currentBlackHoleCenter(st);
@@ -608,7 +608,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 2. 黑洞吸积盘 6 股纯正蓝青/白螺旋虹吸能量丝带 (28~116t)
+      // 2. 黑洞吸积盘 6 股标准蓝青/白螺旋虹吸能量丝带 (28~116t)
       float bhR = fx.currentBlackHoleRadius(st);
       if (st >= 28.0F && st < SevenStarPattern.TICK_PLUNGE_IMPACT && bhR > 0.8F) {
          Vec3 bhCenter = fx.currentBlackHoleCenter(st);
@@ -689,7 +689,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 5. 6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱狂暴上冲
+      // 5. 6 股粗壮 MHD 双旋磁流体能量洪流紧缠 195m 毁灭巨柱高强度上冲
       if (allowClimax && st >= SevenStarPattern.TICK_FINAL_RECKONING && st <= SevenStarPattern.TICK_AFTERMATH_HANDOFF - 0.2F) {
          float cAge = st - SevenStarPattern.TICK_FINAL_RECKONING;
          float jetEnv = fx.climaxJetEnvelope(cAge, gAlpha);

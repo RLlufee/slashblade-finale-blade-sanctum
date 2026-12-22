@@ -4,17 +4,17 @@
 #moj_import <annihilationbladeex:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Pass Z1.6 电影级精修版（2.5 七法则跨维度共振全分辨率合成 · OpenGL 3.2 Core）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Pass Z1.6 精修版（2.5 七法则跨维度共振全分辨率合成 · OpenGL 3.2 Core）
 //   - 严格零活动 FBO 自采样（读取 Z1.5 后 screenCopy = Sampler0 与真实 0.90s 冻结过去帧 = Sampler1）；
-//   - 四大核心奇观逐帧打磨至电影级构图：
+//   - 四大核心效果构图规范：
 //       1) SA「空间破碎·万象裂隙」：全 4 断口真刚体平移+微旋板块 + 倾斜镜面冷光微差 + 刀锋薄切单侧 3D 现实断壁 +
 //          高对比视差星海深渊裂谷（蓝图/Ø-01 域内自动收细为 0.9px 精密建筑剖面线，彻底零粗白杠！）+ 合缝激光焊锋；
 //       2) SE 3「因果坍缩·时空裂痕（Ψ-01/02）」：外沿黑曜离焦护边（立体抠离亮背景）+ 窗内时渊回望景深缩放 0.90s 过去帧 +
 //          3 层凹陷深渊镜廊壁 + 清晰 12/60 刻度逆旋钟表纵瞳 + 克制星金剑门法阵；
 //       3) SE 6「虚无权域·万象湮灭（Ø-01）」：多尺度平滑去噪建筑主轮廓重构（过滤吸积盘高频噪纹，还原本真墨黑测绘图纸！）+
-//          真 3D 球面经纬测地弧网 + 球心精致 Ø 日蚀准星 + 72/12 方位刻度仪 + 故障微震撕裂边界；
+//          真 3D 球面经纬测地弧网 + 球心精细 Ø 日蚀准星 + 72/12 方位刻度仪 + 故障微震撕裂边界；
 //       4) 隐藏「六律共鸣 · 终焉法典（HARMONIC // 6/6）」：外移至 1.15R..1.25R 暗星渊带的黑曜暗金底槽 ×
-//          纯正熔金双轨天文星仪冠冕 + 72 分度 + 6 枚双层旋转鎏金法则星印 + 神圣六芒弦线（零洗白！）。
+//          标准熔金双轨天文星仪冠冕 + 72 分度 + 6 枚双层旋转鎏金法则星印 + 神圣六芒弦线（零洗白！）。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 当前 screenCopy（Z1 + Z1.2 + Z1.5）
@@ -132,7 +132,7 @@ vec4 evalPartBezierFullPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
     return vec4(sqrt(minD2), bestSide, bestT, bestSignT);
 }
 
-// 深邃星渊裂谷：深海午夜暗底 + 清晰针尖钻石微星双层视差 + 极细腻冰青/流金星云丝
+// 深邃星渊裂谷：深海午夜暗底 + 清晰针尖钻石微星双层视差 + 细密冰青/流金星云丝
 vec3 evalCrevasseStarfield(vec2 pPx, float guiScale, float timeSec, float harmonicMix) {
     vec2 q = pPx / max(13.0 * guiScale, 9.0);
     vec2 cell = floor(q);
@@ -216,11 +216,11 @@ void main() {
     vec3 cCyan      = vec3(0.20, 0.90, 1.00);
     vec3 cIceWhite  = vec3(0.95, 0.99, 1.00);
     vec3 cIndigo    = vec3(0.46, 0.24, 1.00);
-    // 纯正高贵黑曜熔金（克制蓝通道防 AgX 洗白！）
+    // 标准高贵黑曜熔金（克制蓝通道防 AgX 洗白！）
     vec3 cGoldPure  = vec3(1.00, 0.66, 0.14);
     vec3 cGoldWarm  = vec3(0.98, 0.78, 0.30);
     vec3 cGoldHi    = vec3(1.00, 0.91, 0.58);
-    // 极纯净瓷白 + 极克制冷银（确保 Ø-01 与全局蓝图域零脏色、低色差、极度清冽）
+    // 极纯净瓷白 + 极克制冷银（确保 Ø-01 与全局蓝图域零脏色、低色差、高度清冽）
     vec3 cPorcelain = vec3(0.96, 0.98, 1.00);
     vec3 cSilver    = vec3(0.84, 0.90, 0.97);
 
@@ -327,7 +327,7 @@ void main() {
             coverAlpha = stSaturate(coverAlpha + plateA * (1.0 - coverAlpha));
         }
 
-        // 刀锋级发丝主切锋（沿线有自然流动高光起伏，告别呆板匀亮灯管；Ø-01/蓝图内自动蜕变为 0.85px 精密剖面线！）
+        // 刀锋级发丝主切锋（沿线有自然流动高光起伏，避免呆板匀亮灯管；Ø-01/蓝图内自动蜕变为 0.85px 精密剖面线！）
         float alongPulse = 0.72 + 0.28 * sin(bestCutT * 14.0 - timeSec * 2.2 + float(sectorIdx));
         float primaryEdge = exp(-abs(minBoundaryPx - gapHalfW * 0.98) / max(0.46 * guiScale, 0.42))
                           * mix(0.32, 1.0, step(0.0, bestSide)) * max(seamGlow, splitMix) * plateRegion * (0.08 + 0.92 * endTaper) * alongPulse;
@@ -337,7 +337,7 @@ void main() {
         vec3 seamTint = mix(mix(cCyan, cIndigo, 0.28), cGoldWarm, harmonicMix * 0.62);
         vec3 seamVoid = seamTint * (primaryEdge * 0.74 + outerBevelEdge * 0.56)
                       + cIceWhite * (primaryEdge * 0.42 + snapLine * 1.18);
-        // 蓝图/Ø-01 域内仅保留精致 0.85px 建筑剖面实线 + 极克制辅助微虚线（彻底根治粗白杠！）
+        // 蓝图/Ø-01 域内仅保留精细 0.85px 建筑剖面实线 + 极克制辅助微虚线（彻底根治粗白杠！）
         float bpDash = 0.55 + 0.45 * smoothstep(0.0, 0.35, sin(bestCutT * 52.0));
         float bpThinLine = exp(-abs(minBoundaryPx - gapHalfW * 0.98) / max(0.42 * guiScale, 0.38))
                          * max(seamGlow, splitMix) * plateRegion * endTaper * bpDash;
@@ -405,7 +405,7 @@ void main() {
                 vec2 pastUv = clamp(zoomedUv + parallaxShift, vec2(0.004), vec2(0.996));
                 vec3 pastRaw = textureLod(Sampler1, pastUv, 0.0).rgb;
                 float pastLuma = dot(pastRaw, vec3(0.2126, 0.7152, 0.0722));
-                // 经典四阶暗底电影反差：压深中间灰进午夜靛黑 #06091A，仅让过去帧高光丝带化作纯正流金琥珀，杜绝整片亮黄糊窗！
+                // 经典四阶暗底电影反差：压深中间灰进午夜靛黑 #06091A，仅让过去帧高光丝带化作标准流金琥珀，杜绝整片亮黄糊窗！
                 float pastTone = pow(stSaturate(pastLuma * 0.96), 1.48);
                 vec3 deepIndigoPast = vec3(0.007, 0.009, 0.032);
                 vec3 darkObsGold    = vec3(0.18, 0.10, 0.018);
@@ -447,7 +447,7 @@ void main() {
                 coverAlpha = stSaturate(coverAlpha + winCoverA * (1.0 - coverAlpha));
             }
 
-            // 锐金冷锋边框 + 针尖 + 极其精致克制的双层星金剑门法阵环（不爆白！）
+            // 锐金冷锋边框 + 针尖 + 极其精细克制的双层星金剑门法阵环（不爆白！）
             vec3 rimColVoid = mix(mix(cGoldWarm, cCyan, 0.18 + 0.34 * portalFlare), cGoldHi, revClose * 0.72);
             vec3 winRimVoid = rimColVoid * (rimRazor * (1.05 + 0.36 * portalFlare) + rimHalo * (0.14 + 0.16 * portalFlare) + tipNeedle * 0.95)
                             + cGoldHi * (rimRazor * (0.35 + 0.25 * portalFlare) + tipNeedle * 0.42);
@@ -481,7 +481,7 @@ void main() {
             float bgLuma = stStruct.x;
             float contour = stStruct.y;
 
-            // 3b. 真 3D 球面投影经纬测地弧网（在漆黑底版上清澈优雅地展现立体穹顶！）
+            // 3b. 真 3D 球面投影经纬测地弧网（在漆黑底版上清澈平滑地展现立体穹顶！）
             vec2 spXY = zRel / max(zRad, 1.0);
             float spR2 = dot(spXY, spXY);
             float spZ = sqrt(max(1.0 - min(spR2, 0.999), 0.001));
@@ -516,7 +516,7 @@ void main() {
                                + exp(-abs(zRel.y) / max(0.48 * guiScale, 0.42)) * smoothstep(sealR * 0.72, 0.0, abs(zRel.x))) * 0.28;
             float phiSeal = stSaturate(sealRing * 0.58 + sealSlash * 0.64 + sealOuterTicks + centerCross);
 
-            // 极纯粹漆黑建筑测绘图纸成色：75%+ 深邃 #020306 黑底，主轮廓锐白清晰，无高频白糊块！
+            // 纯黑建筑测绘图纸成色：75%+ 深邃 #020306 黑底，主轮廓锐白清晰，无高频白糊块！
             float draftedLuma = pow(stSaturate(bgLuma), 2.15) * 0.16 + contour * 0.54;
             float bpExtraDiag = 0.0;
             if (globalBp > 0.25) {
@@ -554,12 +554,12 @@ void main() {
                  + outerShearTint * (outerCursorArc * 0.68);
     }
 
-    // ===================== 4. 隐藏终极奇观：「六律共鸣 · 终焉法典（HARMONIC // 6/6）」黑曜鎏金星仪冠冕 =====================
+    // ===================== 4. 隐藏联动特效：「六律共鸣 · 终焉法典（HARMONIC // 6/6）」黑曜鎏金星仪冠冕 =====================
     if (harmonicMix > 0.004) {
         vec2 hRel = pPx - CausalCoordMeta.xy;
         float hR = length(hRel);
         float hAng = stSafeAtan(hRel.y, hRel.x);
-        // 外移至 1.15R..1.25R 暗星渊过渡带：彻底避开光子环白光洗白，于漆黑宇宙中绽放尊贵纯正黑曜熔金！
+        // 外移至 1.15R..1.25R 暗星渊过渡带：彻底避开光子环白光洗白，于漆黑宇宙中绽放尊贵标准黑曜熔金！
         float astR1 = rPx * 1.15;
         float astR2 = rPx * 1.25;
         float astMid = (astR1 + astR2) * 0.5;

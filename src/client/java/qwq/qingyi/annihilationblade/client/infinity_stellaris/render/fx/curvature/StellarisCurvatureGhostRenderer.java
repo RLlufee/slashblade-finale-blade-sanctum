@@ -34,7 +34,7 @@ import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.Stellari
  *   <li><b>前导切片（{@code +Δt} · 切伦科夫冷青蓝移）</b>：正向微幅偏置与上行扫描切面；</li>
  *   <li><b>滞后切片（{@code -Δt} · 多普勒绯红/电紫红移）</b>：反向微幅偏置与下行扫描切面。</li>
  * </ul>
- * 即使目标被 {@code EntitySuspensionManager} 定身静止，亦一眼展现震撼的相对论时间膨胀撕裂感。
+ * 即使目标被 {@code EntitySuspensionManager} 定身静止，亦一眼展现鲜明的相对论时间膨胀撕裂感。
  */
 public final class StellarisCurvatureGhostRenderer {
    /** 缓存条目：避免每帧重复抓取同一活体模型。 */

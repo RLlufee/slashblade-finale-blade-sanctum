@@ -10,7 +10,7 @@ import org.joml.Vector3f;
 /**
  * 湮灭之刃「断界神明环 · 螺旋错位立体破笼」巨构组装器（深化神明环意象升级）。
  * <p>
- * 保留宏大圆润的「神明背轮」核心图腾（直径 ~3.3m），彻底根治单平面纸板感与闭合圆笼压迫：
+ * 保留大尺度圆润的「神明背轮」核心图腾（直径 ~3.3m），彻底根治单平面纸板感与闭合圆笼压迫：
  * <ol>
  *   <li><b>前后螺旋错切双半神环</b>：将整座神明大环沿裂口斜轴硬生生劈为前后错开 {@code 0.48m} 的两半圣穹——
  *       前半冠穹右主环居中景（{@code back = 0.96m}），后半渊翼左承环退至深景（{@code back = 1.44m}，半径微扩 {@code +10cm}），
@@ -68,7 +68,7 @@ final class TerminusPresenceHaloBuilder {
 
    // 两半螺旋错位神明主弧规格：{startDeg, spanDeg, armorPeakW, armorHalfThick, railHalfW, slotGap, steps, u0, u1, isFrontPrimary}
    private static final float[][] SOVEREIGN_ARCS = new float[][]{
-      // 半环 0（前半冠穹右主环）：左上断口 56° → 正头顶尊位 90° → 右肩高穹 → 右下 188° 45° 斩裂断口
+      // 半环 0（前半冠穹右主环）：左上断口 56° → 正头顶主位 90° → 右肩高穹 → 右下 188° 45° 斩裂断口
       {  56.0F, 132.0F, 0.058F, 0.032F, 0.017F, 0.056F, 34, 0.00F, 0.50F, 1.0F },
       // 半环 1（后半渊翼左承环）：左腰外侧 324° 起锋 → 左肩外侧 0° → 左上高空 50° 断层错切口（底部敞开 136° 绝不拖地！）
       { 324.0F,  86.0F, 0.050F, 0.028F, 0.015F, 0.050F, 24, 0.56F, 0.94F, 0.0F }
@@ -76,7 +76,7 @@ final class TerminusPresenceHaloBuilder {
 
    // 镂空槽中央 5 枚神构悬浮「星标菱晶节点」：{halfIdx(0=前,1=后), angDeg, radialLen, tangLen, halfThick, uGlobal, arcIdx}
    private static final float[][] HALO_STAR_NODES = new float[][]{
-      { 0,  90.0F, 0.086F, 0.038F, 0.028F, 0.13F, 10 }, // 正头顶尊位「极星圣冠菱晶」（破出双轨，一眼封神！）
+      { 0,  90.0F, 0.086F, 0.038F, 0.028F, 0.13F, 10 }, // 正头顶主位「极星圣冠菱晶」（破出双轨，突出视觉焦点）
       { 0, 136.0F, 0.048F, 0.025F, 0.020F, 0.30F, 11 }, // 右肩外高分度星标
       { 0, 174.0F, 0.042F, 0.022F, 0.018F, 0.44F, 12 }, // 右腰断口前分度星标
       { 1, 356.0F, 0.048F, 0.025F, 0.020F, 0.71F, 13 }, // 左肩外侧深景分度星标
@@ -93,19 +93,19 @@ final class TerminusPresenceHaloBuilder {
    // 外脊顺切线后掠式蓝曜水晶刃翼（各自精确焊合前半环/后半环的 3D 螺旋曲面！）
    // {halfIdx, angDeg, lenOut, baseHalfArcRad, halfThick, sweepTangentDir, seed, shardIdx}
    private static final float[][] CRYSTAL_BLADE_FINS = new float[][]{
-      { 0, 148.0F, 0.205F, 0.165F, 0.019F, -1.26F, 0.14F,  8 }, // 前半环右肩旗舰后掠晶刀翼
+      { 0, 148.0F, 0.205F, 0.165F, 0.019F, -1.26F, 0.14F,  8 }, // 前半环右肩核心后掠晶刀翼
       { 0, 108.0F, 0.148F, 0.128F, 0.015F, -1.16F, 0.37F,  9 }, // 前半环冠顶偏右流线晶刃翼
       { 1, 356.0F, 0.188F, 0.152F, 0.017F, +1.22F, 0.62F, 10 }, // 后半环左肩外侧承托后掠晶刀翼
       { 1,  26.0F, 0.135F, 0.118F, 0.014F, +1.12F, 0.84F, 11 }  // 后半环左上高空收锋流线晶刀翼
    };
 
-   // 中夹层持续缓慢逆旋的同轴神构细星轨（2 段平衡冷靛流光星弧，彻底告别底部零碎灰线）
+   // 中夹层持续缓慢逆旋的同轴神构细星轨（2 段平衡冷靛流光星弧，避免底部零碎灰线）
    private static final float[][] ASTROLABE_SUB_ARCS = new float[][]{
       {  18.0F, 66.0F, 0.005F, 0.019F, 0.007F, 18, 0.05F, 0.34F },
       { 196.0F, 56.0F, 0.005F, 0.018F, 0.007F, 16, 0.54F, 0.80F }
    };
 
-   // 深景反倾空间副弧（1 段宏大斜掠深景弧，极简干净拉出最终远景纵深）
+   // 深景反倾空间副弧（1 段大尺度斜掠深景弧，极简干净拉出最终远景纵深）
    private static final float[][] CROSS_SUB_ARCS = new float[][]{
       {  28.0F, 76.0F, 0.006F, 0.020F, 0.008F, 20, 0.10F, 0.46F }
    };
@@ -115,7 +115,7 @@ final class TerminusPresenceHaloBuilder {
    private final Vector3f tmpV1 = new Vector3f();
    private final Vector3f tmpN = new Vector3f();
 
-   /** 统一的 3D 螺旋弓曲偏移：中段昂扬向前、两端柔雅向后退让，彻底告别俯视扁平直线！ */
+   /** 统一的 3D 螺旋弓曲偏移：中段昂扬向前、两端柔雅向后退让，避免俯视扁平直线！ */
    static float evalHelicalZ(float frac, float archAmp) {
       float d = 2.0F * frac - 1.0F;
       return archAmp * d * d;
@@ -361,7 +361,7 @@ final class TerminusPresenceHaloBuilder {
          float thickScale;
          float endShear = 0.0F;
          if (isFrontPrimary) {
-            // 冠顶尊位（frac ≈ 0.26，对应正头顶 90°）平滑隆起神冠主脊峰，增强神明背轮威仪！
+            // 冠顶顶点（frac ≈ 0.26，对应正头顶 90°）平滑隆起神冠主脊峰，增强神明背轮威仪！
             float crownBoost = (float)Math.exp(-Math.pow((frac - 0.27F) / 0.14F, 2.0));
             if (frac < 0.14F) {
                float u = frac / 0.14F;
@@ -749,7 +749,7 @@ final class TerminusPresenceHaloBuilder {
       };
       for (int f = 0; f < 8; f++) {
          int[] tr = tris[f];
-         // 前外两面及背外两面取冰青圣辉（0.88），其余切面取深蓝宝石晶（0.62），明暗切面反差高级锐利！
+         // 前外两面及背外两面取冰青圣辉（0.88），其余切面取深蓝宝石晶（0.62），明暗切面反差轮廓锐利！
          float role = (f == 0 || f == 3 || f == 4 || f == 7) ? 0.88F : 0.62F;
          TerminusPresencePrimitives.transformWorldNormal(this.rot, norms[f][0], norms[f][1], norms[f][2], leftX, leftZ, backX, backZ, this.tmpN);
          TerminusPresencePrimitives.emitTriOutwardPerVertexMeta(buf,
@@ -884,7 +884,7 @@ final class TerminusPresenceHaloBuilder {
          float rxP = localPts[i][0] - kx, ryP = localPts[i][1] - ky;
          float fLx = kx + rxP * 0.92F, fLy = ky + ryP * 0.92F;
          float bLx = kx + rxP * 0.96F, bLy = ky + ryP * 0.96F;
-         // 翼尖顺螺旋势轻微后掠 +0.025m，增强 3D 流动美感
+         // 翼尖顺螺旋势轻微后掠 +0.025m，增强 3D 流动观感
          float tipZ = (i >= 2 ? +0.025F : 0.0F);
          fx[i] = TerminusPresencePrimitives.transformArcPointX(this.rot, fLx, fLy, zArch + tipZ + halfThick, cL, cB, baseX, leftX, backX);
          fy[i] = TerminusPresencePrimitives.transformArcPointY(this.rot, fLx, fLy, zArch + tipZ + halfThick, cU, baseY);

@@ -88,7 +88,7 @@ void evalPodDiskPoint(
     float gGrav = stGravitationalRedshift(r, rs);
     float gTotal = clamp(gDoppler * gGrav, 0.24, 3.05);
 
-    // 高色度纯深空卡冈图雅色板（迎面电光切伦科夫冰青星白 × 赤道皇家深蓝 × 背离璀璨天文星金，0% 粉紫零灰蒙！）
+    // 高色度纯深空卡冈图雅色板（迎面电光切伦科夫冰青星白 × 赤道皇家深蓝 × 背离明亮天文星金，0% 粉紫零灰蒙！）
     float baseK = mix(1950.0, 18500.0, stSafePow(ntTemp, 0.72)) + hotKnots * 4200.0 * ntTemp;
     vec3 physBb = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
     vec3 deepCobalt = vec3(0.014, 0.190, 0.840);
@@ -198,7 +198,7 @@ void integratePodDiskSeg(
     float vA = zA * invSqrt2H;
     float vB = zB * invSqrt2H;
 
-    // 5~8 子步紧致分层积分，彻底消灭微缩黑洞无 TAA 下沿赤道掠射面的细颗粒噪点，呈 IMAX 丝绸质感！
+    // 5~8 子步紧致分层积分，彻底消灭微缩黑洞无 TAA 下沿赤道掠射面的细颗粒噪点，呈 IMAX 丝绸表现！
     float spanH = abs(dzSeg) / max(H, 1.0e-4);
     int subN = clamp(int(ceil(spanH * 1.65 + segLen / max(H * 1.6, 0.065))), 5, 8);
     bool useErf = abs(dzSeg) > H * 0.06;

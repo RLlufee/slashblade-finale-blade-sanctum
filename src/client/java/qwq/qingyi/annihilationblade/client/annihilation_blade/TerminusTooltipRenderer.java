@@ -34,7 +34,7 @@ import qwq.qingyi.annihilationblade.render_engine.gui.EngineGuiBridge;
  * <p>
  * <ul>
  *   <li><b>Stratum S1</b>：{@code beforeS1}（Z1 黑洞背层 → Z1.2 3D OBJ 刀体 → Z1.5 因果场 → Z1.6 共振场 → Z2A 环后流星/幻影剑/碎镜/微晶底框）
- *       → S1 文字层（Z2A 环后文字与物品图标）→ {@code afterS1}（Z3 360° 前环霸气劈过 Z2A → Z2B 环前流星/碎镜/微晶底框/诗句弧/因果弧/共振几何/CAD 矢量细线）；</li>
+ *       → S1 文字层（Z2A 环后文字与物品图标）→ {@code afterS1}（Z3 360° 前环直接横穿 Z2A → Z2B 环前流星/碎镜/微晶底框/诗句弧/因果弧/共振几何/CAD 矢量细线）；</li>
  *   <li><b>Stratum S2</b>：S2 文字层（Z2B 环前文字与物品、诗句微影、联动微注、时差标、CAD 工程编号与溯源微注、闭幕落句、纯享观星微字提示）
  *       → {@code afterS2}（Z2B 碰撞火花与潮汐电弧 → 归墟回响残影 → Z4 1 SA + 6 SE 全屏空间后处理）。</li>
  * </ul>

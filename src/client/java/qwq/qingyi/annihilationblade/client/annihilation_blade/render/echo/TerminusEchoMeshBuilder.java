@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」电影级 3D 几何构建与合批渲染器。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」 3D 几何构建与合批渲染器。
  * <p>
  * <ul>
  *   <li>{@code mirrorVbo}：三层纵深神构偏折镜（后景暗曜盾底 / 中层薄膜干涉主镜 / 前景悬浮星仪环 + 6 枚弹性菱晶护翼 + 12 碎镜片）；</li>
@@ -322,7 +322,7 @@ public final class TerminusEchoMeshBuilder {
             Vec3 rx2 = rotateInPlane(new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, 0.0, 1.0), -ageF * 0.045F);
             Vec3 rz2 = rotateInPlane(new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, 0.0, 1.0), -ageF * 0.045F + (float)(Math.PI * 0.5));
 
-            // 外圈 3 段实心黑曜镰刃断弧 + 内圈 2 段暗弧（实心厚黑曜镰身在草地上切出凌厉剪影！）
+            // 外圈 3 段实心黑曜镰刃断弧 + 内圈 2 段暗弧（实心厚黑曜镰身在草地上切出锐利剪影！）
             for (int seg = 0; seg < 3; seg++) {
                double s0 = seg * (Math.PI * 2.0 / 3.0) + 0.15;
                this.emitCrescentBladeArc(

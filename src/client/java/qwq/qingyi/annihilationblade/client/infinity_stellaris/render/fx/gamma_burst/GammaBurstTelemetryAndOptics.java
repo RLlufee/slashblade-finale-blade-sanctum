@@ -79,7 +79,7 @@ final class GammaBurstTelemetryAndOptics {
       float spinClock = frame.time * (0.95F + 0.75F * warnProg) + fx.seed01 * 6.28318F;
 
       for (int layer = 0; layer < layers; layer++) {
-         // 3 层自上而下依次错峰点燃：顶层 0.00 → 中层 0.14 → 底层 0.28，极富天基武器逐级解锁仪式感
+         // 3 层自上而下依次错峰点燃：顶层 0.00 → 中层 0.14 → 底层 0.28，极富天基武器逐级解锁节奏感
          float layerDelay = layer * 0.14F;
          float reveal = GammaBurstFx.clamp01((warnProg - layerDelay) / Math.max(0.22F, 0.68F - layerDelay));
          if (reveal <= 0.005F) {

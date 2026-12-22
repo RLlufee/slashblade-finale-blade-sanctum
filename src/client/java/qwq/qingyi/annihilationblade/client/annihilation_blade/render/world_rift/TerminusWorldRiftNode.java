@@ -163,7 +163,7 @@ final class TerminusWorldRiftNode {
    }
 
    float effectRadius(float globalScale) {
-      // 拓宽潮汐吸积外径（僵尸≈2.30m），令相对论哈勃星云盘与引力透镜拥有宏大构图空间
+      // 拓宽潮汐吸积外径（僵尸≈2.30m），令相对论哈勃星云盘与引力透镜拥有大尺度构图空间
       return Math.max(2.10F, Math.max(this.width * 1.80F, this.height * 1.18F)) * globalScale;
    }
 
@@ -187,10 +187,10 @@ final class TerminusWorldRiftNode {
    }
 
    /**
-    * 为单个活跃奇点向 GPU TBO 粒子池注入极度克制的外围顺流向心微尘与沿裂轴爆发星丝：
+    * 为单个活跃奇点向 GPU TBO 粒子池注入高度克制的外围顺流向心微尘与沿裂轴爆发星丝：
     * <ul>
     *   <li>严禁在奇点中心纯黑视界核（{@code r < 1.35 * holeR}）生成或穿行任何高亮粒子，100% 守住深邃负空间；</li>
-    *   <li>大幅削减 75% 无序外围长条（告别「满屏撒牙签」与「粉色海胆黑洞」），只用稀疏细锐冷靛微尘引导视线流向奇点。</li>
+    *   <li>大幅削减 75% 无序外围长条（避免「满屏撒牙签」与「粉色海胆黑洞」），只用稀疏细锐冷靛微尘引导视线流向奇点。</li>
     * </ul>
     */
    void emitParticlesForTick(

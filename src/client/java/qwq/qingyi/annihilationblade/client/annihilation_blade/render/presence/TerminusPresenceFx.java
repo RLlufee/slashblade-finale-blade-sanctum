@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 湮灭之刃「多层空间破裂」五层常驻奇观渲染承载器。
+ * 湮灭之刃「多层空间破裂」五层常驻特效渲染承载器。
  * <p>
  * <ul>
  *   <li><b>硬件 D24 深度自遮挡 × 物理双面厚晶分离</b>：

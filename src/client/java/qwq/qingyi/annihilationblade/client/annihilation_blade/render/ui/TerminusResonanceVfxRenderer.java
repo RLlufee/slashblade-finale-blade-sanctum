@@ -27,7 +27,7 @@ import qwq.qingyi.annihilationblade.render_engine.gl.RenderFence;
 import qwq.qingyi.annihilationblade.render_engine.gui.EngineGuiBridge;
 
 /**
- * 交互式黑洞碎镜 Tooltip · 电影级七法则跨维度共振渲染器（26.1.2 {@link EngineGuiBridge} + {@link EngineVertexBuffer} 版）。
+ * 交互式黑洞碎镜 Tooltip · 七法则跨维度共振渲染器（26.1.2 {@link EngineGuiBridge} + {@link EngineVertexBuffer} 版）。
  */
 public final class TerminusResonanceVfxRenderer {
     public static final TerminusResonanceVfxRenderer INSTANCE = new TerminusResonanceVfxRenderer();
@@ -282,7 +282,7 @@ public final class TerminusResonanceVfxRenderer {
         }
     }
 
-    /** Pass Z2A / Z2B 双夹层电影级 GPU 立体几何渲染（{@code ab_tooltip_resonance_geo}）。 */
+    /** Pass Z2A / Z2B 双夹层 GPU 立体几何渲染（{@code ab_tooltip_resonance_geo}）。 */
     public void renderResonanceGeometryLayer(
             EngineGuiBridge.GuiPassContext ctx,
             TerminusLiquidGlassPass.LayoutSpec spec,

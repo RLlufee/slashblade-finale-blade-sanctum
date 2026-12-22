@@ -34,10 +34,10 @@ import org.lwjgl.opengl.GL13;
 /**
  * 湮灭之刃专属 3D 活体单平面刚体剖分与实心深渊断面渲染器（落地，服务断空 / 归墟等居合斩断演出）。
  * <p>
- * 实现<b>极致居合三段式节奏</b>与<b>纯冷靛色板（0% 暖金）</b>：
+ * 实现<b>居合三段式节奏</b>与<b>纯冷靛色板（0% 暖金）</b>：
  * <ol>
  *   <li><b>瞬闪滞留定格态（{@code splitProgress == 0}）</b>：模型保留真实皮肤与被斩瞬态，沿斜切面浮现 2px 冰青→恒星白灼亮切缝
- *       及极微 1~2cm 空间震颤（压抑张力拉满）；</li>
+ *       及极微 1~2cm 空间震颤（压抑张力达到峰值）；</li>
  *   <li><b>纳刀齐斩错位态（{@code splitProgress: 0 → 1}）</b>：合鞘瞬间两半刚体沿真实切面切向干脆滑移并失重微倾，
  *       双侧实心横截面（Cap）完全显露极夜渊蓝星渊与冰青锋边，零空心纸壳穿帮；</li>
  *   <li><b>空间晶化消散态（{@code dissolveProgress: 0 → 1}）</b>：按 3D Voronoi 晶胞由外缘向内逐晶烧蚀化为冰青空间星尘。</li>
@@ -294,7 +294,7 @@ public final class TerminusEntitySliceRenderer implements EngineHookRegistry.Ent
          ax = 0.0F; ay = 0.0F; az = 1.0F;
       }
 
-      // 两半刚体各自偏移与旋转角（按实体体型自适应缩放：上半暴烈弹射错位并大幅仰翻 41° 完整亮出深渊星海横截面！）
+      // 两半刚体各自偏移与旋转角（按实体体型自适应缩放：上半快速弹射错位并大幅仰翻 41° 完整亮出深渊星海横截面！）
       float refHeight = Math.max(split.halfCenterY[1], split.halfCenterY[0] + 0.35F);
       float entityScale = Mth.clamp(refHeight * 1.15F, 0.65F, 1.52F);
       float[] hOffX = new float[2];

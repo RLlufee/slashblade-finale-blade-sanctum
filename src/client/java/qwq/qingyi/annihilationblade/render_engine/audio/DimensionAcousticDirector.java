@@ -94,7 +94,7 @@ public final class DimensionAcousticDirector {
             if (effect > 0 && slot > 0 && AL10.alGetError() == AL10.AL_NO_ERROR) {
                 EXTEfx.alEffecti(effect, EXTEfx.AL_EFFECT_TYPE, EXTEfx.AL_EFFECT_REVERB);
                 if (AL10.alGetError() == AL10.AL_NO_ERROR) {
-                    // 冷冽空间金属回廊混响预设（高密度、清透金属反射、1.45s 优雅尾韵）
+                    // 冷冽空间金属回廊混响预设（高密度、清透金属反射、1.45s 平滑尾韵）
                     EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DENSITY, 0.92F);
                     EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DIFFUSION, 0.85F);
                     EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_GAIN, 0.42F);
@@ -800,7 +800,7 @@ public final class DimensionAcousticDirector {
         );
     }
 
-    /** SE 6 虚无权域第五幕：现实重绘声场优雅回升。 */
+    /** SE 6 虚无权域第五幕：现实重绘声场平滑回升。 */
     public static void triggerVoidDominionRestore(Vec3 worldPos, float distanceFactor) {
         if (distanceFactor <= 0.04F) {
             return;

@@ -157,7 +157,7 @@ float fxSceneDistance(float depth, vec2 uv, mat4 invProj) {
     return length(v.xyz / v.w);
 }
 
-// Interleaved Gradient Noise：用于体积光线步进抖动，比白噪声噪点细腻一个量级。
+// Interleaved Gradient Noise：用于体积光线步进抖动，比白噪声噪点细密一个量级。
 float fxIGN(vec2 pixel, float time) {
     vec2 p = pixel + vec2(fract(time * 13.37) * 59.0, fract(time * 7.19) * 37.0);
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));

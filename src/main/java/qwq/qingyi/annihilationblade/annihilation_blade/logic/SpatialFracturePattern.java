@@ -3,7 +3,7 @@ package qwq.qingyi.annihilationblade.annihilation_blade.logic;
 import net.minecraft.util.Mth;
 
 /**
- * 湮灭之刃终极 SA「空间破碎·万象裂隙」双端权威 600t（30.00s）时间轴契约。
+ * 湮灭之刃奥义 SA「空间破碎·万象裂隙」双端权威 600t（30.00s）时间轴契约。
  * <p>
  * 服务端（{@link SpatialFractureExecutor}）与客户端导演过场/实景重铸渲染（{@code TerminusSpatialFractureFx}）
  * 严格共用同一份时间轴与位打包契约（保持 {@code ModNetwork.PROTOCOL_VERSION = "17"} 零协议破坏）：
@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
  *  310 ─ 370t ( 3.00s)  Act IV  奇点归零·死寂四连居合：物理 CRT 纵→横压扁针尖（零色散纯白星芒）→ 0.5s 绝对死寂 → 4 拍 12fps 手绘居合劈开黑屏
  *  370 ─ 456t ( 4.30s)  Act V   碎星超新星·破镜回场：冷靛×冰青×铂银×克制洋红碎星超新星，碎镜倒卷重组砸回 Minecraft 真实战场
  *  456 ─ 524t ( 3.40s)  实景终结蓄压：天空碎裂镜穹 × 多块地形刚体浮空错位 × 520t 3D 活体预抓拍 × 518~524t 实景绝对死寂呼吸拍
- *  524 ─ 600t ( 3.80s)  终极实景碎星超新星清算（常规怪零红尸 6 块真皮肤碎解）→ 576t 无缝交接独立 30~60s 余韵 → 600t 总轴收官
+ *  524 ─ 600t (3.80s) 最终实景碎星超新星清算（常规怪零红尸 6 块真皮肤碎解）→ 576t 无缝交接独立 30~60s 余韵 → 600t 总轴收官
  * </pre>
  */
 public final class SpatialFracturePattern {
@@ -41,7 +41,7 @@ public final class SpatialFracturePattern {
    public static final int BEAM_HIT_TICK = 46;
    /** 主光束持续压制结束 tick（供 OFF/旁观者实景观赏）。 */
    public static final int BEAM_HOLD_END_TICK = 68;
-   /** 炮口双环优雅收束窗口。 */
+   /** 炮口双环平滑收束窗口。 */
    public static final int GATE_FADE_START = 62;
    public static final int GATE_FADE_END = 82;
 
@@ -90,7 +90,7 @@ public final class SpatialFracturePattern {
    public static final int SILENCE_START_TICK = 518;
    /** 终结前 4 tick 广播待处决活体列表供客户端静默 3D 预抓拍。 */
    public static final int SHATTER_PRECAPTURE_TICK = 520;
-   /** 终极实景碎星超新星爆轰与服务端终焉静默处决同步引爆 tick（26.20s）。 */
+   /** 最终实景碎星超新星爆轰与服务端终焉静默处决同步引爆 tick（26.20s）。 */
    public static final int DETONATE_TICK = 524;
    /** 爆炸冲击波球壳主扩散时长（tick）。 */
    public static final int SHOCK_DURATION = 34;

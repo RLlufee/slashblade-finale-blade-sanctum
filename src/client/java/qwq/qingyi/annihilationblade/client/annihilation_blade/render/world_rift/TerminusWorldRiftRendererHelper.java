@@ -27,7 +27,7 @@ import org.joml.Vector3f;
  *   <li>零 GC 封装最多 8 座真 3D 弦月日蚀奇点（含绷弦预备张力 {@code preSnapTension} 与临界空间断口参数）；</li>
  *   <li>将 Stage 2a 已渲染完毕的 {@code targets.body} 只读绑定至 {@code GL_TEXTURE15 (BodyMaskTex)}，使 Stage 4 光子环与后盘
  *       在前景扭曲活体处真实退让，彻底根除「白圈硬切僵尸脸」；并彻底停用低清 42m {@code WorldCapture} 区块硬切，根除犬牙锯齿与蓝灰月牙；</li>
- *   <li><b>绝对稳态电影定焦原则（0% FOV 抽拉）</b>：靠保高光暗场压制、冷靛水平变形星芒与克制短震营造空间撕裂威压，彻底告别镜头晕眩。</li>
+ *   <li><b>绝对稳态电影定焦原则（0% FOV 抽拉）</b>：靠保高光暗场压制、冷靛水平变形星芒与克制短震营造空间撕裂威压，避免镜头晕眩。</li>
  * </ul>
  */
 public final class TerminusWorldRiftRendererHelper {
@@ -197,7 +197,7 @@ public final class TerminusWorldRiftRendererHelper {
       final int fBCount = bCount;
       final float fBp = Mth.clamp(blueprintMix, 0.0F, 1.0F);
       final float fGlobalInt = Mth.clamp(globalIntensity, 0.0F, 1.4F);
-      // 极度克制的冷棱镜微色散倍率（彻底根绝白天蓝天绿草劈出黄/橙色带）
+      // 高度克制的冷棱镜微色散倍率（彻底根绝白天蓝天绿草劈出黄/橙色带）
       final float caScale = (quality.preset() == ModConfig.StellarisQualityPreset.BALANCED) ? 0.16F : 0.24F;
 
       return new EnginePass(
@@ -227,7 +227,7 @@ public final class TerminusWorldRiftRendererHelper {
       );
    }
 
-   /** 汇总本帧全奇点光学后处理：零 FOV 抽拉，以保高光深暗压场、锐利冷青水平变形星芒与干脆裂界冲击帧营造高级电影震撼。 */
+   /** 汇总本帧全奇点光学后处理：零 FOV 抽拉，以保高光深暗压场、锐利冷青水平变形星芒与干脆裂界冲击帧营造高对比度光学层次。 */
    public static void applyOptics(
       OpticsState optics,
       float maxTwistTension,

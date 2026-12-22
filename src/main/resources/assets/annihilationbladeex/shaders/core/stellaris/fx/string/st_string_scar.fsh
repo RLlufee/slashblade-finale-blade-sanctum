@@ -11,7 +11,7 @@
 //   - 消费 AFTER_BLOCK_ENTITIES 纯净不透明 R32F 深度，零方块破坏，兼容浅水、斜坡、台阶与光影；
 //   - GL_FRONT + GL_DEPTH_CLAMP 穿行安全，站在裂痕正上方俯视依然 100% 连续无裁切；
 //   - 狭长刀锋透镜轮廓：沿地表起伏撕开 10~24m 长的极夜星海深沟，内含 8 步真 3D 视差黑曜断壁 +
-//     双层璀璨无尽星海喉底 + 冰青/天文星金冷却缝合唇缘，末期自两端向中央拉链式缝合闭合！
+//     双层明亮无尽星海喉底 + 冰青/天文星金冷却缝合唇缘，末期自两端向中央拉链式缝合闭合！
 // =================================================================================================
 uniform sampler2D Sampler0; // 全分辨率 R32F 纯净场景深度
 uniform sampler2D Sampler1; // RGBA32F ReliefMeta
@@ -132,7 +132,7 @@ void main() {
         return;
     }
 
-    // ── Pass 1: HDR 8 步真 3D 视差曜石断壁 + 沟底璀璨无尽星海 + 拉链缝合光丝 ──
+    // ── Pass 1: HDR 8 步真 3D 视差曜石断壁 + 沟底明亮无尽星海 + 拉链缝合光丝 ──
     vec3 cWhite = stPhaseStarWhite(phase);
     vec3 cCyan  = stPhaseNebulaCyan(phase);
     vec3 cRoyal = mix(vec3(0.03, 0.24, 0.94), stPhaseNebulaViolet(phase), 0.25);

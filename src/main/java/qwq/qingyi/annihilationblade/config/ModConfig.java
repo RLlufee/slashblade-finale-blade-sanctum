@@ -304,7 +304,7 @@ public final class ModConfig {
             this.screenFlash = doubleValue(builder, CLIENT_SPEC_REF, SECTION, "fx_screen_flash", 1.0, 0.0, 1.0, "全屏闪白强度上限");
             this.chromaticAberration = doubleValue(builder, CLIENT_SPEC_REF, SECTION, "fx_chromatic_aberration", 1.0, 0.0, 2.0, "色散后处理强度倍率");
             this.withShaderPack = boolValue(builder, CLIENT_SPEC_REF, SECTION, "fx_with_shader_pack", true, "加载 Iris 光影包时保持引擎渲染");
-            this.bladeFullbrightVision = boolValue(builder, CLIENT_SPEC_REF, SECTION, "blade_fullbright_vision", true, "持有双终极刀时启用无图标永昼夜视");
+            this.bladeFullbrightVision = boolValue(builder, CLIENT_SPEC_REF, SECTION, "blade_fullbright_vision", true, "持有无尽星空或湮灭之刃时启用无图标永昼夜视");
             builder.pop();
         }
     }
@@ -375,7 +375,7 @@ public final class ModConfig {
             this.celestialNebulaDomeEnabled = boolValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_celestial_nebula_dome_enabled", true, "启用天穹星云穹顶渲染");
             this.saAftermathSeconds = doubleValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_sa_aftermath_seconds", 30.0, 0.0, 90.0, "真空衰变 SA 余韵停留秒数");
             this.saCloudScarSeconds = doubleValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_sa_cloud_scar_seconds", 0.0, 0.0, 180.0, "天穹云痕残留秒数");
-            this.saCastBannerEnabled = boolValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_sa_cast_banner_enabled", true, "启用终极 SA 电影标题横幅");
+            this.saCastBannerEnabled = boolValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_sa_cast_banner_enabled", true, "启用 SA 标题横幅");
             this.tooltipLiquidGlassEnabled = boolValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_tooltip_liquid_glass_enabled", true, "启用物理液态玻璃折射 Tooltip");
             this.tooltipBlackHolePreviewEnabled = boolValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_tooltip_black_hole_preview_enabled", true, "启用侧挂交互式黑洞预览窗");
             this.tooltipVisualStyle = enumValue(builder, CLIENT_SPEC_REF, SECTION, "stellaris_tooltip_visual_style", TooltipVisualStyle.LIQUID_GLASS_STAR_MAP, "无尽星空 Tooltip 视觉风格");

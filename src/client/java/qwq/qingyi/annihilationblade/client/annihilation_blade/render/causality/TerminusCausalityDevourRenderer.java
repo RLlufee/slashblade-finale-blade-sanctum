@@ -247,7 +247,7 @@ public final class TerminusCausalityDevourRenderer {
          int slitByte = Mth.clamp(Math.round(slitProx * 255.0F), 0, 255);
          int cellByte = (hashes[t] & 255);
 
-         // 检查是否属于大块面（如僵尸躯干/头部）：若是则零 GC 执行 4 瓣中点细分令潮汐拉丝曲线丝滑自然
+         // 检查是否属于大块面（如僵尸躯干/头部）：若是则零 GC 执行 4 瓣中点细分令潮汐拉丝曲线平滑自然
          float e01 = distSqr(x0, y0, z0, x1, y1, z1);
          float e12 = distSqr(x1, y1, z1, x2, y2, z2);
          float e20 = distSqr(x2, y2, z2, x0, y0, z0);

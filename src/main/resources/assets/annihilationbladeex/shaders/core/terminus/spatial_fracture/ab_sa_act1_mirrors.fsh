@@ -27,7 +27,7 @@ uniform sampler3D Noise3D;  // 64³ 体积噪声（GL_TEXTURE12）
 uniform vec2 OutSize;
 uniform vec4 FrameMeta;  // x=frameIdx, y=timeSec, z=seed01, w=qualitySteps
 uniform vec4 ActMeta;    // x=actProgress(0..1), y=opacity(0..1), z=worldCaptureFaceSize, w=worldCaptureReady(0/1)
-uniform vec4 BreakMeta;  // x=碎屏转场进度(0=纯Act1, 0..1=真实世界炸裂掀开), y=hasPrevEmit(0/1), z=camRollRad, w=slashIntensity(0..1)
+uniform vec4 BreakMeta;  // x=碎屏转场进度(0=纯Act1, 0..1=真实世界碎裂掀开), y=hasPrevEmit(0/1), z=camRollRad, w=slashIntensity(0..1)
 uniform vec4 FinaleMeta; // x=finaleCleave(0..1 斩碎镜群), y=finalePart(0..1 向四周拨开碎片群), z=act2BackdropMix(0..1), w=cleaveFlash(0..1)
 
 in vec2 texCoord;
@@ -156,7 +156,7 @@ void evalMirrorCanyon3D(
     vec3 col  = mix(canyonBgCol, act2Col, act2Mix);
     vec3 emit = mix(canyonBgEmit, act2Emit, act2Mix);
 
-    // 3. 14 座真 3D 倾斜黑曜镜碑：常规穿行 -> 聚拢成镜障 -> 十字斩碎成 56 块残片 -> 向四周霸道拨开揭露碎星核！
+    // 3. 14 座真 3D 倾斜黑曜镜碑：常规穿行 -> 聚拢成镜障 -> 十字斩碎成 56 块残片 -> 向四周向四周推开揭露碎星核！
     const int SLAB_COUNT = 14;
     float baseZ = floor(camAdvance / 2.6) * 2.6;
     float gatherVeil = smoothstep(0.42, 0.68, actP) * (1.0 - smoothstep(0.02, 0.55, finalePart));
@@ -405,7 +405,7 @@ void main() {
     vec3 finalCol = canyonCol;
     vec3 finalEmit = canyonEmit;
 
-    // ─── Prologue 46~56t 碎屏破界转场：真实世界视口沿 1.5px 锋锐玻璃切线炸裂掀开，无缝坠入 3D 镜碑裂谷！ ───
+    // ─── Prologue 46~56t 碎屏破界转场：真实世界视口沿 1.5px 锋锐玻璃切线碎裂掀开，无缝坠入 3D 镜碑裂谷！ ───
     if (breakProg > 0.002 && breakProg < 0.998 && FinaleMeta.z < 0.001) {
         vec3 realEmit = (BreakMeta.y > 0.5) ? max(stSanitize(textureLod(Sampler1, uv, 0.0).rgb), vec3(0.0)) : vec3(0.0);
 

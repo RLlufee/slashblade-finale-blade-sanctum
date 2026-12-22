@@ -48,7 +48,7 @@ vec3 stStarfield8TapConserved(vec3 dir, float scale, float time, float angFootpr
 }
 
 // 距离自适应屏幕空间线宽 AA（总光通量守恒）：
-// 金属环与浑天仪细刻度线在远距强制钳位最小屏幕半宽 wDraw = max(w0, dist * aaK)，亮度乘 w0 / wDraw 彻底告别虚线断裂与爆闪
+// 金属环与浑天仪细刻度线在远距强制钳位最小屏幕半宽 wDraw = max(w0, dist * aaK)，亮度乘 w0 / wDraw 避免虚线断裂与爆闪
 float stDistanceAdaptiveLineAA(float signedDist, float halfWidthWorld, float camDist, float aaK, out float fluxScale) {
     float w0 = max(halfWidthWorld, 1.0e-5);
     float minPixelW = max(camDist * aaK, 1.0e-5);
@@ -58,7 +58,7 @@ float stDistanceAdaptiveLineAA(float signedDist, float halfWidthWorld, float cam
     return 1.0 - smoothstep(wDraw - aa, wDraw + aa, abs(signedDist));
 }
 
-// ─────────────────────────── 终极视觉光学库（无极点 3D 深空 / 星座星图 / 各向异性拉丝金属） ───────────────────────────
+// ─────────────────────────── 通用光学函数库（无极点 3D 深空 / 星座星图 / 各向异性拉丝金属） ───────────────────────────
 
 // 精确点到 2D 线段欧氏距离（零动态分支，用于星窗精密星座连线与天文刻度）
 float stSegmentDist2D(vec2 p, vec2 a, vec2 b) {
@@ -138,7 +138,7 @@ vec3 stStarLayer3DConserved(
     return max(stSanitize(total * nyquist), vec3(0.0));
 }
 
-// 完全无极点、无 ±π 接缝的 3D 球面极夜深空星渊（刀身内芯 / 刀光切片 / 观测翼星窗统一底层美学）
+// 完全无极点、无 ±π 接缝的 3D 球面极夜深空星渊（刀身内芯 / 刀光切片 / 观测翼星窗统一底层风格）
 // 严格遵循设计总纲：深蓝黑极夜暗部 + 真实暗尘埃裂谷 + 切伦科夫冰青/伽马电紫旋度星云丝 + 3 深度层 3D 能量守恒星海
 vec3 stCosmicAbyss3D(
     vec3 worldDir,
@@ -223,7 +223,7 @@ vec3 stConstellationWindow(vec2 uv, float seed, float time, float camDist, float
         vec2 dn = uv - nodes[i];
         float d2 = dot(dn * vec2(1.0, 0.42), dn * vec2(1.0, 0.42));
         float twinkle = 0.72 + 0.28 * sin(time * 3.1 + float(i) * 1.9 + seed * ST_TAU);
-        // 导航节点自带精致 4 芒微型十字星标
+        // 导航节点自带精细 4 芒微型十字星标
         float core = exp(-d2 * 1800.0);
         float crossS = (exp(-abs(dn.y) * 95.0 - abs(dn.x) * 18.0) + exp(-abs(dn.x) * 65.0 - abs(dn.y) * 32.0)) * 0.45 * exp(-d2 * 90.0);
         nodeGlow += (core * 1.45 + crossS) * twinkle;
@@ -288,7 +288,7 @@ vec3 stAnisoBrushedMetal(
 
 
 // 武器刃面 / 观测星翼 / 圣物图标专用：高辨识度无极点 3D 4 芒 / 8 芒呼吸主星（原创 2×2×2 球面单元算法）
-// 相比远景天穹星场放宽窄刃 Nyquist 下限并采用缓和面积补偿，确保窄刀身与翼窗中星辰颗颗璀璨，仅 <3% 针尖核入第 3 阶激发精准星芒
+// 相比远景天穹星场放宽窄刃 Nyquist 下限并采用缓和面积补偿，确保窄刀身与翼窗中星辰颗颗明亮，仅 <3% 针尖核入第 3 阶激发精准星芒
 vec3 stWeaponHeroStars3D(
     vec3 worldDir,
     vec3 parallax3D,

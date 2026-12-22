@@ -30,12 +30,12 @@ import qwq.qingyi.annihilationblade.render_engine.gui.EngineGuiBridge;
 import qwq.qingyi.annihilationblade.render_engine.target.FxTarget;
 
 /**
- * 湮灭之刃电影级零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（MC 26.1.2 {@link EngineGuiBridge} 双 Stratum 轨道 A 适配版）。
+ * 湮灭之刃零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（MC 26.1.2 {@link EngineGuiBridge} 双 Stratum 轨道 A 适配版）。
  * <ol>
  *   <li><b>Pass Z1（{@link #renderBlackHoleBack}）</b>：
  *       原生 1:1 {@code glBlitFramebuffer} 拷屏 → 单遍 MRT 3D RK4 零测地线黑洞光追同时写出
  *       {@code hdrDual.colorTexture}（Z1 背层完整单路能量守恒黑洞/吸积盘/弯曲银河/外环后半）与 {@code hdrDual.emitTexture}（Z3 前层 360° 环抱外环前半与断空刀痕）
- *       → 仅对纯黑洞辐射跑三尺度高斯 Bloom/Halation + 双遍水平变形星芒 → 在全分辨率与原生 1:1 未降采样、未经 AgX 的 {@code screenCopy} 丝滑合成；</li>
+ *       → 仅对纯黑洞辐射跑三尺度高斯 Bloom/Halation + 双遍水平变形星芒 → 在全分辨率与原生 1:1 未降采样、未经 AgX 的 {@code screenCopy} 平滑合成；</li>
  *   <li><b>Pass Z2A / Z2B</b>：由 {@link qwq.qingyi.annihilationblade.client.annihilation_blade.TerminusTooltipRenderer} 通过双 Stratum 切分实现外环前后真穿插；</li>
  *   <li><b>Pass Z3（{@link #renderBlackHoleFront}）</b>：
  *       零二次光追！直接消费 Z1 产出的 {@code hdrDual.emitTexture} 跑前景轻柔 Bloom/星芒，以物理预乘 Alpha 叠合于 Z2A 碎镜与文字前方；</li>
@@ -259,7 +259,7 @@ public final class TerminusLiquidGlassPass {
                 this.drawFullscreenTriangleWithNoise3D(bhShader, noise3dTex);
                 this.mrtPopulatedThisFrame = true;
 
-                // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度电影级 Bloom + 变形星芒
+                // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度 Bloom + 变形星芒
                 this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.colorTexture(), hdrW, hdrH, 1.55F);
 
                 // 4. 全分辨率零频闪合成写回主画面

@@ -27,7 +27,7 @@ import qwq.qingyi.annihilationblade.render_engine.gl.HandCompat;
 import qwq.qingyi.annihilationblade.render_engine.gl.SlashBladeRenderCompat;
 
 /**
- * 湮灭之刃刀体美学 {@link RenderOverrideEvent} 监听器（MC 26.1.2 SlashBlade-Refabricated 适配版）。
+ * 湮灭之刃刀体外观 {@link RenderOverrideEvent} 监听器（MC 26.1.2 SlashBlade-Refabricated 适配版）。
  * <p>
  * <ul>
  *   <li>通过 {@link BladeItemRenderStateAccess} 精准识别湮灭之刃（{@code KIND_TERMINUS}）并携带稳定栈哈希；</li>

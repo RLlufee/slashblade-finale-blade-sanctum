@@ -136,7 +136,7 @@ final class TerminusResonanceGeoEmitter {
          if (isBladeFront != frontLayer) {
             continue;
          }
-         // 3D 透视缩放 + 破门初段丝滑拔出（杜绝 Ψ-0k 门框处堆叠爆白！）
+         // 3D 透视缩放 + 破门初段平滑拔出（杜绝 Ψ-0k 门框处堆叠爆白！）
          float perspScale = Mth.lerp((b.curDepthZ + 1.0F) * 0.5F, 0.76F, 1.14F);
          float emergeScale = b.emergedFromWindow ? Mth.lerp(TerminusTooltipProjection.smoothstep(0.0F, 0.16F, b.progress), 0.42F, 1.0F) : 1.0F;
          float effScale = b.scale * perspScale * emergeScale;
@@ -145,7 +145,7 @@ final class TerminusResonanceGeoEmitter {
          float gTint;
          float bTint;
          if (b.tier == 0) {
-            rTint = 1.00F; gTint = 0.70F; bTint = 0.18F; // 终焉母刃：纯正黑曜鎏金
+            rTint = 1.00F; gTint = 0.70F; bTint = 0.18F; // 终焉母刃：标准黑曜鎏金
          } else if (b.tier == 1) {
             rTint = 0.18F; gTint = 0.92F; bTint = 1.00F; // 断空子刃：空间冰青
          } else {
@@ -167,7 +167,7 @@ final class TerminusResonanceGeoEmitter {
             }
          }
 
-         // 2b. 东方拔刀剑·反曲太刀（Kind 0：6.4:1 修长凌厉纵横比，片元精雕反曲 Sori + 切先 + 菱形刀镡 + 刃纹！）
+         // 2b. 东方拔刀剑·反曲太刀（Kind 0：6.4:1 修长锐利纵横比，片元精雕反曲 Sori + 切先 + 菱形刀镡 + 刃纹！）
          float bx = bhCxPx + b.curNormX * rPxX;
          float by = bhCyPx + b.curNormY * rPxY;
          float dirX = b.dirNormX;

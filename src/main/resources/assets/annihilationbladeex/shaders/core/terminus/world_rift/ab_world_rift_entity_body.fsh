@@ -30,7 +30,7 @@ void main() {
     vec3 baryFw = max(fwidth(vBary), vec3(1.0e-4));
     vec3 baryPx = vBary / baryFw;
     float minBaryPx = min(baryPx.x, min(baryPx.y, baryPx.z));
-    // 极细微 0.9px 暗靛折面棱线（彻底告别“亮白铁丝网鸟巢”，突出厚重暗曜实心碎块质感！）
+    // 极细微 0.9px 暗靛折面棱线（避免“亮白铁丝网鸟巢”，突出厚重暗曜实心碎块表现！）
     float baryHairline = 1.0 - smoothstep(0.15, 0.95, minBaryPx);
 
     float alpha = vColor.a;
@@ -91,7 +91,7 @@ void main() {
             discard;
         }
         vec3 linSkin = pow(max(skinTex.rgb, vec3(0.0)), vec3(2.2)) * lightWrap;
-        // 碎裂阶段压暗为冷靛黑曜剪影底色，保留清晰生物皮肤纹路，彻底告别惨白纸片！
+        // 碎裂阶段压暗为冷靛黑曜剪影底色，保留清晰生物皮肤纹路，避免惨白纸片！
         float voidShift = clamp(strain * 0.28 + shatter * 0.52 + implode * 0.40, 0.0, 0.84);
         vec3 abyssSkin = mix(cAbyss * 1.2 + cRoyal * 0.14, linSkin * vec3(0.30, 0.44, 0.88), 0.52);
         bodyCol = mix(linSkin, abyssSkin, voidShift);

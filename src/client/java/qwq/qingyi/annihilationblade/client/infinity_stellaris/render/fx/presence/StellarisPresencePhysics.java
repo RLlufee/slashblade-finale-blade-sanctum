@@ -487,7 +487,7 @@ public final class StellarisPresencePhysics {
                   vz[n] += (float)(dz * invD * stretch * springK * dt);
                }
             }
-            // 轻微星尘上升热漂 + 优雅螺旋摆动
+            // 轻微星尘上升热漂 + 平滑螺旋摆动
             float phase = this.simTimeSec * 3.8F - n * 0.45F + w * 1.1F;
             vy[n] += (0.28F + 0.24F * Mth.sin(phase)) * dt;
             vx[n] += swirl * 0.18F * Mth.cos(phase) * dt;

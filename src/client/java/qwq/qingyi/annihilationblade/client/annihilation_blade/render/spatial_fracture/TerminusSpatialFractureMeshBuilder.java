@@ -161,7 +161,7 @@ public final class TerminusSpatialFractureMeshBuilder {
          float ry = axisU.y * cs + axisV.y * sn;
          float rz = axisU.z * cs + axisV.z * sn;
 
-         // 两端做 45° 斜切机械断口倾角，告别平直管头
+         // 两端做 45° 斜切机械断口倾角，避免平直管头
          float endCapSlope = (s == 0) ? -0.35F : (s == segments ? 0.35F : 0.0F);
          for (int k = 0; k < 8; k++) {
             float rr = radius + profR[k];
@@ -220,7 +220,7 @@ public final class TerminusSpatialFractureMeshBuilder {
       }
    }
 
-   // ───────────────────────────── 2. 3D 机械黑曜磁轨导轨翼（修长折角沿炮轴夹持聚束，彻底告别粉尖小三角） ─────────────────────────────
+   // ───────────────────────────── 2. 3D 机械黑曜磁轨导轨翼（修长折角沿炮轴夹持聚束，避免粉尖小三角） ─────────────────────────────
 
    public void emitMechanicalClamp(
       Vector3f basePos,
@@ -462,7 +462,7 @@ public final class TerminusSpatialFractureMeshBuilder {
       }
       norm.normalize();
 
-      // 非对称锐角五边形自然碎裂剪影（彻底告别正菱形与方形纸片！）
+      // 非对称锐角五边形自然碎裂剪影（避免正菱形与方形纸片！）
       float[] ax = {  0.00F,  0.54F,  0.34F, -0.46F, -0.58F };
       float[] ay = {  1.00F,  0.22F, -0.88F, -0.72F,  0.36F };
       float[] lit = { 1.00F,  0.92F,  0.14F,  0.08F,  0.35F }; // 仅右上两锋单侧迎光！

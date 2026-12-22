@@ -43,7 +43,7 @@ import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.Stellari
  * <p>
  * 完整协同星穹引擎 v4.5 全部渲染与音频管线，实现无粉紫漂染、320m+ 远景震慑、光速/音速双拍终幕与 30s/75s 悠长余韵交接：
  * <ul>
- *   <li><b>全域纯正深空蓝青金白色板</b>：极夜蓝黑 / 皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极光深靛（R&lt;=0.34）/ &lt;5% 克制天文星金，彻底剔除洋红粉紫；</li>
+ *   <li><b>全域标准深空蓝青金白色板</b>：极夜蓝黑 / 皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极光深靛（R&lt;=0.34）/ &lt;5% 克制天文星金，彻底剔除洋红粉紫；</li>
  *   <li><b>夺夜星图与清透真空泡</b>：释放 64m+ 真实尺度，触发极简天文幕标并铺开清爽深空星图大地，清透冰白薄膜真空泡收紧于 12~36t 零遮挡；</li>
  *   <li><b>巨型黑洞、星矢齐射与七星连线</b>：10~14m 级天顶史瓦西黑洞外环极细中空天文刻度环（不含发白主法阵盘与雾幕）
  *       14 波 1m 级巨型 3D 星矢 + 64m 满域斐波那契天雷流星雨 + 90~100t 七星星座激光收敛引爆坠落；</li>
@@ -115,7 +115,7 @@ public final class VacuumCollapseFx extends EngineEffect {
    static final int INWARD_SHARD_COUNT = 42;
    static final int EJECT_SHARD_COUNT = 54;
 
-   // 纯正深空星穹统一色板（彻底剔除 COL_MAGENTA / COL_CRIMSON）
+   // 标准深空星穹统一色板（彻底剔除 COL_MAGENTA / COL_CRIMSON）
    static final int COL_SAPPHIRE = 0x1E6BFF;
    static final int COL_CYAN = 0x1DF5FF;
    static final int COL_INDIGO = 0x263EBA;

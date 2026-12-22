@@ -389,7 +389,7 @@ public final class WorldRiftChain {
          // 立刻通知 STOP：客户端收到 UNLEASH 后会自行完整演完群体残骸扭杀与回弹，服务端不额外滞留句柄
          AnnihilationFxEvents.worldRiftEnd(buffer.handle);
 
-         // 三段导演级联动：若刀上同时持有「因果坍缩」且开启神威联动，则预约在每处奇点吸穿残骸瞬间，于各敌人原位接管为同源时空裂痕
+         // 三段多机位联动：若刀上同时持有「因果坍缩」且开启神威联动，则预约在每处奇点吸穿残骸瞬间，于各敌人原位接管为同源时空裂痕
          if (handoff) {
             CausalityCollapse.scheduleGroupRiftScars(buffer.player, buffer.level, pending.origin, scarSpecs);
          }

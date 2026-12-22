@@ -239,7 +239,7 @@ void main() {
     vec3 lightPos = CloudLightPos.xyz;
     float lightStr = CloudLightPos.w;
     vec3 lightCol = max(CloudLightCol.rgb, vec3(0.05));
-    // 纯正极夜深空蓝青银边 × 自然冷银积云过渡（彻底移除粉紫绯红偏移）
+    // 标准极夜深空蓝青银边 × 自然冷银积云过渡（彻底移除粉紫绯红偏移）
     vec3 silverTint = mix(lightCol, mix(stPhaseNebulaCyan(phase), stPhaseStarWhite(phase), 0.56), 0.45);
     silverTint = mix(silverTint, vec3(0.84, 0.92, 1.00), scarDay * 0.65);
     vec3 goldRim = stPhaseAstroGold(phase);

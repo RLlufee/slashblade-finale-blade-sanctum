@@ -114,7 +114,7 @@ public final class TerminusShaders {
     @Nullable public static EngineShaderProgram voidRedactionBody;
     @Nullable public static EngineShaderProgram voidRedactionHdr;
 
-    // 终极 SA「空间破碎·万象裂隙」全管线破界着色器
+    // 奥义 SA「空间破碎·万象裂隙」全管线破界着色器
     @Nullable public static EngineShaderProgram saGeoBody;
     @Nullable public static EngineShaderProgram saGeoHdr;
     @Nullable public static EngineShaderProgram saGeoWarp;
@@ -153,7 +153,7 @@ public final class TerminusShaders {
             return;
         }
 
-        // 湮灭之刃零测地线电影级 HDR Tooltip 专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
+        // 湮灭之刃零测地线 HDR Tooltip 专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
         register(provider, "terminus/tooltip/ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
             tooltipBlackHole = s;
             if (s != null) {
@@ -178,7 +178,7 @@ public final class TerminusShaders {
         register(provider, "terminus/blade/ab_blade_shell", DefaultVertexFormat.ENTITY, s -> bladeShell = s);
         register(provider, "terminus/blade/ab_blade_shell_hdr", DefaultVertexFormat.ENTITY, s -> bladeShellHdr = s);
 
-        // 破碎镜界常驻奇观（静态绑定 GL_TEXTURE12 64³ Noise3D）
+        // 破碎镜界常驻特效（静态绑定 GL_TEXTURE12 64³ Noise3D）
         registerNoise3d(provider, "terminus/presence/ab_mirror_halo_body", DefaultVertexFormat.ENTITY, s -> mirrorHaloBody = s);
         registerNoise3d(provider, "terminus/presence/ab_mirror_halo_hdr", DefaultVertexFormat.ENTITY, s -> mirrorHaloHdr = s);
 

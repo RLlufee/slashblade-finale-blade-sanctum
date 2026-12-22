@@ -313,7 +313,7 @@ void evalBipolarJet(
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.55, 1.0e-4));
                 float longEnv = smoothstep(0.0, 0.16, hNorm) * stSafePow(1.0 - hNorm, 1.65);
 
-                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热，背离侧沉入纯正极夜深靛蓝
+                // 朝向观测者的一侧喷流整体多普勒聚束蓝移至切伦科夫冰青白热，背离侧沉入标准极夜深靛蓝
                 vec3 jetDir = axis * poleSign;
                 float gJet = stDopplerFactor(jetDir * 0.48, -rayDir);
                 float jPhase = stSaturate(CaptureMeta.y);

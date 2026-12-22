@@ -1,11 +1,11 @@
 // =================================================================================================
-// 星穹电影管线 (Round 3 IMAX 电影级终铸)：
-// Shot 4D 宇宙级宏观纯硬核物理塌陷库（超尺度指数抽离 × JWST 实拍肌理 3D 赤红螺旋星系漏斗 × 吞光绝对死寂）
-//   1. 彻底告别奶油漩涡与采样点阵网格：将 JWST 红外星云实拍纹理 (Sampler4) 与 3072×1536 实拍银河 (Sampler2)
+// 星穹电影管线 (Round 3 IMAX 终铸)：
+// Shot 4D 宏观纯写实物理塌陷库（超尺度指数抽离 × JWST 实拍肌理 3D 赤红螺旋星系漏斗 × 吞光绝对死寂）
+//   1. 避免奶油漩涡与采样点阵网格：将 JWST 红外星云实拍纹理 (Sampler4) 与 3072×1536 实拍银河 (Sampler2)
 //      以开普勒差动螺旋域映射进真 3D 重力漏斗曲面，采用过零解析锁定 + 32 步极低噪精细分层辐射传输，
 //      雕琢出暗黑分子尘埃峡谷、炽烈星爆星团与丝缕撕裂纤维（0% 点阵麻点、0% 奶油感！）；
 //   2. 4D-1 抽离起手彻底消除粗蓝直线与方块，呈现高速后退的深邃极夜微尘与暗曜流影；
-//   3. 4D-3 吞光绝对死寂彻底消除太极风车对称弯尾与粗白圈，呈现极致窒息的非对称亚像素冷青微视界与一缕碎裂暗红余烬，
+//   3. 4D-3 吞光绝对死寂彻底消除太极风车对称弯尾与粗白圈，呈现强压迫感的非对称亚像素冷青微视界与一缕碎裂暗红余烬，
 //      居中像素级无缝对接 Act V 5A 卡冈图雅事件视界破壳创生！
 //   4. 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字、严格 < 700 行。
 // =================================================================================================
@@ -162,7 +162,7 @@ void stEvalMacroGalaxyFunnel(
     float dt = (tBox1 - tBox0) / float(GSTEPS);
     float t = tBox0 + dt * (0.18 + 0.64 * bn.r);
 
-    // NASA Spitzer / JWST 红外星系终极高反差色板（深暗尘黑 × 血红分子云 × 炽橙星爆 × 钻石金白核团 × 冰青潮汐撕裂丝）
+    // NASA Spitzer / JWST 红外星系最终高反差色板（深暗尘黑 × 血红分子云 × 炽橙星爆 × 钻石金白核团 × 冰青潮汐撕裂丝）
     vec3 bloodCrimson = (envVariant == 3) ? vec3(0.03, 0.18, 0.82) : vec3(0.72, 0.042, 0.012);
     vec3 emberRed     = (envVariant == 3) ? vec3(0.14, 0.72, 1.00) : vec3(1.52, 0.28,  0.055);
     vec3 starGold     = (envVariant == 3) ? vec3(0.68, 0.94, 1.00) : vec3(1.75, 0.92,  0.38);
@@ -199,7 +199,7 @@ void stEvalMacroGalaxyFunnel(
                 float uR = stSaturate((r - innerThroatR) / max(outerGalR - innerThroatR, 0.15));
                 float ang = stSafeAtan(py, px);
                 float logR = log(max(r / max(innerThroatR, 0.12), 1.0));
-                // 宽宏电影级双主旋臂：缠绕角有界可控（2.0 -> 3.6），内圈永不绕出高频唱片沟槽！
+                // 宽宏双主旋臂：缠绕角有界可控（2.0 -> 3.6），内圈永不绕出高频唱片沟槽！
                 float spiralPhase = ang + logR * mix(2.05, 3.65, collapse) - spinPhase - 1.15 * collapse / (0.45 + uR);
 
                 // ── 真实天文摄影高频肌理接入（JWST 红外尘崖 + 实拍银河无接缝螺旋域映射，零奶油感！） ──
@@ -223,13 +223,13 @@ void stEvalMacroGalaxyFunnel(
                 float cliffLum = stLuma(realCliff);
                 float cliffEdge = stSaturate((realCliff.r - realCliff.b * 0.55) * 1.85);
 
-                // 高反差双主旋臂 + 分叉刺臂 + 真实暗黑臂间真空裂缝（告别糊成一片的橙盘！）
+                // 高反差双主旋臂 + 分叉刺臂 + 真实暗黑臂间真空裂缝（避免糊成一片的橙盘！）
                 float armWarp = (nA.r - 0.5) * 1.45 + (cliffLum - 0.35) * 0.95;
                 float mainArm = stSafePow(0.5 + 0.5 * cos((spiralPhase + armWarp) * 2.0), 3.6);
                 float spurArm = stSafePow(0.5 + 0.5 * cos((spiralPhase - armWarp * 0.6) * 4.0 + 1.05), 4.8) * 0.55;
                 float armMask = max(mainArm, spurArm);
 
-                // 实拍纤维质感 + 星爆亮团 + 漆黑暗分子尘埃峡谷
+                // 实拍纤维表现 + 星爆亮团 + 漆黑暗分子尘埃峡谷
                 float realDetail = smoothstep(0.05, 0.52, mwLuma * 1.35 + cliffLum * 0.72);
                 float starClusters = stSafePow(smoothstep(0.28, 0.72, mwLuma * 1.45 + cliffEdge * 0.45), 2.4) * smoothstep(0.22, 0.82, armMask);
                 float dustCanyon = stSafePow(0.5 + 0.5 * cos((spiralPhase + armWarp) * 2.0 + 1.18), 2.5)
@@ -272,7 +272,7 @@ void stEvalMacroGalaxyFunnel(
     outGalTrans = mix(1.0, trans, galReveal);
 }
 
-// ─────────────────────────── 3. 失稳潮汐真真空深渊（零白描边、零粗直线、与星系旋臂丝滑吞并！） ───────────────────────────
+// ─────────────────────────── 3. 失稳潮汐真真空深渊（零白描边、零粗直线、与星系旋臂平滑融合！） ───────────────────────────
 
 void stEvalUnstableAbyss(
     vec3 relCam,
@@ -464,7 +464,7 @@ void stEvalInfallAndHorizonLock(
         float holeEdge = max(pixWorld * 1.00, 0.0045);
         float blackCoreMask = smoothstep(pinHoleR + holeEdge, pinHoleR - holeEdge, worldImpact) * swallow;
 
-        // 极致锋利的 1.1px 级非对称多普勒冷青光子微丝（左翼极细幽青微亮、右翼近乎完全吞黑，彻底零甜甜圈感！）
+        // 高锐度的 1.1px 级非对称多普勒冷青光子微丝（左翼极细幽青微亮、右翼近乎完全吞黑，彻底零甜甜圈感！）
         float rimW = max(pixWorld * 0.85, 0.0038);
         float dRim = (worldImpact - (pinHoleR + rimW * 0.85)) / rimW;
         float dopplerCrescent = mix(0.04, 1.00, stSafePow(0.5 + 0.5 * cos(azim - 2.85), 2.4));
@@ -491,7 +491,7 @@ void stEvalInfallAndHorizonLock(
     }
 }
 
-// ─────────────────────────── 5. Shot 4D 宇宙级宏观物理大挤压总入口 ───────────────────────────
+// ─────────────────────────── 5. Shot 4D 宏观物理大挤压总入口 ───────────────────────────
 
 void evalCosmicBigCrunchShot4D(
     vec3 relCam,

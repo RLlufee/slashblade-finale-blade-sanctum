@@ -14,7 +14,7 @@ out vec4 outEmit;
 
 // =================================================================================================
 // 湮灭之刃 SE 5「幻影审判·千刃星流」Stage 4 双输出锯齿晶裂全屏切缝与多边形分区错位
-// 全面超越旧版 fx_slice_scene.fsh（告别笔直等宽黑胶管 + 模糊灰青外晕）：
+// 全面超越旧版 fx_slice_scene.fsh（避免笔直等宽黑胶管 + 模糊灰青外晕）：
 //   1. 最多 10 条（4 条横贯全屏主裂 + 6 条目标锚定放射微裂）带确定性折角锯齿的晶裂切线；
 //   2. 每条无限切线翻转分区哈希位，让同一块被切碎的屏幕多边形共享独立微缩放与深度差滑移；
 //   3. 极窄极锐极夜深渊星海暗隙 + 手术刀级 1.5px 冰青/铂银双唇（交叉点硬钳位零白管）；
@@ -88,12 +88,12 @@ void evalCrystalCut(
         cellCode += exp2(float(bitIdx));
     }
 
-    // 深度差视差：近景草地与远景天空错位量略有区分，告别平面 2D 贴纸感
+    // 深度差视差：近景草地与远景天空错位量略有区分，避免平面 2D 贴纸感
     float parallax = mix(0.76, 1.18, depthFactor);
     vec2 o = dir * (side * prm.x * along * band * parallax);
     offsetAccum += vec2(o.x / max(aspect, 0.5), o.y);
 
-    // 中心裂口略宽（~12px）、向屏幕四角自然收窄为剃刀锋（告别等宽黑胶带感！）× 1.2px 高饱和冰青双唇
+    // 中心裂口略宽（~12px）、向屏幕四角自然收窄为剃刀锋（避免等宽黑胶带感！）× 1.2px 高饱和冰青双唇
     float razorW = clamp(prm.y * 0.44, 0.00042, 0.00082);
     float centerTaper = 0.52 + 0.68 * exp(-abs(tNorm - 0.5) * 1.15);
     float gapHalf = min(abs(prm.x) * 0.24, 0.0088) * (0.45 + 0.55 * infMode) * centerTaper;
@@ -178,7 +178,7 @@ void main() {
         )), vec3(0.0));
     }
 
-    // 极冷保高光黑丝绒压暗（修复旧版 veilDim 平方退化：单发直接压暗白昼草地 62%~72%，让斩痕与碎晶炸裂跳出！）
+    // 极冷保高光黑丝绒压暗（修复旧版 veilDim 平方退化：单发直接压暗白昼草地 62%~72%，让斩痕与碎晶锐利凸显！）
     if (veilDim > 0.004) {
         float luma = stLuma(finalRgb);
         float protect = smoothstep(0.95, 2.4, luma);

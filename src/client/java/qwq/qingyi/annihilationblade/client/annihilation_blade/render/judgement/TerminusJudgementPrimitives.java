@@ -94,7 +94,7 @@ final class TerminusJudgementPrimitives {
       return verts + 30;
    }
 
-   /** 子刃（Role 1）：4 段不对称双棱折面长晶刃（空间冰青单锋，告别胖菱形）。返回 24。 */
+   /** 子刃（Role 1）：4 段不对称双棱折面长晶刃（空间冰青单锋，避免胖菱形）。返回 24。 */
    static int emitSubCrystalBlade(
       BufferBuilder buf,
       float ox, float oy, float oz, Vec3 dir, float rollRad, float scale,

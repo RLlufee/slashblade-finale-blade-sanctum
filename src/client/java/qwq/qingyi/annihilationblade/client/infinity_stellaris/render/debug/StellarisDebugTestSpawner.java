@@ -88,7 +88,7 @@ final class StellarisDebugTestSpawner {
                 EngineManager.add(fx);
                 StellarisDebugCommand.sendMsg(String.format(
                         Locale.ROOT,
-                        "§b[Stellaris] §a已启动端到端 28.0s 双栖实战联调（0~44t 真 3D 导演特写/俯瞰/冲云 → 44~420t 四幕深空光追[含虫洞与异宇宙真空衰变] + 406t 捕获预热 → 420t 无缝回场齐射与 510t 终极清算 · Env=%s）！",
+                        "§b[Stellaris] §a已启动端到端 28.0s 双栖实战联调（0~44t 真 3D 导演特写/俯瞰/冲云 → 44~420t 四幕深空光追[含虫洞与异宇宙真空衰变] + 406t 捕获预热 → 420t 无缝回场齐射与 510t 最终清算 · Env=%s）！",
                         fx.environmentKind().tag
                 ));
                 StellarisDebugCommand.sendMsg("§7提示：过场期间按 ESC 可随时 0ms 归还视角与零爆音跳过；配置 stellaris_sa_cinematic_mode 可切换 EPIC_9S / SPACE_ONLY_9S / OFF。");
@@ -195,7 +195,7 @@ final class StellarisDebugTestSpawner {
                 EngineManager.add(fx);
                 StellarisDebugCommand.sendMsg(String.format(
                         Locale.ROOT,
-                        "§b[Stellaris] §a已于前方 180m 处生成「远景旁观光声双拍奇观场」（半径 %.0fm · 184t 原速 + 30s/75s 余韵 · Env=%s）！",
+                        "§b[Stellaris] §a已于前方 180m 处生成「远景旁观光声双拍测试场」（半径 %.0fm · 184t 原速 + 30s/75s 余韵 · Env=%s）！",
                         rad, fx.environmentKind().tag
                 ));
                 StellarisDebugCommand.sendMsg("§7远景观察要点：直视前方地平线观察 10~14m 巨型黑洞与 140m 冲天双极喷流、100m 旋涡星系盘；留意 134t 先闪现刺眼蓝白光裂，随后延迟约 1.35s（27t @ 160m/s）音速拍次低频重力轰鸣与耳鸣余韵袭来，结束后天际残留轻盈上升电离气丝与 75s 漂移云洞伤疤！");
@@ -217,7 +217,7 @@ final class StellarisDebugTestSpawner {
                         fx0.environmentKind().tag,
                         fx0.ceilingClearance()
                 ));
-                StellarisDebugCommand.sendMsg("§7并发检查：观察 HUD 中 SkyB 负载≈3.0 自动降载、最近黑洞与 WorldCapture 1:1 锁定无错位、独立余韵并发封顶 2 座且最旧座优雅淡出；可随时执行 /stellaris debug test vacuum_collapse cancel 检验全体 16t 平滑冻结退场！");
+                StellarisDebugCommand.sendMsg("§7并发检查：观察 HUD 中 SkyB 负载≈3.0 自动降载、最近黑洞与 WorldCapture 1:1 锁定无错位、独立余韵并发封顶 2 座且最旧座平滑淡出；可随时执行 /stellaris debug test vacuum_collapse cancel 检验全体 16t 平滑冻结退场！");
                 return 1;
             }
 
@@ -255,7 +255,7 @@ final class StellarisDebugTestSpawner {
             } else if (mode == VacuumCollapseFx.ShowcaseMode.FAST_A5A7) {
                 StellarisDebugCommand.sendMsg(String.format(
                         Locale.ROOT,
-                        "§b[Stellaris] §a已生成 SA「真空倒吸死寂凝滞 × 光音双拍七大星穹奇观 × 168t 独立长余韵交接」慢放场景（半径 %.0fm · 260t / 13s + 30s/75s 余韵 · %s）！",
+                        "§b[Stellaris] §a已生成 SA「真空倒吸死寂凝滞 × 光音双拍七重星穹特效 × 168t 独立长余韵交接」慢放场景（半径 %.0fm · 260t / 13s + 30s/75s 余韵 · %s）！",
                         rad, envHint
                 ));
                 StellarisDebugCommand.sendMsg("§7终幕观察：黑洞蓝青再入激波坠地→42 枚黑曜冰晶倒灌 + OGG 倒吸于 545t 硬切→5t 分通道静音 + 粒子 0.05× 空中凝滞→550t 光速拍（韦布 8 芒星核/100m 旋涡星系盘/140m 双极喷流/85m 浑天环/54 晶刃/24 活体 Voronoi/<=8m 低贴地冰雾压波）→音速拍次低频重力轰鸣 + 3s 耳鸣回升→584t 无缝交接 30s 独立长余韵！");
@@ -273,14 +273,14 @@ final class StellarisDebugTestSpawner {
                         rad, envHint
                 ));
                 StellarisDebugCommand.sendMsg("§70~8.5s（前中段）：极简天文幕标、无粉紫星海夺夜、清爽星图大地、清透真空泡、10~14m 巨型黑洞外刻度环、14 波巨型星矢、满域天雷与七星连线。");
-                StellarisDebugCommand.sendMsg("§78.5~19.0s（终幕→168t 交接）：倒吸硬切→5t 粒子凝滞死寂→134t 光速/音速双拍七大奇观→168t 零跳变交接 30s 主余韵与 75s 漂移云洞伤疤！（可用 vacuum_collapse cancel 测打断不生成余韵）");
+                StellarisDebugCommand.sendMsg("§78.5~19.0s（终幕→168t 交接）：倒吸硬切→5t 粒子凝滞死寂→134t 光速/音速双拍七重特效→168t 零跳变交接 30s 主余韵与 75s 漂移云洞伤疤！（可用 vacuum_collapse cancel 测打断不生成余韵）");
             } else {
                 StellarisDebugCommand.sendMsg(String.format(
                         Locale.ROOT,
                         "§b[Stellaris] §a已生成 SA「真空衰变·坍缩」600t 原速实战 + 30s 余韵全景场（半径 %.0fm · 30.0s 实战 + 余韵 · %s）！",
                         rad, envHint
                 ));
-                StellarisDebugCommand.sendMsg("§7提示：全 600t 原速双栖声画同步（0~460t 23.0s 跨宇宙五幕过场 + 460~600t 7.0s 回场高潮与 550t 终极清算 + 584t 独立余韵交接）；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
+                StellarisDebugCommand.sendMsg("§7提示：全 600t 原速双栖声画同步（0~460t 23.0s 跨宇宙五幕过场 + 460~600t 7.0s 回场高潮与 550t 最终清算 + 584t 独立余韵交接）；可用 /stellaris debug test vacuum_collapse [full|live|aftermath|distant|a1a2|a3a4|a5a7|stress|cancel] 切换专项模式。");
             }
             return 1;
         }

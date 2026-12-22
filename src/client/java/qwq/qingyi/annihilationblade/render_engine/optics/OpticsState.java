@@ -43,7 +43,7 @@ public final class OpticsState {
    public float impactElapsedSeconds;
    public float impactStrength;
 
-   // 6. 电影级镜头与世界调色
+   // 6. 镜头与世界调色
    public float worldDimming;
    /** 选择性保留星辉/蓝白高光的极冷黑丝绒压暗帷幕（0..1，经 ExtraLayerWeights.z 直送 st_composite）。 */
    public float selectiveDarkVeil;
@@ -248,7 +248,7 @@ public final class OpticsState {
       this.worldDimming = Math.max(this.worldDimming, Math.min(0.85F, amount));
    }
 
-   /** 启用选择性保高光黑丝绒压暗帷幕（暗部深沉压黑，星辉/针尖白热奇点/蓝白高光保持璀璨通透）。 */
+   /** 启用选择性保高光黑丝绒压暗帷幕（暗部深沉压黑，星辉/针尖白热奇点/蓝白高光保持明亮通透）。 */
    public void addSelectiveDarkVeil(float strength) {
       this.selectiveDarkVeil = Math.max(this.selectiveDarkVeil, Math.max(0.0F, Math.min(1.0F, strength)));
    }
@@ -317,7 +317,7 @@ public final class OpticsState {
    }
 
    /**
-    * 触发爆心世界坐标锚定的放射耀斑抹除闪光（借鉴 DE explosion_flash 单次冲顶与宏大退潮）：
+    * 触发爆心世界坐标锚定的放射耀斑抹除闪光（借鉴 DE explosion_flash 单次冲顶与大尺度退潮）：
     * 正视爆心时以精确屏幕投影点放射多刺冷白耀斑并席卷全屏；背对爆心时平滑过渡为环境反照余光，零跳变。
     */
    public void addErasureFlare(FxFrame frame, Vec3 worldPos, float strength) {

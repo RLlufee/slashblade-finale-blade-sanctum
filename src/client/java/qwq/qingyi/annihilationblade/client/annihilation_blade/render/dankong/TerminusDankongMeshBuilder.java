@@ -109,7 +109,7 @@ public final class TerminusDankongMeshBuilder {
          int o9 = t * 9;
          int o3 = t * 3;
          float nx = mesh.triNorm[o3], ny = mesh.triNorm[o3 + 1], nz = mesh.triNorm[o3 + 2];
-         // 为每个三角形顶点分配棱边重心高亮权重：边沿两顶点 255、内角 90，勾勒出极精致的棱面线框感
+         // 为每个三角形顶点分配棱边重心高亮权重：边沿两顶点 255、内角 90，勾勒出精细的棱面线框感
          float x0 = ox + mesh.triPos[o9], y0 = oy + mesh.triPos[o9 + 1], z0 = oz + mesh.triPos[o9 + 2];
          float x1 = ox + mesh.triPos[o9 + 3], y1 = oy + mesh.triPos[o9 + 4], z1 = oz + mesh.triPos[o9 + 5];
          float x2 = ox + mesh.triPos[o9 + 6], y2 = oy + mesh.triPos[o9 + 7], z2 = oz + mesh.triPos[o9 + 8];
@@ -154,7 +154,7 @@ public final class TerminusDankongMeshBuilder {
 
    /**
     * 提交一条中腹饱满、两锋极尖的 3D 楔形立体棱柱空间斩线（3 段式双正交交叉星刃，360° 任意视角皆锋锐厚重，
-    * 中腹撑足墨黑空间伤口厚度、两端削尖如刃，既具备强斩杀重量感又彻底告别等宽粗荧光灯管）。
+    * 中腹撑足墨黑空间伤口厚度、两端削尖如刃，既具备强斩杀重量感又避免等宽粗荧光灯管）。
     */
    public void addPrismSlashLine(
       FxFrame frame,
@@ -204,7 +204,7 @@ public final class TerminusDankongMeshBuilder {
       int aInt = toByte(alpha);
       int phaseByte = toByte(phase01);
 
-      // 5 段顺滑刀腹双交叉星刃（0.0 极尖 -> 0.12 -> 0.30 满腹 -> 0.70 满腹 -> 0.88 -> 1.0 极尖），弧线丝滑零折角
+      // 5 段顺滑刀腹双交叉星刃（0.0 极尖 -> 0.12 -> 0.30 满腹 -> 0.70 满腹 -> 0.88 -> 1.0 极尖），弧线平滑零折角
       emitTaperedCrossBlade(this.fxBuf, sx, sy, sz, ex, ey, ez, p1x * halfWidth, p1y * halfWidth, p1z * halfWidth, p2x, p2y, p2z, rMag, gEng, bBlue, aInt, 1, 0, phaseByte);
       emitTaperedCrossBlade(this.fxBuf, sx, sy, sz, ex, ey, ez, p2x * halfWidth, p2y * halfWidth, p2z * halfWidth, p1x, p1y, p1z, rMag, gEng, bBlue, aInt, 1, 0, phaseByte);
       this.fxVerts += 60;

@@ -17,7 +17,7 @@ import qwq.qingyi.annihilationblade.render_engine.gl.EngineShaders;
 import qwq.qingyi.annihilationblade.render_engine.gl.SkyRenderBudget;
 
 /**
- * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（底座 + 全天 360° 电影级升维）。
+ * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（底座 + 全天 360° 升维）。
  */
 public final class CelestialNebulaDomePass {
     public static final int MAX_RIFTS = 2;

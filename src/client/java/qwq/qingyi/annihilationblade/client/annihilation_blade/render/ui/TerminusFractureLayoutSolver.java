@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
  *   <li><b>全 360° 非对称动态落位</b>：包含刀名皇冠在内的全部核心碎镜均经随机洗牌后沿全 360° 双环带错落散落，并随机分配前后夹层穿插；</li>
  *   <li><b>程序化 5~7 边不规则水晶轮廓</b>：以每块文案安全内盒为最小约束，动态削出锐利不对称凸多边形（经严格凸包与逆时针校验）及随机片内晶面折痕；</li>
  *   <li><b>24 轮物理约束松弛求解</b>：同时保证中央黑洞事件视界 100% 镂空、任意核心碎镜不重叠留有透光裂隙、且严格约束在当前屏幕安全视口内；</li>
- *   <li><b>自然碎裂倾角</b>：为每片核心碎镜分配 {@code ±3° ~ ±6°} 自然倾角（光标靠近时丝滑扶正至 {@code 0°}），同步修复中层铭文出屏与重叠问题。</li>
+ *   <li><b>自然碎裂倾角</b>：为每片核心碎镜分配 {@code ±3° ~ ±6°} 自然倾角（光标靠近时平滑扶正至 {@code 0°}），同步修复中层铭文出屏与重叠问题。</li>
  * </ol>
  */
 public final class TerminusFractureLayoutSolver {
@@ -230,7 +230,7 @@ public final class TerminusFractureLayoutSolver {
          // 轨道半径根据屏幕可用半轴自适应，彻底杜绝铭文飘到屏幕外被截断
          float rxNorm;
          if (ls.category() == TerminusShardField.LoreCategory.POEM_FINAL_VERSE) {
-            // 终章孤片「执此刃者」沉稳慢行于黑洞中内环带，既不压视界，又具克制神秘的视觉引导
+            // 末句孤片「执此刃者」沉稳慢行于黑洞中内环带，既不压视界，又具克制神秘的视觉引导
             rxNorm = 0.72F + h1 * 0.11F;
          } else {
             rxNorm = outerRing ? (0.86F + h1 * 0.14F) : (0.73F + h1 * 0.13F);
@@ -470,7 +470,7 @@ public final class TerminusFractureLayoutSolver {
 
       int n = 0;
       if (role == TerminusShardField.CoreRole.TITLE) {
-         // 皇冠主碎镜（6~7 边霸气不对称刀锋碎晶，完整包裹刀图标、标题与伴生晶粒）
+         // 皇冠主碎镜（6~7 边锐利不对称刀锋碎晶，完整包裹刀图标、标题与伴生晶粒）
          float leftSpike = 7.0F + r[0] * 7.5F;
          float rightSpike = 8.5F + r[1] * 8.5F;
          float topSlope = (r[2] - 0.5F) * 3.2F;

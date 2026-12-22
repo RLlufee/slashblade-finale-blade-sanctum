@@ -33,13 +33,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector3f;
 
 /**
- * 魔龙夜陨终极 SA「神陨·宇宙夜陨降临」专属渲染（导演级三层空间构图版）。
+ * 魔龙夜陨奥义 SA「神陨·宇宙夜陨降临」专属渲染（三层空间构图版）。
  * <p>
  * 空间三层垂直分离（避免所有特效挤在地面焦点糊成一团）：
  * <ul>
  *   <li><b>天穹层（groundY + 60）</b>：虚空裂隙 + 三重交错旋转的 3D 立体浑天仪星环（Armillary Rings）；</li>
  *   <li><b>中空神域层（groundY + 18）</b>：悬空日蚀暗星（双层沸腾球壳 + 纤细立体星轨）+ 横贯视野的 3D 魔龙星穹光翼 + 自天穹贯落的 48 格 3D 终焉神陨巨剑；</li>
- *   <li><b>地面舞台层（groundY）</b>：克制底纹龙阵 + 主次分级的斜向星雨（主星陨带 3D 再入壳并在弹坑留下插地光剑碑；伴随星矢纤细凌厉不遮挡视野）。</li>
+ *   <li><b>地面舞台层（groundY）</b>：克制底纹龙阵 + 主次分级的斜向星雨（主星陨带 3D 再入壳并在弹坑留下插地光剑碑；伴随星矢纤细锐利不遮挡视野）。</li>
  * </ul>
  * <pre>
  *  0 ─ 8      第一幕·天幕初裂：裂隙与三重浑天仪展开，悬空日蚀暗星凝聚，大地能量沿 6 道细流向上抽吸
@@ -105,7 +105,7 @@ public final class CosmicDescentFx extends FxInstance {
       this.lookAxisZ = horizontal > 1.0E-4 ? (float)(look.z / horizontal) : 1.0F;
       this.riftAxisX = -this.lookAxisZ;
       this.riftAxisZ = this.lookAxisX;
-      // 克制暗星半径（不超过 5.2 格），保留精致轮廓而不是糊住半边天
+      // 克制暗星半径（不超过 5.2 格），保留精细轮廓而不是糊住半边天
       this.starMax = Math.max(2.6F, Math.min(5.2F, this.explosionRadius * 0.068F));
       this.buildMeteors(packet.seed(), CosmicDescentPattern.unpackWaves(packet.intParam()), CosmicDescentPattern.unpackSwords(packet.intParam()));
    }
@@ -113,7 +113,7 @@ public final class CosmicDescentFx extends FxInstance {
    /**
     * 用与服务端完全相同的随机序列复现全部落点。
     * 视觉上做主次分级（每波仅第 0 颗为主星陨并留下插地光剑碑，其余为纤细星矢），
-    * 且统一带约 18° 斜向天幕切入角度，彻底告别垂直白墙拥挤感。
+    * 且统一带约 18° 斜向天幕切入角度，避免垂直白墙拥挤感。
     */
    private void buildMeteors(long seed, int waves, int swordsPerWave) {
       RandomSource pattern = RandomSource.create(seed);
@@ -224,7 +224,7 @@ public final class CosmicDescentFx extends FxInstance {
    private float starRadius(float a) {
       float grow = FxMath.easeOutCubic(FxMath.window(a, 1.0F, 10.0F));
       if (a < COLLAPSE || this.stopped) {
-         // 35→38 tick 暗星先极速向内坍缩压缩再爆发，拉出「吸气→炸裂」的节奏张力
+         // 35→38 tick 暗星先极速向内坍缩压缩再爆发，拉出「吸气→碎裂」的节奏张力
          float shrink = 1.0F - 0.42F * FxMath.easeInCubic(FxMath.window(a, COLLAPSE - 3.0F, COLLAPSE));
          return this.starMax * grow * (1.0F + 0.35F * this.buildup(a)) * shrink * this.stopFade(a);
       }
@@ -307,7 +307,7 @@ public final class CosmicDescentFx extends FxInstance {
       level.playLocalSound(this.focal.x, this.focal.y, this.focal.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 8.0F, 0.72F, false);
       level.playLocalSound(this.focal.x, this.focal.y, this.focal.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 5.0F, 0.55F, false);
       level.setSkyFlashTime(3);
-      // 精简长拖尾余烬（60 条）+ 新增 65 颗优雅旋转悬停的 3D 立体星晶，画面更高级不杂乱
+      // 精简长拖尾余烬（60 条）+ 新增 65 颗缓慢旋转悬停的 3D 立体星晶，画面更简洁不杂乱
       Vec3 burstOrigin = new Vec3(this.focal.x, this.groundY + 3.0, this.focal.z);
       for (int i = 0; i < 60; i++) {
          float[] color = i % 3 == 0 ? WHITE : (i % 3 == 1 ? GOLD : VIOLET);
@@ -479,7 +479,7 @@ public final class CosmicDescentFx extends FxInstance {
          g.end();
       }
 
-      // ══ 第二层：天穹浑天仪星环（groundY + 60，高空宏大立体构图，零地面干扰）══
+      // ══ 第二层：天穹浑天仪星环（groundY + 60，高空大尺度立体构图，零地面干扰）══
       float riftOpen = this.riftOpen(a);
       if (riftOpen > 0.01F) {
          Vector3f sky = frame.rel(this.riftCenter.subtract(0.0, 2.5, 0.0));
@@ -567,7 +567,7 @@ public final class CosmicDescentFx extends FxInstance {
          g.end();
       }
 
-      // 3.3 魔龙星穹光翼 · 高能金紫羽刃（横贯施法者视野，极具终极仪式感！）
+      // 3.3 魔龙星穹光翼 · 高能金紫羽刃（横贯施法者视野，极具最终节奏感！）
       float wings = this.wingReveal(a);
       if (wings > 0.01F) {
          this.drawDragonWings(g, star, wings, a, false);
@@ -585,7 +585,7 @@ public final class CosmicDescentFx extends FxInstance {
       // 在 32→38 tick 蓄势阶段自动压暗退让，把舞台让给神陨巨剑与魔龙光翼
       float rainYield = 1.0F - 0.65F * FxMath.window(a, COLLAPSE - 6.0F, COLLAPSE);
       if ((!this.stopped || a < this.stopAge + 1.0F) && rainYield > 0.05F) {
-         // A. 主星陨：3D 大气再入燃烧锥壳（比例修长精致，不遮挡整屏）
+         // A. 主星陨：3D 大气再入燃烧锥壳（比例修长精细，不遮挡整屏）
          g.begin(Style.REENTRY, 4.8F * rainYield, 0.4F, 1.3F, 1.4F, 2.8F, 0.55F);
          for (Meteor meteor : this.meteors) {
             if (!meteor.hero) {
@@ -606,7 +606,7 @@ public final class CosmicDescentFx extends FxInstance {
             g.cylinder(frame.rel(head), frame.rel(tail), 0.22F, 1.18F, 10, -a * 0.35F, meteor.color[0], meteor.color[1], meteor.color[2], 1.0F);
          }
 
-         // B. 全部星雨核心箭矢：主星陨较粗，伴随星矢纤细凌厉（视觉密度恰到好处）
+         // B. 全部星雨核心箭矢：主星陨较粗，伴随星矢纤细锐利（视觉密度恰到好处）
          g.begin(Style.RIBBON, 8.5F * rainYield, 0.35F, 7.5F, 5.0F, 9.0F, 0.35F);
          for (Meteor meteor : this.meteors) {
             float start = meteor.impactTick - FALL_TICKS;
@@ -785,10 +785,10 @@ public final class CosmicDescentFx extends FxInstance {
       }
    }
 
-   // ───────────────────────────── 终极新奇观绘制子模块 ─────────────────────────────
+   // ───────────────────────────── 扩展特效绘制子模块 ─────────────────────────────
 
    /**
-    * 奇观①：魔龙星穹光翼（横贯施法者视野，左右各 5 片上长下短、层叠舒展的 3D 弧面羽刃）。
+    * 特效①：魔龙星穹光翼（横贯施法者视野，左右各 5 片上长下短、层叠舒展的 3D 弧面羽刃）。
     * Body 层压出深渊暗紫实心羽翼剪影，FX 层叠金紫/白金流光翼锋。
     */
    private void drawDragonWings(FxGeometry g, Vector3f star, float reveal, float a, boolean bodyPass) {
@@ -819,8 +819,8 @@ public final class CosmicDescentFx extends FxInstance {
    }
 
    /**
-    * 奇观②：天穹终焉神陨巨剑（高达 46 格的 3D 扁平棱面菱形截面巨剑，自浑天仪星环中心垂直贯落）。
-    * 第 38 tick 剑尖精准刺穿地面焦点，配合黑白反相冲击帧形成标志性终极剪影。
+    * 特效②：天穹终焉神陨巨剑（高达 46 格的 3D 扁平棱面菱形截面巨剑，自浑天仪星环中心垂直贯落）。
+    * 第 38 tick 剑尖精准刺穿地面焦点，配合黑白反相冲击帧形成标志性最终剪影。
     */
    private void drawCelestialGreatsword(FxGeometry g, FxFrame frame, float a, float alpha, boolean bodyPass) {
       double tipY = this.greatswordTipY(a);
@@ -876,7 +876,7 @@ public final class CosmicDescentFx extends FxInstance {
    }
 
    /**
-    * 奇观③：外围弹坑插地星陨光剑碑（3D 扁平棱面剑碑环绕中心形成剑冢，34→38 tick 万剑归宗抽向暗星）。
+    * 特效③：外围弹坑插地星陨光剑碑（3D 扁平棱面剑碑环绕中心形成剑冢，34→38 tick 万剑归宗抽向暗星）。
     */
    private void drawImpactSwordMonoliths(FxGeometry g, FxFrame frame, float a, boolean bodyPass) {
       if (a >= COLLAPSE + 1.0F) {

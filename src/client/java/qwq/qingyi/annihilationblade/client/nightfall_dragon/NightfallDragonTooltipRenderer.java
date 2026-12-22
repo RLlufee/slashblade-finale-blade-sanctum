@@ -14,7 +14,7 @@ import qwq.qingyi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import java.util.List;
 
 /**
- * 魔龙夜陨终极龙魂姿态与暗黑龙威旗舰级 Tooltip 渲染器（适配 MC 26.1.2 GuiGraphicsExtractor）。
+ * 魔龙夜陨终焉龙魂姿态与暗黑龙威自定义 Tooltip 渲染器（适配 MC 26.1.2 GuiGraphicsExtractor）。
  */
 public final class NightfallDragonTooltipRenderer {
     private static final int WIDTH = 320;

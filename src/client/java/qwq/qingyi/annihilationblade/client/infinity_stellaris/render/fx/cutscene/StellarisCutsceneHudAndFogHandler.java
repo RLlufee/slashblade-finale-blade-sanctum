@@ -18,7 +18,7 @@ import qwq.qingyi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import qwq.qingyi.annihilationblade.render_engine.gui.CutsceneHudGuard;
 
 /**
- * SA《真空衰变·坍缩》终极电影过场极简观测 HUD、中央深红色真空坍缩高危科普警报与地形雾监听器
+ * SA《真空衰变·坍缩》导演过场极简观测 HUD、中央深红色真空坍缩高危科普警报与地形雾监听器
  * （MC 26.1.2 {@link CutsceneHudGuard} + {@link EngineHookRegistry.FogHook} + {@link GuiGraphicsExtractor} 适配版）。
  */
 public final class StellarisCutsceneHudAndFogHandler {
@@ -99,7 +99,7 @@ public final class StellarisCutsceneHudAndFogHandler {
                 : 0.0F;
         float warnPulse = 0.5F + 0.5F * Mth.sin(snap.timeSec() * 14.0F);
 
-        // 2. 上/下黑边精密硬核天文遥测
+        // 2. 上/下黑边精密天文遥测
         if (barGuiH >= 14) {
             int teleAlpha = Math.round(textAlpha * (188.0F + 42.0F * warnAlpha));
             int teleY = Math.max(4, barGuiH / 2 - 4);

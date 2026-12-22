@@ -41,9 +41,9 @@ import org.lwjgl.opengl.GL13;
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.StellarisEntityMeshCapture;
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.StellarisEntityShatterRenderer;
 /**
- * SE 1「熵增蚀解」满层「热寂归零」电影级终幕（{@code FxTypes.STELLARIS_HEAT_DEATH = 21}）。
+ * SE 1「熵增蚀解」满层「热寂归零」终幕（{@code FxTypes.STELLARIS_HEAT_DEATH = 21}）。
  * <p>
- * 四拍电影级时间轴（总时长 30 tick = 1.50s，核心高潮 0~24 tick）：
+ * 四拍时间轴（总时长 30 tick = 1.50s，核心高潮 0~24 tick）：
  * <ul>
  *   <li><b>0~6 tick</b>：{@link EntropyStackFx#lockZeroAndShatter} 瞬锁纯白 {@code 0.00 K} 收紧陀螺环；
  *       3.5 格热寂泡双输出 {@code SCENE} Pass 急速张开（抽色深靛冰蓝 + 世界锁 {@code stHashU32} 微闪 + 泡壁三重折射 + 3×3 轴吸附地面/墙面/台阶寒霜压暗与焦散）；
@@ -703,7 +703,7 @@ public final class EntropyHeatDeathFx extends EngineEffect {
          }
       }
 
-      // Part 1：心脏 4 芒 + 8 芒解析衍射星芒（0~18t：0~6t 针尖聚拢预兆 → t=6t 骤然绽放 → 6~18t 优雅收敛）
+      // Part 1：心脏 4 芒 + 8 芒解析衍射星芒（0~18t：0~6t 针尖聚拢预兆 → t=6t 骤然绽放 → 6~18t 平滑收敛）
       if (t <= 19.0F) {
          float starProg = t <= BURST_TICK ? (1.0F - t / (float)BURST_TICK) * 0.35F : Mth.clamp((t - BURST_TICK) / 12.0F, 0.0F, 1.0F);
          float starAlpha = (t < BURST_TICK

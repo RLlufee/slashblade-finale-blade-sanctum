@@ -4,7 +4,7 @@
 // 中枢 ∅ 真 3D 巨构（Body Pass · 预乘 Alpha 写入共享 D24 硬件深度）
 //   partId 0 = 绝对黑曜日蚀球核（写 D24，极缘极细刻槽）
 //   partId 1 = 双半错位厚壁 ∅ 建筑主环（≥85% 哑光纯黑钢体，清晰倒角银棱 + 45° 机械断口端面）
-//   partId 2 = 三轴非对称浑天仪钢轨（极细黑钢 + 精致连续 1px 暗银外脊 + 短游标弧）
+//   partId 2 = 三轴非对称浑天仪钢轨（极细黑钢 + 精细连续 1px 暗银外脊 + 短游标弧）
 //   partId 3 = 72/12 瑞士腕表级解析刻度盘（不写深度，dialVbo）
 //   partId 4 = 4 组立体倒角 L/[ 黑钢卡钳块（写 D24 + 锐利 1px 盒体倒角白棱）
 //   partId 5 = 贯穿「/」终焉裁切巨刃（双面纯黑实心 + 单侧剃刀白锋 + 极细中脊）
@@ -168,7 +168,7 @@ void main() {
         rgb = mix(rgb, mix(SILVER_LINE, PORCELAIN, max(frame * vColor.b, vAuxA * 0.50)), trim);
         a = alphaIn * 0.985;
     } else if (vPartId == 8) {
-        // 大尺度空间测绘轨道环 / 地心铅垂基准轴 / 中空对焦准星（丝滑连续轨 + 游标，杜绝 0.5px 虚点碎渣）
+        // 大尺度空间测绘轨道环 / 地心铅垂基准轴 / 中空对焦准星（平滑连续轨 + 游标，杜绝 0.5px 虚点碎渣）
         float across = abs(vUv.y - 0.5) * 2.0;
         float core = 1.0 - smoothstep(0.15, 0.92, across);
         float ringMod = mix(1.0, 0.38 + 0.62 * smoothstep(0.15, 0.35, fract(vUv.x * 24.0)), vExtra);

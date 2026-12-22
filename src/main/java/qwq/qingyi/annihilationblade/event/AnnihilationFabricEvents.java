@@ -97,7 +97,7 @@ public final class AnnihilationFabricEvents {
             InfinityStellarisLogic.onServerStopping();
         });
 
-        // 双终极刀 SA 过场 ESC 权威快进处理器全部上线
+        // 两把核心命名刀 SA 过场 ESC 权威快进处理器全部上线
         SaCutsceneSkipPacket.registerHandlers(SpatialFractureExecutor::skipCutscene, VacuumDecayCollapseLogic::skipCutscene);
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {

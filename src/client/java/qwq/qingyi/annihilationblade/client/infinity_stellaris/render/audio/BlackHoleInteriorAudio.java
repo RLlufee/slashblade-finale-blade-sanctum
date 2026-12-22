@@ -12,7 +12,7 @@ import qwq.qingyi.annihilationblade.render_engine.audio.MemoryAudioStream;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 
 /**
- * 黑洞事件视界潜入奇观专属声景控制器（外部 {@code .ogg} 接入，MC 26.1.2 适配版）。
+ * 黑洞事件视界潜入场景专属声景控制器（外部 {@code .ogg} 接入，MC 26.1.2 适配版）。
  */
 public final class BlackHoleInteriorAudio {
     private static final float ENTER_THRESHOLD = 0.45F;

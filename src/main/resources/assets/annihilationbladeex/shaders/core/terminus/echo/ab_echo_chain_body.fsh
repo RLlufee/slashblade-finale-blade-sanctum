@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 SE 4「归墟回响」黑曜空间因果裂丝 × 镰刃断弧 × 暗曜测绘锁印（Body Pass · e 终极精雕）
+// 湮灭之刃 SE 4「归墟回响」黑曜空间因果裂丝 × 镰刃断弧 × 暗曜测绘锁印（Body Pass · e 最终精雕）
 //   - 修正薄几何在 4~6px 下 fwidth(v) 吞噬黑曜暗体的问题：实心极夜墨黑 80% 刀身 + 1px 冰青冷锋！
 //   - Part 3：Noise3D 锯齿化极夜黑曜空间撕裂暗槽 + 非对称单侧冰青锋边 + 定向彗星因果回溯脉冲。
 //   - Part 4：实心黑曜镰刃断缺星弧 & 脚下暗曜测绘弧（实体暗曜蓝钢刀体 + 极锐 1px 外刃 + 针尖微燃）。
@@ -87,7 +87,7 @@ void main() {
 
         float crackVein = pow(clamp(1.0 - abs(nB.b * 2.0 - 1.0), 0.0, 1.0), 8.0) * voidTear;
 
-        // 78% 极夜墨黑空间撕裂体，在白昼草地上极具压迫感与刀锋高级感！
+        // 78% 极夜墨黑空间撕裂体，在白昼草地上具备清晰轮廓与暗部对比！
         col = vec3(0.0006, 0.0016, 0.0075) * voidTear
             + cRoyal * (voidTear * 0.09 + crackVein * 0.28)
             + cIndigo * (razorCore * 0.26 + upperRim * 0.34 + crackVein * 0.24)
@@ -115,7 +115,7 @@ void main() {
         float microTick = smoothstep(0.945, 0.992, abs(sin(u * 40.0 + seed * 6.28)))
                         * smoothstep(0.32, 0.72, v) * (1.0 - outerRazor) * 0.48;
 
-        // 85% 面积绝对极夜黑曜蓝钢（在草地上呈现锋利黑色镰刃廓形，彻底告别廉价细白圈！）
+        // 85% 面积绝对极夜黑曜蓝钢（在草地上呈现锋利黑色镰刃廓形，避免廉价细白圈！）
         col = vec3(0.0008, 0.0022, 0.0105)
             + cRoyal * (0.09 + 0.14 * crystalGrain)
             + cIndigo * (0.10 * crystalGrain + tipGlint * 0.36)

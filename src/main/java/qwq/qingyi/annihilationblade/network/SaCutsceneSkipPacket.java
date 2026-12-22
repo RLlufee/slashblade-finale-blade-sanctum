@@ -11,10 +11,10 @@ import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 /**
- * 玩家按 ESC 跳过终极 SA 导演过场时的 C2S 请求包。
+ * 玩家按 ESC 跳过奥义 SA 导演过场时的 C2S 请求包。
  * <p>
  * 仅携带 SA 类型枚举编号；服务端严格从发包玩家自身定位当前会话，将时间轴快进至终幕清算前 5 tick 缓冲窗口。
- * 具体快进处理器由双终极刀服务端逻辑在初始化时通过 {@link #registerHandlers} 注入。
+ * 具体快进处理器由两把核心命名刀服务端逻辑在初始化时通过 {@link #registerHandlers} 注入。
  */
 public record SaCutsceneSkipPacket(int saType) implements CustomPacketPayload {
     public static final int SA_TERMINUS_SPATIAL_FRACTURE = 0;
