@@ -20,7 +20,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * SlashBlade: Resharped 跨版本二进制兼容公共桥接层（兼容 1.6.x 与 1.9.65+ ABI，供全模组终极刀共享）。
+ * SlashBlade: Resharped 跨版本二进制兼容公共桥接层（兼容 1.6.x 与 1.9.65+ ABI，供全模组核心命名刀共享）。
  * <p>
  * 解决新版 SlashBlade Resharped（1.9.65+）的三项不向后兼容二进制变更：
  * <ol>

@@ -17,7 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * 每 tick 扫描附近玩家：手持终极形态魔龙夜陨且带「龙神之躯」/「绝对湮灭结界」SE 时，为其维持一个 {@link NightfallAuraFx}。
+ * 每 tick 扫描附近玩家：手持终焉形态魔龙夜陨且带「龙神之躯」/「绝对湮灭结界」SE 时，为其维持一个 {@link NightfallAuraFx}。
  * 判断完全基于客户端已同步的物品数据，服务端无需为常驻光环发送任何数据。
  */
 @OnlyIn(Dist.CLIENT)

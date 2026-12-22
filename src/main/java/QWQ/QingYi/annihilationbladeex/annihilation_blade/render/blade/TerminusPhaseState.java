@@ -40,7 +40,7 @@ public final class TerminusPhaseState {
       BLUEPRINT
    }
 
-   /** 拔刀 / 纳刀瞬态事件监听器（解耦驱动破碎镜界常驻奇观与居合手势/运镜）。 */
+   /** 拔刀 / 纳刀瞬态事件监听器（解耦驱动破碎镜界常驻特效与居合手势/运镜）。 */
    @OnlyIn(Dist.CLIENT)
    public interface CeremonyListener {
       default void onUnsheathe(LocalPlayer player) {

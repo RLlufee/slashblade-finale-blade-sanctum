@@ -26,7 +26,7 @@ public final class FxClientDispatcher {
    private FxClientDispatcher() {
    }
 
-   /** 动态注册旧版特效工厂（幂等覆盖，供 Phase 3 血狱/黑龙/萝莉等武器模块按需注册）。 */
+   /** 动态注册客户端特效工厂（幂等覆盖，供各武器模块按需注册）。 */
    public static void registerFactory(int fxType, BiFunction<ClientLevel, FxEventPacket, FxInstance> factory) {
       if (factory != null) {
          FACTORIES.put(fxType, factory);

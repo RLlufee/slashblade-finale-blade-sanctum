@@ -205,7 +205,7 @@ public final class StellarisStarlink {
             float emit = hdrEmission * (accentEdge ? (1.15F + 0.35F * edgeWeight) : (0.72F + 0.42F * edgeWeight));
             RibbonParticles.Style edgeStyle = accentEdge ? RibbonParticles.Style.SOLID_ENERGY : useStyle;
 
-            // 中点轻插一段两段式星链（呈现两端节点微亮、腰部纤细拉丝的星图质感）
+            // 中点轻插一段两段式星链（呈现两端节点微亮、腰部纤细拉丝的星图表现）
             float midAlpha = Math.max(alpha0, alpha1) * 0.62F;
             float midHalfW = halfW * 0.64F;
             float seedFrac = (nodeSeed[i] * 0.5F + nodeSeed[j] * 0.5F) * 0.96F;

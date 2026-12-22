@@ -194,12 +194,12 @@ final class TerminusTooltipContentBuilder {
       float poemMaxBoxW = Mth.clamp(screenW * 0.44F, 128.0F, 206.0F);
       boolean mutatedNow = TerminusPoemDirector.INSTANCE.isFinalVerseMutated();
 
-      // 1. 结构化四语言诗句（前三句 7 片漂流分句 + 第 4 句 1 片终章孤片，永不被附魔挤掉）
+      // 1. 结构化四语言诗句（前三句 7 片漂流分句 + 第 4 句 1 片末句孤片，永不被附魔挤掉）
       List<TerminusPoemDirector.PoemClauseEntry> poemEntries = layout.poemEntries();
       for (int i = 0; i < poemEntries.size() && list.size() < TerminusShardField.MAX_LORE_SHARDS; i++) {
          TerminusPoemDirector.PoemClauseEntry entry = poemEntries.get(i);
          if (entry.finalVerse()) {
-            // 终章孤片预留「执此刃者 / 无需胜利」双态较宽者，吞噬改字时零布局重建、零物理丢失！
+            // 末句孤片预留「执此刃者 / 无需胜利」双态较宽者，吞噬改字时零布局重建、零物理丢失！
             int maxPx = Math.max(font.width(entry.initialText()), font.width(entry.mutatedText()));
             float w = Mth.clamp(maxPx * 0.88F + 16.0F, 56.0F, poemMaxBoxW);
             String curText = entry.textForState(mutatedNow);

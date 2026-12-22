@@ -105,7 +105,7 @@ final class TerminusSpatialCannonAndParticles {
          }
       }
 
-      // ─── 3. 次元之花 10 道暗曜墨芯 3D 空间巨弧（50 ~ 520t，旁观者/OFF 与回场后实景均有史诗级张力） ───
+      // ─── 3. 次元之花 10 道暗曜墨芯 3D 空间巨弧（50 ~ 520t，旁观者/OFF 与回场后实景均有大尺度空间张力） ───
       if (t >= SpatialFracturePattern.STORM_START_TICK && t < SpatialFracturePattern.SILENCE_START_TICK + 2.0F) {
          emitDimensionFlowerArcs(mb, relCenter, t, radius, vScale, bpMix, alpha, pulseBoost, seed01, baseSeed);
       }
@@ -507,7 +507,7 @@ final class TerminusSpatialCannonAndParticles {
       }
    }
 
-   /** 524t 终极实景碎星超新星爆轰瞬间粒子齐爆（星核 + 棱晶碎钻 + 速度流线三层叠加）。 */
+   /** 524t 最终实景碎星超新星爆轰瞬间粒子齐爆（星核 + 棱晶碎钻 + 速度流线三层叠加）。 */
    static void emitSupernovaBurst(GpuParticles particles, RandomSource rng, Vec3 center, float radius, float vScale, float bpMix) {
       boolean bp = bpMix > 0.5F;
       // 220 颗高速径向爆碎速度流线 + 棱晶碎钻

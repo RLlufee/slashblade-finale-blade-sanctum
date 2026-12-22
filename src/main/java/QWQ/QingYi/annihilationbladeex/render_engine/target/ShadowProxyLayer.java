@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 
 import QWQ.QingYi.annihilationbladeex.render_engine.gl.EngineConfigSnapshot;
 /**
- * 光影阴影同步玩家附着层（0 Mixin，通过 Forge {@code EntityRenderersEvent.AddLayers} 挂载）。
+ * 光影阴影同步玩家附着层（0 Mixin，通过 NeoForge {@code EntityRenderersEvent.AddLayers} 挂载）。
  * <p>
  * <ul>
  *   <li>主场景渲染与非光影环境下首行 {@code if (!FxCompat.shadowPass)} 立即 0 开销返回，绝不在正常画面中画出白模；</li>

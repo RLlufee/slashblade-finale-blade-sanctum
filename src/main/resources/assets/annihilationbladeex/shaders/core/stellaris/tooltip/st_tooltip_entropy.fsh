@@ -4,7 +4,7 @@
 
 // =================================================================================================
 // 星穹引擎 法则 3「熵增蚀解（Entropy Dissolution · 2.25s）」全屏冰封与晶面爆碎 Pass（Round 2 精雕版）
-//   彻底摒弃均匀蜂窝网格，采用电影级真实冰光学材质（纯深空极夜冰蓝青白，0% 粉紫）：
+//   彻底摒弃均匀蜂窝网格，采用真实冰光学材质（纯深空极夜冰蓝青白，0% 粉紫）：
 //     1. 第一幕 (0.00~0.68s)：0.00 K 绝对零度热寂泡冷虹薄膜折射扫屏 + 全屏抽色极夜深靛冰蓝
 //                             + 屏幕四角/面板倒角/黑洞表框 60° 雪花结晶枝霜羽化蔓延（中间大面积通透留白）
 //     2. 第二幕 (0.68~0.84s)：0.16s 绝对零度死寂停拍（黑洞熄光定格）+ 钢化冰湖级「径向放射折裂主脉与分叉细裂」针尖白热蓄势
@@ -88,7 +88,7 @@ vec4 evalShatterFacet(vec2 uv, float seed) {
     return vec4(edgeNormal.x, edgeNormal.y, max(minEdge, 0.0), cellHash);
 }
 
-// 光滑 3 层解析 FBM 与脊状冰霜枝晶（零像素块/零马赛克，丝滑如真实玻璃窗结霜）
+// 光滑 3 层解析 FBM 与脊状冰霜枝晶（零像素块/零马赛克，平滑如真实玻璃窗结霜）
 float evalSmoothIceFern(vec2 pPx, float guiScale, float seed) {
     vec2 u = pPx / max(58.0 * guiScale, 32.0);
     // 60° 结晶轴向旋转，让霜羽自带六方冰晶自然生长纹路
@@ -96,13 +96,13 @@ float evalSmoothIceFern(vec2 pPx, float guiScale, float seed) {
     float n1 = stNoise2(u + vec2(seed * 11.3, -seed * 7.1));
     float n2 = stNoise2(uRot * 2.15 + vec2(n1 * 1.35, -n1 * 1.15) + vec2(3.7, 9.2));
     float n3 = stNoise2(u * 4.40 - vec2(n2 * 1.1, n1 * 0.9) + vec2(seed * 5.1, 1.9));
-    // 丝滑冰霜雾基 + 锐利冰晶脊线
+    // 柔和冰霜雾基 + 锐利冰晶脊线
     float ridge = stSafePow(1.0 - abs(n2 * 2.0 - 1.0), 2.8) * 0.65
                 + stSafePow(1.0 - abs(n3 * 2.0 - 1.0), 3.2) * 0.45;
     return stSaturate(n1 * 0.36 + ridge * 0.82);
 }
 
-// 钢化冰湖级「刚性凌厉径向冰裂 + 微小折角分叉」（笔直凌厉如真冰劈裂，绝不呈锯齿闪电状！）
+// 钢化冰湖级「刚性锐利径向冰裂 + 微小折角分叉」（笔直贴近真实冰裂形态，绝不呈锯齿闪电状！）
 vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale, float seed) {
     vec2 rel = pPx - centerPx;
     float r = length(rel);
@@ -113,7 +113,7 @@ vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale,
     float coreAccum = 0.0;
     float haloAccum = 0.0;
 
-    // 9 条笔直凌厉的钢化冰面径向主裂纹（每段仅微偏 4~8px 刚性折角，清脆高级）
+    // 9 条笔直锐利的钢化冰面径向主裂纹（每段仅微偏 4~8px 刚性折角，边缘清晰）
     for (int k = 0; k < 9; k++) {
         vec3 h = stHash33(vec3(float(k) * 13.7, seed * 29.3 + 4.1, 7.9));
         float baseAng = float(k) * (ST_TAU / 9.0) + (h.x - 0.5) * 0.40 + seed * ST_TAU;
@@ -129,7 +129,7 @@ vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale,
         float arcPx = abs(dAng * ST_TAU * r - kinkPx);
 
         float uLen = stSaturate(r / max(maxLen, 1.0));
-        // 裂纹自原点 1.05px 优雅收尖至 0.38px 针尖
+        // 裂纹自原点 1.05px 平滑收尖至 0.38px 针尖
         float widthPx = mix(1.05, 0.36, uLen) * guiScale;
         float tipFade = smoothstep(5.0 * guiScale, 20.0 * guiScale, r) * (1.0 - smoothstep(0.72, 1.0, uLen));
 
@@ -274,13 +274,13 @@ void main() {
             fxLight += (cWhite * (wallCore * 0.88) + wallCol * (wallHalo * 0.44)) * mix(1.0, 0.56, textInterior);
         }
 
-        // 1.2 泡内绝对零度全屏抽色 + 丝滑玻璃窗结晶霜羽（零像素块、中心大面积通透！）
+        // 1.2 泡内绝对零度全屏抽色 + 平滑玻璃窗结晶霜羽（零像素块、中心大面积通透！）
         if (frozenShell > 0.002) {
             coldDesat = max(coldDesat, frozenShell * mix(0.86, 0.34, textInterior) * (1.0 - podCoreClear * 0.74));
             float smoothEdgeFrost = frostEdgeMask * smoothstep(0.18, 0.85, iceFern * 0.72 + softMist * 0.42);
             iceFog = max(iceFog, frozenShell * (0.08 + 0.34 * smoothEdgeFrost));
 
-            // 丝滑 60° 雪花结晶霜羽 + 细碎冰晶微闪（贴合屏幕四角与面板/黑洞表框，零马赛克！）
+            // 连续 60° 雪花结晶霜羽 + 细碎冰晶微闪（贴合屏幕四角与面板/黑洞表框，零马赛克！）
             float crystalRidge = smoothstep(0.46, 0.90, iceFern);
             float crystalTip   = stSafePow(stSaturate(fineGlint * crystalRidge * 1.35), 4.2);
             float edgeFrost = frostEdgeMask * frozenShell;
@@ -370,7 +370,7 @@ void main() {
                 vec2 dp45 = vec2(relO.x + relO.y, relO.x - relO.y) * 0.70710678;
                 float dBlade = (exp(-abs(dp45.x) / max(0.92 * guiScale, 0.78) - abs(dp45.y) / max(96.0 * guiScale, 42.0))
                               + exp(-abs(dp45.y) / max(0.92 * guiScale, 0.78) - abs(dp45.x) / max(96.0 * guiScale, 42.0))) * 0.74;
-                // 中心精致 60° 雪晶几何小环
+                // 中心精细 60° 雪晶几何小环
                 float crystalRing = exp(-pow((distO - (18.0 + max(st, 0.0) * 65.0) * guiScale) / max(1.3 * guiScale, 0.9), 2.0))
                                   * (0.55 + 0.45 * cos(angO * 6.0)) * 0.78;
                 float sCore = exp(-(distO * distO) / max(26.0 * guiScale * guiScale, 12.0));
@@ -379,7 +379,7 @@ void main() {
                           + cCyan  * (hBlade * 0.56 + vBlade * 0.44 + dBlade * 0.52 + crystalRing * 0.55)) * (starEnv * safeStar);
             }
 
-            // 3.4 右侧黑洞观测舱破冰重燃爆闪（与黑洞加速苏醒同步）
+            // 3.4 右侧黑洞观测舱破冰重强化闪（与黑洞加速苏醒同步）
             if (PodBox.w > 0.5 && st >= 0.0 && st < 0.72) {
                 float pEnv = smoothstep(0.0, 0.028, st) * exp(-st * 3.8) * intensity;
                 float rRelight = podR * (0.94 + st * 2.05);

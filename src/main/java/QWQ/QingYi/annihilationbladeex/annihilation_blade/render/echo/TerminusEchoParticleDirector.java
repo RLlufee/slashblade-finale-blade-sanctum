@@ -249,7 +249,7 @@ public final class TerminusEchoParticleDirector {
          float rSpd = 0.11F + rand.nextFloat() * 0.18F;
          float nSpd = 0.06F + rand.nextFloat() * 0.14F;
          Vec3 vel = tang.scale(rSpd).add(node.mirrorNormal.scale(nSpd));
-         // 主体采用有体积切面的深蓝/冰青黑曜碎晶与精致微星尘，告别满屏细长白毛刺！
+         // 主体采用有体积切面的深蓝/冰青黑曜碎晶与精细微星尘，避免满屏细长白毛刺！
          int rgb = (i % 6 == 0) ? cMag : ((i % 3 == 0) ? cIndigo : ((i & 1) == 0 ? cCyan : cSilver));
          boolean isStreak = (i % 4 == 0);
          GpuParticles.Shape shape = isStreak
@@ -376,7 +376,7 @@ public final class TerminusEchoParticleDirector {
       float slideAmp = 0.58F * burstEase;
       float dissolveP = Mth.clamp((dt - 5.0F) / 17.5F, 0.0F, 1.0F);
 
-      // 每 tick 按烧蚀峰值动态调整产出密度（烧蚀中段爆发最盛，尾段优雅收束）
+      // 每 tick 按烧蚀峰值动态调整产出密度（烧蚀中段爆发最盛，尾段平滑收束）
       float densityBell = Mth.sin(Mth.clamp((dt - 3.5F) / 21.0F, 0.0F, 1.0F) * (float)Math.PI);
       int spawnPerTick = Math.max(8, Math.round(10.0F + 16.0F * densityBell));
 

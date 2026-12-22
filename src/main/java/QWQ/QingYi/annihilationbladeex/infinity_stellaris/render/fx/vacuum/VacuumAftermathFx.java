@@ -173,7 +173,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          return;
       }
 
-      // 维持最多 MAX_CONCURRENT 座并发余韵：超出上限时让最旧的一座在 30t (1.5s) 内优雅退场并停音
+      // 维持最多 MAX_CONCURRENT 座并发余韵：超出上限时让最旧的一座在 30t (1.5s) 内平滑退场并停音
       List<VacuumAftermathFx> existing = new ArrayList<>();
       EngineManager.collectActive(VacuumAftermathFx.class, existing);
       int nonCancelling = 0;
@@ -212,7 +212,7 @@ public final class VacuumAftermathFx extends EngineEffect {
       }
    }
 
-   /** 新 SA 在附近释放或并发超限时优雅提前退场。 */
+   /** 新 SA 在附近释放或并发超限时平滑提前退场。 */
    public void fadeOutGracefully(int fadeTicks) {
       if (this.droneHandle != null) {
          this.droneHandle.stopNow();
@@ -351,7 +351,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          }
       }
 
-      // 2. 深空余韵低频和声循环音（0.8s 渐入 → 温柔持续 → 65% 时长丝滑渐隐关闭）
+      // 2. 深空余韵低频和声循环音（0.8s 渐入 → 温柔持续 → 65% 时长平滑渐隐关闭）
       if (this.aftermathTicks >= 80 && !this.isCancelling()) {
          float sec = this.age * 0.05F;
          if (!this.droneStarted && sec >= 0.65F && ar < 0.60F) {
@@ -482,7 +482,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          return;
       }
 
-      // 双时钟地表冷却：星图大地率先于 0~25% (0~7.5s) 丝滑消退，冷黑曜焦痕与 14+28 裂脉持续冷却至 92% (27.6s) 噪声溶解
+      // 双时钟地表冷却：星图大地率先于 0~25% (0~7.5s) 平滑消退，冷黑曜焦痕与 14+28 裂脉持续冷却至 92% (27.6s) 噪声溶解
       float starMapAlpha = this.initialStarMapAlpha * (1.0F - smoothstep(0.0F, 0.25F, ar));
       float scorchCool = Mth.clamp(Mth.lerp(smoothstep(0.0F, 0.88F, ar), this.initialCooling, 1.0F), 0.0F, 1.0F);
       // 痕迹沿陨坑的同一开口曲线收束，避免坑尚未闭合时地表痕迹先消失。
@@ -553,7 +553,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          return null;
       }
 
-      // 三阶段陨坑纪念碑：0~60% (0~18s) 满口深渊星海 → 60~86% (18~26s) 优雅缓收 → 86~100% (26~30s) 维度缝合闭合
+      // 三阶段陨坑纪念碑：0~60% (0~18s) 满口深渊星海 → 60~86% (18~26s) 平滑收缩 → 86~100% (26~30s) 维度缝合闭合
       float openScale = this.craterOpenScale(ar);
       if (openScale <= 0.004F) {
          return null;
@@ -614,7 +614,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          geo.end();
       }
 
-      // 2. 30.0s 陨坑闭合终瞬：单枚锐利 8 芒韦布衍射星光绽放并优雅熄灭（持续 16t = 0.8s）
+      // 2. 30.0s 陨坑闭合终瞬：单枚锐利 8 芒韦布衍射星光绽放并平滑熄灭（持续 16t = 0.8s）
       // （已按实机测试移除硬边分段圆柱烟柱，仅保留轻盈上升电离气丝与双向星尘，把天空留给星海与旋涡星系）
       if (this.sealGlintStartAge >= 0.0F) {
          float dt = ageTicks - this.sealGlintStartAge;
@@ -701,7 +701,7 @@ public final class VacuumAftermathFx extends EngineEffect {
          }
       }
 
-      // 2. 地表焦痕与陨坑缓缓升腾的失重冷却光尘（与高空落灰构成宏伟双向垂直流）
+      // 2. 地表焦痕与陨坑缓缓升腾的失重冷却光尘（与高空落灰构成大尺度双向垂直流）
       if ((this.age % 2) == 1) {
          int riseCount = Math.max(1, Math.round(3 * fade * rate));
          for (int i = 0; i < riseCount; i++) {

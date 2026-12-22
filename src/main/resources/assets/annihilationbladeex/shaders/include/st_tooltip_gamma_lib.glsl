@@ -144,7 +144,7 @@ vec2 evalMoltenFissures(vec2 relO, float distO, float reachPx, float guiScale, f
 
 // =================================================================================================
 // 风格 A：星穹几何龙首 / 机械星骸轨道炮（2D 高精度解析 SDF 雕塑）
-//   终极龙王重炮专属：三重反旋星穹天体召唤法环 + 12 道径向抽能光丝 + 炮口两侧等离子反冲泄压尾焰！
+//   主炮龙王重炮专属：三重反旋星穹天体召唤法环 + 12 道径向抽能光丝 + 炮口两侧等离子反冲泄压尾焰！
 // =================================================================================================
 void evalAstralDragonCannon(
     vec2 q,
@@ -209,7 +209,7 @@ void evalAstralDragonCannon(
         float c2Halo = exp(-dCrest2 / max(wireW * 3.2, 0.062)) * dash2 * 0.24;
         outEmitRgb += (cWhite * (c2Core * 0.40) + cGold * (c2Core * 0.82 + c2Halo)) * ((0.68 + 0.44 * energyAct) * radialSoft);
 
-        // 龙王第三重外域天体召唤巨环（蓄力/狂轰满载展开，自带 16 段切伦科夫刻度弧与 4 极星菱！）
+        // 龙王第三重外域天体召唤巨环（蓄力/连续轰击满载展开，自带 16 段切伦科夫刻度弧与 4 极星菱！）
         float rCrest3 = rCrest1 * (1.60 + 0.14 * beamInten - 0.10 * charge01);
         float dCrest3 = abs(crestRDist - rCrest3);
         float spin3 = crestAng + tGam * (1.8 + 2.8 * energyAct) + seed * 3.14;

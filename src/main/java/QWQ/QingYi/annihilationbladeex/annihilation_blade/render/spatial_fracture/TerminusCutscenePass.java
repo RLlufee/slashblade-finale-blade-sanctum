@@ -286,7 +286,7 @@ public final class TerminusCutscenePass {
       pipe.drawFullscreen(s, programId -> EnginePipeline.bindNoise3D(programId, noise3d), null, w, h);
    }
 
-   /** 专属 C4 电影终极合成通道（0% 暖金镜头鬼影、蓝图自动零色散单色星芒、4 拍递增角度冷靛居合冲击帧）。 */
+   /** 专属 C4 最终光学合成通道（0% 暖金镜头鬼影、蓝图自动零色散单色星芒、4 拍递增角度冷靛居合冲击帧）。 */
    public static boolean renderCustomComposite(
       EnginePipeline pipe,
       EnginePipelineFrameState st,

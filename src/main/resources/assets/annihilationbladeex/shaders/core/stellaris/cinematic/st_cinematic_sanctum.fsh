@@ -20,7 +20,7 @@ out vec4 outEmit;
 //   - 100% 复用 st_cinematic_wormhole.glsl 的 stSampleUniverseBetaSky，实现虫洞透视 → 4A 无缝血红星海衔接；
 //   - 4A 初临赤红星海与巨行星/碎冰环/红巨星宏景 → 4B 极黑猩红警报与破核日食钻戒 →
 //     4C 泡壁斜劈腰斩巨行星与星环、泡内星体 3D 晶裂瓦解骨架、红星熄灭全域光热骤死、泡壁正面撞穿相机机身 →
-//     4D 硬切宇宙级宏观尺度，漫天赤红银河 AdS 大挤压漩涡 → 0.26s 绝对吸光针尖 → 12fps 冲击帧！
+//     4D 硬切宏观尺度，漫天赤红银河 AdS 大挤压漩涡 → 0.26s 绝对吸光针尖 → 12fps 冲击帧！
 //   - 严格纯线性 HDR 契约与 OpenGL 3.2 Core / GLSL 150 规范。
 // =================================================================================================
 
@@ -99,7 +99,7 @@ void main() {
     float warningAlpha    = stSaturate(FrameMeta.y);
     float wallBreachPulse = stSaturate(FrameMeta.w);
 
-    // ── Shot 4D : 独立宇宙级宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
+    // ── Shot 4D : 独立宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
     if (decayShotFloat >= 2.5) {
         vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, FrameMeta.x);
         vec3 crunchCol, crunchEmit;
@@ -117,7 +117,7 @@ void main() {
         return;
     }
 
-    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 狂暴膨胀！
+    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 高强度膨胀！
     float seedEmbryoR = mix(0.0, 0.28, stSafePow(nucleationProg, 1.55)) * smoothstep(0.05, 0.20, nucleationProg)
                       * (1.0 - smoothstep(0.05, 0.35, bigCrunchProg));
     float unifiedBubbleR = max(bubbleR, seedEmbryoR);
@@ -210,7 +210,7 @@ void main() {
         baseCol  = frontCol * hushDim + afterWallCol * (1.0 - frontAlpha);
         baseEmit = frontEmit * hushDim + afterWallEmit * (1.0 - frontAlpha);
     } else {
-        // Shot 4D 宇宙级宏观尺度：已硬切跃升至星系团宏景，近景恒星系彻底归尘
+        // Shot 4D 宏观尺度：已硬切跃升至星系团宏景，近景恒星系彻底归尘
         baseCol  = skyBehind + wallCol * hushDim;
         baseEmit = emitBehind + wallEmit * hushDim;
     }
@@ -239,7 +239,7 @@ void main() {
         baseEmit *= mix(1.0, dimFactor, 0.85);
     }
 
-    // ── 6. S2 虫洞出口 → Act IV 极短丝滑交叠过渡 ──
+    // ── 6. S2 虫洞出口 → Act IV 极短平滑交叠过渡 ──
     float prevBlend = stSaturate(CinematicBlend.y);
     if (CinematicBlend.x > 0.5 && CinematicBlend.x < 1.5 && prevBlend > 0.002) {
         vec3 pCol = max(stSanitize(textureLod(Sampler3, uv, 0.0).rgb), vec3(0.0));

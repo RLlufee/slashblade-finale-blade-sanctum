@@ -14,7 +14,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 外部 {@code .ogg} 听觉资产加载器（1.21.1 适配版，使用 {@link JOrbisAudioStream} 替代 1.20.1 已移除的 {@code OggAudioStream}）。
+ * 外部 {@code .ogg} 听觉资产加载器（基于 {@link JOrbisAudioStream} 异步解码）。
  * <p>
  * 通过原版 {@code ResourceManager} 异步解码 {@code assets/annihilationbladeex/sounds/} 下的外部 {@code .ogg} 资产，
  * 天然支持资源包覆盖与 {@code F3+T} 热重载；缺文件或损坏时返回 {@code null} 由调度器无痛降级。

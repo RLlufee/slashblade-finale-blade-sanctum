@@ -35,7 +35,7 @@ import static QWQ.QingYi.annihilationbladeex.annihilation_blade.render.void_domi
  * <ol>
  *   <li><b>{@code partId = 6} · 8 座高耸现实测绘铅垂柱列（Datum Pylons）</b>：沿 {@code 0.90×R} 夹道对称矗立直插穹顶，带 2m 标尺刻槽与顶部内倾弓臂；</li>
  *   <li><b>{@code partId = 7} · 18 块悬空错落建筑断层巨碑（Monolith Slabs）</b>：分布于外环高低双层（避开正中视野走廊），随扫描波前逐座点亮锋棱；</li>
- *   <li><b>{@code partId = 8} · 大尺度空间轨道经环 × 中枢地心铅垂轴 × 悬浮测绘准星锚标</b>：把天球、柱列、中枢 ∅ 与地面罗盘编织为一座宏大精密仪器。</li>
+ *   <li><b>{@code partId = 8} · 大尺度空间轨道经环 × 中枢地心铅垂轴 × 悬浮测绘准星锚标</b>：把天球、柱列、中枢 ∅ 与地面罗盘编织为一座大尺度精密仪器。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
@@ -132,7 +132,7 @@ public final class TerminusVoidEnvironmentBuilder {
       this.solidVerts[0] = 0;
       this.wireVerts[0] = 0;
 
-      // CRT 压扁启动后环境干净迅速沉暗退场，突出中枢 ∅ 独立纵→横压扁奇观
+      // CRT 压扁启动后环境干净迅速沉暗退场，突出中枢 ∅ 独立纵→横压扁效果
       float crtFade = 1.0F - FxMath.window(vSquish, 0.01F, 0.36F);
       float restoreFade = (phase >= 4) ? (1.0F - FxMath.easeInOutSine(FxMath.window(restoreR / Math.max(radius, 1.0F), 0.15F, 0.96F))) : 1.0F;
       float masterA = presence * crtFade * restoreFade;
@@ -189,7 +189,7 @@ public final class TerminusVoidEnvironmentBuilder {
             }
          }
 
-         // 2. 18 块悬空错落「纯黑线框建筑断层巨碑」（赋予超平坦草地宏伟 3D 空间纵深，严格包络于球壳内！）
+         // 2. 18 块悬空错落「纯黑线框建筑断层巨碑」（赋予超平坦草地大尺度 3D 空间纵深，严格包络于球壳内！）
          for (int i = 0; i < this.slabDirs.length; i++) {
             float dist = this.slabDistFrac[i] * radius;
             if (dist > outerR * 0.98F) {
@@ -264,7 +264,7 @@ public final class TerminusVoidEnvironmentBuilder {
             }
          }
 
-         // 10 枚精致中空测绘对焦准星锚标（中心留空四臂细标，克制提供空间视差，绝不成突兀大米字）
+         // 10 枚精细中空测绘对焦准星锚标（中心留空四臂细标，克制提供空间视差，绝不成突兀大米字）
          for (int i = 0; i < this.anchorPos.length; i++) {
             Vector3f ap = this.anchorPos[i];
             float dist = ap.length() * radius;

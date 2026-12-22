@@ -1,6 +1,6 @@
 #version 150
 
-// 湮灭之刃背后常驻奇观「多层空间破裂」五层共用顶点着色器（OpenGL 3.2 Core）
+// 湮灭之刃背后常驻特效「多层空间破裂」五层共用顶点着色器（OpenGL 3.2 Core）
 // 匹配 DefaultVertexFormat.NEW_ENTITY：
 //   Position = 相机相对 3D 世界坐标
 //   Color    = (r=seed, g=auxRole, b=energy*0.25 [0..4.0], a=localAlpha)

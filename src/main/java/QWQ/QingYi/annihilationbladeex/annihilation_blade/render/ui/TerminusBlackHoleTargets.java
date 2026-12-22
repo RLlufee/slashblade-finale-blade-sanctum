@@ -6,14 +6,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃电影级零测地线黑洞 Tooltip 专用线性 HDR（RGBA16F）MRT 离屏目标池。
+ * 湮灭之刃零测地线黑洞 Tooltip 专用线性 HDR（RGBA16F）MRT 离屏目标池。
  * <p>
  * 严格遵循零活动 FBO 自采样与单遍双输出 MRT 架构：
  * <ul>
  *   <li>{@code screenCopy}（RGBA8）：原生 1:1 硬件 {@code glBlitFramebuffer} 拷屏快照，仅在最终全分辨率合成时以零偏色方式融合背景；</li>
  *   <li>{@code hdrDual}（双附件 RGBA16F MRT）：单次 RK4 光线追踪同步写出 {@code Attachment 0}（Z1 背层纯黑洞/星海/外环后半）
  *       与 {@code Attachment 1}（Z3 前层吸积盘前半弧/外环前半圈），直接省去 50% 光追算力；</li>
- *   <li>{@code bloomHalfA/B}、{@code bloomQuarterA/B}、{@code bloomEighthA/B}（RGBA16F）：三尺度电影级紧致核晕 + 中距泛光 + 宽柔大气 Halation 乒乓缓冲；</li>
+ *   <li>{@code bloomHalfA/B}、{@code bloomQuarterA/B}、{@code bloomEighthA/B}（RGBA16F）：三尺度紧致核晕 + 中距泛光 + 宽柔大气 Halation 乒乓缓冲；</li>
  *   <li>{@code flareQuarterA/B}（RGBA16F）：双遍水平变形电影星芒（Anamorphic Lens Flare）乒乓缓冲。</li>
  * </ul>
  */

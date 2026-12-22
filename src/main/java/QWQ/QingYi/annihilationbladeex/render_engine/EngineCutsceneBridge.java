@@ -173,7 +173,7 @@ public final class EngineCutsceneBridge {
       registerDirectorDelegate(DEFAULT_DIRECTOR_ID, d);
    }
 
-   /** 按唯一 {@code directorId} 注册或替换过场导演代理，支持多把终极刀并存。 */
+   /** 按唯一 {@code directorId} 注册或替换过场导演代理，支持多把核心命名刀并存。 */
    public static void registerDirectorDelegate(String directorId, @Nullable DirectorDelegate d) {
       if (directorId == null || directorId.isEmpty()) {
          return;

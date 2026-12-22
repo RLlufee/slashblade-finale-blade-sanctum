@@ -60,7 +60,7 @@ void main() {
         max(stSanitize(texture(Sampler0, uvB).rgb).b, 0.0)
     );
 
-    // 强弓形激波锋面叠加极细腻的切伦科夫棱镜焦散微提亮，提升空间撕裂立体感
+    // 强弓形激波锋面叠加细密的切伦科夫棱镜焦散微提亮，提升空间撕裂立体感
     float caustic = stSaturate(clampedLen * 32.0) * stSaturate(w.a) * 0.18;
     col *= (1.0 + caustic * vec3(0.76, 1.04, 1.22));
 

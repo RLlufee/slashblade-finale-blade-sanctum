@@ -163,7 +163,7 @@ void main() {
             emit = (tCol * (sheath * 1.65) + mix(tCol, cWhite, 0.52) * (needle * 1.55)) * coverage;
         }
     } else if (vPartId == 4) {
-        // 超锐内凹 4 芒针尖闪星：4.2~6.8 璀璨星芒 + 宝石分光晕
+        // 超锐内凹 4 芒针尖闪星：4.2~6.8 明亮星芒 + 宝石分光晕
         vec2 p = vUv;
         float r = length(p);
         float edgeMask = (1.0 - smoothstep(0.60, 0.99, abs(p.x))) * (1.0 - smoothstep(0.60, 0.99, abs(p.y)));

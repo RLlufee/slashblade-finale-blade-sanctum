@@ -77,7 +77,7 @@ float sdCelestialGlyphBand(vec2 p, float rInner, float rOuter, float count) {
         int ib = (ia + 1 + int(hb * 7.999)) % 9;
         d = min(d, segDist(g, pts[ia], pts[ib]));
     }
-    // 偶数格加中心星点圆环，增强天文星盘机械质感
+    // 偶数格加中心星点圆环，增强天文星盘机械表现
     if (mod(sectorId, 4.0) < 0.5) {
         d = min(d, abs(length(g) - 0.42));
     }

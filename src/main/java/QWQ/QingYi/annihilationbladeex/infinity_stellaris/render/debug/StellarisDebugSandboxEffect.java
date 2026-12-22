@@ -26,7 +26,7 @@ import org.joml.Vector3f;
 /**
  * 专属全链路星穹引擎调试沙盒（仅由 {@code /stellaris debug test <mode>} 触发，零玩法影响）。
  * <p>
- * 全面展示 终极升格后的 9 阶段视觉盛宴：
+ * 展示 9 阶段渲染管线：
  * <ul>
  *   <li>{@code optics}：2D 共面 Binet RK4 史瓦西黑洞（真弯曲主/背双像吸积盘 + 光子环 + 引力透镜）× 环绕 3D 物理浮雕法阵前后互穿 + TBO 多形态旋涡粒子 + 3D 虹吸丝带 + AgX 电影色调 + 深度遮挡耶稣光；</li>
  *   <li>{@code relief}：3 座嵌套反旋 3D 物理圆管浮雕浑天仪 + 贯穿法阵环孔的等离子光柱 + 万级 TBO 5 形态粒子 + 3D 能量丝带，直观测试真实穿孔前后遮挡；</li>
@@ -99,7 +99,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
       if (this.mode != Mode.OPTICS && this.mode != Mode.PARTICLES && this.mode != Mode.RELIEF) {
          return;
       }
-      // 末段坍缩退场期间（后 22% 寿命）停止新发射粒子，让既有星尘优雅收拢淡出，绝不抢戏或突兀切断
+      // 末段坍缩退场期间（后 22% 寿命）停止新发射粒子，让既有星尘平滑收拢淡出，绝不抢戏或突兀切断
       if (this.mode == Mode.OPTICS && this.ageTicks() > (int)(this.lifetime * 0.78F)) {
          return;
       }
@@ -356,7 +356,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
       }
 
       Vector3f rel = frame.rel(this.center);
-      // 末段坍缩时短暂激起一抹霍金蒸发微亮脉冲，随后丝滑归零
+      // 末段坍缩时短暂激起一抹霍金蒸发微亮脉冲，随后平滑归零
       float hawkingPulse = (float)Math.exp(-Math.pow((collapseT - 0.45F) / 0.22F, 2.0)) * 0.42F * collapseRemain;
       float energy = (1.32F + hawkingPulse) * fadeEnv;
       float tilt = 0.36F + (float)Math.sin(age * 0.035F) * 0.16F;

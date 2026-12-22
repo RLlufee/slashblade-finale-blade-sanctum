@@ -31,7 +31,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.Vacuum
  * 统筹前段真 3D 实景导演镜头（{@link StellarisDirectorCamera} + {@link StellarisCutsceneStageRenderer}：
  * 0~20t 剑主降世特写 → 20~32t 高空斜俯全景 → 32~44t 垂直冲云升维）与中后段四幕独立深空光线追踪
  * （44~460t：S1 破云七星与星球假真空泡 → S2 五大 NASA 天体巡礼与物理球形虫洞 → Act IV 斯皮策赤红异宇宙真空衰变与 3D 星系漏斗 AdS 塌陷 →
- * Act V 卡冈图雅黑洞纯物理创生与 5C 水墨冲云回场），并于 460t（23.00s）无缝归还玩家自由操控迎接高潮齐射与终极清算；
+ * Act V 卡冈图雅黑洞纯物理创生与 5C 水墨冲云回场），并于 460t（23.00s）无缝归还玩家自由操控迎接高潮齐射与最终清算；
  * 支持 {@code SPACE_ONLY_9S} 纯太空档位（保留配置枚举名向后兼容）与 ESC 零残留瞬时跳过。
  */
 @OnlyIn(Dist.CLIENT)
@@ -121,7 +121,7 @@ public final class StellarisCutsceneController {
       }
    }
 
-   /** 电影级后期光学参数快照（供 st_cinematic_godrays 与 st_cinematic_composite 消费）。 */
+   /** 后期光学参数快照（供 st_cinematic_godrays 与 st_cinematic_composite 消费）。 */
    public record CinemaPost(
       float exposure,
       float punchyContrast,

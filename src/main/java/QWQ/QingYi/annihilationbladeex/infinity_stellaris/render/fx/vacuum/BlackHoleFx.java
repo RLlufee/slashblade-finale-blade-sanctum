@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 电影级史瓦西测地线黑洞完整体（可复用于 {@code /stellaris debug test blackhole} 与 SA「真空衰变·坍缩」）。
+ * 史瓦西测地线黑洞完整体（可复用于 {@code /stellaris debug test blackhole} 与 SA「真空衰变·坍缩」）。
  * <p>
  * <ul>
  *   <li>CPU 侧每帧直接求解 {@code ViewProj} 的 3×3 齐次零空间（{@link #solveBobOffset(Matrix4f, Vector3f)}），

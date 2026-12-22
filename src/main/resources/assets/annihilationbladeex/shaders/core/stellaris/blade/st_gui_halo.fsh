@@ -133,7 +133,7 @@ void main() {
     float star2 = evalGuiStar(p, c2, 0.20 + 0.03 * breathB, -t * 0.34, false) * (0.52 + 0.48 * breathB);
     float star3 = evalGuiStar(p, c3, 0.13 + 0.02 * breathC,  t * 0.45, false) * (0.35 + 0.65 * breathC * breathC);
 
-    // 每 3.4 秒一道细腻斜向棱镜扫光掠过刀体
+    // 每 3.4 秒一道细密斜向棱镜扫光掠过刀体
     float sweepPhase = fract(t * 0.294) * 3.4 - 1.2;
     float diagCoord = (p.x + p.y) * 0.70710678;
     float sheen = exp(-pow((diagCoord - sweepPhase) / 0.14, 2.0)) * smoothstep(0.88, 0.12, r) * 0.34;

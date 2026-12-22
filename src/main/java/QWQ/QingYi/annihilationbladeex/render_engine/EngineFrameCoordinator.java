@@ -20,7 +20,7 @@ import org.joml.Matrix4f;
 /**
  * 客户端统一帧阶段协调器。
  * <p>
- * 负责监听 Forge 客户端 Tick、世界渲染阶段（{@code AFTER_SKY} ~ {@code AFTER_LEVEL}）与登出事件，
+ * 负责监听 NeoForge 客户端 Tick、世界渲染阶段（{@code AFTER_SKY} ~ {@code AFTER_LEVEL}）与登出事件，
  * 并行协调通用星穹引擎（{@link EngineManager}）与旧版特效管线参与者，消除旧管理器对新引擎的反向主导。
  */
 @OnlyIn(Dist.CLIENT)

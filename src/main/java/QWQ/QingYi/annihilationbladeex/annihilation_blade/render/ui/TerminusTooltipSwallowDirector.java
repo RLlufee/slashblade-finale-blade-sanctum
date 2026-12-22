@@ -72,7 +72,7 @@ final class TerminusTooltipSwallowDirector {
    }
 
    void onShardSwallowed(TerminusStickyTooltipController c, TerminusShardField.Shard shard, boolean triggerLaw) {
-      // 终章诗句「执此刃者」静默入渊：收掉爆闪、震屏、外环猛脉冲与法则直爆，令黑洞短暂屏息
+      // 末句诗文「执此刃者」静默入渊：收掉爆闪、震屏、外环猛脉冲与法则直爆，令黑洞短暂屏息
       if (shard != null && shard.isFinalVerse()) {
          c.orbitYawVel *= 0.45F;
          c.orbitPitchVel *= 0.45F;

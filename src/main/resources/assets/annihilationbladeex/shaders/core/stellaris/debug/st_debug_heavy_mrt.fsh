@@ -17,7 +17,7 @@ out vec4 outEmissive;
 
 // 精修版 3 附件重型 MRT 史瓦西黑洞着色器（2D 共面轨道平面精确 Binet RK4）：
 //  - 强引力透镜升级：外包络扩至 4.5R + 远场偏折补全 + 零双重曝光实心折射 + 微弱光子环色散，
-//    让天空、云海、山脊与岸线围绕奇点呈现深邃丝滑的 360° 爱因斯坦弯曲；
+//    让天空、云海、山脊与岸线围绕奇点呈现深邃平滑的 360° 爱因斯坦弯曲；
 //  - 平滑诞生与坍缩蒸发：由 CoreParams.w (fadeEnv 0..1) 同步平滑驱动事件视界透明度、折射强度与吸积盘辐射，
 //    配合 CPU 端半径收缩，彻底消除末帧生硬突兀消失！
 uniform sampler2D Sampler0; // 线性 HDR 场景
@@ -286,7 +286,7 @@ void main() {
         vec3 outDir = stBinetDir(orb, max(u, 1.0e-5), du, phi);
         outDir = stFarDeflect(escPos, outDir, rs);
 
-        // 在三维切向角上平滑放大广义相对论偏折，拉出更具震撼力的爱因斯坦引力井（零硬切边）
+        // 在三维切向角上平滑放大广义相对论偏折，拉出更具冲击力的爱因斯坦引力井（零硬切边）
         vec3 baseDefl = outDir - rd;
         float deflMag = length(baseDefl);
         if (deflMag > 0.0005) {
@@ -321,7 +321,7 @@ void main() {
                 Sampler1, ReliefMetaTex, ReliefParams.xy, ReliefParams.z > 0.5, InvProj
             );
 
-            // 强透镜区微弱引力棱镜色散（R/B 沿弯曲方向 ±3% 分离，赋予真实镜头与时空曲率质感）
+            // 强透镜区微弱引力棱镜色散（R/B 沿弯曲方向 ±3% 分离，赋予真实镜头与时空曲率表现）
             float dispWeight = smoothstep(0.015, 0.14, length(uvG - texCoord));
             vec2 uvR = stSafeRefractUvRelief(
                 texCoord, offset * (1.0 + 0.035 * dispWeight), protectT,

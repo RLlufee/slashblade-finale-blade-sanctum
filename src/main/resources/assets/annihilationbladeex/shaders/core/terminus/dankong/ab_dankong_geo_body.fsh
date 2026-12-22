@@ -74,7 +74,7 @@ void main() {
         float burn = (dissolve > 0.01) ? smoothstep(cutY + 0.12, cutY, h + (nVal - 0.5) * 0.22) : 0.0;
         float scan = smoothstep(0.86, 0.99, sin(h * 52.0 - AbTime * 8.5 + phase01 * 12.0) * 0.5 + 0.5);
         float wireEdge = smoothstep(0.86, 0.99, auxEdge);
-        // 压深躯体主面积为极夜渊蓝与皇家深空蓝，白昼草地上轮廓帅气锐利绝不发白！
+        // 压深躯体主面积为极夜渊蓝与皇家深空蓝，白昼草地上轮廓轮廓锐利绝不发白！
         col = mix(cAbyss * 0.90, cRoyal * 0.42, fresnel * 0.65 + (1.0 - h) * 0.22);
         col += cIndigo * (fresnel * 0.38);
         col += mix(cCyan, cSilver, 0.45) * ((fresnel * 0.55 + wireEdge * 0.22 + scan * 0.25) * (0.55 + 0.35 * energy));
@@ -99,7 +99,7 @@ void main() {
         col = mix(cAbyss * 0.75, mix(cCyan, cWhite, rim), 0.28 + 0.72 * rim);
         outA = alpha * (0.78 + 0.22 * rim);
     } else if (vPartType == 3) {
-        // Part 3：凌厉轻透电冰青/深靛紫斩裂冲击波刃环（拒绝惨白实心呼啦圈）
+        // Part 3：锐利轻透电冰青/深靛紫斩裂冲击波刃环（拒绝惨白实心呼啦圈）
         float across = abs(vUv.y - 0.5) * 2.0;
         float core = exp(-across * across * 44.0);
         float envelope = 1.0 - smoothstep(0.45, 0.98, across);

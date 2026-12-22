@@ -4,8 +4,8 @@
 #moj_import <annihilationbladeex:st_optics.glsl>
 
 // =================================================================================================
-// 星穹电影管线 纯净线性 HDR 电影终极合成 Pass
-//   1. 彻底移除双重能量叠加与白昼 monotonicFloor 抬灰，采用纯正 Troy Sobotka AgX Punchy 电影色调映射；
+// 星穹电影管线纯净线性 HDR 最终光学合成 Pass
+//   1. 彻底移除双重能量叠加与白昼 monotonicFloor 抬灰，采用标准 Troy Sobotka AgX Punchy 电影色调映射；
 //   2. 6 级物理双频 Bloom + 1/4 分辨率变形水平星芒 + 物理对称镜头眩光鬼影（Lens Ghosting）；
 //   3. 10-tap 蓝噪声抖动径向缩放模糊 + 物理光学边缘色散 + 35mm 电影胶片微颗粒（Film Grain）；
 //   4. 12fps 日式作画级多模式高反差冲击帧（Mode 1=黑蓝白墨线网点, Mode 2=黑金白热反相,
@@ -30,7 +30,7 @@ uniform vec4 ImpactAccent;  // rgb=冲击强调色, a=水平撕裂偏移
 in vec2 texCoord;
 out vec4 fragColor;
 
-// 纯正 AgX Punchy 电影级色调映射（输入纯净线性 HDR，输出 sRGB 显示空间 [0, 1]）
+// 标准 AgX Punchy AgX 色调映射（输入纯净线性 HDR，输出 sRGB 显示空间 [0, 1]）
 vec3 cinemaAgxPunchySrgb(vec3 hdrLin, float punch) {
     vec3 val = max(stSanitize(hdrLin), vec3(0.0));
     const mat3 agxMat = mat3(
@@ -200,11 +200,11 @@ void main() {
 
     hdrCol += sampleLensGhosts(uv, OpticsWeights.z);
 
-    // 4. 电影曝光与纯正 AgX Punchy 色调映射（彻底守住深空极夜黑位与宝石高饱和色度！）
+    // 4. 电影曝光与标准 AgX Punchy 色调映射（彻底守住深空极夜黑位与宝石高饱和色度！）
     float exposure = clamp(FrameMeta.w, 0.25, 2.20);
     vec3 color = cinemaAgxPunchySrgb(hdrCol * exposure, PostParams.w);
 
-    // 5. 克制去饱和与电影级光学暗角
+    // 5. 克制去饱和与光学暗角
     if (PostParams.z > 0.001) {
         float l = stLuma(color);
         color = mix(color, vec3(l) * vec3(0.92, 0.96, 1.02), stSaturate(PostParams.z));
@@ -216,7 +216,7 @@ void main() {
         color *= (1.0 - vMask * vigW * 0.58);
     }
 
-    // 6. 瞬态爆闪（软压顶，保留丝滑滚落）
+    // 6. 瞬态爆闪（软压顶，保留平滑滚落）
     if (Flash.a > 0.001) {
         float radialD = length((uv - safeCenter) * vec2(aspect, 1.0));
         float core = exp(-radialD * radialD * 2.4);
@@ -225,7 +225,7 @@ void main() {
         color = mix(color, Flash.rgb, clamp((fAmp - 0.45) * 0.75, 0.0, 0.92));
     }
 
-    // 7. 12fps 日式作画级高反差冲击帧 & 水墨拉丝速写（关键拍点燃爆表现力！）
+    // 7. 12fps 日式作画级高反差冲击帧 & 水墨拉丝速写（强化关键拍视觉对比）
     float impStrength = stSaturate(ImpactMeta.x);
     if (impStrength > 0.002) {
         int impMode = int(ImpactMeta.y + 0.5);
@@ -270,7 +270,7 @@ void main() {
             }
             localAvg *= 0.125;
 
-            // 暗底星点防噪门控：深空背景保持绝对纯粹墨黑，仅巨构主体与能量流炸出高反差漫画像素！
+            // 暗底星点防噪门控：深空背景保持绝对纯墨黑，仅巨构主体与能量流炸出高反差漫画像素！
             float subjectGate = smoothstep(0.14, 0.26, mc);
             float twoTone = step(max(localAvg + 0.015, 0.17), mc) * subjectGate;
             float hotCore = step(max(localAvg + 0.18, 0.42), mc);
@@ -317,7 +317,7 @@ void main() {
         }
     }
 
-    // 8. 极其克制的 35mm 电影胶片微颗粒（在暗中灰阶增添真实摄影底片微粒质感，消灭光滑塑料感！）
+    // 8. 极其克制的 35mm 电影胶片微颗粒（在暗中灰阶增添真实摄影底片微粒表现，消灭光滑塑料感！）
     float grainAmt = clamp(FrameMeta.z, 0.0, 0.045);
     if (grainAmt > 0.0005 && impStrength < 0.85) {
         float gNoise = (bn.b + bn.a - 1.0); // 三角分布零偏均质蓝噪胶片微粒

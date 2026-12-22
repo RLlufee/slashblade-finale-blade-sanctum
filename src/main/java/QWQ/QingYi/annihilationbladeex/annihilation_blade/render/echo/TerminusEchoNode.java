@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器（电影级升格）。
+ * 湮灭之刃 SE 4「归墟回响·因果反噬」单次实例状态容器。
  */
 @OnlyIn(Dist.CLIENT)
 public final class TerminusEchoNode {

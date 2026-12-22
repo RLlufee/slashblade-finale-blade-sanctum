@@ -143,7 +143,7 @@ vec2 abEvalBlueprintWave(float uAxis, float blueprintMix, float scanEdge, float 
     if (bm >= 0.999 && scanEdge <= 0.001) {
         return vec2(1.0, 0.0);
     }
-    // 微米级高频细腻光学微颤（彻底告别粗条形码块），波前收敛为手术刀级精密激光切面
+    // 微米级高频细密光学微颤（避免粗条形码块），波前收敛为手术刀级精密激光切面
     float jitter = (abHash11(floor(vAxis * 180.0) + floor(timeSec * 28.0) * 0.37) - 0.5) * 0.0022 * scanEdge;
     float front = bm * 1.16 - 0.08 + jitter;
     float mask = 1.0 - smoothstep(front - 0.009, front + 0.009, uAxis);

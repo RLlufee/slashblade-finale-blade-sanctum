@@ -4,7 +4,7 @@
 #moj_import <annihilationbladeex:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 2.5 电影级解析抗锯齿共振几何片元着色器（OpenGL 3.2 Core · 预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 2.5 解析抗锯齿共振几何片元着色器（OpenGL 3.2 Core · 预乘 Alpha）
 //   - Kind 0：东方拔刀剑·太刀（Katana）真实反曲弧度 Sori × 单刃切先 Kissaki × 寒钢刃纹 Hamon × 纤薄几何刀镡 Tsuba × 3D 自旋双折面；
 //   - Kind 1：水墨丝绸空间裂痕剑气长拖尾；
 //   - Kind 2：锻造黑曜鎏金 3D 立体交替金属锁链（强暗曜/锐高光金属对比）；
@@ -30,7 +30,7 @@ in vec4 vDirPulse;
 
 out vec4 fragColor;
 
-// 锻造黑曜熔金金属着色（强暗曜基底 + 锐利鎏金镜面高光，彻底告别廉价糊黄）
+// 锻造黑曜熔金金属着色（强暗曜基底 + 锐利鎏金镜面高光，避免廉价糊黄）
 vec3 evalForgedObsidianGold(float spec, float inBp) {
     vec3 darkObsidian = vec3(0.016, 0.011, 0.026);
     vec3 deepBronze   = vec3(0.56, 0.36, 0.08);
@@ -86,7 +86,7 @@ void main() {
         float depthZ = clamp((vMeta.z - 10000.0) / 10000.0, -1.0, 1.0);
         float pulse = stSaturate(vDirPulse.w);
 
-        // 东方太刀优雅反曲弧度 Sori（刀身 u > -0.38 微微向刀背方向扬起）
+        // 东方太刀反曲弧度 Sori（刀身 u > -0.38 微微向刀背方向扬起）
         float bladeU = clamp((u + 0.38) / 1.38, 0.0, 1.0);
         float soriCurve = 0.22 * bladeU * bladeU * smoothstep(-0.42, -0.30, u);
         float vRel = v - soriCurve;
@@ -203,7 +203,7 @@ void main() {
         float cordPx = absV * halfW;
         float tensionCord = exp(-cordPx * cordPx / max(0.65 * guiScale * guiScale, 0.50)) * 0.48;
 
-        // 精致棱角菱形锻造锁环 SDF
+        // 精细棱角菱形锻造锁环 SDF
         float ringA = (isFlatLink < 0.5) ? 0.85 : 0.78;
         float ringB = (isFlatLink < 0.5) ? 0.50 : 0.20;
         vec2 q = vec2(abs(localU) / ringA, absV / ringB);
@@ -274,7 +274,7 @@ void main() {
         }
 
     } else if (kind == 4) {
-        // ===================== Kind 4：极轻透全息琥珀双细线过去残影玻璃切片（彻底告别糊黄块！） =====================
+        // ===================== Kind 4：极轻透全息琥珀双细线过去残影玻璃切片（避免糊黄块！） =====================
         float edgePx = max(vParam.x, 0.0);
         float radialFrac = stSaturate(vParam.y);
         float layerIdx = vMeta.y;

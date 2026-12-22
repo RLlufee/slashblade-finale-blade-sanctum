@@ -14,7 +14,7 @@ out vec4 outEmit;
 #moj_import <annihilationbladeex:st_hud.glsl>
 
 // =================================================================================================
-// SE 4「曲率撕裂」Stage 4 双输出 SCENE Pass（纯粹广义相对论度规美学终极版）
+// SE 4「曲率撕裂」Stage 4 双输出 SCENE Pass（广义相对论度规着色器）
 //   单次合批最多 2 座并发领域 + 最多 8 个核心重力井（总活跃 Uniform ~163/1024 floats，GL 3.2 Core 合规）：
 //   1. 阿库别瑞曲速泡壁（Alcubierre Dipole Shell）：前缘切伦科夫冷青蓝移微凸压缩折射 / 后缘多普勒绯红
 //      电紫红移微凹拉伸折射 + 6 波长薄膜干涉 + stSafeRefractUvRelief 三重遮挡防前景鬼影；
@@ -246,7 +246,7 @@ void main() {
                 float blueMask = smoothstep(-0.15, 0.72, dipole);
                 float redMask  = 1.0 - smoothstep(-0.72, 0.15, dipole);
 
-                // 仅在天顶高仰角与水平远端地平带显露极细腻的半透星盘弧与前蓝/后红边晕
+                // 仅在天顶高仰角与水平远端地平带显露细密的半透星盘弧与前蓝/后红边晕
                 float horizonBand = exp(-pow(nBack.y * 3.8, 2.0));
                 float zenithRing = smoothstep(0.84, 0.992, nBack.y) * smoothstep(0.92, 0.985, abs(cos(asin(clamp(nBack.y, -1.0, 1.0)) * 18.0)));
                 float edgeRim = stSafePow(1.0 - ndvIn, 3.8) * 0.36;

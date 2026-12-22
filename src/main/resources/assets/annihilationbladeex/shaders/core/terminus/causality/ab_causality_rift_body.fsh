@@ -9,7 +9,7 @@
 //   · 0% 龙眼/生物感 · 0% 暖金 · 彻底取消整圈粗亮霓虹贴纸描边；
 //   · Part 0：z=0 光学平坦视窗门缝深渊 —— 1024² 预烘焙冷靛哈勃星云 + 双层深空视差针尖星海 + 两层破碎空间水晶晶格矩阵
 //             + 错落悬浮于裂口深处的主 4D 旋转超立方体 / 远景正二十面体 / 极深微缩 4D 线框（吞噬时加速塌缩 + 洋红 W 轴过载）；
-//   · Part 1：极暗深黑曜撕裂现实断层（85% 暗曜质感无缝融入环境，仅局部被内部晶格光照亮极细一丝冷青 + 3cm 入地截交槽）；
+//   · Part 1：极暗深黑曜撕裂现实断层（85% 暗曜表现无缝融入环境，仅局部被内部晶格光照亮极细一丝冷青 + 3cm 入地截交槽）；
 //   · Part 2：纤锋黑曜碎晶微屑；
 //   · Part 3：闭合后 3.0 秒透明空间愈合发丝残疤；
 //   · Part 5：吞噬前半拍从裂口深处射出的 3~4 根极细折角晶格牵引丝；
@@ -140,7 +140,7 @@ void main() {
             vec3 nF2 = textureLod(Noise3D, vec3(flowCoord * 0.86 + (nF1.rg - 0.5) * 0.34 + vec2(flowTime * 0.020, flowTime * 0.034), -flowTime * 0.056 + seed01 * 5.73), 0.0).rgb;
             flowWarp = ((nF1.rg - 0.5) * 0.078 + (nF2.gb - 0.5) * 0.034) * (1.0 + 0.35 * devourOverload);
             nebPulseWave = 0.84 + 0.34 * smoothstep(0.20, 0.84, nF1.b * 0.62 + nF2.r * 0.38);
-            // 极细腻的电离暗流丝缕（随云气缓缓滑过，赋予真实流动纵深而不喧宾夺主）
+            // 细密的电离暗流丝缕（随云气缓缓滑过，赋予真实流动纵深而不喧宾夺主）
             float ridgeA = stSafePow(1.0 - abs(nF2.r * 2.0 - 1.0), 5.2);
             float ridgeB = stSafePow(1.0 - abs(nF1.g * 2.0 - 1.0), 4.0);
             fluidWisp = ridgeA * ridgeB * 0.42;
@@ -243,7 +243,7 @@ void main() {
         col += mix(cSilver, cWhite, 0.80) * (oStar * (1.02 + 0.52 * devourOverload));
         cadLine = max(cadLine, clamp(max(oEq * 0.95, oW * 1.08) + oStar * 0.42, 0.0, 1.0));
 
-        // 3e) ① 中近景核心主角：真 4D 旋转超立方体 Tesseract（d = 0.56，精致锋锐，统领整片高维星群！）
+        // 3e) ① 中近景核心主角：真 4D 旋转超立方体 Tesseract（d = 0.56，精细锋锐，统领整片高维星群！）
         float tOut, tIn, tW, tStar, tGlow;
         abEvalTesseract4D(
             pFlat, parallaxSlope, mainCenter, 0.56, 0.088,
@@ -258,7 +258,7 @@ void main() {
         col += mix(cSilver, cWhite, 0.80) * (tStar * (1.18 + 0.60 * devourOverload));
         cadLine = max(cadLine, clamp(max(tOut, max(tIn * 0.88, tW)) * 1.25 + tStar * 0.55, 0.0, 1.0));
 
-        // 4) 浅中层疏密有致的破碎高维水晶晶格（d = 0.18，围绕三座核心圣器柔和让位，兼顾破碎晶格质感与流动星云呼吸！）
+        // 4) 浅中层疏密有致的破碎高维水晶晶格（d = 0.18，围绕三座核心圣器柔和让位，兼顾破碎晶格表现与流动星云呼吸！）
         vec2 mainProjNow  = mainCenter  - parallaxSlope * 0.56;
         vec2 orthoProjNow = orthoCenter - parallaxSlope * 0.72;
         vec2 sub4DProjNow = sub4DCenter - parallaxSlope * 0.78;

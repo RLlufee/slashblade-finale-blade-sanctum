@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11;
  * <ul>
  *   <li>Underlay（{@code z = 148 + guiOffset}，{@code 24×24} 羽化圆形极夜星海 Halo + 双反向微游标天文环）；</li>
  *   <li>Overlay（{@code z = 195 + guiOffset}，{@code 18×18} 呼吸 4/8 芒钻石主星 + 对角棱镜扫光，严格位于堆叠数量/耐久条 {@code z=200} 之下）；</li>
- *   <li>使用 4 顶点静态单位四边形 VBO 零 GC 复用，绝不修改 {@code GL_SCISSOR_TEST}，完美兼容 JEI/滚动背包/快捷栏与任意容器缩放。</li>
+ *   <li>使用 4 顶点静态单位四边形 VBO 零 GC 复用，绝不修改 {@code GL_SCISSOR_TEST}，稳定兼容 JEI/滚动背包/快捷栏与任意容器缩放。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

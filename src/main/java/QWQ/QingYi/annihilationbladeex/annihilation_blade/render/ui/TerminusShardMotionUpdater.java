@@ -711,7 +711,7 @@ final class TerminusShardMotionUpdater {
       TerminusTooltipFeedbackSink safeSink = sink != null ? sink : TerminusTooltipFeedbackSink.NOOP;
       f.physics.stepPostKinematics(f, dt, timeSec, mouseGuiX, mouseGuiY, inter, safeSink);
 
-      // 8b. 前三句短弧顺序排开融合（在物理步进之后执行，既让星轨与自由态分句优雅排开，又绝不篡改玩家自由摆布坐标）
+      // 8b. 前三句短弧顺序排开融合（在物理步进之后执行，既让星轨与自由态分句平滑排开，又绝不篡改玩家自由摆布坐标）
       for (int i = f.coreCount; i < f.coreCount + f.loreCount; i++) {
          TerminusShardField.Shard s = f.shards[i];
          if (!s.active || !s.isPoemVerse()) {

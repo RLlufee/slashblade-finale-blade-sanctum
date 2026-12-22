@@ -27,7 +27,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.star_sea.Star
  * 无尽星空三阶段立体刀光与挥砍弧管理器：
  * <ol>
  *   <li>接收 {@code StellarisBladeRenderer} 实时捕捉的 FOV 校正三维刀尖/刀根轨迹，高速挥砍自动织出深空暗核 + 星海双脊 + 雅可比折射；</li>
- *   <li>免 Mixin 自动捕捉归属无尽星空持刀者的 {@link EntitySlashEffect}，成对生成<b>主星海月牙弧 + 微倾角（±7.5°）伴生极细星轨弧</b>建立震撼立体交叉感；</li>
+ *   <li>免 Mixin 自动捕捉归属无尽星空持刀者的 {@link EntitySlashEffect}，成对生成<b>主星海月牙弧 + 微倾角（±7.5°）伴生极细星轨弧</b>建立鲜明立体交叉感；</li>
  *   <li>自动沿活跃斩弧外缘抛洒切向高速 TBO {@code VELOCITY_STREAK} 与 {@code DIAMOND_CRYSTAL} 星屑，并在斩击首帧注入克制的瞬时微变形水平星芒。</li>
  * </ol>
  */
@@ -299,7 +299,7 @@ public final class StellarisSlashTrailManager {
       this.microStreakPeakAmp = Math.max(this.microStreakPeakAmp * 0.5F, Math.min(0.28F, amp));
    }
 
-   /** 沿活跃主斩弧外锋抛洒高速切向 TBO 星丝与菱晶碎钻（克制优雅、强化空间动势）。 */
+   /** 沿活跃主斩弧外锋抛洒高速切向 TBO 星丝与菱晶碎钻（克制平滑、强化空间动势）。 */
    public void emitSlashParticles(GpuParticles particles) {
       if (this.liveArcs.isEmpty()) {
          return;
@@ -464,7 +464,7 @@ public final class StellarisSlashTrailManager {
       StarSeaVeilManager.INSTANCE.onSlashArcObserved(ownerId, veilStrand, center, outerR);
    }
 
-   /** 成对生成：主宽深空星海月牙弧 + 微倾角（7.5°）极细切伦科夫伴生星轨辅助弧，建立震撼 3D 立体层次！ */
+   /** 成对生成：主宽深空星海月牙弧 + 微倾角（7.5°）极细切伦科夫伴生星轨辅助弧，建立强冲击 3D 立体层次！ */
    private void spawnPairedCrescent(
       Vec3 center, Vec3 axisU, Vec3 axisV,
       float innerR, float outerR, float startAng, float sweepAng,
@@ -474,7 +474,7 @@ public final class StellarisSlashTrailManager {
       Vec3 vNorm = axisV.normalize();
       this.spawnKinematicCrescent(center, uNorm, vNorm, innerR, outerR, startAng, sweepAng, bornSec, durationSec, energyBoost, warpStrength, chromaSpread, false);
 
-      // 构造绕主斩面法线微倾 7.5° 的立体伴生星轨细弧（半径外扩 1.07x，宽度更窄更凌厉，低暗核权重不遮主弧）
+      // 构造绕主斩面法线微倾 7.5° 的立体伴生星轨细弧（半径外扩 1.07x，宽度更窄更锐利，低暗核权重不遮主弧）
       Vec3 planeN = uNorm.cross(vNorm);
       if (planeN.lengthSqr() > 1.0E-5) {
          planeN = planeN.normalize();

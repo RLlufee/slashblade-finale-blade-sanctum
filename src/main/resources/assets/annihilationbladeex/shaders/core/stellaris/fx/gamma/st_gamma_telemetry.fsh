@@ -553,7 +553,7 @@ void main() {
             );
             float effCrackAlpha = crackAlpha * vertFade * crackUpMask * crackSlopeSoft;
             if (effCrackAlpha > 0.003 && (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003)) {
-                // 裂纹两侧焦黑黑曜熔渣压暗（确保正午强光下熔裂纹拥有电影级高反差）
+                // 裂纹两侧焦黑黑曜熔渣压暗（确保正午强光下熔裂纹拥有高反差）
                 float charDark = stSaturate(charMask * (0.68 - 0.34 * coolingProg) * effCrackAlpha);
                 worldOut = mix(worldOut, max(worldOut * 0.24, vec3(0.005, 0.007, 0.014)), charDark);
 

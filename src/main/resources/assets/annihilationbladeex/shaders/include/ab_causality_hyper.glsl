@@ -1,10 +1,10 @@
 // 湮灭之刃 SE 3「因果坍缩·时空裂痕」高维空间几何与破碎晶格矩阵公共着色器库
-// 核心美学母题（0% 龙眼/生物感 · 0% 暖金 · 100% 冷靛原画高维空间美学）：
+// 核心设计主题（0% 龙眼/生物感 · 0% 暖金 · 100% 冷靛原画高维空间风格）：
 //   1) 真 4D 旋转超立方体（Tesseract：16 顶点 / 32 棱 / XW·YW·ZW·XY 四平面旋转 / 4D→3D→视窗精确针孔投影）；
 //   2) 真 4D 对偶十六胞体（Orthoplex / Hexadecachoron：8 顶点 / 24 棱星钻晶体，与超立方体构成对偶高维形态反差）；
 //   3) 远景错落高维正二十面体（Icosahedron：12 顶点 / 30 棱）与极深微缩 4D 线框，构建“透过门缝窥见无尽高维几何星群”的纵深；
 //   4) 多层视差破碎空间水晶晶格矩阵（等宽 Voronoi 晶棱 + 三角结晶内切面 + 冷靛/冰青微棱镜切面反光 + 节点微十字星芒）；
-//   5) 吞噬联动：devourOverload 拉满时高维星群加速塌缩翻转，W 轴桥接棱与晶格节点迸发克制裂界洋红→冰白脉冲。
+//   5) 吞噬联动：devourOverload 达到满值时高维星群加速塌缩翻转，W 轴桥接棱与晶格节点迸发克制裂界洋红→冰白脉冲。
 
 vec2 abHash22(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -43,7 +43,7 @@ vec3 abRotateProject4D(vec4 v, float angXW, float angYW, float angZW, float angX
     return v.xyz * persp;
 }
 
-// 3D 欧拉旋向（供正二十面体与远景高维几何优雅缓旋）
+// 3D 欧拉旋向（供正二十面体与远景高维几何平滑缓旋）
 vec3 abRotate3D(vec3 v, float ax, float ay, float az) {
     float cx = cos(ax), sx = sin(ax);
     v.yz = vec2(v.y * cx - v.z * sx, v.y * sx + v.z * cx);
@@ -120,7 +120,7 @@ void abEvalTesseract4D(
         // 前侧顶点更亮，后侧顶点柔和沉入深渊
         depthW[i] = clamp(0.45 + 0.55 * (0.5 + 0.5 * clamp(p3.z / max(s3 * 1.6, 0.01), -1.0, 1.0)), 0.35, 1.15);
 
-        // 16 节点精致微十字星芒
+        // 16 节点精细微十字星芒
         vec2 dv = pFlat - q;
         float r2 = length(dv);
         float corePin = exp(-r2 / max(edgeThickness * 1.55, 0.0012));
@@ -381,7 +381,7 @@ void abEvalCrystalMatrixLayer(
         }
     }
 
-    // 第二遍：精确到多边形 Voronoi 晶棱的欧氏垂直距离（真等宽直线锐棱，彻底告别畸变曲线！）
+    // 第二遍：精确到多边形 Voronoi 晶棱的欧氏垂直距离（真等宽直线锐棱，避免畸变曲线！）
     float minEdgeDist = 8.0;
     float secondEdgeDist = 8.0;
     for (int j = -1; j <= 1; j++) {
@@ -416,7 +416,7 @@ void abEvalCrystalMatrixLayer(
     float diagDist = abs(dot(bestOff, diagDir));
     outSubTriLine = exp(-diagDist / max(edgeWidth * 0.72, 0.003)) * (0.35 + 0.65 * step(0.32, cellRnd.y));
 
-    // 三晶棱交汇顶点处绽放精致十字星芒节点（minEdgeDist 与 secondEdgeDist 同时趋近 0）
+    // 三晶棱交汇顶点处绽放精细十字星芒节点（minEdgeDist 与 secondEdgeDist 同时趋近 0）
     float cornerDist = length(vec2(minEdgeDist, secondEdgeDist));
     outNodeStar = exp(-cornerDist / max(edgeWidth * 2.1, 0.008));
 

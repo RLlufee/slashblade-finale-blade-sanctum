@@ -542,7 +542,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
          float featherPhase = simTime * 2.4F - f * 0.72F + wingIdx * 1.05F;
          float flutter = Mth.sin(featherPhase) * 0.055F + sideSign * whip * (0.14F + f * 0.06F);
 
-         // 副星羽方向：自后缘斜向外后下方优雅展开（带轻微级联张角）
+         // 副星羽方向：自后缘斜向外后下方平滑展开（带轻微级联张角）
          float fanFactor = 0.22F + f * 0.14F + spread * 0.16F;
          float dirL = spanL * (0.72F + 0.12F * f) - chordL * fanFactor;
          float dirU = spanU * (0.72F + 0.12F * f) - chordU * (fanFactor * 0.92F) - 0.18F;

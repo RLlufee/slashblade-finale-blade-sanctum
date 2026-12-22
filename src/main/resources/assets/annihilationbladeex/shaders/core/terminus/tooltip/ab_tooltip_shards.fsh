@@ -21,7 +21,7 @@ uniform vec2 OutSize;
 uniform vec4 BhCenterPx; // xy=黑洞视界中心像素(GL Y-up), z=参考星群半径像素, w=masterAlpha
 uniform vec4 CursorPx;     // xy=光标像素(GL Y-up), z=guiScale, w=globalPulse
 uniform vec4 ShardState;   // x=timeSec, y=blueprintMix(0..1), z=blueprintScanEdge(0..1), w=isFrontLayer(0/1)
-uniform vec4 PoemEtchGeom; // xy=终章诗句碎镜中心像素(GL Y-up), z=半宽像素, w=启用标志(0/1)
+uniform vec4 PoemEtchGeom; // xy=末句诗文碎镜中心像素(GL Y-up), z=半宽像素, w=启用标志(0/1)
 uniform vec4 PoemEtchMeta; // x=etchSweepProgress(0..1), y=mutatedMix(0..1), z=etchActive(0/1), w=hushEnvelope(0..1)
 uniform vec4 VoidZonePx;   // xy=局部虚无权域球壳中心物理像素(GL Y-up), z=半径像素, w=zoneMix(0..1)
 
@@ -100,7 +100,7 @@ void main() {
     vec3 envTint = mix(resolveShardTint(tintCode), clamp(envChroma * 0.92, vec3(0.08), vec3(1.15)), stSaturate(envLum * 1.35) * 0.68);
     vec3 tintCol = mix(resolveShardTint(tintCode), envTint, 0.58);
 
-    // 终章诗句碎镜（「执此刃者」→ 吞噬改写为「无需胜利」）精确识别与因果黑金蚀刻扫线
+    // 末句诗文碎镜（「执此刃者」→ 吞噬改写为「无需胜利」）精确识别与因果黑金蚀刻扫线
     float finalShardMatch = step(0.5, PoemEtchGeom.w) * (1.0 - step(3.5, length(vCenterPx - PoemEtchGeom.xy))) * isLore;
     float finalMutated = stSaturate(PoemEtchMeta.y) * finalShardMatch;
     float finalEtchActive = step(0.5, PoemEtchMeta.z) * finalShardMatch;
@@ -298,7 +298,7 @@ void main() {
 
     vec3 colorVoid = glassBody + glintCol + rimCol * rimStr + vec3(bn * 0.004);
     if (finalShardMatch > 0.5) {
-        // 终章碎镜蚀刻斩线横扫与暗金细内棱（克制不炸白）
+        // 末句碎镜蚀刻斩线横扫与暗金细内棱（克制不炸白）
         float innerEtchRim = exp(-abs(edgePx - 2.6 * pxUnit) / max(0.75 * pxUnit, 0.55)) * goldWeight;
         colorVoid += causalGold * (innerEtchRim * 0.44 + etchGlow * 0.36)
                    + causalGoldBright * (etchRazor * 1.32);

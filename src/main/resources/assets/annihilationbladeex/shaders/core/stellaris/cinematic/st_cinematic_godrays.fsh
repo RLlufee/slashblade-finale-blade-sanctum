@@ -47,7 +47,7 @@ vec3 traceCinemaShafts(vec2 uv, vec2 lightUv, float reach, float decay, float th
             vec3 c = max(s.rgb, vec3(0.0));
             float l = stLuma(c);
             if (l > threshold) {
-                // 软压缩极端高能点源防止单像素炸穿光柱，同时保留清晰明暗镂空对比
+                // 软压缩极端高能点源防止单像素过曝击穿光柱，同时保留清晰明暗镂空对比
                 float energy = (l - threshold) / (1.0 + l * 0.28);
                 vec3 normC = c * (energy / max(l, 1.0e-4));
                 acc += normC * (occMask * w);

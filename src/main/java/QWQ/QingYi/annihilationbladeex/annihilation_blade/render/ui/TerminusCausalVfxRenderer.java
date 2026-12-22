@@ -45,7 +45,7 @@ public final class TerminusCausalVfxRenderer {
    private TerminusCausalVfxRenderer() {
    }
 
-   /** 计算当前帧持久空间场的可见度权重：纯享观星与闭幕阶段丝滑隐藏，绝不污染纯享黑洞与闭幕落句。 */
+   /** 计算当前帧持久空间场的可见度权重：纯享观星与闭幕阶段平滑隐藏，绝不污染纯享黑洞与闭幕落句。 */
    public static float evalFieldVisibilityAlpha(TerminusStickyTooltipController.FrameInteraction inter) {
       float panelVis = TerminusShardField.smoothstep(0.06F, 0.42F, Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F));
       float dismissFade = 1.0F - TerminusShardField.smoothstep(0.02F, 0.32F, Mth.clamp(inter.singularityDismissProgress(), 0.0F, 1.0F));
@@ -238,7 +238,7 @@ public final class TerminusCausalVfxRenderer {
       BufferBuilder bb = Tesselator.getInstance().begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
       int triCount = 0;
 
-      // 因果黑金（主战域） vs 纯粹瓷白（蓝图域，0% 杂色）
+      // 因果黑金（主战域） vs 纯瓷白（蓝图域，0% 杂色）
       float mainR = bpVisual ? 0.96F : 0.99F;
       float mainG = bpVisual ? 0.99F : 0.78F;
       float mainB = bpVisual ? 1.00F : 0.38F;

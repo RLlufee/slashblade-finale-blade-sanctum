@@ -7,10 +7,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 旧版服务端粒子视觉（逐点 sendParticles）。
+ * 服务端粒子视觉工具。
  * <p>
- * 湮灭之刃的 SE 已全部迁移到专属渲染器（见 {@link AnnihilationFxEvents}）。这里只保留仍被魔龙夜陨
- * {@code DemonicBloodParasite} 调用的两个方法，待迁移魔龙夜陨 SE 时一并移除。
+ * 湮灭之刃的 SE 表现均由专属渲染器驱动（见 {@link AnnihilationFxEvents}），本类提供魔龙夜陨
+ * {@code DemonicBloodParasite} 使用的轻量服务端粒子辅助方法。
  */
 public final class AnnihilationVisuals {
    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);

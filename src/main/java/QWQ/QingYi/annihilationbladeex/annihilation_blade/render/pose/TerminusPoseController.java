@@ -161,7 +161,7 @@ public final class TerminusPoseController implements EngineHookRegistry.PlayerPo
             model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, -0.34F);
          }
          case DANKONG_FLASH -> {
-            // 断空瞬狱连闪：低重心前倾突进居合斩势，左臂后甩蓄劲、肩线凌厉切入
+            // 断空瞬狱连闪：低重心前倾突进居合斩势，左臂后甩蓄劲、肩线快速切入
             model.body.xRot = Mth.lerp(0.75F, model.body.xRot, 0.26F);
             model.body.yRot = Mth.lerp(0.78F, model.body.yRot, -0.34F);
             model.head.xRot = Mth.lerp(0.45F, model.head.xRot, model.head.xRot + 0.08F);

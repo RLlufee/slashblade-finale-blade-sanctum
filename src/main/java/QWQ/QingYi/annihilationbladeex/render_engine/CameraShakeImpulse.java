@@ -34,7 +34,7 @@ public final class CameraShakeImpulse {
       LINEAR_SUSTAIN,
       /** 空间撕裂/高能爆发：立方衰减 × 首拍指数尖峰 + 44Hz 脆震，主 yaw/pitch、极微 roll 防晕。 */
       CRISP_EXPLOSION,
-      /** 持续炸裂随机脆震：纯立方衰减 (1-p)^3，0 roll，适合长余震重爆破。 */
+      /** 持续碎裂随机脆震：纯立方衰减 (1-p)^3，0 roll，适合长余震重爆破。 */
       RANDOM,
       /** 短促收口沉顿：单半波下沉重顿 + 阻尼回弹（pitch 主导、0 roll），适合黑洞/裂隙合拢归零。 */
       THUD,

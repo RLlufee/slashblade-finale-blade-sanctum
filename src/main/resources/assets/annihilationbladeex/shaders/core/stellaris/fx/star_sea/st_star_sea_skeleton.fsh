@@ -179,7 +179,7 @@ void main() {
         + cos(u * 15.0 - StTime * 3.5 + seed * 11.3) * 0.45;
     float breath = smoothstep(0.06, 0.72, waveRaw);
 
-    // 双颗错峰游走的精致流星彗头 + 纤柔蓝青彗尾
+    // 双颗错峰游走的精细流星彗头 + 纤柔蓝青彗尾
     float cometU1 = fract(StTime * 0.38 + seed);
     float du1 = cometU1 - u;
     if (du1 < -0.5) du1 += 1.0;

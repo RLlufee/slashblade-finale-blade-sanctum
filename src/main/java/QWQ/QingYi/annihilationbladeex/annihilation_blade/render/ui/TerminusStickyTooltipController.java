@@ -19,7 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  *   <li><b>独立显隐生命周期</b>：显隐进度（{@code visibilityProgress}）与锁定态解耦——无论从普通悬停移走还是锁定解散，
  *       均由 {@code ScreenEvent.Render.Post} 平滑缓动淡出（划到相邻物品自动加速至 {@code 0.12s}），淡出半途移回可无缝折返淡入；</li>
  *   <li><b>360° 星渊外环双栖交互</b>：未锁定时外环本身即为顺时针高能蓄力进度环（带前沿炽白彗星头），蓄满闭合爆出环向锁止冲击波；
- *       锁定后外环纳入精准保持区，光标悬停触发局部磁吸高亮，左键拖拽外环或面板均丝滑隐板进入 360° IMAX 纯享观星，
+ *       锁定后外环纳入精准保持区，光标悬停触发局部磁吸高亮，左键拖拽外环或面板均平滑隐板进入 360° IMAX 纯享观星，
  *       单击外环激起双向对撞脉冲波，双击复位，滚轮缩放，右键瞬切蓝图；</li>
  *   <li><b>零粘手与零吞键边界</b>：窄三角形安全走廊 + 未进面板背离 0ms 瞬解 + 划到其他物品立即 {@code unpin}；
  *       面板与外环之外单击 0ms 解锁并放行点击给背包/JEI，所有被吞按键均成对记录掩码确保按下/抬起严格匹配。</li>
@@ -36,9 +36,9 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    static final float FAST_FADE_OUT_DURATION_SEC = 0.12F;
    // E 键奇点全吸闭幕演出总时长（0~0.74s 全吸 -> 0.74~1.30s 坍缩 -> 1.30~1.55s 停顿与细刃 -> 1.55~2.65s 落句 -> 2.65~2.95s 熄灭）
    public static final float SINGULARITY_DISMISS_DURATION_SEC = TerminusPoemDirector.DISMISS_TOTAL_SEC;
-   // ── 三幕电影级分时序演出节拍（彻底告别仓促闪现！） ──
-   // Act I  (0.00s → 0.86s)：奇点蓄压 → 黑洞宏伟沉重爆胀 + 3D推镜旋入 → 黄金呼吸定格（0 碎镜，100% 视线归黑洞！）
-   // Act II (0.86s → 1.56s)：咔嚓炸裂微震 → 280+ 碎玻璃化作漫天混沌流星雨划破屏幕！
+   // ── 三幕分时序演出节拍（避免仓促闪现！） ──
+   // Act I (0.00s → 0.86s)：奇点蓄压 → 黑洞大尺度沉重爆胀 + 3D推镜旋入 → 黄金呼吸定格（0 碎镜，100% 视线归黑洞！）
+   // Act II (0.86s → 1.56s)：咔嚓碎裂微震 → 280+ 碎玻璃化作漫天混沌流星雨划破屏幕！
    // Act III(1.42s → 2.22s)：黑洞引力急刹回旋 → 领航星核舒展为锐利晶体并浮现铭文 → 逐一归位成阵！
    public static final float ACT1_BH_CHARGE_SEC = 0.20F;
    public static final float ACT1_BH_EXPAND_END_SEC = 0.72F;
@@ -55,7 +55,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    /** 蓝图扫描波平滑横扫总时长（支持中途无损反向收回）。 */
    public static final float BLUEPRINT_SCAN_DURATION_SEC = 0.56F;
 
-   // 默认电影级黄金构图参数（与 RTX 4060 实机审片定稿一致）
+   // 默认黄金构图参数（与 RTX 4060 实机审片定稿一致）
    public static final float DEFAULT_ORBIT_YAW = 0.08F;
    public static final float DEFAULT_ORBIT_PITCH = 0.165F;
    public static final float DEFAULT_CAM_DIST = 12.4F;
@@ -177,7 +177,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    ItemStack pinnedStack = ItemStack.EMPTY;
    List<Component> pinnedTitle = List.of();
 
-   // 独立平滑淡入淡出 + 三幕电影级导演时序（Act I 黑洞磅礴胀开定格 -> Act II 炸碎流星雨 -> Act III 引力归位）
+   // 独立平滑淡入淡出 + 三幕导演时序（Act I 黑洞宽阔胀开定格 -> Act II 炸碎流星雨 -> Act III 引力归位）
    // 普通退场的剩余量。首次入场由 enterTimelineSec 淡入，退场冻结该时钟，移回时反向恢复剩余量。
    float visibilityProgress;
    float enterTimelineSec;
@@ -367,7 +367,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.otherTooltipThisFrame = true;
    }
 
-   /** 缓动视觉总透明度：淡入迅速拉起供黑洞骤胀演出，淡出走光滑 Hermite 曲线；E 键闭幕演出末段丝滑熄灭。 */
+   /** 缓动视觉总透明度：淡入迅速拉起供黑洞骤胀演出，淡出走光滑 Hermite 曲线；E 键闭幕演出末段平滑熄灭。 */
    public float visibilityAlpha() {
       if (this.singularityDismissActive) {
          return this.closingSnapshot().masterAlpha();
@@ -381,7 +381,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       return t * t * (3.0F - 2.0F * t);
    }
 
-   /** Act I（0.00s → 0.72s）：奇点蓄压 → 磅礴爆胀至 1.07× → 引力沉降定格 1.00×；E 键闭幕先微胀吸能再坍缩成奇点。 */
+   /** Act I（0.00s → 0.72s）：奇点蓄压 → 快速爆胀至 1.07× → 引力沉降定格 1.00×；E 键闭幕先微胀吸能再坍缩成奇点。 */
    public float blackHoleBirthScale() {
       if (this.singularityDismissActive) {
          return this.closingSnapshot().blackHoleScale();
@@ -411,7 +411,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return 0.04F + 0.11F * (u * u);
       }
       if (timelineSec < ACT1_BH_EXPAND_END_SEC) {
-         // 0.20s ~ 0.72s：史瓦西黑洞带着天体质量的沉重感宏伟爆胀至 1.06×（中段舒展清晰可见！）
+         // 0.20s ~ 0.72s：史瓦西黑洞带着天体质量的沉重感大尺度爆胀至 1.06×（中段舒展清晰可见！）
          float u = (timelineSec - ACT1_BH_CHARGE_SEC) / (ACT1_BH_EXPAND_END_SEC - ACT1_BH_CHARGE_SEC);
          float ease = 1.0F - (float)Math.pow(1.0F - u, 2.25);
          float sCurve = u * u * (3.0F - 2.0F * u);
@@ -429,7 +429,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       return 1.0F;
    }
 
-   /** 控制器与调试预览共享的碎镜炸裂与归位线性时钟，跨度 1.36 秒。 */
+   /** 控制器与调试预览共享的碎镜碎裂与归位线性时钟，跨度 1.36 秒。 */
    public static float evalShardDeployProgress(float timelineSec) {
       if (timelineSec <= ACT2_SHARD_BURST_START_SEC) {
          return 0.0F;
@@ -437,7 +437,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       return Mth.clamp((timelineSec - ACT2_SHARD_BURST_START_SEC) / ACT3_SHARD_SETTLE_SPAN_SEC, 0.0F, 1.0F);
    }
 
-   /** Act I 电影感 3D 推镜与天体旋入衰减权重（1.0 -> 0.0，配合黑洞爆胀呈现宏伟纵深动感）。 */
+   /** Act I 宽银幕 3D 推镜与天体旋入衰减权重（1.0 -> 0.0，配合黑洞爆胀呈现大尺度纵深动感）。 */
    private float act1CameraIntroFactor() {
       float u = Mth.clamp(this.enterTimelineSec / ACT2_SHARD_BURST_START_SEC, 0.0F, 1.0F);
       float inv = 1.0F - u;
@@ -602,7 +602,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
 
       float dt = this.stepClock();
 
-      // 无论是否启用粘滞锁定，均推进三幕电影级导演时序（Act I 黑洞磅礴胀开 -> Act II 炸碎流星雨 -> Act III 归位）
+      // 无论是否启用粘滞锁定，均推进三幕导演时序（Act I 黑洞宽阔胀开 -> Act II 炸碎流星雨 -> Act III 归位）
       if (this.visibilityProgress <= 0.0F) {
          this.visibilityProgress = 1.0F;
          this.enterTimelineSec = 0.0F;
@@ -855,7 +855,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.swallowDirector.onClusterReassemble(this);
    }
 
-   /** 推进三幕入场时钟并在 Act II 炸裂瞬间（0.86s）自动注入视界闪光与干脆的引力炸裂微震。 */
+   /** 推进三幕入场时钟并在 Act II 碎裂瞬间（0.86s）自动注入视界闪光与干脆的引力碎裂微震。 */
    void advanceEnterTimeline(float dt) {
       this.visibilityProgress = Math.min(1.0F, this.visibilityProgress + dt / FADE_IN_DURATION_SEC);
       float prev = this.enterTimelineSec;

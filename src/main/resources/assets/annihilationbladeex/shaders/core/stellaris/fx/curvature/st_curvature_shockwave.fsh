@@ -30,7 +30,7 @@ in float vFragDist;
 
 out vec4 fragColor;
 
-// 4 八度 64³ 3D 体积湍流噪声（零极点接缝，复现 DE explosion.fsh 高对比多八度沸腾等离子质感）
+// 4 八度 64³ 3D 体积湍流噪声（零极点接缝，复现 DE explosion.fsh 高对比多八度沸腾等离子表现）
 float sampleAnnihilationFbm(vec3 p, float t, float seed) {
     vec3 drift = vec3(seed * 3.7, -t * 0.42, seed * 5.3 + t * 0.16);
     float n1 = texture(Noise3D, fract(p * 1.15 + drift)).r;
@@ -76,7 +76,7 @@ void main() {
     float phase = clamp(BladePhase.x, 0.0, 1.0);
     float boost = (BladePhase.w > 0.001) ? BladePhase.w : 1.0;
 
-    // 统一星穹纯正深空色板（绝无粉紫/土黄漂染）
+    // 统一星穹标准深空色板（绝无粉紫/土黄漂染）
     vec3 colAbyss    = vec3(0.006, 0.014, 0.048);
     vec3 colSapphire = mix(vec3(0.08, 0.34, 1.00), vec3(0.14, 0.44, 1.00), phase * 0.40);
     vec3 colCyan     = mix(vec3(0.14, 0.92, 1.00), vec3(0.44, 0.96, 1.00), phase * 0.45);
@@ -144,7 +144,7 @@ void main() {
         // 切地/切墙炽白熔融切割环
         float groundSeam = exp(-seamGap * 2.6) * (1.0 - smoothstep(0.65, 1.0, prog));
         float earlyBlaze = 1.0 - smoothstep(0.0, 0.34, prog);
-        // 越靠近中心核心（ndv 大）越炽白；裂沟深处压暗建立极致核爆体积对比度
+        // 越靠近中心核心（ndv 大）越炽白；裂沟深处压暗建立高核爆体积对比度
         float coreHeat = stSaturate(ndv * 0.72 + earlyBlaze * 0.62 + turb * 0.55 - yLat * 0.25);
         float darkGroove = smoothstep(0.18, 0.52, 1.0 - turb) * (1.0 - earlyBlaze * 0.75);
         float rimGlow = stSafePow(1.0 - ndv, 2.2) * (0.65 + 0.85 * fineRidge);
@@ -214,7 +214,7 @@ void main() {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
-    // Mode 3：多层错峰毁灭沸腾波穹（DE BlastWave 5 层交错翻涌波墙 · 极致核爆层次与厚重感）
+    // Mode 3：多层错峰毁灭沸腾波穹（DE BlastWave 5 层交错翻涌波墙 · 高核爆层次与厚重感）
     // ═══════════════════════════════════════════════════════════════════════════════════
     if (mode == 3) {
         float turb = sampleAnnihilationFbm(dirFromCenter * 1.55 + vec3(0.0, -prog * 1.1, 0.0), StTime * 1.65, seed);

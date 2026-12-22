@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL13;
 /**
  * 三阶段零重建复用网格刀光特效承载器：
  * <ul>
- *   <li>Stage 0（{@link #renderCustomBody} → {@code st_warp_arc_body}）：单次构网上传共享 VBO，向 {@code body} 撕开深邃漆黑深空宇宙断层，白昼/雪地下依然对比爆棚；</li>
+ *   <li>Stage 0（{@link #renderCustomBody} → {@code st_warp_arc_body}）：单次构网上传共享 VBO，向 {@code body} 撕开深邃漆黑深空宇宙断层，白昼/雪地下依然对比增强；</li>
  *   <li>Stage 1（{@link #renderCustomHdr} → {@code st_warp_arc}）：<b>直接复用同一 VBO</b>，向 {@code hdrGeo} 绘制 3D 无极点星海切片、炽白双脊锋刃与 64 格天文刻度；</li>
  *   <li>Stage 2（{@link #renderWarpMask} → {@code st_warp_arc}）：<b>第三次复用同一 VBO</b>，向 {@code warpMask} 写入 2×2 雅可比双极激波与加权真实刀光距离；</li>
  *   <li>同步驱动刃锋 TBO 速度流线星尘抛洒与大力斩击瞬时微变形水平星芒。</li>

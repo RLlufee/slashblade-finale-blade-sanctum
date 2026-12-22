@@ -4,7 +4,7 @@
 //   - 统一引力透镜：4B 成核/破核 → 4C 斜壁压境活吞恒星系 → 相机穿壁退让 → 4D 赤红银河 AdS 涡旋全程平滑连续；
 //   - 非光滑有机相变锋面：打破绝对死板圆规轮廓，引入克制低频时空相变张力波纹与迎撞星海/恒星爆燃的赤金×冰青弓形激波；
 //   - 双态穿壁光学模型：精确区分相机在泡外 (camDist > bubbleR)、正面撞穿泡壁 (|camDist - bubbleR| < 0.7) 与置身泡内，
-//     在穿壁瞬间沿真实 3D 球面法线向全屏扫出一道震撼的切伦科夫冰青×炽白×熔赤金光学相变棱镜幕墙！
+//     在穿壁瞬间沿真实 3D 球面法线向全屏扫出一道鲜明的切伦科夫冰青×炽白×熔赤金光学相变棱镜幕墙！
 //   - 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字。
 // =================================================================================================
 
@@ -107,7 +107,7 @@ void evalVacuumOuterLensing(
     outCaWeight = clamp((razorProx * 0.90 + midProx * 0.26) * activeStrength * outsideGate, 0.0, 0.94);
 }
 
-// ─────────────────────────── 3. 量子隧穿成核奇观（4B 漆黑暗孔 × 破核日食钻戒闪裂） ───────────────────────────
+// ─────────────────────────── 3. 量子隧穿成核过程（4B 漆黑暗孔 × 破核日食钻戒闪裂） ───────────────────────────
 
 void evalQuantumNucleationFx(
     vec3 relCam,
@@ -164,7 +164,7 @@ void evalQuantumNucleationFx(
     float skyLuma = stLuma(lensedOuterSky);
     float skyFeed = smoothstep(0.015, 0.42, skyLuma);
 
-    // 1. 4B 静默蓄势期漆黑暗孔（强引力吞噬赤红星海的黑色量子种子，与血红宇宙形成极致视觉冷热对比！）
+    // 1. 4B 静默蓄势期漆黑暗孔（强引力吞噬赤红星海的黑色量子种子，与血红宇宙形成强烈视觉冷热对比！）
     if (seedOnlyR > 0.004 && preBubbleFade > 0.002) {
         float darkSoft = max(pixWorld * 1.15, 0.005);
         float darkEdge = 1.0 - smoothstep(frontR - darkSoft, frontR + darkSoft, worldImpact);

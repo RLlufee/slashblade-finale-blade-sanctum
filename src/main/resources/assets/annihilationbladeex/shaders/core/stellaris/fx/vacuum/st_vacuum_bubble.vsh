@@ -25,7 +25,7 @@ void main() {
     float prog = clamp(BubbleStyle.z, 0.0, 1.0);
     float seed = BubbleStyle.w;
 
-    // 极微弱量子驻波谐波扰动（赋予 64m 巨型真空相变球壳生动流动的量子膜质感）
+    // 极微弱量子驻波谐波扰动（赋予 64m 巨型真空相变球壳生动流动的量子膜表现）
     float harmonic = sin(unitN.x * 7.0 + StTime * 2.8 + seed * 6.283)
                    * cos(unitN.y * 6.0 - StTime * 2.2)
                    + 0.5 * sin(unitN.z * 9.0 + StTime * 3.4);

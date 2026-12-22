@@ -18,7 +18,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（底座 + 全天 360° 电影级升维）。
+ * 帧图 {@code Stage 2e SKY} 双模「立体体积星海穹顶」合批提交器（底座 + 全天 360° 升维）。
  * <p>
  * 负责将每帧活跃的局部天顶星海裂口（SE 3 伽马霆爆，最多 {@value #MAX_RIFTS} 座并发）与
  * 全天 360° 立体体积星海穹顶（SA「真空衰变·坍缩」：径向夺夜波前、天穹双旋臂体积星云、暗尘埃银河、

@@ -19,7 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 魔龙夜陨终极形态的常驻光环（纯客户端，由 {@link NightfallAuraTracker} 按玩家手持状态维持寿命）。
+ * 魔龙夜陨终焉形态的常驻光环（纯客户端，由 {@link NightfallAuraTracker} 按玩家手持状态维持寿命）。
  * <ul>
  *   <li>龙神之躯：脚下旋转的龙纹处决阵、环绕全身的两道龙魂螺旋、向上飘散的星屑。</li>
  *   <li>绝对湮灭结界：以持有者为中心的巨型地面结界环（常驻，亮度刻意压低），每秒向外扫出一道脉冲。</li>

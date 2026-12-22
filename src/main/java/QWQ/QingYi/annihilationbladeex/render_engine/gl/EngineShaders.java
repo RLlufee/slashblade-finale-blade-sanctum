@@ -637,7 +637,7 @@ public final class EngineShaders {
       return false;
    }
 
-   /** 反射触发 Mojang {@code ShaderInstance#updateLocations}（兼容官方名与 1.20.1 SRG 名 {@code m_173366_}）。 */
+   /** 反射触发 Mojang {@code ShaderInstance#updateLocations}（兼容官方名与 SRG 映射名 {@code m_173366_}）。 */
    public static boolean refreshShaderLocations(ShaderInstance shader) {
       if (!updateLocationsLookedUp) {
          updateLocationsLookedUp = true;

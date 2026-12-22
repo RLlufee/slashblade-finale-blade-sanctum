@@ -181,7 +181,7 @@ public final class StringCutPattern {
     * <ul>
     *   <li>{@code targetSlot >= 0}：穿刺目标胸腹的主宇宙弦（每目标成对生成 {@code branchIndex = 0 / 1}，
     *       并在 {@code t = bindTicks} 于交点执行拓扑重连）；</li>
-    *   <li>{@code targetSlot < 0}：单挑时于左右远侧自动补充的倾斜贯穿天地边界弦，撑起宏大空间割裂感。</li>
+    *   <li>{@code targetSlot < 0}：单挑时于左右远侧自动补充的倾斜贯穿天地边界弦，撑起大尺度空间割裂感。</li>
     * </ul>
     */
    public record SkyStringSpec(
@@ -223,7 +223,7 @@ public final class StringCutPattern {
     * 真实 3D 世界空间切割平面描述符（次元裁界核心）：
     * <ul>
     *   <li>{@code isMaster == true}：贯穿整个天穹与山川的主宇宙弦切面，在第三幕将整片世界劈成错位滑移的时空板块并撕开宽阔星海裂缝；</li>
-    *   <li>{@code isMaster == false}：第一幕逐拍凌厉连斩织界（{@code revealNorm ∈ [0.02, 0.54]}）的副切面，
+    *   <li>{@code isMaster == false}：第一幕逐拍锐利连斩织界（{@code revealNorm ∈ [0.02, 0.54]}）的副切面，
     *       劈出瞬时局部错位与 3D 星海裂幕，并在第三幕共同将战场切为多面体错位时空板块。</li>
     * </ul>
     */
@@ -303,7 +303,7 @@ public final class StringCutPattern {
          }
          Vec3 skyDepth = skyRight.cross(skyAnchorUp).normalize();
 
-         // 每目标两条三维交叉贯穿天地长弦：绕竖直轴呈 ±22°..±38° 凌厉交叉并叠加多方位深浅纵斜，群战各目标互不平行呆板
+         // 每目标两条三维交叉贯穿天地长弦：绕竖直轴呈 ±22°..±38° 锐利交叉并叠加多方位深浅纵斜，群战各目标互不平行呆板
          double ang0 = Math.toRadians(22.0 + hash01(seed, 101 + inputIdx * 31) * 16.0) + rollBias * 0.75;
          double ang1 = Math.toRadians(23.0 + hash01(seed, 157 + inputIdx * 37) * 16.0) - rollBias * 0.75;
          double skew0 = (hash01(seed, 211 + inputIdx * 17) - 0.5) * 0.56;
@@ -370,7 +370,7 @@ public final class StringCutPattern {
          }
          Vec3 rightRecoil = leftRecoil.scale(-1.0);
 
-         // 闭合环平面沿双弦张成平面略微绕视角偏斜，确保从玩家视角看呈优雅立体的倾斜 3D 环而非纯纸面圆圈
+         // 闭合环平面沿双弦张成平面略微绕视角偏斜，确保从玩家视角看呈立体的倾斜 3D 环而非纯纸面圆圈
          Vec3 loopN = dir0.cross(dir1);
          if (loopN.lengthSqr() < 1.0E-4) {
             loopN = toTarget;
@@ -424,7 +424,7 @@ public final class StringCutPattern {
          );
       }
 
-      // 单挑（仅 1 目标）补足：在目标左右远侧自动增加 2 条带扭结的倾斜贯穿天地边界弦，撑起撕裂整片天空的宏大构图
+      // 单挑（仅 1 目标）补足：在目标左右远侧自动增加 2 条带扭结的倾斜贯穿天地边界弦，撑起撕裂整片天空的大尺度构图
       if (n == 1) {
          Vec3 tCenter = inputs.get(0).centerPos();
          Vec3 toTarget = tCenter.subtract(frame.origin());
@@ -495,11 +495,11 @@ public final class StringCutPattern {
       Vec3 viewRight = viewFwd.cross(refUp).normalize();
       Vec3 viewUp = viewRight.cross(viewFwd).normalize();
 
-      // 主切面严格遵循挥刀 roll 倾角（偏斜 14°~34° 凌厉居合斩角，既壮阔横贯天地又极富动势）
+      // 主切面严格遵循挥刀 roll 倾角（偏斜 14°~34° 大倾角居合斩角，横贯画面且具动态倾斜感）
       double baseRoll = Math.sin(frame.rollRad()) * 0.42 + (hash01(seed, 1103) > 0.5 ? 0.24 : -0.24);
       double masterAng = Mth.clamp(baseRoll, -0.62, 0.62);
       Vec3 masterSlip = viewRight.scale(Math.cos(masterAng)).add(viewUp.scale(Math.sin(masterAng))).normalize();
-      // 让主切面法线微向前倾，确保穿过大地与远处山脉时形成宏大蜿蜒的 3D 地貌切线
+      // 让主切面法线微向前倾，确保穿过大地与远处山脉时形成大尺度蜿蜒的 3D 地貌切线
       Vec3 masterNormal = masterSlip.cross(viewFwd).normalize();
       masterNormal = masterNormal.scale(0.95).add(viewFwd.scale((hash01(seed, 1129) - 0.5) * 0.28)).normalize();
       // 重新正交化滑移切向，严格与法线垂直
@@ -602,7 +602,7 @@ public final class StringCutPattern {
          return 4;
       }
 
-      // 紧致 Z 形双峰相对论扭结：仅相距 2.6m 却做正反急折（单边 +0.95A、反边 -0.72A），形成凌厉肉眼可见的 25°~36° 折角脉冲！
+      // 紧致 Z 形双峰相对论扭结：仅相距 2.6m 却做正反急折（单边 +0.95A、反边 -0.72A），形成锐利肉眼可见的 25°~36° 折角脉冲！
       float zSpan = 2.45F + 0.75F * spec.seed01();
       Vec3 ptKinkA = liveAnchor.add(spec.axisDir().scale(sKink)).add(kinkDir.scale(tensionAmp * 0.95F * env));
       Vec3 ptKinkB = liveAnchor.add(spec.axisDir().scale(sKink + zSpan)).add(kinkDir.scale(-tensionAmp * 0.72F * env));
@@ -633,7 +633,7 @@ public final class StringCutPattern {
       Vec3[] outRight
    ) {
       float t = Math.max(0.0F, postSnapSec);
-      // 0 ~ 0.35s 极速向外弹射拉开（初速度极快，呈现强张力绷断质感）
+      // 0 ~ 0.35s 极速向外弹射拉开（初速度极快，呈现强张力绷断表现）
       float recoilDist = 0.55F + (float)(1.0 - Math.exp(-t * 9.5)) * 4.85F + t * 5.2F;
       float whip = (float)(Math.sin(t * 52.0 + loopSpec.seed01() * 6.283) * Math.exp(-t * 5.5)) * 0.32F;
 

@@ -17,7 +17,7 @@ out vec4 outEmissive;
 #moj_import <annihilationbladeex:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹引擎 电影级史瓦西测地线黑洞完整体（100% 原创 GLSL 150 · 3 附件 MRT）
+// 星穹引擎史瓦西测地线黑洞完整体（100% 原创 GLSL 150 · 3 附件 MRT）
 //   Attachment 0 (outColor)    : 事件视界暗核 + 三级引力透镜世界/天空替换色 + 覆盖蒙版 alpha
 //   Attachment 1 (outAux)      : R=等效线性深度（供 3D 浮雕法阵 & 16k TBO 粒子/丝带真前后互穿）
 //                                G=透射率, B=命中类别, A=细节回传权重
@@ -101,7 +101,7 @@ void main() {
     vec3 escPosRel = rayOrigin;
     bool activePixel = (fadeEnv > 0.001 && R > 0.06);
 
-    // ── 黑洞事件视界潜入奇观（r0 <= 1.14 * rs 平滑穿越；>= 1.14 * rs 保持外部黑洞 100% 零开销） ──
+    // ── 黑洞事件视界潜入场景（r0 <= 1.14 * rs 平滑穿越；>= 1.14 * rs 保持外部黑洞 100% 零开销） ──
     float rhoInterior = camDistCenter / max(rs, 1.0e-4);
     float interiorMix = (activePixel && InteriorMeta.x > 0.5)
         ? smoothstep(1.14, 0.94, rhoInterior)
@@ -593,7 +593,7 @@ void main() {
     // 透射率严格解耦 outColor.a：事件视界=0、致密吸积盘按 diskCover 衰减，折射背景透明区保持 1.0 不吞没浮雕/粒子
     float auxTransmittance = captured ? (1.0 - horizonFade) : stSaturate((1.0 - diskCover) * (1.0 - horizonEdgeAA * horizonFade));
 
-    // ── 视界边缘平滑穿越过渡带（rho ∈ [0.94, 1.14]）：光锥倾倒闪环 + 外部/内部丝滑衔接 ──
+    // ── 视界边缘平滑穿越过渡带（rho ∈ [0.94, 1.14]）：光锥倾倒闪环 + 外部/内部平滑衔接 ──
     if (interiorMix > 0.001) {
         vec3 inRgb;
         vec3 inEmit;

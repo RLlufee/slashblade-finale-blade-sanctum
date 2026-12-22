@@ -42,7 +42,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
- * 湮灭之刃终极 SA「空间破碎·万象裂隙」服务端权威执行器（600t 长轴 × 施法保护 × 持续同步版）。
+ * 湮灭之刃奥义 SA「空间破碎·万象裂隙」服务端权威执行器（600t 长轴 × 施法保护 × 持续同步版）。
  * <p>
  * <ul>
  *   <li>严格遵循 {@link SpatialFracturePattern} 600t（30.00s）双端锁步时间轴，经由 {@code FxSustained} 持续句柄同步，
@@ -208,7 +208,7 @@ public final class SpatialFractureExecutor {
          broadcastPrecapture(session);
       }
 
-      // 7. 524t：终极实景碎星超新星爆轰瞬间 —— 释放禁锢并同步终焉静默处决全部目标！
+      // 7. 524t：最终实景碎星超新星爆轰瞬间 —— 释放禁锢并同步终焉静默处决全部目标！
       if (age == SpatialFracturePattern.DETONATE_TICK) {
          executeFinalReckoning(session);
       }

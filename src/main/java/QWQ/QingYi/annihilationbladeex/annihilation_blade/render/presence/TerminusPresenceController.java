@@ -27,7 +27,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃纯客户端常驻奇观「多层空间破裂」总控制器。
+ * 湮灭之刃纯客户端常驻特效「多层空间破裂」总控制器。
  * <p>
  * <ul>
  *   <li>零服务端发包，扫描 96m 内最多 8 位持有湮灭之刃的玩家并合批绘制五层几何；</li>
@@ -386,7 +386,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
 
          double dx = ex - sx, dy = ey - sy, dz = ez - sz;
          double len = Math.max(0.08, Math.sqrt(dx * dx + dy * dy + dz * dz));
-         // 垂直于连线的三维优雅弓形弯曲控制点（显著优美空间弧度，杜绝笔直铁丝）
+         // 垂直于连线的三维平滑弓形弯曲控制点（显著优美空间弧度，杜绝笔直铁丝）
          double perpX = -dz / len;
          double perpZ = dx / len;
          double bow = ts.bowAmp * ts.bowSign * (0.90 + 0.26 * Math.sin(phys.simTimeSec * 2.8 + ts.seed * 6.28));
@@ -427,7 +427,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
          }
       }
 
-      // ── 2. 方案 C：16 枚小碎晶 6~7 段丝滑弯曲星弧彗尾（待机贴环灵动微弧 → 奔跑/急转/拔刀璀璨流星弧） ──
+      // ── 2. 方案 C：16 枚小碎晶 6~7 段平滑弯曲星弧彗尾（待机贴环灵动微弧 → 奔跑/急转/拔刀明亮流星弧） ──
       TerminusPresenceTrailHistory hist = phys.trailHistory;
       float combat = phys.combatSpring.value;
       float now = phys.simTimeSec;

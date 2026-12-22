@@ -33,7 +33,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.StellarisCurv
 /**
  * SE 4「曲率撕裂」满层虫洞坍缩终幕编排器（{@code FxTypes.STELLARIS_CURVATURE_COLLAPSE = 25}）。
  * <p>
- * 完整协同四大物理渲染层级，实现与服务端 6 tick 结算严格咬合的广义相对论奇观：
+ * 完整协同四大物理渲染层级，实现与服务端 6 tick 结算严格咬合的广义相对论光学效果：
  * <ol>
  *   <li><b>0 ~ 6 tick 捏缩奇点形成</b>：实时同步回传 {@link #queryActivePinchProgress(int, float)} 给 {@link CurvatureDomainFx}，
  *       驱动目标双交叉 3D 约束环猛烈收紧至 {@code 0.16×}、64×64 漏斗喉口泛白，同时在目标中心撕开零步进解析点质量引力透镜（倒像 + 吞光黑核 + 通量守恒三重爱因斯坦环）；</li>
@@ -743,7 +743,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
          out.addImpulse(c, screenRad, amp, this.seed01);
       }
 
-      // 2. 同步提供解析引力波环描述符（供 BALANCED 档零 FBO 优雅降级使用）
+      // 2. 同步提供解析引力波环描述符（供 BALANCED 档零 FBO 自动降级使用）
       float waveDur = this.debugSlowMo ? 38.0F : 20.0F;
       if (t >= this.pinchTicks && t <= this.pinchTicks + waveDur) {
          float prog = Mth.clamp((t - this.pinchTicks) / waveDur, 0.0F, 1.0F);

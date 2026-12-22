@@ -61,7 +61,7 @@ final class TerminusTooltipCameraDynamics {
          || this.isInTriangleCorridor(c, g, mouseX, mouseY)) {
          return true;
       }
-      // 已明确移出保持区且指向相邻物品：立即解锁并放行新物品 Tooltip，彻底告别双提示重叠打架！
+      // 已明确移出保持区且指向相邻物品：立即解锁并放行新物品 Tooltip，避免双提示重叠打架！
       c.unpin();
       return false;
    }
@@ -193,7 +193,7 @@ final class TerminusTooltipCameraDynamics {
          return false;
       }
 
-      // 独立平滑淡出态：鼠标移走或刚解锁，在 0.36s（划到相邻物品加速至 0.12s）内丝滑消散
+      // 独立平滑淡出态：鼠标移走或刚解锁，在 0.36s（划到相邻物品加速至 0.12s）内平滑消散
       if (c.visibilityProgress > 0.002F
          && c.lastRenderedGeometry != null
          && !c.lastRenderedStack.isEmpty()
@@ -308,7 +308,7 @@ final class TerminusTooltipCameraDynamics {
          }
       }
 
-      // 角动量感知惯性滑行：松手后只要黑洞仍在明显惯性旋转或弹性追随，持续维持纯享观星直到优雅刹停！
+      // 角动量感知惯性滑行：松手后只要黑洞仍在明显惯性旋转或弹性追随，持续维持纯享观星直到平滑刹停！
       float angSpeed = Mth.sqrt(c.orbitYawVel * c.orbitYawVel + c.orbitPitchVel * c.orbitPitchVel);
       float lagYaw = Math.abs(c.targetOrbitYaw - c.orbitYaw);
       float lagPitch = Math.abs(c.targetOrbitPitch - c.orbitPitch);

@@ -3,15 +3,15 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 终极剧场版：锁定态全屏「极夜观测剧场 × 视差深空星尘 × 引力弯折切伦科夫流星群」
+// 星穹引擎最终剧场版：锁定态全屏「极夜观测剧场 × 视差深空星尘 × 引力弯折切伦科夫流星群」
 //   作为 Pass -2 严格在 Pass -1（外域大浑天仪）与 Pass 0（局部拷屏）之前绘制于全屏主 FBO：
-//     1. 中心通透极夜观测剧场暗角：面板周围保留高通透度保护液态玻璃对箱子格子的折射，四周优雅压暗
+//     1. 中心通透极夜观测剧场暗角：面板周围保留高通透度保护液态玻璃对箱子格子的折射，四周平滑压暗
 //        把嘈杂白桦树与草坪推入远景景深；
 //     2. 双层鼠标 3D 视差远景星尘与 4 芒呼吸星粒（极克制点缀四周深空，绝不杂乱）；
 //     3. 8 槽真实物理弯曲轨迹流星群（Java 端经弱场史瓦西引力积分生成 head/ctrl/tail 二次贝塞尔曲线）：
 //        - 整体由屏幕左上角斜贯右下角打破原地画圈封闭感；
 //        - 掠过液态玻璃面板背后时经 Pass 0 截屏，穿过玻璃厚倒角自动真实折断并泛起 RGB 微色散；
-//        - 轨道擦近右上角黑洞观测舱的流星受真实黑洞引力弯折成优雅弧线，并在近星点潮汐增亮！
+//        - 轨道擦近右上角黑洞观测舱的流星受真实黑洞引力弯折成平滑弧线，并在近星点潮汐增亮！
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 64×64 Void-and-Cluster 蓝噪声（防全屏暗角 8-bit 阶梯色带）
@@ -126,7 +126,7 @@ void main() {
     float lawInten = stSaturate(LawMeta.z);
     float lawSeed = LawMeta.w;
 
-    // ── 1. 中心通透、四周深邃的极夜观测剧场暗角（将白桦树与嘈杂环境优雅推入景深远方） ──
+    // ── 1. 中心通透、四周深邃的极夜观测剧场暗角（将白桦树与嘈杂环境推入景深远方） ──
     vec2 relFocus = (pPx - FocusGeom.xy) / max(OutSize * 0.52, vec2(128.0));
     float rFocus = length(relFocus);
     // 面板正背后仅极轻压暗 14%（完整保留箱子格子给液态玻璃折射！），四周渐沉至 56% 极夜深空
@@ -208,7 +208,7 @@ void main() {
         meteorRgb += mix(cCyan, cGold, 0.45) * (flashRing * 0.95);
     }
 
-    // ── 3.5 5+1「宇宙法则」全屏剧场微缩奇观（纯深空蓝青金白，0% 粉紫） ──
+    // ── 3.5 5+1「宇宙法则」全屏微缩效果（纯深空蓝青金白，0% 粉紫） ──
     vec3 lawTheaterRgb = vec3(0.0);
     if (lawType > 0 && lawInten > 0.004) {
         vec2 relL = pPx - LawOrigin.xy;
@@ -311,7 +311,7 @@ void main() {
                 lawTheaterRgb += mix(cCyan, cGold, 0.42) * (shockHalo * waveEnv * lawInten);
             }
         } else if (lawType == 6) {
-            // 外部 SE/SA 通用共鸣：优雅双环切伦科夫涟漪
+            // 外部 SE/SA 通用共鸣：平滑双环切伦科夫涟漪
             float rG1 = (18.0 + lawProg * 360.0) * guiScale;
             float rG2 = (6.0 + lawProg * 280.0) * guiScale;
             float gRing = exp(-pow((distL - rG1) / max(7.0 * guiScale, 4.0), 2.0)) * 0.65
@@ -320,7 +320,7 @@ void main() {
         }
     }
 
-    // ── 4. 合并极夜剧场压暗层、远景视差星尘、流星与宇宙法则全屏奇观，蓝噪防暗部阶梯色带 ──
+    // ── 4. 合并极夜剧场压暗层、远景视差星尘、流星与宇宙法则全屏效果，蓝噪防暗部阶梯色带 ──
     vec3 brightLayer = (stars + meteorRgb + lawTheaterRgb) * theaterAlpha;
     float brightPeak = max(brightLayer.r, max(brightLayer.g, brightLayer.b));
     float baseAlpha = stSaturate(vig * theaterAlpha);

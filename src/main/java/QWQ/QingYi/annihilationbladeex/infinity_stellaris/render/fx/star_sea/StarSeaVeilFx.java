@@ -392,7 +392,7 @@ public final class StarSeaVeilFx extends EngineEffect {
       ));
    }
 
-   /** P1 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（净化为纯深空冰青/星金白，0% 粉红）。 */
+   /** 光学联动：高阈值（2.75）克制唤醒电影变形水平星芒（净化为纯深空冰青/星金白，0% 粉红）。 */
    @Override
    public void contributeOptics(FxFrame frame, OpticsState optics) {
       float streak = StarSeaVeilManager.INSTANCE.currentOpticsStreakStrength();

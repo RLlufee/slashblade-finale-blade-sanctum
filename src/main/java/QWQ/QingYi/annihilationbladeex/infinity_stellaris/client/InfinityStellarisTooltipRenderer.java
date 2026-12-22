@@ -497,7 +497,7 @@ public final class InfinityStellarisTooltipRenderer {
 
    /**
     * 在物理液态玻璃 Pass 0 局部拷屏之前绘制纯镂空背层 72 刻度透明浑天仪：
-    * 常态微淡克制不挡背包，满环锁定后平滑舒展华丽呈现，并被液态玻璃厚倒角自动物理折射与色散。
+    * 常态微淡克制不挡背包，满环锁定后平滑舒展丰富呈现，并被液态玻璃厚倒角自动物理折射与色散。
     */
    static void renderTransparentArmillaryBackdrop(
       GuiGraphics graphics,

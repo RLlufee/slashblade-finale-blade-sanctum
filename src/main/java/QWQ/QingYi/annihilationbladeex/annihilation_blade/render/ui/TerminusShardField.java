@@ -16,8 +16,8 @@ import net.neoforged.api.distmarker.OnlyIn;
  * <ul>
  *   <li><b>动态 360° 碎裂求解</b>：委托 {@link TerminusFractureLayoutSolver} 基于会话级 {@code fractureSeed}
  *       生成全 360° 随机落位、5~7 边不规则水晶轮廓、{@code ±3° ~ ±6°} 自然倾角、物理质量及 24 轮防重叠/视界镂空/屏幕边界约束；</li>
- *   <li><b>2.5D 刚体碰撞与奇点吞噬</b>：为 M3/M4 预留完整零 GC 刚体速度、角速度、实体压按 3D 弹簧与黑洞吞噬状态字段；</li>
- *   <li><b>实时交互与分层驱动</b>：核心碎镜平时保持自然倾角、光标靠近自动扶正；中层铭文实现相互避让与屏幕边界保护彻底告别叠字裁切。</li>
+ *   <li><b>2.5D 刚体碰撞与奇点吞噬</b>：内置完整零 GC 刚体速度、角速度、实体压按 3D 弹簧与黑洞吞噬状态字段；</li>
+ *   <li><b>实时交互与分层驱动</b>：核心碎镜平时保持自然倾角、光标靠近自动扶正；中层铭文实现相互避让与屏幕边界保护避免叠字裁切。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -57,7 +57,7 @@ public final class TerminusShardField {
       SE
    }
 
-   /** 黑洞事件视界潮汐吞噬状态机阶段（供 M4 使用）。 */
+   /** 黑洞事件视界潮汐吞噬状态机阶段。 */
    public enum SwallowPhase {
       NORMAL,
       TIDAL_PULL,
@@ -92,7 +92,7 @@ public final class TerminusShardField {
       ARCHIVE
    }
 
-   /** 中层散花铭文碎镜载荷（前三句诗意短句 / 第 4 句终章孤片 / 附魔词条 / 蓝图删档符）。 */
+   /** 中层散花铭文碎镜载荷（前三句诗意短句 / 第 4 句末句孤片 / 附魔词条 / 蓝图删档符）。 */
    public record LoreSpec(
       String text,
       String altText,
@@ -196,7 +196,7 @@ public final class TerminusShardField {
       public float curStretchY = 1.0F;
       public float stretchDirAng;
 
-      // 真 3D 实体压按欧拉角与 Z 轴悬浮弹簧（M2 核心：按哪侧哪侧下沉、对侧翘起）
+      // 真 3D 实体压按欧拉角与 Z 轴悬浮弹簧（按哪侧哪侧下沉、对侧翘起）
       public float tiltX;
       public float tiltY;
       public float tiltVelX;
@@ -223,7 +223,7 @@ public final class TerminusShardField {
       public boolean effectiveFront;
       public boolean linkedHighlight;
 
-      // 2.5D 自由太空悬浮与刚体碰撞物理状态（M3 核心）
+      // 2.5D 自由太空悬浮与刚体碰撞物理状态
       public boolean freeMode;
       public float freeOffX;
       public float freeOffY;
@@ -246,7 +246,7 @@ public final class TerminusShardField {
       public float reassembleStartY;
       public float reassembleStartRot;
 
-      // 黑洞事件视界潮汐吞噬状态机（M4 核心）
+      // 黑洞事件视界潮汐吞噬状态机
       public SwallowPhase swallowPhase = SwallowPhase.NORMAL;
       public float tidalIntensity;
       public float swallowTimer;

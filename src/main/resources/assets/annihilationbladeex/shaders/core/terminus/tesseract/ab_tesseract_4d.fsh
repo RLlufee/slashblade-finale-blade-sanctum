@@ -39,7 +39,7 @@ out vec4 outColor;
 out vec4 outEmit;
 
 // 将冻结的 360° MC 真实世界切片沿时间轴做 3-tap 各向异性拉丝：
-// 清晰保留地形/树影/建筑/破碎天穹轮廓，同时融汇冷靛冰青高维透窗质感（0% 暖金）
+// 清晰保留地形/树影/建筑/破碎天穹轮廓，同时融汇冷靛冰青高维透窗表现（0% 暖金）
 vec3 sampleWorldTimeSlice(vec3 sliceDir, vec3 stretchAxis, float alongPos, float hasSnap, float faceSz, float cellSeed) {
     vec3 d = normalize(sliceDir + vec3(1.0e-5));
     if (hasSnap > 0.5) {
@@ -118,7 +118,7 @@ vec4 evalTesseractFace(
     float solidArch = clamp(frameMask + subMullion, 0.0, 1.0);
     if (solidArch > 0.02) {
         float fres = pow(1.0 - clamp(cosIncidence, 0.0, 1.0), 2.8);
-        // 梁本体极暗黑曜金属底（#01030A ~ #051026），靠锐利冷银倒角边勾勒出电影级 IMAX 反差！
+        // 梁本体极暗黑曜金属底（#01030A ~ #051026），靠锐利冷银倒角边勾勒出 IMAX 反差！
         vec3 darkSteel = mix(vec3(0.0015, 0.0035, 0.011), vec3(0.005, 0.013, 0.036), stepShelf * 0.45 + fres * 0.45);
         vec3 archCol = darkSteel
                      + AB_SA_SILVER * (innerEdge * 0.46 + stepEdge * 0.18 + subEdge * 0.34 + miterJoint * 0.10 + recessTicks * 0.09)
@@ -139,7 +139,7 @@ vec4 evalTesseractFace(
     }
 
     // ─── 第 2 层：高反差《星际穿越》平行时间拉丝光弦帘幕（宽幅光带 + 漆黑阴影间条 + 锐利引力丝） ───
-    // 约 38% 腔室保持高通透开阔走廊，令无限深邃井道与厚重光弦书架层形成震撼疏密对比！
+    // 约 38% 腔室保持高通透开阔走廊，令无限深邃井道与厚重光弦书架层形成鲜明疏密对比！
     float isOpenShaft = step(0.62, cHash.z);
     float curtainDensity = mix(1.0, 0.20, isOpenShaft);
 
@@ -168,7 +168,7 @@ vec4 evalTesseractFace(
     float bayInnerMask = (1.0 - frameMask) * smoothstep(0.402, 0.345, e);
     float strandEnergy = fineStrands * curtainDensity * bayInnerMask;
 
-    // ─── 第 3 层：高清晰「真实 MC 世界时间切片透窗」（星际穿越“书架后的房间”MC 终极版！） ───
+    // ─── 第 3 层：高清晰「真实 MC 世界时间切片透窗」（星际穿越“书架后的房间”MC 版本！） ───
     float hasWindow = step(0.48, fract(cHash.x * 5.73 + cHash.y * 2.11)) * (1.0 - isOpenShaft);
     vec3 windowCol = vec3(0.0);
     float windowAlpha = 0.0;
@@ -426,7 +426,7 @@ void main() {
         finalEmit = baseEmit + accumEmit * (fadeAlpha * (0.42 + 0.58 * fgMist));
     }
 
-    // 蓝图态最终极严格去色，确保 100% 纯黑白建筑图纸质感（avgChroma < 0.005）
+    // 蓝图态最最终严格去色，确保 100% 纯黑白建筑图纸表现（avgChroma < 0.005）
     if (bpMix > 0.01) {
         finalCol = mix(finalCol, vec3(stLuma(finalCol)) * vec3(0.96, 0.98, 1.00), bpMix);
         finalEmit = mix(finalEmit, vec3(stLuma(finalEmit)) * vec3(0.96, 0.98, 1.00), bpMix);

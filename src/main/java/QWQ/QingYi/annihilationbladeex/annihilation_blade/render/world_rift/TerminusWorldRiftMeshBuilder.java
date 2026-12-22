@@ -181,7 +181,7 @@ public final class TerminusWorldRiftMeshBuilder {
       float camDist = (float)Math.sqrt(cx * cx + cy * cy + cz * cz);
       float baseWidth = Math.max(0.082F * (1.0F + 0.25F * snapPulse), camDist * 0.0056F);
 
-      // 2 条极纤薄优雅的深渊水墨牵引丝带（仅轻抱扭曲活体坠入视界，绝不杂乱遮挡主体！）
+      // 2 条极纤薄平滑的深渊水墨牵引丝带（仅轻抱扭曲活体坠入视界，绝不杂乱遮挡主体！）
       int arms = 2;
       int steps = 36;
       int pulseByte = Mth.clamp(Math.round(snapPulse * 255.0F), 0, 255);
@@ -302,7 +302,7 @@ public final class TerminusWorldRiftMeshBuilder {
          float sy = cy + axisU.y * (orbR * ca) + axisV.y * (orbR * sa) + axisN.y * axOff;
          float sz = cz + axisU.z * (orbR * ca) + axisV.z * (orbR * sa) + axisN.z * axOff;
 
-         // 碎镜自身 3D 局部正交架（沿切线流向倾斜翻滚，呈现破碎现实镜片质感）
+         // 碎镜自身 3D 局部正交架（沿切线流向倾斜翻滚，呈现破碎现实镜片表现）
          Vector3f tang = new Vector3f(
             -axisU.x * sa + axisV.x * ca,
             -axisU.y * sa + axisV.y * ca,
@@ -318,7 +318,7 @@ public final class TerminusWorldRiftMeshBuilder {
          Vector3f sSide = new Vector3f(rad).mul(cr).fma(sr, axisN).normalize();
          Vector3f sNorm = new Vector3f(tang).cross(sSide).normalize();
 
-         // 锋利匕首状破碎空间玻璃薄晶（修长凌厉、拒绝矮胖菱形风筝感！）
+         // 锋利匕首状破碎空间玻璃薄晶（修长锐利、拒绝矮胖菱形风筝感！）
          float len = (0.14F + 0.22F * h3) * (0.72F + 0.26F * radiusA);
          float wid = len * (0.16F + 0.14F * h1);
          float thick = Math.max(0.012F, wid * 0.24F);
@@ -408,7 +408,7 @@ public final class TerminusWorldRiftMeshBuilder {
       float nrmY = -axisU.y * sT + axisV.y * cT;
       float nrmZ = -axisU.z * sT + axisV.z * cT;
 
-      // 自视界外沿向左右劈开的两道极锐 3D 十字刀锋空间撕裂翼（绝不侵占纯黑核心，立体穿插感拉满！）
+      // 自视界外沿向左右劈开的两道极锐 3D 十字刀锋空间撕裂翼（绝不侵占纯黑核心，增强立体穿插感）
       float rStart = Math.max(baseR * 1.45F, 0.56F);
       float rEnd = Math.max(rStart + 1.15F, topR * 1.38F);
       float hwBase = 0.048F * (0.55F + 0.45F * pulse01);

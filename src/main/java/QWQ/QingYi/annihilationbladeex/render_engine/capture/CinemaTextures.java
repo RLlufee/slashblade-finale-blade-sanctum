@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GLCapabilities;
 
 import QWQ.QingYi.annihilationbladeex.render_engine.gl.GlGuard;
 /**
- * 星穹电影过场真实天文摄影资产异步解码与 GPU 纹理管理器（终极电影级重铸）。
+ * 星穹电影过场真实天文摄影资产异步解码与 GPU 纹理管理器（异步重构版）。
  * <p>
  * 负责后台异步解码 {@code assets/annihilationbladeex/textures/stellaris/cinema/} 下的 NASA/Hubble/JWST
  * 实拍处理纹理，并在渲染线程安全上传（自动生成完整硬件 Mipmap + 8× 各向异性过滤，严格对称保存/恢复

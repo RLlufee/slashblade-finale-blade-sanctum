@@ -84,7 +84,7 @@ public final class VacuumDecayCollapseLogic {
 
    /**
     * 施法者按 ESC 跳过过场：仅允许本人会话将时间轴快进至终幕清算前 {@value #CUTSCENE_SKIP_GRACE_TICKS} tick（5t = 0.25s 缓冲），
-    * 静默冻结并剥离增益/护盾后正常走 546t 预抓拍与 550t 终极热寂清算及余韵交接。
+    * 静默冻结并剥离增益/护盾后正常走 546t 预抓拍与 550t 最终热寂清算及余韵交接。
     */
    public static void skipCutscene(ServerPlayer player) {
       if (player == null) {
@@ -402,7 +402,7 @@ public final class VacuumDecayCollapseLogic {
       }
    }
 
-   /** 第 116 tick：天穹黑洞轰然坠地，同步播放坠地震撼音效并将结界敌群强力压向地面爆心。 */
+   /** 第 116 tick：天穹黑洞轰然坠地，同步播放坠地重击音效并将结界敌群强力压向地面爆心。 */
    private static void executePlungeImpact(AnnihilationZone zone) {
       zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.2F, 0.42F);
       zone.level.playSound(null, zone.center.x, zone.center.y, zone.center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.48F);
@@ -555,7 +555,7 @@ public final class VacuumDecayCollapseLogic {
       float visualScale,
       long seed
    ) {
-      // 确保 FxSustained.viewRange >= 328m（VIEW_MARGIN=192m + scale>=136m），令 320m+ 远景旁观者同样饱览天际线奇观与音速延迟轰鸣
+      // 确保 FxSustained.viewRange >= 328m（VIEW_MARGIN=192m + scale>=136m），令 320m+ 远景旁观者同样观测远景天际特效与音速延迟轰鸣
       float heightParam = (float) Math.max(ZONE_HEIGHT, Math.max(136.0, Math.max(zoneRadius * 2.2, castRange - 120.0)));
       int packed = SevenStarPattern.packIntParam(LEGACY_BOLTS_PER_TICK, visualScale, SevenStarPattern.TICK_FINAL_RECKONING);
       return FxSustained.start(level, new FxEventPacket(

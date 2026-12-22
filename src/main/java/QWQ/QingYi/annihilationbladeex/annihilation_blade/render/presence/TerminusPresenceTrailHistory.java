@@ -5,12 +5,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃背部奇观「方案 C」世界空间姿态历史环形缓冲（零 GC 实现）。
+ * 湮灭之刃背部特效「方案 C」世界空间姿态历史环形缓冲（零 GC 实现）。
  * <p>
  * <ul>
  *   <li><b>8 片主碎镜（每片 14 节点）</b>：记录每片碎镜真实上下主锋尖的世界坐标（{@code top / bot}）、
  *       时间戳、速度归一化值与过载强度，用于扫掠出随碎镜翻转自然扭转的「断界墨影绸带 × 锋尖双细丝」；</li>
- *   <li><b>16 枚小碎晶（每枚 8 节点）</b>：记录世界坐标与闪光强度，用于绘制 6~7 段丝滑弯曲的冷青星弧彗尾；</li>
+ *   <li><b>16 枚小碎晶（每枚 8 节点）</b>：记录世界坐标与闪光强度，用于绘制 6~7 段平滑弯曲的冷青星弧彗尾；</li>
  *   <li><b>严格 FPS 无关与防拉丝保护</b>：0 号槽永远锚定本帧实时尖端（零脱节），按固定 {@code ~16ms} 节拍推进历史环；
  *       单帧位移超过 {@code 12m}（瞬移/切维/重生）或长时间停帧自动清空，待机静止时通过平滑速度门控保持主碎镜 0 杂乱留白。</li>
  * </ul>
@@ -127,7 +127,7 @@ public final class TerminusPresenceTrailHistory {
          float alphaSpd = 1.0F - (float)Math.exp(-dt * 16.0);
          this.shSmoothSpeed[idx] += (Math.min(instSpeed, 24.0F) - this.shSmoothSpeed[idx]) * alphaSpd;
 
-         // 速度平滑门控：待机呼吸漂移 (~0.08m/s) 严格归零；行走/奔跑/急转/拔刀爆散丝滑苏醒！
+         // 速度平滑门控：待机呼吸漂移 (~0.08m/s) 严格归零；行走/奔跑/急转/拔刀爆散平滑苏醒！
          float spd = this.shSmoothSpeed[idx];
          float speedGate = smoothstep(0.65F, 3.20F, spd);
          float burstGate = Mth.clamp(kickStrength * 1.45F + tearFlash * 1.20F, 0.0F, 1.0F);

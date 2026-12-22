@@ -212,7 +212,7 @@ public final class TerminusTooltipRenderer {
       boolean usedShader = TerminusLiquidGlassPass.INSTANCE.renderBlackHoleBack(graphics, spec);
 
       if (!usedShader) {
-         // Classic / Fallback 档位优雅降级
+         // Classic / Fallback 档位自动降级
          TerminusTooltipTextPainter.renderClassicFallback(graphics, font, stack, cleanTitle, layout, bpVisual, masterAlpha);
          graphics.pose().popPose();
          return;

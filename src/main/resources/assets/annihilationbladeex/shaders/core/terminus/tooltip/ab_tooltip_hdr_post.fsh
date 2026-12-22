@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 电影级零频闪三尺度光学后处理（RGBA16F）
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · 零频闪三尺度光学后处理（RGBA16F）
 //   - Mode 0：柔和膝部高能阈值提取（直接提取纯黑洞/外环辐射，绝不混入 MC 背包白底格子）
 //   - Mode 1：9-tap 可分离宽半径高斯模糊（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）
 //   - Mode 2：电影变形镜头水平星芒拉伸（Anamorphic Lens Flare）
@@ -51,7 +51,7 @@ vec3 agxToneMapTerminus(vec3 x) {
     vec3 v4 = v2 * v2;
     vec3 poly = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
     vec3 mapped = stSaturate3(agxOut * poly);
-    // 电影感 Punchy 微调：暗部紧实深邃、中调青紫通透、超高亮自然烧白
+    // 宽银幕效果 Punchy 微调：暗部紧实深邃、中调青紫通透、超高亮自然烧白
     float luma = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
     float satBoost = mix(1.18, 1.0, smoothstep(0.62, 0.96, luma));
     return stSaturate3(mix(vec3(luma), mapped, satBoost));
@@ -120,7 +120,7 @@ void main() {
         return;
     }
 
-    // Mode 3：零频闪原生 sRGB + 三尺度电影级 Bloom/Halation + AgX 合成
+    // Mode 3：零频闪原生 sRGB + 三尺度 Bloom/Halation + AgX 合成
     float masterAlpha = stSaturate(FadeLensMeta.x);
     float lockExpand  = stSaturate(FadeLensMeta.y);
     float panelOp     = stSaturate(FadeLensMeta.z);
@@ -128,7 +128,7 @@ void main() {
     float isFg        = CompMeta.z;
     float exposure    = max(CompMeta.w, 0.1) * mix(1.0, 0.80, poemHush);
     float bhOpacity   = (DismissStyleMeta.w > 0.5) ? stSaturate(BhLensMeta.w) : 1.0;
-    // 常规面板态下保留满血黑洞与清晰读字；进入纯享观星时光学柔光再丝滑抬升 18%，电影感拉满！
+    // 常规面板态下保留满血黑洞与清晰读字；进入纯享观星时光学柔光再平滑抬升 18%，增强景深柔光效果。
     float gazeGlowBoost = mix(1.18, 1.0, panelOp);
     float glowTier = mix(0.78, 1.0, lockExpand) * gazeGlowBoost * mix(1.0, 0.72, poemHush);
 
@@ -148,7 +148,7 @@ void main() {
         vec2 lensOff = -lensDir * (lensMag * 0.028 * masterAlpha * masterAlpha * (0.72 + 0.28 * lockExpand));
         vec3 mcSrgb = textureLod(Sampler4, clamp(texCoord + lensOff, vec2(0.001), vec2(0.999)), 0.0).rgb;
 
-        // 严格守护事件视界漆黑圆心不被泛光洗灰：仅在紧贴日蚀环边缘允许极精致的光学内溢！
+        // 严格守护事件视界漆黑圆心不被泛光洗灰：仅在紧贴日蚀环边缘允许精细的光学内溢！
         float tightKeep = mix(0.24, 1.0, smoothstep(0.36, 0.56, screenR));
         float wideKeep  = mix(0.04, 1.0, smoothstep(0.42, 0.66, screenR));
         vec3 bloom = (bloomTight * (0.48 * tightKeep) + (bloomMid * 0.24 + bloomWide * 0.11) * wideKeep) * (CompMeta.x * glowTier);
@@ -186,7 +186,7 @@ void main() {
             float inBp = stSaturate(DismissStyleMeta.y);
             float guiScale = max(DismissStyleMeta.z, 1.0);
 
-            // 4a. 极夜黑丝绒暗幕（中心深邃纯粹、外缘柔和留影，白昼背包下亦保证落句与细刃极高反差）
+            // 4a. 极夜黑丝绒暗幕（中心深邃纯黑、外缘柔和留影，白昼背包下亦保证落句与细刃极高反差）
             if (veilA > 0.001) {
                 float radial = stSaturate(length(pPx - BhLensMeta.xy) / max(length(OutSize * 0.5), 1.0));
                 float localVeil = stSaturate(veilA * mix(1.04, 0.88, radial * radial));

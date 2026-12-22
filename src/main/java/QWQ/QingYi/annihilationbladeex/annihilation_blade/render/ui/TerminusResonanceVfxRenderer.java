@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 交互式黑洞碎镜 Tooltip · 电影级七法则跨维度共振渲染器：
+ * 交互式黑洞碎镜 Tooltip · 七法则跨维度共振渲染器：
  * <ol>
  *   <li><b>3 槽轻量真实过去帧环形缓冲（{@code ringFbos[3]} @ 0.30s/帧 → 真 {@code T -0.90s} 快照）</b>：
  *       锁定态期间低开销硬件 Blit 录制历史画面，投入「因果坍缩」瞬间直接冻结约 {@code 0.90s} 前的真实过去帧，
@@ -309,7 +309,7 @@ public final class TerminusResonanceVfxRenderer {
    }
 
    /**
-    * Pass Z2A / Z2B 双夹层电影级 GPU 立体几何渲染（{@code ab_tooltip_resonance_geo}，单次动态 VBO 批处理）：
+    * Pass Z2A / Z2B 双夹层 GPU 立体几何渲染（{@code ab_tooltip_resonance_geo}，单次动态 VBO 批处理）：
     * <ul>
     *   <li>{@code frontLayer == false}（Z2A 环后层，位于 360° 外环与环后碎镜之前）：绘制背半程 {@code curDepthZ < 0} 的 3D 棱晶幻影千刃与流光剑尾；</li>
     *   <li>{@code frontLayer == true}（Z2B 环前层，位于环前碎镜玻璃之后、核心文字之前，100% 永不压字！）：绘制全息琥珀双层时序残影与轨迹光丝、

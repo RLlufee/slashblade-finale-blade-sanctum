@@ -106,7 +106,7 @@ void main() {
             return;
         }
         if (vRole == 1) {
-            // 八面体晶锋箭头：纯正深蓝宝石内部吸收 + 锐利冷青暗边
+            // 八面体晶锋箭头：标准深蓝宝石内部吸收 + 锐利冷青暗边
             float bodyA = clamp(0.92 * alpha * reliefVis, 0.0, 0.95);
             vec3 crystalDark = mix(vec3(0.010, 0.032, 0.125), vec3(0.022, 0.058, 0.185), phase * 0.45);
             crystalDark += cCyan * (fresnel * 0.16);

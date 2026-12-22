@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL13;
  * 每帧仅构筑并上传一次 {@code NEW_ENTITY} 动态 VBO，三通道零重传复用：
  * <ul>
  *   <li>{@link #drawBody}：写入共享 D24 硬件深度与 {@code #01030B} 极夜黑曜深空裂腔，白昼下彻底阻断背景透底；</li>
- *   <li>{@link #drawHdr}：读取共享 D24 硬件深度，渲染璀璨双层无尽星海裂腔、冰青×星金 Kaiser–Stebbins 切锋、
+ *   <li>{@link #drawHdr}：读取共享 D24 硬件深度，渲染明亮双层无尽星海裂腔、冰青×星金 Kaiser–Stebbins 切锋、
  *       精密天文刻度、3D 扭曲闭合弦环与 Cusp 双极准直光枪；</li>
  *   <li>{@link #drawWarp}：复用同一几何向 {@code warpMask} 写入沿裂幕切向的空间剪切扭曲。</li>
  * </ul>
@@ -128,7 +128,7 @@ public final class StellarisStringRiftRenderer {
             Vec3 sideA = computeRiftSide(a, tan, planeNormal, frame.camera, openWidthNorm);
             Vec3 sideB = computeRiftSide(b, tan, planeNormal, frame.camera, openWidthNorm);
 
-            // 远距微补偿：保证 40~80m 远端通天裂幕依然凌厉清晰，近处不过度糊屏
+            // 远距微补偿：保证 40~80m 远端通天裂幕依然锐利清晰，近处不过度糊屏
             float dA = (float)Math.max(1.5, a.distanceTo(frame.camera));
             float dB = (float)Math.max(1.5, b.distanceTo(frame.camera));
             float wA = Math.max(halfWidthM, dA * (0.011F + 0.018F * openWidthNorm));

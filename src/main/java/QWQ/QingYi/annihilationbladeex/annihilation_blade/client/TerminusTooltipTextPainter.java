@@ -232,7 +232,7 @@ final class TerminusTooltipTextPainter {
             graphics.pose().popPose();
          }
 
-         // 2. 再绘制核心承载碎镜文字（平时带 ±3°~6° 自然倾角、靠近丝滑扶正，并叠加 +4.2px 悬浮全息视差！）
+         // 2. 再绘制核心承载碎镜文字（平时带 ±3°~6° 自然倾角、靠近平滑扶正，并叠加 +4.2px 悬浮全息视差！）
          for (int i = 0; i < coreN; i++) {
             TerminusShardField.Shard s = field.shardAt(i);
             if (!s.active || s.effectiveFront != frontLayer || s.dragged != wantDragged || s.textAlpha <= 0.04F) {
@@ -432,7 +432,7 @@ final class TerminusTooltipTextPainter {
       graphics.drawString(font, name, lx + 6, -4, withAlpha(accent, alpha), true);
    }
 
-   /** 绘制与碎镜同源的锐角斜切伴生微晶按钮（「观星 / 蓝图」告别 2D 矩形底条）。 */
+   /** 绘制与碎镜同源的锐角斜切伴生微晶按钮（「观星 / 蓝图」避免 2D 矩形底条）。 */
    private static void drawCrystalMicroTag(
       GuiGraphics graphics, Font font, int x, int y, int w, String text, int accent, boolean bp, boolean hovered, float alpha
    ) {
@@ -720,7 +720,7 @@ final class TerminusTooltipTextPainter {
             int cpLen = Character.charCount(cp);
             String ch = quote.substring(idx, idx + cpLen);
             float frac = (charCount <= 1) ? 0.0F : ((float)charIdx / (charCount - 1));
-            // 每个字拥有独立平滑渐入窗口（宽度 0.24），呈现随寒芒细刃拂过的电影级显影质感
+            // 每个字拥有独立平滑渐入窗口（宽度 0.24），呈现随寒芒细刃拂过的显影表现
             float localU = Mth.clamp((reveal * 1.24F - frac) / 0.24F, 0.0F, 1.0F);
             float smoothU = localU * localU * (3.0F - 2.0F * localU);
             float charA = mainAlpha * smoothU;

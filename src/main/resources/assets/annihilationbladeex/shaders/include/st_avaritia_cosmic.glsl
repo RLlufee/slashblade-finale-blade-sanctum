@@ -104,7 +104,7 @@ void stEvalAvaritiaCosmic(
     float oneOverScale = 1.0 / safeScale;
     int uvtiles = 16;
 
-    // 深邃极夜星渊底色（400 tick 呼吸脉动，纯正深空靛蓝，彻底压除浅绿灰雾感）
+    // 深邃极夜星渊底色（400 tick 呼吸脉动，标准深空靛蓝，彻底压除浅绿灰雾感）
     float pulse = mod(avTime, 400.0) / 400.0;
     vec3 bgSrgb = vec3(
         0.012 + 0.014 * phase,
@@ -179,7 +179,7 @@ void stEvalAvaritiaCosmic(
                 float depthWeight = 0.45 + (1.0 / float(mult));
                 float a = texVal * depthWeight * poleFade * shimmer;
 
-                // 校准为无尽星空纯正色板（皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极少量前景星金），彻底剔除浅绿灰紫
+                // 校准为无尽星空标准色板（皇家深蓝 / 切伦科夫冰青 / 炽星白 / 极少量前景星金），彻底剔除浅绿灰紫
                 float huePick = mod(rand1 * 0.37 + rand2 * 0.19, 1.0);
                 vec3 starLin = mix(cViolet, cCyan, smoothstep(0.15, 0.72, huePick));
                 starLin = mix(starLin, cWhite, smoothstep(0.55, 0.96, texVal * (0.6 + 0.4 * (1.0 - float(i) / 15.0))));

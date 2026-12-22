@@ -395,7 +395,7 @@ public final class ModConfig {
       public final BooleanEntry enableInfinityStellarisRenderer = boolValue(
          "enable_infinity_stellaris_renderer", true, "config.annihilationbladeex.client_tooltips.enable_infinity_stellaris_renderer.tooltip"
       );
-      /** 1.21.1 独有保留：魔龙夜陨旗舰 Tooltip 渲染总开关。 */
+      /** 1.21.1 独有保留：魔龙夜陨自定义 Tooltip 渲染总开关。 */
       public final BooleanEntry enableNightfallDragonRenderer = boolValue(
          "enable_nightfall_dragon_renderer", true, "config.annihilationbladeex.client_tooltips.enable_nightfall_dragon_renderer.tooltip"
       );
@@ -489,14 +489,14 @@ public final class ModConfig {
          super("annihilation_blade.spatial_fracture", "config.annihilationbladeex.annihilation_blade.spatial_fracture.title");
          this.maxDistance = doubleValue("max_distance", 160.0, 32.0, 256.0, "最大施法距离，建议 64-192。", "Maximum cast distance. Suggested: 64-192.");
          this.fractureRadius = doubleValue("fracture_radius", 64.0, 16.0, 128.0, "空间破碎天穹与地表全域判定半径（格，默认 64，与无尽星空 SA 对齐）。", "Main Spatial Fracture domain horizontal radius in blocks (default 64, matching Infinity Stellaris SA).");
-         this.rayStep = doubleValue("ray_step", 4.0, 1.0, 12.0, "【历史兼容保留】原沿视线补充扫描步长。", "[Legacy compatibility placeholder] Former ray scan step.");
+         this.rayStep = doubleValue("ray_step", 4.0, 1.0, 12.0, "兼容保留：射线采样步长。", "Compatibility placeholder: ray scan step.");
          this.raySampleRadius = doubleValue("ray_sample_radius", 8.0, 1.0, 20.0, "沿视线每个采样点的扫描半径，建议 5-12。", "Backup ray sample radius. Suggested: 5-12.");
          this.entityLockRadius = doubleValue("entity_lock_radius", 3.5, 0.5, 10.0, "准星锁定实体的宽容半径，建议 2-5。", "Aim lock tolerance around entities. Suggested: 2-5.");
          this.backupRadius = doubleValue("backup_radius", 72.0, 16.0, 128.0, "没有命中目标时的备用搜索半径，建议 48-96。", "Fallback search radius when no target is found. Suggested: 48-96.");
          this.maxTargets = intValue("max_targets", 256, 16, 512, "最大影响目标数，建议 128-320。", "Maximum affected targets. Suggested: 128-320.");
          this.maxVisualizedTargets = intValue("max_visualized_targets", 48, 0, 128, "最多播放单体 3D 真皮肤碎解的目标数，建议 24-64。", "Targets with individual 3D real-skin shatter visuals. Suggested: 24-64.");
          this.fractureSlashes = intValue("fracture_slashes", 24, 0, 96, "裂隙风暴斩击线数量（设为 0 可关闭），建议 12-36。", "Fracture storm visual slash count (0 disables). Suggested: 12-36.");
-         this.centerSlashes = intValue("center_slashes", 12, 0, 48, "【历史兼容保留】原中心 SlashBlade 斩击数量。", "[Legacy compatibility placeholder] Former center SlashBlade slash count.");
+         this.centerSlashes = intValue("center_slashes", 12, 0, 48, "兼容保留：中心 SlashBlade 斩击数量。", "Compatibility placeholder: center SlashBlade slash count.");
          this.tesseractPortalEnabled = boolValue("tesseract_portal_enabled", true, "config.annihilationbladeex.tesseract_portal_enabled.tooltip");
          this.tesseractPortalDurationSeconds = doubleValue(
             "tesseract_portal_duration_seconds", 30.0, 0.0, 60.0,
@@ -677,8 +677,8 @@ public final class ModConfig {
          super("blood_prison.domain", "config.annihilationbladeex.blood_prison.domain.title");
          this.durationTicks = intValue("duration_ticks", 400, 40, 1200, "血狱领域持续 tick，建议 200-600。", "Blood Prison domain duration in ticks. Suggested: 200-600.");
          this.radius = doubleValue("radius", 10.0, 3.0, 32.0, "血狱领域半径，建议 8-14。", "Blood Prison domain radius. Suggested: 8-14.");
-         this.borderIntervalTicks = intValue("border_interval_ticks", 10, 2, 40, "【历史兼容保留】原领域边界粒子刷新间隔。", "[Legacy compatibility placeholder] Former domain border particle interval.");
-         this.playerAuraIntervalTicks = intValue("player_aura_interval_ticks", 4, 1, 40, "【历史兼容保留】原领域内玩家血气粒子间隔。", "[Legacy compatibility placeholder] Former player aura particle interval.");
+         this.borderIntervalTicks = intValue("border_interval_ticks", 10, 2, 40, "兼容保留：领域边界粒子刷新间隔。", "Compatibility placeholder: domain border particle interval.");
+         this.playerAuraIntervalTicks = intValue("player_aura_interval_ticks", 4, 1, 40, "兼容保留：领域内玩家血气粒子间隔。", "Compatibility placeholder: player aura particle interval.");
          this.pulseIntervalTicks = intValue("pulse_interval_ticks", 20, 4, 80, "领域脉冲视觉间隔，建议 16-30。", "Domain pulse visual interval. Suggested: 16-30.");
          this.visualScale = visualScale(1.0);
       }
@@ -706,7 +706,7 @@ public final class ModConfig {
       public final CurvatureRuptureConfig curvatureRupture;
       public final VacuumDecayConfig vacuumDecay;
 
-      // 兼容别名：指向子分组同一 Entry 实例（不产生重复 JSON 键），供尚未升至 Phase 4 的 2.9.4 旧逻辑零改动访问
+      // 快捷别名：指向子分组同一 Entry 实例（不产生重复 JSON 键）
       public final DoubleEntry entropyPercent;
       public final IntegerEntry entropyMarks;
       public final IntegerEntry entropyBlacklistTicks;

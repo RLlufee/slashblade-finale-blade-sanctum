@@ -26,7 +26,7 @@ public final class HandTarget {
    public final FxTarget[] bloomDown = new FxTarget[HAND_BLOOM_LEVELS];
    public final FxTarget[] bloomUp = new FxTarget[HAND_BLOOM_LEVELS];
 
-   /** 1/4 分辨率第一人称微变形水平星芒乒乓缓冲（仅高能刃脊针尖抽出精致丝芒）。 */
+   /** 1/4 分辨率第一人称微变形水平星芒乒乓缓冲（仅高能刃脊针尖抽出精细丝芒）。 */
    public final FxTarget streakA = new FxTarget(FxTarget.Format.RGBA16F);
    public final FxTarget streakB = new FxTarget(FxTarget.Format.RGBA16F);
 

@@ -43,7 +43,7 @@ void main() {
     float sceneT = stSceneDistance(sceneDepth, screenUv, InvProj);
     float fragDist = length(vRelPos);
 
-    // 软场景深度裁切：标线与凝结环贴近地面/建筑时丝滑过渡，绝不生硬穿模
+    // 软场景深度裁切：标线与凝结环贴近地面/建筑时平滑过渡，绝不生硬穿模
     float depthSoft = (vPartType == 3) ? 0.55 : 0.28;
     float depthVis = stSoftDepthFade(sceneT, fragDist, depthSoft);
     if (depthVis <= 0.002) {

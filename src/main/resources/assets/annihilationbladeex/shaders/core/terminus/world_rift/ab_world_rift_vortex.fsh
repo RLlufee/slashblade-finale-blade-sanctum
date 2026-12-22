@@ -13,7 +13,7 @@ out vec4 outEmit;
 #moj_import <annihilationbladeex:st_relativity.glsl>
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」Stage 4 电影级「弦月日蚀 × 线破圆空间撕裂」核心着色器
+// 湮灭之刃 SE 2「裂界·因果伤痕（神威）」Stage 4 「弦月日蚀 × 线破圆空间撕裂」核心着色器
 // 核心视觉宪法与硬性技术突破：
 //  1. 彻底停用 42m 低清 WorldCapture 区块硬切，改用全连续平滑屏幕引力透镜 + 喉部深邃星渊暗腔，100% 根除犬牙锯齿与白昼蓝灰月牙；
 //  2. 内置反暖色色散熔断器 + 极微冷棱镜微偏，100% 根除白昼蓝天-绿草交界处的屎黄/土橙色散脏边；
@@ -71,7 +71,7 @@ float evalRiftDiskHalfH(float rCyl, float rIn, float rOut, float rs) {
     return rs * (0.042 + 0.255 * stSafePow(arch, 0.82) * (0.68 + 0.32 * (1.0 - u)));
 }
 
-// 电影级深邃冷靛相对论双色温调色（压低白昼泛白，强调极夜渊蓝→皇家深蓝→空间冰青→铂银冷锋，背侧克制 ≤10% 裂界洋红，0% 暖金）
+// 深邃冷靛相对论双色温调色（压低白昼泛白，强调极夜渊蓝→皇家深蓝→空间冰青→铂银冷锋，背侧克制 ≤10% 裂界洋红，0% 暖金）
 vec3 evalRiftColdPalette(float temp, float lacySilk, float hotCrest, float doppler, float gFactor, float uNorm, float snapPulse) {
     vec3 cAbyss   = vec3(0.0014, 0.0052, 0.028);
     vec3 cRoyal   = vec3(0.012, 0.110, 0.580);
@@ -157,7 +157,7 @@ vec4 sampleRiftNebulaFlow(
     return res;
 }
 
-// 单层精确解析求交 3D 纺锤哈勃星云薄片着色（强暗尘埃压底 × 精致丝绸星流，绝不糊成白雾）
+// 单层精确解析求交 3D 纺锤哈勃星云薄片着色（强暗尘埃压底 × 精细丝绸星流，绝不糊成白雾）
 void evalRiftNebulaSheet(
     vec3 hitP,
     vec3 hitV,
@@ -403,17 +403,17 @@ void evalSingularity3D(
         }
     }
 
-    // ── C. 物理比例与「线破圆」空间撕裂断口求值（宏大深邃 11.8x 哈勃星云盘 × 有限长纺锤尖锋裂隙！） ──
+    // ── C. 物理比例与「线破圆」空间撕裂断口求值（大尺度深邃 11.8x 哈勃星云盘 × 有限长纺锤尖锋裂隙！） ──
     float rs = holeR / 2.59807621;
     float rIn = rs * 1.85;
     float rOut = min(outerR * 1.06, rs * 11.8);
     float lensR = max(rOut * 1.48, outerR * 1.46);
 
-    // ── C1. 线破圆空间撕裂断口（有限长锐利纺锤破界裂隙：避开纯黑视界球心、在左右两侧张裂深渊并锐减成针尖，彻底告别直穿屏幕的双铁轨！） ──
+    // ── C1. 线破圆空间撕裂断口（有限长锐利纺锤破界裂隙：避开纯黑视界球心、在左右两侧张裂深渊并锐减成针尖，避免直穿屏幕的双铁轨！） ──
     float tearActive = max(max(preSnap, snapPulse), rebound * 0.85);
     if (tearActive > 0.01 && abs(uTear) < outerR * 1.32 && abs(vTear) < outerR * 0.78) {
         float wInt = intensity * occMask;
-        // 黄金构图长度：在画面内左右优雅破出吸积盘外缘约 1.05x outerR，两尖锐减刺空消逝！
+        // 黄金构图长度：在画面内左右平滑破出吸积盘外缘约 1.05x outerR，两尖锐减刺空消逝！
         float tearHalfLen = outerR * (0.34 + 0.46 * preSnap + 0.66 * stSafePow(snapPulse, 0.52) + 0.28 * rebound);
         float uNormT = abs(uTear) / max(tearHalfLen, 0.25);
         if (uNormT < 1.0) {
@@ -486,7 +486,7 @@ void evalSingularity3D(
     float fall = max(1.0 - rNorm, 0.0);
     float smoothFall = fall * fall * (3.0 - 2.0 * fall);
 
-    // 15° 电影级俯倾 + 与斜裂轴呼应的侧滚：让前盘优雅横贯黑洞中下沿，背盘经真测地线引力弯折越过两极
+    // 15° 俯倾 + 与斜裂轴呼应的侧滚：让前盘平滑横贯黑洞中下沿，背盘经真测地线引力弯折越过两极
     vec3 dN = normalize(camV * 0.945 + camU * (0.215 * spinSign) - viewZ * 0.245);
     vec3 dU = normalize(cross(dN, viewZ));
     vec3 dV = normalize(cross(dN, dU));
@@ -707,7 +707,7 @@ void evalSingularity3D(
         }
     }
 
-    // ── F. 丝滑真实世界 Binet 引力偏折 + 神威克尔涡旋拖拽（极克制微棱镜，0 暖黄/土橙脏边） ──
+    // ── F. 连续真实世界 Binet 引力偏折 + 神威克尔涡旋拖拽（极克制微棱镜，0 暖黄/土橙脏边） ──
     vec3 dragAxis = normalize(mix(axisN, -rd, 0.50));
     vec3 radDir = normalize(bVec + camU * 1.0e-5);
     vec3 tanDir = normalize(cross(dragAxis, radDir) + camV * 1.0e-5);
@@ -892,7 +892,7 @@ void main() {
     vec3 rdR = normalize(rd + totalRdDelta + totalDispAxis * caScale);
     vec3 rdB = normalize(rd + totalRdDelta - totalDispAxis * caScale);
 
-    // 1. 全连续丝滑实时屏幕引力透镜（零硬切低清区块、零犬牙锯齿！）
+    // 1. 全连续平滑实时屏幕引力透镜（零硬切低清区块、零犬牙锯齿！）
     float projDist = min(max(sceneT, 6.0), 64.0);
     vec3 pG = abProjectRelPoint(rdG * projDist);
     vec3 pR = abProjectRelPoint(rdR * projDist);
@@ -930,7 +930,7 @@ void main() {
     float throatAbyssMix = clamp(maxThroatMix * 0.78 + (1.0 - edgeSoft) * smoothstep(0.08, 0.36, totalDeltaLen) * 0.55, 0.0, 0.92);
     vec3 warpedScene = mix(screenWarped, abyssCol, throatAbyssMix);
 
-    // 3. 高对比电影级能量分层合成：
+    // 3. 高对比能量分层合成：
     //    - outColor：深邃冷靛引力暗台 -> 绝对纯黑视界与裂界断缝 -> 极夜暗尘埃星云实体
     //    - outEmit ：弦月冷蚀光子锋 + 哈勃丝绸吸积盘 + 线破圆空间裂界刃锋 + 深渊地裂纹（精准跨过 0.92 Bloom）
     vec3 darkTint = mix(vec3(1.0), vec3(0.085, 0.165, 0.420), clamp(maxDarken, 0.0, 0.86));

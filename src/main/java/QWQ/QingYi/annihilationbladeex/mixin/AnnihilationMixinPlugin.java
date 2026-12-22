@@ -49,7 +49,7 @@ public final class AnnihilationMixinPlugin implements IMixinConfigPlugin {
    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
       if (mixinClassName != null && mixinClassName.endsWith(WORLD_SLICE_MIXIN_SUFFIX)) {
          if (this.thirdPartyChunkRendererDetected) {
-            LOGGER.info("[Terminus B2] Detected third-party chunk renderer (Sodium/Embeddium/OptiFine); skipping TerminusWorldSliceMixin and using Track B.");
+            LOGGER.info("[Terminus] Detected third-party chunk renderer (Sodium/Embeddium/OptiFine); skipping TerminusWorldSliceMixin and using Track B.");
             return false;
          }
       }

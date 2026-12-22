@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 
 // 星穹引擎 Stage 4c · GPU 2D Verlet 物理曲率波纹折射 + RGB 柯西色散 + 波峰曲率进 Bloom
-// 同步内置 BALANCED 档零 FBO 解析引力波环优雅降级分支
+// 同步内置 BALANCED 档零 FBO 解析引力波环自动降级分支
 
 uniform sampler2D Sampler0;      // currentSceneTex (线性 HDR)
 uniform sampler2D Sampler1;      // SceneDepth (R32F)

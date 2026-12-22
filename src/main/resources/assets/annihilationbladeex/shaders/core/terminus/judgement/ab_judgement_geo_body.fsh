@@ -3,12 +3,12 @@
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 SE 5「幻影审判·千刃星流」通用 3D 几何（Body Pass 高反差璀璨重铸）
-//   partId 0 = Catmull-Rom 星流丝带（饱满电冰青/电光靛紫/裂界洋红宝石色带 + 炽冷星白针芯，告别灰铁丝）
+// 湮灭之刃 SE 5「幻影审判·千刃星流」通用 3D 几何（Body Pass 高反差版）
+//   partId 0 = Catmull-Rom 星流丝带（饱满电冰青/电光靛紫/裂界洋红宝石色带 + 炽冷星白针芯，避免灰铁丝）
 //   partId 1 = 3D 斜接黑曜蓝钢立体浮雕法阵 / 镰刃断弧（极暗深黑曜实体底 + 双层鲜明青/紫/洋红发光锋与彗星）
 //   partId 2 = 3D 弯曲玻璃锯齿月牙刀弧（极夜漆黑空间伤口 + 针尖碎星 + 炽烈剃刀单锋与洋红碎裂内缘）
 //   partId 3 = 3D 斩绝线（auxA=1 纯漆黑深渊主裂口 + 双唇电光火焰，去掉中间斑马白条；auxA=0 极锐针尖斩丝）
-//   partId 4 = 电影级超锐内凹 4 芒针尖闪星（修长星芒 + 冷青/靛紫/洋红分光晕）
+//   partId 4 = 超锐内凹 4 芒针尖闪星（修长星芒 + 冷青/靛紫/洋红分光晕）
 //   partId 5 = 目标原位立式虚空残缝（极暗星渊视差裂口 + 炽烈合缝双唇）
 //   partId 6 = 法阵脚下深渊星影压底盘（在亮绿草地上立刻衬出极高反差夜空舞台，0 硬边）
 // =================================================================================================
@@ -128,7 +128,7 @@ void main() {
         float cometDist = fract(u - AbTime * (0.34 + 0.65 * overload) - vSeed);
         float comet = exp(-cometDist * 7.5);
 
-        // 按 seed 赋予青 / 靛紫 / 洋红三阶宝石点缀，告别单调灰铁片
+        // 按 seed 赋予青 / 靛紫 / 洋红三阶宝石点缀，避免单调灰铁片
         vec3 primaryEdge = (vSeed < 0.38) ? cCyan : ((vSeed < 0.76) ? mix(cIndigo, cMag, 0.42) : mix(cCyan, cIndigo, 0.48));
         vec3 secondaryEdge = mix(cIndigo, cMag, 0.55 + 0.35 * overload);
 
@@ -194,7 +194,7 @@ void main() {
         col = mix(voidInterior, vec3(0.965, 0.982, 1.0) * (razorEdge * 0.98 + innerRim * 0.75), bp);
         outAlpha = clamp(shapeMask * (0.88 + 0.12 * coreBand) * alphaIn, 0.0, 0.98);
     } else if (vPartId == 3) {
-        // Part 3: 3D 斩绝线 —— 主裂口为纯漆黑深渊伤口 + 双唇电光焚烧（彻底告别三条灰白斑马管！）
+        // Part 3: 3D 斩绝线 —— 主裂口为纯漆黑深渊伤口 + 双唇电光焚烧（避免三条灰白斑马管！）
         float u = clamp(vUv.x, 0.0, 1.0);
         float reveal = max(0.02, vExtra);
         float headCut = 1.0 - smoothstep(reveal - 0.04, reveal + 0.02 + dU, u);
@@ -236,7 +236,7 @@ void main() {
             outAlpha = clamp(max(sheath * 0.72, needle) * coverage * alphaIn, 0.0, 0.92);
         }
     } else if (vPartId == 4) {
-        // Part 4: 电影级超锐内凹 4 芒针尖闪星（修长尖刺 + 宝石色分光晕，0 矩形硬边）
+        // Part 4: 超锐内凹 4 芒针尖闪星（修长尖刺 + 宝石色分光晕，0 矩形硬边）
         vec2 p = vUv;
         float r = length(p);
         float edgeMask = (1.0 - smoothstep(0.60, 0.99, abs(p.x))) * (1.0 - smoothstep(0.60, 0.99, abs(p.y)));
@@ -256,7 +256,7 @@ void main() {
         col = mix(col, vec3(0.97, 0.99, 1.0) * star, bp);
         outAlpha = star * alphaIn;
     } else if (vPartId == 5) {
-        // Part 5: 目标原位立式虚空残缝（98% 纯漆黑极夜伤口 + 极细饱和青/紫/洋红合缝唇，告别苍白空心冰柱！）
+        // Part 5: 目标原位立式虚空残缝（98% 纯漆黑极夜伤口 + 极细饱和青/紫/洋红合缝唇，避免苍白空心冰柱！）
         float u = clamp(vUv.x, 0.0, 1.0);
         float openF = clamp(vExtra, 0.0, 1.0);
         float lenEnv = stSafePow(sin(u * 3.14159265), 0.74);

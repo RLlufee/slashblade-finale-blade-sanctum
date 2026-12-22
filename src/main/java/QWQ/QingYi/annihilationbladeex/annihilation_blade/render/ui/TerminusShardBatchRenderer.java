@@ -261,7 +261,7 @@ final class TerminusShardBatchRenderer {
                this.voidZonePxScratch[3]
             );
 
-            // 终章诗句碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
+            // 末句诗文碎镜（「执此刃者 → 无需胜利」）精确中心像素与因果黑金蚀刻扫线参数
             TerminusShardField.Shard fv = field.finalVerseShard();
             if (fv != null && fv.active && fv.effectiveFront == frontLayer && fv.shardAlpha > 0.01F) {
                fv.projectLocalPoint3D(0.0F, 0.0F, 0.0F, this.shardProjTmp);

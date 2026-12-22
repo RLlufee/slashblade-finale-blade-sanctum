@@ -7,7 +7,7 @@
 // 彻底根除白昼草地上「浮空绿纸板」与「地平线红黄绿彩虹条」问题：
 //   1. 对实景折射做强去绿与深渊冷靛压暗镀膜，仅保留干净锐利的空间错位剪影；
 //   2. 融合 54%~72% 极夜深渊星海视差 + 冷穹顶天光镜面反射 + 双脊宝石折面 + 冷虹薄膜干涉；
-//   3. 1 条主折裂 + 1 条分叉解析发丝微裂纹 + 炫目棱镜倒角锋边；
+//   3. 1 条主折裂 + 1 条分叉解析发丝微裂纹 + 高光棱镜倒角锋边；
 //   4. 溶解场改用平滑低频 Noise3D.b（pLow）与外缘权重，呈现晶莹升华而非碎噪点脏洞。
 // =================================================================================================
 uniform sampler2D Sampler0; // 线性 HDR 当前场景图（sceneA，零自采样）
@@ -119,7 +119,7 @@ void main() {
         discard;
     }
 
-    // 7.5t 后下坠碎晶：平滑低频外缘升华（告别碎噪点脏洞）
+    // 7.5t 后下坠碎晶：平滑低频外缘升华（避免碎噪点脏洞）
     float dissolve = clamp(vExtra, 0.0, 1.0);
     float burnFront = 0.0;
     if (dissolve > 0.004) {
@@ -175,7 +175,7 @@ void main() {
         max(stSanitize(textureLod(Sampler0, uvB, 0.0).rgb).b, 0.0)
     );
     float rLuma = stLuma(rawRefr);
-    // 强力压制草绿与暖杂色，只保留优雅深邃的冷靛错位剪影明暗
+    // 强力压制草绿与暖杂色，只保留平滑深邃的冷靛错位剪影明暗
     vec3 cooledRefr = mix(vec3(rLuma) * vec3(0.09, 0.22, 0.62), rawRefr * vec3(0.18, 0.26, 0.72), 0.24) * 0.62;
 
     // 极夜深渊星海视差 + 压深冷穹顶镜面反射（+ 可选 WorldCapture 冷靛化反射，避免在黑夜中像浅蓝贴纸）
@@ -201,7 +201,7 @@ void main() {
     vec3 cMag = abPhaseMagenta(0.22);
     vec3 cWhite = abPhaseIceWhite(0.22);
 
-    // 抛光水晶对角斜反光带 + 克制冷虹薄膜干涉（保持深黑曜高级质感，不泛白发浅）
+    // 抛光水晶对角斜反光带 + 克制冷虹薄膜干涉（保持深黑曜暗面细节，不泛白发浅）
     float sheenCoord = (vUv.x * 0.72 + vUv.y * 0.69) - (0.38 * sin(vSeed * 9.2 + AbTime * 1.8 + fallProg * 3.8));
     float sheen = exp(-pow(sheenCoord / 0.14, 2.0)) * (0.12 + 0.20 * (1.0 - ndv));
     vec3 thinFilm = evalColdThinFilm(ndv, vSeed) * (0.14 + 0.28 * fresnel);
@@ -214,7 +214,7 @@ void main() {
     float cd = min(min(segDist2D(vUv, cStart, cMid), segDist2D(vUv, cMid, cEnd)), segDist2D(vUv, cMid, cFork));
     float microCrack = (1.0 - smoothstep(0.0, max(0.010, dUv * 1.2), cd)) * 0.68;
 
-    // 锐利黑曜倒角 + 炫目棱镜发光锋边（迎光主棱最亮，背光棱带微妙蓝宝微光）
+    // 锐利黑曜倒角 + 高光棱镜发光锋边（迎光主棱最亮，背光棱带微妙蓝宝微光）
     float edgeDist = clamp(vAuxA, 0.0, 1.0);
     float aa = max(dEdge * 1.25, 0.008);
     float bevelW = clamp(aa * 2.2, 0.028, 0.105);

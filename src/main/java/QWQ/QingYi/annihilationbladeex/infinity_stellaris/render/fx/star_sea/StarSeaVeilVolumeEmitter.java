@@ -61,7 +61,7 @@ final class StarSeaVeilVolumeEmitter {
          return;
       }
 
-      // 1. 逐截面测算真实局部跨距 spanAt[iu]，定位相干星海翼桥的优雅收束界限 bridgeEnd
+      // 1. 逐截面测算真实局部跨距 spanAt[iu]，定位相干星海翼桥的平滑收束界限 bridgeEnd
       float spanSum = 0.0F;
       float maxSpan = 0.0F;
       float bridgeLimit = Math.max(4.2F, splitSpanHard);
@@ -137,7 +137,7 @@ final class StarSeaVeilVolumeEmitter {
          return;
       }
 
-      // 幻影剑翼桥自动赋予优雅抛物新月弧湾深度（彻底告别平直横顶！近战连斩/展示拱桥/独立单剑保持 archDepth=0）
+      // 幻影剑翼桥自动赋予平滑抛物新月弧湾深度（避免平直横顶！近战连斩/展示拱桥/独立单剑保持 archDepth=0）
       float bridgeArchDepth = isSummonedSword
          ? 0.54F * StarSeaVeilMeshBuilder.smoothstep01(1.8F, 5.2F, maxSpan)
          : 0.0F;
@@ -274,7 +274,7 @@ final class StarSeaVeilVolumeEmitter {
       }
    }
 
-   /** 将外缘骨架轻微内收至星海轻纱内部并附加微小有机波浪，告别僵直游离白线。 */
+   /** 将外缘骨架轻微内收至星海轻纱内部并附加微小有机波浪，避免僵直游离白线。 */
    private static void buildTuckedSilkSpine(
       Vector3f[] ownRail,
       Vector3f[] otherRail,

@@ -201,7 +201,7 @@ public final class TerminusCausalityMeshBuilder {
       // 1. 活跃张开态：Part 0 深凹高维星渊与4D晶格矩阵 + Part 1 极暗黑曜矿物断壁 + Part 2 碎晶与折面折射
       if (crackOpen > 0.012F && lenScale > 0.02F) {
          float halfH = node.halfHeight * lenScale;
-         // 适度拓宽门缝视野（maxHalfW = 0.255*halfH）：既保持凌厉剑伤剪影，又清晰展现深处旋转的4D超立方体星群与流动星云！
+         // 适度拓宽门缝视野（maxHalfW = 0.255*halfH）：既保持狭长剑伤剪影，又清晰展现深处旋转的4D超立方体星群与流动星云！
          float openClamp = Math.min(crackOpen, 1.25F);
          float maxHalfW = halfH * (0.132F + 0.123F * openClamp);
          // 与 GLSL cavDepthIso 100% 锁步的无误差深度比（消除斜视中脊折角），同时保持充裕 D24 深度吞噬生物！

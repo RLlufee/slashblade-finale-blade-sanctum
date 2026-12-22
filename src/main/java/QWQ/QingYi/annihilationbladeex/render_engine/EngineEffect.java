@@ -20,7 +20,7 @@ import QWQ.QingYi.annihilationbladeex.render_engine.target.ReliefArray;
  * <p>
  * 新增能力：
  * <ul>
- *   <li>平滑取消淡出生命周期（{@link #beginCancelFade(int)} / {@link #cancelAlpha(float)}），持续技能中断或替换时优雅收拢绝不 1 帧硬断；</li>
+ *   <li>平滑取消淡出生命周期（{@link #beginCancelFade(int)} / {@link #cancelAlpha(float)}），持续技能中断或替换时平滑收拢绝不 1 帧硬断；</li>
  *   <li>3D 物理圆管浮雕法阵提交钩子（{@link #collectReliefArrays}）；</li>
  *   <li>GPU 实例化 3D 能量丝带/虹吸轨迹提交钩子（{@link #collectRibbons}）；</li>
  *   <li>前透明阶段（{@code AFTER_BLOCK_ENTITIES}）提前渲染钩子（{@link #renderPreTranslucent}），供极少数需要写入水/玻璃前的星穹基元使用。</li>
@@ -128,7 +128,7 @@ public abstract class EngineEffect {
       return this.cancelling;
    }
 
-   /** 返回取消淡出系数（正常态恒为 {@code 1.0}，淡出期间自锁存值 {@code cancelStartAlpha} 按平方缓动丝滑归零）。 */
+   /** 返回取消淡出系数（正常态恒为 {@code 1.0}，淡出期间自锁存值 {@code cancelStartAlpha} 按平方缓动平滑归零）。 */
    public final float cancelAlpha(float partialTick) {
       if (!this.cancelling || this.cancelDuration <= 0) {
          return 1.0F;

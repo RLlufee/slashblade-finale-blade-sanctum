@@ -414,7 +414,7 @@ final class StringCutGeometryBuilder {
             }
             anyPoolActive = true;
          } else {
-            // Boss（preserveDeath）或关闭真实切裂配置：永不隐藏原版模型，仅叠加华丽全息双斜切残影
+            // Boss（preserveDeath）或关闭真实切裂配置：永不隐藏原版模型，仅叠加丰富全息双斜切残影
             StringCutEntitySliceRegistry.unmark(bt.entityId);
             float durSec = StringCutFx.SHATTER_LIVE_TICKS * 0.05F;
             if (postSec < durSec) {

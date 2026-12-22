@@ -14,7 +14,7 @@ import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioEngine;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioSilencer;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.MemoryAudioStream;
 /**
- * 黑洞事件视界潜入奇观专属声景控制器（外部 {@code .ogg} 接入）。
+ * 黑洞事件视界潜入场景专属声景控制器（外部 {@code .ogg} 接入）。
  * <p>
  * 与 {@code st_blackhole.fsh} 中的 {@code rhoInterior = camDist / (0.285 * R)} 与
  * {@code smoothstep(1.14, 0.94, rhoInterior)} 保持 100% 物理同源：

@@ -342,7 +342,7 @@ public final class GammaThunderburstLogic {
 
       Vec3 groundPos = anchor.groundPos();
       if (firstPulse) {
-         // 贯地首帧：带距离衰减的适度低频雷鸣 + 高能电离脆响，彻底告别 10000.0F 爆音（音量严格 ≤ 4.0F）
+         // 贯地首帧：带距离衰减的适度低频雷鸣 + 高能电离脆响，避免 10000.0F 爆音（音量严格 ≤ 4.0F）
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 0.72F);
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.35F, 1.38F);
          level.playSound(null, groundPos.x, groundPos.y, groundPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.65F, 1.18F);

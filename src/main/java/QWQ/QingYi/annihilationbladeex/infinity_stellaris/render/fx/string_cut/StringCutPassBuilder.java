@@ -111,7 +111,7 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // ── 第三幕（0.00..0.34s 终极 Money Shot：多板块大错位 + 宽阔极夜星海裂谷定格） ──
+      // ── 第三幕（0.00..0.34s 主定格镜头：多板块大错位 + 宽阔极夜星海裂谷定格） ──
       float cStart = StringCutGeometryBuilder.CLOSURE_START_SEC;
       float cEnd = StringCutGeometryBuilder.CLOSURE_END_SEC;
 
@@ -144,7 +144,7 @@ final class StringCutPassBuilder {
          float closeT = Mth.clamp((postSec - cStart) / Math.max(0.01F, cEnd - cStart), 0.0F, 1.0F);
          // 三次缓入高速拍合
          float shutCurve = 1.0F - closeT * closeT * closeT;
-         // 0.44..0.56s 阻尼反向过冲（-7.8% 机械咔哒锁位质感）
+         // 0.44..0.56s 阻尼反向过冲（-7.8% 机械咔哒锁位表现）
          float bounce = 0.0F;
          if (postSec >= cEnd) {
             float bt = Mth.clamp((postSec - cEnd) / 0.12F, 0.0F, 1.0F);
@@ -179,7 +179,7 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // ── 第四幕 B（0.56..2.32s：地面已完全复原，仅主平面在天空保留壮丽的裂天银河余韵隙并缓缓拉链愈合！） ──
+      // ── 第四幕 B（0.56..2.32s：地面已完全复原，仅主平面在天空保留清晰的裂天银河余韵隙并缓缓拉链愈合！） ──
       if (isMaster && postSec < 2.34F) {
          float healT = StringCutFx.smoothstep(0.62F, 2.30F, postSec);
          float alpha = (1.0F - StringCutFx.smoothstep(1.95F, 2.34F, postSec)) * cancelA;
@@ -839,7 +839,7 @@ final class StringCutPassBuilder {
          out.glowScale = Math.max(out.glowScale, 1.05F);
       }
 
-      // 2) BALANCED 档（无 Verlet FBO）自动优雅回退至零显存解析引力波环
+      // 2) BALANCED 档（无 Verlet FBO）自动平滑回退至零显存解析引力波环
       if (quality.verletRippleWidth() <= 0) {
          float waveSec = postSec - StringCutGeometryBuilder.CLOSURE_START_SEC;
          if (waveSec >= 0.0F && waveSec <= 1.25F) {
@@ -889,7 +889,7 @@ final class StringCutPassBuilder {
       float cEnd = StringCutGeometryBuilder.CLOSURE_END_SEC;
 
       if (postSec < cStart) {
-         // 第三幕（0.00..0.34s Money Shot）：维持冷深黑丝绒压暗衬托星海裂缝，释放纯冰青变形星芒
+         // 第三幕（0.00..0.34s 主定格镜头）：维持冷深黑丝绒压暗衬托星海裂缝，释放纯冰青变形星芒
          float holdFade = 1.0F - StringCutFx.smoothstep(0.0F, cStart, postSec) * 0.18F;
          optics.addSelectiveDarkVeil(0.40F * holdFade * heavy * atten);
          optics.addBloomMultiplier(1.0F + 0.30F * atten);

@@ -61,7 +61,7 @@ public final class NightfallDragonItemSupport {
    }
 
    /**
-    * 实体当前手持的终极形态魔龙夜陨是否带有指定 SE（双端可用：客户端依赖 SlashBlade 同步到物品上的刀状态）。
+    * 实体当前手持的终焉形态魔龙夜陨是否带有指定 SE（双端可用：客户端依赖 SlashBlade 同步到物品上的刀状态）。
     */
    public static boolean holdsFinalWithEffect(LivingEntity entity, ResourceLocation effectId) {
       ItemStack stack = heldNightfallDragon(entity);

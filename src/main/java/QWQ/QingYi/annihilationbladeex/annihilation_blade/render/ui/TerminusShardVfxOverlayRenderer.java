@@ -131,7 +131,7 @@ final class TerminusShardVfxOverlayRenderer {
             triCount += 4;
          }
 
-         // 流星头部收尖四芒菱形星耀 + 沿速度切线拉长的炽白水滴光核（彻底告别死板小加号！）
+         // 流星头部收尖四芒菱形星耀 + 沿速度切线拉长的炽白水滴光核（避免死板小加号！）
          if (inten > 0.22F) {
             float hx = s.trailX[0];
             float hy = s.trailY[0];
@@ -167,7 +167,7 @@ final class TerminusShardVfxOverlayRenderer {
       RenderSystem.defaultBlendFunc();
    }
 
-   /** 绘制绕黑洞视界外缘弯曲的发光引力因果共振弧线（悬停 SE 核心碎镜时触发，彻底告别呆板直角折线）。 */
+   /** 绘制绕黑洞视界外缘弯曲的发光引力因果共振弧线（悬停 SE 核心碎镜时触发，避免呆板直角折线）。 */
    static void renderCurvedCausalArcs(
       GuiGraphics graphics,
       TerminusShardField field,
@@ -228,7 +228,7 @@ final class TerminusShardVfxOverlayRenderer {
          float y2 = dst.curY;
          float midX = (x0 + x2) * 0.5F;
          float midY = (y0 + y2) * 0.5F;
-         // 将贝塞尔控制点沿远离黑洞中心的方向优雅推出，让弧线顺着引力场绕过视界
+         // 将贝塞尔控制点沿远离黑洞中心的方向平滑推出，让弧线顺着引力场绕过视界
          float outX = midX - bhCx;
          float outY = midY - bhCy;
          float outLen = Mth.sqrt(outX * outX + outY * outY);

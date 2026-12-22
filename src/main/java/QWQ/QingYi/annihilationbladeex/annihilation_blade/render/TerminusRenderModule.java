@@ -91,7 +91,7 @@ import org.lwjgl.opengl.GL13;
  * 负责统一协调：
  * <ul>
  *   <li>交互式黑洞碎镜 Tooltip 生命周期与 GPU 资源回收；</li>
- *   <li>刀体渲染、第一人称独立真 HDR Bloom（{@code HandPostPass}）、破碎镜界光轮常驻奇观、
+ *   <li>刀体渲染、第一人称独立真 HDR Bloom（{@code HandPostPass}）、破碎镜界光轮常驻特效、
  *       第一/第三人称居合姿态与电影运镜、三阶段空间玻璃撕裂刀光、3D 黑曜紫晶反曲幻影刃与 45° 菱形圣物 GUI 光环；</li>
  *   <li>各技能管线的渲染调度与过场接管。</li>
  * </ul>
