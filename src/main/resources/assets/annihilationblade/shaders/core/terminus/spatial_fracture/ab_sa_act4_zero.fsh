@@ -13,7 +13,7 @@
 //        零波浪噪声毛边、零粗糊霓虹光管；
 //      - 刀锋掠过即对整个二维视口空间施加真实数学半平面刚体错位（Rigid Half-Plane Shear），
 //        扯开硬边纯黑真空断层与 1.0px 双侧冷棱镜折射玻璃刃唇；后一刀将前一刀的玻璃断层硬生生剪断错位，交点迸发一闪十字星芒；
-//      - 第 4 拍终焉破界斩：交叉刀网引爆整块黑曜次元玻璃，化作数十块硬脆不规则黑曜多边形残片向四周炸裂飞散（0 椭圆嘴唇口！），
+//      - 第 4 拍终焉破界斩：交叉刀网引爆整块黑曜次元玻璃，化作数十块硬脆不规则黑曜多边形残片向四周碎裂飞散（0 椭圆嘴唇口！），
 //        从崩碎的多边形黑曜碎块缝隙间直接透出 Act V 的极夜深空与高维 4D 超立方体寒芒！
 // =================================================================================================
 
@@ -30,7 +30,7 @@ in vec2 texCoord;
 out vec4 outColor;
 out vec4 outEmit;
 
-// 计算大曲率半径紧绷太刀反曲弧（Sori）精确有向距离（彻底杜绝紧圆弧马卡龙/嘴唇感，保持拔刀疾斩的凌厉直线张力！）
+// 计算大曲率半径紧绷太刀反曲弧（Sori）精确有向距离（彻底杜绝紧圆弧马卡龙/嘴唇感，保持拔刀疾斩的直线张力！）
 float sdTautKatanaCurve(vec2 p, vec2 dir, vec2 nrm, float off, float sori, out float outAlong) {
     outAlong = dot(p, dir);
     return dot(p, nrm) - off - sori * (outAlong * outAlong - 0.32);
@@ -145,7 +145,7 @@ void evalRazorExecutionCut(
         float spineSide = step(signedD, 0.0);
         float normBack = clamp(-signedD / max(sheathW, 0.0015), 0.0, 2.0);
         float metallicBelly = spineSide * (1.0 - smoothstep(0.15, 1.0, normBack)) * activeSeg * flashFade;
-        // 紧贴刃口后侧的一条 1.5px 纯黑血槽（樋 / Fuller），赋予冷兵器凌厉层次！
+        // 紧贴刃口后侧的一条 1.5px 纯黑血槽（樋 / Fuller），赋予冷兵器清晰层次！
         float darkFuller = spineSide * exp(-pow((normBack - 0.24) / 0.11, 2.0)) * activeSeg * flashFade;
         float tightEdgeAura = exp(-abs(signedD) * 240.0) * activeSeg * flashFade;
 
@@ -352,7 +352,7 @@ void main() {
             col, emit
         );
 
-        // ─── 第 4 拍高潮：多边形黑曜次元壁硬脆崩裂（彻底废除椭圆嘴唇口！沿直线多边形玻璃缝炸裂露出 Act V 高维魔方深渊！） ───
+        // ─── 第 4 拍高潮：多边形黑曜次元壁硬脆崩裂（彻底废除椭圆嘴唇口！沿直线多边形玻璃缝碎裂露出 Act V 高维魔方深渊！） ───
         float shatterProg = smoothstep(3.10, 3.98, slashStage);
         if (shatterProg > 0.004) {
             vec2 shGrid = pWall * 3.15 + vec2(seed * 9.7, -seed * 6.3);

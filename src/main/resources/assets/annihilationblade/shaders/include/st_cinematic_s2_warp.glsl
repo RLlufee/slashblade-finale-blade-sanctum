@@ -140,7 +140,7 @@ vec3 stSampleRealMilkyWaySky(
     // 深空影院动态范围精调：压深纯黑幕底（守住天鹅绒黑位），保留金暖银核与蓝白星云暗尘裂谷对比！
     panoLin = pow(max(panoLin, vec3(0.0)), vec3(1.16)) * 1.18;
 
-    // 四维度氛围精微区分（不破坏真实摄影底片质感）
+    // 四维度氛围精微区分（不破坏真实摄影底片表现）
     vec3 abyssFloor = vec3(0.00028, 0.00052, 0.00145);
     if (envVariant == 2) {
         abyssFloor = vec3(0.00055, 0.00038, 0.00085);
@@ -215,7 +215,7 @@ void evalReal3DPhotoCard(
 
     // STB 未翻转上传：v=0 位于图像顶部、v=1 位于图像底部，故须垂直翻转使山崖与尘柱正立！
     vec2 uv = vec2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5);
-    // 自适应丝滑羽化：兼顾宽幅星云完整轮廓与彻底消除矩形边线
+    // 自适应平滑羽化：兼顾宽幅星云完整轮廓与彻底消除矩形边线
     float edgeR = length(local);
     float radialFade = 1.0 - smoothstep(0.64, 1.00, edgeR);
     float softRect = smoothstep(0.0, 0.25, uv.x) * smoothstep(1.0, 0.75, uv.x)
@@ -376,13 +376,13 @@ void evalRelativisticWarpV2(
     vec3 skyEmit = vec3(0.0);
     vec3 skyCol = stSampleRealMilkyWaySky(panoTex, bbLut, rdAber, angFoot * (0.85 + 0.32 * warpDrive), timeSec, seed, envVariant, skyEmit);
     skyCol = stRelativisticDopplerRgb(skyCol, mix(1.0, gShift, 0.44 * warpDrive));
-    // 定焦特写期压深背景银河尘带（~0.44× 丝绒暗夜），令 4K 主角星云/星系立体悬浮且留白区中文科普卡极度清晰！
+    // 定焦特写期压深背景银河尘带（~0.44× 丝绒暗夜），令 4K 主角星云/星系立体悬浮且留白区中文科普卡清晰！
     float skyDim = mix(1.0, 0.44, stSaturate(focusBoost));
     float headlight = clamp(mix(1.0, 0.78 + 0.46 * smoothstep(-0.2, 0.98, cosTheta), warpDrive * 0.68), 0.65, 1.35);
     skyCol *= headlight * skyDim;
     skyEmit *= mix(1.0, 0.68, stSaturate(focusBoost));
 
-    // 2. 沿真实 3D 宇宙航道巡礼 5 大 NASA/JWST/Hubble 真实深空奇观（宽裕 9.0 单位纵深间距，每站独立黄金分割特写！）
+    // 2. 沿真实 3D 宇宙航道巡礼 5 大 NASA/JWST/Hubble 真实深空天体场景（宽裕 9.0 单位纵深间距，每站独立黄金分割特写！）
     //    自由 3D 相机视线直接使用 rd（Java 端平滑转向锁定目标并推近特写），camRo 与 Java 端严格同源！
     vec3 camRo = vec3(
         sin(travelPhase * 0.16 + seed * 4.0) * 0.24,
@@ -417,7 +417,7 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 地标 3：哈勃 涡状星系 M51 / NGC 5194（1:1 宏伟双臂旋涡，画面偏左、右侧留白展示中文科普档案卡）
+    // 地标 3：哈勃涡状星系 M51 / NGC 5194（1:1 大尺度双臂旋涡，画面偏左、右侧留白展示中文科普档案卡）
     evalReal3DPhotoCard(
         galM51Tex, camRo, rd,
         vec3(-1.05, 0.06, -26.50),

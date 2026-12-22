@@ -45,7 +45,7 @@ import org.joml.Vector3f;
  *  绕旋（0-40）  龙鳞护盾包裹施法者，16 柄剑拖出加速旋转的光尾，脚下龙纹法阵
  *  展开（40-50） 护盾随剑阵一同扩张
  *  悬停（50-60） 每柄剑向中心牵出能量丝，护盾鳞片逐片龟裂点亮
- *  升空（60-68） 护盾炸裂为鳞片碎屑，剑拖着竖直光柱升空
+ *  升空（60-68） 护盾碎裂为鳞片碎屑，剑拖着竖直光柱升空
  *  砸地（68-73） 16 道下劈光痕；第 73 tick 落地：闪光、冲击环、龙纹印、碎屑，中心总冲击波
  * </pre>
  */
@@ -157,7 +157,7 @@ public final class ScaleGuardFx extends FxInstance {
          }
       }
       if (age == HOLD_END && this.lockedCenter != null) {
-         // 护盾炸裂：鳞片碎屑自球面向外迸散
+         // 护盾碎裂：鳞片碎屑自球面向外迸散
          Vec3 c = this.lockedCenter.subtract(0.0, HEIGHT - 1.0, 0.0);
          double r = EXPANDED_R + 0.5;
          for (int i = 0; i < 90; i++) {

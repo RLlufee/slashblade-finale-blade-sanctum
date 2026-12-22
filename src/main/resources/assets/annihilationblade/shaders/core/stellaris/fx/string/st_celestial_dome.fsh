@@ -16,7 +16,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_hud.glsl>
 
 // =================================================================================================
-// 星穹引擎 Stage 2e SKY 立体体积星海穹顶与天顶苍穹裂口（底座 + 全天 360° 电影级升维）
+// 星穹引擎 Stage 2e SKY 立体体积星海穹顶与天顶苍穹裂口（底座 + 全天 360° 升维）
 //   - 严格执行于 Stage 2b WARP 之后、Stage 3 HEAVY_MRT（黑洞）之前，不占黑洞 MRT 槽位，
 //     并使后续史瓦西黑洞 Tier 3 逃逸天空借景可直接把这片立体紫蓝星海穹顶卷入爱因斯坦环！
 //   - Mode A（SE 3 伽马霆爆）：最多 2 座并发「有机苍穹撕裂口」；
@@ -141,7 +141,7 @@ void evalSevenStarConstellation(
     }
 }
 
-// 周期性天穹弧形电离流星（2 条慢节奏优雅流光，为 360° 苍穹增添鲜活呼吸感）
+// 周期性天穹弧形电离流星（2 条慢节奏平滑流光，为 360° 苍穹增添鲜活呼吸感）
 vec3 evalSkyMeteors(vec3 rd, float seed, float phase, float angFoot) {
     if (rd.y < 0.06) {
         return vec3(0.0);
@@ -226,7 +226,7 @@ void evalVolumetricStarSeaDome(
         float t = t0 + (t1 - t0) * frac;
         vec3 pRel = rd * t - vec3(anchorRel.x, 0.0, anchorRel.z);
 
-        // 缓慢向心旋流 + 全天模式双对数天穹旋臂引导场（宏大星穹构图，彻底告别均匀平铺噪点）
+        // 缓慢向心旋流 + 全天模式双对数天穹旋臂引导场（大尺度星穹构图，避免均匀平铺噪点）
         float rHoriz = length(pRel.xz);
         float twist = swirlAmt * (0.34 / (1.0 + rHoriz * 0.015)) + StTime * 0.016;
         vec2 pSwirl = stRot2(twist) * pRel.xz;
@@ -245,7 +245,7 @@ void evalVolumetricStarSeaDome(
             + vec3(seed * 0.37, -StTime * 0.0042, StTime * 0.0058 + seed * 0.19);
         vec4 n1 = texture(Noise3D, uvw1);
 
-        // 利用真 3D Curl 旋度分量做二次域扭曲，雕出精致星云脊线与蓬松云团
+        // 利用真 3D Curl 旋度分量做二次域扭曲，雕出精细星云脊线与蓬松云团
         vec3 warp = (n1.rgb - 0.5) * 0.15 + vec3(n1.a - 0.5) * 0.095;
         vec4 n2 = texture(Noise3D, uvw1 * 2.15 + warp + vec3(0.23, -StTime * 0.007, -0.31));
 
@@ -266,7 +266,7 @@ void evalVolumetricStarSeaDome(
         float powder = 1.0 - exp(-density * 2.85);
         float silverRim = selfLit * powder * (0.45 + 0.55 * (1.0 - frac));
 
-        // 第 1 阶深空星穹色域调色（纯正皇家蓝 × 切伦科夫冰青 × 极光深靛 × 克制星金脊锋，彻底告别粉紫偏色）
+        // 第 1 阶深空星穹色域调色（标准皇家蓝 × 切伦科夫冰青 × 极光深靛 × 克制星金脊锋，避免粉紫偏色）
         float hueMix = stSaturate(n1.b * 0.68 + (1.0 - frac) * 0.32);
         vec3 nebTint = mix(cCyan, cViolet, smoothstep(0.20, 0.78, hueMix));
         nebTint = mix(nebTint, cRose, smoothstep(0.56, 0.90, n2.a) * (0.34 + 0.18 * phase));
@@ -287,7 +287,7 @@ void evalVolumetricStarSeaDome(
     float galDustT = 1.0;
     vec3 milkyWay = stMilkyWayTex(rd, StTime, Noise3D, galDustT);
     milkyWay = mix(milkyWay, milkyWay * vec3(0.86, 1.04, 1.18), phase * 0.45);
-    // 低仰角地平线平滑收敛体积云层防止拉伸，保留纯粹极夜星渊
+    // 低仰角地平线平滑收敛体积云层防止拉伸，保留纯极夜星渊
     float volHorizonFade = smoothstep(-0.04, 0.14, rd.y);
     accumNebula *= volHorizonFade;
     accumCoreEmit *= volHorizonFade;
@@ -296,7 +296,7 @@ void evalVolumetricStarSeaDome(
     vec3 farStars = stStarfieldLut(rd, StTime, angFoot, Sampler2) * (0.28 + 0.72 * galDustT);
     vec3 heroStars = stWeaponHeroStars3D(rd, vec3(0.0), StTime, angFoot * 1.12, phase, Sampler2, 1.0) * (isFullDome ? 0.72 : 0.58);
 
-    // 3 座不同方位与色温的远景对数螺旋星系（蓝白银青深空构图，抬头即可见宏伟宇宙深空层次）
+    // 3 座不同方位与色温的远景对数螺旋星系（蓝白银青深空构图，抬头即可见大尺度宇宙深空层次）
     vec3 galaxies = stSpiralGalaxy(
         rd,
         normalize(vec3(0.28, 0.88, -0.36)),
@@ -619,7 +619,7 @@ void main() {
             domeCol += starCol * fullMask;
             domeEmit += starEmit * fullMask;
 
-            // 若体积云洞因驱动降级不可用，回退至零步进解析旋涡云洞保障奇观完整（末地/下界不叠加主世界积雨云）
+            // 若体积云洞因驱动降级不可用，回退至零步进解析旋涡云洞保障效果完整（末地/下界不叠加主世界积雨云）
             if (FullDomeRedraw.w > 0.5) {
                 vec4 swirlCloud = stSwirlCloudHole(
                     rd,

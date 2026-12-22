@@ -287,7 +287,7 @@ public final class StarSeaVeilMeshBuilder {
       );
    }
 
-   /** 为单条活跃幻影剑轨迹独立追加全分辨率星白飞轨丝（尚未配对成幕的孤剑也同样瑰丽锐利）。 */
+   /** 为单条活跃幻影剑轨迹独立追加全分辨率星白飞轨丝（尚未配对成幕的孤剑也同样清晰锐利）。 */
    public void appendStandaloneFilament(
       Vec3 cameraPos,
       List<Vec3> railWorld,

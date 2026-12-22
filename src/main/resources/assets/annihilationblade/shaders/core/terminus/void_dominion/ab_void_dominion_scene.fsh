@@ -93,7 +93,7 @@ float gridCrosshair(vec2 uv, vec2 ddx, vec2 ddy, float armLen, float thickPx) {
     return max(hBar, vBar) * fade;
 }
 
-// 1m 网格交点微锚点（近中距 CAD 点阵质感，远距平滑淡出绝不摩尔纹）
+// 1m 网格交点微锚点（近中距 CAD 点阵表现，远距平滑淡出绝不摩尔纹）
 float gridDotMatrix(vec2 uv, vec2 ddx, vec2 ddy, float dotPx) {
     vec2 deriv = max(vec2(length(vec2(ddx.x, ddy.x)), length(vec2(ddx.y, ddy.y))), vec2(1.0e-5));
     float fade = 1.0 - smoothstep(0.06, 0.18, max(deriv.x, deriv.y));
@@ -135,13 +135,13 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     sky += vec3(0.0055) * (nPaper - 0.45) * (0.45 + 0.55 * lowBand);
     sky += vec3(0.0022) * (nFine - 0.5);
 
-    // 低仰角极轻 45° 建筑制图暗影排线（仅在近地平幕墙若隐若现，赋予宏大空间纵深）
+    // 低仰角极轻 45° 建筑制图暗影排线（仅在近地平幕墙若隐若现，赋予大尺度空间纵深）
     float hatchCoord = (az * 36.0 + elRad / ST_PI * 36.0);
     float hatchDist = abs(fract(hatchCoord) - 0.5) * (ST_TAU / 36.0) * 0.707;
     float skyHatch = (1.0 - smoothstep(dAng * 0.55, dAng * 1.65, hatchDist)) * lowBand * (1.0 - smoothstep(0.008, 0.032, dAng));
     sky += PAPER_SILVER * skyHatch * 0.016;
 
-    // 2. 丝滑连续经纬测绘网（精确球面弧度距离 / dAng，任何视角永不断裂！）
+    // 2. 平滑连续经纬测绘网（精确球面弧度距离 / dAng，任何视角永不断裂！）
     float oculusMask = 1.0 - smoothstep(0.895, 0.942, d.y);
     float mer16Rad = abs(fract(az * 16.0) - 0.5) * (ST_TAU / 16.0) * cosEl;
     float mer8Rad  = abs(fract(az * 8.0) - 0.5) * (ST_TAU / 8.0) * cosEl;
@@ -185,7 +185,7 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     float t144 = (1.0 - smoothstep(dAng * 0.42, dAng * 1.25, tick144Rad)) * step(0.006, elRad) * step(elRad, 0.020) * (1.0 - smoothstep(0.004, 0.014, dAng));
     float t36  = (1.0 - smoothstep(dAng * 0.52, dAng * 1.45, tick36Rad))  * step(0.006, elRad) * step(elRad, 0.032);
     float t12  = (1.0 - smoothstep(dAng * 0.65, dAng * 1.75, tick12Rad))  * step(0.006, elRad) * step(elRad, 0.054);
-    // 8 方位精致空心菱形方位标
+    // 8 方位精细空心菱形方位标
     float cardAzRad = abs(fract(az * 8.0) - 0.5) * (ST_TAU / 8.0) * cosEl;
     float cardDia = cardAzRad + abs(elRad - 0.031);
     float cardMark = (1.0 - smoothstep(dAng * 0.55, dAng * 1.55, abs(cardDia - 0.013))) * step(0.010, elRad);
@@ -404,7 +404,7 @@ void main() {
         * step(midR - 0.05, rDist) * step(rDist, midR + 0.58);
     float rAuxDash = (1.0 - smoothstep(drPx * 0.55, drPx * 1.60, abs(rDist - baseR * 0.62))) * step(0.38, fract(rAng * 64.0));
 
-    // C. 外环柱列警戒刻度带（0.82R 细双轨 + 精致内齿，远距自动淡出防球外鸟瞰变粗齿轮）
+    // C. 外环柱列警戒刻度带（0.82R 细双轨 + 精细内齿，远距自动淡出防球外鸟瞰变粗齿轮）
     float warnR = baseR * 0.82;
     float rWarn = (1.0 - smoothstep(drPx * 0.58, drPx * 1.65, abs(rDist - warnR))) * (0.45 + 0.55 * step(0.18, fract(rAng * 48.0)));
     float warnTick = (1.0 - smoothstep(angPx * 0.48, angPx * 1.45, abs(fract(rAng * 72.0) - 0.5) * (ST_TAU / 72.0)))
@@ -534,7 +534,7 @@ void main() {
             float domEdge = 1.0 - smoothstep(outerR - 0.16, outerR, distToCenter);
             float restored = 0.0;
             if (phase > 3.5 && restoreR > 0.02) {
-                // 1m 方块微阶梯逐格显影（极细腻、零肥皂泡）
+                // 1m 方块微阶梯逐格显影（细密、零肥皂泡）
                 float jitterR = restoreR + (blockHash - 0.5) * 0.65;
                 restored = 1.0 - smoothstep(jitterR - 0.18, jitterR + 0.18, distToCenter);
             }

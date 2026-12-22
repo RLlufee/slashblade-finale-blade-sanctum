@@ -33,7 +33,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * <ul>
  *   <li><b>连续逐点刀尖丝带（{@link RibbonTrail}）</b>：彻底废除按 {@code bornSec} 到点整条强杀机制，
  *       每个采样点独立计时衰减，并在 30/60/144/240 FPS 下基于累积位移采样 + 实时锚头紧贴刀锋；
- *       平时走路/归鞘移动时平滑拉出纤细优雅的冷青空间流光带，高速挥斩瞬间无缝拓宽为满刃宽空间玻璃撕裂拖尾，全程 100% 不断流；</li>
+ *       平时走路/归鞘移动时平滑拉出纤细平滑的冷青空间流光带，高速挥斩瞬间无缝拓宽为满刃宽空间玻璃撕裂拖尾，全程 100% 不断流；</li>
  *   <li><b>原生斩击实体升格（{@link LiveArc}）</b>：拦截归属湮灭之刃的 {@link EntitySlashEffect}，
  *       成对生成主空间撕裂斩弧 + ±6.5° 纤细回声切线，并联动第一人称手腕收劲回弹与电影镜头微倾；</li>
  *   <li>提供 {@link #spawnDebugShowcaseArc} 供 {@code /terminus debug test slash} 慢赏对比。</li>

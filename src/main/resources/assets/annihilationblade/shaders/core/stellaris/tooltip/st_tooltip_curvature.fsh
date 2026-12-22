@@ -41,7 +41,7 @@ vec2 evalCurvedBridge(vec2 p, vec2 a, vec2 b, float bowPx, float guiScale) {
     vec2 rel = p - a;
     float u = clamp(dot(rel, dir) / len, 0.0, 1.0);
     float across = dot(rel, perp);
-    // 优雅的弓形引力弯曲轨迹
+    // 平滑的弓形引力弯曲轨迹
     float curveOff = sin(u * ST_PI) * bowPx * guiScale;
     float d = abs(across - curveOff);
     // 两端平滑收束避免越过起终点露头
@@ -273,7 +273,7 @@ void main() {
             // 2.1 芯片原点「相对论时空主撕裂口」+ 3 条弯曲引力潮汐流桥（串联芯片、三虫洞与右侧黑洞！）
             float bridgeEnv = smoothstep(0.40, 0.54, tCurv) * closeGate * intensity;
             if (bridgeEnv > 0.002) {
-                // 芯片倾斜时空主切口（精致小裂纹作为能量源头，绝不遮字）
+                // 芯片倾斜时空主切口（精细小裂纹作为能量源头，绝不遮字）
                 vec2 lpO = vec2(relO.x * 0.86 + relO.y * 0.51, -relO.x * 0.51 + relO.y * 0.86);
                 float uO = clamp(abs(lpO.x) / max(28.0 * guiScale, 14.0), 0.0, 1.0);
                 float oSlit = exp(-pow(abs(lpO.y) / max(mix(1.3, 0.5, uO) * guiScale, 0.75), 2.0)) * (1.0 - smoothstep(0.75, 1.0, uO));
@@ -520,7 +520,7 @@ void main() {
                 }
             }
 
-            // 波峰相长干涉节点（当多座虫洞的引力波在全屏交汇叠加时，交点激发出璀璨的蓝白星金干涉节点！）
+            // 波峰相长干涉节点（当多座虫洞的引力波在全屏交汇叠加时，交点激发出明亮的蓝白星金干涉节点！）
             float interBoost = smoothstep(0.65, 1.55, interferenceSum);
             fxLight += mix(cWhite, cGold, 0.35) * (interBoost * 0.68 * wireGuard);
 

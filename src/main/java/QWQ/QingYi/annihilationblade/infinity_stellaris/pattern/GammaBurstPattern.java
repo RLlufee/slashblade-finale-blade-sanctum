@@ -185,7 +185,7 @@ public final class GammaBurstPattern {
       float[] tube = new float[3];
 
       if (spec.skyOpen() && clearance >= 28.0F) {
-         // 露天苍穹：高空三层错落宏伟轨道聚焦阵，居中悬于裂口正下方
+         // 露天苍穹：高空三层错落大尺度轨道聚焦阵，居中悬于裂口正下方
          layerCount = 3;
          float topAnchor = Math.min(clearance - 8.0F, Math.max(30.0F, 34.0F * Math.min(1.25F, spec.visualScale())));
          relY[0] = topAnchor;

@@ -24,7 +24,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * <ul>
  *   <li><b>动态相变 {@code BladePhase}</b>：常态 {@code 0.0} 为极夜星海蓝紫×天文星金，随 SlashBlade 连段评价（S/SS/SSS）、
  *       SA 右键蓄力、真空衰变/黑洞或技能超频平滑上升至 {@code 1.0}（超新星炽紫×多普勒绯红×白热奇点），脱战后平缓回落；</li>
- *   <li><b>拔刀仪式感 {@code DrawWave / SheathPulse}</b>：切换槽位掏出无尽星空或由归鞘态起手挥斩瞬间，
+ *   <li><b>拔刀节奏感 {@code DrawWave / SheathPulse}</b>：切换槽位掏出无尽星空或由归鞘态起手挥斩瞬间，
  *       触发一道沿刀根向刀尖扫掠的星海点亮波，并同步令刀鞘符文环产生呼应脉冲；</li>
  *   <li>支持 {@code /stellaris debug phase <0..1|auto>} 与 {@code /stellaris debug unsheathe} 实时锁定对比测试。</li>
  * </ul>
@@ -233,7 +233,7 @@ public final class StellarisPhaseState {
          return -1.0F;
       }
       float t = Mth.clamp(drawWaveElapsedSec / DRAW_WAVE_DURATION_SEC, 0.0F, 1.0F);
-      // 缓出加速曲线：出鞘瞬间爆发疾掠，刃尖收束优雅
+      // 缓出加速曲线：出鞘瞬间爆发疾掠，刃尖收束平滑
       float eased = 1.0F - (1.0F - t) * (1.0F - t);
       return eased * 1.35F;
    }

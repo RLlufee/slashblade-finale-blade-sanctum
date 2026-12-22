@@ -77,7 +77,7 @@ final class TerminusPhantomBladeMeshBuilder {
       float oy = (float)(worldPos.y - frame.camera.y);
       float oz = (float)(worldPos.z - frame.camera.z);
 
-      // 修长东方太刀比例（彻底瘦身至 32:1 纤刃，利落优雅）
+      // 修长东方太刀比例（彻底瘦身至 32:1 纤刃，利落平滑）
       float bladeLen = 1.66F * lengthScale;
       float hiltLen = 0.28F * lengthScale;
       float maxHalfW = 0.026F * lengthScale;
@@ -144,7 +144,7 @@ final class TerminusPhantomBladeMeshBuilder {
          }
       }
 
-      // 2. 精巧紧凑立体八棱小刀镡（Habaki 刀鎺 + 贴合比例的暗曜十字星镡，彻底告别笨重灰菱片！）
+      // 2. 精巧紧凑立体八棱小刀镡（Habaki 刀鎺 + 贴合比例的暗曜十字星镡，避免笨重灰菱片！）
       float gw = 0.034F * lengthScale;
       float gh = 0.056F * lengthScale;
       float gt = 0.014F * lengthScale;

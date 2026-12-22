@@ -383,7 +383,7 @@ final class StarSeaVeilData {
       }
    }
 
-   /** 模式 A 连斩双光幕接缝处的璀璨「星结」闪光。 */
+   /** 模式 A 连斩双光幕接缝处的明亮「星结」闪光。 */
    static final class StarKnot {
       final Vec3 pos;
       final float bornSec;
@@ -596,7 +596,7 @@ final class StarSeaVeilData {
          prevSide = side;
 
          float u = i / (float)(n - 1);
-         // 饱满流畅彗羽包络：中前段厚实璀璨，首尾优雅收尖融入深空星海
+         // 饱满流畅彗羽包络：中前段厚实明亮，首尾平滑收尖融入深空星海
          float swell = (float)Math.pow(Math.sin(Math.PI * u), 0.65);
          float taper = 0.22F + 0.78F * (1.0F - u * 0.48F);
          double hw = Math.max(0.10, maxHalfWidth * swell * taper);

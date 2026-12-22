@@ -22,7 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li>采用「20.8s 立体声五幕主配乐铺底 + 每幕关键电影动作瞬态叠层 + Act IV 0.50s 绝对死寂双保险静音包络」架构；</li>
  *   <li>将 SA 战后 30~60s 余韵（{@code spatial_aftermath_drone}）与四维空间常驻氛围（{@code tesseract_interior_drone}）
  *       拆分为双独立句柄，互不抢占；</li>
- *   <li>支持 {@code ESC} 跳过 45ms 丝滑无爆音淡出，且任意单文件缺失时无痛回退原版复合声景。</li>
+ *   <li>支持 {@code ESC} 跳过 45ms 平滑无爆音淡出，且任意单文件缺失时无痛回退原版复合声景。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -38,7 +38,7 @@ public final class TerminusSpatialAudioDirector {
       stopAllImmediate();
    }
 
-   /** ESC 跳过或过场自然结束时，45ms 丝滑无爆音淡出过场主配乐。 */
+   /** ESC 跳过或过场自然结束时，45ms 平滑无爆音淡出过场主配乐。 */
    public static void fadeOutCutsceneAudio() {
       if (scoreHandle != null) {
          scoreHandle.fadeOutAndStop(0.045F);
@@ -176,7 +176,7 @@ public final class TerminusSpatialAudioDirector {
       }
    }
 
-   /** Act IV 四拍片切刃断界居合连斩（1~3 拍凌厉递增，第 4 拍重墨巨刃低沉劈界！）。 */
+   /** Act IV 四拍片切刃断界居合连斩（1~3 拍锐利递增，第 4 拍重墨巨刃低沉劈界！）。 */
    public static void playCutsceneKatanaBeat(int beatIdx) {
       float pitch = switch (beatIdx) {
          case 0 -> 0.98F;
@@ -266,7 +266,7 @@ public final class TerminusSpatialAudioDirector {
       }
    }
 
-   /** 实景 524t 终极 64m 碎星超新星清算音速拍轰鸣（360m 远距衰减）+ 金属空间余韵。 */
+   /** 实景 524t 最终 64m 碎星超新星清算音速拍轰鸣（360m 远距衰减）+ 金属空间余韵。 */
    public static void playSupernovaBoom(Vec3 pos, float att) {
       if (att <= 0.04F) {
          return;

@@ -32,12 +32,12 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
- * 湮灭之刃电影级零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（MRT 单遍双输出 × 零频闪原生 sRGB 合成）。
+ * 湮灭之刃零测地线史瓦西黑洞 HDR Tooltip 渲染引擎（MRT 单遍双输出 × 零频闪原生 sRGB 合成）。
  * <ol>
  *   <li><b>Pass Z1（{@link #renderBlackHoleBack}）</b>：
  *       原生 1:1 {@code glBlitFramebuffer} 拷屏 → 单遍 MRT 3D RK4 零测地线黑洞光追同时写出
  *       {@code hdrDual.colorTexture}（Z1 背层完整单路能量守恒黑洞/吸积盘/弯曲银河/外环后半）与 {@code hdrDual.emitTexture}（Z3 前层 360° 环抱外环前半与断空刀痕）
- *       → 仅对纯黑洞辐射跑三尺度高斯 Bloom/Halation + 双遍水平变形星芒 → 在全分辨率与原生 1:1 未降采样、未经 AgX 的 {@code screenCopy} 丝滑合成，
+ *       → 仅对纯黑洞辐射跑三尺度高斯 Bloom/Halation + 双遍水平变形星芒 → 在全分辨率与原生 1:1 未降采样、未经 AgX 的 {@code screenCopy} 平滑合成，
  *       确保 {@code masterAlpha → 0} 时零偏色、零暗角跳变、零频闪；</li>
  *   <li><b>Pass Z2</b>：由 {@link QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipRenderer} 绘制极薄透明档案面板与清晰矢量文字；</li>
  *   <li><b>Pass Z3（{@link #renderBlackHoleFront}）</b>：
@@ -268,7 +268,7 @@ public final class TerminusLiquidGlassPass {
             this.drawFullscreenTriangleWithNoise3D(bhShader, noise3dTex);
             this.mrtPopulatedThisFrame = true;
 
-            // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度电影级 Bloom（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）+ 变形星芒
+            // 3. 仅对纯黑洞/外环背层线性 HDR 跑三尺度 Bloom（1/2 紧致核晕 + 1/4 中距泛光 + 1/8 宽柔大气 Halation）+ 变形星芒
             this.runBloomAndAnamorphicFlare(postShader, this.targets.hdrDual.colorTexture(), hdrW, hdrH, 1.55F);
 
             // 4. 全分辨率零频闪合成写回主画面（原生 1:1 MC 背景 + 解析克制引力折射 + AgX 纯黑洞与三尺度光学柔光 + 闭幕暗幕细刃）
@@ -400,7 +400,7 @@ public final class TerminusLiquidGlassPass {
       TerminusShardVfxOverlayRenderer.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, frontLayer);
    }
 
-   /** 绘制绕黑洞视界外缘弯曲的发光引力因果共振弧线（悬停 SE 核心碎镜时触发，彻底告别呆板直角折线）。 */
+   /** 绘制绕黑洞视界外缘弯曲的发光引力因果共振弧线（悬停 SE 核心碎镜时触发，避免呆板直角折线）。 */
    public void renderCurvedCausalArcs(
       GuiGraphics graphics,
       TerminusShardField field,
@@ -579,7 +579,7 @@ public final class TerminusLiquidGlassPass {
       float panelHh = (float)(spec.mainH() * 0.5F * scaleY);
       float panelDiag = Mth.sqrt(panelHw * panelHw + panelHh * panelHh);
 
-      // 纯享观星/拖拽态下黑洞中心丝滑向屏幕正中靠拢；常态精准锚定于镂空碎镜星群正中央！
+      // 纯享观星/拖拽态下黑洞中心平滑向屏幕正中靠拢；常态精准锚定于镂空碎镜星群正中央！
       float gazeLerp = 1.0F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F);
       float birthScale = Mth.clamp(inter.blackHoleBirthScale(), 0.02F, 1.08F);
       float recoilMul = (1.0F - Mth.clamp(inter.lockRecoilPulse(), 0.0F, 1.0F) * 0.026F) * birthScale;

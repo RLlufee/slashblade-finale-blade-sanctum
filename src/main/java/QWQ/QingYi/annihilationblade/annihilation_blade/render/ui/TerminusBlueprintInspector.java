@@ -540,7 +540,7 @@ public final class TerminusBlueprintInspector {
    }
 
    /**
-    * 计算蓝图溯源焦点期间对任意碎镜的平滑退让透明度系数（1.0=满亮，约 0.24~0.34=优雅退入暗景深）。
+    * 计算蓝图溯源焦点期间对任意碎镜的平滑退让透明度系数（1.0=满亮，约 0.24~0.34=平滑退入暗景深）。
     * 物理位置、速度、拖拽与身份 100% 不受影响。
     */
    public float shardReadoutAlphaMul(TerminusShardField.Shard s) {

@@ -10,14 +10,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 交互式黑洞碎镜 Tooltip · 诗句联动、终章吞噬改字与闭幕落句导演中枢。
+ * 交互式黑洞碎镜 Tooltip · 诗句联动、终段吞噬改字与闭幕落句导演中枢。
  * <p>
  * 职责严格单一且与物理/着色器共享同一数学真源：
  * <ol>
  *   <li><b>四语言结构化诗句资产</b>：以稳定的 {@code (poemLine, clauseIndex, LoreCategory)} 驱动四语言排版，
  *       彻底脱离下标或中文标点硬切，并保留原 {@code item.annihilationblade.desc.line1..4} 零改动；</li>
  *   <li><b>前三句短弧顺序排开几何求解</b>：保证从左到右自然阅读顺序、中央黑洞事件视界零遮挡、低分辨率与最长英文文本零截断；</li>
- *   <li><b>终章「执此刃者 → 无需胜利」静默吞噬与蚀刻改字状态机</b>：会话级持久保持（R 重聚/蓝图/观星/切语言均不丢失，关闭会话重置）；</li>
+ *   <li><b>终段「执此刃者 → 无需胜利」静默吞噬与蚀刻改字状态机</b>：会话级持久保持（R 重聚/蓝图/观星/切语言均不丢失，关闭会话重置）；</li>
  *   <li><b>E 键 2.95s 五幕电影闭幕时间轴</b>：全吸（0~0.74s）→ 坍缩（0.74~1.30s）→ 停顿与细刃（1.30~1.55s）→
  *       扫刃落句（1.55~2.65s）→ 收锋熄灭（2.65~2.95s）。</li>
  * </ol>
@@ -34,11 +34,11 @@ public final class TerminusPoemDirector {
    public static final float DISMISS_PAUSE_END_SEC = 1.55F;
    public static final float DISMISS_QUOTE_END_SEC = 2.65F;
 
-   /** 前三句诗行数量（0, 1, 2）；第 4 句（line=3）为终章孤片。 */
+   /** 前三句诗行数量（0, 1, 2）；第 4 句（line=3）为末句孤片。 */
    public static final int DRIFTING_POEM_LINE_COUNT = 3;
    public static final int FINAL_VERSE_LINE_INDEX = 3;
 
-   /** 终章碎镜专用着色器色码（命中 ab_tooltip_shards 暗金因果黑金通道）。 */
+   /** 末句碎镜专用着色器色码（命中 ab_tooltip_shards 暗金因果黑金通道）。 */
    public static final float FINAL_VERSE_TINT_INITIAL = 0.80F;
    public static final float FINAL_VERSE_TINT_MUTATED = 0.85F;
 
@@ -103,7 +103,7 @@ public final class TerminusPoemDirector {
    private String cachedClosingQuote = "";
    private String cachedClosingPrelude = "";
 
-   // 会话级终章彩蛋状态（R 重聚/蓝图/观星/切语言保持；会话彻底结束或新会话重置）
+   // 会话级终段彩蛋状态（R 重聚/蓝图/观星/切语言保持；会话彻底结束或新会话重置）
    private boolean finalVerseMutated;
    private boolean pendingMutationOnEject;
    private float etchSweepProgress;
@@ -121,7 +121,7 @@ public final class TerminusPoemDirector {
    private TerminusPoemDirector() {
    }
 
-   /** 开启全新 Tooltip 会话时复位终章彩蛋状态（保持同会话内 R 重聚/蓝图/观星/切语言不丢态）。 */
+   /** 开启全新 Tooltip 会话时复位终段彩蛋状态（保持同会话内 R 重聚/蓝图/观星/切语言不丢态）。 */
    public void resetSession() {
       this.finalVerseMutated = false;
       this.pendingMutationOnEject = false;
@@ -229,7 +229,7 @@ public final class TerminusPoemDirector {
       }
    }
 
-   /** 将当前语言与改字状态对应的文本同步写入终章碎镜。 */
+   /** 将当前语言与改字状态对应的文本同步写入末句碎镜。 */
    public void applyCurrentFinalVerseText(TerminusShardField.Shard finalShard) {
       if (finalShard == null || !finalShard.isFinalVerse()) {
          return;
@@ -251,7 +251,7 @@ public final class TerminusPoemDirector {
       if (this.hushTimerSec > 0.0F) {
          this.hushTimerSec = Math.max(0.0F, this.hushTimerSec - dt);
          float t = this.hushTimerSec / 1.25F;
-         // 快入缓出：吞入瞬间迅速屏息，随后伴随对侧滑出优雅回涌
+         // 快入缓出：吞入瞬间迅速屏息，随后伴随对侧滑出平滑回涌
          this.hushEnvelope = smoothstep(0.0F, 0.72F, t) * (0.35F + 0.65F * t);
       } else {
          this.hushEnvelope = 0.0F;
@@ -272,7 +272,7 @@ public final class TerminusPoemDirector {
       }
    }
 
-   /** 获取当前语言的全部结构化诗句分句（含前三句 7 片 + 第 4 句终章 1 片，共 8 片）。 */
+   /** 获取当前语言的全部结构化诗句分句（含前三句 7 片 + 第 4 句终段 1 片，共 8 片）。 */
    public List<PoemClauseEntry> poemEntries() {
       this.ensureLanguageCache();
       return this.cachedEntries;
@@ -329,7 +329,7 @@ public final class TerminusPoemDirector {
    }
 
    /**
-    * 为同句诗句分句（按 {@code poemClauseIndex = 0..count-1} 升序）计算围绕黑洞外缘的优雅短弧排布坐标：
+    * 为同句诗句分句（按 {@code poemClauseIndex = 0..count-1} 升序）计算围绕黑洞外缘的平滑短弧排布坐标：
     * <ul>
     *   <li>始终严格保持从左到右（必要时低分辨率自动转从左到右、从上到下的双行浅弧阶梯）阅读顺序；</li>
     *   <li>绝对避开中央黑洞事件视界镂空区，绝不把诗句压在黑心上；</li>
@@ -391,7 +391,7 @@ public final class TerminusPoemDirector {
       }
 
       if (totalSingleW <= availW || count <= 1) {
-         // 常规单行短弧：围绕锚点水平居中，严格从左到右排布，并叠加优雅的环抱黑洞弧度
+         // 常规单行短弧：围绕锚点水平居中，严格从左到右排布，并叠加平滑的环抱黑洞弧度
          float minCenter = padScreenX + totalSingleW * 0.5F;
          float maxCenter = screenW - padScreenX - totalSingleW * 0.5F;
          float rowCenterX = (minCenter <= maxCenter)
@@ -412,7 +412,7 @@ public final class TerminusPoemDirector {
             outY[i] = Mth.clamp(sy, padScreenY + maxH * 0.5F, Math.max(padScreenY + maxH * 0.5F, screenH - padScreenY - maxH * 0.5F));
          }
       } else {
-         // 极窄低分辨率长英文保护：优雅拆为两行错落弧（保持从左到右、从上到下阅读顺序，100% 不裁字不叠字）
+         // 极窄低分辨率长英文保护：平滑拆为两行错落弧（保持从左到右、从上到下阅读顺序，100% 不裁字不叠字）
          int firstRow = (count == 3) ? 2 : 1;
          float row1W = 0.0F;
          for (int i = 0; i < firstRow; i++) {
@@ -502,10 +502,10 @@ public final class TerminusPoemDirector {
          bhScale = 0.020F;
       }
 
-      // 1.22 -> 1.38s 黑洞本体丝滑融隐进黑暗，无缝交棒给 GPU 全分辨率炽白奇点白核与细刃
+      // 1.22 -> 1.38s 黑洞本体平滑融隐进黑暗，无缝交棒给 GPU 全分辨率炽白奇点白核与细刃
       float bhOpacity = 1.0F - smoothstep(1.20F, 1.38F, t);
 
-      // 电影级极夜黑丝绒暗幕（0.62 -> 1.32s 平滑拉起至 0.86，2.65 -> 2.95s 无痕退散）
+      // 极夜黑丝绒暗幕（0.62 -> 1.32s 平滑拉起至 0.86，2.65 -> 2.95s 无痕退散）
       float veilIn = smoothstep(0.62F, 1.32F, t);
       float veilOut = 1.0F - smoothstep(DISMISS_QUOTE_END_SEC, DISMISS_TOTAL_SEC, t);
       float darkVeilAlpha = veilIn * veilOut * 0.86F;
@@ -520,7 +520,7 @@ public final class TerminusPoemDirector {
 
       // 极锐冷白太刀细刃寒芒（1.33 -> 1.62s 自白点抽展 -> 1.62 -> 2.65s 静立 -> 2.65 -> 2.86s 收锋折断）
       float bladeDraw = smoothstep(1.33F, 1.62F, t);
-      // 略带弹性缓出，呈现冷锋出鞘的凌厉停顿感
+      // 略带弹性缓出，呈现冷锋出鞘的锐利停顿感
       float bladeDrawEase = 1.0F - (1.0F - bladeDraw) * (1.0F - bladeDraw) * (1.0F - bladeDraw);
       float bladeRetract = 1.0F - smoothstep(2.65F, 2.86F, t);
       float bladeExtent = Mth.clamp(bladeDrawEase * bladeRetract, 0.0F, 1.0F);

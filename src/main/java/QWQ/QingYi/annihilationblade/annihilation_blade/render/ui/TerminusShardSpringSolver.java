@@ -150,7 +150,7 @@ final class TerminusShardSpringSolver {
          }
       }
 
-      // 3. 临界偏欠阻尼二阶弹簧积分（ζ ≈ 0.70，赋予厚水晶沉稳压按与细腻弹性回摆）
+      // 3. 临界偏欠阻尼二阶弹簧积分（ζ ≈ 0.70，赋予厚水晶沉稳压按与细密弹性回摆）
       float stiff = s.dragged ? 190.0F : 152.0F;
       float damp = s.dragged ? 20.0F : 17.4F;
       float subDt = Math.min(dt, 0.033F);
@@ -228,7 +228,7 @@ final class TerminusShardSpringSolver {
          s.highlightEnergy = Mth.clamp(0.45F + u * 0.85F, 0.0F, 1.0F);
          s.effectiveFront = true;
 
-         // 10 点弯曲螺旋流星光丝，呈现万象归墟奔涌吸入黑洞的电影级星河洪流！
+         // 10 点弯曲螺旋流星光丝，呈现万象归墟奔涌吸入黑洞的星河洪流！
          float tailEnv = TerminusShardField.smoothstep(0.02F, 0.14F, u) * (1.0F - TerminusShardField.smoothstep(0.84F, 1.0F, u));
          if (tailEnv > 0.02F) {
             s.meteorIntensity = tailEnv * (s.kind == TerminusShardField.ShardKind.MICRO ? 0.82F : 0.96F);

@@ -466,7 +466,7 @@ final class EnginePipelineSceneStage {
       EngineTargets targets = pipe.targets();
       gpuTimer.begin(GpuTimer.Stage.HEAVY_MRT);
       try (RenderFence ignoredFence = RenderFence.enter("heavy_mrt")) {
-         // 黑洞视界潜入奇观彩蛋：在绑定 Heavy MRT FBO 之前按需懒烘 Modern UI 3D 铭文图集，彻底与 MRT-3 FBO 状态隔离
+         // 黑洞视界潜入彩蛋：在绑定 Heavy MRT FBO 之前按需懒烘 Modern UI 3D 铭文图集，彻底与 MRT-3 FBO 状态隔离
          final boolean interiorTierOk = spec.preset() == ModConfig.StellarisQualityPreset.CINEMATIC
             || spec.preset() == ModConfig.StellarisQualityPreset.ULTIMATE;
          final boolean finalInteriorAllowed = interiorTierOk && EngineConfigSnapshot.current().blackHoleInteriorEnabled();

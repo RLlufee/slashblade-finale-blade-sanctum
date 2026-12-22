@@ -109,7 +109,7 @@ public final class FxTypes {
    public static final int TERMINUS_VOID_DOMINION = 34;
    /** 湮灭之刃 常驻「破碎镜界光轮 × 逆向黑金因果日晷」与拔刀空间震荡通道（接入）。 */
    public static final int TERMINUS_PRESENCE = 35;
-   /** 湮灭之刃 跨 SE 联动共振与「镜面蓝图夹层」交互式隐藏奇观通道（接入）。 */
+   /** 湮灭之刃跨 SE 联动共振与「镜面蓝图夹层」交互式隐藏联动通道（接入）。 */
    public static final int TERMINUS_COMBO_RESONANCE = 36;
 
    private FxTypes() {

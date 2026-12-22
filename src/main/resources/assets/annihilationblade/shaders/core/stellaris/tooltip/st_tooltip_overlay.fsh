@@ -248,7 +248,7 @@ void main() {
                       + exp(-abs(diagP.y) / max(mix(1.02, 1.38, isFinale) * guiScale, 0.84) - abs(diagP.x) / max(dSpan, 44.0))) * 0.88;
         float coreDot = exp(-(distOrigin * distOrigin) / max(mix(28.0, 56.0, isFinale) * guiScale * guiScale, 14.0));
 
-        // 压轴顶层高速扩屏激波细环 + 面板玻璃倒角超锐金属镜面微闪（2px 刀锋线，杜绝 20px 模糊黄边框！）
+        // 终段顶层高速扩屏激波细环 + 面板玻璃倒角超锐金属镜面微闪（2px 刀锋线，杜绝 20px 模糊黄边框！）
         float topRingR = (20.0 + impAge * 940.0) * guiScale;
         float topRing = exp(-pow((distOrigin - topRingR) / max(2.8 * guiScale, 1.6), 2.0)) * isFinale * 0.68;
         float crispEdgeRim = exp(-pow(abs(dPanel + 1.0 * guiScale) / max(1.65 * guiScale, 1.0), 2.0));

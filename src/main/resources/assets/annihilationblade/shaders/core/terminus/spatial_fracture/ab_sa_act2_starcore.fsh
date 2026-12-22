@@ -110,7 +110,7 @@ bool intersectSharpRock(vec3 ro, vec3 rd, vec3 center, float scale, float rockSe
     return tNear < tFar && tNear > 0.05;
 }
 
-// 分叉锋锐岩脉裂痕函数（Ridge FBM，专用于右侧崩解深谷，告别肥大均质 Voronoi 六边形！）
+// 分叉锋锐岩脉裂痕函数（Ridge FBM，专用于右侧崩解深谷，避免肥大均质 Voronoi 六边形！）
 float evalTectonicRift(vec3 p) {
     vec2 q = vec2(stSafeAtan(p.z, p.x) * 2.4 + p.y * 0.8, p.y * 2.8 - p.x * 0.5);
     float r1 = 1.0 - abs(stFbm2(q * 1.9) * 2.0 - 1.0);

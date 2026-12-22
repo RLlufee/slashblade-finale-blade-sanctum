@@ -14,7 +14,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li>对每个原始三角形沿两道真实 3D 宇宙弦切割平面（{@code P1 / P2}）执行精确 <b>Sutherland–Hodgman 平面裁剪</b>，
  *       插值保留完整的顶点坐标、法线、体表归一化坐标与原始生物皮肤 {@code (u, v)}，切口笔直如激光；</li>
  *   <li>同步收集每一象限落在切面 {@code P1 / P2} 上的全部剖分交线段 {@code (A, B)}，按该象限断面质心做扇形封口三角化，
- *       生成朝向切面外侧的<b>实心无尽星海横截面（Cap Polygons）</b>，使四块刚体错位滑开时截面璀璨流动、实体感拉满；</li>
+ *       生成朝向切面外侧的<b>实心无尽星海横截面（Cap Polygons）</b>，使四块刚体错位滑开时截面明亮流动、实体感更强；</li>
  *   <li>单目标仅在抓拍瞬间预剖分一次并缓存在 {@link SlicedMesh}，每帧渲染零 GC 零重算。</li>
  * </ul>
  */

@@ -15,7 +15,7 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_relativity.glsl>
 
 // =================================================================================================
-// 星穹电影管线 Act V 卡冈图雅超级黑洞终极电影重铸版
+// 星穹电影管线 Act V 卡冈图雅超级黑洞重构版
 //   1. 彻底修复正中心黑点 Bug（captured 径向坠落支精确裁剪 [innerR, outerR] 分段积分，前景吸积盘 100% 完整无洞！）；
 //   2. 1024×1024 无损 MHD 丝状吸积盘 + 暗尘埃吸收/发射辐射传输 + 强多普勒蓝青/熔金反差 + 独立 Alpha 多普勒光晕金字塔；
 //   3. 3072×1536 实拍银河全景引力透镜弯折 + 死去异宇宙 (Universe-β) 暖金星骸潮汐带与真真空相变残光弧 + 高准直马赫激波双极喷流；
@@ -87,7 +87,7 @@ void evalCinematicBlackHoleV2(
     float jetSurge = max(BhDiveMeta.w, 0.0);
     float camDiveBeta = clamp(RingSitesB.w, 0.0, 0.48);
 
-    // 诞生前 0.25s 施加轻微能量过冲，随后沉稳进入宏伟卡冈图雅基态
+    // 诞生前 0.25s 施加轻微能量过冲，随后沉稳进入大尺度卡冈图雅基态
     float birthPop = exp(-pow((birthProg - 0.12) / 0.10, 2.0)) * smoothstep(0.0, 0.04, birthProg);
     float energy = (0.68 + 0.82 * bhAwaken + 0.36 * bhDive + 0.38 * birthPop);
 
@@ -288,7 +288,7 @@ void evalCinematicBlackHoleV2(
         vec3 spEmit = vec3(0.0);
         vec3 spCol = stSampleRealMilkyWaySky(Sampler4, Sampler1, gwExitDir, clamp(basePixAng * lensStretch, basePixAng, 0.12), timeSec, seed, envVariant, spEmit);
 
-        // 引力波激波锋面物理 RGB 棱镜色散 + 焦散星光放大（透明曲率波横扫星空的高级物理视觉！）
+        // 引力波激波锋面物理 RGB 棱镜色散 + 焦散星光放大（透明曲率波横扫星空的物理视觉效果！）
         if (gwEnv > 0.04) {
             vec3 dumR, dumB;
             float dispAng = 0.022 * gwEnv;

@@ -6,7 +6,7 @@
 
 // 湮灭之刃 SE 3「因果坍缩·时空裂痕」线性 HDR 高维晶格星芒 × 4D超立方体锐棱 × 局部冷锋 × 牵引丝通道
 // 严守四阶线性 HDR 纪律：
-//   · 极夜星云与暗曜断壁不进 HDR（保持高反差吞光质感）；
+//   · 极夜星云与暗曜断壁不进 HDR（保持高反差吞光表现）；
 //   · 仅深处 4D 超立方体锐棱与星芒节点、破碎晶格交汇十字星、局部被晶格映亮的裂口冷青内锋、
 //     3cm 地形截交槽、吞噬刃闪与 3~4 根晶格牵引细丝精准跨过 0.92 Bloom 阈值！
 uniform sampler2D Sampler0; // R32F 场景原始深度
@@ -111,7 +111,7 @@ void main() {
         emit += mix(cSilver, cWhite, 0.82) * (tStar * (1.72 + 1.25 * devourOverload + 0.58 * openFlash));
         emit += cMag * ((tW * 1.85 + tStar * 1.25 + tOut * 0.42) * devourOverload);
 
-        // 2) 上腰大号 4D 对偶十六胞体星钻（中深景约 0.74x 亮度梯度，令裂口上半部星钻形态锐利惊艳！）
+        // 2) 上腰大号 4D 对偶十六胞体星钻（中深景约 0.74x 亮度梯度，令裂口上半部星钻形态锐利鲜明！）
         float oEq, oW, oStar, oGlow;
         abEvalOrthoplex4D(
             pFlat, parallaxSlope, orthoCenter, 0.72, 0.145,

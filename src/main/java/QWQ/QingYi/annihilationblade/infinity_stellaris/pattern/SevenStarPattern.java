@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与 600t（30.00s）时间轴契约（宇宙级 AdS 塌陷 × 黑洞物理创生重铸版）。
+ * SA「真空衰变·坍缩（Vacuum Decay Collapse）」双端共享七星星座与 600t（30.00s）时间轴契约（宏观 AdS 塌陷 × 黑洞物理创生版）。
  * <p>
  * 服务端波次判定与客户端双栖过场/实景渲染共用同一 {@code seed} 与权威拍点常量，确保：
  * <ul>
@@ -28,7 +28,7 @@ public final class SevenStarPattern {
    public static final int TICK_A2_END = 44;
    /** 第 28 tick：天穹巨型黑洞苏醒诞生与首次潮汐引力抬升。 */
    public static final int TICK_GRAVITY_LIFT = 28;
-   /** 第 44 tick：Shot 1b 垂直冲破云洞无缝切入外太空 4 幕光追奇观起点。 */
+   /** 第 44 tick：Shot 1b 垂直冲破云洞无缝切入外太空 4 幕光追段落起点。 */
    public static final int TICK_SPACE_ENTRY = 44;
    /** 过场蓄能期（44~460t）服务端三次温和引力脉冲与星座蓄能共鸣拍点（保护旁观者/跳过者实景节奏不冷场）。 */
    public static final int TICK_PRELUDE_PULSE_1 = 136;
@@ -36,7 +36,7 @@ public final class SevenStarPattern {
    public static final int TICK_PRELUDE_PULSE_3 = 368;
    /** 第 446 tick（过场落回前 14t）：提前激活 6 面 WorldCapture 立方图集预热，保证 460t 回场零黑屏。 */
    public static final int TICK_CAPTURE_PREWARM = 446;
-   /** 第 460 tick（23.00s）：双栖终极电影过场（含 3D 星系漏斗大挤压与黑洞物理创生）落回玩家自由视角，同毫秒引爆第 0 波巨型星矢！ */
+   /** 第 460 tick（23.00s）：双栖导演过场（含 3D 星系漏斗大挤压与黑洞物理创生）落回玩家自由视角，同毫秒引爆第 0 波巨型星矢！ */
    public static final int TICK_CINEMATIC_END = 460;
 
    /** 齐射起点（460t 起每 4 tick 一波，共 14 波：460, 464, ..., 512）。 */

@@ -8,7 +8,7 @@
 //   - 扫描波经过之处逐步显出极锐瓷白建筑测绘线稿；
 //   - 刀鞘（partKind==3）保持 100% 纯黑白瓷白/苍银，零彩色污染；
 //   - 刀身、护手与发光刃纹（partKind 0/1/2）在瓷白工程骨架上保留克制的幽蓝冰青原色线索；
-//   - 穿过事件视界纯黑中心时柔和收敛，严守黑心负空间高级留白。
+//   - 穿过事件视界纯黑中心时柔和收敛，严守黑心负空间纯黑留白。
 // =================================================================================================
 
 uniform vec2 OutSize;
@@ -108,7 +108,7 @@ void main() {
         lineRgb = mix(cSilver, cPorcelain, 0.52 + 0.48 * vEdgeMajor);
         baseGain = mix(0.76, 1.14, vEdgeMajor) * (0.90 + 0.22 * focusGlow);
     } else if (isLum) {
-        // 星环刀镡与发光刃纹：滤除微碎短边后呈现通透精致的瓷白星环骨架 + 克制幽蓝冰青原色线索
+        // 星环刀镡与发光刃纹：滤除微碎短边后呈现通透精细的瓷白星环骨架 + 克制幽蓝冰青原色线索
         float shimmer = 0.5 + 0.5 * sin(vLocalPos.x * 0.08 - timeSec * 2.4);
         vec3 relicCol = mix(cRelicBlue, cRelicCyan, 0.58 + 0.24 * shimmer);
         lineRgb = mix(cPorcelain, relicCol, 0.52);

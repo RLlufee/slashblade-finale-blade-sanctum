@@ -194,7 +194,7 @@ public final class TerminusCutsceneHudHandler {
       int y0 = cy - panelH / 2;
       int y1 = y0 + panelH;
 
-      // 1. 2px 丝滑羽化纯黑半透绒底 + 上下 1px 极克制暗猩红警戒线 (#C82233)
+      // 1. 2px 平滑羽化纯黑半透绒底 + 上下 1px 极克制暗猩红警戒线 (#C82233)
       int fadeW = Math.max(24, Math.round(panelW * 0.24F));
       int coreX0 = x0 + fadeW;
       int coreX1 = x1 - fadeW;

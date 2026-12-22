@@ -7,9 +7,9 @@
 // 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Pass Z1.5（全分辨率持久化空间因果干涉场 · 精修版 · 预乘 Alpha）
 //   - 位于 Z1 黑洞合成 + 3D 刀体之后、Z2A/Z2B 万花筒碎镜与文字之前（绝不糊字、绝不压字）；
 //   - 严格零活动 FBO 自采样（读取 Z1 合成后 screenCopy，绘后立即刷新供 280+ 水晶碎镜真实折射）；
-//   - 四大核心视觉奇观（严守四阶 HDR 暗底压阵与双色域宪法：冷靛虚空域 vs 100% 纯黑瓷白蓝图 CAD）：
-//       1) 持久断空断口（16 段丝滑二次贝塞尔）：手术刀级极锐漆黑深渊切缝 + 纤细不对称冰青锋刃 + 起止锚点；
-//       2) 裂界 → 断空（弯折弧刃）：16 段丝滑引力偏折主弧 + 弯峰四芒切伦科夫剪切锋芒 + 蓝图原直轨虚线对照；
+//   - 四大核心视觉模块（严守四阶 HDR 暗底压阵与双色域宪法：冷靛虚空域 vs 100% 纯黑瓷白蓝图 CAD）：
+//       1) 持久断空断口（16 段平滑二次贝塞尔）：手术刀级极锐漆黑深渊切缝 + 纤细不对称冰青锋刃 + 起止锚点；
+//       2) 裂界 → 断空（弯折弧刃）：16 段平滑引力偏折主弧 + 弯峰四芒切伦科夫剪切锋芒 + 蓝图原直轨虚线对照；
 //       3) 断空 → 裂界（吸附涡眼）：吞光黑核真实吸没旧断口 + 4 臂神威暗流 + 贴合旧断口收拢汇入涡心的纤细导流丝；
 //       4) 归墟回响（黑金日晷偏折镜）：环抱光子环外缘护心的精密逆旋因果黑金双六芒刻度盘 + 拉链逆向合缝金锋。
 // =================================================================================================
@@ -189,7 +189,7 @@ void main() {
     float coverAlpha = 0.0;
     vec3 addGlow = vec3(0.0);
 
-    // ===================== 1. 持久断空断口（手术刀级极锐切缝 + 16 段丝滑弯弧 + 起止锚点 + 弯峰四芒剪切锋） =====================
+    // ===================== 1. 持久断空断口（手术刀级极锐切缝 + 16 段平滑弯弧 + 起止锚点 + 弯峰四芒剪切锋） =====================
     int cutCount = clamp(int(CausalGlobal.x + 0.5), 0, 4);
     float focusBlend = stSaturate(FocusCausalMeta.z) * bpWave.x;
     float cutCrossAccum = 0.0;
@@ -231,12 +231,12 @@ void main() {
         float localSwallow = mix(1.0, vortexSwallowCutMask, capturedW);
         float cutEnv = spanMask * w * screenFade * localSwallow;
 
-        // 手术刀级收细宽度：告别粗白荧光棒，还原凌厉空间刀锋！
+        // 手术刀级收细宽度：避免粗白荧光棒，还原锐利空间刀锋！
         float razorW = max(0.54, (0.58 + 0.16 * orderNorm) * guiScale);
         float seamCoreW = max(0.95, (1.22 + 0.24 * bendStr) * guiScale) * mix(0.45, 1.0, tipTaper);
         float haloW = max(2.8, (4.0 + 1.6 * bendStr) * guiScale);
 
-        // 事件视界黑心内部进一步收敛辉光，保留漆黑深渊的高级留白负空间
+        // 事件视界黑心内部进一步收敛辉光，保留漆黑深渊的纯黑留白负空间
         float bhDistNorm = length(pPx - CausalCoordMeta.xy) / rPx;
         float bhCoreCalm = mix(0.56, 1.0, smoothstep(0.28, 0.62, bhDistNorm));
 
@@ -271,7 +271,7 @@ void main() {
                          + mix(cIceWhite, cGoldHi, revClose) * (centerKnife * brightRank + zipSpark * 1.15)
                          + haloTint * (outerHalo * (0.58 + flowBoost * 0.40) * brightRank);
 
-        // 1a. 起刀端（t=0）与收锋端（t=1）极精致方向锚点（锐利不臃肿）
+        // 1a. 起刀端（t=0）与收锋端（t=1）精细方向锚点（锐利不臃肿）
         vec2 tanStart = evalQuadTan(p0, pc, p1, 0.02);
         vec2 normStart = vec2(-tanStart.y, tanStart.x);
         vec2 relS = pPx - p0;
@@ -285,7 +285,7 @@ void main() {
                         * smoothstep(0.35, 0.95, w) * fieldVis * screenFade;
         cutVoidGlow += mix(cIceWhite, cGoldHi, revClose) * (startAnchor * 0.58 * brightRank + endNeedle * 0.42 * brightRank);
 
-        // 1b. 「裂界 → 断空」弯折峰点（t ≈ bendT）：废除呆板圆圈，升级为凌厉四芒切伦科夫剪切裂锋！
+        // 1b. 「裂界 → 断空」弯折峰点（t ≈ bendT）：废除呆板圆圈，升级为锐利四芒切伦科夫剪切裂锋！
         if (bendStr > 0.08) {
             vec2 bendPt = evalQuadPt(p0, pc, p1, bendT);
             vec2 bendTan = evalQuadTan(p0, pc, p1, bendT);
@@ -451,7 +451,7 @@ void main() {
         }
     }
 
-    // ===================== 3. 「归墟回响」因果黑金日晷偏折镜（外扩至 0.84R 环抱光子环外缘，完美守住黑心负空间！） =====================
+    // ===================== 3. 「归墟回响」因果黑金日晷偏折镜（外扩至 0.84R 环抱光子环外缘，准确守住黑心负空间！） =====================
     if (echoMix > 0.004) {
         float echoProg = stSaturate(EchoMeta.y);
         vec2 echoCenter = normToPx(EchoMeta.zw);
@@ -471,7 +471,7 @@ void main() {
         addGlow += mix(echoVoid, echoBp, inBp) * (echoMix * screenFade);
     }
 
-    // 温和光学软压缩防止满载或叠亮区爆白，严守四阶 HDR 克制美学
+    // 温和光学软压缩防止满载或叠亮区爆白，严守四阶 HDR 克制风格
     vec3 tonedGlow = (addGlow / (vec3(1.0) + addGlow * 0.48)) * masterAlpha;
     vec3 premult = coverPremult * masterAlpha + tonedGlow + vec3(bn * (0.003 * masterAlpha));
     float outA = stSaturate(coverAlpha * masterAlpha);

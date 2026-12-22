@@ -322,7 +322,7 @@ public final class BloodPrisonLogic {
    }
 
    /**
-    * 当玩家生命值 <= 8.0 HP (残血) 时，自动赋予血之护盾与四种狂暴 Buff。
+    * 当玩家生命值 <= 8.0 HP (残血) 时，自动赋予血之护盾与四种强化 Buff。
     */
    private static void updateShield(Player player, boolean hasBloodPrison) {
       UUID id = player.getUUID();

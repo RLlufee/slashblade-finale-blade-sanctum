@@ -45,7 +45,7 @@ import org.lwjgl.opengl.GL11;
  *       再由 {@code ab_tooltip_blade_wire} 在屏幕空间自适应扩宽抗锯齿绘制正面特征棱线，自动隐藏背面杂线；</li>
  *   <li><b>双模式平滑衔接</b>：
  *       (1) 断空突刺态延续 三段剑道推刺与弯折偏转，蓝图下同步叠出特征线稿与后退刀鞘；
- *       (2) 蓝图结构分解常态在扫描波经过后优雅展开「刀身 × 刀鞘轻微分离」，刀鞘 100% 纯黑白 CAD 线稿，
+ *       (2) 蓝图结构分解常态在扫描波经过后平滑展开「刀身 × 刀鞘轻微分离」，刀鞘 100% 纯黑白 CAD 线稿，
  *       刀身与星环刀镡保留克制的幽蓝冰青原色线索，悬停断口时自动对齐该断口的真实斩入方向与弯折角。</li>
  * </ul>
  */
@@ -325,7 +325,7 @@ public final class TerminusTooltipBladeRenderer {
          yaw = -0.24F + interaction.orbitYawRad() * 0.42F + breath * 0.032F;
          pitch = 0.24F + interaction.orbitPitchRad() * 0.45F + Mth.cos(timeSec * 0.92F) * 0.025F;
 
-         // 刀身与刀鞘轻微分离量严格跟随局部扫描波推进（扫描波扫过刀身中心时，刀鞘优雅滑开错位！）
+         // 刀身与刀鞘轻微分离量严格跟随局部扫描波推进（扫描波扫过刀身中心时，刀鞘平滑滑开错位！）
          float bladeCenterU = Mth.clamp((guardWorldX + dirGuiX * effectiveRadius * 0.52F) / Math.max(1.0F, (float)graphics.guiWidth()), 0.0F, 1.0F);
          float localWave = TerminusTooltipProjection.evalBlueprintWave(bladeCenterU, bpMix, bpScanEdge);
          float sepEase = smoothstep(0.08F, 0.94F, localWave);

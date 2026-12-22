@@ -132,7 +132,7 @@ final class StellarisTooltipReadoutResolver {
          }
          case GAMMA_THUNDERBURST -> {
             // 星穹龙骸轨道炮阵列(3.40s)：追鼠连射 → 环阵净场 → 1.98~2.14s 0.16s 凝时抽光停拍 →
-            // 2.14s 双巨兽龙王原地狂轰 + 2.38s 二次过载暴涨 + 黑洞 2.0× 极轴爆发！
+            // 2.14s 双巨兽龙王原地连续轰击 + 2.38s 二次过载暴涨 + 黑洞 2.0× 极轴爆发！
             float wave1Pulse = smoothstep(0.30F, 0.40F, t) * (1.0F - smoothstep(1.30F, 1.56F, t)) * 0.45F;
             float finaleAim = smoothstep(1.66F, 2.10F, t) * (1.0F - smoothstep(2.125F, 2.18F, t));
             float freezeHold = smoothstep(1.96F, 2.00F, t) * (1.0F - smoothstep(2.125F, 2.155F, t));
@@ -260,7 +260,7 @@ final class StellarisTooltipReadoutResolver {
       float progress01 = -1.0F;
       boolean castingLaw = false;
 
-      // 优先级 1：正在演播宇宙法则微缩奇观
+      // 优先级 1：正在演播宇宙法则微缩效果
       if (ctrl.activeLaw != StellarisTooltipShowcaseController.LawType.NONE && ctrl.lawDurationSec > 0.01F) {
          progress01 = Mth.clamp(ctrl.lawAgeSec / ctrl.lawDurationSec, 0.0F, 1.0F);
          castingLaw = true;

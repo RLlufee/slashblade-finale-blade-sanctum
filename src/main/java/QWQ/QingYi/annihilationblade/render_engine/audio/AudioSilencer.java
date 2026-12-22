@@ -12,7 +12,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 分通道选择性静音与耳鸣余韵回升控制器（终极声场版）。
+ * 分通道选择性静音与耳鸣余韵回升控制器（最终声场版）。
  * <p>
  * 相比旧版直接压制 {@link SoundSource#MASTER}，本版仅衰减 7 路外界环境/战斗杂音通道
  * （{@code MUSIC / RECORDS / WEATHER / BLOCKS / HOSTILE / NEUTRAL / AMBIENT}），
@@ -21,7 +21,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  *   <li><b>呼吸拍真空静音（{@link #requestSilence}）</b>：2 tick 指数抽空 7 路外界通道并拦截非本模组/UI 新音效，
  *       确保真空倒吸截断与光速断裂/音速重力低频轰鸣永远 100% 饱满清晰；</li>
  *   <li><b>爆后耳鸣回升斜坡（{@link #requestTinnitusRecovery}）</b>：轰鸣炸响瞬间解除新音效拦截，
- *       令外界环境音自 {@code 12%} 用 3.0 秒（60 tick）平滑三次曲线缓缓爬回 {@code 100%}，营造震撼的耳鸣余韵；</li>
+ *       令外界环境音自 {@code 12%} 用 3.0 秒（60 tick）平滑三次曲线缓缓爬回 {@code 100%}，营造鲜明的耳鸣余韵；</li>
  *   <li><b>零残留安全保证</b>：ESC 暂停、切维度、登出、关闭配置或 {@link #restoreNow} 瞬间按玩家真实配置还原 7 路通道，绝不修改 {@code options.txt}。</li>
  * </ul>
  */

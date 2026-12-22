@@ -56,7 +56,7 @@ public final class RippleRequest {
       this.impulseChroma[i] = chromaPhase;
    }
 
-   /** 提交一个持续扩张的解析引力波环（供 BALANCED 档零 FBO 优雅降级复用）。 */
+   /** 提交一个持续扩张的解析引力波环（供 BALANCED 档零 FBO 自动降级复用）。 */
    public void addAnalyticRing(Vec3 worldPos, float worldRadius, float strength, float progress01) {
       if (worldPos == null || strength <= 0.004F || worldRadius <= 0.05F || this.analyticRingCount >= MAX_ANALYTIC_RINGS) {
          return;

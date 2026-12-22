@@ -228,7 +228,7 @@ public final class StellarisEntityMeshCapture {
 
    /**
     * 为非标准渲染器生物 / 特殊 Boss / 已离场实体构造高精多面体晶化人形/躯干代理网格。
-    * 由 8 棱钻石切割主躯干、多面体头部晶核与 4 枚环绕悬浮晶甲组成，确保碎解视觉依然高级锐利。
+    * 由 8 棱钻石切割主躯干、多面体头部晶核与 4 枚环绕悬浮晶甲组成，确保碎解视觉依然轮廓锐利。
     */
    public static CapturedMesh createCrystalProxy(float width, float height, float bodyYaw, long seed) {
       float w = Math.max(0.35F, width);

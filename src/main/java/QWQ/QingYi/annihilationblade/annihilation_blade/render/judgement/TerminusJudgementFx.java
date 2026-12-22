@@ -42,7 +42,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 5「幻影审判·千刃星流」旗舰渲染调度器。
+ * 湮灭之刃 SE 5「幻影审判·千刃星流」主渲染调度器。
  * <p>
  * 完整保留原版五幕剧本与 {@link PhantomJudgementPattern} 56t/96t 时间轴，全维升格至 {@code render_engine}：
  * <ul>

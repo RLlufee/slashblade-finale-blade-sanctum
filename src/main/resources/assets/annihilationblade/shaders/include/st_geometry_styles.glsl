@@ -329,7 +329,7 @@ vec4 stStylePlasmaBeam(vec2 uv) {
         float collapse = stSaturate(FxParams.z);
         float wavePos = FxParams.w;
 
-        // 实心巨柱轮廓：内芯绝对扎实，仅最外缘柔和抗锯齿羽化（彻底告别旧版发虚半透明感）
+        // 实心巨柱轮廓：内芯绝对扎实，仅最外缘柔和抗锯齿羽化（避免旧版发虚半透明感）
         float solidProfile = smoothstep(0.03, 0.24, ndv);
         float hardInterior = smoothstep(0.12, 0.38, ndv);
         float rimEdge = stSafePow(1.0 - ndv, 3.2) * solidProfile;

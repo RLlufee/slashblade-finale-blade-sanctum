@@ -5,10 +5,10 @@
 //   - 必须在 st_cinematic_s2_warp.glsl 之后引入，严禁嵌套 #moj_import；
 //   - 64 步精确 2D 共面 RK4 零测地线积分 + 平直无穷远解析尾项 arcsin(b/r_end)；
 //   - 异宇宙全面重塑为 NASA/Spitzer 红外银心级深绯红×炽橙金×漆黑暗尘峡谷×百万针尖繁星，
-//     与冷峻银蓝本宇宙 (Universe-α) 及极寒冰青真真空泡构成震撼三阶冷暖生死对撞！
+//     与冷峻银蓝本宇宙 (Universe-α) 及极寒冰青真真空泡构成鲜明三阶冷暖对比！
 // =================================================================================================
 
-// ─────────────────────────── 1. 异宇宙 (Universe-β) 斯皮策红外深绯红 360° 璀璨星海 ───────────────────────────
+// ─────────────────────────── 1. 异宇宙 (Universe-β) 斯皮策红外深绯红 360° 明亮星海 ───────────────────────────
 
 vec3 stSampleUniverseBetaSky(
     sampler2D panoTex,
@@ -28,7 +28,7 @@ vec3 stSampleUniverseBetaSky(
     vec2 rXZ = stRot2(rotPhase) * vec2(d.x, d.z);
     vec3 dRot = vec3(rXZ.x, d.y, rXZ.y);
 
-    // 1. 主斯皮策红外银道（近水平微倾 12°，让磅礴赤红银心大带横贯 2.39:1 宽银幕正前方 -Z！）
+    // 1. 主斯皮策红外银道（近水平微倾 12°，让宽阔赤红银心大带横贯 2.39:1 宽银幕正前方 -Z！）
     const mat3 betaMainTilt = mat3(
          0.978,  0.206, -0.028,
         -0.204,  0.974,  0.098,
@@ -83,19 +83,19 @@ vec3 stSampleUniverseBetaSky(
     vec3 emberCoral = vec3(1.48,    0.34,    0.085);   // 炽烈赤橙余烬脊
     vec3 ivoryGold  = vec3(1.95,    1.36,    0.82);    // 银心炽白熔金核
 
-    // 压实高银纬暗部，仅让银道核心区与丝状赤红氢-α 云脊绽放深沉华丽光彩！
+    // 压实高银纬暗部，仅让银道核心区与丝状赤红氢-α 云脊绽放深沉丰富光彩！
     float cloudDrive = mLuma * (0.48 + 1.05 * mainBeltWide) + mainBeltWide * (0.025 + 0.068 * nebFil);
     vec3 mainTint = mix(darkWine, crimsonRed, smoothstep(0.03, 0.26, cloudDrive));
     mainTint = mix(mainTint, emberCoral, smoothstep(0.22, 0.58, cloudDrive));
     mainTint = mix(mainTint, ivoryGold,  smoothstep(0.52, 1.02, cloudDrive));
     vec3 mainRiver = mainTint * (0.05 + 1.18 * cloudDrive) * (0.14 + 0.86 * mainBeltWide) * dustTransmit;
 
-    // 副赤红氢-α 丝状暗烟缕（稀疏优雅点缀暗夜，绝不泛成整片红雾！）
+    // 副赤红氢-α 丝状暗烟缕（稀疏平滑点缀暗夜，绝不泛成整片红雾！）
     float filMask = smoothstep(0.38, 0.86, nCoarse.r * 0.52 + nFine.r * 0.48) * smoothstep(0.04, 0.30, sLuma + 0.08 * subBelt);
     vec3 subRiver = mix(darkWine, crimsonRed, smoothstep(0.28, 0.82, nebFil))
                   * (filMask * (0.04 + 0.38 * sLuma) * (0.22 + 0.78 * subBelt) * (0.35 + 0.65 * dustTransmit));
 
-    // 正前方略偏右下斯皮策银心核球（避开前景星环边缘，让红巨星与巨行星剪影极致干净！）
+    // 正前方略偏右下斯皮策银心核球（避开前景星环边缘，让红巨星与巨行星剪影高度干净！）
     vec3 gCoreRef = normalize(betaMainTilt * normalize(vec3(0.18, -0.14, -0.974)));
     vec3 gDelta = gMain - gCoreRef;
     float bulgeDist = length(vec2(length(gDelta.xz) * 0.46, gDelta.y * 2.45));
@@ -288,10 +288,10 @@ void evalInterstellarWormhole(
 ) {
     float p = stSaturate(wormholeProg);
 
-    // 2.39:1 宽银幕电影黄金比例距离轨迹（确保初现优雅、凝视完整悬停绝不切头切尾、近距窒息压迫、穿喉丝滑！）
+    // 2.39:1 宽银幕电影黄金比例距离轨迹（确保初现平滑、凝视完整悬停绝不切头切尾、近距窒息压迫、穿喉平滑！）
     //   0.00..0.35: 17.5 → 5.65（虫洞由远方一颗晶莹星珠稳步推进至占画高 ~45%）
     //   0.35..0.72: 5.65 → 3.15（慢推凝视至占画高 ~78%，整颗透明水晶球与外圈双爱因斯坦环完整呈现！）
-    //   0.72..1.00: 3.15 → -1.45（高速扎穿 ℓ=0 喉道，爱因斯坦环轰然掠过画框，璀璨异宇宙铺满全屏！）
+    //   0.72..1.00: 3.15 → -1.45（高速扎穿 ℓ=0 喉道，爱因斯坦环轰然掠过画框，明亮异宇宙铺满全屏！）
     float ellCam;
     float plungePhase = 0.0;
     if (p < 0.35) {
@@ -380,7 +380,7 @@ void evalInterstellarWormhole(
         : normalize( cPhi * e1 + sPhi * e2);
 
     // 关键抗锯齿升级：分离“全景星云 LOD 拉伸倍数”与“离散星点能量守恒衰减”，
-    // 彻底消灭方形星块与临界环白沙砾，让爱因斯坦环如 IMAX 胶片般奶油丝滑！
+    // 彻底消灭方形星块与临界环白沙砾，让爱因斯坦环如 IMAX 胶片般奶油平滑！
     float critDist = abs(b - 1.0);
     float critProx = exp(-(critDist * critDist) / 0.0018);
     float lensStretch = 1.0 + smoothstep(0.32, 3.6, abs(phi)) * 2.4 + critProx * 5.8;
@@ -389,7 +389,7 @@ void evalInterstellarWormhole(
     float starKeep = 1.0 / (1.0 + max(lensStretch - 1.0, 0.0) * 1.15);
     starKeep *= (1.0 - critProx * 0.92); // 临界 1~2px 环内全由无锯齿实拍银河拉出纯光丝，零白点噪声！
 
-    // 极细腻广义相对论棱镜色散（仅在临界环 3px 极窄带与穿喉边缘轻柔显现）
+    // 细密广义相对论棱镜色散（仅在临界环 3px 极窄带与穿喉边缘轻柔显现）
     float caWeight = clamp(critProx * 0.58 + plungePhase * smoothstep(0.55, 1.05, sinPsi) * 0.42, 0.0, 0.78);
     vec3 skyDirR = skyDir;
     vec3 skyDirB = skyDir;
@@ -415,7 +415,7 @@ void evalInterstellarWormhole(
             vec3 cB = stSampleUniverseBetaSky(panoTex, bbLut, noise3dTex, skyDirB, skyAngFoot * 1.1, starAngFoot, 0.0, timeSec, seed, envVariant, betaRot, eDumB);
             mainCol = mix(mainCol, vec3(cR.r, mainCol.g, cB.b), caWeight * 0.34);
         }
-        // 水晶球立体光学透射感：球心通透璀璨，贴近球内边缘自然略微加深勾勒真实球体体量
+        // 水晶球立体光学透射感：球心通透明亮，贴近球内边缘自然略微加深勾勒真实球体体量
         float innerDepth = mix(1.0, smoothstep(1.02, 0.58, b) * 0.58 + 0.42, 1.0 - plungePhase);
         float winGain = mix(1.14, 1.04, plungePhase) * innerDepth;
         mainCol *= winGain;

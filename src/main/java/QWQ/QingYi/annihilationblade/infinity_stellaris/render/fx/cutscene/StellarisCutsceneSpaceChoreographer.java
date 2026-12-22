@@ -12,7 +12,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.vacuum.VacuumCo
  * 独立多机位硬切运镜与物理参数编导器。
  * <p>
  * 关键演进：引入显式镜头切换检测（{@code lastSanShot} / {@code lastS3Shot}），在 4A→4B→4C 与 5A→5B 硬切拍点
- * 自动执行弹簧零延迟 {@code snap}，彻底告别拖泥带水的单机位缓慢平移，呈现出《the-shooting-star-demo》级的利落硬切节奏。
+ * 自动执行弹簧零延迟 {@code snap}，避免拖泥带水的单机位缓慢平移，呈现出《the-shooting-star-demo》级的利落硬切节奏。
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisCutsceneSpaceChoreographer {
@@ -38,7 +38,7 @@ final class StellarisCutsceneSpaceChoreographer {
       }
    }
 
-   /** Act III 五大实拍深空奇观地标定义（坐标与 st_cinematic_s2_warp.glsl 100% 严格同源）。 */
+   /** Act III 五大实拍深空天体地标定义（坐标与 st_cinematic_s2_warp.glsl 100% 严格同源）。 */
    record S2Landmark(
       int index,
       String shortCode,
@@ -287,7 +287,7 @@ final class StellarisCutsceneSpaceChoreographer {
          this.lastSanShot = sanShot;
          this.snapSanctumTarget(san);
       } else {
-         // 4D-1 超尺度指数抽离期加大弹簧刚度，确保从泡内疾退百万光年凌厉干脆零滞后！
+         // 4D-1 超尺度指数抽离期加大弹簧刚度，确保从泡内疾退百万光年响应迅速且零滞后！
          float crunchU = sanShot == 3 ? Mth.clamp((sanLocal - 0.670F) / 0.330F, 0.0F, 1.0F) : 0.0F;
          float sanBoost = (sanShot == 3 && crunchU < 0.24F) ? 2.25F : 1.0F;
          this.spSanCamX.step(san[0], omegaPos * sanBoost, dt);
@@ -330,7 +330,7 @@ final class StellarisCutsceneSpaceChoreographer {
       boolean isDebugS2Only,
       @Nullable VacuumCollapseFx.CinematicAnchor anchor
    ) {
-      // ── Act III: 五大 NASA/JWST/Hubble 深空奇观巡礼 + 尾段 1.48s 《星际穿越》物理球形虫洞显现与高速穿喉 ──
+      // ── Act III: 五大 NASA/JWST/Hubble 深空天体巡礼 + 尾段 1.48s 《星际穿越》物理球形虫洞显现与高速穿喉 ──
       S2Kinematics s2k = evalS2Showcase(s2Local, seed01);
       float warpBeta = s2k.warpBeta();
       float warpTravelPhase = s2k.travelPhase();
@@ -353,7 +353,7 @@ final class StellarisCutsceneSpaceChoreographer {
       Vector3f s2Up = new Vector3f(s2Right).cross(s2Fwd).normalize();
       float s2TanHalfFov = (float)Math.tan(Math.toRadians(Mth.clamp(this.spS2Fov.value, 44.0F, 92.0F) * 0.5F));
 
-      // ── Act IV : 斯皮策赤红异宇宙 × 3D 巨行星/红巨星活吞穿壁 × 宇宙级 3D 星系漏斗大挤压 × 吞光绝对死寂 ──
+      // ── Act IV : 斯皮策赤红异宇宙 × 3D 巨行星/红巨星活吞穿壁 × 宏观 3D 星系漏斗大挤压 × 吞光绝对死寂 ──
       int sanShot = resolveSanctumShot(sanLocal);
       float nucleationProg = smoothstep(0.074F, 0.345F, sanLocal);
       float dBreach = (sanLocal - 0.346F) / 0.023F;
@@ -608,7 +608,7 @@ final class StellarisCutsceneSpaceChoreographer {
    /**
     * Act IV 跨宇宙真空衰变 × 新物理法则空间 × AdS 大挤压 4 机位硬切运镜：
     * <ul>
-    *   <li>Shot 4A (0.00..0.20): 冲出虫洞喉道，广角仰望璀璨暖金异宇宙 (Universe-β)；</li>
+    *   <li>Shot 4A (0.00..0.20): 冲出虫洞喉道，广角仰望明亮暖金异宇宙 (Universe-β)；</li>
     *   <li>Shot 4B (0.20..0.45): 硬切中近稳镜聚焦中心量子成核点，承托中央深红高危警报与伪真空势垒击穿；</li>
     *   <li>Shot 4C (0.45..0.76): 硬切侧前方大广角贴壁掠飞，黄金分割呈现真真空泡壁光速吞噬星海与泡内高维法则空间；</li>
     *   <li>Shot 4D (0.76..1.00): 硬切终局对称宏景，见证 AdS 大挤压曲率折叠、吸光静默与 12fps 冲击帧诞生卡冈图雅黑洞！</li>
@@ -707,7 +707,7 @@ final class StellarisCutsceneSpaceChoreographer {
          camX = dist * cosE * Mth.sin(azim);
          camY = dist * Mth.sin(elev);
          camZ = dist * cosE * Mth.cos(azim);
-         // 第 0 帧严格居中对准奇点 (0, 0) 零瞬移，随引力波推开再优雅移向黄金分割三分位展开宏伟吸积盘！
+         // 第 0 帧严格居中对准奇点 (0, 0) 零瞬移，随引力波推开再平滑移向黄金分割三分位展开大尺度吸积盘！
          aimX = Mth.lerp(recoilEase, 0.0F, 0.40F);
          aimX = Mth.lerp(cruise, aimX, 0.16F);
          aimY = Mth.lerp(recoilEase, 0.0F, 0.045F);

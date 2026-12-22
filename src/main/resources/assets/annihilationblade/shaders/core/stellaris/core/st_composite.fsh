@@ -3,10 +3,10 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:st_optics.glsl>
 
-// 星穹引擎两阶段电影合成 Pass（终极升格版）：
+// 星穹引擎两阶段电影合成 Pass（扩展版）：
 //  1. dFdx/dFdy 屏幕斜坡自适应双边升采样 + 1:1 满分辨率 texelFetch 短路（彻底消除近距斜坡锯齿与远距细柱透墙）；
 //  2. Heavy MRT × 3D 物理浮雕法阵真实前后深度互穿裁切（立体星穹法阵可前后穿插环绕黑洞视界）；
-//  3. Stage 4 SceneEmit 正式汇入纯自发光管线并经由 Troy Sobotka AgX 电影级局部保真色调映射输出；
+//  3. Stage 4 SceneEmit 正式汇入纯自发光管线并经由 Troy Sobotka AgX 局部保真色调映射输出；
 //  4. 完整预合成支持（两趟后处理预合成含 Body/浮雕/泛光/星芒/体积光在内的 HDR 结果供 Mode 2 复用）；
 //  5. 精确 IEC sRGB + 单色蓝噪声三角抖动（守住绝对纯黑黑位、零彩噪）。
 uniform sampler2D Sampler0;  // Mode 0/1: 线性场景 | Mode 2: 预合成线性 HDR 画面
@@ -242,7 +242,7 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
         }
     }
 
-    // 7. 1/4 分辨率无串珠电影级变形水平星芒
+    // 7. 1/4 分辨率无串珠变形水平星芒
     if (OpticsWeights.y > 0.001) {
         vec3 streak = max(stSanitize(texture(Sampler6, suv).rgb), vec3(0.0));
         emitLin += streak * StreakTint.rgb * (OpticsWeights.y * 0.48);
@@ -361,7 +361,7 @@ void main() {
         color = mix(color + Flash.rgb * glare * 0.58, Flash.rgb, clamp(glare * 0.45, 0.0, 0.84));
     }
 
-    // 爆心锚定多刺放射耀斑 + 抹除式白炽淹没与宏大退潮（复用 ExtraLayerWeights.w，严格单波平滑零高频频闪）
+    // 爆心锚定多刺放射耀斑 + 抹除式白炽淹没与大尺度退潮（复用 ExtraLayerWeights.w，严格单波平滑零高频频闪）
     float erasureFlare = stSaturate(ExtraLayerWeights.w);
     if (erasureFlare > 0.001) {
         vec2 fcAspect = fromCenter * vec2(aspect, 1.0);
@@ -369,14 +369,14 @@ void main() {
         float f0 = 1.0 / (radialDist * 13.5 + 1.35);
         f0 *= min(1.0, erasureFlare * 4.2);
 
-        // 多频非对称放射星芒尖刺（纯正星穹冰青×炽星白，忠实转化 DE explosion_flash 视觉冲击）
+        // 多频非对称放射星芒尖刺（标准星穹冰青×炽星白，忠实转化 DE explosion_flash 视觉冲击）
         float spikeNoise = 0.5 + 0.5 * sin(ang * 7.0 + sin(ang * 13.0 + safeCenter.x * 6.0) * 1.6);
         float spikeFine  = stSafePow(0.5 + 0.5 * cos(ang * 18.0 - safeCenter.y * 5.0), 3.0);
         float crossAxis  = exp(-abs(fcAspect.y) * 24.0) * exp(-abs(fcAspect.x) * 1.45)
                          + exp(-abs(fcAspect.x) * 30.0) * exp(-abs(fcAspect.y) * 2.05) * 0.65;
         float rays = f0 * (0.72 + 0.48 * spikeNoise + 0.36 * spikeFine) + crossAxis * erasureFlare * 1.15;
 
-        // 抹除式洪峰白光：erasureFlare 高峰期由爆心向外全屏淹没，退潮期丝滑收拢回爆心耀斑露出冲天巨柱
+        // 抹除式洪峰白光：erasureFlare 高峰期由爆心向外全屏淹没，退潮期平滑收拢回爆心耀斑露出冲天巨柱
         float floodWave = stSafePow(erasureFlare, 1.35) * (0.58 + 0.42 * exp(-radialDist * 1.15));
         float flarePower = clamp(rays * (0.68 + 0.55 * erasureFlare) + floodWave, 0.0, 1.65);
 

@@ -181,7 +181,7 @@ final class TerminusTooltipInputHandler {
       }
 
       if (c.draggingOrbit) {
-         // 结束 360° 轨道拖拽：注入甩动角动量并进入速度感知惯性滑行态，完整看完阻尼刹停后再优雅浮回面板
+         // 结束 360° 轨道拖拽：注入甩动角动量并进入速度感知惯性滑行态，完整看完阻尼刹停后再平滑浮回面板
          c.draggingOrbit = false;
          c.orbitYawVel = Mth.clamp(c.smoothDragYawVel, -7.2F, 7.2F);
          c.orbitPitchVel = Mth.clamp(c.smoothDragPitchVel, -5.0F, 5.0F);
@@ -326,7 +326,7 @@ final class TerminusTooltipInputHandler {
          return false;
       }
       c.resettingCamera = false;
-      // 对数比例缩放：贴近视界微调细腻可控，拉远全景同样顺手
+      // 对数比例缩放：贴近视界微调细密可控，拉远全景同样顺手
       float zoomFactor = (float)Math.pow(0.89, delta);
       c.targetCamDist = Mth.clamp(c.targetCamDist * zoomFactor, TerminusStickyTooltipController.MIN_CAM_DIST, TerminusStickyTooltipController.MAX_CAM_DIST);
       return true;

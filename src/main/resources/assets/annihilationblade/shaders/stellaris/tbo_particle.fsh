@@ -73,7 +73,7 @@ void main() {
     float hotCore = 0.0;
 
     if (shape == 0) {
-        // 0. 恒星针尖核 + 四芒微衍射星芒 + 丝滑光晕
+        // 0. 恒星针尖核 + 四芒微衍射星芒 + 平滑光晕
         float core = exp(-r2 * 12.0);
         float crossSpark = (exp(-abs(vUv.y) * 15.0 - abs(vUv.x) * 3.0) + exp(-abs(vUv.x) * 15.0 - abs(vUv.y) * 3.0)) * 0.28 * max(1.0 - r, 0.0);
         float halo = pow(max(1.0 - r, 0.0), 2.3) * 0.36;

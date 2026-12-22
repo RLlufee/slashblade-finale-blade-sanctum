@@ -7,7 +7,7 @@
 // =================================================================================================
 // 星穹引擎三阶段零重建复用网格刀光着色器（精细视觉· 兼供 SE2 宇宙弦切月牙弧）
 //   - Stage 0（ArcParams.x < 0.5 · st_warp_arc_body.json 预乘写入 body FBO）：
-//       以 64³ Curl-3D 撕裂轮廓切开极深极夜宇宙断层暗核（随 BladePhase 在极夜靛黑 ↔ 超新星绯暗间相变），白昼对比度拉满；
+//       以 64³ Curl-3D 撕裂轮廓切开极深极夜宇宙断层暗核（随 BladePhase 在极夜靛黑 ↔ 超新星绯暗间相变），白昼下保持高对比度；
 //   - Stage 1（0.5 <= ArcParams.x < 1.5 · st_warp_arc.json 纯加法写入 hdrGeo）：
 //       严格贯彻四阶线性 HDR 动态范围纪律：深邃相变星海切片 + 4/8 芒呼吸主星 + 软膝盖防重叠烧白 +
 //       收窄高锐度外锋脊 + 冰青 64 格游标虚线与星金 12 宫大标节点；
@@ -85,7 +85,7 @@ void main() {
     float v = stSaturate(texCoord0.y);
     float phase = stSaturate(BladePhase.x);
 
-    // 弧尾长羽化拖曳，弧首（u→1）极度凌厉直到 97.5% 仍保持破风尖锋
+    // 弧尾长羽化拖曳，弧首（u→1）高锐度直到 97.5% 仍保持破风尖锋
     float tailIn = smoothstep(0.0, 0.30, u);
     float headCut = 1.0 - smoothstep(0.972, 1.0, u);
     float arcEnv = tailIn * headCut;
@@ -154,7 +154,7 @@ void main() {
     float hairEdge   = exp(-pow((v - 0.968) / 0.011, 2.0)) * (0.45 + 0.55 * headSurge);
     float coreBand   = smoothstep(0.12, 0.44, v) * (1.0 - smoothstep(0.88, 0.975, v));
 
-    // 2. 尺度并置美学：64 格冰青游标虚线 + 12 宫天文星金节点
+    // 2. 尺度并置风格：64 格冰青游标虚线 + 12 宫天文星金节点
     float tickTrack = exp(-pow((v - 0.835) / 0.013, 2.0));
     float tickDash = smoothstep(0.70, 0.94, cos(u * 64.0 * ST_PI - StTime * 18.0));
     float majorNode = stSafePow(0.5 + 0.5 * cos(u * 12.0 * ST_PI - StTime * 9.0), 12.0) * exp(-pow((v - 0.835) / 0.026, 2.0));
@@ -180,7 +180,7 @@ void main() {
         + phViolet * (innerCrest * 0.65 * (1.0 - u * 0.42));
 
     float tearMask = smoothstep(0.14, 0.72, tearField + v * 0.42);
-    // 软膝盖保护星海切片与锋脊底光，连续多刀叠斩仍深邃瑰丽而不烧白
+    // 软膝盖保护星海切片与锋脊底光，连续多刀叠斩仍深邃鲜明而不烧白
     vec3 sliceCol = stSoftKneeClamp((cosmicCore * 1.05 + plasmaStream) * (coreBand * tearMask), 0.36)
         + heroStars * (0.95 * coreBand * tearMask);
 

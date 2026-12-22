@@ -14,7 +14,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li><b>精确凸多边形 SAT 刚体碰撞</b>：碎镜互撞触发真实弹性动量交换、偏心旋转力矩、3D 受撞压弯颤动、冰青玻璃火花与光波涟漪，碰撞静止星轨碎镜可瞬间唤醒连锁弹飞；</li>
  *   <li><b>微镜破冰尾波与外环电弧</b>：高速碎镜穿过 260 片外围微镜时将其轰然冲散翻滚，掠过 360° 外环激发电弧火花；</li>
  *   <li><b>黑洞事件视界潮汐吞噬</b>：拖近或甩入中央黑洞视界触发潮汐拉扯颤动 → 意大利面化螺旋吸入 → 吞掉 SA/SE 直接引爆对应法则全屏特效 → 1 秒后自黑洞另一侧流星喷射归位；</li>
- *   <li><b>引力重聚复原</b>：按 {@code R} 或双击空白黑洞时，所有自由散落的碎镜拉着光尾沿螺旋轨优雅重聚归阵。</li>
+ *   <li><b>引力重聚复原</b>：按 {@code R} 或双击空白黑洞时，所有自由散落的碎镜拉着光尾沿螺旋轨平滑重聚归阵。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
@@ -381,7 +381,7 @@ public final class TerminusShardPhysics {
             s.tiltVelY = Mth.clamp(s.tiltVelY - accelX * 0.00055F * dt * 60.0F, -6.0F, 6.0F);
             s.tiltVelX = Mth.clamp(s.tiltVelX - accelY * 0.00055F * dt * 60.0F, -6.0F, 6.0F);
 
-            // 偏心抓持产生细腻自然微旋转
+            // 偏心抓持产生细密自然微旋转
             float crossTorque = (this.dragGrabOffX * instVy - this.dragGrabOffY * instVx) * 0.000018F;
             s.angVel = Mth.clamp(s.angVel * (float)Math.exp(-dt * 9.0) + crossTorque, -3.6F, 3.6F);
             s.freeRotRad = TerminusShardField.wrapAngleRad(s.freeRotRad + s.angVel * dt);
@@ -462,7 +462,7 @@ public final class TerminusShardPhysics {
             s.curStretchY = Mth.lerp(relaxK, s.curStretchY, 1.0F);
          }
 
-         // E. 合成自由太空悬浮的最终位置（叠加上 360° 观星离心散华，观星结束后完美回到玩家摆布好的位置！）
+         // E. 合成自由太空悬浮的最终位置（叠加上 360° 观星离心散华，观星结束后准确回到玩家摆布好的位置！）
          float floatX = s.dragged ? 0.0F : Mth.sin(timeSec * 0.85F + s.floatPhase) * (s.floatAmp * 0.85F);
          float floatY = s.dragged ? 0.0F : Mth.cos(timeSec * 1.08F + s.floatPhase * 1.37F) * (s.floatAmp * 0.95F);
          float baseOffX = s.freeOffX + floatX;
@@ -493,7 +493,7 @@ public final class TerminusShardPhysics {
          float dispRot = Mth.lerp(TerminusShardField.smoothstep(0.0F, 1.0F, hoverStraighten), s.freeRotRad, 0.0F);
          s.curRotRad = dispRot + centRot;
 
-         // 高速甩飞时（> 240 px/s）自动点亮短促流星光尾，爽感拉满！
+         // 高速甩飞时（> 240 px/s）自动点亮短促流星光尾，增强交互反馈。
          if (!s.dragged && speedNow > 220.0F && centrifugal < 0.1F) {
             float mGlow = Mth.clamp((speedNow - 220.0F) / 620.0F, 0.0F, 0.92F);
             s.meteorIntensity = Math.max(s.meteorIntensity, mGlow);
@@ -554,7 +554,7 @@ public final class TerminusShardPhysics {
       s.velY = 0.0F;
       s.angVel = 0.0F;
       if (s.isFinalVerse()) {
-         // 终章诗句「执此刃者」静默没入视界：收掉强闪与爆发星火，仅留一道极克制的向心微涟漪
+         // 末句诗文「执此刃者」静默没入视界：收掉强闪与爆发星火，仅留一道极克制的向心微涟漪
          s.impactFlash = 0.26F;
          this.spawnImpactRing(field.centerX() + s.freeOffX, field.centerY() + s.freeOffY, 16.0F, 3.0F,
             TerminusPoemDirector.FINAL_VERSE_TINT_MUTATED, 0.38F, 0.36F);
@@ -612,7 +612,7 @@ public final class TerminusShardPhysics {
                s.trailY[k] = cy + Mth.sin(pastAng) * pastR;
             }
          } else {
-            // 吞入奇点核心爆发瞬间：仅触发一次！命中 SA/SE 引爆法则；命中终章诗句则静默屏息、收掉强闪与密集星火！
+            // 吞入奇点核心爆发瞬间：仅触发一次！命中 SA/SE 引爆法则；命中末句诗文则静默屏息、收掉强闪与密集星火！
             if (!s.swallowTriggeredLaw) {
                s.swallowTriggeredLaw = true;
                if (s.isFinalVerse()) {
@@ -690,7 +690,7 @@ public final class TerminusShardPhysics {
          return;
       }
 
-      // EJECTING：普通碎镜 0.78s 炽白弹弓吐出；终章诗句 1.06s 从容滑出并同步推进金银刃线蚀刻改字！
+      // EJECTING：普通碎镜 0.78s 炽白弹弓吐出；末句诗文 1.06s 从容滑出并同步推进金银刃线蚀刻改字！
       float ejectDur = s.isFinalVerse() ? FINAL_VERSE_EJECT_FLIGHT_SEC : EJECT_FLIGHT_SEC;
       float u = Mth.clamp(s.swallowTimer / ejectDur, 0.0F, 1.0F);
       if (s.isFinalVerse()) {
@@ -713,7 +713,7 @@ public final class TerminusShardPhysics {
       s.curStretchY = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), s.isFinalVerse() ? 0.84F : 0.72F, 1.0F);
       s.curScale = 0.24F + 0.76F * TerminusShardField.smoothstep(0.0F, 0.65F, u);
       s.shardAlpha = TerminusShardField.smoothstep(0.0F, 0.12F, u) * panelOp;
-      // 终章碎镜提前清晰显出字面，让玩家清楚目睹金银刃线扫过「执此刃者」改写成「无需胜利」的完整瞬间！
+      // 末句碎镜提前清晰显出字面，让玩家清楚目睹金银刃线扫过「执此刃者」改写成「无需胜利」的完整瞬间！
       float textReveal = s.isFinalVerse()
          ? TerminusShardField.smoothstep(0.18F, 0.42F, u)
          : TerminusShardField.smoothstep(0.55F, 0.92F, u);
@@ -782,7 +782,7 @@ public final class TerminusShardPhysics {
          targetOffY = Mth.sin(s.orbitAngle) * ry;
       }
 
-      // 旋涡弧度偏移（中段略微绕黑洞弯折再丝滑归位）
+      // 旋涡弧度偏移（中段略微绕黑洞弯折再平滑归位）
       float swirlAmp = Mth.sin(u * (float)Math.PI) * 0.36F;
       float lx = Mth.lerp(ease, s.reassembleStartX, targetOffX);
       float ly = Mth.lerp(ease, s.reassembleStartY, targetOffY);
@@ -887,7 +887,7 @@ public final class TerminusShardPhysics {
       this.stepParticles(dt, cx, cy, R);
    }
 
-   /** 空间因果共振节点（断空×裂界交点或归墟回响逆向合缝处）爆发精致光环与星火。 */
+   /** 空间因果共振节点（断空×裂界交点或归墟回响逆向合缝处）爆发精细光环与星火。 */
    public void spawnCausalResonanceBurst(float guiX, float guiY, float tintCode, float ringEndR, int sparkCount) {
       this.spawnImpactRing(guiX, guiY, 6.0F, Math.max(24.0F, ringEndR), tintCode, 0.88F, 0.48F);
       this.spawnImpactRing(guiX, guiY, Math.max(12.0F, ringEndR * 0.45F), 4.0F, 0.96F, 0.52F, 0.34F);

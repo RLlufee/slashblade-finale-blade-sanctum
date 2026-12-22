@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 blade_luminous 4 子件立体精雕着色器（精铸版 · 零爆白 × 精密仪器质感）
+// 湮灭之刃 blade_luminous 4 子件立体精雕着色器（精铸版 · 零爆白 × 精密仪器表现）
 //   1. 护手双正交立体大光环 (R > 20.0)：克服退化 UV，以深电光蓝紫半透晶环为底 + 极纤细 72/12 铂银刻度
 //      + 沿环流动的一道锐利冰青/洋红极光，双面加法叠加严格控能绝不泛白；
 //   2. 护手中心三瓣星渊能翼 (X ∈ [-52, -25], R <= 20.0)：半透电光紫薄晶 + 极锐冰青外脉（去死白团）；
@@ -142,7 +142,7 @@ void main() {
         float ticks72 = smoothstep(0.52, 0.94, cos(spinB * 72.0)) * aa72;
         float ticks12 = stSafePow(0.5 + 0.5 * cos(spinB * 12.0), 6.0) * aa12;
         float nodes6 = stSafePow(0.5 + 0.5 * cos(spinA * 6.0), 8.0);
-        // 柔和连贯的环绕极光（0.70..1.00 丝滑过渡，不再出现 11 次方周期强闪）
+        // 柔和连贯的环绕极光（0.70..1.00 平滑过渡，不再出现 11 次方周期强闪）
         float sweepWave = 0.70 + 0.30 * (0.5 + 0.5 * cos(ringAng - BladeSpin.x * 0.85));
 
         vec3 bodyTint = mix(cRoyal * 0.34, cIndigo * 0.62, crystalVeins) * (0.34 + 0.54 * fresnel);
@@ -167,7 +167,7 @@ void main() {
         float drawBand = (drawWavePos >= 0.0)
             ? exp(-pow((along - drawWavePos) / 0.085, 2.0)) * (1.0 - smoothstep(1.16, 1.35, drawWavePos))
             : 0.0;
-        // 柔和连贯的沿刃深蓝冷靛丝滑流光（波动幅度仅 ±10%，绝不明暗频闪）
+        // 柔和连贯的沿刃深蓝冷靛平滑流光（波动幅度仅 ±10%，绝不明暗频闪）
         float calmFlow = 0.90 + 0.10 * sin(along * 6.5 - BladeSpin.z * 0.65);
         float tipSheen = smoothstep(0.76, 0.98, along) * 0.18;
 

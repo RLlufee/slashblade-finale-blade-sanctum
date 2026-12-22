@@ -52,7 +52,7 @@ void evalLeftBlueprintWing(
     vec2 halfExt = vec2(0.92, 0.88);
     float inside = step(stChamferBoxSdf(p, halfExt, 0.16), 0.01);
 
-    // 1. 极细毫米方格工程底网（克制 0.14 辉度，营造精密光学绘图纸质感）
+    // 1. 极细毫米方格工程底网（克制 0.14 辉度，营造精密光学绘图纸表现）
     vec2 gCell = abs(fract(p * 8.0) - 0.5);
     float fineGrid = stAaStrokeFp(min(gCell.x, gCell.y), 0.018, fp * 8.0) * 0.16 * inside;
 

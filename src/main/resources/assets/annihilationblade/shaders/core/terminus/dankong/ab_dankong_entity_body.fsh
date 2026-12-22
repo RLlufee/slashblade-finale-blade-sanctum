@@ -73,7 +73,7 @@ void main() {
 
     vec3 bodyRgb = cAbyss;
     if (vMode == 2) {
-        // 实心横截面：深邃极夜深渊星海 + 劈开瞬间炫目宽锐冰青熔边
+        // 实心横截面：深邃极夜深渊星海 + 劈开瞬间高光宽锐冰青熔边
         vec3 abyssCore = abEvalAbyssRiftParallax(viewDir, vUv, 1.37, magPulse, AbTime, Noise3D, 1.0);
         float rim = smoothstep(0.76, 1.0, vUv.y);
         float razor = smoothstep(0.89, 1.0, vUv.y);

@@ -105,7 +105,7 @@ final class StellarisTooltipMeteorSim {
       float bhX = g.podCenterX();
       float bhY = g.podCenterY();
       float bhR = Math.max(20.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
-      // 经散射角公式 Δθ≈2GM/(b·v²) 实算校准：擦边距离 ~1.45*bhR 时真实偏折 30°~50° 优雅相对论弧线
+      // 经散射角公式 Δθ≈2GM/(b·v²) 实算校准：擦边距离 ~1.45*bhR 时真实偏折 30°~50° 平滑相对论弧线
       // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.6×，全池流星向黑洞视界螺旋弯折坠入！
       float effBoost = Math.max(1.0F, gravityBoost);
       float gm = bhR * bhR * 1650.0F * effBoost;
@@ -191,7 +191,7 @@ final class StellarisTooltipMeteorSim {
       float vy;
 
       if (aimNearBlackHole && g.blackHoleEnabled()) {
-         // 精心规划自屏幕左上方射出、擦掠黑洞观测舱上方/左侧 1.25~1.75 倍半径的轨道，上演惊艳引力偏折弧线！
+         // 精心规划自屏幕左上方射出、擦掠黑洞观测舱上方/左侧 1.25~1.75 倍半径的轨道，上演鲜明引力偏折弧线！
          sx = -18.0F + nextRand01(ctrl) * (sw * 0.36F);
          sy = -16.0F + nextRand01(ctrl) * (sh * 0.16F);
          float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
@@ -213,7 +213,7 @@ final class StellarisTooltipMeteorSim {
             sx = -20.0F;
             sy = -10.0F + nextRand01(ctrl) * (sh * 0.54F);
          }
-         float angleDeg = 27.0F + nextRand01(ctrl) * 13.0F; // 优雅统一的 27°~40° 对角雨势
+         float angleDeg = 27.0F + nextRand01(ctrl) * 13.0F; // 平滑统一的 27°~40° 对角雨势
          float rad = angleDeg * Mth.DEG_TO_RAD;
          float speed = heroTier ? (360.0F + nextRand01(ctrl) * 145.0F) : (265.0F + nextRand01(ctrl) * 125.0F);
          vx = Mth.cos(rad) * speed;
@@ -271,7 +271,7 @@ final class StellarisTooltipMeteorSim {
       }
    }
 
-   /** 伽马霆爆压轴双龙王交叉引爆：自爆心 360° 炸射 14 颗高速星金/切伦科夫火花流星（含 3 颗掠黑洞引力弹弓偏折）。 */
+   /** 伽马霆爆终段双龙王交叉引爆：自爆心 360° 炸射 14 颗高速星金/切伦科夫火花流星（含 3 颗掠黑洞引力弹弓偏折）。 */
    static void spawnGammaVolleyMeteors(StellarisStickyTooltipController ctrl, StellarisStickyTooltipController.PinnedGeometry g, float originGuiX, float originGuiY) {
       int total = 14;
       float basePhase = nextRand01(ctrl) * Mth.TWO_PI;

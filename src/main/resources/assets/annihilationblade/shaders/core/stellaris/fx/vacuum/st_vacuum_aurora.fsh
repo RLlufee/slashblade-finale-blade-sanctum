@@ -130,7 +130,7 @@ vec3 evalCylindricalAuroraCurtain(
         float fibers = stSafePow(fiberWave, 7.5);
         float microSpark = stSafePow(nFine.a, 4.0) * 0.65;
 
-        // 底部锐利明亮发光电离前沿 + 顶部丝滑渐消入星海
+        // 底部锐利明亮发光电离前沿 + 顶部平滑渐消入星海
         float bottomEdge = smoothstep(0.0, 0.14, hRaw);
         float topFade = 1.0 - smoothstep(0.32, 1.0, hRaw);
         float vertEnv = bottomEdge * topFade * (0.45 + 0.85 * exp(-hRaw * 2.4));
@@ -139,7 +139,7 @@ vec3 evalCylindricalAuroraCurtain(
         float nearClear = smoothstep(3.0, 14.0, t);
         float farAtten = 1.0 - smoothstep(140.0, 260.0, t);
 
-        // 纯正极夜深空极光色阶：切伦科夫冰青 → 皇家深蓝 → 极光深靛冷雾（彻底剔除洋红与绯红）
+        // 标准极夜深空极光色阶：切伦科夫冰青 → 皇家深蓝 → 极光深靛冷雾（彻底剔除洋红与绯红）
         vec3 colLow = mix(vec3(0.03, 0.92, 0.96), vec3(0.12, 0.88, 1.00), 0.45 + 0.35 * nFine.b);
         vec3 colMid = mix(vec3(0.10, 0.36, 1.00), vec3(0.22, 0.48, 1.00), phase * 0.55);
         vec3 colTop = mix(vec3(0.18, 0.28, 0.90), vec3(0.28, 0.38, 0.94), phase * 0.50);

@@ -355,7 +355,7 @@ final class InfinityStellarisTooltipContent {
    ) {
       float lift = activeCasting ? 1.0F : (hovered ? 0.85F : 0.0F);
       if (glassMode) {
-         // 通透悬浮微玻璃胶囊 + 左侧发光能量竖标 + 细腻玻璃顶底微边（悬停/演播时克制星光提亮，零工业厚框）
+         // 通透悬浮微玻璃胶囊 + 左侧发光能量竖标 + 细密玻璃顶底微边（悬停/演播时克制星光提亮，零工业厚框）
          int topFill = lift > 0.01F ? InfinityStellarisTooltipChrome.scaleArgb(0x6E0A1D42) : InfinityStellarisTooltipChrome.scaleArgb(0x4C051028);
          int botFill = lift > 0.01F ? InfinityStellarisTooltipChrome.scaleArgb(0x4E05112A) : InfinityStellarisTooltipChrome.scaleArgb(0x3603091A);
          graphics.fillGradient(x, y, x + width, y + height, topFill, botFill);
@@ -469,7 +469,7 @@ final class InfinityStellarisTooltipContent {
          graphics.pose().translate(0.0F, slideY, 0.0F);
       }
       try {
-         // 极克制深靛半透微玻璃底板（贴合经典星海通透美学，绝无工业塑料厚块感）
+         // 极克制深靛半透微玻璃底板（贴合经典星海通透风格，绝无工业塑料厚块感）
          int bgTop = glassMode ? InfinityStellarisTooltipChrome.scaleArgb(0xA4040C22) : InfinityStellarisTooltipChrome.scaleArgb(0xC603091B);
          int bgBot = glassMode ? InfinityStellarisTooltipChrome.scaleArgb(0xB4020716) : InfinityStellarisTooltipChrome.scaleArgb(0xD4020614);
          graphics.fillGradient(barX, barY, barX + barW, barY + barH, bgTop, bgBot);
@@ -486,7 +486,7 @@ final class InfinityStellarisTooltipContent {
          graphics.fill(barX + barW - 4, barY, barX + barW, barY + 1, InfinityStellarisTooltipChrome.withAlpha(InfinityStellarisTooltipRenderer.COLOR_STAR_WHITE, 0.78F));
          graphics.fill(barX + barW - 4, barY + barH - 1, barX + barW, barY + barH, InfinityStellarisTooltipChrome.withAlpha(InfinityStellarisTooltipRenderer.COLOR_STAR_WHITE, 0.58F));
 
-         // 法则演播期间，底边绘出一条 1px 丝滑推进的发光进度光丝
+         // 法则演播期间，底边绘出一条 1px 平滑推进的发光进度光丝
          if (info.castingLaw() && info.progress01() >= 0.0F) {
             int progW = Math.max(2, Math.round((barW - 4) * Mth.clamp(info.progress01(), 0.0F, 1.0F)));
             graphics.fill(barX + 2, barY + barH - 2, barX + barW - 2, barY + barH - 1, InfinityStellarisTooltipChrome.withAlpha(accent, 0.24F));

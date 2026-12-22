@@ -266,7 +266,7 @@ vec3 stReconstructWorldRel(float depth, vec2 uv, mat4 invProj, mat4 invView) {
     return (invView * vec4(vp, 0.0)).xyz;
 }
 
-// 最小斜率深度法线重建（含细前景/天空边界跳变防护）：彻底抑制方块棱角与栅栏边缘法线炸裂
+// 最小斜率深度法线重建（含细前景/天空边界跳变防护）：彻底抑制方块棱角与栅栏边缘法线畸变
 vec3 stReconstructNormal3x3(sampler2D depthTex, vec2 uv, vec2 outSize, mat4 invProj, mat4 invView) {
     vec2 px = 1.0 / max(outSize, vec2(1.0));
     float dC = texture(depthTex, uv).r;

@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * 逻辑服务端（单人集成服 + 独立服务端）每 tick 校验受保护玩家实体是否仍“在世界中”。
- * 硬移除后 onPlayerTick 不再触发、复活失败的终极解法，也不依赖 {@code LivingDeathEvent}。
+ * 硬移除后 onPlayerTick 不再触发、复活失败的最终解法，也不依赖 {@code LivingDeathEvent}。
  */
 @Mod.EventBusSubscriber(modid = "annihilationblade")
 public final class LoliBladeTheseusGuard {

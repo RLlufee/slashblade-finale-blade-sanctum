@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃刀体美学片元着色器（精铸版 · 100% 源自 annihilation_blade.png 冷靛星渊原画）
+// 湮灭之刃刀体外观片元着色器（精铸版 · 100% 源自 annihilation_blade.png 冷靛星渊原画）
 //   1. 刃部 (vObjPos.x < -42.5)：保留原画漆黑斜带与皇家深空蓝主调，在深邃暗腔内以 64³ Noise3D 呈现
 //      切线深度星渊云脉 + POM 刃槽微雕 + 沿原画冰青/洋红交错斜纹的锐利流动脉络 + 极细下缘刃脊；
 //   2. 刀镡与刀柄：深冷黑曜拉丝金属基底 + 清晰还原原画深紫青缠柄斜线（绝不泛白成灰塑料）；
@@ -294,7 +294,7 @@ void main() {
             phase, hasNoise3D, StTime, drawWaveBand, volTrans
         );
 
-        // 2. 忠实强化原画青/洋红交错斜脉与漆黑斜带反差：丝滑流动不跳闪（告别 6 次方尖峰越过 Bloom 门控频闪）
+        // 2. 忠实强化原画青/洋红交错斜脉与漆黑斜带反差：平滑流动不跳闪（避免 6 次方尖峰越过 Bloom 门控频闪）
         float pulseWave = 0.72 + 0.28 * (0.5 + 0.5 * sin(alongBlade * 10.0 - BladeSpin.z));
         float veinZone = 1.0 - darkBandMask * 0.85;
         vec3 cyanVein = cCyan * (cyanTrace * (0.52 + 0.26 * pulseWave + momentum * 0.42 + phase * 0.25));
@@ -334,7 +334,7 @@ void main() {
         float sweepBand = exp(-pow((alongSheath - fract(BladeSpin.w * 0.16)) / 0.11, 2.0));
         float sealWave = exp(-pow((alongSheath - (1.0 - sheathPulse)) / 0.09, 2.0)) * sheathPulse;
 
-        // 深午夜宝蓝星云底（压暗 50% 露出原画深邃宇宙质感）
+        // 深午夜宝蓝星云底（压暗 50% 露出原画深邃宇宙表现）
         vec3 nebulaLayer = (cAbyss * 1.2 + baseLin * vec3(0.42, 0.46, 0.64) + sheathNebula * 0.34) * pomEdgeAO;
         vec3 strapMetal = abAnisoBrushedMetal(N, V, T, lightDir, baseLin * vec3(0.30, 0.36, 0.52), cSilver * 0.72, 0.12, 0.34, 0.82);
 

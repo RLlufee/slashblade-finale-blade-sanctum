@@ -194,7 +194,7 @@ void main() {
         float absAcross = abs(acrossPx);
         float side2 = (acrossPx >= 0.0) ? 1.0 : -1.0;
 
-        // 切刀沿切面高速扫掠包络：主切面横贯全屏对角线，副切面呈宽幅凌厉长刃
+        // 切刀沿切面高速扫掠包络：主切面横贯全屏对角线，副切面呈宽幅狭长切刃
         float maxSpanPx = isMaster ? (screenDiag * 1.15) : (screenDiag * 0.62);
         float reachPx = smoothstep(0.0, 1.0, sweepReach) * maxSpanPx;
         float sweepMask;
@@ -242,7 +242,7 @@ void main() {
             float effGap = gapHalfPx * (1.0 + jag * 0.14) * sweepMask;
             float effSkyGap = skyGapPx * (1.0 + jag * 0.14) * sweepMask;
             if (isSky && isMaster && effSkyGap > 0.4) {
-                // 天空裂天银河隙：随两端柔和收敛成壮丽的锐利天裂
+                // 天空裂天银河隙：随两端柔和收敛成清晰的锐利天裂
                 float skyAlongTaper = 1.0 - smoothstep(maxSpanPx * 0.38, maxSpanPx * 0.92, abs(alongPx));
                 float skyGap = effSkyGap * (0.45 + 0.55 * skyAlongTaper);
                 skyTearMask = max(skyTearMask, (1.0 - smoothstep(max(0.5, skyGap * 0.55), max(1.0, skyGap), absAcross)) * pAlpha * sweepMask);
@@ -323,7 +323,7 @@ void main() {
         }
     }
 
-    // ════════════════════ 阶段 B：保留硬核天体物理 Gott (1985) 景深比例无畸变双像（最多 24 段） ════════════════════
+    // ════════════════════ 阶段 B：保留天体物理 Gott (1985) 景深比例无畸变双像（最多 24 段） ════════════════════
     float domLensWeight = 0.0;
     vec2 domCutOffsetUv = vec2(0.0);
     vec2 domGhostOffsetUv = vec2(0.0);

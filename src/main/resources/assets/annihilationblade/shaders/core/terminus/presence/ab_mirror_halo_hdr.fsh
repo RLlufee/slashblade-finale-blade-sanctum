@@ -5,13 +5,13 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃背后常驻奇观「多层空间破裂」五层 HDR & 精确深度 Warp Pass（OpenGL 3.2 Core）
+// 湮灭之刃背后常驻特效「多层空间破裂」五层 HDR & 精确深度 Warp Pass（OpenGL 3.2 Core）
 //   - 精准对接 st_bloom_down (threshold=0.92) 的四阶 HDR 能量分布：
 //       * 大面积暗体（裂口深腔、主碎镜暗面、暗曜轨道本体）保持 0~0.25 严格不进泛光；
 //       * 裂口近视角主锋刃、标志宽主弧脉冲头、双生微裂缝、小碎晶尖端稳过 1.5~3.8 出冷冽真泛光；
 //       * 拔刀撕裂峰值与纳刀合缝冷白终结线冲上 4.5~6.5 触发变形水平星芒！
 //   - 修复 Warp Pass 深度通道编码：严格输出 (uvDelta.x, uvDelta.y, vViewDist * weight, weight)，
-//     完美对接 st_warp_apply.fsh 的 arcDist = B / A 防前景鬼影护卫，让后景 3 片透明折射薄片
+//     准确对接 st_warp_apply.fsh 的 arcDist = B / A 防前景鬼影护卫，让后景 3 片透明折射薄片
 //     与中心裂口真正切出干净刚性的空间错位与柯西棱镜色散！
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 主世界深度
@@ -178,7 +178,7 @@ void main() {
         float razor = exp(-pow(distOut / 0.16, 2.0));
         float sheath = exp(-distOut * 4.2);
         float flow = 0.84 + 0.16 * sin(vUv.y * 16.0 - StTime * (2.6 + combat * 4.2));
-        // 严格门控洋红：待机保持纯粹冷蓝×冰青白，拔刀峰值/高解放态精准点燃裂界冷洋红
+        // 严格门控洋红：待机保持纯冷蓝×冰青白，拔刀峰值/高解放态精准点燃裂界冷洋红
         float magGate = stSaturate(tear * 1.45 + phase * 0.65 + (isBranch ? (0.04 + 0.22 * combat) : 0.0));
 
         vec3 nearEmit = cCyan * (razor * 2.10 + sheath * 0.48) * rimBright
@@ -321,7 +321,7 @@ void main() {
         float radial = abs(vUv.y - 0.5) * 2.0;
         float tipFade = smoothstep(0.0, 0.14, axial);
         if (vItemIdx == 1) {
-            // 纳刀合缝冷白终结线：像素级极锐冷白核 + 中段冷银星芒焦点（稳稳拉出电影级水平变形星芒！）
+            // 纳刀合缝冷白终结线：像素级极锐冷白核 + 中段冷银星芒焦点（稳稳拉出水平变形星芒！）
             float needle = exp(-pow(radial / 0.115, 2.0));
             float aura = exp(-pow(radial / 0.36, 2.0));
             float midGlint = exp(-pow((vUv.x - 0.5) / 0.10, 2.0)) * exp(-pow(radial / 0.34, 2.0));

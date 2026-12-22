@@ -106,7 +106,7 @@ abstract class TerminusPresencePrimitives {
 
    /**
     * 构建一段完全封闭的 3D 六边形斜切倒角变宽厚晶体弧片（前/后宽面 + 4 条削棱倒角面 + 首尾斜切端帽）。
-    * 相比扁平矩形带，六棱晶体断面在任意视角下都能读出明确厚度、锐利外刃与深邃晶体质感。
+    * 相比扁平矩形带，六棱晶体断面在任意视角下都能读出明确厚度、锐利外刃与深邃晶体表现。
     *
     * @param tierCode 0.92=视觉标志宽主弧, 0.55=偏心交叉弧, 0.20=深景/近景短弧
     */
@@ -162,7 +162,7 @@ abstract class TerminusPresencePrimitives {
                endBiasRad = u * 0.055F;
             }
          } else if (profileMode == ARC_PROFILE_TAIL_CUT) {
-            // 紧随主弧断口的断尾：前端陡断宽口，后端优雅削尖
+            // 紧随主弧断口的断尾：前端陡断宽口，后端平滑削尖
             float remain = 1.0F - frac;
             float taper = (float)Math.pow(remain, 0.78);
             curW = Mth.lerp(taper, minHalfW * 0.65F, peakHalfW);
@@ -171,7 +171,7 @@ abstract class TerminusPresencePrimitives {
                endBiasRad = -(1.0F - frac / 0.14F) * 0.048F;
             }
          } else {
-            // 经典非对称双尖锐断弧（略偏后段加宽，告别呆板对称）
+            // 经典非对称双尖锐断弧（略偏后段加宽，避免呆板对称）
             float s0 = Math.min(1.0F, frac / 0.18F);
             float s1 = Math.min(1.0F, (1.0F - frac) / 0.22F);
             float env = Math.min(s0, s1);

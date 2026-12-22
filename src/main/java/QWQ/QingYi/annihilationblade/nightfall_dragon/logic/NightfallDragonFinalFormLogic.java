@@ -53,12 +53,12 @@ import QWQ.QingYi.annihilationblade.config.ModConfig;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * 魔龙夜陨 - 终极形态 (Final Form State & Special Effects) 逻辑全解
+ * 魔龙夜陨 - 终焉形态 (Final Form State & Special Effects) 逻辑全解
  * 
  * 本类是模组中最复杂且强大的逻辑核心，包含以下模组开发的高阶玩法：
  * 
  * 持刀者最高优先级免死 (onBearerHurt / onBearerDeath -
- * EventPriority.HIGHEST)：只要背包中带有终极形态魔龙刀，拦截一切伤害与死亡事件（取消事件、恢复血量与饱食度，并把伤害 100%
+ * EventPriority.HIGHEST)：只要背包中带有终焉形态魔龙刀，拦截一切伤害与死亡事件（取消事件、恢复血量与饱食度，并把伤害 100%
  * 弹射给攻击者）。
  * 龙神之躯 (Dragon God Body) 悬浮与掉虚空拯救：赋予玩家创造飞行权限 (mayfly)，并在玩家落入 Y < -64
  * 虚空时瞬间传送回 320 高空。
@@ -215,7 +215,7 @@ public final class NightfallDragonFinalFormLogic {
       UUID playerId = player.getUUID();
       purgeSuppression(player.level().getGameTime());
 
-      // 背包内如果没有终极形态武器，清理飞行持锁和冻结数据
+      // 背包内如果没有终焉形态武器，清理飞行持锁和冻结数据
       if (!hasFinalFormInInventory(player)) {
          BladeFlightManager.syncToken(player, FLIGHT_TOKEN, false);
          if (ownsFrozenMob(playerId)) {
@@ -592,7 +592,7 @@ public final class NightfallDragonFinalFormLogic {
    }
 
    /**
-    * 生命值低于 50% 的生物触发终极斩杀（绝对抹杀）。
+    * 生命值低于 50% 的生物触发直接斩杀（绝对抹杀）。
     */
    private static void executeIfBelowHalf(Player player, LivingEntity target) {
       if (target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F

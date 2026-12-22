@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:st_optics_cosmic.glsl>
 
 // =================================================================================================
-// 背后双轨三轴浑天仪 × 立体多翎极星观测翼 × 双面蓝宝石棱镜星晶 终极着色器（精细视觉）
+// 背后双轨三轴浑天仪 × 立体多翎极星观测翼 × 双面蓝宝石棱镜星晶核心着色器（精细视觉）
 //   - 与 st_armillary_body.json（真预乘 ONE, 1-SRC_ALPHA + 24-bit D24 硬件深度自遮挡）
 //     和 st_armillary_wing.json（真加法 ONE, ONE + 继承 D24 零透穿自遮挡）严格配对；
 // - 严格贯彻四阶线性 HDR 动态范围纪律 + 动态双色域相变（极夜星海蓝紫×天文星金 ↔ 超新星炽紫×多普勒绯红）：
@@ -367,7 +367,7 @@ void main() {
 
         float filmNm = 410.0 + 160.0 * u + 75.0 * sin(u * 11.0 - StTime * 2.2 + featherSeed * ST_TAU);
         vec3 irid = stThinFilmIridescence6Band(ndv, filmNm, 1.50);
-        // 羽轴宽度收细一半（0.14 -> 0.075），精致锐利不糊白
+        // 羽轴宽度收细一半（0.14 -> 0.075），精细锐利不糊白
         float centerQuill = exp(-pow(distFromAxis / 0.075, 2.0)) * (1.0 - smoothstep(0.86, 1.0, u));
         float rimGlow = smoothstep(max(0.05, bladeWidth - 0.20), max(0.08, bladeWidth), distFromAxis) * shapeMask;
         float tipFlare = smoothstep(0.70, 0.98, u) * shapeMask;

@@ -310,7 +310,7 @@ public final class TerminusTooltipEvents {
       TerminusPoemDirector.ClosingSnapshot closingSnap = TerminusPoemDirector.ClosingSnapshot.INACTIVE;
 
       if (mode == TerminusLiquidGlassPass.DebugPreviewMode.POEM) {
-         // 每 4.2s 轮播三句短弧排开 + 同步循环演示终章「执此刃者 → 无需胜利」金银刃线蚀刻改字
+         // 每 4.2s 轮播三句短弧排开 + 同步循环演示终段「执此刃者 → 无需胜利」金银刃线蚀刻改字
          int lineIdx = ((int)(tSec / 4.2F)) % TerminusPoemDirector.DRIFTING_POEM_LINE_COUNT;
          float etchCycle = (tSec % 4.2F) / 4.2F;
          float etchP = net.minecraft.util.Mth.clamp((etchCycle - 0.15F) / 0.55F, 0.0F, 1.0F);

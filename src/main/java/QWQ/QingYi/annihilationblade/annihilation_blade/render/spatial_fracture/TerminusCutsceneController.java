@@ -178,7 +178,7 @@ public final class TerminusCutsceneController {
       float silenceMix,
       float slashStage,
       float slashFlash,
-      // Act V 4D 拓扑魔方蓄力锁魂、狂暴砸脸与神识归体参数
+      // Act V 4D 拓扑魔方蓄力锁魂、高强度砸脸与神识归体参数
       float curtainSplit,
       float reentryMix,
       float slamCoil,
@@ -613,7 +613,7 @@ public final class TerminusCutsceneController {
       float slashLocalFrac = (tick >= 346.0F && tick < 370.0F) ? ((tick - 346.0F) % 6.0F) / 6.0F : 1.0F;
       float slashFlash = (tick >= 346.0F && tick < 370.0F) ? (1.0F - smoothstep(0.0F, 0.55F, slashLocalFrac)) : 0.0F;
 
-      // Act V 多边形黑曜崩裂揭幕 + 4D 拓扑魔方蓄力锁魂（414~427t）→ 狂暴迎面砸脸（427~442.2t）→ 神识砸回本体（442.2~456t）
+      // Act V 多边形黑曜崩裂揭幕 + 4D 拓扑魔方蓄力锁魂（414~427t）→ 高强度迎面砸脸（427~442.2t）→ 神识砸回本体（442.2~456t）
       float curtainSplit = smoothstep(370.0F, 379.0F, tick);
       float reentryMix = smoothstep(436.0F, 456.0F, tick);
       float slamCoil = (tick >= 414.0F) ? smoothstep(414.0F, 427.0F, tick) : 0.0F;

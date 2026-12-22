@@ -213,7 +213,7 @@ public final class TerminusDirectorCamera {
             model.leftArm.zRot = Mth.lerp(w * 0.90F, model.leftArm.zRot, -0.18F);
          }
          case SHOT2_BEAM_DIVE -> {
-            // 破界斩开：身形凌厉前倾，左臂后甩卸力收锋
+            // 破界斩开：身形大幅前倾，左臂后甩卸力收锋
             model.body.xRot = Mth.lerp(w * 0.75F, model.body.xRot, 0.24F);
             model.body.yRot = Mth.lerp(w * 0.75F, model.body.yRot, -0.34F);
             model.leftArm.xRot = Mth.lerp(w * 0.85F, model.leftArm.xRot, 0.36F);

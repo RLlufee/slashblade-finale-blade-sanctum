@@ -32,7 +32,7 @@ import org.lwjgl.openal.EXTEfx;
  *       严格豁免 UI 与本模组自身技能音轨）；</li>
  *   <li><b>齐斩爆后耳鸣回升</b>：2.5 秒平滑低通舒展 + 空间金属尾韵消散；</li>
  *   <li><b>外部 {@code terminus/*.ogg} 槽位预留</b>：自动按需探测 {@code assets/annihilationblade/sounds/terminus/<name>.ogg}，
- *       放入精选母带即可零代码生效，当前未放素材时优雅过渡。</li>
+ *       放入精选母带即可零代码生效，当前未放素材时平滑过渡。</li>
  * </ul>
  * 若底层声卡驱动不支持 {@code ALC_EXT_EFX}，自动静默退让至 {@link AudioSilencer}，绝不报错或崩溃。
  */
@@ -106,7 +106,7 @@ public final class DimensionAcousticDirector {
          if (effect > 0 && slot > 0 && AL10.alGetError() == AL10.AL_NO_ERROR) {
             EXTEfx.alEffecti(effect, EXTEfx.AL_EFFECT_TYPE, EXTEfx.AL_EFFECT_REVERB);
             if (AL10.alGetError() == AL10.AL_NO_ERROR) {
-               // 冷冽空间金属回廊混响预设（高密度、清透金属反射、1.45s 优雅尾韵）
+               // 冷冽空间金属回廊混响预设（高密度、清透金属反射、1.45s 平滑尾韵）
                EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DENSITY, 0.92F);
                EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_DIFFUSION, 0.85F);
                EXTEfx.alEffectf(effect, EXTEfx.AL_REVERB_GAIN, 0.42F);
@@ -810,7 +810,7 @@ public final class DimensionAcousticDirector {
       );
    }
 
-   /** SE 6 虚无权域第五幕：现实重绘声场优雅回升（预留 {@code terminus/void_dominion_restore.ogg}）。 */
+   /** SE 6 虚无权域第五幕：现实重绘声场平滑回升（预留 {@code terminus/void_dominion_restore.ogg}）。 */
    public static void triggerVoidDominionRestore(Vec3 worldPos, float distanceFactor) {
       if (distanceFactor <= 0.04F) {
          return;

@@ -602,7 +602,7 @@ vec4 styleShockCone(vec2 uv) {
 }
 
 // 13. 360° 三平面无缝沸腾日冕 / 日蚀球壳（配合 deformedSphere + geoCenter）：
-// 从任意俯仰视角（包括地面仰视）看都完美无极点拉伸与接缝，支持暗黑日蚀内核与金紫耀斑外层。
+// 从任意俯仰视角（包括地面仰视）看都无极点拉伸与接缝，支持暗黑日蚀内核与金紫耀斑外层。
 // params: x = 边缘日冕锐度, y = 湍流对比度, z = 流动速度, w = 脉动强度
 vec4 styleCorona(vec2 uv) {
     vec3 normal = surfaceNormal();

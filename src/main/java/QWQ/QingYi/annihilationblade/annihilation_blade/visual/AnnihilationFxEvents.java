@@ -585,7 +585,7 @@ public final class AnnihilationFxEvents {
       ));
    }
 
-   /** 524t 终极碎星超新星同步清算信号。 */
+   /** 524t 最终碎星超新星同步清算信号。 */
    public static void spatialFractureDetonate(
       int handle, ServerLevel level, Player player, Vec3 center,
       double visualRadius, float visualScale, int slashCount, long seed, int[] executedIds

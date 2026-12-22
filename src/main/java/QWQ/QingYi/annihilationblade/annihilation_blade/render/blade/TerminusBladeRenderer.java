@@ -36,13 +36,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * 湮灭之刃刀体美学 {@link RenderOverrideEvent} 监听器（三态相变 + 第一人称真 HDR Bloom 联动）。
+ * 湮灭之刃刀体外观 {@link RenderOverrideEvent} 监听器（三态相变 + 第一人称真 HDR Bloom 联动）。
  * <p>
  * <ul>
  *   <li>严格 {@code ThreadLocal<Boolean>} 防重入并对称复位 SlashBlade 静态态，绝不影响其余四把命名刀与第三方拔刀剑；</li>
  *   <li>精准匹配 {@code annihilation_blade.obj} 实测刀尖 {@code (-291.7, -5.0, 0.0)} 与刀根 {@code (-42.5, 2.0, 0.0)} 供虚空居合刀光消费；</li>
  *   <li>第一人称无光影走 {@link HandPostPass}（{@code rendererKey = "terminus"}）享受独立 4 级真 HDR Bloom + 冷冰青/洋红水平微星芒；
- *       光影包或手动关闭手部 Bloom 时自动优雅退让至极克制冷锐刃边壳。</li>
+ *       光影包或手动关闭手部 Bloom 时自动平滑退让至极克制冷锐刃边壳。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

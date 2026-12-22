@@ -162,7 +162,7 @@ public final class HandPostPass {
       this.enqueueHandMesh(DEFAULT_RENDERER_KEY, currentPose, handProj, model, target, texture, shaderMode, momentum);
    }
 
-   /** 按武器 {@code rendererKey} 接收第一人称刀身/护手/刀鞘网格（支持多把终极刀主副手并存合批）。 */
+   /** 按武器 {@code rendererKey} 接收第一人称刀身/护手/刀鞘网格（支持多把核心命名刀主副手并存合批）。 */
    public void enqueueHandMesh(
       String rendererKey,
       Matrix4f currentPose,

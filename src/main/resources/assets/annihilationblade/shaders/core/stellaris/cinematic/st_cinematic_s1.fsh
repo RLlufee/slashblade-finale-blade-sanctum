@@ -20,7 +20,7 @@ out vec4 outEmit;
 //   - 零接缝 3D 体积破云流丝（彻底移除有接缝的 2D atan 糊屏条）；
 //   - 零硬边解析轨道星柱（平滑归零包络彻底消灭光柱截断盒）；
 //   - 高对比极夜超级单体 3 八度 Beer-Powder 破云云海（深靛云腹 × 中心星柱炽青白银边）；
-//   - 电影级晨昏线行星（高频 3D FBM 锐利海陆/山脊浮雕/行星风暴云带 + 右上日照新月大气弧 + 极夜暗半球七星阵与 7+1 冲天星柱）；
+//   - 晨昏线行星（高频 3D FBM 锐利海陆/山脊浮雕/行星风暴云带 + 右上日照新月大气弧 + 极夜暗半球七星阵与 7+1 冲天星柱）；
 //   - 末地变体专属：深黑曜星核 + 斜贯 2.39:1 银幕的土星级多带卡西尼缝冰晶星环（真前后深度互穿与星球本影截断）。
 // =================================================================================================
 
@@ -175,7 +175,7 @@ vec3 evalPlanetSurface(
         surfEmit += vec3(0.10, 0.82, 1.00) * (pCloud * cloudRidge * pillarLight * 0.16);
     }
 
-    // 2. 极夜暗半球七星星座星盘阵纹（低空压暗避免下缘烧白，随跃入轨道宏伟点亮！）
+    // 2. 极夜暗半球七星星座星盘阵纹（低空压暗避免下缘烧白，随跃入轨道大尺度点亮！）
     float orbitalArrayVis = smoothstep(14.0, 140.0, camAltKm) * (0.32 + 0.68 * smoothstep(0.15, 0.72, s1Prog)) * beamPower;
     if (pSurf.y > planetR * 0.35 && orbitalArrayVis > 0.005) {
         vec2 q = pSurf.xz;
@@ -325,7 +325,7 @@ vec3 evalOrbitalStarPillars(
             continue;
         }
 
-        // 由底至顶优雅微收尖，杜绝粗大呆板灯管感
+        // 由底至顶平滑微收尖，杜绝粗大呆板灯管感
         float taper = mix(1.0, 0.45, uSeg);
         float rCore = ((i == 0) ? (1.45 * baseRadScale + rayT * 0.0018) : (0.98 * baseRadScale + rayT * 0.0012)) * taper;
         float rHalo = rCore * 4.5;
@@ -424,7 +424,7 @@ void main() {
         vec3 surfCol = evalPlanetSurface(
             pSurf, rd, planetR, sunDir, envVariant, timeSec, seed, camAltKm, s1Prog, arrayScaleKm, beamPower, surfEmit
         );
-        // 严格收紧暗面大气雾叠加与菲涅耳弧度（pow 5.5），令平流层前景云海与海洋极度通透深邃，仅地平临边绽放瑞利蓝光！
+        // 严格收紧暗面大气雾叠加与菲涅耳弧度（pow 5.5），令平流层前景云海与海洋通透深暗，仅地平临边绽放瑞利蓝光！
         vec3 nSurf = normalize(pSurf);
         float surfDay = smoothstep(-0.16, 0.26, dot(nSurf, sunDir));
         float ndv = max(dot(nSurf, -rd), 0.0);

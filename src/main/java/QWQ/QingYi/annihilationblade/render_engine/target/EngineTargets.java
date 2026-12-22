@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import QWQ.QingYi.annihilationblade.render_engine.capture.RuneCache;
 /**
- * 星穹引擎全部离屏浮点目标的统一仓库（终极升格：新增共享 24-bit 硬件自遮挡深度 RBO 供 body 与 hdrGeo 零穿模同步）。
+ * 星穹引擎全部离屏浮点目标的统一仓库（扩展：新增共享 24-bit 硬件自遮挡深度 RBO 供 body 与 hdrGeo 零穿模同步）。
  */
 @OnlyIn(Dist.CLIENT)
 public final class EngineTargets {
@@ -36,7 +36,7 @@ public final class EngineTargets {
    public final FxTarget[] bloomDown = new FxTarget[BLOOM_LEVELS];
    public final FxTarget[] bloomUp = new FxTarget[BLOOM_LEVELS];
 
-   /** 1/4 分辨率电影级变形水平星芒（Anamorphic Streak）乒乓缓冲。 */
+   /** 1/4 分辨率变形水平星芒（Anamorphic Streak）乒乓缓冲。 */
    public final FxTarget streakA = new FxTarget(FxTarget.Format.RGBA16F);
    public final FxTarget streakB = new FxTarget(FxTarget.Format.RGBA16F);
 

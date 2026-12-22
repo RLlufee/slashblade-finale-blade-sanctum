@@ -383,7 +383,7 @@ public final class TerminusJudgementNode {
          this.burstVel = new Vector3f(burstVel);
          this.seed01 = rng.nextFloat();
 
-         // 生成狭长锋锐的匕首级玻璃崩裂片（突出主尖角，告别胖菱形与绿纸板感）
+         // 生成狭长锋锐的匕首级玻璃崩裂片（突出主尖角，避免胖菱形与绿纸板感）
          float step = (float)(Math.PI * 2.0 / this.sides);
          float baseAng = rng.nextFloat() * FxMath.TAU;
          float elong = 0.34F + rng.nextFloat() * 0.24F;

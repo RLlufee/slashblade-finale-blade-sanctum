@@ -28,13 +28,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 魔龙夜陨 - 终极 SA【神陨·宇宙夜陨降临】 (Cosmic Nightfall Descent) 逻辑类
+ * 魔龙夜陨 - 奥义 SA【神陨·宇宙夜陨降临】 (Cosmic Nightfall Descent) 逻辑类
  * 
  * 包含三个阶段的天灾级演出与规则：
  * 
  *   一阶段：引力撕裂与暗星聚能 (0 ~ 10 Ticks)：寻找视线前方最远 40 格焦点，拉扯 24 格内敌对实体至焦点并浮空。
  *   二阶段：夜陨星雨轰炸 (10 ~ 40 Ticks)：在焦点高空 15 格处打开多维裂隙，节流下落 15 轮流星/龙刃暴击与地爆。
- *   三阶段：暗星坍缩与法则湮灭 (40 ~ 50 Ticks)：暗星内核剧烈坍缩，引发大范围终极湮灭冲击波、剥离护盾并斩杀半血目标。
+ *   三阶段：暗星坍缩与法则湮灭 (40 ~ 50 Ticks)：暗星内核剧烈坍缩，引发大范围湮灭冲击波、剥离护盾并斩杀半血目标。
  * 
  */
 import QWQ.QingYi.annihilationblade.config.ModConfig;

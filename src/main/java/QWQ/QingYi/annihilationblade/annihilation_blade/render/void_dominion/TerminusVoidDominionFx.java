@@ -47,11 +47,11 @@ import org.joml.Vector3f;
 import static QWQ.QingYi.annihilationblade.annihilation_blade.render.void_dominion.TerminusVoidDominionNode.*;
 
 /**
- * 湮灭之刃 SE 6「虚无权域·万象湮灭」新一代五幕导演级总控特效（{@code FxTypes.TERMINUS_VOID_DOMINION = 34}）。
+ * 湮灭之刃 SE 6「虚无权域·万象湮灭」新一代五幕多机位总控特效（{@code FxTypes.TERMINUS_VOID_DOMINION = 34}）。
  * <p>
  * <ul>
  *   <li><b>100% 纯黑 × 瓷白 × 苍银（0% 杂色 / 0% 蓝肥皂泡 / 0% FOV 抽风 / 0% 原版粒子）</b>；</li>
- *   <li><b>双轨现实蓝图覆写</b>：Embeddium/光影下以旗舰 Stage 4 双输出 {@code ab_void_dominion_scene} 为主轨
+ *   <li><b>双轨现实蓝图覆写</b>：Embeddium/光影下以核心 Stage 4 双输出 {@code ab_void_dominion_scene} 为主轨
  *       （五阶制图色阶、45° 三平面 CAD 排线、Pristine Grid 模 16 零跳格、方案 A 球内密闭深墨幕墙）；
  *       原版高配下自动同步启用 Track A 单 Pass 区块覆写；</li>
  *   <li><b>真 3D ∅ 巨构 × 真物理 CRT 归零 × 14 层实体切片 × 真 {@code [REDACTED]} 封条 × 跨 SE 实时蓝图共振</b>。</li>

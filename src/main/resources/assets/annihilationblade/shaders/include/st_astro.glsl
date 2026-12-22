@@ -1,4 +1,4 @@
-// Stellaris Engine 天体深空与苍穹奇观库（升格版，需先引入 st_common 与 st_optics）：
+// Stellaris Engine 天体深空与苍穹特效库（扩展版，需先引入 st_common 与 st_optics）：
 //  1. 抗裁切 LUT 像素脚印星场（分离极亮星供 SceneEmit 进入 Bloom/星芒）；
 //  2. 360° 无缝 3D 体积噪声暗尘埃银河 + 螺旋星系；
 //  3. Hillaire 风格物理瑞利/米氏星穹暮光大气 + 3 层世界锚定云洞前向银边散射；
@@ -147,7 +147,7 @@ vec3 stMilkyWay(vec3 dir, float time, out float dustTransmittance) {
     return nebula * density * 0.52 * (0.26 + 0.74 * dustTransmittance);
 }
 
-// 物理大气瑞利/米氏星穹暮光散射（赋予夺夜好莱坞科幻大片级地平线空气透视，告别死黑涂色）
+// 物理大气瑞利/米氏星穹暮光散射（赋予夺夜好莱坞科幻大片级地平线空气透视，避免死黑涂色）
 vec3 stCosmicAtmosphereTwilight(vec3 dir, vec3 zenithGlowDir) {
     float horizon = exp(-max(dir.y, 0.0) * 6.2);
     float midSky = exp(-max(dir.y, 0.0) * 2.1);

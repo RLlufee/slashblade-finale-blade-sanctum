@@ -129,7 +129,7 @@ public final class StellarisBladeRenderer {
                if (!greedy2d.empty()) {
                   RenderType shellRt = StellarisBladeRenderTypes.bladeShell(texture, StellarisBladeRenderTypes.ShellVariant.GUI);
                   VertexConsumer vc = event.getBuffer().getBuffer(shellRt);
-                  // 降低旧 2D 轮廓壳不透明度以与 st_gui_halo 圣物光环优雅协同，不抢轮廓锐度
+                  // 降低旧 2D 轮廓壳不透明度以与 st_gui_halo 圣物光环协同配合，不抢轮廓锐度
                   greedy2d.emitTo(vc, poseStack, 175, 240, 255, 110);
                }
             }

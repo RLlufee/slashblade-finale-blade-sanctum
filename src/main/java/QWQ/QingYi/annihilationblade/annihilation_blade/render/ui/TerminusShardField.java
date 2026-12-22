@@ -17,7 +17,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li><b>动态 360° 碎裂求解</b>：委托 {@link TerminusFractureLayoutSolver} 基于会话级 {@code fractureSeed}
  *       生成全 360° 随机落位、5~7 边不规则水晶轮廓、{@code ±3° ~ ±6°} 自然倾角、物理质量及 24 轮防重叠/视界镂空/屏幕边界约束；</li>
  *   <li><b>2.5D 刚体碰撞与奇点吞噬</b>：为 M3/M4 预留完整零 GC 刚体速度、角速度、实体压按 3D 弹簧与黑洞吞噬状态字段；</li>
- *   <li><b>实时交互与分层驱动</b>：核心碎镜平时保持自然倾角、光标靠近自动扶正；中层铭文实现相互避让与屏幕边界保护彻底告别叠字裁切。</li>
+ *   <li><b>实时交互与分层驱动</b>：核心碎镜平时保持自然倾角、光标靠近自动扶正；中层铭文实现相互避让与屏幕边界保护避免叠字裁切。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -92,7 +92,7 @@ public final class TerminusShardField {
       ARCHIVE
    }
 
-   /** 中层散花铭文碎镜载荷（前三句诗意短句 / 第 4 句终章孤片 / 附魔词条 / 蓝图删档符）。 */
+   /** 中层散花铭文碎镜载荷（前三句诗意短句 / 第 4 句末句孤片 / 附魔词条 / 蓝图删档符）。 */
    public record LoreSpec(
       String text,
       String altText,

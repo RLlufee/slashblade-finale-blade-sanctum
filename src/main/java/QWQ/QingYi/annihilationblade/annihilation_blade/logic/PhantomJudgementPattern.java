@@ -114,7 +114,7 @@ public final class PhantomJudgementPattern {
 
    /**
     * 四种有机曲线扰动偏移（独立实现：螺旋轨道、水平蛇行、椭圆摆动、双频波纹），
-    * 赋予漫天碎刃鱼群般灵动的曲线绕袭轨迹，彻底告别死板直线飞弹。
+    * 赋予漫天碎刃鱼群般灵动的曲线绕袭轨迹，避免死板直线飞弹。
     */
    public static Vec3 motionOffset(int mode, Vec3 baseDir, double t, double phase, double amp) {
       Vec3 dir = safeNormalize(baseDir, new Vec3(0.0, 0.0, 1.0));
@@ -194,7 +194,7 @@ public final class PhantomJudgementPattern {
    }
 
    /**
-    * 归鞘终点（施法者身侧右下方刀锋收束锚点，第一人称优雅掠过右下方且绝不挡住准星）。
+    * 归鞘终点（施法者身侧右下方刀锋收束锚点，第一人称平滑掠过右下方且绝不挡住准星）。
     */
    public static Vec3 recallAnchor(Vec3 casterFeet, float height, Vec3 lookDir, float scale) {
       Vec3 center = casterCenter(casterFeet, height);

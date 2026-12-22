@@ -67,7 +67,7 @@ public final class FxScreenState {
       this.addFlash(rgb, strength, 0.35F);
    }
 
-   /** 带过曝与细腻胶片颗粒控制的爆闪（适合大招坍缩、天柱引爆等强冲击瞬间）。 */
+   /** 带过曝与细密胶片颗粒控制的爆闪（适合大招坍缩、天柱引爆等强冲击瞬间）。 */
    public void addFlash(int rgb, float strength, float boost) {
       if (strength > this.flash) {
          this.flash = strength;

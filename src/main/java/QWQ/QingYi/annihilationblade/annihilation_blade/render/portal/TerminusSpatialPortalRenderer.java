@@ -28,9 +28,9 @@ import org.lwjgl.opengl.GL13;
  * <ol>
  *   <li><b>深陷立体异界门腔（Part 0，写 D24）</b>：向门面后方深凹 {@code 0.42m} 的非对称 14 边楔形深渊腔，
  *       结合 {@code WorldCapture} 3×2 实时环境图集 + 每座门独立的歪斜/倒置折射旋转相位 + 3 层视差镜廊，
- *       令透过门洞看到的真实世界呈错位倾倒奇观，且穿门刀线/残影具备真实前后深度遮挡；</li>
+ *       令透过门洞看到的真实世界呈错位倾倒效果，且穿门刀线/残影具备真实前后深度遮挡；</li>
  *   <li><b>锋锐暗曜厚晶裂框（Part 1，写 D24）</b>：沿 14 节点非对称锯齿轮廓构筑外翻亮晶斜唇、厚实倒角侧壁与
- *       2 条不对称短折角空间分叉，呈现纯冷靛原画厚晶宝石质感；</li>
+ *       2 条不对称短折角空间分叉，呈现纯冷靛原画厚晶宝石表现；</li>
  *   <li><b>空间剪切环与穿门波纹（Part 2，仅进 HDR / Warp）</b>：刀光穿门瞬间激起高频冰青/过载洋红柯西色散涟漪。</li>
  * </ol>
  */
@@ -92,7 +92,7 @@ public final class TerminusSpatialPortalRenderer {
     * @param upHint         门面纵轴参考（如倾斜 14° 或顺斩向倾斜）
     * @param halfWidth      满开时门洞半宽（米）
     * @param halfHeight     满开时门洞半高（米）
-    * @param openFactor     横撕展开度（0.02 = 细缝锚线，1.0 = 全开宏伟门洞）
+    * @param openFactor 横撕展开度（0.02 = 细缝锚线，1.0 = 全开大尺度门洞）
     * @param pulseEnergy    穿门/纳刀脉冲高能（0..2.5）
     * @param seedIndex      每座门唯一整数索引（用于区分歪斜折射角与锯齿微偏）
     * @param magentaPulse   极克制过载洋红权重（0..1，仅穿门爆发或神威联动时短暂燃起）

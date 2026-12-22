@@ -564,7 +564,7 @@ public final class StellarisTooltipShowcaseController {
       // 在 GL Y-up 坐标系下计算法则特征方向向量
       switch (law) {
          case COSMIC_STRING_CUT -> {
-            // 斜贯全屏的居合斩线角度：每次连点轻微错开角度，保持凌厉对角张力（22°..42° 或 138°..158°）
+            // 斜贯全屏的居合斩线角度：每次连点轻微错开角度，保持锐利对角张力（22°..42° 或 138°..158°）
             boolean flip = (this.castSequence & 1) == 0;
             float deg = flip ? (142.0F + (this.lawSeed - 0.5F) * 18.0F) : (30.0F + (this.lawSeed - 0.5F) * 18.0F);
             float rad = deg * Mth.DEG_TO_RAD;
@@ -572,7 +572,7 @@ public final class StellarisTooltipShowcaseController {
             this.lawDirY = Mth.sin(rad);
          }
          case GAMMA_THUNDERBURST -> {
-            // 星穹龙骸轨道炮阵列初始化：随机抽取本场追猎方位、环阵偏转/轮向与压轴双龙王阵型
+            // 星穹龙骸轨道炮阵列初始化：随机抽取本场追猎方位、环阵偏转/轮向与终段双龙王阵型
             StellarisTooltipGammaArray.clearGammaArray(this);
             StellarisTooltipGammaArray.rollGammaFormation(this);
             this.gammaFocusGuiX = originGuiX;
@@ -790,7 +790,7 @@ public final class StellarisTooltipShowcaseController {
             }
          }
          case GAMMA_THUNDERBURST -> {
-            // 2.0 三幕星穹龙骸轨道炮阵列（3.05s）：4 门追鼠疾射 + 4 门顺时针环阵连射 + 压轴双子龙王重炮交叉合围
+            // 2.0 三幕星穹龙骸轨道炮阵列（3.05s）：4 门追鼠疾射 + 4 门顺时针环阵连射 + 终段双子龙王重炮交叉合围
             StellarisTooltipGammaArray.tickGammaArray(this, dt, geom, cb);
          }
          case VACUUM_DECAY_COLLAPSE -> {

@@ -9,7 +9,7 @@
 //   - 共享 D24 硬件深度 + SceneDepth/ReliefMeta 软遮挡 + 四阶线性 HDR 动态范围纪律：
 //       Part 0: 水平「熵灭视界薄盘」（极夜深靛真空底盘 + 双层超薄冰白冲击锋 + 36 刻度径向冰裂微纹 + 6 波长薄膜冷虹）
 //       Part 1: 心脏 4 芒 + 8 芒解析衍射星芒（水平主芒衔接变形星芒 + 45° 副芒 + 针尖白热奇点核 HDR 6~11）
-//       Part 2: 纵轴极地冰针射线（垂直贯穿视界薄盘的冷冽针芒，拉满三维空间立体纵深）
+//       Part 2: 纵轴极地冰针射线（垂直贯穿视界薄盘的冷冽针芒，强化三维空间立体纵深）
 // =================================================================================================
 uniform sampler2D Sampler0; // 全分辨率 R32F 共享场景深度
 uniform sampler2D Sampler1; // 3D 浮雕法阵 RGBA32F ReliefMeta
@@ -93,7 +93,7 @@ void main() {
         float trailWidth = mix(0.22, 0.09, prog);
 
         if (!hdrPass) {
-            // 极夜深靛真空暗核底环：确保正午强光下视界薄盘切面极其凌厉
+            // 极夜深靛真空暗核底环：确保正午强光下视界薄盘切面边缘锐利
             float band = exp(-pow((r - frontR * 0.88) / max(trailWidth * 0.85, 0.05), 2.0));
             float innerDisc = (1.0 - smoothstep(frontR * 0.15, frontR * 0.98, r)) * (0.48 * (1.0 - prog * 0.68));
             float darkMask = max(band * 0.82, innerDisc);

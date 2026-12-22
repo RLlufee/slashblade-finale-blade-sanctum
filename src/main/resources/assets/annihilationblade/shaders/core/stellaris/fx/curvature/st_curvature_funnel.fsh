@@ -137,7 +137,7 @@ void main() {
     float photonRing = exp(-pow((vRadialNorm - photonRingR) / (0.032 + 0.012 * strain), 2.0));
     float throatCore = exp(-pow(vRadialNorm / max(0.09, photonRingR * 0.65), 2.0));
 
-    // 6 波长掠射薄膜干涉（漏斗弯曲陡壁泛起精致物理色散膜）
+    // 6 波长掠射薄膜干涉（漏斗弯曲陡壁泛起精细物理色散膜）
     vec3 irid = stThinFilmIridescence6Band(ndv, 360.0 + 180.0 * vSinkNorm + 90.0 * n3.g, 1.38);
 
     // 严格遵守四阶线性 HDR 能量分布：

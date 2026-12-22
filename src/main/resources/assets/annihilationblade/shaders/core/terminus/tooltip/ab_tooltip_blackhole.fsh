@@ -5,7 +5,7 @@
 #moj_import <annihilationblade:ab_tooltip_blackhole_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端核心着色器（电影级 3D 体积流体星云吸积盘 × 日全食级双色温光子环 · OpenGL 3.2 Core）：
+// 湮灭之刃交互式黑洞碎镜 Tooltip终端核心着色器（3D 体积流体星云吸积盘 × 日全食级双色温光子环 · OpenGL 3.2 Core）：
 //   - Attachment 0 (outColor)：Z1 背层纯线性 HDR（无框 RK4 零测地线史瓦西黑洞 + 完整单路能量守恒 5 层纺锤哈勃星云吸积盘
 //                              + 暗尘埃自吸收丝缕 + 日蚀炽白双色温光子环 + 发丝级爱因斯坦透镜弧
 //                              + 深黑针尖星空 + 360° 外环后半圈），严格 0 混入原版 MC 屏幕！
@@ -274,7 +274,7 @@ void main() {
     vec3 camRight = camRight0 * cos(rollRad) + camUp0 * sin(rollRad);
     vec3 camUp    = -camRight0 * sin(rollRad) + camUp0 * cos(rollRad);
 
-    // 角动量耦合相对论透视广角呼吸：高速甩动时焦距微拉宽，阻尼减速时丝滑回正
+    // 角动量耦合相对论透视广角呼吸：高速甩动时焦距微拉宽，阻尼减速时平滑回正
     float focalLen = 2.18 - spinEnergy * 0.15;
     vec3 rayDir = normalize(camFwd * focalLen + camRight * pNorm.x + camUp * pNorm.y);
 
@@ -327,7 +327,7 @@ void main() {
         float rCyl = length(pos.xz);
         float uCylStep = stSaturate((rCyl - R_IN) / max(R_OUT - R_IN, 0.01));
         float envH = evalDiskHalfHeight(rCyl, R_IN, R_OUT);
-        // 仅在紧贴纺锤盘真实厚度包络内收紧步长（内圈 0.12 保高阶倒像极度丝滑，外圈 0.24 保全画幅 <90 步零截断！）
+        // 仅在紧贴纺锤盘真实厚度包络内收紧步长（内圈 0.12 保高阶倒像平滑，外圈 0.24 保全画幅 <90 步零截断！）
         bool inDiskBox = (rCyl > R_IN * 0.85 && rCyl < R_OUT * 1.02 && abs(pos.y) < envH * 1.75 + 0.16);
         float volMaxStep = mix(0.12, 0.24, uCylStep);
         float stepSz = clamp((r - RS * 0.85) * 0.145, 0.032, inDiskBox ? volMaxStep : 0.58);
@@ -467,14 +467,14 @@ void main() {
         float sideGain = mix(0.90, 1.16, rightBias);
         vec3 eclipseRing = (ringCoreWhite * coreRazor + rimTint * (innerRim + outerVeil)) * (sideGain * ringEnergyMul);
 
-        // 外围 2 道极细防断续抗锯齿爱因斯坦引力透镜银丝弧（1.35px 丝滑连续蛛丝，绝不断点亦不抢星云戏份！）
+        // 外围 2 道极细防断续抗锯齿爱因斯坦引力透镜银丝弧（1.35px 平滑连续蛛丝，绝不断点亦不抢星云戏份！）
         float arcGate = mix(1.0, 0.10, panelOpacity) * (1.0 - inBp * 0.78);
         float a1 = exp(-abs(minR - 4.42) * 145.0) * stSafePow(0.5 + 0.5 * sin(prAng * 1.0 - orbitYaw * 1.2 + 2.35), 7.2);
         float a2 = exp(-abs(minR - 5.45) * 160.0) * stSafePow(0.5 + 0.5 * sin(prAng * 1.0 + orbitYaw * 0.9 - 0.55), 8.2);
         float fineArcs = (a1 * 0.095 + a2 * 0.068) * arcGate * (1.0 + spinEnergy * 0.45);
         vec3 arcHdr = mix(rimTint, ringCoreWhite, 0.78) * fineArcs;
 
-        // 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出纯正黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
+        // 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出标准黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
         float harmCorona = stSaturate(HarmonicMeta.x) * (1.0 - inBp);
         if (harmCorona > 0.004) {
             float coronaWave = 0.68 + 0.32 * sin(prAng * 6.0 - timeSec * 1.15);
@@ -483,7 +483,7 @@ void main() {
             eclipseRing += vec3(1.00, 0.62, 0.12) * ((coronaLine * 1.85 + coronaHalo) * ringEnergyMul);
         }
 
-        // 蓝图态下光子环极锐利瓷白，保持极简建筑线稿质感
+        // 蓝图态下光子环极锐利瓷白，保持极简建筑线稿表现
         if (inBp > 0.002) {
             eclipseRing = mix(eclipseRing, ringCoreWhite * (exp(-dPhoton * 18.0) * 3.6 + exp(-dPhoton * 6.2) * 0.38), inBp);
         }

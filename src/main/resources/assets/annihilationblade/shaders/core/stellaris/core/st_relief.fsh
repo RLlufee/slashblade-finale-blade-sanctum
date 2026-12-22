@@ -89,7 +89,7 @@ vec4 samplePlanarFields(
         // 仅隐退内圈 18 篆星（rNorm < 0.54），100% 保留外圈 48 篆星微文带（rNorm ∈ [0.808, 0.924]）
         float innerRuneBand = 1.0 - smoothstep(0.46, 0.60, rNorm);
         dRunes += (hexFade * innerRuneBand) * clearPad;
-        // 外环内界引导金环（rNorm = 0.682），随黑洞展开丝滑凝结成完整天穹星盘内框
+        // 外环内界引导金环（rNorm = 0.682），随黑洞展开平滑凝结成完整天穹星盘内框
         float haloGrow = smoothstep(0.30, 0.66, innerClear);
         float dHaloRing = abs(rNorm - 0.682) * radius + (1.0 - haloGrow) * clearPad;
         dOuter = min(dOuter, dHaloRing);

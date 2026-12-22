@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃「多层空间破裂」背部奇观独立动力学物理引擎。
+ * 湮灭之刃「多层空间破裂」背部特效独立动力学物理引擎。
  * <p>
  * 负责以 120Hz 固定子步驱动全部五层元素的立体空间运动、惯性分层与四态节奏：
  * <ol>
@@ -639,7 +639,7 @@ public final class TerminusPresencePhysics {
       ts.targetShard = shardIdx;
       ts.age = 0.0F;
       ts.duration = Math.max(0.24F, duration);
-      // 根据目标碎镜高度决定从裂口上/中/下哪一段发出，赋予优雅灵动的空间弓弧度
+      // 根据目标碎镜高度决定从裂口上/中/下哪一段发出，赋予平滑灵动的空间弓弧度
       ts.riftAnchorT = Mth.clamp(0.50F + (spec.baseUp - RIFT_CENTER_UP) * 0.42F, 0.22F, 0.80F);
       ts.bowSign = ((shardIdx + slot) & 1) == 0 ? 1.0F : -1.0F;
       ts.bowAmp = 0.22F + 0.14F * spec.seed;

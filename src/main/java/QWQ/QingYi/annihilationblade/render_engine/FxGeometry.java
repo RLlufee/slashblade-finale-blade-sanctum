@@ -465,7 +465,7 @@ public final class FxGeometry {
          float s0 = (float)Math.sin(ang0);
          float c1 = (float)Math.cos(ang1);
          float s1 = (float)Math.sin(ang1);
-         // 弧尾与弧尖自然收窄，拉出凌厉的月牙斩击剪影
+         // 弧尾与弧尖自然收窄，拉出锐利的月牙斩击剪影
          float taper0 = (float)Math.sin(Math.PI * Math.pow(u0, 0.72));
          float taper1 = (float)Math.sin(Math.PI * Math.pow(u1, 0.72));
          float in0 = FxMath.lerp(outerRadius, innerRadius, taper0);

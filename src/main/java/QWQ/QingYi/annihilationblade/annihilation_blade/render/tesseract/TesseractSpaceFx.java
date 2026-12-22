@@ -231,7 +231,7 @@ public final class TesseractSpaceFx extends EngineEffect {
       float bp = TerminusBlueprintField.sampleForEffect(frame.camera, this.forceBlueprint);
       this.cachedBpMix = bp;
 
-      // 依画质档位优雅缩放 3D DDA 穿透层数（ULTIMATE 24 层 / CINEMATIC 20 层 / BALANCED 16 层）
+      // 依画质档位平滑缩放 3D DDA 穿透层数（ULTIMATE 24 层 / CINEMATIC 20 层 / BALANCED 16 层）
       int maxSteps = switch (quality.preset()) {
          case ULTIMATE -> 24;
          case CINEMATIC -> 20;

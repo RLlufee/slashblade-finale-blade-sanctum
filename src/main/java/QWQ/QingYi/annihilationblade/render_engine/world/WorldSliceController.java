@@ -185,7 +185,7 @@ public final class WorldSliceController {
       }
       n0.normalize();
       Vector3f t0 = new Vector3f(p0SlideDir);
-      // 令滑移方向严格位于切平面内（平行切面错位，切口极度锋利且不穿插挤压）
+      // 令滑移方向严格位于切平面内（平行切面错位，切口锐利且不穿插挤压）
       t0.fma(-t0.dot(n0), n0);
       if (t0.lengthSquared() < 1.0E-5F) {
          t0.set(-n0.z, 0.0F, n0.x);

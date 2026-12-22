@@ -516,7 +516,7 @@ public class CausalityCollapse extends SpecialEffect {
    /**
     * 持续时空漩涡物理牵引：
     * 不设置 {@code Mob.setNoAi(true)}（避免原版跳过 {@code travel} 导致生物被钉死拉不动）
-    * 而是暂停寻路并叠加强向心引力 + 切向旋涡速度 + 轻度防卡地抬升，使目标如被空间气流卷入裂口般丝滑飞向喉心。
+    * 而是暂停寻路并叠加强向心引力 + 切向旋涡速度 + 轻度防卡地抬升，使目标如被空间气流卷入裂口般平滑飞向喉心。
     */
    private static void applyVortexPull(
       LivingEntity target, Vec3 toScar, double dist, double suctionRadius, double coreRadius, float spinSign

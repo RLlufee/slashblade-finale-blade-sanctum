@@ -276,7 +276,7 @@ public final class ModConfig {
       public final BooleanEntry stringCutCameraRollEnabled = boolValue(
          "stellaris_string_cut_camera_roll_enabled", true, "config.annihilationblade.stellaris_string_cut_camera_roll_enabled.tooltip"
       );
-      /** 在 CINEMATIC / ULTIMATE 档启用黑洞事件视界潜入内部奇观彩蛋（装有 Modern UI 且启用文本引擎时额外呈现 3D 潮汐拉伸铭文）。 */
+      /** 在 CINEMATIC / ULTIMATE 档启用黑洞事件视界潜入内部场景彩蛋（装有 Modern UI 且启用文本引擎时额外呈现 3D 潮汐拉伸铭文）。 */
       public final BooleanEntry blackHoleInteriorEnabled = boolValue(
          "stellaris_blackhole_interior_enabled", true, "config.annihilationblade.stellaris_blackhole_interior_enabled.tooltip"
       );
@@ -323,18 +323,18 @@ public final class ModConfig {
    /**
     * 湮灭之刃专属视觉与破界管线客户端配置。
     * 画质预设、Bloom/星芒/光敏冲击帧与光影共存策略共用通用渲染引擎全局设置，
-    * 本分组专注控制湮灭之刃独有的空间碎裂、蓝图降维、常驻奇观、居合姿态与过场开关。
+    * 本分组专注控制湮灭之刃独有的空间碎裂、蓝图降维、常驻特效、居合姿态与过场开关。
     */
    public static final class TerminusEngine extends AutoInitConfigContainer.AutoInitConfigCategoryBase {
       /** 启用刀体材质（多层视差虚空星裂云雾、POM 刃槽、因果黑金铭文与第一人称局部真 Bloom）。 */
       public final BooleanEntry bladeParallaxEnabled = boolValue(
          "terminus_blade_parallax_enabled", true, "config.annihilationblade.terminus_blade_parallax_enabled.tooltip"
       );
-      /** 启用背后常驻空间奇观「破碎镜界光轮 × 逆向黑金因果日晷」。 */
+      /** 启用背后常驻空间特效「破碎镜界光轮 × 逆向黑金因果日晷」。 */
       public final BooleanEntry presenceEnabled = boolValue(
          "terminus_presence_enabled", true, "config.annihilationblade.terminus_presence_enabled.tooltip"
       );
-      /** 常驻破碎镜界奇观整体不透明度（0.0 ~ 1.0）。 */
+      /** 常驻破碎镜界特效整体不透明度（0.0 ~ 1.0）。 */
       public final DoubleEntry presenceAlpha = doubleKey("terminus_presence_alpha", 1.0, 0.0, 1.0);
       /** 第一人称护手黑金六芒锁印显示模式（精细透化保留 / 隐藏护眼）。 */
       public final EnumEntry<FirstPersonGuardRingMode> firstPersonGuardMode = enumKey(

@@ -221,7 +221,7 @@ void main() {
     vec3 hitLocalP = localP;
 
     if (insideMask > 0.004 && useWalls) {
-        // 掠射角度安全上限：避免 rd.y→0 时步距拉爆，确保任何俯仰角都能锐利命中远侧坑壁
+        // 掠射角度安全上限：避免 rd.y→0 时步距过大，确保任何俯仰角都能锐利命中远侧坑壁
         float downSlope = max(-rd.y, 0.08);
         float sMax = min(pitDepth / downSlope, mouthR * 2.85 + pitDepth * 0.65);
         float ds = sMax / float(stepBudget);
@@ -268,7 +268,7 @@ void main() {
         }
     }
 
-    // ── 预计算 SA 坑喉共享的无尽贪婪视角跟随星空（精致 2.35× 缩放 + 纯蓝青白色板） ──
+    // ── 预计算 SA 坑喉共享的无尽贪婪视角跟随星空（精细 2.35× 缩放 + 纯蓝青白色板） ──
     vec3 avBgLin = vec3(0.0005, 0.0012, 0.0055);
     vec3 avStarsLin = vec3(0.0);
     if (useAvaritia && insideMask > 0.004 && !hitWall) {
@@ -334,7 +334,7 @@ void main() {
                 hdrAccum += veinCol * (veinMask * (2.65 - 1.55 * coolingProg) + lipEdgeHeat * 0.55) + bounceCol;
             }
         } else if (useAvaritia) {
-            // 2a. SA 专属喉底：无尽贪婪 16 层视角跟随精致星海（宽阔澄澈，与窄崖自然衔接）
+            // 2a. SA 专属喉底：无尽贪婪 16 层视角跟随精细星海（宽阔澄澈，与窄崖自然衔接）
             float throatFade = 1.0 - smoothstep(0.72, 0.99, rRatio);
             hdrAccum += avStarsLin * (0.82 + 0.38 * throatFade);
         } else {

@@ -243,7 +243,7 @@ final class EnginePipelineOpticsStage {
       gpuTimer.end(GpuTimer.Stage.COMPOSITE);
    }
 
-   /** 满屏电影导演过场零世界开销独立 HDR 光学管线（主画面 → 穿隙体积光 → 双频 Bloom/星芒 → 纯正 AgX 电影合成 + 12fps 冲击帧）。 */
+   /** 满屏电影导演过场零世界开销独立 HDR 光学管线（主画面 → 穿隙体积光 → 双频 Bloom/星芒 → 标准 AgX 色调合成 + 12fps 冲击帧）。 */
    boolean runFullCutsceneFastPath(
       EnginePipeline pipe,
       EnginePipelineFrameState st,
@@ -352,7 +352,7 @@ final class EnginePipelineOpticsStage {
          gpuTimer.end(GpuTimer.Stage.STREAK);
       }
 
-      // 阶段 C4：纯正 AgX Punchy 电影级终极合成（优先委托获胜导演专属合成器，否则回退标准 st_cinematic_composite）
+      // 阶段 C4：标准 AgX Punchy 最终合成（优先委托获胜导演专属合成器，否则回退标准 st_cinematic_composite）
       gpuTimer.begin(GpuTimer.Stage.COMPOSITE);
       float aberration = optics.aberration * snap.chromaticAberration();
       float flashStrength = Math.max(optics.flash, cutsceneSnap.handoffFlash()) * snap.screenFlash();

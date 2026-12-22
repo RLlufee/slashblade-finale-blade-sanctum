@@ -682,7 +682,7 @@ public final class TerminusCausalField {
          this.clearCutBackReferences(bestClosing.id);
          return bestClosing;
       }
-      // 全满时令最旧的活跃断口优雅合缝退场，同时若无其他空槽则覆盖最早槽并把次旧推进合缝，保证上限严格受控
+      // 全满时令最旧的活跃断口平滑合缝退场，同时若无其他空槽则覆盖最早槽并把次旧推进合缝，保证上限严格受控
       CutScar oldest = this.cuts[0];
       for (int i = 1; i < MAX_CUT_SCARS; i++) {
          if (this.cuts[i].sequenceOrder < oldest.sequenceOrder) {

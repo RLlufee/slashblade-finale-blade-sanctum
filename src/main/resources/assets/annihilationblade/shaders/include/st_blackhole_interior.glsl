@@ -1,5 +1,5 @@
 // =================================================================================================
-// 星穹引擎 黑洞事件视界潜入奇观（r0 <= rs · Round 4 终极定稿：正立 1:1 圣典 × 丝绸天眼 × 棱柱黑曜圣殿）
+// 星穹引擎黑洞事件视界潜入场景（r0 <= rs · Round 4 最终定稿：正立 1:1 圣典 × 丝绸天眼 × 棱柱黑曜圣殿）
 //   - 严守 OpenGL 3.2 Core / GLSL 150：零嵌套 #moj_import、零保留字、分支内统一使用 textureLod 与传入 basePixAng
 //   - 严守纯深空蓝青金白色板（0% 粉紫杂色）与「一半以上画面是极夜暗黑」四阶 HDR 纪律
 //   - 仅当 InteriorMeta.y > 0.5（检测到整合包安装 Modern UI 且启用文本引擎）时渲染 360° 1:1 正立 3D 厚体挤出圣典铭文
@@ -468,7 +468,7 @@ void stTraceInteriorInscriptionBand(
     }
 }
 
-// 视界内部奇观主入口（r0 <= 1.14 * rs 时由 st_blackhole.fsh 调用）
+// 视界内部场景主入口（r0 <= 1.14 * rs 时由 st_blackhole.fsh 调用）
 void stRenderBlackHoleInterior(
     vec3 relCam,
     vec3 rdWorld,

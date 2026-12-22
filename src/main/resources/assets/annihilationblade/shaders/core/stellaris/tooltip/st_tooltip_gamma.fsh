@@ -3,17 +3,17 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 终极重铸：法则 4「伽马霆爆（Gamma Thunderburst · 3.40s）」星穹龙骸轨道炮阵列 Pass
+// 星穹引擎实现：法则 4「伽马霆爆（Gamma Thunderburst · 3.40s）」星穹龙骸轨道炮阵列 Pass
 //   纯深空蓝青星金炽白（0% 粉紫），严守 OpenGL 3.2 Core / GLSL 150 无保留字、无分支隐式导数采样红线：
 //     1. 第一幕 (0.00~1.48s)：4 门「星穹机械龙骸追猎炮」自屏幕外域错峰弧线滑入，实时转头追踪玩家光标，
 //                             临射前 0.09s 双校准激光合拢瞬锁 → 粒子龙颚撕裂张开 → 脉动光柱爆射 + 后坐弹飞；
 //     2. 第二幕前段 (1.22~2.03s)：4 门外域环阵卫炮正/反随机多米诺连射净场；
-//     3. 第二幕压轴 (1.66~2.94s)：双翼 1.85× 巨兽级「星穹龙王重炮」降临，1.98~2.14s 触发 0.16s「凝时抽光停拍」
+//     3. 第二幕终段 (1.66~2.94s)：双翼 1.85× 大型「星穹龙王重炮」降临，1.98~2.14s 触发 0.16s「凝时抽光停拍」
 //                                 （极夜黑丝绒 74% 压暗 + 三重星穹法阵光轮 + 12 道抽能光丝涌入龙喉）→
 //                                 2.14s 双巨炮轰出多层复合灭星主柱（暗边高对比衬底 + 高速前进马赫音爆环 +
-//                                 双股缠绕螺旋电浆丝 + 炮口反冲泄压尾焰）并原地硬抗震颤狂轰 0.36s；
+//                                 双股缠绕螺旋电浆丝 + 炮口反冲泄压尾焰）并原地硬抗震颤连续轰击 0.36s；
 //                                 交叉点炸出 8-tap 蓝噪径向冲击模糊 + 失控伽马等离子核爆球 + 三重超音速冲击波 +
-//                                 6 道全屏狂暴 Lichtenberg 雷暴电网，2.38s 二次过载临界暴涨后恐怖反冲掀飞；
+//                                 6 道全屏高强度 Lichtenberg 雷暴电网，2.38s 二次过载临界暴涨后强力反冲掀飞；
 //     4. 第三幕 (2.70~3.40s)：双主柱抽成刺眼白热发丝断灭 + 16 裂熔融焦痕冷却为星金余烬 + 24 枚热对流微星尘升腾。
 // =================================================================================================
 
@@ -97,7 +97,7 @@ void main() {
 
     if (intensity > 0.002) {
         // =========================================================================================
-        // 0. 全屏极夜四阶反差压暗（追猎 28% → 环阵 40% → 1.98~2.14s 凝时抽光停拍 74% → 终极核爆狂轰 62%）
+        // 0. 全屏极夜四阶反差压暗（追猎 28% → 环阵 40% → 1.98~2.14s 凝时抽光停拍 74% → 最终核爆连续轰击 62%）
         // =========================================================================================
         float dimWave1  = smoothstep(0.00, 0.18, tGam) * (1.0 - smoothstep(1.30, 1.50, tGam)) * 0.28;
         float dimRing   = smoothstep(1.32, 1.56, tGam) * (1.0 - smoothstep(1.94, 2.08, tGam)) * 0.40;
@@ -171,7 +171,7 @@ void main() {
                 }
             }
 
-            // ── 1.2 光柱渲染：小炮保持利落脉动光柱；终极龙王升格为「多层熔金冰青复合灭星主柱 + 3D 透视马赫音爆环 + 双螺旋电浆丝」 ──
+            // ── 1.2 光柱渲染：小炮保持利落脉动光柱；主炮龙王切换为「多层熔金冰青复合灭星主柱 + 3D 透视马赫音爆环 + 双螺旋电浆丝」 ──
             if (beamInten > 0.004 && beamWidthScale > 0.01 && sAlong > R * 0.34) {
                 float dropReach = beamReach01 * screenDiag;
                 float muzzleCone = smoothstep(R * 0.38, R * 1.15, sAlong);
@@ -189,7 +189,7 @@ void main() {
                     float sheathCut = (1.0 - smoothstep(sheathHalfW * 1.75, sheathHalfW * 3.00, absAcross))
                                     * smoothstep(R * 0.38, R * 1.25, sAlong);
 
-                    // 终极巨炮专属：光柱紧邻外侧压出「黑曜高对比反差沟」（仅在炮口前方展开，无垂直切线）
+                    // 最终巨炮专属：光柱紧邻外侧压出「黑曜高对比反差沟」（仅在炮口前方展开，无垂直切线）
                     if (isSovereign > 0.5 && beamWidthScale > 0.26) {
                         float moatBand = smoothstep(coreHalfW * 0.88, coreHalfW * 1.32, absAcross)
                                        * (1.0 - smoothstep(coreHalfW * 1.60, sheathHalfW * 1.75, absAcross))
@@ -243,7 +243,7 @@ void main() {
                                      + mix(moltenGold, cHotGold, flowFast) * (edgeRim * (0.58 + 0.16 * isSovereign) * dropMask * beamInten * mix(1.0, 0.38, textInterior))
                                      + primaryHue * (sheathEnv * (0.32 + 0.26 * flowSpiral) * sheathSafe);
 
-                    // ── 终极龙王专属复合结构：1) 完整 3D 透视闭合椭圆马赫音爆环；2) 炮口磁约束环；3) 双股缠绕螺旋电浆丝 ──
+                    // ── 主炮龙王专属复合结构：1) 完整 3D 透视闭合椭圆马赫音爆环；2) 炮口磁约束环；3) 双股缠绕螺旋电浆丝 ──
                     if (isSovereign > 0.5 && beamWidthScale > 0.26) {
                         float sovStructEnv = smoothstep(0.26, 0.56, beamWidthScale) * dropMask * beamInten * muzzleCone;
 
@@ -262,7 +262,7 @@ void main() {
                         sheathLight += (cWhite * (ringStroke * 0.72) + mix(cCyan, cGold, smoothstep(-0.3, 0.6, dsMach / rAx)) * (ringStroke * 0.74 + ringAura))
                                      * (sovStructEnv * machSafe);
 
-                        // (B) 炮口磁约束闭合椭圆压缩环（紧贴龙颚前方 sAlong ≈ 1.20*R，直观凸显恐怖出膛能量压缩！）
+                        // (B) 炮口磁约束闭合椭圆压缩环（紧贴龙颚前方 sAlong ≈ 1.20*R，直观凸显强力出膛能量压缩！）
                         float dsMuz = sAlong - R * 1.20;
                         float mAx = max(coreHalfW * 0.52, 6.0 * guiScale);
                         float mPerp = max(coreHalfW * 2.18, 18.0 * guiScale);
@@ -296,7 +296,7 @@ void main() {
                 }
             }
 
-            // ── 1.3 星穹几何龙首 / 机械星骸炮本体 SDF（终极龙王大外接圆 2.98*R，绝不裁切第三重法环与尾焰！） ──
+            // ── 1.3 星穹几何龙首 / 机械星骸炮本体 SDF（主炮龙王大外接圆 2.98*R，绝不裁切第三重法环与尾焰！） ──
             float maxCannonR = R * (isSovereign > 0.5 ? 2.98 : 2.35);
             if (dot(rel, rel) < maxCannonR * maxCannonR) {
                 vec2 q = vec2(sAlong, across) / R;
@@ -322,9 +322,9 @@ void main() {
         }
 
         // =========================================================================================
-        // 3. 狂暴 Lichtenberg 高压雷暴电网：
+        // 3. 高强度 Lichtenberg 高压雷暴电网：
         //    - 普通追猎/环阵：2 道高压电弧；
-        //    - 压轴双龙王交叉狂轰：升级为 6 道全屏分叉雷暴闪电链（双炮互击 + 爆心直劈黑洞 + 面板四角全覆盖！）
+        //    - 终段双龙王交叉连续轰击：升级为 6 道全屏分叉雷暴闪电链（双炮互击 + 爆心直劈黑洞 + 面板四角全覆盖！）
         // =========================================================================================
         if (activeFireIdx0 >= 0) {
             vec2 fPos0 = CannonA[activeFireIdx0].xy;
@@ -341,7 +341,7 @@ void main() {
                 float arcSafe = mix(1.0, 0.56, textInterior);
 
                 if (fSov0 > 0.5 && activeFireIdx1 >= 0) {
-                    // 压轴终极雷暴电网（6 道星金×切伦科夫分叉闪电链！）
+                    // 终段最终雷暴电网（6 道星金×切伦科夫分叉闪电链！）
                     vec2 fPos1 = CannonA[activeFireIdx1].xy;
                     vec2 fDir1 = CannonA[activeFireIdx1].zw;
                     float fW1 = CannonC[activeFireIdx1].x;
@@ -389,9 +389,9 @@ void main() {
         }
 
         // =========================================================================================
-        // 4. 压轴精密双环六边形锁定准星 + 「伽马等离子核爆奇点」+ 三重超音速冲击波 + 16 裂焦痕 + 24 升腾火星
+        // 4. 终段精密双环六边形锁定准星 + 「伽马等离子核爆奇点」+ 三重超音速冲击波 + 16 裂焦痕 + 24 升腾火星
         // =========================================================================================
-        // 4.1 压轴双龙王蓄力与 0.16s 凝时抽光锁定期（1.68~2.14s）：双层反旋六边形准星紧缩锁死！
+        // 4.1 终段双龙王蓄力与 0.16s 凝时抽光锁定期（1.68~2.14s）：双层反旋六边形准星紧缩锁死！
         if (tGam >= 1.68 && tGam <= 2.155) {
             float retEnv = smoothstep(1.68, 1.78, tGam) * (1.0 - smoothstep(2.125, 2.155, tGam)) * intensity;
             float lockU = stSaturate((tGam - 1.68) / 0.30);
@@ -430,14 +430,14 @@ void main() {
             vec2 radF = (distF > 0.5) ? (relF / distF) : vec2(1.0, 0.0);
             float angF = stSafeAtan(relF.y, relF.x);
 
-            // (A) 终极双龙王专属：8-tap 蓝噪径向缩放冲击模糊驱动量（2.14s 首爆 + 2.38s 二次过载双脉动！）
+            // (A) 最终双龙王专属：8-tap 蓝噪径向缩放冲击模糊驱动量（2.14s 首爆 + 2.38s 二次过载双脉动！）
             if (isSovImp > 0.5) {
                 float zoom1 = smoothstep(0.0, 0.022, impAge) * exp(-impAge * 7.4);
                 float zoom2 = smoothstep(0.22, 0.252, impAge) * exp(-max(impAge - 0.24, 0.0) * 9.8) * 0.74;
                 radialBlurAmp = stSaturate((zoom1 + zoom2) * 0.94) * intensity * mix(1.0, 0.30, textInterior);
             }
 
-            // (B) 终极双龙王专属：「伽马核爆奇点 / 失控等离子涡环核球」（极强色彩层次 + 清晰旋转涡臂，绝不糊成惨白圆饼！）
+            // (B) 最终双龙王专属：「伽马核爆奇点 / 失控等离子涡环核球」（极强色彩层次 + 清晰旋转涡臂，绝不糊成惨白圆饼！）
             if (isSovImp > 0.5 && impAge < 0.80) {
                 float odPop = exp(-pow((impAge - 0.24) / 0.055, 2.0));
                 float coreEnv = smoothstep(0.0, 0.020, impAge) * (1.0 - smoothstep(0.46, 0.78, impAge)) * intensity;
@@ -472,7 +472,7 @@ void main() {
                 }
             }
 
-            // (C) 三重超音速折射冲击波（终极炮更猛更宽 + 0.24s 二次过载追加第四道高速冲击波！）
+            // (C) 三重超音速折射冲击波（最终炮更猛更宽 + 0.24s 二次过载追加第四道高速冲击波！）
             if (impAge < 1.05) {
                 float wEnv = smoothstep(0.0, 0.018, impAge) * exp(-impAge * (isSovImp > 0.5 ? 2.15 : 2.65)) * intensity * impStr;
                 float v1 = (isSovImp > 0.5) ? 940.0 : 760.0;
@@ -612,7 +612,7 @@ void main() {
     );
     sceneRgb = max(stSanitize(sceneRgb), vec3(0.0));
 
-    // 双龙王交叉爆点 8-tap 蓝噪抗条带径向缩放冲击模糊（一帧拉满冲击速度感！）
+    // 双龙王交叉爆点 8-tap 蓝噪抗条带径向缩放冲击模糊（一帧强化冲击速度感！）
     if (radialBlurAmp > 0.004) {
         vec2 toFocusUv = (focusPx - pPx) * invSize;
         float blurSpan = min(length(toFocusUv), 0.52) * 0.18 * radialBlurAmp * borderTaper;
@@ -656,7 +656,7 @@ void main() {
     float sumPeak = max(sumRgb.r, max(sumRgb.g, sumRgb.b));
     float safePeak = (sumPeak > 0.76) ? (0.76 + 0.24 * (1.0 - exp(-(sumPeak - 0.76) / 0.24))) : sumPeak;
     vec3 mappedRgb = (sumPeak > 1.0e-4) ? (sumRgb * (safePeak / sumPeak)) : vec3(0.0);
-    // 真实 AgX 高能物理白热路径：仅当能量峰 > 1.24（光束最核心与交叉核爆正芯）时自然向炽星白过渡，拉满视觉热感！
+    // 真实 AgX 高能物理白热路径：仅当能量峰 > 1.24（光束最核心与交叉核爆正芯）时自然向炽星白过渡，强化视觉热感！
     float incand = smoothstep(1.22, 1.95, sumPeak) * mix(0.72, 0.22, textInterior);
     vec3 finalRgb = stSaturate3(mix(mappedRgb, vec3(safePeak), incand));
     finalRgb = stDither8Blue(finalRgb, Sampler1, gl_FragCoord.xy, 0.0);

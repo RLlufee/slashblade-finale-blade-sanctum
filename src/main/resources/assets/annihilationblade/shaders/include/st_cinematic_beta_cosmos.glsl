@@ -1,10 +1,10 @@
 // =================================================================================================
-// 星穹电影管线 (Round 2 电影级精修)：
+// 星穹电影管线 (Round 2 精修)：
 // 异宇宙 (Universe-β) 3D 真光追恒星系 × 精确前后分离 3D 活吞腰斩 × 3D Voronoi 晶裂星骸瓦解库
 //   - 真 2×2×2 3D Voronoi 多边形晶裂（8 格极速解析），将泡内星体瓦解彻底从“大理石花纹完整球”升格为
 //     “漆黑晶化碎甲 + 刺目冰青裂缝 + 碎块相继镂空崩解 + 漫天冰青星骸尘丝飘散入深渊”！
 //   - 严格分离“泡外前景天体 (front)”与“泡内/泡后瓦解星骸 (back)”，100% 物理遮挡泡壁，零双线、零硬切缝！
-//   - 气态巨行星丝滑 Juno 级赤道急流云带 + 半透明晶莹多缝冰环 + 真实环/球互投阴影；
+//   - 气态巨行星平滑 Juno 级赤道急流云带 + 半透明晶莹多缝冰环 + 真实环/球互投阴影；
 //   - 红巨星熔岩级高对比对流米粒 + 深血红黑体边缘昏暗 + 丝绸体积日冕 + 实时全域光源骤死联动！
 //   - 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字。
 // =================================================================================================
@@ -64,7 +64,7 @@ vec4 stVoronoiShard3D(vec3 p) {
     return vec4(crackLine, id1, rimBand, clamp(sqrt(max(d1, 0.0)), 0.0, 1.0));
 }
 
-// 真 3D 球形高斯针尖星骸微粒（100% 根治体素方块点，还原漫天璀璨星骸碎钻！）
+// 真 3D 球形高斯针尖星骸微粒（100% 根治体素方块点，还原漫天明亮星骸碎钻！）
 float stShardSparkMote3D(vec3 p, float gridScale, float densityCut) {
     vec3 q = p * gridScale;
     vec3 cell = floor(q);
@@ -101,7 +101,7 @@ float stEvalRingOpticalDensity(float rRing, float azim, float timeSec, sampler3D
                     + 0.10 * sin(u * 340.0 + 2.1);
     vec3 rCoord = vec3(cos(azim - timeSec * 0.025) * 1.4, sin(azim - timeSec * 0.025) * 1.4, u * 8.5);
     float nIce = textureLod(noise3dTex, rCoord * 0.62, 0.0).r;
-    // 严格控制星环为电影级优雅半透冰晶纱（上限 0.68，让背后的斯皮策深红星海隐约透出！）
+    // 严格控制星环为半透冰晶纱（上限 0.68，让背后的斯皮策深红星海隐约透出！）
     float dens = clamp(edgeFeather * cassiniGap * enckeGap * innerC * (0.34 + 0.66 * fineBands) * (0.70 + 0.42 * nIce), 0.0, 0.68);
 
     vec3 cDust  = vec3(0.24, 0.14, 0.11);
@@ -170,7 +170,7 @@ void stShadeGasGiantSurface(
         sliceEmit = (coreTint * (sliceCore * 3.65) + edgeTint * (sliceHalo * 0.78)) * sliceTurb * backMul;
     }
 
-    // ── B. 泡外完好活体巨行星（NASA Juno 级丝滑高速赤道急流大气条带 + 厚重暗面与晨昏线） ──
+    // ── B. 泡外完好活体巨行星（NASA Juno 级连续高速赤道急流大气条带 + 厚重暗面与晨昏线） ──
     if (sd > -0.025) {
         if (isBackFace) {
             outCol = sliceCol;
@@ -239,7 +239,7 @@ void stShadeGasGiantSurface(
             }
         }
 
-        // 更犀利高级的《星际穿越》级昼夜晨昏线与深沉压迫暗面！
+        // 更清晰的《星际穿越》级昼夜晨昏线与深沉压迫暗面！
         float diffWrap = smoothstep(-0.10, 0.68, NdotL);
         float termWarm = exp(-pow((NdotL - 0.04) / 0.18, 2.0)) * smoothstep(-0.16, 0.05, NdotL);
         vec3 directCol = albedo * redStarL * (diffWrap * 1.48 * ringShadow * starAlive);
@@ -431,7 +431,7 @@ void stShadeGasGiantRing(
         outEmit  = (litRing * 0.14) * liveW + sliceEmit;
         outAlpha = max(baseDens * 0.86 * liveW, stSaturate(sliceCore * baseDens * 1.5));
     } else {
-        // 泡内星环迅速崩碎为璀璨稀疏的冰青碎钻与断续星骸丝，绝不做整片青色大理石雾！
+        // 泡内星环迅速崩碎为明亮稀疏的冰青碎钻与断续星骸丝，绝不做整片青色大理石雾！
         float pen = -sd;
         if (pen > 2.15) {
             outCol = sliceCol;
@@ -568,7 +568,7 @@ void stEvalBetaCrimsonStar(
                 float hotVeins = stSafePow(smoothstep(0.42, 0.92, gran), 1.45);
                 float sunspot  = smoothstep(0.58, 0.84, gA.r * 0.62 + gB.b * 0.38);
 
-                // 强黑体边缘昏暗（中心灼烈炽橘白，外缘深沉血暗红，立体球感直接封神！）
+                // 强黑体边缘昏暗（中心灼烈炽橘白，外缘深沉血暗红，增强球体立体感）
                 float limb = 0.12 + 0.88 * stSafePow(mu, 0.82);
                 float temp = clamp((0.26 + 0.92 * hotVeins - 0.52 * sunspot) * limb, 0.01, 1.0);
 

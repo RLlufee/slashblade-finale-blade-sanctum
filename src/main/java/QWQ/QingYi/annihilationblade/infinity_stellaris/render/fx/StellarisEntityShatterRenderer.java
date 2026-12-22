@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL13;
 /**
  * 星穹引擎 3D 活体网格双模碎解动态 VBO 渲染器（公共底座）。
  * <p>
- * 支持两种电影级物理碎解模式：
+ * 支持两种物理碎解模式：
  * <ul>
  *   <li>{@link ShatterMode#FROST_CRACK}（SE 1 热寂归零）：0~28% 冻结与自心脏向外蔓延 3D Voronoi 晶脉；
  *       28%~100% 各 Voronoi 晶胞按径向与同源种子错峰剥离、3D 刚体自旋并沿零重力缓慢升华；</li>
@@ -228,7 +228,7 @@ public final class StellarisEntityShatterRenderer {
    }
 
    /**
-    * 终极实心断面精确平面切片提交器：
+    * 最终实心断面精确平面切片提交器：
     * 基于 {@link StellarisMeshPlaneSlicer.SlicedMesh} 输出激光齐整的 4 瓣刚体外壳（Mode 3 真实生物贴图或 Mode 1 星渊全息壳）
     * 与朝向切缝的<b>实心无尽星海横截面（Mode 2 Cap）</b>；支持击杀崩散与存活目标「错开定格 → 咔哒合拢」两种曲线。
     */
@@ -382,7 +382,7 @@ public final class StellarisEntityShatterRenderer {
          }
       }
 
-      // 2. 输出实心无尽星海横截面封口（Mode 2 STRING_SLICE_CAP，错位 > 0.02 时显现璀璨宇宙内腔！）
+      // 2. 输出实心无尽星海横截面封口（Mode 2 STRING_SLICE_CAP，错位 > 0.02 时显现明亮宇宙内腔！）
       float capOpenVis = smoothstep(0.015F, 0.14F, Math.abs(slip)) * (1.0F - smoothstep(0.56F, 0.90F, p));
       if (capOpenVis > 0.004F && sliced.capTriCount > 0) {
          float capAlpha = overallAlpha * capOpenVis;

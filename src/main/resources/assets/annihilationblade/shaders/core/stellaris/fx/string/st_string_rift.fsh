@@ -92,7 +92,7 @@ void main() {
 
     // ══════════ Kind 0: 3D 贯穿天地次元星海裂幕（刀削斧劈型真 3D 宇宙裂缝） ══════════
     if (vKind == 0) {
-        // 沿长度两端优雅柳叶剑尖收笔（锯齿同步受剑尖包络约束，100% 彻底零平头硬切！）
+        // 沿长度两端平滑柳叶剑尖收笔（锯齿同步受剑尖包络约束，100% 彻底零平头硬切！）
         float sinBase = max(0.0, sin(u * ST_PI));
         float tipProfile = stSafePow(sinBase, 0.92);
         float tipClip = smoothstep(sweepFront + 0.045, sweepFront - 0.015, u);

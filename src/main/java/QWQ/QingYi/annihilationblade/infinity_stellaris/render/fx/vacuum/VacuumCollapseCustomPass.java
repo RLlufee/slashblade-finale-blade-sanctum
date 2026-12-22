@@ -156,7 +156,7 @@ final class VacuumCollapseCustomPass {
          boolean highDetail = SkyRenderBudget.current().concurrentLoad() <= 1.65F
             && EnginePipeline.INSTANCE.quality().effectiveSpec().preset() != ModConfig.StellarisQualityPreset.BALANCED;
 
-         // 2a. 苍白抹除压迫光雾穹壳（0~11t · 3 层同心瞬间淹没天际，4t 起丝滑退潮显露冲天巨柱）
+         // 2a. 苍白抹除压迫光雾穹壳（0~11t · 3 层同心瞬间淹没天际，4t 起平滑退潮显露冲天巨柱）
          if (cAge <= 11.0F) {
             int veilLayers = highDetail ? 3 : 2;
             for (int v = 0; v < veilLayers; v++) {
@@ -237,7 +237,7 @@ final class VacuumCollapseCustomPass {
             }
          }
 
-         // 2e. 经典 6 谱薄膜曲率冲击薄壳压阵（外圈度规虹彩余韵，与波穹形成精致层次反差）
+         // 2e. 经典 6 谱薄膜曲率冲击薄壳压阵（外圈度规虹彩余韵，与波穹形成精细层次反差）
          if (cAge <= 22.0F) {
             float p = Mth.clamp(cAge / 22.0F, 0.0F, 1.0F);
             float ease = 1.0F - (float)Math.pow(1.0F - p, 2.5);
@@ -341,7 +341,7 @@ final class VacuumCollapseCustomPass {
             float gAlpha = fx.globalAlpha(frame.partialTick);
             int maxBolts = Math.max(2, Math.round((SkyRenderBudget.current().concurrentLoad() > 1.8F ? 3 : VacuumCollapseFx.MAX_ACTIVE_LIGHTNING) * SkyRenderBudget.current().particleRateScale()));
 
-            // 优先伴随活跃巨型星矢发射纯正冰青/星白 3D 体积天雷
+            // 优先伴随活跃巨型星矢发射纯冰青/星白 3D 体积天雷
             for (int w = VacuumCollapseFx.VOLLEY_WAVES - 1; w >= 0 && fx.boltScratch.size() < maxBolts; w--) {
                StarSpearMeshBuilder.SpearSnapshot snap = fx.spearSnapshots.get(w);
                if (!snap.active || snap.relTick < -1.8F || snap.relTick > 5.8F) {

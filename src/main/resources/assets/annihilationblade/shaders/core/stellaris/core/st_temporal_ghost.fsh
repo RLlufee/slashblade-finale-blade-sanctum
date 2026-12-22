@@ -134,7 +134,7 @@ void main() {
     vec3 cTimeTint = mix(vec3(0.76, 0.96, 1.12), vec3(1.06, 0.80, 1.04), phase * 0.45 + zoneStrain * 0.35);
     vec3 tintedHist = mix(histCol, histCol * cTimeTint, stSaturate(TemporalMeta.z));
 
-    // 限制单帧历史权重上限 <= 0.68，保证画面丝滑拖尾但永不糊成一片
+    // 限制单帧历史权重上限 <= 0.68，保证画面平滑拖尾但永不糊成一片
     float blendW = clamp(decay * (0.58 + 0.24 * zoneStrain), 0.0, 0.68);
     vec3 outCol = mix(currCol, tintedHist, blendW);
 

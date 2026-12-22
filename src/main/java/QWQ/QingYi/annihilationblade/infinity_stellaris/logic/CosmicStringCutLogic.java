@@ -38,7 +38,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * SE 2 · 宇宙弦切（Cosmic String Cut）服务端权威逻辑。
  * <p>
  * <ul>
- *   <li>收敛为中远程高张力二拍拨弦（常态 32 格 / Shift 64 格，最多锁定 10 个目标），告别 128 格一刀清图架空其他技能；</li>
+ *   <li>收敛为中远程高张力二拍拨弦（常态 32 格 / Shift 64 格，最多锁定 10 个目标），避免 128 格一刀清图架空其他技能；</li>
  *   <li>第一拍通过 {@link EntitySuspensionManager} 按独立 {@code castToken} 束缚目标 9 tick，第二拍释放束缚并结算高额弦切伤害 + 叠加 1 层熵增印记；</li>
  *   <li>彻底拆除旧版 1875 发包粒子晶格与 36 雷电实体联动，支持独立拆装至任意未破损/未封印拔刀剑。</li>
  * </ul>
@@ -129,7 +129,7 @@ public final class CosmicStringCutLogic {
       }
       float rollDeg = event.getRoll();
 
-      // 首拍电影级距离衰减音效：低沉次声时空撕裂 + 极高频高张力弦鸣（音量严格 <= 1.35F）
+      // 首拍距离衰减音效：低沉次声时空撕裂 + 极高频高张力弦鸣（音量严格 <= 1.35F）
       level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.10F, 0.52F);
       level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.25F, 1.38F);
       level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.15F, 1.92F);

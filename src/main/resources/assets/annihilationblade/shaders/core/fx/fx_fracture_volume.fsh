@@ -89,7 +89,7 @@ void main() {
         acc += vec3(0.36, 0.72, 1.0) * exp(-max(dRay - coreR, 0.0) / max(coreR * 1.65, 0.2)) * step(coreR, dRay) * 0.65;
     }
 
-    // 双波段绚烂空间冲击波壳（前沿星金冷白激波 + 尾随虚空紫青星云余波）
+    // 双波段高饱和空间冲击波壳（前沿星金冷白激波 + 尾随虚空紫青星云余波）
     if (Shock.y > 0.0 && tc > 0.0) {
         float frontT = tc - sqrt(max(Shock.x * Shock.x - dRay * dRay, 0.0));
         if (frontT < sceneT) {

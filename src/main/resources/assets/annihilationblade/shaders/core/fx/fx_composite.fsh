@@ -161,7 +161,7 @@ void main() {
         color = mix(color, Vignette.rgb, v * Vignette.a);
     }
 
-    // 爆闪：中心强过曝 + 柔和余晖 + 细腻胶片颗粒，告别平涂白屏
+    // 爆闪：中心强过曝 + 柔和余晖 + 细密胶片颗粒，避免平涂白屏
     if (Flash.a > 0.001) {
         float core = 1.0 - smoothstep(0.0, 0.95, radialDist * 1.15);
         float boost = FlashExtra.x;

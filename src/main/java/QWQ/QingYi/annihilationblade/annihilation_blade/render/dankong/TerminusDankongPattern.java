@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * 湮灭之刃 SE 1「断空·瞬狱终闪」四幕电影级时间轴与物理动势曲线。
+ * 湮灭之刃 SE 1「断空·瞬狱终闪」四幕时间轴与物理动势曲线。
  * <p>
  * 精确编排「破界立门 → 瞬狱连闪（实体滞留定格） → 纳刀 0ms 死寂呼吸拍 → 齐斩万界错位与实体同步一分为二 → 磁吸合缝余韵」：
  * <pre>
@@ -16,7 +16,7 @@ import org.joml.Vector3f;
  * </pre>
  */
 public final class TerminusDankongPattern {
-   /** 纳刀绝对死寂呼吸拍时长（tick，约 0.225 秒，凌厉干脆不拖沓）。 */
+   /** 纳刀绝对死寂呼吸拍时长（tick，约 0.225 秒，节奏干脆不拖沓）。 */
    public static final float SHEATHE_FREEZE_END = 4.5F;
    /** 世界切片与实体刚体错位达到峰值的时刻（相对 STOP 的 tick，90ms 轰然爆开！）。 */
    public static final float SLICE_PEAK_TICK = 6.3F;
@@ -82,7 +82,7 @@ public final class TerminusDankongPattern {
       return 0.0F;
    }
 
-   /** 世界切口锋芒高光强度（0..2.2）：死寂拍渐燃基准切线，爆点拉满，合缝后留短暂锋芒余晖。 */
+   /** 世界切口锋芒高光强度（0..2.2）：死寂拍渐燃基准切线，爆点达到峰值，合缝后留短暂锋芒余晖。 */
    public static float worldEdgeGlow(float sheatheT) {
       if (sheatheT < 0.0F) {
          return 0.0F;
@@ -108,7 +108,7 @@ public final class TerminusDankongPattern {
       return (float)Math.exp(-dt * 0.68);
    }
 
-   /** 实体 3D 刚体一分为二错位进度（0 = 滞留定格微裂，1 = 130ms 暴烈弹裂错开）。 */
+   /** 实体 3D 刚体一分为二错位进度（0 = 滞留定格微裂，1 = 130ms 快速弹裂错开）。 */
    public static float entitySplitProgress(float sheatheT, float staggerTicks) {
       if (sheatheT < 0.0F) {
          return 0.0F;
@@ -233,7 +233,7 @@ public final class TerminusDankongPattern {
       if (len < 0.014F) {
          return null;
       }
-      // 仅在极端贴脸（<1.4m）温和收敛，保持 1.4~2.2m 近身一刀的凌厉爆裂感
+      // 仅在极端贴脸（<1.4m）温和收敛，保持 1.4~2.2m 近身一刀的近距冲击感
       float camDist = (float)targetCenter.distanceTo(frame.camera);
       float nearCalm = 0.62F + 0.38F * smoothstep(0.85F, 1.95F, camDist);
       float influence = Math.min(1.0F, len * 4.8F) * nearCalm;
@@ -241,7 +241,7 @@ public final class TerminusDankongPattern {
    }
 
    /**
-    * 为单个被斩目标构造 2 道贴身交叉短斩端点（继承旧版 SUB_SLASHES = 2 瞬狱连斩层次，气势凌厉且不挡屏幕中心）。
+    * 为单个被斩目标构造 2 道贴身交叉短斩端点（继承旧版 SUB_SLASHES = 2 瞬狱连斩层次，轮廓锐利且不挡屏幕中心）。
     * 返回长度 4 数组：{subA0, subB0, subA1, subB1}。
     */
    public static net.minecraft.world.phys.Vec3[] buildCrossSubCutSegments(
@@ -430,7 +430,7 @@ public final class TerminusDankongPattern {
       Vector3f cross = new Vector3f(normal).cross(tangent);
       if (cross.lengthSquared() < 1.0E-5F) cross.set(0.0F, 0.0F, 1.0F); else cross.normalize();
       for (int i = 0; i < count; i++) {
-         // 75% 顺刀刃切出主方向单向飙射，25% 反向回溅，彻底告别慢漂雪花感
+         // 75% 顺刀刃切出主方向单向飙射，25% 反向回溅，避免慢漂雪花感
          float sgn = (i % 4 != 0) ? 1.0F : -1.0F;
          boolean streak = (i % 3 != 2);
          float sp = (minSpd + random.nextFloat() * (maxSpd - minSpd)) * (streak ? 1.85F : 1.15F);
@@ -461,7 +461,7 @@ public final class TerminusDankongPattern {
       return tangent;
    }
 
-   /** 为单个目标计算凌厉大跨度 3D 居合斩痕端点（气势贯透生物躯干两侧且不乱划屏幕中心）。 */
+   /** 为单个目标计算大跨度 3D 居合斩痕端点（气势贯透生物躯干两侧且不乱划屏幕中心）。 */
    public static net.minecraft.world.phys.Vec3[] buildEntityCutSegment(
       net.minecraft.world.phys.Vec3 targetCenter,
       Vector3f slashTangent,
@@ -528,7 +528,7 @@ public final class TerminusDankongPattern {
       // 齐斩爆点：冷靛专属 DANKONG_SNAP 高反差冲击帧（仅施法者生效，严格遵循 OFF/SAFE/FULL 光敏分级）
       if (st >= SHEATHE_FREEZE_END && st < SHEATHE_FREEZE_END + 5.2F) {
          float elapsedSec = (st - SHEATHE_FREEZE_END) * 0.05F;
-         // 前 110ms 保持饱和打击平台再快速退潮，确保 SAFE/FULL 都能炸出震撼斩杀顿挫感
+         // 前 110ms 保持饱和打击平台再快速退潮，确保 SAFE/FULL 都能炸出明显斩杀顿挫感
          float env = elapsedSec < 0.11F ? 1.0F : Mth.clamp(1.0F - (elapsedSec - 0.11F) / 0.15F, 0.0F, 1.0F);
          float strength = env * distAttn * cancelFade;
          if (localCaster && strength > optics.impactStrength) {

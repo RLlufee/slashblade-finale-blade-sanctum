@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃「多层空间破裂」背部奇观静态构图规格与基础动力学数据结构。
+ * 湮灭之刃「多层空间破裂」背部特效静态构图规格与基础动力学数据结构。
  * <p>
  * 集中存放 8 片非凸厚晶主碎镜、16 枚三生态立体小碎晶的静态构图规格，
  * 以及弯曲牵引丝状态槽与限幅二阶阻尼弹簧，与 {@link TerminusPresencePhysics} 动力学模拟解耦。
@@ -88,7 +88,7 @@ public final class TerminusPresenceSpecs {
    }
 
    public static final ShardSpec[] SHARD_SPECS = new ShardSpec[]{
-      // #0 左上断层「破环穿界」旗舰双生大镜（紧贴后半环前方 0.38m 从左上断层正上方清朗跃出，展现恢弘双生蓝曜晶面）
+      // #0 左上断层「破环穿界」核心双生大镜（紧贴后半环前方 0.38m 从左上断层正上方清朗跃出，展现大尺度双生蓝曜晶面）
       new ShardSpec(
          +1.42F, 2.42F, 1.06F, 0.160F, 0.395F, 0.036F,
          0, true, false,
@@ -199,7 +199,7 @@ public final class TerminusPresenceSpecs {
       new MicroShardSpec(MICRO_GROUP_ORBIT, 2, 5.45F, +0.05F, 1.68F, 0.174F, 0.036F, 5.10F, 0.71F),
       new MicroShardSpec(MICRO_GROUP_EJECT, 3, 0.44F, -2.28F, 3.55F, 0.172F, 0.036F, 4.75F, 0.77F),
       new MicroShardSpec(MICRO_GROUP_OUTER, 3, +1.36F, 0.96F, 1.24F, 0.192F, 0.039F, 1.88F, 0.83F),
-      // ── 极致扩展 2 枚（Ultimate 16 枚） ──
+      // ── 高档扩展 2 枚（Ultimate 16 枚） ──
       new MicroShardSpec(MICRO_GROUP_EJECT, 4, 0.78F, +1.22F, 4.35F, 0.165F, 0.035F, 5.62F, 0.89F),
       new MicroShardSpec(MICRO_GROUP_OUTER, 4, -0.38F, 2.38F, 1.18F, 0.178F, 0.036F, 2.40F, 0.95F)
    };

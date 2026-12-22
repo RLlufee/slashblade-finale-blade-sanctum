@@ -75,7 +75,7 @@ void main() {
     if (lawType == 1) {
         // ── 1. SA「空间破碎·万象裂隙」──
         // 若 真实 4 断口拓扑分区已接管（resYield > 0.5），绝不画旧版方形马赛克与塑料六芒星！
-        // 仅在起爆前 0.36s 施加一道极精致的全屏空间棱镜震荡细波环，100% 衬托真实拓扑板块裂解！
+        // 仅在起爆前 0.36s 施加一道精细的全屏空间棱镜震荡细波环，100% 衬托真实拓扑板块裂解！
         vec2 rel = pPx - PanelCenterPx.xy;
         float dist = length(rel);
         float maxR = length(PanelCenterPx.zw) * 2.20;
@@ -333,7 +333,7 @@ void main() {
             float targetR = max(PodCenterPx.z * 0.70, 118.0 * guiScale);
             float curR = targetR * (0.28 + 0.76 * (waveU * (2.0 - waveU)));
             float dist = length(pPx - origin);
-            // 发丝级极细瓷白测绘校准薄膜环（彻底告别粗紫白呼啦圈，100% 衬托 Ø-01 3D 球壳！）
+            // 发丝级极细瓷白测绘校准薄膜环（避免粗紫白呼啦圈，100% 衬托 Ø-01 3D 球壳！）
             float shockLine = exp(-abs(dist - curR) / max(0.76 * guiScale, 0.62)) * waveFade;
             float invBand = exp(-abs(dist - curR) / max(2.2 * guiScale, 1.4)) * waveFade * 0.20;
             vec3 inverted = (vec3(1.0) - baseSample) * invBand + cWhite * (shockLine * 0.55);

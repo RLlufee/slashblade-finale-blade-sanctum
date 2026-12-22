@@ -123,7 +123,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance voidRedactionBody;
    @Nullable public static ShaderInstance voidRedactionHdr;
 
-   // 终极 SA「空间破碎·万象裂隙」全管线破界着色器（3D 机械双环炮/碎镜 + 天空碎裂镜穹 + 多块地形/非共点碎屏 + 五幕异空间过场 + 专属电影合成）
+   // 奥义 SA「空间破碎·万象裂隙」全管线破界着色器（3D 机械双环炮/碎镜 + 天空碎裂镜穹 + 多块地形/非共点碎屏 + 五幕异空间过场 + 专属电影合成）
    @Nullable public static ShaderInstance saGeoBody;
    @Nullable public static ShaderInstance saGeoHdr;
    @Nullable public static ShaderInstance saGeoWarp;
@@ -157,7 +157,7 @@ public final class TerminusShaders {
       loadedCount = 0;
       failures = 0;
 
-      // 湮灭之刃零测地线电影级 HDR Tooltip 专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
+      // 湮灭之刃零测地线 HDR Tooltip 专属着色器（主黑洞着色器启用 MRT 双附件 outColor + outEmit）
       register(event, "terminus/tooltip/ab_tooltip_blackhole", DefaultVertexFormat.POSITION, s -> {
          tooltipBlackHole = s;
          if (s != null) {
@@ -182,7 +182,7 @@ public final class TerminusShaders {
       register(event, "terminus/blade/ab_blade_shell", DefaultVertexFormat.NEW_ENTITY, s -> bladeShell = s);
       register(event, "terminus/blade/ab_blade_shell_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeShellHdr = s);
 
-      // 破碎镜界常驻奇观（静态绑定 GL_TEXTURE12 64³ Noise3D）
+      // 破碎镜界常驻特效（静态绑定 GL_TEXTURE12 64³ Noise3D）
       registerNoise3d(event, "terminus/presence/ab_mirror_halo_body", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloBody = s);
       registerNoise3d(event, "terminus/presence/ab_mirror_halo_hdr", DefaultVertexFormat.NEW_ENTITY, s -> mirrorHaloHdr = s);
 

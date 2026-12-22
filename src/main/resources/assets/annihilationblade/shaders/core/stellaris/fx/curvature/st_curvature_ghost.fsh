@@ -88,7 +88,7 @@ void main() {
     vec3 outCol = sliceCol * energy + mix(sliceCol, cWhite, 0.62) * (rimSharp * (0.65 + 0.85 * strain) * vertEnv);
     outCol *= (alpha * softDepth * nearFade);
 
-    // 软膝盖保护：严格不洗白目标本体，保持科幻透明质感
+    // 软膝盖保护：严格不洗白目标本体，保持科幻透明表现
     outCol = outCol / (vec3(1.0) + outCol * 0.22);
     fragColor = vec4(max(stSanitize(outCol), vec3(0.0)), 1.0);
 }

@@ -69,7 +69,7 @@ void main() {
 
     vec3 emit = vec3(0.0);
     if (vMode == 2) {
-        // 实心横截面：劈开瞬间外圈炫目白青熔刃进 Bloom，内部深渊星海依然深邃黑蓝
+        // 实心横截面：劈开瞬间外圈高亮白青熔刃进 Bloom，内部深渊星海依然深邃黑蓝
         float razor = smoothstep(0.87, 1.0, vUv.y);
         float freshSplit = (1.0 - smoothstep(0.15, 0.78, vMeta.z)) * smoothstep(0.01, 0.08, vMeta.z);
         emit += mix(cCyan, cWhite, razor * 0.82) * (razor * (1.55 + 1.35 * seamCharge + 1.45 * freshSplit));

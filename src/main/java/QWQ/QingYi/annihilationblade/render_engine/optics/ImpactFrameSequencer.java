@@ -13,7 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * <ul>
  *   <li>{@code OFF}：彻底关闭；</li>
  *   <li>{@code SAFE}（默认）：无极性反转、无高频撕裂、背景始终保持深空冷暗（严格零高反差明暗闪变），
- *       同时以 6fps 平稳展现 Sobel 漫画线稿与细腻半调网点变化，避免 0.5 秒高潮卡死在第一拍；</li>
+ *       同时以 6fps 平稳展现 Sobel 漫画线稿与细密半调网点变化，避免 0.5 秒高潮卡死在第一拍；</li>
  *   <li>{@code FULL}：解锁 12fps 完整极性反转与高能水平撕裂（须同时勾选光敏确认）。</li>
  * </ul>
  */
@@ -114,7 +114,7 @@ public final class ImpactFrameSequencer {
    };
 
    // SAFE 档独立光敏安全拍表：背景恒锁深空暗色 #02040D、零极性反转、零水平撕裂、前景色限定窄亮度区间，
-   // 以 6fps 平稳推进线稿权重与细腻半调网点变化，既杜绝 >3Hz 明暗闪变又避免短高潮锁死首帧。
+   // 以 6fps 平稳推进线稿权重与细密半调网点变化，既杜绝 >3Hz 明暗闪变又避免短高潮锁死首帧。
    private static final BeatDef[] STRING_SAFE_BEATS = new BeatDef[]{
       new BeatDef(false, 1.10F, 0.35F, 0.0F, 0x5CEEFF, 0x02040D),
       new BeatDef(false, 1.28F, 0.52F, 0.0F, 0x8EF6FF, 0x02040D),
@@ -222,7 +222,7 @@ public final class ImpactFrameSequencer {
          };
       }
 
-      // FULL 档 12fps 完整切拍；SAFE 档恒暗无反相无撕裂，按 6fps 平稳推进线稿与细腻半调网点（光敏安全约束）
+      // FULL 档 12fps 完整切拍；SAFE 档恒暗无反相无撕裂，按 6fps 平稳推进线稿与细密半调网点（光敏安全约束）
       float beatRate = allowFull ? 12.0F : 6.0F;
       int rawBeat = Math.max(0, (int)Math.floor(optics.impactElapsedSeconds * beatRate));
       int idx = Math.min(table.length - 1, rawBeat);

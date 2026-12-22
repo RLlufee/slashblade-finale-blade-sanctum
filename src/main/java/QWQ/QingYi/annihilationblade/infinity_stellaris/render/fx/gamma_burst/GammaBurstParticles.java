@@ -166,7 +166,7 @@ final class GammaBurstParticles {
          double maxH = Math.min(28.0, fx.layout.beamTopRelY());
 
          if (!fx.impactBurstEmitted) {
-            // 贯地首帧爆发（升级：三形态同步炸裂——速度流线 × 棱晶残片 × 贴地余烬）
+            // 贯地首帧爆发（升级：三形态同步碎裂——速度流线 × 棱晶残片 × 贴地余烬）
             fx.impactBurstEmitted = true;
             for (int i = 0; i < 64; i++) {
                double ang = (i / 64.0) * Math.PI * 2.0 + (level.random.nextDouble() - 0.5) * 0.14;

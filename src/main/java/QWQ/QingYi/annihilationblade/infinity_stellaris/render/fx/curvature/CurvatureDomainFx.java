@@ -56,7 +56,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.render.fx.StellarisGravit
 /**
  * SE 4「曲率撕裂（Curvature Rupture）」客户端随身领域编排器（+ 完整版）。
  * <p>
- * 完整协同六大渲染层级，实现纯粹广义相对论度规美学（零多余星海薄帘、零前景鬼影、泡内激战 100% 通透）：
+ * 完整协同六大渲染层级，实现广义相对论度规表现（零多余星海薄帘、零前景鬼影、泡内激战 100% 通透）：
  * <ol>
  *   <li><b>Stage 1b {@code MODULATE}（{@code st_curvature_caustic}）</b>：复用全局静态 36 顶点 CCW 单位立方体 VBO，
  *       以 {@code GL_FRONT + GL_DEPTH_CLAMP} + 硬件 {@code GL_DST_COLOR, GL_SRC_ALPHA} 单 Pass 同时输出领域与最多 8 座重力井的物理压暗暗影与旋转引力透镜星芒焦散；</li>

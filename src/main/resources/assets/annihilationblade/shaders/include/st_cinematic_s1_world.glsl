@@ -118,7 +118,7 @@ vec3 evalPureDeepSpace(vec3 dir, float timeSec, float angFoot, float seed, out v
     vec3 stars = stStarfieldLut(d, timeSec, angFoot * 0.72, Sampler2) * 1.45
                + stStarfieldLut(dRot, timeSec * 0.8, angFoot * 0.62, Sampler2) * 0.72;
 
-    // 稀疏宝石亮主星（含精致 4 芒衍射）
+    // 稀疏宝石亮主星（含精细 4 芒衍射）
     vec3 heroCell = floor(d * 20.0);
     vec3 heroLoc = fract(d * 20.0) - 0.5;
     vec3 hRnd = stHash33(heroCell);
@@ -185,7 +185,7 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     float rHoriz = length(pRelKm.xz);
     float ang = stSafeAtan(pRelKm.z, pRelKm.x) + seed * ST_TAU;
 
-    // 宏伟漏斗状风暴眼圆剧场（内径 7.4 km -> 顶张 14.2 km，四周绵延起伏的积雨云山脉环抱中央星柱，杜绝单座小山包感）
+    // 大尺度漏斗状风暴眼圆剧场（内径 7.4 km -> 顶张 14.2 km，四周绵延起伏的积雨云山脉环抱中央星柱，杜绝单座小山包感）
     float eyeR = 7.4 + stSafePow(hNorm, 1.15) * 6.8;
     float wave = 1.0 + 0.22 * sin(ang * 3.0 - timeSec * 0.45 + hNorm * 2.0)
                      + 0.14 * cos(ang * 5.0 + timeSec * 0.65 - hNorm * 1.4);
@@ -221,7 +221,7 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     if (coarseOnly || dCoarse <= 0.006) {
         return dCoarse;
     }
-    // 高频解析 FBM 锐利边缘侵蚀：刻出电影级实体积雨云卷边与细碎云峰！
+    // 高频解析 FBM 锐利边缘侵蚀：刻出实体积雨云卷边与细碎云峰！
     float fbmErode = stFbm3(vec3(pRot.x * 0.16, hNorm * 4.2, pRot.y * 0.16) + nC.rgb * 1.45);
     float erode = (1.0 - fbmErode) * 0.46;
     return max(0.0, dCoarse - erode * (1.0 - dCoarse * 0.38) * (0.35 + 0.65 * hNorm));
@@ -434,4 +434,4 @@ vec4 evalPlanetaryRings(vec3 ro, vec3 rd, float planetR, vec3 sunDir, float time
     return vec4(col, alpha);
 }
 
-// 宏伟行星球面着色（多尺度真实海陆/旋涡风暴云系 + 7+1 星柱照亮夜侧云海散射 + 锐利晶体/熔岩构造裂谷！）
+// 大尺度行星球面着色（多尺度真实海陆/旋涡风暴云系 + 7+1 星柱照亮夜侧云海散射 + 锐利晶体/熔岩构造裂谷！）
