@@ -151,7 +151,7 @@ public final class EngineVertexBuffer implements AutoCloseable {
         }
     }
 
-    /** 便捷提交：同步默认矩阵/采样器、应用着色器、绘制并解绑着色器（兼容 1.21.1 {@code VertexBuffer#drawWithShader}）。 */
+    /** 便捷提交：同步默认矩阵/采样器、应用着色器、绘制并解绑着色器。 */
     public void drawWithShader(Matrix4fc modelView, Matrix4fc projection, @Nullable EngineShaderProgram shader) {
         if (shader == null || shader.isClosed() || this.isInvalid() || this.vertexCount <= 0) {
             return;

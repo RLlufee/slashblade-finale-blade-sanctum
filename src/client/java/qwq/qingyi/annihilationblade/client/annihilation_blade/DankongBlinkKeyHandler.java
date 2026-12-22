@@ -9,9 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
+import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.Dankong;
 import qwq.qingyi.annihilationblade.client.AnnihilationBladeexClient;
 import qwq.qingyi.annihilationblade.client.network.ModClientNetwork;
-import qwq.qingyi.annihilationblade.common.AnnihilationBladeItemSupport;
 
 /**
  * 斩空瞬移模式切换按键处理。
@@ -48,7 +48,7 @@ public final class DankongBlinkKeyHandler {
         boolean pendingState = blinkEnabled;
         boolean clicked = false;
         while (consumeToggleClick()) {
-            if (!AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player)) {
+            if (!Dankong.isHoldingDankongBlade(player)) {
                 continue;
             }
             pendingState = !pendingState;

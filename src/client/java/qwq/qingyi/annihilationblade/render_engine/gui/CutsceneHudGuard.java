@@ -12,11 +12,11 @@ import qwq.qingyi.annihilationblade.AnnihilationBladeex;
 import qwq.qingyi.annihilationblade.render_engine.EngineCutsceneBridge;
 
 /**
- * Fabric 26.1.2 电影过场原版 HUD 守卫与后置覆层注册中心（替代 NeoForge {@code RenderGuiLayerEvent / RenderGuiEvent}）。
+ * Fabric 26.1.2 电影过场原版 HUD 守卫与后置覆层注册中心。
  * <p>
  * <ul>
  *   <li>通过 {@link HudElementRegistry#replaceElement} 无侵入包装 13 个原版战斗/状态 HUD 层
- *       （完整覆盖 1.21.1 过场抑制清单，同时保留聊天栏、字幕与暂停菜单不受破坏）；</li>
+ *       （过场期间隐藏战斗提示，同时保留聊天栏、字幕与暂停菜单不受破坏）；</li>
  *   <li>自动联动 {@link EngineCutsceneBridge#isAnyCutsceneActive()}，并允许各武器注册独立抑制谓词；</li>
  *   <li>通过 {@link HudElementRegistry#addLast} 暴露统一过场后置 HUD 叠加层入口，供 2.39:1 电影遥测、
  *       深红真空坍缩警报与现实格式化告警横幅挂载。</li>

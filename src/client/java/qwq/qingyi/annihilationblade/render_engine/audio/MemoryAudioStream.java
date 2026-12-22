@@ -234,7 +234,7 @@ public final class MemoryAudioStream {
             this.volume = Math.max(0.0F, this.baseGain * this.envelope * distScale * fadeMul);
         }
 
-        /** Fabric Sound API 自定义音频流入口（26.1.2 替代 NeoForge 的 getStream）。 */
+        /** Fabric Sound API 自定义内存音频流入口。 */
         @Override
         public CompletableFuture<AudioStream> getAudioStream(
                 SoundBufferLibrary soundBuffers, Identifier id, boolean repeatInstantly

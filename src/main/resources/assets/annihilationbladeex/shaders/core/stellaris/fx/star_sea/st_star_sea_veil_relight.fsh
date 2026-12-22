@@ -13,7 +13,7 @@ out vec4 outEmit;
 #moj_import <annihilationbladeex:st_optics.glsl>
 
 // =================================================================================================
-// 立体星海光幕实时世界表面重打光与星海焦散 Pass（P5 + 双输出对齐防自采样升级）
+// 立体星海光幕实时世界表面重打光与星海焦散 Pass（双输出对齐防自采样）
 //   - 复用 st_optics.glsl 现成的 stWorldRelight + stReconstructNormal3x3，同时照亮地面、崖壁、墙面、树木与水面；
 //   - 天空像素（depth >= 0.9999）首行 0 开销直通；受光范围外像素跳过 3x3 法线重建；
 //   - 同步透传 PrevSceneEmit → outEmit，确保与 Stage 2e SKY / Stage 4 双输出 Pass 并发零 FBO 附件错侧。

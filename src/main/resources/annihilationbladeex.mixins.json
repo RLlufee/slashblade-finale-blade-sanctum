@@ -7,6 +7,7 @@
 		"LivingEntityDamageMixin",
 		"PlayerDamageMixin",
 		"LivingEntityDropsMixin",
+		"TerminusProjectileImpactMixin",
 		"LoliBladeEntityMixin",
 		"LoliBladeLivingEntityMixin",
 		"LoliBladePlayerMixin",

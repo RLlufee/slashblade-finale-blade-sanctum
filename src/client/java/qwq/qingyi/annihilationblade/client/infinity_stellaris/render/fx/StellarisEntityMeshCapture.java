@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import qwq.qingyi.annihilationblade.render_engine.mesh.EntityMeshCapture;
 
 /**
- * 无尽星空 3D 活体网格抓拍薄转发入口（直接复用 Phase 3 适配 MC 26.1.2 {@code LivingEntityRenderState} 的 {@link EntityMeshCapture}）。
+ * 无尽星空 3D 活体网格抓拍薄转发入口（复用适配 MC 26.1.2 {@code LivingEntityRenderState} 的 {@link EntityMeshCapture}）。
  */
 public final class StellarisEntityMeshCapture {
     public static final int MAX_TRIS = EntityMeshCapture.MAX_TRIS;
@@ -27,7 +27,7 @@ public final class StellarisEntityMeshCapture {
         return EntityMeshCapture.hashU32Float(x);
     }
 
-    /** 与 1.21.1 保持同字段名的只读网格视图，零拷贝转发自 {@link EntityMeshCapture.CapturedMesh}。 */
+    /** 活体抓拍只读网格视图，零拷贝转发自 {@link EntityMeshCapture.CapturedMesh}。 */
     public static final class CapturedMesh {
         public final int triCount;
         public final float[] triPos;

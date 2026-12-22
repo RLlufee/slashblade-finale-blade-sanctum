@@ -23,6 +23,7 @@
     "StellarisStringSliceEntityMixin",
     "StellarisSummonedSwordRendererMixin",
     "TerminusCutsceneInputLockMixin",
+    "TerminusFirstPersonHandMixin",
     "TerminusOpenAlChannelMixin",
     "TerminusOpenAlLibraryMixin",
     "TerminusSkyOverrideMixin",

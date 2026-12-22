@@ -1,0 +1,174 @@
+package qwq.qingyi.annihilationblade.client.annihilation_blade.render.slash;
+
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineGlState;
+
+import org.lwjgl.opengl.GL11;
+
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusShaders;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.blade.TerminusPhaseState;
+import qwq.qingyi.annihilationblade.render_engine.EngineEffect;
+import qwq.qingyi.annihilationblade.render_engine.EnginePipeline;
+import qwq.qingyi.annihilationblade.render_engine.FxFrame;
+import qwq.qingyi.annihilationblade.render_engine.gl.GlGuard;
+import qwq.qingyi.annihilationblade.render_engine.optics.OpticsState;
+import qwq.qingyi.annihilationblade.render_engine.particles.GpuParticles;
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineVertexBuffer;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineShaderProgram;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.opengl.GL13;
+
+/**
+ * 湮灭之刃三阶段零重建复用 VBO「空间玻璃撕裂」刀光承载器。
+ */
+public final class TerminusSlashTrailFx extends EngineEffect {
+   private final TerminusSlashArcMeshBuilder meshBuilder = new TerminusSlashArcMeshBuilder();
+   private int lastBuiltFrame = -1;
+   private boolean meshBuiltThisFrame;
+
+   public TerminusSlashTrailFx() {
+      super(40);
+   }
+
+   @Override
+   public Vec3 focus() {
+      Minecraft mc = Minecraft.getInstance();
+      return mc.player != null ? mc.player.position() : Vec3.ZERO;
+   }
+
+   @Override
+   public double cullDistance() {
+      return 180.0;
+   }
+
+   @Override
+   public void tick(ClientLevel level) {
+      if (TerminusSlashTrailManager.INSTANCE.hasActiveArcs()) {
+         this.extendLife(16);
+      }
+   }
+
+   @Override
+   public void emitParticles(ClientLevel level, GpuParticles particles) {
+      TerminusSlashTrailManager.INSTANCE.emitSlashParticles(particles);
+   }
+
+   @Override
+   public void contributeOptics(FxFrame frame, OpticsState optics) {
+      float streak = TerminusSlashTrailManager.INSTANCE.currentMicroStreakStrength();
+      if (streak > 0.01F) {
+         float lib = TerminusSlashTrailManager.INSTANCE.effectiveLiberation();
+         float bp = TerminusSlashTrailManager.INSTANCE.effectiveBlueprint();
+         int rgb;
+         if (bp > 0.5F) {
+            rgb = 0xF5FAFF;
+         } else {
+            int r = Math.round(0x32 * (1.0F - lib) + 0xF5 * lib);
+            int g = Math.round(0xE6 * (1.0F - lib) + 0x3E * lib);
+            int b = Math.round(0xFF * (1.0F - lib) + 0xD8 * lib);
+            rgb = (r << 16) | (g << 8) | b;
+         }
+         optics.addAnamorphicStreak(streak, 1.65F, rgb);
+      }
+   }
+
+   @Override
+   public boolean hasCustomGeometry() {
+      return TerminusSlashTrailManager.INSTANCE.hasActiveArcs() && TerminusShaders.slashReady();
+   }
+
+   @Override
+   public boolean hasWarpGeometry() {
+      return TerminusSlashTrailManager.INSTANCE.hasActiveWarp() && TerminusShaders.slashReady();
+   }
+
+   @Override
+   public boolean isVisuallyIdle() {
+      return !TerminusSlashTrailManager.INSTANCE.hasActiveArcs();
+   }
+
+   @Nullable
+   private EngineVertexBuffer ensureFrameVbo(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (this.lastBuiltFrame != ctx.frameCounter()) {
+         this.lastBuiltFrame = ctx.frameCounter();
+         this.meshBuiltThisFrame = TerminusSlashTrailManager.INSTANCE.buildFrameMesh(frame, this.meshBuilder);
+      }
+      return this.meshBuiltThisFrame ? this.meshBuilder.uploadedVbo() : null;
+   }
+
+   @Override
+   public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawStage(frame, ctx, TerminusShaders.slashArcBody, 0.0F, true);
+   }
+
+   @Override
+   public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawStage(frame, ctx, TerminusShaders.slashArc, 1.0F, false);
+   }
+
+   @Override
+   public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return this.drawStage(frame, ctx, TerminusShaders.slashArc, 2.0F, false);
+   }
+
+   private boolean drawStage(
+      FxFrame frame, EnginePipeline.RenderContext ctx, @Nullable EngineShaderProgram shader, float stageMode, boolean premulBody
+   ) {
+      if (shader == null) {
+         return false;
+      }
+      EngineVertexBuffer vbo = this.ensureFrameVbo(frame, ctx);
+      if (vbo == null) {
+         return false;
+      }
+
+      EngineGlState.disableDepthTest();
+      EngineGlState.depthMask(false);
+      EngineGlState.disableCull();
+      EngineGlState.enableBlend();
+      if (premulBody) {
+         EngineGlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+      } else {
+         EngineGlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+      }
+
+      shader.setSampler("Sampler0", ctx.depthTex());
+      shader.setSampler("Sampler1", ctx.blueNoiseTex());
+      if (shader.MODEL_VIEW_MATRIX != null) {
+         shader.MODEL_VIEW_MATRIX.set(frame.view);
+      }
+      if (shader.PROJECTION_MATRIX != null) {
+         shader.PROJECTION_MATRIX.set(frame.projection);
+      }
+      shader.safeGetUniform("StTime").set(frame.time);
+      shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
+      shader.safeGetUniform("ArcParams").set(stageMode, 1.08F, 1.0F, ctx.noise3dTex() > 0 ? 1.0F : 0.0F);
+      shader.safeGetUniform("PhaseState").set(
+         TerminusSlashTrailManager.INSTANCE.effectiveLiberation(),
+         TerminusSlashTrailManager.INSTANCE.effectiveBlueprint(),
+         TerminusPhaseState.swingMomentum(),
+         0.0F
+      );
+
+      vbo.bind();
+      shader.apply();
+      try {
+         if (ctx.noise3dTex() > 0) {
+            EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         }
+         vbo.draw();
+      } finally {
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         shader.clear();
+         EngineVertexBuffer.unbind();
+      }
+      return true;
+   }
+
+   @Override
+   public void onRemoved() {
+      this.meshBuilder.destroy();
+   }
+}

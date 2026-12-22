@@ -23,7 +23,7 @@ import qwq.qingyi.annihilationblade.render_engine.EngineManager;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class StellarisStringSliceEntityMixin {
     @Unique
-    private boolean abex$stasisPushed;
+    private int abex$stasisPushDepth;
 
     @Inject(
             method = "extractEntity(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;",
@@ -42,7 +42,10 @@ public abstract class StellarisStringSliceEntityMixin {
             state.setData(RenderStateKeys.ENTITY_STASIS_REF, null);
         } else {
             state.setData(RenderStateKeys.ENTITY_SUPPRESSED, null);
-            state.setData(RenderStateKeys.ENTITY_STASIS_REF, EngineHookRegistry.hasEntityStasisHooks() ? entity : null);
+            state.setData(
+                    RenderStateKeys.ENTITY_STASIS_REF,
+                    (!(entity instanceof Player) && EngineHookRegistry.hasEntityStasisHooks()) ? entity : null
+            );
         }
     }
 
@@ -61,7 +64,6 @@ public abstract class StellarisStringSliceEntityMixin {
             SubmitNodeCollector collector,
             CallbackInfo ci
     ) {
-        this.abex$stasisPushed = false;
         if (state == null) {
             return;
         }
@@ -71,7 +73,7 @@ public abstract class StellarisStringSliceEntityMixin {
         }
         Entity entity = state.getData(RenderStateKeys.ENTITY_STASIS_REF);
         if (entity != null && EngineHookRegistry.tryPushEntityStasis(entity, EngineManager.renderFrameSeq(), poseStack)) {
-            this.abex$stasisPushed = true;
+            this.abex$stasisPushDepth++;
         }
     }
 
@@ -89,8 +91,8 @@ public abstract class StellarisStringSliceEntityMixin {
             SubmitNodeCollector collector,
             CallbackInfo ci
     ) {
-        if (this.abex$stasisPushed) {
-            this.abex$stasisPushed = false;
+        if (this.abex$stasisPushDepth > 0) {
+            this.abex$stasisPushDepth--;
             poseStack.popPose();
         }
     }

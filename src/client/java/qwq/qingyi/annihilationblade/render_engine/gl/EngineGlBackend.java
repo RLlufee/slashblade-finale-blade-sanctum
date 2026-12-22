@@ -192,7 +192,7 @@ public final class EngineGlBackend {
     }
 
     /**
-     * 绑定指定 {@link RenderTarget} 托管 FBO 为当前绘制目标（可选同步视口，等价 1.21.1 {@code RenderTarget#bindWrite(boolean)}）。
+     * 绑定指定 {@link RenderTarget} 托管 FBO 为当前绘制目标（可选同步视口）。
      */
     public static void bindTargetWrite(@Nullable RenderTarget rt, boolean setViewport) {
         if (rt == null) {

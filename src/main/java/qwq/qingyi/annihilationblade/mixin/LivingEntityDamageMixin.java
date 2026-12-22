@@ -11,14 +11,23 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import qwq.qingyi.annihilationblade.annihilation_blade.logic.SpatialFractureExecutor;
 import qwq.qingyi.annihilationblade.event.AnnihilationFabricEvents;
 
 /**
  * 在 {@link LivingEntity#actuallyHurt(ServerLevel, DamageSource, float)} 进入护甲减伤前，
- * 复刻 NeoForge {@code LivingDamageEvent.Pre} 的伤害修改与取消语义。
+ * 拦截并回调模组伤害修改与取消逻辑，同时承接 SA 施法霸体防击退。
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDamageMixin {
+
+   @Inject(method = "knockback(DDD)V", at = @At("HEAD"), cancellable = true)
+   private void annihilationblade$cancelSpatialFractureKnockback(double strength, double x, double z, CallbackInfo ci) {
+      LivingEntity self = (LivingEntity) (Object) this;
+      if (!self.level().isClientSide() && SpatialFractureExecutor.shouldCancelKnockback(self)) {
+         ci.cancel();
+      }
+   }
 
    @WrapOperation(
       method = "actuallyHurt",

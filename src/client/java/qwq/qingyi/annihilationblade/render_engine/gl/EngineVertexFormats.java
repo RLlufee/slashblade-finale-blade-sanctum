@@ -12,16 +12,16 @@ import org.joml.Matrix4fc;
  * MC 26.1.2 Blaze3D 顶点格式与 {@link MeshData} 公共适配中心。
  * <p>
  * <ul>
- *   <li>{@link #POSITION_COLOR_TEX}：等价于旧版 {@code POSITION_COLOR_TEX}（{@code Position / Color / UV0}），
- *       100% 对齐全仓既有 GLSL 着色器属性声明；</li>
- *   <li>{@link #CAPTURE_BLOCK}：补齐 26.1.2 {@link DefaultVertexFormat#BLOCK} 移除的 {@code Normal} 属性
+ *   <li>{@link #POSITION_COLOR_TEX}：自定义 {@code Position / Color / UV0} 顶点格式，
+ *       与全仓 GLSL 着色器属性声明完全对齐；</li>
+ *   <li>{@link #CAPTURE_BLOCK}：区块捕获专用 32 字节顶点格式
  *       （{@code Position / Color / UV0 / UV2 / Normal}），精准匹配 {@code st_capture.json}；</li>
- *   <li>{@link #ENTITY}：指向 26.1.2 {@link DefaultVertexFormat#ENTITY}（替代 1.21.1 {@code NEW_ENTITY}）；</li>
- *   <li>提供空安全上传与即时绘制辅助（基于共享即时 {@link EngineVertexBuffer}，替代已移除的 {@code BufferUploader}）。</li>
+ *   <li>{@link #ENTITY}：指向 {@link DefaultVertexFormat#ENTITY}；</li>
+ *   <li>提供空安全上传与即时绘制辅助（基于共享即时 {@link EngineVertexBuffer}）。</li>
  * </ul>
  */
 public final class EngineVertexFormats {
-    /** 等价于旧版 {@code DefaultVertexFormat.POSITION_COLOR_TEX}（Position -> Color -> UV0）。 */
+    /** 自定义 {@code POSITION_COLOR_TEX} 顶点格式（Position -> Color -> UV0）。 */
     public static final VertexFormat POSITION_COLOR_TEX = VertexFormat.builder()
             .add("Position", VertexFormatElement.POSITION)
             .add("Color", VertexFormatElement.COLOR)
@@ -38,7 +38,7 @@ public final class EngineVertexFormats {
             .padding(1)
             .build();
 
-    /** 等价于 1.21.1 {@code DefaultVertexFormat.NEW_ENTITY}（Position -> Color -> UV0 -> UV1 -> UV2 -> Normal）。 */
+    /** 实体标准顶点格式别名（Position -> Color -> UV0 -> UV1 -> UV2 -> Normal）。 */
     public static final VertexFormat ENTITY = DefaultVertexFormat.ENTITY;
 
     @Nullable

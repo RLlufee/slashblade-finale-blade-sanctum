@@ -1,0 +1,29 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "one",
+        "dstrgb": "zero",
+        "srcalpha": "one",
+        "dstalpha": "zero"
+    },
+    "vertex": "annihilationbladeex:stellaris/core/st_screen",
+    "fragment": "annihilationbladeex:terminus/spatial_fracture/ab_sa_sky_fracture",
+    "attributes": [
+        "Position"
+    ],
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" },
+        { "name": "Sampler2" }
+    ],
+    "uniforms": [
+        { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+        { "name": "InvView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+        { "name": "OutSize", "type": "float", "count": 2, "values": [1280.0, 720.0] },
+        { "name": "StTime", "type": "float", "count": 1, "values": [0.0] },
+        { "name": "FrameMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SkyAnchor", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] },
+        { "name": "SkyState", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+        { "name": "SkyMeta", "type": "float", "count": 4, "values": [0.0, 0.37, 0.5, 0.0] }
+    ]
+}

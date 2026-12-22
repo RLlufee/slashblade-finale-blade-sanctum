@@ -57,8 +57,7 @@ public final class GlGuard {
     public static final int WARP_MASK_UNIT = 15;
 
     /**
-     * 26.1.2 兼容入口：旧版 {@code BlendMode} 静态缓存已移除，{@link EngineShaderProgram#apply()} 不再改写混合状态，
-     * 保留此空方法确保 Phase 3~7 既有调用点零改动。
+     * 混合状态同步空钩子：{@link EngineShaderProgram#apply()} 不修改混合状态，保留此入口供调用方统一语义。
      */
     public static void syncBlendCache() {
     }

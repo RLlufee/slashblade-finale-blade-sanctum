@@ -14,7 +14,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL20;
 
 /**
- * 26.1.2 自研 OpenGL Uniform 封装（100% 兼容 1.21.1 {@code com.mojang.blaze3d.shaders.Uniform} 调用面）。
+ * 26.1.2 自研 OpenGL Uniform 封装。
  * <p>
  * 支持脏标记惰性上传、全部 {@code float(1..4)} / {@code int(1..4)} / {@code mat3} / {@code mat4} 重载，
  * 并提供空安全占位实例 {@link #DUMMY} 供 {@link EngineShaderProgram#safeGetUniform(String)} 返回。
@@ -312,7 +312,7 @@ public final class EngineUniform {
         this.dirty = true;
     }
 
-    /** 将当前脏值立即提交至已绑定的 OpenGL 着色器程序（兼容 1.21.1 {@code Uniform#upload()}）。 */
+    /** 将当前脏值立即提交至已绑定的 OpenGL 着色器程序。 */
     public void upload() {
         this.uploadIfDirty();
     }

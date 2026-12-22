@@ -21,8 +21,8 @@ import qwq.qingyi.annihilationblade.modern_ui.TooltipStackBridge;
  * 模组自定义 Tooltip 统一调度中枢。
  * <p>
  * <ul>
- *   <li>支持 Phase 5~7 通过 {@link #registerHandler(CustomTooltipHandler)} 幂等注册 3.0 自定义渲染器，
- *       并保持对既有 2.9.4 三把武器渲染器的 100% 向后兼容；</li>
+ *   <li>支持各武器模块通过 {@link #registerHandler(CustomTooltipHandler)} 幂等注册专属自定义 Tooltip 渲染器，
+ *       并统一调度三把旗舰命名刀的界面提示绘制；</li>
  *   <li>内置 {@link TooltipStackBridge} 空栈回溯机制，完整覆盖 JEI 29.54 / EMI / 第三方模组的组件 Tooltip 路径；</li>
  *   <li>绘制期自动启用可重入 {@link ModernUiCompat#suppressTooltip()} 退让守卫与重入保护，杜绝双层重影与递归死循环。</li>
  * </ul>

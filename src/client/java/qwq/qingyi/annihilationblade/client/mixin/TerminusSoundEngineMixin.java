@@ -18,7 +18,7 @@ import qwq.qingyi.annihilationblade.render_engine.audio.DimensionAcousticDirecto
 /**
  * 声音引擎单职责客户端 Mixin（26.1.2 Fabric 适配）：
  * <ul>
- *   <li>{@code play} HEAD：接入 {@link AudioSilencer#shouldSilence} 替代 NeoForge {@code PlaySoundEvent}，在静音/过场隔离期阻断外界杂音；</li>
+ *   <li>{@code play} HEAD：接入 {@link AudioSilencer#shouldSilence}，在静音/过场隔离期阻断外界杂音；</li>
  *   <li>{@code play} TAIL：通过音频线程标注声源豁免属性；</li>
  *   <li>{@code tick} TAIL：投递音频线程任务平滑更新 OpenAL EFX 硬件滤镜。</li>
  * </ul>

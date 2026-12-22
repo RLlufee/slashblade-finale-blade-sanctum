@@ -7,7 +7,7 @@ import java.util.function.Consumer;
  * 网络包与客户端特效渲染调度器之间的回调解耦桥接层。
  * <p>
  * 专用服务端不会注册任何客户端处理器，彻底杜绝服务端加载客户端渲染类；
- * 客户端渲染底座（Phase 3 {@code FxClientDispatcher}）初始化时通过 {@link #registerHandlers} 注入真实分发逻辑。
+ * 客户端特效分发器（{@code FxClientDispatcher}）在客户端初始化时通过 {@link #registerHandlers} 注入真实分发逻辑。
  */
 public final class FxClientBridge {
     @Nullable

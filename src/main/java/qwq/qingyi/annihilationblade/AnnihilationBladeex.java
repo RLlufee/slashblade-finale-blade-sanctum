@@ -5,6 +5,9 @@ import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
+import qwq.qingyi.annihilationblade.annihilation_blade.dimension.TesseractCommand;
+import qwq.qingyi.annihilationblade.annihilation_blade.dimension.TesseractPortalManager;
+import qwq.qingyi.annihilationblade.annihilation_blade.logic.AnnihilationInputRouter;
 import qwq.qingyi.annihilationblade.common.BladeFlightManager;
 import qwq.qingyi.annihilationblade.common.EntitySuspensionManager;
 import qwq.qingyi.annihilationblade.common.ServerTickScheduler;
@@ -66,6 +69,9 @@ public class AnnihilationBladeex implements ModInitializer {
         EntitySuspensionManager.register();
         FxSustained.register();
         LoliBladeTheseusGuard.register();
+        TesseractCommand.register();
+        TesseractPortalManager.register();
+        AnnihilationInputRouter.register();
         AnnihilationFabricEvents.register();
     }
 

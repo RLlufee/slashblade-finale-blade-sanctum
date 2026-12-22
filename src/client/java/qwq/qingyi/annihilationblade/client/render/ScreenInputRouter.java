@@ -12,7 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Fabric 26.1.2 屏幕渲染与鼠标/键盘/滚轮输入统一路由器（替代 NeoForge {@code ScreenEvent.*}）。
+ * Fabric 26.1.2 屏幕渲染与鼠标/键盘/滚轮输入统一路由器。
  * <p>
  * <ul>
  *   <li>基于 {@link ScreenEvents#AFTER_INIT} 为每个界面绑定提取前后回调、关闭回调以及点击/滚轮/按键拦截；</li>

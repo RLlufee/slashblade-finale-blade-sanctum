@@ -27,10 +27,10 @@ import qwq.qingyi.annihilationblade.render_engine.world.WorldSliceController;
  *   <li>{@link LevelRenderEvents#END_EXTRACTION}：缓存本帧 {@code ClientLevel} / {@code Camera} / {@code partialTick}；</li>
  *   <li>{@link LevelRenderEvents#START_MAIN}：从 {@link CameraRenderState} 提取 {@code viewRotationMatrix} 与
  *       {@code projectionMatrix}，从 {@code skyRenderState.skyColor} 缓存线性天空色并开启帧会话；</li>
- *   <li>{@link LevelRenderEvents#BEFORE_TRANSLUCENT_TERRAIN}（等价 1.21.1 {@code AFTER_BLOCK_ENTITIES}）：
+ *   <li>{@link LevelRenderEvents#BEFORE_TRANSLUCENT_TERRAIN}：
  *       冲刷实体批次、抢抓不透明共享 R32F 深度并执行前透明星穹钩子；</li>
- *   <li>{@link LevelRenderEvents#END_MAIN}（等价 {@code AFTER_WEATHER} + {@code AFTER_LEVEL}）：
- *       兜底深度捕获并顺序驱动旧特效管线与星穹主帧图管线。</li>
+ *   <li>{@link LevelRenderEvents#END_MAIN}：
+ *       兜底深度捕获并顺序驱动特效管线与星穹主帧图管线。</li>
  * </ul>
  */
 public final class EngineFrameCoordinator {

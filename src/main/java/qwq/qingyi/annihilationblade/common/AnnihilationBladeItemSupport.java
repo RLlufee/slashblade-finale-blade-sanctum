@@ -1,5 +1,6 @@
 package qwq.qingyi.annihilationblade.common;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import qwq.qingyi.annihilationblade.annihilation_blade.AnnihilationBladeDefinitions;
@@ -13,7 +14,11 @@ public final class AnnihilationBladeItemSupport {
     }
 
     public static boolean isHoldingAnnihilationBlade(Player player) {
-        return isAnnihilationBlade(player.getMainHandItem()) || isAnnihilationBlade(player.getOffhandItem());
+        return player != null && (isAnnihilationBlade(player.getMainHandItem()) || isAnnihilationBlade(player.getOffhandItem()));
+    }
+
+    public static boolean isHoldingAnnihilationBlade(LivingEntity entity) {
+        return entity != null && (isAnnihilationBlade(entity.getMainHandItem()) || isAnnihilationBlade(entity.getOffhandItem()));
     }
 
     public static boolean isAnnihilationBlade(ItemStack stack) {

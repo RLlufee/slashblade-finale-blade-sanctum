@@ -143,7 +143,7 @@ public final class EngineGuiBridge {
     }
 
     private static final Matrix4f IDENTITY_MAT = new Matrix4f();
-    /** +Y 向下正交投影，确保离屏单位四边形与 1.21.1 原生 GUI 坐标系（含 45° 扫光方向）100% 一致。 */
+    /** +Y 向下正交投影，确保离屏单位四边形与原生 GUI 屏幕坐标系（含 45° 扫光方向）100% 一致。 */
     private static final Matrix4f OFFSCREEN_GUI_ORTHO = new Matrix4f().setOrtho(-1.0F, 1.0F, 1.0F, -1.0F, -1.0F, 1.0F);
 
     private static final List<BoundStratumPass> REGISTERED_PASSES = new ArrayList<>(4);

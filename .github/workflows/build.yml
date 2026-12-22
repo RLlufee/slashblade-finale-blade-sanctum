@@ -103,6 +103,22 @@ jobs:
               echo "::error::$jar_file 缺少 annihilationbladeex.client.mixins.json"
               exit 1
             }
+            jar tf "$jar_file" | grep -qx "annihilationbladeex.classtweaker" || {
+              echo "::error::$jar_file 缺少 annihilationbladeex.classtweaker"
+              exit 1
+            }
+            jar tf "$jar_file" | grep -qx "CREDITS.txt" || {
+              echo "::error::$jar_file 缺少 CREDITS.txt"
+              exit 1
+            }
+            jar tf "$jar_file" | grep -qx "LICENSE" || {
+              echo "::error::$jar_file 缺少 LICENSE"
+              exit 1
+            }
+            jar tf "$jar_file" | grep -qx "assets/annihilationbladeex/icon.png" || {
+              echo "::error::$jar_file 缺少 assets/annihilationbladeex/icon.png"
+              exit 1
+            }
             ls -lh "$jar_file"
           done
 

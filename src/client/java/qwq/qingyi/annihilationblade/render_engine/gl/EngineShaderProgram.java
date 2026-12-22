@@ -28,19 +28,19 @@ import org.lwjgl.opengl.GL20;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
 
 /**
- * 26.1.2 自研 OpenGL 3.2 Core 着色器程序桥接类（替代已移除的 {@code net.minecraft.client.renderer.ShaderInstance}）。
+ * 26.1.2 自研 OpenGL 3.2 Core 着色器程序桥接类。
  * <p>
  * <ul>
- *   <li>直接读取原版 1.20/1.21 风格的 {@code assets/<ns>/shaders/core/<path>.json} + {@code .vsh/.fsh}，
- *       无需将 204 组着色器改写为 UBO 或 {@code RenderPipeline}；</li>
- *   <li>使用 26.1.2 内置 {@link GlslPreprocessor} 递归展开 {@code #moj_import}，并内置旧式 {@code fog.glsl}/{@code light.glsl}
- *       GLSL 150 兼容垫片以供 Phase 7 复用；</li>
+ *   <li>直接读取 {@code assets/<ns>/shaders/core/<path>.json} + {@code .vsh/.fsh} 着色器描述与源码，
+ *       直接驱动 OpenGL 3.2 Core 程序与多渲染目标（MRT）；</li>
+ *   <li>使用内置 {@link GlslPreprocessor} 递归展开 {@code #moj_import}，并提供轻量 {@code fog.glsl}/{@code light.glsl}
+ *       GLSL 150 兼容垫片；</li>
  *   <li>链接前按 {@link VertexFormat#getElementAttributeNames()} 顺序精确绑定顶点属性槽位，与 {@link EngineVertexBuffer} 100% 对齐；</li>
  *   <li>{@link #apply()} 与 {@link #clear()} 全程经由 {@link EngineGlState} / {@code GlStateManager} 同步 Mojang、Iris 与 ImmediatelyFast 缓存。</li>
  * </ul>
  */
 public final class EngineShaderProgram implements AutoCloseable {
-    /** 兼容旧版 1.20/1.21 着色器的极简 GLSL 150 fog.glsl 垫片（仅在非 26.1 UBO 风格的旧着色器请求时使用）。 */
+    /** 供 GLSL 150 区块切片着色器按需引入的极简 fog.glsl 垫片。 */
     private static final String LEGACY_FOG_GLSL = """
             vec4 linear_fog(vec4 inColor, float vertexDistance, float fogStart, float fogEnd, vec4 fogColor) {
                 if (vertexDistance <= fogStart) {
@@ -60,7 +60,7 @@ public final class EngineShaderProgram implements AutoCloseable {
             }
             """;
 
-    /** 兼容旧版 1.20/1.21 着色器的极简 GLSL 150 light.glsl 垫片。 */
+    /** 供 GLSL 150 区块切片着色器按需引入的极简 light.glsl 垫片。 */
     private static final String LEGACY_LIGHT_GLSL = """
             vec4 minecraft_sample_lightmap(sampler2D lightMap, ivec2 uv) {
                 return texture(lightMap, clamp(uv / 256.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
@@ -78,7 +78,7 @@ public final class EngineShaderProgram implements AutoCloseable {
     private int programId;
     private boolean closed;
 
-    // 与 1.21.1 ShaderInstance 保持一致的标准 Uniform 公共字段
+    // 标准内置 Uniform 公共字段
     @Nullable public final EngineUniform MODEL_VIEW_MATRIX;
     @Nullable public final EngineUniform PROJECTION_MATRIX;
     @Nullable public final EngineUniform COLOR_MODULATOR;

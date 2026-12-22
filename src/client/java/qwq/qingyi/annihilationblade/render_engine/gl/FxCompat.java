@@ -13,7 +13,7 @@ import qwq.qingyi.annihilationblade.AnnihilationBladeex;
  *   <li>支持双包名探测 {@code IrisApi} 与 250ms 缓存热路径查询 {@link #shaderPackActive()}；</li>
  *   <li>{@link #shadowPass()} 与 {@link #isIrisReverseZ()} 均使用 {@link MethodHandle} 零反射实时查询；</li>
  *   <li>{@link #isReverseZ()} 联合探测 {@code GpuDevice#isZZeroToOne()} 与 Iris 1.11.4 {@code isReverseZDuringShaders()}，
- *       供 Phase 3 深度重建与线性深度采样自适应正/反向 Z 缓冲。</li>
+ *       供渲染管线深度重建与线性深度采样自适应正/反向 Z 缓冲。</li>
  * </ul>
  */
 public final class FxCompat {

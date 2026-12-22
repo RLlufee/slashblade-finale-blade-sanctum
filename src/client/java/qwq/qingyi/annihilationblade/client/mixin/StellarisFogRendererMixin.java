@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import qwq.qingyi.annihilationblade.render_engine.EngineHookRegistry;
 
 /**
- * 26.1.2 电影过场远距雾效压制与深空雾色调和 Mixin（一步替代 NeoForge {@code ViewportEvent.RenderFog + ComputeFogColor}）。
+ * 电影过场远距雾效压制与深空雾色调和客户端 Mixin。
  */
 @Mixin(FogRenderer.class)
 public abstract class StellarisFogRendererMixin {

@@ -1,7 +1,7 @@
 package qwq.qingyi.annihilationblade.client.mixin;
 
 /**
- * 挂接至 {@code BladeItemRenderState} 的模组刀身身份标识访问器（Phase 6 / Phase 7 共用）。
+ * 挂接至 {@code BladeItemRenderState} 的模组刀身身份标识访问器（无尽星空与湮灭之刃共用）。
  */
 public interface BladeItemRenderStateAccess {
     int KIND_NONE = 0;

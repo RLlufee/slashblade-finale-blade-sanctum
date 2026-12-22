@@ -18,6 +18,12 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.ClientBladeVision;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.DankongBlinkKeyHandler;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.TerminusTooltipEvents;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusRenderModule;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusShaders;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.blade.TerminusBladeRenderer;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.debug.TerminusDebugCommand;
+import qwq.qingyi.annihilationblade.client.annihilation_blade.render.spatial_fracture.TerminusCutsceneHudHandler;
 import qwq.qingyi.annihilationblade.client.blood_prison.BloodPrisonClientEffects;
 import qwq.qingyi.annihilationblade.client.blood_prison.BloodPrisonOverlay;
 import qwq.qingyi.annihilationblade.client.blood_prison.fx.BloodBurstFx;
@@ -135,6 +141,13 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
         StellarisDebugOverlay.register();
         StellarisDebugCommand.register();
 
+        // 注册湮灭之刃 3.0 渲染模块、原生刀身直绘、6.0 黑洞碎镜交互 Tooltip、SA 过场 HUD 与调试指令套件
+        TerminusRenderModule.register();
+        TerminusBladeRenderer.register();
+        TerminusTooltipEvents.register();
+        TerminusCutsceneHudHandler.register();
+        TerminusDebugCommand.register();
+
         // 光影 Shadow Pass 玩家外挂阴影层（仅对 AvatarRenderer 注册）
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
@@ -155,6 +168,7 @@ public class AnnihilationBladeexClient implements ClientModInitializer, ModelLoa
                     protected void apply(Void data, PreparableReloadListener.SharedState state) {
                         FxShaders.onResourceReload(state.resourceManager());
                         EngineShaders.onResourceReload(state.resourceManager());
+                        TerminusShaders.onResourceReload(state.resourceManager());
                         EngineGuiBridge.onResourceReload();
                         ModernUiInscriptionAtlas.INSTANCE.onResourceReload();
                         TerminusRedactionAtlas.INSTANCE.onResourceReload();

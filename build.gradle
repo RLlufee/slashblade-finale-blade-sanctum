@@ -63,7 +63,8 @@ processResources {
 	inputs.property "version", version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		// 使用逐行精确替换而非 Groovy expand，避免 JSON 字符串内的 \n 转义符被误展开为原始换行控制符
+		filter { String line -> line.replace('${version}', version.toString()) }
 	}
 }
 
@@ -83,11 +84,16 @@ java {
 }
 
 jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName"}
+	from("CREDITS.txt", "LICENSE")
+	manifest {
+		attributes([
+			'Specification-Title'   : 'annihilationbladeex',
+			'Specification-Vendor'  : '青衣_璃',
+			'Specification-Version' : '1',
+			'Implementation-Title'  : project.name,
+			'Implementation-Version': project.version,
+			'Implementation-Vendor' : '青衣_璃',
+		])
 	}
 }
 

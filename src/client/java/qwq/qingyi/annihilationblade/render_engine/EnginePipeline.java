@@ -91,7 +91,7 @@ public final class EnginePipeline {
    public static final int NOISE3D_TEXTURE_UNIT = GlGuard.NOISE3D_UNIT;
 
    private static final Matrix4f IDENTITY = new Matrix4f();
-   /** 可选 Modern UI 黑洞内部 3D 铭文图集提供者（由 Phase 6 Modern UI 模块按需注册，默认零开销空实现）。 */
+   /** 可选 Modern UI 黑洞内部 3D 铭文图集提供者（由客户端 Modern UI 桥接模块按需注册，默认零开销空实现）。 */
    public interface InscriptionAtlasProvider {
       int ensureBakedTexture(boolean allowInterior);
       void onResourceReload();

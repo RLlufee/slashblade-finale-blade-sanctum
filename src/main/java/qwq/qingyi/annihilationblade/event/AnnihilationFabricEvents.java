@@ -9,12 +9,16 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import qwq.qingyi.annihilationblade.annihilation_blade.dimension.TesseractPortalManager;
+import qwq.qingyi.annihilationblade.annihilation_blade.logic.SpatialFractureExecutor;
+import qwq.qingyi.annihilationblade.annihilation_blade.logic.WorldRiftChain;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.CausalityCollapse;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.Dankong;
 import qwq.qingyi.annihilationblade.annihilation_blade.specialeffect.PhantomJudgement;
@@ -51,20 +55,50 @@ public final class AnnihilationFabricEvents {
         ServerLivingEntityEvents.AFTER_DAMAGE.register(AnnihilationFabricEvents::onAfterDamage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(AnnihilationFabricEvents::onAllowDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            SpatialFractureExecutor.onLivingDeath(entity);
+            WorldRiftChain.onLivingDeath(entity);
+            CausalityCollapse.onLivingDeath(entity);
+            TerminusEcho.onLivingDeath(entity);
+            VoidDominion.onLivingDeath(entity);
             EntropyDissolutionLogic.onLivingDeath(entity, damageSource);
             CurvatureRuptureLogic.onLivingDeath(entity);
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            WorldRiftChain.onEntityLeaveLevel(entity);
+            CausalityCollapse.onEntityLeaveLevel(entity);
+            TerminusEcho.onEntityLeaveLevel(entity);
+            VoidDominion.onEntityLeaveLevel(entity);
             EntropyDissolutionLogic.onEntityLeaveLevel(entity);
             CurvatureRuptureLogic.onEntityLeaveLevel(entity);
         });
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
-                InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer));
-        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
-                InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer));
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> InfinityStellarisLogic.onServerStopping());
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            WorldRiftChain.onServerTick();
+            CausalityCollapse.onServerTick();
+            TerminusEcho.onServerTick();
+            VoidDominion.onServerTick();
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            ModEventHandler.onPlayerRespawnOrClone(newPlayer);
+            InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer);
+        });
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+            ModEventHandler.onPlayerRespawnOrClone(newPlayer);
+            InfinityStellarisLogic.onPlayerRespawnOrClone(newPlayer);
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ModEventHandler.onServerStopping();
+            SpatialFractureExecutor.onServerStopping();
+            WorldRiftChain.onServerStopping();
+            Dankong.onServerStopping();
+            CausalityCollapse.onServerStopping();
+            TerminusEcho.onServerStopping();
+            PhantomJudgement.onServerStopping();
+            VoidDominion.onServerStopping();
+            InfinityStellarisLogic.onServerStopping();
+        });
 
-        SaCutsceneSkipPacket.registerHandlers(null, VacuumDecayCollapseLogic::skipCutscene);
+        // 双终极刀 SA 过场 ESC 权威快进处理器全部上线
+        SaCutsceneSkipPacket.registerHandlers(SpatialFractureExecutor::skipCutscene, VacuumDecayCollapseLogic::skipCutscene);
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClientSide()) {
@@ -80,20 +114,14 @@ public final class AnnihilationFabricEvents {
                 (player, origin, destination) -> onPlayerChangedDimension(player)
         );
 
+        // 湮灭之刃的断空 / 裂界 / 因果坍缩 / 虚无权域 / 幻影审判已全部由 AnnihilationInputRouter 统一仲裁，此处仅注册其余武器
         SlashBladeEvent.DO_SLASH.register(LoliFacingExecution::onDoingSlash);
-        SlashBladeEvent.DO_SLASH.register(Dankong::onDoingSlash);
-        SlashBladeEvent.DO_SLASH.register(VoidDominion::onDoingSlash);
-        SlashBladeEvent.DO_SLASH.register(PhantomJudgement::onDoingSlash);
-        SlashBladeEvent.DO_SLASH.register(TerminusEcho::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(BloodPrisonLogic::onSlash);
         SlashBladeEvent.DO_SLASH.register(CosmicStringCutLogic::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(GammaThunderburstLogic::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(OuterGodScar::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(ReverseScaleHunt::onDoingSlash);
         SlashBladeEvent.DO_SLASH.register(NightfallDragonFinalFormLogic::onDoingSlash);
-
-        SlashBladeEvent.HIT.register(CausalityCollapse::onSlashBladeHit);
-        SlashBladeEvent.SUMMONEDSWORD_ONHIT_ENTITY.register(PhantomJudgement::onSummonedSwordHit);
 
         LivingExperienceDropEvent.EVENT.register(event -> {
             if (VacuumDecayCollapseLogic.shouldCancelDrops(event.getEntity())) {
@@ -104,6 +132,9 @@ public final class AnnihilationFabricEvents {
     }
 
     private static boolean onAllowDamage(LivingEntity target, DamageSource source, float amount) {
+        if (TesseractPortalManager.shouldCancelDamage(target, source)) {
+            return false;
+        }
         if (LoliBladeDefenseLogic.shouldCancelIncomingDamage(target, source, amount)) {
             return false;
         }
@@ -119,7 +150,7 @@ public final class AnnihilationFabricEvents {
         if (ModEventHandler.shouldCancelGodBladeAttack(target, source)) {
             return false;
         }
-        if (ModEventHandler.shouldCancelLivingAttack(target)) {
+        if (ModEventHandler.shouldCancelLivingAttack(target, source, amount)) {
             return false;
         }
 
@@ -140,7 +171,11 @@ public final class AnnihilationFabricEvents {
         if (DemonicBloodParasite.onHurt(target, source, amount)) {
             return Float.NEGATIVE_INFINITY;
         }
-        float modified = BloodPrisonLogic.onHurt(target, source, amount);
+        float modified = SpatialFractureExecutor.modifyCasterDamage(target, source, amount);
+        if (modified == Float.NEGATIVE_INFINITY) {
+            return Float.NEGATIVE_INFINITY;
+        }
+        modified = BloodPrisonLogic.onHurt(target, source, modified);
         return ModEventHandler.onHurt(target, source, modified);
     }
 
@@ -186,7 +221,6 @@ public final class AnnihilationFabricEvents {
         ModEventHandler.onPlayerTick(player);
         Dankong.onPlayerTick(player);
         PhantomJudgement.onPlayerTick(player);
-        TerminusEcho.onPlayerTick(player);
         BloodPrisonLogic.onPlayerTick(player);
         CurvatureRuptureLogic.onPlayerTick(player);
         InfinityStellarisLogic.onPlayerTick(player);
@@ -197,12 +231,8 @@ public final class AnnihilationFabricEvents {
 
     private static void onPlayerLogout(Player player) {
         UUID id = player.getUUID();
+        SpatialFractureExecutor.onPlayerLoggedOut(player);
         ModEventHandler.onPlayerLogout(player);
-        Dankong.clearPlayer(id);
-        PhantomJudgement.clearPlayer(player.level(), id);
-        TerminusEcho.clearPlayer(id);
-        VoidDominion.clearPlayer(id);
-        CausalityCollapse.clearPlayer(id);
         BloodPrisonLogic.onPlayerLogout(player);
         CurvatureRuptureLogic.clearPlayer(player);
         EntropyDissolutionLogic.clearPlayer(id);
@@ -217,12 +247,8 @@ public final class AnnihilationFabricEvents {
 
     private static void onPlayerChangedDimension(Player player) {
         UUID id = player.getUUID();
+        SpatialFractureExecutor.onPlayerChangedDimension(player);
         ModEventHandler.onPlayerChangedDimension(player);
-        Dankong.clearPlayer(id);
-        PhantomJudgement.clearPlayer(player.level(), id);
-        TerminusEcho.clearPlayer(id);
-        VoidDominion.clearPlayer(id);
-        CausalityCollapse.clearPlayer(id);
         BloodPrisonLogic.onPlayerChangedDimension(player);
         CurvatureRuptureLogic.clearPlayer(player);
         EntropyDissolutionLogic.clearPlayer(id);
