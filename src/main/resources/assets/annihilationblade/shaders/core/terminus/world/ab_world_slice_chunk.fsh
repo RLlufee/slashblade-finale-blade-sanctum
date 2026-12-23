@@ -2,7 +2,7 @@
 
 #moj_import <fog.glsl>
 
-// 非破坏真实世界 3D 区块空间切片片元着色器（精修版：激光手术刀级切锋 + 蓝图纯黑瓷白 CAD）
+// 世界 3D 区块切片片元着色器（窄切边与黑白蓝图 CAD 样式）
 uniform sampler2D Sampler0;
 
 uniform vec4 ColorModulator;

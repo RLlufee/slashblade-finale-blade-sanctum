@@ -515,7 +515,7 @@ public final class StellarisCutsceneController {
       if (this.mode == PlayMode.IDLE || this.skipping) {
          return;
       }
-      // 立即解除 3D 导演镜头与鼠标锁定，确保按 ESC 后 0ms 瞬时归还操控手感！
+      // 立即解除 3D 导演镜头与鼠标锁定，确保按 ESC 后 0ms 瞬时归还操控手感
       StellarisDirectorCamera.INSTANCE.deactivate();
       this.skipping = true;
       this.skipFadeRemainingSec = SKIP_FADE_SEC;
@@ -694,7 +694,7 @@ public final class StellarisCutsceneController {
                targetLetterbox = StellarisCutsceneChoreographer.smoothstep(0.0F, 4.5F, st)
                   * (1.0F - StellarisCutsceneChoreographer.smoothstep(LIVE_END_STORY_TICK - 6.0F, LIVE_END_STORY_TICK, st));
 
-               // 仅在真正进入外太空光追后压低实景叠加，0~40t 让实景 开场与真空泡特效在真 3D 导演镜头下 100% 绽放！
+               // 仅在真正进入外太空光追后压低实景叠加，0~40t 让实景 开场与真空泡特效在真 3D 导演镜头下 100% 绽放
                float suppIn = StellarisCutsceneChoreographer.smoothstep(40.2F, 43.8F, st);
                float suppOut = 1.0F - StellarisCutsceneChoreographer.smoothstep(exitStart - 0.5F, LIVE_END_STORY_TICK - 1.5F, st);
                bound.setCinematicSuppression(Mth.clamp(suppIn * suppOut, 0.0F, 1.0F));
@@ -740,7 +740,7 @@ public final class StellarisCutsceneController {
             }
             this.cachedFogWeight = 0.0F;
          } else if (this.mode == PlayMode.DEBUG_FULL_FAST || this.mode == PlayMode.DEBUG_FULL_SLOW) {
-            // 调试双栖五幕：将 rawU 映射到等效 0 ~ 460t 拍点，完整复用实战双栖机位编排！
+            // 调试双栖五幕：将 rawU 映射到等效 0 ~ 460t 拍点，完整复用实战双栖机位编排
             float virtTick = rawU * LIVE_END_STORY_TICK;
             float exitStart = LIVE_END_STORY_TICK - 8.0F;
             spaceU = Mth.clamp((virtTick - 40.0F) / Math.max(1.0F, LIVE_END_STORY_TICK - 40.0F), 0.0F, 1.0F);

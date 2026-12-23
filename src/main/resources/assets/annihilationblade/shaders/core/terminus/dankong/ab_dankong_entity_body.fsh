@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 1「断空」3D 实体单平面剖分 Body Pass（精修版：完整保护真实生物皮肤 + 极细 2px 冰青切缝 + 深邃极夜深渊星海实心断面）
+// 湮灭之刃 SE 1 3D 实体单平面剖分 Body Pass（保留生物皮肤贴图、约 2px 青色切缝与暗色星空断面）
 uniform sampler2D Sampler0; // R32F 世界场景深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图
 uniform sampler2D Sampler2; // 64x64 蓝噪声

@@ -3,8 +3,8 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // =================================================================================================
-// 湮灭之刃 SE 4「归墟回响」黑曜空间因果裂丝 × 镰刃断弧（HDR Emit Pass · e 最终精雕）
-//   - 严格只给定向彗星脉冲芯与镰刃最外沿 1px 极尖通 HDR Bloom，黑曜本体 0 Bloom！
+// 湮灭之刃 SE 4 裂线与弧面 HDR Emit Pass
+//   - 严格只给定向彗星脉冲芯与镰刃最外沿 1px 极尖通 HDR Bloom，黑曜本体 0 Bloom
 // =================================================================================================
 uniform sampler2D Sampler1; // SceneDepthTex (R32F)
 uniform sampler3D Noise3D;  // GL_TEXTURE12

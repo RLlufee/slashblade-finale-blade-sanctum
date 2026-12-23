@@ -299,7 +299,7 @@ void main() {
     vec3 hdrCandidate = vec3(0.0);
 
     if (isBladeBody) {
-        // 1. 深渊暗腔（暗黑曜石底为主体 + 克制体积星渊裂云，坚决不把原画斜纹洗白！）
+        // 1. 深渊暗腔（暗黑曜石底为主体 + 克制体积星渊裂云，坚决不把原画斜纹洗白）
         int volSlices = isGui ? 4 : (pomSteps >= 24 ? 6 : 5);
         float volTrans = 1.0;
         vec3 volNebula = evalTerminusCrystalCavity(
@@ -335,7 +335,7 @@ void main() {
         // 仅高能斜脉波峰、极细刃脊与拔刀波进 >0.65 HDR Bloom 队列
         hdrCandidate = cyanVein * 0.85 + magentaVein * (0.75 + 0.55 * phase) + spineEmit * 1.25 + drawEmit * 1.35;
     } else if (isSheath) {
-        // 刀鞘：100% 尊重左上极深午夜宝蓝星云柱 + 锐利冰青细双框 + 金属冷银束带（杜绝整根泛白！）
+        // 刀鞘：100% 尊重左上极深午夜宝蓝星云柱 + 锐利冰青细双框 + 金属冷银束带（杜绝整根泛白）
         int volSlices = isGui ? 3 : 5;
         float volTrans = 1.0;
         vec3 sheathNebula = evalTerminusCrystalCavity(

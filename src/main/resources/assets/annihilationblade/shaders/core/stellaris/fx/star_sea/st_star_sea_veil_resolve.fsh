@@ -178,7 +178,7 @@ vec3 evalVeilStarLayer8Tap(
                     ? mix(0.024, 0.056, rnd.y * rnd.y)
                     : mix(0.022, 0.048, rnd.y * rnd.y);
                 float rDraw = max(r0, foot);
-                // 温和能量守恒（0.82 次幂），让远近各层级细星在 1080p/2K 屏幕上都清晰闪耀如钻！
+                // 温和能量守恒（0.82 次幂），让远近各层级细星在 1080p/2K 屏幕上都清晰闪耀如钻
                 float conserve = stSafePow(r0 / max(rDraw, 1.0e-4), 0.82);
                 float core = exp(-dist2 / max(rDraw * rDraw * 0.28, 1.0e-5));
                 float softDot = exp(-dist2 / max(rDraw * rDraw * 1.45, 1.0e-5)) * 0.22;

@@ -113,7 +113,7 @@ public final class TerminusBladeRenderer {
       // Iris/Oculus 光影包 GBuffer 阶段会对所有非 ExtendedShader 的自定义 ShaderInstance 锁死 Color/Depth Mask 使其彻底隐形：
       // - 未走延迟重绘的第一人称手部（如用户关闭延迟手部）直接放行原版渲染，避免隐形或 FOV 错位；
       // - 3D 世界刀体（掉落物 / 刀挂台 / 第三人称）若星穹引擎活跃且队列未满，则转入 AFTER_LEVEL 线性延迟本体 + HDR 通道；
-      //   若引擎未激活（如关闭 withShaderPack / FALLBACK / 熔断）则平滑退回原版光影渲染，绝不隐形！
+      //   若引擎未激活（如关闭 withShaderPack / FALLBACK / 熔断）则平滑退回原版光影渲染，绝不隐形
       if (shaderOverrideActive) {
          if (isFirstPerson || !EnginePipeline.INSTANCE.active() || !TerminusBladeRenderQueue.canEnqueue()) {
             return;

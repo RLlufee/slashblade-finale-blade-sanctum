@@ -126,7 +126,7 @@ public final class EngineFrameCoordinator {
          if ((needLegacyDepth || needStellarisDepth) && matricesCaptured && !FxCompat.shadowPass() && !FxCompat.shaderPackActive()) {
             // 提前冲刷滞留在 Entity MultiBufferSource 中的自定义 RenderType（如刀挂台/第三人称手持拔刀剑本体与刀鞘），
             // 使其硬件深度（COLOR_DEPTH_WRITE）及时写入共享 R32F 深度；此时水/遮光玻璃等 translucent 区块层尚未绘制，
-            // 既根治四维空间/天穹裂界前无实体背墙时拔刀剑被当成天空覆盖的 Bug，又不影响遮光玻璃透视下方深渊！
+            // 既根治四维空间/天穹裂界前无实体背墙时拔刀剑被当成天空覆盖的 Bug，又不影响遮光玻璃透视下方深渊
             Minecraft flushMc = Minecraft.getInstance();
             if (flushMc.renderBuffers() != null) {
                try {

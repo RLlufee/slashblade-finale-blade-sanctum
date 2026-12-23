@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
 // 湮灭之刃 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 Body 通道（写入共享 D24）
-// 采用硬件重心坐标抗锯齿发丝裂边：碎块本体深邃冷靛立体保留真实皮肤，绝不洗成惨白发光三角形！
+// 采用硬件重心坐标抗锯齿发丝裂边：碎块本体深邃冷靛立体保留真实皮肤，绝不洗成惨白发光三角形
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 3D 噪声
@@ -26,11 +26,11 @@ flat in int vMode;
 out vec4 fragColor;
 
 void main() {
-    // 铁律：fwidth 导数必须在任何动态分支 / discard 之前的一致控制流中求值！
+    // 铁律：fwidth 导数必须在任何动态分支 / discard 之前的一致控制流中求值
     vec3 baryFw = max(fwidth(vBary), vec3(1.0e-4));
     vec3 baryPx = vBary / baryFw;
     float minBaryPx = min(baryPx.x, min(baryPx.y, baryPx.z));
-    // 极细微 0.9px 暗靛折面棱线（避免“亮白铁丝网鸟巢”，突出厚重暗曜实心碎块表现！）
+    // 极细微 0.9px 暗靛折面棱线（避免“亮白铁丝网鸟巢”，突出厚重暗曜实心碎块表现）
     float baryHairline = 1.0 - smoothstep(0.15, 0.95, minBaryPx);
 
     float alpha = vColor.a;
@@ -78,7 +78,7 @@ void main() {
     vec3 cCyan = abPhaseCyan(0.52);
     vec3 cMag = abPhaseMagenta(0.68);
 
-    // 仅极克制暗冷靛轮廓与溶解烧蚀微光，碎片本体厚重深邃、绝不泛白成蜘蛛网！
+    // 仅极克制暗冷靛轮廓与溶解烧蚀微光，碎片本体厚重深邃、绝不泛白成蜘蛛网
     float ridge = stSafePow(clamp(1.0 - abs(crackN1 * 2.0 - 1.0), 0.0, 1.0), 12.0)
         * smoothstep(0.40, 0.86, crackN2);
     float shardEdge = baryHairline * smoothstep(0.05, 0.45, shatter) * 0.28;
@@ -91,7 +91,7 @@ void main() {
             discard;
         }
         vec3 linSkin = pow(max(skinTex.rgb, vec3(0.0)), vec3(2.2)) * lightWrap;
-        // 碎裂阶段压暗为冷靛黑曜剪影底色，保留清晰生物皮肤纹路，避免惨白纸片！
+        // 碎裂阶段压暗为冷靛黑曜剪影底色，保留清晰生物皮肤纹路，避免惨白纸片
         float voidShift = clamp(strain * 0.28 + shatter * 0.52 + implode * 0.40, 0.0, 0.84);
         vec3 abyssSkin = mix(cAbyss * 1.2 + cRoyal * 0.14, linSkin * vec3(0.30, 0.44, 0.88), 0.52);
         bodyCol = mix(linSkin, abyssSkin, voidShift);

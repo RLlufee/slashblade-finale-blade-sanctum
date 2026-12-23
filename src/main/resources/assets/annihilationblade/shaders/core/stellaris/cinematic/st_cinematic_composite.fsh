@@ -9,7 +9,7 @@
 //   2. 6 级物理双频 Bloom + 1/4 分辨率变形水平星芒 + 物理对称镜头眩光鬼影（Lens Ghosting）；
 //   3. 10-tap 蓝噪声抖动径向缩放模糊 + 物理光学边缘色散 + 35mm 电影胶片微颗粒（Film Grain）；
 //   4. 12fps 日式作画级多模式高反差冲击帧（Mode 1=黑蓝白墨线网点, Mode 2=黑金白热反相,
-//      Mode 3=锯齿白炽刀锋斜斩裂, Mode 4=12fps 放射水墨拉丝速写冲云转场！）。
+//      Mode 3=锯齿白炽刀锋斜斩裂, Mode 4=12fps 放射水墨拉丝速写冲云转场）。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 线性 HDR 主电影画面（已含穿隙体积光）
@@ -61,7 +61,7 @@ vec3 cinemaAgxPunchySrgb(vec3 hdrLin, float punch) {
     return stLinearToSrgb(stSaturate3(lin));
 }
 
-// 物理光轴对称多环镜头鬼影眩光（从 Bloom 采样，零额外开销！）
+// 物理光轴对称多环镜头鬼影眩光（从 Bloom 采样，零额外开销）
 vec3 sampleLensGhosts(vec2 uv, float strength) {
     if (strength <= 0.002) {
         return vec3(0.0);
@@ -103,13 +103,13 @@ float sampleScenePerceptual(vec2 uv) {
     return stLuma(pow(mapped, vec3(1.0 / 2.2)));
 }
 
-// 12fps 日式手绘放射水墨拉丝速写（无缝周期极角采样，零 -X 接缝！）
+// 12fps 日式手绘放射水墨拉丝速写（无缝周期极角采样，零 -X 接缝）
 vec3 evalInkSmear2D(vec2 screenP, float t12, float seedVal, vec3 accentCol, out float outGrain) {
     float r = length(screenP);
     float ang = stSafeAtan(screenP.y, screenP.x);
     ang += 0.032 * sin(r * 2.6 + t12 * 5.2);
     float along = r * 1.95 - t12 * 10.5;
-    // 用无缝周期圆周谐波叠加替代非周期 ang*11，100% 根除 -X 轴接缝与极点黑线！
+    // 用无缝周期圆周谐波叠加替代非周期 ang*11，100% 根除 -X 轴接缝与极点黑线
     vec2 dirU = vec2(cos(ang), sin(ang));
     float strokes = stFbm2(dirU * 4.6 + vec2(along * 0.22, seedVal * 17.0)) * 0.58
                   + stFbm2(dirU * 9.2 + vec2(-along * 0.30, seedVal * 9.0 + 11.3)) * 0.42;
@@ -180,7 +180,7 @@ void main() {
         hdrCol = mix(hdrCol, caCol, stSaturate(caAmt * 1.4));
     }
 
-    // 3. 物理双频 Bloom + 变形水平星芒 + 对称镜头鬼影（绝不重复叠加原图 BrightEmit！）
+    // 3. 物理双频 Bloom + 变形水平星芒 + 对称镜头鬼影（绝不重复叠加原图 BrightEmit）
     float bloomW = max(OpticsWeights.x, 0.0);
     if (bloomW > 0.001) {
         vec4 bSample = stSanitize4(textureLod(Sampler1, uv, 0.0));
@@ -200,7 +200,7 @@ void main() {
 
     hdrCol += sampleLensGhosts(uv, OpticsWeights.z);
 
-    // 4. 电影曝光与标准 AgX Punchy 色调映射（彻底守住深空极夜黑位与宝石高饱和色度！）
+    // 4. 电影曝光与标准 AgX Punchy 色调映射（彻底守住深空极夜黑位与宝石高饱和色度）
     float exposure = clamp(FrameMeta.w, 0.25, 2.20);
     vec3 color = cinemaAgxPunchySrgb(hdrCol * exposure, PostParams.w);
 
@@ -234,7 +234,7 @@ void main() {
         vec3 accent = max(ImpactAccent.rgb, vec3(0.05));
 
         if (impMode == 4) {
-            // Mode 4：12fps 放射水墨拉丝速写（冲破大气回场！）
+            // Mode 4：12fps 放射水墨拉丝速写（冲破大气回场）
             vec2 shake2s = (vec2(stHash11(t12 * 7.13), stHash11(t12 * 3.31)) - 0.5) * 0.016;
             float smearGrain;
             vec3 flatInk = evalInkSmear2D(screenP + shake2s, t12, 0.37, accent, smearGrain);
@@ -262,7 +262,7 @@ void main() {
             float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
             float inkEdge = smoothstep(0.14, 0.42, sqrt(gx * gx + gy * gy));
 
-            // 8 方向大半径局部均值，保证爆闪高光期主体轮廓依然如刀刻般锐利！
+            // 8 方向大半径局部均值，保证爆闪高光期主体轮廓依然如刀刻般锐利
             float localAvg = 0.0;
             for (int k = 0; k < 8; k++) {
                 float a = float(k) * 0.78539816;
@@ -270,7 +270,7 @@ void main() {
             }
             localAvg *= 0.125;
 
-            // 暗底星点防噪门控：深空背景保持绝对纯墨黑，仅巨构主体与能量流炸出高反差漫画像素！
+            // 暗底星点防噪门控：深空背景保持绝对纯墨黑，仅巨构主体与能量流炸出高反差漫画像素
             float subjectGate = smoothstep(0.14, 0.26, mc);
             float twoTone = step(max(localAvg + 0.015, 0.17), mc) * subjectGate;
             float hotCore = step(max(localAvg + 0.18, 0.42), mc);
@@ -289,7 +289,7 @@ void main() {
             vec3 hotWhite = vec3(0.98, 0.99, 1.00);
             vec3 impCol;
             if (impMode == 3) {
-                // Mode 3：锯齿白炽刀锋斜斩裂（每 12fps 变换斩击角度！）
+                // Mode 3：锯齿白炽刀锋斜斩裂（每 12fps 变换斩击角度）
                 float slashAng = stHash11(beat12 * 5.71 + 3.0) * ST_PI;
                 vec2 sNrm = vec2(cos(slashAng), sin(slashAng));
                 vec2 rel = (uv - safeCenter) * vec2(aspect, 1.0);
@@ -301,7 +301,7 @@ void main() {
                 impCol = mix(impCol, sideBit > 0.5 ? deepInk : accent, inkEdge * litFlip);
                 impCol = mix(impCol, hotWhite, stSaturate(exp(-abs(sideS) / 0.0042) * 1.65 + hotCore * 0.85));
             } else if (impMode == 2) {
-                // Mode 2：极反相暗金/冷白反转（单帧负片冲击！）
+                // Mode 2：极反相暗金/冷白反转（单帧负片冲击）
                 impCol = mix(accent, deepInk, twoTone);
                 impCol = mix(impCol, mix(accent, deepInk, dots), midZone * 0.65);
                 impCol = mix(impCol, hotWhite, hotCore * 0.92);
@@ -317,7 +317,7 @@ void main() {
         }
     }
 
-    // 8. 极其克制的 35mm 电影胶片微颗粒（在暗中灰阶增添真实摄影底片微粒表现，消灭光滑塑料感！）
+    // 8. 极其克制的 35mm 电影胶片微颗粒（在暗中灰阶增添真实摄影底片微粒表现，消灭光滑塑料感）
     float grainAmt = clamp(FrameMeta.z, 0.0, 0.045);
     if (grainAmt > 0.0005 && impStrength < 0.85) {
         float gNoise = (bn.b + bn.a - 1.0); // 三角分布零偏均质蓝噪胶片微粒

@@ -4,7 +4,7 @@
 //   UV1.x = partId (0=实体网格, 1=CAD折角引线/角标, 2=删除线, 3=暗墨体素) | (seedByte << 4)
 //   UV1.y = eraseProgress [0..16383] -> [0..1]
 //   UV2.x = scanSweepY [0..16383] -> [0..1]
-//   UV2.y = edgeHideMask (bits 0..2: 隐藏对角线 (v1-v2),(v2-v0),(v0-v1)，保留纯净矩形方块棱！)
+//   UV2.y = edgeHideMask (bits 0..2: 隐藏对角线 (v1-v2),(v2-v0),(v0-v1)，保留纯净矩形方块棱)
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;

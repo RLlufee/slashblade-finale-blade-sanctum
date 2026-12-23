@@ -580,7 +580,7 @@ public final class TerminusResonanceField {
    /**
     * 3. SE 5「幻影审判·千刃星流」提交：
     *    若场上存在活跃 {@code Ψ-0k} 时窗，48 枚多边形棱晶飞刃直接自时窗裂口破门分波齐射；
-    *    若无时窗，则自 360° 外围微镜星环化刃向黑洞中心合围齐刺！
+    *    若无时窗，则自 360° 外围微镜星环化刃向黑洞中心合围齐刺
     */
    public PhantomCommitResult commitPhantomJudgement(
       TerminusCausalField causal,

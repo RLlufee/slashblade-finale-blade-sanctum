@@ -13,12 +13,12 @@ out vec4 outEmit;
 
 // =================================================================================================
 // 湮灭之刃 SE 6「虚无权域·万象湮灭」Stage 4 双输出场景着色器（Embeddium 主轨 Track B）
-// 五阶建筑制图色阶（100% 纯黑 × 瓷白 × 苍银，0% 杂色 / 0% RGB 色散 / 0% 蓝肥皂泡）：
-//   L0 深墨底 (#000000~#030304)  L1 炭灰 45° CAD 排线与 AO   L2 暗银辅线 (<0.38, 0 Bloom)
-//   L3 瓷白结构主线 (0.68~0.94)  L4 白炽锋刃/CRT 核 (2.4~13.0, 专触 Bloom 与零色散纯白星芒)
-// 方案 A 球内外双视角：
-//   · 球内看球外：outerR 处立起 98.5%~100% 绝对密闭深墨测绘幕墙 + 8 向垂直铅垂标尺柱，彻底消灭绿草带；
-//   · 球外看球内：球外 100% 保留鲜艳原色，球壳呈极锐 1.5px 透明剖切界，内部露出纯黑瓷白 CAD 世界。
+// 五阶单色线稿色阶（黑/瓷白/苍银，无色散与额外彩偏）：
+//   L0 黑底 (#000000~#030304)  L1 炭灰 45° CAD 排线与 AO  L2 暗银辅线 (<0.38，无 Bloom)
+//   L3 瓷白结构主线 (0.68~0.94)  L4 高亮刃边/CRT 核 (2.4~13.0，用于 Bloom 与无色散白星芒)
+// 球内外双视角：
+//   - 球内看球外：outerR 处绘制不透明度 0.985~1.0 的深色测绘幕墙与 8 向铅垂标尺柱，遮挡外部地面；
+//   - 球外看球内：球外保留原场景颜色，球壳绘制 1.5px 窄边界，内部显示黑底瓷白 CAD 线稿。
 // =================================================================================================
 uniform sampler2D Sampler0;      // 线性 HDR 场景图
 uniform sampler2D Sampler1;      // R32F 场景深度
@@ -36,7 +36,7 @@ uniform vec4 FrameMeta;  // x = frameIdx
 uniform vec4 VoidDome;   // xyz = 穹顶球心（相机相对）, w = 当前外边界半径 outerR
 uniform vec4 VoidWave;   // x = 存在度, y = 活跃已删档半径 voidR, z = 扫描波前 frontR, w = 波前宽度 waveW
 uniform vec4 VoidState;  // x = 重绘半径 restoreR, y = 阶段 (0..4), z = 原始满半径 baseR, w = trackAActive (0/1)
-uniform vec4 VoidCamMod; // xyz = camera - 16*floor(camera/16)（彻底根治 4m/16m 跳格）, w = 编目脉冲相位
+uniform vec4 VoidCamMod; // xyz = camera - 16*floor(camera/16)（对齐 4m/16m 网格防跳格）, w = 编目脉冲相位
 uniform vec4 VoidCrt;    // xy = centerUv, z = vSquish (0..1), w = hSquish (0..1)
 uniform vec4 VoidFx;     // x = snapFlash (0..1), y = collapseProg (0..1), z = centerVisible (0/1), w = stampCount (0..16)
 uniform mat4 Stamps0;    // 每列 = (relX, relY, relZ, floor(radius*100) + clamp(fade,0,0.999))
@@ -46,18 +46,18 @@ uniform mat4 Stamps3;
 
 in vec2 texCoord;
 
-// 严格 0% 色偏的纯黑 × 暗银 × 瓷白色板
+// 无色偏的黑/暗银/瓷白色板
 const vec3 INK_BLACK    = vec3(0.0018, 0.0019, 0.0020);
 const vec3 INK_DARK     = vec3(0.0090, 0.0093, 0.0098);
 const vec3 PAPER_SILVER = vec3(0.78, 0.79, 0.80);
 const vec3 PORCELAIN    = vec3(0.98, 0.985, 0.99);
 
-// 零分支 textureLod 深度采样辅助
+// 无分支 textureLod 深度采样辅助
 float sampleDepthLod(vec2 uv) {
     return textureLod(Sampler1, clamp(uv, vec2(0.0005), vec2(0.9995)), 0.0).r;
 }
 
-// Ben Golus 能量守恒 Pristine Grid（近处像素级锐利、远距自动衰减绝不摩尔纹/糊白）
+// Ben Golus 能量守恒 Pristine Grid（近处线宽窄，远距按导数衰减以抑制摩尔纹与过亮）
 float pristineGrid2(vec2 uv, vec2 ddx, vec2 ddy, float linePx, float minWorldW) {
     vec2 deriv = max(vec2(length(vec2(ddx.x, ddy.x)), length(vec2(ddx.y, ddy.y))), vec2(1.0e-5));
     vec2 targetW = max(deriv * linePx, vec2(minWorldW));
@@ -82,7 +82,7 @@ float pristineLine1(float coord, float dcDx, float dcDy, float linePx, float min
     return mix(g, targetW, clamp(deriv * 2.0 - 1.0, 0.0, 1.0));
 }
 
-// 4m / 16m 格点极细十字准星 '+'
+// 4m / 16m 格点窄十字标记 '+'
 float gridCrosshair(vec2 uv, vec2 ddx, vec2 ddy, float armLen, float thickPx) {
     vec2 deriv = max(vec2(length(vec2(ddx.x, ddy.x)), length(vec2(ddx.y, ddy.y))), vec2(1.0e-5));
     float fade = 1.0 - smoothstep(0.08, 0.24, max(deriv.x, deriv.y));
@@ -93,7 +93,7 @@ float gridCrosshair(vec2 uv, vec2 ddx, vec2 ddy, float armLen, float thickPx) {
     return max(hBar, vBar) * fade;
 }
 
-// 1m 网格交点微锚点（近中距 CAD 点阵表现，远距平滑淡出绝不摩尔纹）
+// 1m 网格交点小锚点（近中距显示点阵，远距平滑淡出以抑制摩尔纹）
 float gridDotMatrix(vec2 uv, vec2 ddx, vec2 ddy, float dotPx) {
     vec2 deriv = max(vec2(length(vec2(ddx.x, ddy.x)), length(vec2(ddx.y, ddy.y))), vec2(1.0e-5));
     float fade = 1.0 - smoothstep(0.06, 0.18, max(deriv.x, deriv.y));
@@ -116,7 +116,7 @@ float gridCornerBrackets(vec2 uv, vec2 ddx, vec2 ddy, float armLen, float thickP
     return max(hArm, vArm) * fade;
 }
 
-// 精密天文台建筑测绘墨穹（真球面弧度导数抗锯齿 · 零断裂锯齿、零蓝灰雾、零色偏）
+// 穹顶单色经纬测绘层（按球面弧度导数抗锯齿，无色偏）
 vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float timeSec) {
     vec3 d = normalize(dir);
     float elev = clamp(d.y, -0.35, 1.0);
@@ -125,7 +125,7 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     float az = azRad / ST_TAU + 0.5;
     float cosEl = max(sqrt(max(1.0 - d.y * d.y, 0.0)), 0.05);
 
-    // 1. 深墨宣纸渐变基底 + 微妙建筑暗纸纹理（消除黑塑料感）
+    // 1. 深色渐变基底与低幅度颗粒纹理
     vec3 zenith = vec3(0.0005, 0.0005, 0.0006);
     vec3 horizon = vec3(0.0165, 0.0170, 0.0178);
     vec3 sky = mix(horizon, zenith, pow(clamp(elev * 1.18 + 0.12, 0.0, 1.0), 0.72));
@@ -135,13 +135,13 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     sky += vec3(0.0055) * (nPaper - 0.45) * (0.45 + 0.55 * lowBand);
     sky += vec3(0.0022) * (nFine - 0.5);
 
-    // 低仰角极轻 45° 建筑制图暗影排线（仅在近地平幕墙若隐若现，赋予大尺度空间纵深）
+    // 低仰角低权重 45° 排线（仅在近地平幕墙处显示）
     float hatchCoord = (az * 36.0 + elRad / ST_PI * 36.0);
     float hatchDist = abs(fract(hatchCoord) - 0.5) * (ST_TAU / 36.0) * 0.707;
     float skyHatch = (1.0 - smoothstep(dAng * 0.55, dAng * 1.65, hatchDist)) * lowBand * (1.0 - smoothstep(0.008, 0.032, dAng));
     sky += PAPER_SILVER * skyHatch * 0.016;
 
-    // 2. 平滑连续经纬测绘网（精确球面弧度距离 / dAng，任何视角永不断裂！）
+    // 2. 连续经纬网格（按球面弧度距离 / dAng 计算线宽以保持连续）
     float oculusMask = 1.0 - smoothstep(0.895, 0.942, d.y);
     float mer16Rad = abs(fract(az * 16.0) - 0.5) * (ST_TAU / 16.0) * cosEl;
     float mer8Rad  = abs(fract(az * 8.0) - 0.5) * (ST_TAU / 8.0) * cosEl;
@@ -154,12 +154,12 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     float latDash = step(0.32, fract(az * 72.0));
     float latFine = (1.0 - smoothstep(dAng * 0.42, dAng * 1.30, lat12Rad)) * latDash * oculusMask;
 
-    // 8×6 主经纬交点极小 '+' 测绘锚标
+    // 8×6 主经纬交点小 '+' 锚标
     float nodeH = (1.0 - smoothstep(dAng * 0.55, dAng * 1.55, lat6Rad)) * (1.0 - smoothstep(0.016, 0.016 + dAng * 1.5, mer8Rad));
     float nodeV = (1.0 - smoothstep(dAng * 0.55, dAng * 1.55, mer8Rad)) * (1.0 - smoothstep(0.016, 0.016 + dAng * 1.5, lat6Rad));
     float gridNode = max(nodeH, nodeV) * oculusMask * (1.0 - smoothstep(0.008, 0.024, dAng));
 
-    // 3. 双倾斜天球测绘大圆轨道（赋穹顶精密天文仪立体层次）
+    // 3. 双倾斜天球大圆轨道
     float rotA = timeSec * 0.018;
     float rotB = -timeSec * 0.012 + 1.15;
     vec3 nOrbA = normalize(vec3(sin(rotA) * 0.44, 0.898, cos(rotA) * 0.44));
@@ -175,7 +175,7 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     float orbAPos = fract(stSafeAtan(dot(d, orbAV), dot(d, orbAU)) / ST_TAU + 0.5 - timeSec * 0.032);
     float orbACursor = orbALine * smoothstep(0.0, 0.015, orbAPos) * (1.0 - smoothstep(0.025, 0.14, orbAPos));
 
-    // 4. 地平线 360° 精密建筑标尺带（双横轨 + 144/36/12 级刻度 + 8 方位菱形标）
+    // 4. 地平线 360° 标尺带（双横轨 + 144/36/12 格刻度 + 8 方位菱形标）
     float railLow  = 1.0 - smoothstep(dAng * 0.65, dAng * 1.80, abs(elRad - 0.006));
     float railHigh = 1.0 - smoothstep(dAng * 0.48, dAng * 1.40, abs(elRad - 0.056));
     float inBand = smoothstep(0.003, 0.007, elRad) * (1.0 - smoothstep(0.054, 0.060, elRad));
@@ -185,15 +185,15 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
     float t144 = (1.0 - smoothstep(dAng * 0.42, dAng * 1.25, tick144Rad)) * step(0.006, elRad) * step(elRad, 0.020) * (1.0 - smoothstep(0.004, 0.014, dAng));
     float t36  = (1.0 - smoothstep(dAng * 0.52, dAng * 1.45, tick36Rad))  * step(0.006, elRad) * step(elRad, 0.032);
     float t12  = (1.0 - smoothstep(dAng * 0.65, dAng * 1.75, tick12Rad))  * step(0.006, elRad) * step(elRad, 0.054);
-    // 8 方位精细空心菱形方位标
+    // 8 方位空心菱形标
     float cardAzRad = abs(fract(az * 8.0) - 0.5) * (ST_TAU / 8.0) * cosEl;
     float cardDia = cardAzRad + abs(elRad - 0.031);
     float cardMark = (1.0 - smoothstep(dAng * 0.55, dAng * 1.55, abs(cardDia - 0.013))) * step(0.010, elRad);
     float horizonBand = max(max(railLow * 0.34, railHigh * 0.16), max(max(t144 * 0.12, t36 * 0.22), max(t12 * 0.36, cardMark * 0.38)));
-    // 标尺带内部极淡墨带底纹
+    // 标尺带内部低亮度底纹
     sky += PAPER_SILVER * inBand * 0.008;
 
-    // 5. 天顶「∅」天文台穹眼（零极点畸变切平面 SDF：3 环 + 36 刻度 + 核心斜刃）
+    // 5. 天顶「∅」穹眼（切平面 SDF 避免极点畸变：3 环 + 36 刻度 + 核心斜线）
     float oculus = 0.0;
     if (d.y > 0.88) {
         vec2 zP = d.xz;
@@ -213,7 +213,7 @@ vec3 renderBlueprintSky(vec3 dir, float dAng, float hitT, float domeR, float tim
         oculus = max(max(zRing1 * 0.28, max(zRing2 * 0.18, zRing3 * 0.26)), max(max(zTick36 * 0.15, zTick12 * 0.24), max(zSlash * 0.28, zCross * 0.12)));
     }
 
-    // 6. 锐利多阶星图（纯冷白零杂色，主星附微型十字芒）
+    // 6. 多阶单色星图（无色偏冷白，主星附小十字芒）
     vec3 sp1 = d * 136.0;
     float h1 = stHash13(floor(sp1));
     float star1 = step(0.9922, h1) * (1.0 - smoothstep(0.04, 0.19, length(fract(sp1) - 0.5)));
@@ -271,7 +271,7 @@ void main() {
 
     float outerR = VoidDome.w;
     float presence = VoidWave.x;
-    // 在一致控制流中预先计算所有深度、法线、导数与双边边缘（零 GLSL UB）
+    // 在一致控制流中预先计算深度、法线、导数与双边边缘，避免动态分支导数未定义行为
     float dC = sampleDepthLod(uv);
     float dL = sampleDepthLod(uv - vec2(px.x, 0.0));
     float dR = sampleDepthLod(uv + vec2(px.x, 0.0));
@@ -330,7 +330,7 @@ void main() {
     float occ = (max(tC - tL, 0.0) + max(tC - tR, 0.0) + max(tC - tD, 0.0) + max(tC - tU, 0.0)) / max(tC * 0.22, 0.35);
     float ao = 1.0 - clamp(occ * 0.48, 0.0, 0.74);
 
-    // 8-tap 双环宽域平滑亮度（彻底抹平 16x16 原版草地杂乱颗粒，保住建筑受光面与树影对比！）
+    // 8-tap 双环宽域平滑亮度（平滑 16x16 地面纹理颗粒，保留受光面与阴影对比）
     vec2 b1 = px * 2.2;
     vec2 b2 = px * 4.4;
     vec3 s0 = max(stSanitize(textureLod(Sampler0, clamp(uv + vec2(-b1.x, -b1.y), vec2(0.001), vec2(0.999)), 0.0).rgb), vec3(0.0));
@@ -344,7 +344,7 @@ void main() {
     float lumaRaw = stLuma(stLinearToSrgb(baseLin));
     float lumaSmooth = stLuma(stLinearToSrgb((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) * 0.125));
 
-    // 世界空间网格坐标（模 16 对齐，1m/2m/4m/16m 全部绝对零跳格！）
+    // 世界空间网格坐标（模 16 对齐，防止 1m/2m/4m/16m 网格跳格）
     vec3 worldMod = pC + VoidCamMod.xyz;
     vec3 an = abs(snapN);
     vec2 triUv = (an.y >= an.x && an.y >= an.z) ? worldMod.xz : ((an.x >= an.z) ? worldMod.zy : worldMod.xy);
@@ -354,7 +354,7 @@ void main() {
     float dyDy = dFdy(worldMod.y);
     float gridValid = isSky ? 0.0 : step(max(length(ddxP), length(ddyP)), max(tC * 0.26, 0.24));
 
-    // 三级建筑制图网格：1m 极细 + 交点点阵 / 4m 主轴 + '+' 十字标 / 16m 区块双界 + L 型定位角标
+    // 三级网格：1m 窄线与交点点阵 / 4m 主轴与 '+' 标记 / 16m 区块双界与 L 型角标
     float g1  = pristineGrid2(triUv, ddxP, ddyP, 0.58, 0.0050) * gridValid;
     float g4  = pristineGrid2(triUv * 0.25, ddxP * 0.25, ddyP * 0.25, 0.88, 0.0028) * gridValid;
     float g16 = pristineGrid2(triUv * 0.0625, ddxP * 0.0625, ddyP * 0.0625, 1.25, 0.0018) * gridValid;
@@ -365,7 +365,7 @@ void main() {
     // 2m 垂直建筑等高线
     float contour2 = pristineLine1(worldMod.y * 0.5, dyDx * 0.5, dyDy * 0.5, 0.82, 0.0055) * (1.0 - an.y) * gridValid;
 
-    // 45° 三平面 CAD 阴影排线（南北面疏斜线 / 东西面密斜线 / 顶面极简留黑）
+    // 45° 三平面 CAD 排线（南北面疏斜线 / 东西面密斜线 / 顶面保留黑底）
     float hDiagA = (triUv.x + triUv.y) * 3.0;
     float hDiagB = (triUv.x - triUv.y) * 4.0;
     float hatchNS = pristineLine1(hDiagA, (ddxP.x + ddxP.y) * 3.0, (ddyP.x + ddyP.y) * 3.0, 0.52, 0.007) * an.z * gridValid;
@@ -374,7 +374,7 @@ void main() {
     float shadowMask = smoothstep(0.46, 0.20, lumaSmooth);
     float hatchTop = pristineLine1((triUv.x + triUv.y) * 2.0, (ddxP.x + ddxP.y) * 2.0, (ddyP.x + ddyP.y) * 2.0, 0.48, 0.005) * an.y * shadowMask * 0.045 * gridValid;
 
-    // 巨型多层天文贴地罗盘（解析屏幕导数零接缝抗锯齿，直接投影于真实 3D 表面，绝不悬空穿模）
+    // 贴地多层圆盘刻度（按解析屏幕导数抗锯齿，直接投影于 3D 表面）
     vec2 rXZ = pC.xz - VoidDome.xz;
     float rDist = length(rXZ);
     float drDx = dFdx(rDist);
@@ -404,7 +404,7 @@ void main() {
         * step(midR - 0.05, rDist) * step(rDist, midR + 0.58);
     float rAuxDash = (1.0 - smoothstep(drPx * 0.55, drPx * 1.60, abs(rDist - baseR * 0.62))) * step(0.38, fract(rAng * 64.0));
 
-    // C. 外环柱列警戒刻度带（0.82R 细双轨 + 精细内齿，远距自动淡出防球外鸟瞰变粗齿轮）
+    // C. 外环刻度带（0.82R 窄双轨 + 内齿，远距淡出以防缩小后齿纹混叠变粗）
     float warnR = baseR * 0.82;
     float rWarn = (1.0 - smoothstep(drPx * 0.58, drPx * 1.65, abs(rDist - warnR))) * (0.45 + 0.55 * step(0.18, fract(rAng * 48.0)));
     float warnTick = (1.0 - smoothstep(angPx * 0.48, angPx * 1.45, abs(fract(rAng * 72.0) - 0.5) * (ST_TAU / 72.0)))
@@ -425,7 +425,7 @@ void main() {
     float compassMajor = max(max(rInnerA * 0.78, rMidA * 0.68), rWarn * 0.64) * flatGround;
     float compass = max(compassSoft, compassMajor);
 
-    // 地面哑光图纸微噪声 + 天球每像素球面弧度导数（全部在一致控制流求值！）
+    // 地面颗粒微噪声与天球每像素球面弧度导数（在一致控制流中求值）
     float paperGrain = textureLod(Noise3D, worldMod * 0.28, 0.0).r;
     vec2 hitPre = stIntersectSphere(vec3(0.0), rd, VoidDome.xyz, max(outerR, 0.08));
     vec3 skyDirPre = normalize(rd * max(hitPre.y, 1.0) - VoidDome.xyz);
@@ -436,7 +436,7 @@ void main() {
     vec4 bn = stBlueNoise(Sampler3, gl_FragCoord.xy, FrameMeta.x);
     float blockHash = stHash13(floor(worldMod + 0.001));
 
-    // 水平单色撕裂采样（零 RGB 彩边！）
+    // 水平单色偏移采样（不分离 RGB 通道）
     float glitchShift = (stHash11(floor(gl_FragCoord.y / 3.0) + floor(StTime * 26.0)) - 0.5) * 0.014;
     vec3 tornBase = max(stSanitize(textureLod(Sampler0, clamp(uv + vec2(glitchShift, 0.0), vec2(0.001), vec2(0.999)), 0.0).rgb), vec3(0.0));
     float tornLuma = stLuma(stLinearToSrgb(tornBase));
@@ -464,7 +464,7 @@ void main() {
 
     if (surfIn || rayThrough) {
         if (!surfIn) {
-            // ─── 天空或透过穹顶看球外远处地形（方案 A：球内 360° 100% 密闭深墨幕墙，0% 绿草泄露！）───
+            // --- 天空或透过穹顶看球外远景（球内以深色幕墙遮挡外部地形）
             float skyRestore = 0.0;
             float skyCutEdge = 0.0;
             if (phase > 3.5 && restoreR > 0.02) {
@@ -474,11 +474,11 @@ void main() {
                 float outerOpen = 1.0 - smoothstep(restoreR - 0.45, restoreR + 0.45, rayD);
                 vec3 toCenter = normalize(VoidDome.xyz + vec3(0.0, 1.0e-5, 0.0));
                 float ang = acos(clamp(dot(rd, toCenter), -1.0, 1.0));
-                // 幂次同步开窗曲线：地面重绘圆与天空视口开窗严格同步扩张，绝不提前一瞬全蓝！
+                // 幂次开窗曲线：地面重绘圆与天空视口开窗同步扩张，避免天空提前露出
                 float openAng = pow(rNorm, 1.85) * 3.25;
                 float angOpen = 1.0 - smoothstep(openAng - 0.028, openAng + 0.028, ang);
                 skyRestore = mix(outerOpen, angOpen, camInside);
-                // 极细 1px 苍银显影切边（绝非厚重肥皂泡！）
+                // 1px 窄苍银过渡边
                 skyCutEdge = exp(-abs(ang - openAng) / 0.0065) * camInside * smoothstep(0.02, 0.12, rNorm) * (1.0 - smoothstep(0.86, 0.99, rNorm));
             }
 
@@ -495,14 +495,14 @@ void main() {
                 addEmit += PORCELAIN * skyCutEdge * 1.35 * presence;
             } else {
                 float behindDist = max(sceneT - tFar, 0.0);
-                // 球内往外看远景：98.5%~100% 密闭深墨幕墙；球外透过球体看后方远景：同步呈现密闭单色穹顶剖切（不透出后方彩色塔楼）
+                // 球内向外看远景使用不透明度 0.985~1.0 深色幕墙；球外透视球体后方同样绘制单色穹顶遮挡
                 float chord = clamp((hit.y - max(hit.x, 0.0)) / max(outerR * 0.25, 0.4), 0.0, 1.0);
                 float insideCurtain = mix(0.985, 1.0, smoothstep(0.0, outerR * 0.22, behindDist)) * camInside;
                 float outsideShell = smoothstep(0.0, 0.30, chord) * (1.0 - camInside) * 0.975;
                 float curtainAmt = max(insideCurtain, outsideShell) * presence * (1.0 - skyRestore);
                 vec3 ghostMono = vec3(pow(max(lumaSmooth, 0.0), 2.0) * 0.014) + PORCELAIN * geomEdge * 0.025;
                 vec3 wallColor = mix(ghostMono, vaultSky * 0.96, 0.93);
-                // 幕墙底部贴地极细双轨水平基准线
+                // 幕墙底部贴地窄双轨水平基准线
                 float wallGroundCut = exp(-behindDist * 4.5);
                 wallColor += PORCELAIN * wallGroundCut * 0.42;
                 vec3 safeBase = mix(baseLin, vec3(stLuma(baseLin) * 0.02), max(camInside, outsideShell) * presence * (1.0 - skyRestore));
@@ -510,7 +510,7 @@ void main() {
                 outRgb += PAPER_SILVER * skyCutEdge * 0.55 * camInside * presence;
             }
 
-            // 球外看球内：单色冷银建筑玻璃双层菲涅尔剖切壳 + 极锐 1.5px 瓷白外锋（绝非黑塑料球或彩色肥皂泡！）
+            // 球外看球内：单色冷银双层菲涅尔球壳与 1.5px 窄瓷白外边
             float tc = dot(VoidDome.xyz, rd);
             if (tc > 0.0 && camInside < 0.85) {
                 float closest = length(VoidDome.xyz - rd * tc);
@@ -530,16 +530,16 @@ void main() {
                 addEmit += PORCELAIN * rim * 1.85 * rimMask * glitchTick;
             }
         } else {
-            // ─── 域内真实场景表面：五阶建筑制图色阶 ───
+            // --- 域内场景表面：五阶单色线稿色阶
             float domEdge = 1.0 - smoothstep(outerR - 0.16, outerR, distToCenter);
             float restored = 0.0;
             if (phase > 3.5 && restoreR > 0.02) {
-                // 1m 方块微阶梯逐格显影（细密、零肥皂泡）
+                // 1m 方块阶梯逐格过渡
                 float jitterR = restoreR + (blockHash - 0.5) * 0.65;
                 restored = 1.0 - smoothstep(jitterR - 0.18, jitterR + 0.18, distToCenter);
             }
 
-            // A. 编目/降维预备态（Act 1~2）：顺滑建筑石板灰黑白（草地颗粒已 8-tap 柔化）+ 1px 建筑草图网
+            // A. 编目预备态（Act 1~2）：8-tap 柔化灰度底色与 1px 网格
             float toneLuma = mix(lumaSmooth, lumaRaw, 0.12);
             float contrast = clamp(smoothstep(0.08, 0.90, toneLuma), 0.0, 1.0);
             float preLin = stSrgbToLinear(vec3(contrast * 0.34 + 0.018)).r * ao;
@@ -559,7 +559,7 @@ void main() {
                 addEmit += PORCELAIN * pulse * (0.28 + geomEdge * 0.95);
             }
 
-            // B. 已删档五阶蓝图态（Act 3~4 以及 Act 5 尚未重绘的区域，确保 4t 死寂→重绘零亮度跳变！）
+            // B. 五阶线稿态（Act 3~4 及 Act 5 未重绘区，保持停顿阶段与重绘衔接亮度连续）
             float voidR = VoidWave.y;
             float waveW = max(VoidWave.w, 0.16);
             float wiped = (phase > 3.5) ? 1.0 : ((voidR > 0.05)
@@ -570,14 +570,14 @@ void main() {
             if (trackAActive > 0.5) {
                 blueprint = vec3(stLuma(baseLin)) + PAPER_SILVER * compass * 0.45;
             } else {
-                // Track B（Embeddium 主轨）：完整五阶建筑制图材质 + 哑光图纸微纹理 + 径向纵深基调
+                // Track B（Embeddium 主轨）：五阶单色线稿、微颗粒纹理与径向亮度衰减
                 float softShade = pow(clamp(lumaSmooth, 0.0, 1.0), 1.70) * 0.015 * ao;
                 float radialLift = smoothstep(baseR * 0.18, baseR * 0.96, rDist) * 0.0085 * an.y;
                 blueprint = mix(INK_BLACK, INK_DARK, softShade * 34.0) + vec3(radialLift);
                 blueprint += vec3(0.0055) * (paperGrain - 0.48) * ao;
                 // L1 45° 三平面 CAD 阴影排线（区分顶面/南北墙/东西墙/阴影）
                 blueprint += PAPER_SILVER * (hatchWall + hatchTop) * ao;
-                // L2 暗银辅线（<0.38 零 Bloom：1m 极细线/点阵、4m 主格、2m 等高线、罗盘次刻度）
+                // L2 暗银辅线（<0.38，无 Bloom：1m 窄线/点阵、4m 主格、2m 等高线、圆盘次刻度）
                 float l2 = max(
                     max(max(g1 * 0.095, dot1 * 0.22), max(g4 * 0.30, contour2 * 0.24)),
                     compassSoft * 0.56
@@ -591,7 +591,7 @@ void main() {
                 blueprint = mix(blueprint, PORCELAIN * 0.90, clamp(l3, 0.0, 0.95));
             }
 
-            // 贴地 [X] 抹除标记（最多 16 枚，100% 贴合地形起伏）
+            // 贴地 [X] 抹除标记（最多 16 枚，投影至地形表面）
             float stampN = VoidFx.w;
             if (stampN > 0.5) {
                 float sFillMax = 0.0;
@@ -620,7 +620,7 @@ void main() {
 
             vec3 domColor = mix(preMono, blueprint, wiped);
 
-            // C. 外边界常驻极细双轨剖切锋线（展开期亮锐，坍缩/死寂拍平滑隐退，绝不残留亮柱！）
+            // C. 外边界常驻窄双轨轮廓线（展开期提高亮度，坍缩与停顿期淡出）
             float outerDist = abs(distToCenter - outerR);
             float outerFade = (phase >= 2.5 && phase < 3.5) ? (1.0 - clamp(VoidFx.y * 1.15, 0.0, 1.0)) : 1.0;
             float outerBlade = exp(-outerDist / (phase < 0.5 ? 0.085 : 0.055)) * outerFade;
@@ -629,7 +629,7 @@ void main() {
             addEmit += PORCELAIN * outerBlade * outerGain * presence * (1.0 - restored);
             domColor = mix(domColor, PORCELAIN, clamp(outerBlade * 0.82 + outerSub * 0.55, 0.0, 0.95));
 
-            // D. Act 3 扫描波前刀锋（极窄纯黑白 1-bit 反相 + 水平单色撕裂，0% RGB 彩边！）
+            // D. Act 3 扫描波前（窄黑白二值反相与水平单色偏移，无 RGB 色分离）
             float frontR = VoidWave.z;
             if (phase > 1.5 && phase < 2.5 && frontR > 0.05) {
                 float fDist = abs(distToCenter - frontR);
@@ -655,7 +655,7 @@ void main() {
             float effMask = domEdge * presence * (1.0 - restored);
             outRgb = mix(baseLin, domColor, effMask);
 
-            // F. Act 5 现实重绘极细苍银显影带（0 泡泡，1m 网格逐格浮现）
+            // F. Act 5 现实重绘窄苍银过渡带（1m 网格逐格恢复原场景）
             if (phase > 3.5 && restoreR > 0.05) {
                 float rDistB = abs(distToCenter - restoreR);
                 float rCut = exp(-rDistB / 0.048) * domEdge * presence;
@@ -666,7 +666,7 @@ void main() {
         }
     }
 
-    // ─── G. 真 · 物理 CRT 关机归零（高反差 OLED 绝对纯黑幕布 × 剃刀白炽水平线 × 恒星针尖）───
+    // --- G. CRT 关机收束（纯黑遮罩、窄白色水平线与中心亮点）
     float snapFlash = clamp(VoidFx.x, 0.0, 1.0);
     if ((vSquish > 0.002 || snapFlash > 0.002) && (camInside > 0.05 || VoidFx.z > 0.5)) {
         float crtScope = max(camInside, VoidFx.z * 0.75) * presence;
@@ -675,7 +675,7 @@ void main() {
         float dx = abs(uv.x - crtCenter.x);
 
         if (vSquish > 0.002) {
-            // 上下黑色卷帘迅速合拢为极窄亮带，幕布外彻底压入深黑（绝不泛灰雾！）
+            // 上下黑色遮罩合拢为窄亮带，遮罩外输出纯黑
             float bandH = mix(0.54, 0.0018, pow(vSquish, 0.68));
             float lineW = mix(0.68, 0.0032, hSquish);
             float outsideBand = smoothstep(bandH * 0.78, bandH * 1.08 + 0.008, dy);
@@ -687,7 +687,7 @@ void main() {
             float scan = 0.78 + 0.22 * sin(gl_FragCoord.y * 3.14159);
             outRgb *= mix(1.0, scan, vSquish * (1.0 - outsideBand) * crtScope * 0.70);
 
-            // 极窄剃刀白炽水平扫描线（sigma 始终紧绷在 1~8px，绝不溢成全屏灰雾！）
+            // 窄白色水平扫描线（sigma 限制在 1~8px，避免扩散至全屏）
             float hMask = 1.0 - smoothstep(lineW * 0.80, lineW + 0.006, dx);
             float lineSigma = mix(0.0095, 0.0012, vSquish);
             float vCore = exp(-dy / lineSigma);
@@ -696,7 +696,7 @@ void main() {
             outRgb = mix(outRgb, PORCELAIN, clamp(lineEnergy * 0.95, 0.0, 1.0));
         }
 
-        // 刺目恒星白核针尖（深邃纯黑底 × 横贯纯白 CRT 归零针线 × 零色散纯白变形水平星芒！）
+        // 中心高亮度白点（黑底、水平细线与无色散水平星芒）
         if (snapFlash > 0.002 && VoidFx.z > 0.5) {
             float bgCrush = clamp(snapFlash * 1.35, 0.0, 0.96) * crtScope;
             outRgb *= (1.0 - bgCrush);
@@ -714,7 +714,7 @@ void main() {
         }
     }
 
-    // 4 tick 绝对死寂呼吸拍（t=74.6..78.0）：球内维持深沉黑曜静默与极暗骨架剪影，杜绝蓝天提前回弹
+    // 4 tick 暗场停顿（t=74.6..78.0）：球内维持低亮度底色与暗线轮廓，避免天空提前恢复
     if (phase > 2.5 && phase < 3.5 && VoidWave.y <= 0.05 && vSquish <= 0.002 && snapFlash <= 0.002 && camInside > 0.1) {
         float stillMask = camInside * presence;
         float monoL = stLuma(outRgb) * 0.075;

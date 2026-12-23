@@ -208,7 +208,7 @@ public final class SpatialFractureExecutor {
          broadcastPrecapture(session);
       }
 
-      // 7. 524t：最终实景碎星超新星爆轰瞬间 —— 释放禁锢并同步终焉静默处决全部目标！
+      // 7. 524t：最终实景碎星超新星爆轰瞬间 —— 释放禁锢并同步终焉静默处决全部目标
       if (age == SpatialFracturePattern.DETONATE_TICK) {
          executeFinalReckoning(session);
       }

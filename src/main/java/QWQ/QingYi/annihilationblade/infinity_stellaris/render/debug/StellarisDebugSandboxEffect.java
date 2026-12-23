@@ -107,7 +107,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
       GpuParticles.Shape[] shapes = GpuParticles.Shape.values();
       for (int i = 0; i < perTick; i++) {
          double ang = this.rng.nextDouble() * Math.PI * 2.0;
-         // OPTICS 模式把星尘外推至吸积盘外缘（1.55R..3.6R），彻底让出漆黑事件视界与双像吸积盘的居中视觉主镜头！
+         // OPTICS 模式把星尘外推至吸积盘外缘（1.55R..3.6R），彻底让出漆黑事件视界与双像吸积盘的居中视觉主镜头
          double minMult = this.mode == Mode.OPTICS ? 1.55 : 0.95;
          double spanMult = this.mode == Mode.RELIEF ? 3.2 : (this.mode == Mode.OPTICS ? 2.15 : 2.6);
          double dist = this.radius * (minMult + this.rng.nextDouble() * spanMult);
@@ -224,7 +224,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
             fadeAlpha
          ));
       } else {
-         // OPTICS：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿！
+         // OPTICS：单座大半径立体浮雕浑天仪斜环黑洞，直观展示黑洞视界 × 3D 浮雕法阵前后互穿
          out.add(new ReliefArray(
             this.center,
             new Vector3f(-0.34F, 0.86F, 0.38F),
@@ -275,7 +275,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
       Vector3f rel = frame.rel(this.center);
 
       if (this.mode == Mode.RELIEF) {
-         // 贯穿三层 3D 浮雕法阵环孔的炽热等离子光柱，直观测试 stReliefMask 真实前后穿孔遮挡！
+         // 贯穿三层 3D 浮雕法阵环孔的炽热等离子光柱，直观测试 stReliefMask 真实前后穿孔遮挡
          Vector3f base = new Vector3f(rel.x, rel.y - 5.5F, rel.z);
          Vector3f top = new Vector3f(rel.x, rel.y + 6.5F, rel.z);
          g.begin(FxGeometry.Style.PLASMA_BEAM, 5.2F * env, 0.35F, 2.0F, 1.45F, 0.0F, (age * 0.04F) % 1.0F);
@@ -337,7 +337,7 @@ public final class StellarisDebugSandboxEffect extends EngineEffect {
          return;
       }
 
-      // 平滑诞生（0..10% 绽放）→ 稳态巡航（10%..78%）→ 引力坍缩蒸发收尾（78%..100% 平滑收缩至针尖再归零，彻底消灭突兀消失！）
+      // 平滑诞生（0..10% 绽放）→ 稳态巡航（10%..78%）→ 引力坍缩蒸发收尾（78%..100% 平滑收缩至针尖再归零，彻底消灭突兀消失）
       float progress = age / (float)this.lifetime;
       float birthT = FxMath.window(progress, 0.0F, 0.10F);
       float collapseT = FxMath.window(progress, 0.78F, 1.00F);

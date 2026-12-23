@@ -282,7 +282,7 @@ void main() {
     vec3 domainEmit = vec3(0.0);
 
     // 3. 清爽大尺度「深空星图大地」：保留 ~22% 原地景自然明暗层次，彻底移除 1m 体素线/六边形/PCB 电路/7 锚点数字垃圾，
-    //    仅在朝上表面投影大尺度稀疏极坐标天文线（16m 同心圆、8 方位辐线、32m 星座斜线）与缓慢青白扫描波，全力衬托上方星海与黑洞！
+    //    仅在朝上表面投影大尺度稀疏极坐标天文线（16m 同心圆、8 方位辐线、32m 星座斜线）与缓慢青白扫描波，全力衬托上方星海与黑洞
     float upSurface = smoothstep(0.45, 0.85, snapN.y);
     if (bpStrength > 0.003 && bubbleR > 0.5) {
         float insideBubble = (1.0 - smoothstep(bubbleR - 2.2, bubbleR + 0.8, dist3D)) * vertAtten * redrawKeep;
@@ -389,7 +389,7 @@ void main() {
         }
     }
 
-    // 4b. 方案 C：黑洞坠地起即刻撕裂地表，放射裂纹内部透出同源无尽贪婪视角跟随星空（带樱花树冠高度保护）
+    // 4b. 黑洞坠地阶段在地表绘制放射裂纹并采样视角跟随星空（含树冠高度裁剪）
     float scorchReveal = stSaturate(AftermathMeta.x);
     float scorchCool = stSaturate(AftermathMeta.y);
     float craterMouthR = max(AftermathMeta.z, 3.0);
@@ -425,7 +425,7 @@ void main() {
             }
 
             if (charMask > 0.003 || veinCore > 0.003 || veinHalo > 0.003) {
-                // 坑口安全隔离带：保留坑外温柔冰青白雾，严禁 SceneEmit 白雾糊进中心星空喉底！
+                // 坑口安全隔离带：保留坑外温柔冰青白雾，严禁 SceneEmit 白雾糊进中心星空喉底
                 float outsidePitEmit = smoothstep(craterMouthR * 0.88, craterMouthR * 1.06, hDist);
 
                 // 冷黑曜焦炭边缘（压暗裂隙周围地景，托出深空裂隙）

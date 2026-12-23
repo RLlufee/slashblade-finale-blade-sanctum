@@ -176,7 +176,7 @@ public final class TerminusSpatialAudioDirector {
       }
    }
 
-   /** Act IV 四拍片切刃断界居合连斩（1~3 拍锐利递增，第 4 拍重墨巨刃低沉劈界！）。 */
+   /** Act IV 四拍片切刃断界居合连斩（1~3 拍锐利递增，第 4 拍重墨巨刃低沉劈界）。 */
    public static void playCutsceneKatanaBeat(int beatIdx) {
       float pitch = switch (beatIdx) {
          case 0 -> 0.98F;
@@ -196,7 +196,7 @@ public final class TerminusSpatialAudioDirector {
 
    /**
     * 过场各幕关键电影瞬态音轨（与立体声主配乐 {@code spatial_cutscene_score.ogg} 协同叠层，
-    * 确保十字斩镜群、高危告警、蓝图剃刀扫描、CRT 关机死寂、黑曜壁崩裂与 4D 魔方轰砸归体毫秒级刀锋咬合！）。
+    * 确保十字斩镜群、高危告警、蓝图剃刀扫描、CRT 关机死寂、黑曜壁崩裂与 4D 魔方轰砸归体毫秒级刀锋咬合）。
     */
    public static void playCutsceneActCue(int cueKind) {
       Minecraft mc = Minecraft.getInstance();
@@ -240,7 +240,7 @@ public final class TerminusSpatialAudioDirector {
             }
          }
          case 7 -> {
-            // Act V 442.2t 巨型 4D 拓扑超立方体迎面轰砸眉心·神识归体巨震！
+            // Act V 442.2t 巨型 4D 拓扑超立方体迎面轰砸眉心·神识归体巨震
             DimensionAcousticDirector.requestDimensionField(0.45F, 0.65F, 0.04F);
             if (TerminusAudioBank.playHeadless("spatial_soul_slam", 1.08F, 1.0F, false, 120L) == null) {
                playFallback(p, 1.00F, SoundEvents.WARDEN_SONIC_BOOM, 2.10F, 0.52F, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.45F, 0.72F);

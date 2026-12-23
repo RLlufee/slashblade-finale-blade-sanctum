@@ -464,7 +464,7 @@ public final class StellarisSlashTrailManager {
       StarSeaVeilManager.INSTANCE.onSlashArcObserved(ownerId, veilStrand, center, outerR);
    }
 
-   /** 成对生成：主宽深空星海月牙弧 + 微倾角（7.5°）极细切伦科夫伴生星轨辅助弧，建立强冲击 3D 立体层次！ */
+   /** 成对生成：主宽深空星海月牙弧 + 微倾角（7.5°）极细切伦科夫伴生星轨辅助弧，建立强冲击 3D 立体层次 */
    private void spawnPairedCrescent(
       Vec3 center, Vec3 axisU, Vec3 axisV,
       float innerR, float outerR, float startAng, float sweepAng,

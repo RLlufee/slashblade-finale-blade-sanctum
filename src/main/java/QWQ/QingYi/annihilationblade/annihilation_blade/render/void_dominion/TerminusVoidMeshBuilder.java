@@ -270,7 +270,7 @@ public final class TerminusVoidMeshBuilder {
    }
 
    private boolean drawVbo(String tag, ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx) {
-      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 MC ShaderInstance.apply 真正绑定 Sampler1 深度图！
+      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 MC ShaderInstance.apply 真正绑定 Sampler1 深度图
       shader.setSampler("Sampler1", ctx.depthTex());
       shader.safeGetUniform("ModelViewMat").set(frame.view);
       shader.safeGetUniform("ProjMat").set(frame.projection);

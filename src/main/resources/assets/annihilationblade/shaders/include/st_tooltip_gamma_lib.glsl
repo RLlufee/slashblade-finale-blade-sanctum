@@ -144,7 +144,7 @@ vec2 evalMoltenFissures(vec2 relO, float distO, float reachPx, float guiScale, f
 
 // =================================================================================================
 // 风格 A：星穹几何龙首 / 机械星骸轨道炮（2D 高精度解析 SDF 雕塑）
-//   主炮龙王重炮专属：三重反旋星穹天体召唤法环 + 12 道径向抽能光丝 + 炮口两侧等离子反冲泄压尾焰！
+//   主炮龙王重炮专属：三重反旋星穹天体召唤法环 + 12 道径向抽能光丝 + 炮口两侧等离子反冲泄压尾焰
 // =================================================================================================
 void evalAstralDragonCannon(
     vec2 q,
@@ -209,7 +209,7 @@ void evalAstralDragonCannon(
         float c2Halo = exp(-dCrest2 / max(wireW * 3.2, 0.062)) * dash2 * 0.24;
         outEmitRgb += (cWhite * (c2Core * 0.40) + cGold * (c2Core * 0.82 + c2Halo)) * ((0.68 + 0.44 * energyAct) * radialSoft);
 
-        // 龙王第三重外域天体召唤巨环（蓄力/连续轰击满载展开，自带 16 段切伦科夫刻度弧与 4 极星菱！）
+        // 龙王第三重外域天体召唤巨环（蓄力/连续轰击满载展开，自带 16 段切伦科夫刻度弧与 4 极星菱）
         float rCrest3 = rCrest1 * (1.60 + 0.14 * beamInten - 0.10 * charge01);
         float dCrest3 = abs(crestRDist - rCrest3);
         float spin3 = crestAng + tGam * (1.8 + 2.8 * energyAct) + seed * 3.14;
@@ -220,7 +220,7 @@ void evalAstralDragonCannon(
         outEmitRgb += (cWhite * (c3Core * 0.34 + tick4 * 0.75) + mix(cCyan, cGold, 0.55) * (c3Core * 0.70 + c3Halo + tick4 * 0.58))
                     * ((0.50 + 0.60 * energyAct) * radialSoft);
 
-        // 凝时抽能光丝（蓄力锁定期 12 条细光流从外环疯涌吸入龙喉！）
+        // 凝时抽能光丝（蓄力锁定期 12 条细光流从外环疯涌吸入龙喉）
         if (charge01 > 0.12 && beamInten < 0.20) {
             vec2 siphRel = q - vec2(0.46, 0.0);
             float siphD = length(siphRel);
@@ -235,7 +235,7 @@ void evalAstralDragonCannon(
                         * (sLine * sPulse * sBand * sBoost * radialSoft);
         }
 
-        // 炮口反冲等离子泄压尾焰（自龙颚外铰链后缘向斜后方喷出对称宽锥形散热等离子羽流，不穿切颅骨！）
+        // 炮口反冲等离子泄压尾焰（自龙颚外铰链后缘向斜后方喷出对称宽锥形散热等离子羽流，不穿切颅骨）
         if (beamInten > 0.10 && jawOpen > 0.25) {
             vec2 ventOrig = vec2(-0.08, 0.58);
             vec2 ventDir = normalize(vec2(-0.78, 0.62));
@@ -255,7 +255,7 @@ void evalAstralDragonCannon(
         }
     }
 
-    // ── 2. 精密多边形装甲雕塑（全部左右对称削面，零圆钝！） ──
+    // ── 2. 精密多边形装甲雕塑（全部左右对称削面，零圆钝） ──
     float dCranium = sdQuad2D(p, vec2(0.46, 0.00), vec2(0.32, 0.34), vec2(-0.34, 0.42), vec2(-0.68, 0.00));
     float dOcciput = sdTri2D(p, vec2(-0.42, 0.00), vec2(-0.28, 0.26), vec2(-0.88, 0.00));
     dCranium = min(dCranium, dOcciput);
@@ -276,7 +276,7 @@ void evalAstralDragonCannon(
         dHornSub = min(dHornSub, dFloatWing);
     }
 
-    // 可大角度张合的左右粒子龙颚（最大张开 58° 露出咽喉星核与加速导轨獠牙！）
+    // 可大角度张合的左右粒子龙颚（最大张开 58° 露出咽喉星核与加速导轨獠牙）
     float jawAng = 0.03 + jawOpen * 0.48;
     vec2 jawPivot = vec2(0.06, 0.18);
     vec2 pJaw = rotAround(p - vec2(0.0, jawOpen * 0.14), jawPivot, -jawAng);

@@ -392,7 +392,7 @@ public final class StringCutFx extends EngineEffect {
     * 客户端调试沙盒 {@code /stellaris debug test string_cut}：
     * 第 1 幕 28t（1.4s）展示慢镜头 → 自动衔接第 2 幕 20t（1.0s）默认实战节奏 +32° 斜斩，
     * 完整检阅四幕节奏、6 平面 3D 世界劈裂、极夜星海裂腔、无破坏 3D 视差地裂疤痕、3D 闭合弦环、Cusp 双极光枪、
-    * Verlet 空间波纹与真实生物贴图实心切片！
+    * Verlet 空间波纹与真实生物贴图实心切片
     */
    public static void spawnShowcase(ClientLevel level, Vec3 playerEyeOrigin, Vec3 lookDir) {
       spawnShowcaseWave(level, playerEyeOrigin, lookDir, 28, -18.0F, true);

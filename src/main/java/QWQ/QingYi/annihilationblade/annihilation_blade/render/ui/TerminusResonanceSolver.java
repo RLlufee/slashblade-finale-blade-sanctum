@@ -45,7 +45,7 @@ final class TerminusResonanceSolver {
       if (copied > 0) {
          partition.usedExistingCuts = true;
          partition.cutCount = copied;
-         // 六律共鸣态下自动升格：若场上少于 3 道断口，补出一道黄金斜角切面形成 6 板块万象镜界裂解（主动避开生硬 90° 竖线）！
+         // 六律共鸣态下自动升格：若场上少于 3 道断口，补出一道黄金斜角切面形成 6 板块万象镜界裂解（主动避开生硬 90° 竖线）
          if (partition.harmonicUpgraded && copied < 3) {
             float baseAng = (float)Math.atan2(
                partition.endY[0] - partition.startY[0],

@@ -1,12 +1,12 @@
 // =================================================================================================
-// 星穹电影管线 (Round 2 精修)：
-// 异宇宙 (Universe-β) 3D 真光追恒星系 × 精确前后分离 3D 活吞腰斩 × 3D Voronoi 晶裂星骸瓦解库
-//   - 真 2×2×2 3D Voronoi 多边形晶裂（8 格极速解析），将泡内星体瓦解彻底从“大理石花纹完整球”升格为
-//     “漆黑晶化碎甲 + 刺目冰青裂缝 + 碎块相继镂空崩解 + 漫天冰青星骸尘丝飘散入深渊”！
-//   - 严格分离“泡外前景天体 (front)”与“泡内/泡后瓦解星骸 (back)”，100% 物理遮挡泡壁，零双线、零硬切缝！
-//   - 气态巨行星平滑 Juno 级赤道急流云带 + 半透明晶莹多缝冰环 + 真实环/球互投阴影；
-//   - 红巨星熔岩级高对比对流米粒 + 深血红黑体边缘昏暗 + 丝绸体积日冕 + 实时全域光源骤死联动！
-//   - 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字。
+// 星穹过场渲染管线：
+// 异宇宙 (Universe-β) 3D 光追恒星系、前后分离 3D 截面切割与 3D Voronoi 晶裂瓦解库
+//   - 2×2×2 3D Voronoi 多边形晶裂（8 格邻域解析），将泡内星体瓦解表现为
+//     暗色晶化碎块、冰青裂缝、碎块逐块镂空消失与冰青微粒散逸；
+//   - 分离“泡外前景天体 (front)”与“泡内/泡后瓦解残骸 (back)”，按深度遮挡泡壁，避免双线重影与硬接缝；
+//   - 气态巨行星赤道急流云带、半透明多缝冰环与环/球互投阴影；
+//   - 红巨星高对比对流米粒、深红黑体边缘昏暗、体积日冕与全域光源衰减联动；
+//   - 遵循 OpenGL 3.2 Core / GLSL 150：无嵌套 #moj_import、使用 textureLod、避开保留字。
 // =================================================================================================
 
 const vec3  ST_BETA_PLANET_POS = vec3(-3.55, -0.32, 3.15);
@@ -30,8 +30,8 @@ void stEvalCrimsonStarAlive(float bubbleR, out float outStarAlive, out float out
     outStarKillFlash = exp(-(dMid * dMid)) * smoothstep(0.5, 1.8, bubbleR);
 }
 
-// 真 3D Voronoi 多边形刚性晶裂算子（极速 2×2×2 邻域）
-// 返回 vec4(极细锋利裂缝 0..1, 离散碎甲块ID 0..1, 碎块轮廓边缘带 0..1, 距碎块中心归一化距离)
+// 3D Voronoi 多边形晶裂算子（2×2×2 邻域）
+// 返回 vec4(窄裂缝 0..1, 离散碎块ID 0..1, 碎块轮廓边缘带 0..1, 距碎块中心归一化距离)
 vec4 stVoronoiShard3D(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = fract(p);
@@ -64,7 +64,7 @@ vec4 stVoronoiShard3D(vec3 p) {
     return vec4(crackLine, id1, rimBand, clamp(sqrt(max(d1, 0.0)), 0.0, 1.0));
 }
 
-// 真 3D 球形高斯针尖星骸微粒（100% 根治体素方块点，还原漫天明亮星骸碎钻！）
+// 3D 球形高斯点微粒（避免立方体方块点）
 float stShardSparkMote3D(vec3 p, float gridScale, float densityCut) {
     vec3 q = p * gridScale;
     vec3 cell = floor(q);
@@ -81,7 +81,7 @@ float stShardSparkMote3D(vec3 p, float gridScale, float densityCut) {
     return core * edgeFade * (0.45 + 0.55 * rnd.z);
 }
 
-// ─────────────────────────── 2. 半透明晶莹多缝冰环密度采样（卡西尼主缝 + 恩克细缝 + 细碎冰带） ───────────────────────────
+// ─────────────────────────── 2. 半透明多缝冰环密度采样（卡西尼主缝、恩克细缝与细冰带） ───────────────────────────
 
 float stEvalRingOpticalDensity(float rRing, float azim, float timeSec, sampler3D noise3dTex, out vec3 outRingAlbedo) {
     float u = (rRing - ST_BETA_RING_IN) / max(ST_BETA_RING_OUT - ST_BETA_RING_IN, 1.0e-3);
@@ -101,7 +101,7 @@ float stEvalRingOpticalDensity(float rRing, float azim, float timeSec, sampler3D
                     + 0.10 * sin(u * 340.0 + 2.1);
     vec3 rCoord = vec3(cos(azim - timeSec * 0.025) * 1.4, sin(azim - timeSec * 0.025) * 1.4, u * 8.5);
     float nIce = textureLod(noise3dTex, rCoord * 0.62, 0.0).r;
-    // 严格控制星环为半透冰晶纱（上限 0.68，让背后的斯皮策深红星海隐约透出！）
+    // 限制星环不透明度上限为 0.68，保留背后深红星海透出
     float dens = clamp(edgeFeather * cassiniGap * enckeGap * innerC * (0.34 + 0.66 * fineBands) * (0.70 + 0.42 * nIce), 0.0, 0.68);
 
     vec3 cDust  = vec3(0.24, 0.14, 0.11);
@@ -113,7 +113,7 @@ float stEvalRingOpticalDensity(float rRing, float azim, float timeSec, sampler3D
     return dens;
 }
 
-// ─────────────────────────── 3. 气态巨行星大气着色 + 真 3D Voronoi 星体崩碎瓦解骨架 ───────────────────────────
+// ─────────────────────────── 3. 气态巨行星大气着色与 3D Voronoi 星体崩解 ───────────────────────────
 
 void stShadeGasGiantSurface(
     vec3 hitP,
@@ -143,7 +143,7 @@ void stShadeGasGiantSurface(
     float sd = (bubbleR > 0.02) ? (rFromBubble - bubbleR) : 100.0;
     outIsOutside = (sd >= -0.025) && !isBackFace;
 
-    // ── A. 精确 3D 球-泡相交切口火刃（行星球壳被光速壁垒腰斩出的炽烈 3D 椭圆汽化火环！） ──
+    // A. 3D 球-泡相交切口（行星球壳与光速壁垒相交的 3D 椭圆汽化亮环）
     float sliceW = 0.082;
     float absSd = abs(sd);
     float sliceCore = (bubbleR > 0.25) ? exp(-(absSd * absSd) / (sliceW * sliceW * 0.36)) : 0.0;
@@ -170,7 +170,7 @@ void stShadeGasGiantSurface(
         sliceEmit = (coreTint * (sliceCore * 3.65) + edgeTint * (sliceHalo * 0.78)) * sliceTurb * backMul;
     }
 
-    // ── B. 泡外完好活体巨行星（NASA Juno 级连续高速赤道急流大气条带 + 厚重暗面与晨昏线） ──
+    // B. 泡外未切割气态巨行星（连续赤道急流大气条带、暗面与晨昏线）
     if (sd > -0.025) {
         if (isBackFace) {
             outCol = sliceCol;
@@ -186,7 +186,7 @@ void stShadeGasGiantSurface(
         float rLat = sqrt(max(1.0 - lat * lat, 0.0));
         vec3 rotN = pU * (cos(lon) * rLat) + pV * (sin(lon) * rLat) + pUp * lat;
 
-        // 强各向异性赤道拉伸流场（沿经度顺滑流动，彻底消灭斑驳迷彩感，还原真实气态巨行星急流！）
+        // 各向异性赤道拉伸流场（沿经度平滑流动，避免斑驳块状纹理）
         vec3 flowPos = vec3(cos(lon) * rLat * 1.15, lat * 4.4, sin(lon) * rLat * 1.15);
         vec4 fCoarse = textureLod(noise3dTex, flowPos * 0.62 + vec3(0.11, 0.27, 0.43), 0.0);
         vec3 shear   = vec3((fCoarse.r - 0.5) * 0.34, (fCoarse.g - 0.5) * 0.14, (fCoarse.b - 0.5) * 0.34);
@@ -219,7 +219,7 @@ void stShadeGasGiantSurface(
         albedo = mix(albedo, mix(stormRed, creamHigh, stormSwirl * 0.35), stormMask * 0.85);
         albedo = mix(albedo, vec3(0.11, 0.075, 0.082), smoothstep(0.68, 0.96, abs(lat)) * 0.68);
 
-        // 真实 3D 红巨星光照 + 动态星环投影阴影
+        // 3D 红巨星光照与动态星环投影阴影
         vec3 toStar = ST_BETA_STAR_POS - hitP;
         float starDist = max(length(toStar), 0.5);
         vec3 lightDir = toStar / starDist;
@@ -239,7 +239,7 @@ void stShadeGasGiantSurface(
             }
         }
 
-        // 更清晰的《星际穿越》级昼夜晨昏线与深沉压迫暗面！
+        // 提高昼夜晨昏线对比度并压暗背光暗面
         float diffWrap = smoothstep(-0.10, 0.68, NdotL);
         float termWarm = exp(-pow((NdotL - 0.04) / 0.18, 2.0)) * smoothstep(-0.16, 0.05, NdotL);
         vec3 directCol = albedo * redStarL * (diffWrap * 1.48 * ringShadow * starAlive);
@@ -250,7 +250,7 @@ void stShadeGasGiantSurface(
         vec3 atmoRim = mix(vec3(0.24, 0.032, 0.028), vec3(1.52, 0.50, 0.18), rimLit) * (fres * (0.10 + 0.92 * rimLit));
         vec3 nightAmb = albedo * vec3(0.022, 0.006, 0.008) * (0.30 + 0.70 * starAlive);
 
-        // 迫近泡壁强切伦科夫冰青逆光照亮行星云层
+        // 迫近泡壁切伦科夫冰青逆光照亮行星云层
         vec3 bubbleLit = vec3(0.0);
         if (bubbleR > 0.35 && sd < 2.2) {
             vec3 toBubble = normalize(-hitP);
@@ -269,7 +269,7 @@ void stShadeGasGiantSurface(
         return;
     }
 
-    // ── C. 泡内真 3D Voronoi 晶裂星骸崩碎瓦解（暗黑晶甲内芯 + 极锐边缘烧蚀火线 + 球形高斯针尖星尘，0% 白纸片/方块/硬裁边！） ──
+    // C. 泡内 3D Voronoi 晶裂瓦解（暗蓝黑曜碎块内芯、窄边缘烧蚀亮线与球形高斯微粒，避免亮白块或硬边）
     float pen = max(-sd, 0.0);
     if (pen > 2.85) {
         outCol = sliceCol;
@@ -293,12 +293,12 @@ void stShadeGasGiantSurface(
     float shardSolid   = smoothstep(dissolveThr - 0.07, dissolveThr + 0.04, shardId);
     float shardRemnant = smoothstep(dissolveThr - 0.28, dissolveThr + 0.02, shardId * 0.65 + subId * 0.35);
 
-    // 关键修复：烧蚀炽光严格锁定在濒死碎甲的边缘轮廓带 (rimBand)，碎甲内芯保持深邃暗蓝黑曜，0% 实心白纸片！
+    // 将烧蚀亮光限制在即将消失碎块的边缘轮廓带 (rimBand)，内芯保持暗蓝黑曜色调，避免出现实心白块
     float dyingShard = smoothstep(dissolveThr - 0.14, dissolveThr - 0.01, shardId)
                      * (1.0 - smoothstep(dissolveThr + 0.02, dissolveThr + 0.14, shardId));
     float shatterEdgeBurn = dyingShard * (rimBand * 0.85 + crackMain * 0.65);
 
-    // 真 3D 球形高斯针尖星骸碎钻（两尺度，0% 立方方块！）
+    // 3D 球形高斯点微粒（双尺度，避免方块点）
     float emberMote = (stShardSparkMote3D(hitP - drift * 1.65, 11.5, 0.24)
                      + stShardSparkMote3D(hitP - drift * 2.30, 21.0, 0.22) * 0.65)
                     * smoothstep(0.08, 0.45, pen) * exp(-pen * 0.78);
@@ -308,15 +308,15 @@ void stShadeGasGiantSurface(
     float backDim = isBackFace ? 0.56 : 1.0;
     float rimEdge = stSafePow(1.0 - mu, 2.8);
 
-    // 暗黑黑曜晶化死甲内芯 + 碎块微弱冷青掠射反光
+    // 暗蓝黑曜碎块内芯与微弱冷青掠射反光
     vec3 obsidianShard = vec3(0.010, 0.032, 0.072) * (0.42 + 0.58 * rimEdge) * shardSolid * exp(-pen * 0.42)
                        + vec3(0.025, 0.11, 0.22) * (dyingShard * (1.0 - rimBand) * 0.35 * exp(-pen * 0.55));
-    // 锐利切伦科夫冰青×炽白多边形裂纹骨架
+    // 高对比切伦科夫冰青与亮白多边形裂纹
     float mainCrackGlow = crackMain * shardRemnant * exp(-pen * 0.78);
     float subCrackGlow  = crackSub  * shardSolid   * exp(-pen * 0.95) * 0.52;
     vec3 crackCol = mix(deepBlue, iceCyan, 0.52 + 0.48 * crackMain) * ((mainCrackGlow + subCrackGlow) * 1.75)
                   + mix(iceCyan, starW, 0.74) * (shatterEdgeBurn * 3.10 * exp(-pen * 0.48));
-    // 崩碎剥离的针尖星骸光钻与幽蓝星尘余烬
+    // 剥离的冰青点状微粒与暗蓝尘埃余烬
     vec3 dustCol = mix(deepBlue, iceCyan, 0.64) * (dustWisp * 0.48)
                  + mix(iceCyan, starW, 0.78) * (emberMote * 2.85);
 
@@ -331,7 +331,7 @@ void stShadeGasGiantSurface(
     outAlpha = max(disAlpha, stSaturate(sliceCore * 0.92));
 }
 
-// ─────────────────────────── 4. 半透明冰环着色 + 泡壁电离火刃与泡内晶屑崩解 ───────────────────────────
+// ─────────────────────────── 4. 半透明冰环着色、泡壁电离切口与泡内微粒崩解 ───────────────────────────
 
 void stShadeGasGiantRing(
     vec3 ro,
@@ -384,7 +384,7 @@ void stShadeGasGiantRing(
     vec3 emberHot = vec3(1.52, 0.44, 0.14);
     vec3 redStarL = vec3(1.52, 0.48, 0.22);
 
-    // 真实行星本影切割星环（带真实红巨星角半径物理软半影 Penumbra，绝不切出死硬直线！）
+    // 行星本影切割星环（带红巨星角半径软半影 Penumbra，避免硬直线边界）
     vec3 toStar = ST_BETA_STAR_POS - pRing;
     float distStar = max(length(toStar), 0.5);
     vec3 lightDir = toStar / distStar;
@@ -393,7 +393,7 @@ void stShadeGasGiantRing(
     float projPl = dot(-ocPl, lightDir);
     if (projPl > 0.0) {
         float perpDist = length(ocPl + lightDir * projPl);
-        // 半影过渡宽由红巨星真实半径投影决定，平滑如真实太空实拍！
+        // 半影过渡宽度由红巨星半径投影决定
         float penumbraW = max(ST_BETA_STAR_R * (projPl / distStar) * 0.65, 0.24);
         float shMask = 1.0 - smoothstep(ST_BETA_PLANET_R - penumbraW, ST_BETA_PLANET_R + penumbraW, perpDist);
         vec3 pOcc = pRing + lightDir * projPl;
@@ -401,7 +401,7 @@ void stShadeGasGiantRing(
         planetShadow = 1.0 - 0.92 * shMask * occAlive;
     }
 
-    // 泡壁切开星环的耀眼汽化刀锋火花线
+    // 泡壁切开星环处的汽化亮线
     float sliceW = 0.075;
     float absSd = abs(sd);
     float sliceCore = (bubbleR > 0.25) ? exp(-(absSd * absSd) / (sliceW * sliceW * 0.34)) : 0.0;
@@ -431,7 +431,7 @@ void stShadeGasGiantRing(
         outEmit  = (litRing * 0.14) * liveW + sliceEmit;
         outAlpha = max(baseDens * 0.86 * liveW, stSaturate(sliceCore * baseDens * 1.5));
     } else {
-        // 泡内星环迅速崩碎为明亮稀疏的冰青碎钻与断续星骸丝，绝不做整片青色大理石雾！
+        // 泡内星环解离为稀疏的冰青微粒与断续细丝，避免形成整片青雾
         float pen = -sd;
         if (pen > 2.15) {
             outCol = sliceCol;
@@ -457,7 +457,7 @@ void stShadeGasGiantRing(
     }
 }
 
-// ─────────────────────────── 5. 3D 真光追红巨星（熔岩级高对比对流米粒 + 深血红边缘昏暗 + 丝绸体积日冕 + 晶裂熄灭！） ───────────────────────────
+// ─────────────────────────── 5. 3D 光追红巨星（高对比对流米粒、深红边缘昏暗、体积日冕与晶裂熄灭） ───────────────────────────
 
 void stEvalBetaCrimsonStar(
     vec3 ro,
@@ -491,15 +491,15 @@ void stEvalBetaCrimsonStar(
     vec3 deepBlue  = vec3(0.02, 0.18, 0.88);
     vec3 starW     = vec3(1.00, 0.99, 0.98);
     vec3 coronaRed = vec3(1.52, 0.20, 0.038);
-    vec3 photHot   = vec3(3.85, 1.58, 0.42);   // 核聚变炽烈白金橙耀斑核心！
-    vec3 photMid   = vec3(1.92, 0.22, 0.036);  // 滚烫血红对流胞
-    vec3 photDark  = vec3(0.18, 0.010, 0.004); // 深邃磁星斑与黑体边缘昏暗
+    vec3 photHot   = vec3(3.85, 1.58, 0.42);   // 核聚变白金橙耀斑核心
+    vec3 photMid   = vec3(1.92, 0.22, 0.036);  // 亮红对流胞
+    vec3 photDark  = vec3(0.18, 0.010, 0.004); // 磁星斑与黑体边缘昏暗
 
     vec2 hit = stIntersectSphere(ro, rd, ST_BETA_STAR_POS, ST_BETA_STAR_R);
     float tCorona = max(-bDot, 0.1);
     outHitT = (hit.x > 0.05) ? hit.x : tCorona;
 
-    // 丝绸级顺滑体积赤红日冕（彻底去除硬毛刺刷子感！）
+    // 平滑体积赤红日冕（避免条状硬毛刺）
     float rNorm = distCenter / ST_BETA_STAR_R;
     float coronaSoft = exp(-max(rNorm - 0.96, 0.0) * 3.45) * smoothstep(2.60, 0.98, rNorm);
     vec3 cDir = normalize(closestP - ST_BETA_STAR_POS + vec3(1.0e-5));
@@ -558,7 +558,7 @@ void stEvalBetaCrimsonStar(
 
         if (sd > -0.025) {
             if (!isBack) {
-                // 熔岩级高对比红巨星光球：深炭红黑子 + 滚烫血红对流胞 + 耀斑白炽裂脉 + 强物理边缘昏暗！
+                // 高对比红巨星光球：深炭红黑子、亮红对流胞、亮白裂脉与边缘昏暗
                 vec4 gA = textureLod(noise3dTex, n * 2.2 + vec3(timeSec * 0.08, -timeSec * 0.05, 0.17), 0.0);
                 vec3 gWarp = (gA.xyz - 0.5) * 0.48;
                 vec4 gB = textureLod(noise3dTex, n * 5.0 + gWarp + vec3(0.0, timeSec * 0.12, 0.0), 0.0);
@@ -568,13 +568,13 @@ void stEvalBetaCrimsonStar(
                 float hotVeins = stSafePow(smoothstep(0.42, 0.92, gran), 1.45);
                 float sunspot  = smoothstep(0.58, 0.84, gA.r * 0.62 + gB.b * 0.38);
 
-                // 强黑体边缘昏暗（中心灼烈炽橘白，外缘深沉血暗红，增强球体立体感）
+                // 黑体边缘昏暗（中心亮橘白，外缘深红，增强球体明暗层次）
                 float limb = 0.12 + 0.88 * stSafePow(mu, 0.82);
                 float temp = clamp((0.26 + 0.92 * hotVeins - 0.52 * sunspot) * limb, 0.01, 1.0);
 
                 vec3 photCol = mix(photDark, photMid, smoothstep(0.02, 0.44, temp));
                 photCol = mix(photCol, photHot, smoothstep(0.42, 0.92, temp));
-                // 边缘极细血红大气红边
+                // 边缘窄深红大气边缘
                 photCol += vec3(1.10, 0.14, 0.025) * (stSafePow(1.0 - mu, 4.2) * 0.48 * (0.45 + 0.55 * hotVeins));
 
                 if (bubbleR > 0.35 && sd < 1.2) {
@@ -592,7 +592,7 @@ void stEvalBetaCrimsonStar(
                 pAlpha = stSaturate(sCore * 0.82);
             }
         } else {
-            // 泡内半颗红巨星迅速 Voronoi 晶裂解体熄灭（仅边缘带燃炽冰青，0% 实心白纸片与方块！）
+            // 泡内红巨星经 Voronoi 晶裂衰减熄灭（仅边缘带保留冰青亮色，避免实心白块与方块）
             float pen = -sd;
             if (pen < 2.15) {
                 float sTailFade = 1.0 - smoothstep(1.55, 2.12, pen);
@@ -630,7 +630,7 @@ void stEvalBetaCrimsonStar(
     outIsOutside = frontOutside;
 }
 
-// ─────────────────────────── 6. 精确前后分离 3D 恒星系渲染总入口（零双线重影、零穿帮！） ───────────────────────────
+// ─────────────────────────── 6. 前后分离 3D 恒星系渲染入口（避免双线重影与穿插） ───────────────────────────
 
 void stAccumLayer(inout vec3 dstCol, inout vec3 dstEmit, inout float dstA, vec3 srcCol, vec3 srcEmit, float srcA) {
     // src 位于 dst 前方时的标准前向复合
@@ -712,9 +712,9 @@ void evalBetaStarSystemSplit(
         tStar, starCol, starEmit, starA, starOut
     );
 
-    // 4) 逐片元按严格 3D 物理深度（先远后近）分桶送入“泡前 (Front)”或“泡内/泡后 (Back)”：
-    //    凡处于泡外且距离小于泡壁 wallHitT 的表面点，严格压在泡壁之前物理遮挡，彻底根治双线重影与硬跳变！
-    //    为保证 4 件物体（星环/行星背/行星正/红星）顺序绝对严格，按距离做 4 元轻量由远及近插入排序。
+    // 4) 逐片元按 3D 深度（先远后近）分桶送入“泡前 (Front)”或“泡内/泡后 (Back)”：
+    //    凡处于泡外且距离小于泡壁 wallHitT 的表面点，绘制于泡壁之前以形成遮挡，避免双线重影与跳变；
+    //    对 4 个目标（星环/行星背/行星正/红星）按距离做 4 元由远及近插入排序。
     float ts[4];
     ts[0] = tStar;
     ts[1] = tPlBack;
@@ -723,7 +723,7 @@ void evalBetaStarSystemSplit(
 
     int order[4];
     order[0] = 0; order[1] = 1; order[2] = 2; order[3] = 3;
-    // 由远及近冒泡排序（4 个元素仅 6 次比较，零开销！）
+    // 由远及近冒泡排序（4 个元素共 6 次比较）
     for (int a = 0; a < 3; a++) {
         for (int b = a + 1; b < 4; b++) {
             if (ts[order[a]] < ts[order[b]]) {
@@ -759,8 +759,8 @@ void evalBetaStarSystemSplit(
             continue;
         }
 
-        // 只要命中点处于泡外 (isOut) 且位于泡壁正面之前（含未击中泡球时 wallHitT=1e5 的外围区域！），
-        // 均严格压在泡壁及泡壁外晕之上，100% 彻底根治未吞噬行星脸上的双线重影！
+        // 只要命中点处于泡外 (isOut) 且位于泡壁正面之前（含未击中泡球时 wallHitT=1e5 的外围区域），
+        // 均绘制在泡壁及泡壁外晕之上，避免未进入泡壁的行星表面出现双线重影
         bool inFrontOfWall = isOut && (curT < wallHitT + 0.08);
         if (inFrontOfWall) {
             stAccumLayer(outFrontCol, outFrontEmit, outFrontAlpha, cCol, cEmit, cA);

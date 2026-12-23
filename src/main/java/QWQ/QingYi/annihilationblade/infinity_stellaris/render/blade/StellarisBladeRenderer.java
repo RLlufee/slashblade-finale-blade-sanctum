@@ -96,7 +96,7 @@ public final class StellarisBladeRenderer {
       // Iris/Oculus 光影包 GBuffer 阶段会锁死非 ExtendedShader 自定义着色器的 Color/Depth Mask：
       // - 未走延迟重绘的第一人称手部直接放行原版光影渲染；
       // - 3D 世界刀体（掉落物 / 刀挂台 / 第三人称）若星穹引擎活跃且队列未满，则转入 AFTER_LEVEL 线性延迟本体 + HDR 通道；
-      //   若引擎未激活则平滑退回原版光影渲染，绝不隐形！
+      //   若引擎未激活则平滑退回原版光影渲染，绝不隐形
       if (shaderOverrideActive) {
          if (isFirstPerson || !EnginePipeline.INSTANCE.active() || !StellarisBladeRenderQueue.canEnqueue()) {
             return;

@@ -43,8 +43,8 @@ void main() {
         discard;
     }
 
-    // 早期边缘筛选（早于场景深度与 3D 噪声采样，直接砍掉内部 75% 像素开销！）
-    // 共享中剑接缝侧（seamA/seamB > 0.5）不施加折射，杜绝连续翼幕中央出现折痕！
+    // 早期边缘筛选（早于场景深度与 3D 噪声采样，直接砍掉内部 75% 像素开销）
+    // 共享中剑接缝侧（seamA/seamB > 0.5）不施加折射，杜绝连续翼幕中央出现折痕
     float distA = (vSeamFlags.x > 0.5) ? 1.0 : v;
     float distB = (vSeamFlags.y > 0.5) ? 1.0 : (1.0 - v);
     float vEdgeDist = min(distA, distB);

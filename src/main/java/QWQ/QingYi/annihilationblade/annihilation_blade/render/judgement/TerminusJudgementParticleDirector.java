@@ -156,7 +156,7 @@ final class TerminusJudgementParticleDirector {
             }
          }
 
-         // 碎镜悬停期（post = 1..7t）凝滞漫天星尘，强化 7.5t 咔嚓崩落反差！
+         // 碎镜悬停期（post = 1..7t）凝滞漫天星尘，强化 7.5t 咔嚓崩落反差
          if (post >= 1 && post <= 7) {
             particles.requestMotionScale(0.08F);
          }

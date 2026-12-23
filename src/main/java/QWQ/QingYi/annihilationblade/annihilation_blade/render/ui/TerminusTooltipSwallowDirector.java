@@ -79,7 +79,7 @@ final class TerminusTooltipSwallowDirector {
          return;
       }
 
-      // 碎镜坠入中央黑洞视界：爆出光子环冲击波、奇点微坍缩与黑洞角动量跃升！
+      // 碎镜坠入中央黑洞视界：爆出光子环冲击波、奇点微坍缩与黑洞角动量跃升
       c.pinFlash = 1.0F;
       c.lockRecoil = 0.88F;
       c.addShake(triggerLaw ? 0.86F : 0.64F);
@@ -87,7 +87,7 @@ final class TerminusTooltipSwallowDirector {
       c.ringPulseOriginAng = shard.polarAngle;
       c.orbitYawVel = Mth.clamp(c.orbitYawVel + (Mth.cos(shard.swallowStartAng) >= 0.0F ? 1.8F : -1.8F), -4.5F, 4.5F);
 
-      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，在唯一生效点同步写入持久空间干涉场并触发法则演出！
+      // 核心玩法闭环：吞掉 SA 或 SE 技能碎镜时，在唯一生效点同步写入持久空间干涉场并触发法则演出
       if (triggerLaw && shard.lawType != TerminusTooltipShowcaseController.LawType.NONE) {
          TerminusShardField field = TerminusShardField.INSTANCE;
          float bhCx = field.centerX();
@@ -123,7 +123,7 @@ final class TerminusTooltipSwallowDirector {
                bhCx, bhCy, res.dirNormX(), res.dirNormY(), res.bendAngleRad(), c
             );
             if (res.deflectedByVortex()) {
-               // 「裂界 → 断空」引力弯折联动：在涡眼剪切干涉节点迸发切伦科夫品红×冰青共振波！
+               // 「裂界 → 断空」引力弯折联动：在涡眼剪切干涉节点迸发切伦科夫品红×冰青共振波
                float hitGuiX = bhCx + res.impactNormX() * clusterR;
                float hitGuiY = bhCy - res.impactNormY() * clusterR;
                field.physics().spawnCausalResonanceBurst(hitGuiX, hitGuiY, 0.56F, clusterR * 0.62F, 22);
@@ -335,7 +335,7 @@ final class TerminusTooltipSwallowDirector {
          c.shakeOffsetY = 0.0F;
       }
 
-      // 0.68s 拍点：全部碎镜刚刚没入黑洞视界刹那，引爆收缩冲击环与 32 颗奇点星火！
+      // 0.68s 拍点：全部碎镜刚刚没入黑洞视界刹那，引爆收缩冲击环与 32 颗奇点星火
       if (!c.singularityAbsorbBurstDone
          && prevSec < TerminusPoemDirector.DISMISS_ABSORB_BURST_SEC
          && c.singularityDismissSec >= TerminusPoemDirector.DISMISS_ABSORB_BURST_SEC) {

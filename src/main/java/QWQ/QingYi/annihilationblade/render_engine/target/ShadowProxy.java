@@ -11,7 +11,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * 原版/光影包阴影贴图（Shadow Pass）不会执行 {@code AFTER_LEVEL}。
  * 本仓库以零 GC 双缓冲保存每位玩家最新一帧的简化双面轮廓四边形（已预变换至 {@code PlayerModel} 局部躯干空间，每点仅 3 float），
  * 供 {@link ShadowProxyLayer} 在 Iris/Oculus {@code shadowPass == true} 时直接重放进阴影贴图
- * 令玩家脚下在阳光下实时投射与极星翼同步舒展、与浑天仪同步旋转的真实剪影！
+ * 令玩家脚下在阳光下实时投射与极星翼同步舒展、与浑天仪同步旋转的真实剪影
  */
 @OnlyIn(Dist.CLIENT)
 public final class ShadowProxy {

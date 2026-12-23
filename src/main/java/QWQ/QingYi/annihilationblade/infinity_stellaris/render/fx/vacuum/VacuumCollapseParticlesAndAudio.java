@@ -134,7 +134,7 @@ final class VacuumCollapseParticlesAndAudio {
          if (st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
             // 129.0t 刀切般截断真空倒吸，瞬间陷入真空死寂
             fx.stopInhaleAudio();
-            // 令全场空中星尘粒子流速降至 0.05×，视觉凝固悬浮于黑洞针尖奇点周围！
+            // 令全场空中星尘粒子流速降至 0.05×，视觉凝固悬浮于黑洞针尖奇点周围
             EngineManager.particles().requestMotionScale(0.05F);
             if (!fx.silenceTriggered) {
                fx.silenceTriggered = true;
@@ -420,7 +420,7 @@ final class VacuumCollapseParticlesAndAudio {
       if (gAlpha <= 0.05F) {
          return;
       }
-      // 129~134t 5t 绝对死寂凝滞期：禁止新粒子生成（已有空中粒子以 0.05× 时间凝滞悬浮！）
+      // 129~134t 5t 绝对死寂凝滞期：禁止新粒子生成（已有空中粒子以 0.05× 时间凝滞悬浮）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
          return;
       }
@@ -508,7 +508,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 4. 100~129t 全场蓝青星河高强度倒灌流线（129t 进入死寂瞬间将在空中凝固！）
+      // 4. 100~129t 全场蓝青星河高强度倒灌流线（129t 进入死寂瞬间将在空中凝固）
       if (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2
          && st >= SevenStarPattern.TICK_CRITICAL_PINCH && st < SevenStarPattern.TICK_SILENCE_START) {
          Vec3 bhTarget = fx.currentBlackHoleCenter(st);
@@ -644,7 +644,7 @@ final class VacuumCollapseParticlesAndAudio {
          }
       }
 
-      // 3. 尾声：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲！
+      // 3. 尾声：七星星座连线激光依次勾勒北斗七星并向天顶奇点强力收敛，触发黑洞脱轨俯冲
       float linkStart = SevenStarPattern.TICK_PLUNGE_START - 8.0F;
       float linkEnd = SevenStarPattern.TICK_PLUNGE_START + 5.0F;
       if (st >= linkStart && st <= linkEnd && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_AFTERMATH) {

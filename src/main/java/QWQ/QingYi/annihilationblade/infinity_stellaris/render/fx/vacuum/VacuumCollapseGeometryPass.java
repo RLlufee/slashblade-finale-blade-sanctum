@@ -242,7 +242,7 @@ final class VacuumCollapseGeometryPass {
             geo.end();
          }
 
-         // 特效阶段 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath 初期无缝衔接！）
+         // 特效阶段 (2)：90~100m 级赤道对数旋涡星系盘（随白炽抹除闪光退潮缓缓显露，168t 与 Aftermath 初期无缝衔接）
          float galUnfurl = 1.0F - (float)Math.pow(1.0F - VacuumCollapseEnvironment.smoothstep(1.5F, 14.0F, cAge), 2.4);
          float galFade = VacuumCollapseEnvironment.smoothstep(1.8F, 5.5F, cAge) * (fx.aftermathHandedOff ? (1.0F - VacuumCollapseEnvironment.smoothstep(34.0F, 38.0F, cAge)) : (1.0F - VacuumCollapseEnvironment.smoothstep(24.0F, 36.0F, cAge))) * gAlpha;
          if (galFade > 0.008F) {
@@ -282,12 +282,12 @@ final class VacuumCollapseGeometryPass {
             geo.cylinder(fx.tmpA, fx.tmpB, outerJetR * 0.95F, outerJetR * 1.12F, 20, -frame.time * 1.9F, 0.42F, 0.95F, 1.00F, jetEnv);
             geo.end();
 
-            // 3c. 最核心极炽星白奇点脊柱（保证无论远近 320m+ 都能看到刺破苍穹的绝对白热脊线！）
+            // 3c. 最核心极炽星白奇点脊柱（保证无论远近 320m+ 都能看到刺破苍穹的绝对白热脊线）
             geo.begin(FxGeometry.Style.PLASMA_BEAM, 6.20F * jetEnv * pinchBoost, 0.4F, -2.0F, -10.5F, collapseP, wavePos);
             geo.cylinder(fx.tmpA, fx.tmpB, innerJetR * 0.85F, innerJetR * 0.96F, 14, frame.time * 2.8F, 0.94F, 0.99F, 1.00F, jetEnv);
             geo.end();
 
-            // 3d. 爆心底座倒喇叭形沸腾等离子喷发裙（焊接巨柱与大地陨坑，消除“光柱直插地面”的生硬感！）
+            // 3d. 爆心底座倒喇叭形沸腾等离子喷发裙（焊接巨柱与大地陨坑，消除“光柱直插地面”的生硬感）
             float baseH = Math.min(curH * 0.55F, fx.enclosedSpace ? Math.max(4.5F, fx.ceilingClearance * 0.40F) : 23.0F);
             float baseFade = jetEnv * (1.0F - VacuumCollapseEnvironment.smoothstep(22.0F, 33.2F, cAge));
             if (baseFade > 0.01F) {
@@ -304,7 +304,7 @@ final class VacuumCollapseGeometryPass {
                geo.end();
             }
 
-            // 3e. 5 道沿柱身超音速呼啸升空的马赫爆震星环（从爆心不断炸出直冲云霄，赋予光束惊人的上冲速度与力量感！）
+            // 3e. 5 道沿柱身超音速呼啸升空的马赫爆震星环（从爆心不断炸出直冲云霄，赋予光束惊人的上冲速度与力量感）
             if (cAge <= 26.0F) {
                for (int k = 0; k < 5; k++) {
                   float launchT = k * 3.4F;
@@ -336,7 +336,7 @@ final class VacuumCollapseGeometryPass {
                }
             }
 
-            // 3f. 贯天穿穹顶爆环（Sky-Pierce Impact Halo：光柱直刺天穹/云洞瞬间在高空炸开直径百米的苍穹冲击环！）
+            // 3f. 贯天穿穹顶爆环（Sky-Pierce Impact Halo：光柱直刺天穹/云洞瞬间在高空炸开直径百米的苍穹冲击环）
             if (cAge >= 1.4F && cAge <= 26.0F) {
                float skyAge = cAge - 1.4F;
                float sp = Mth.clamp(skyAge / 24.6F, 0.0F, 1.0F);
@@ -403,7 +403,7 @@ final class VacuumCollapseGeometryPass {
             drawEjectedCrystalShards(fx, geo, frame, shardProg, shardAlpha, false);
          }
 
-         // 特效阶段 (6)：双波次高速贴地高压冲击锋环（配合 DE 多层 3D 扁球波穹横扫整片 1.48× 战场！）
+         // 特效阶段 (6)：双波次高速贴地高压冲击锋环（配合 DE 多层 3D 扁球波穹横扫整片 1.48× 战场）
          if (cAge <= 26.0F) {
             for (int waveIdx = 0; waveIdx < 2; waveIdx++) {
                float wStart = waveIdx * 3.2F;

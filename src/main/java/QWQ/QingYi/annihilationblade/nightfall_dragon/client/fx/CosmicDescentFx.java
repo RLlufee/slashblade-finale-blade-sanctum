@@ -567,7 +567,7 @@ public final class CosmicDescentFx extends FxInstance {
          g.end();
       }
 
-      // 3.3 魔龙星穹光翼 · 高能金紫羽刃（横贯施法者视野，极具最终节奏感！）
+      // 3.3 魔龙星穹光翼 · 高能金紫羽刃（横贯施法者视野，极具最终节奏感）
       float wings = this.wingReveal(a);
       if (wings > 0.01F) {
          this.drawDragonWings(g, star, wings, a, false);

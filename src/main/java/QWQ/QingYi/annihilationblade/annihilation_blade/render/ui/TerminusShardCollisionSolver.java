@@ -74,7 +74,7 @@ final class TerminusShardCollisionSolver {
                float contactX = this.satResult[3];
                float contactY = this.satResult[4];
 
-               // 唤醒被撞到的星轨碎镜进入自由太空悬浮刚体！
+               // 唤醒被撞到的星轨碎镜进入自由太空悬浮刚体
                if (!a.freeMode) {
                   wakeIntoFreeMode(a, cx, cy);
                }
@@ -140,7 +140,7 @@ final class TerminusShardCollisionSolver {
                         b.angVel = Mth.clamp(b.angVel + (rBx * impY - rBy * impX) * invIB, -TerminusShardPhysics.MAX_ANGULAR_SPEED, TerminusShardPhysics.MAX_ANGULAR_SPEED);
                      }
 
-                     // 碰撞冲击注入 3D 实体倾斜弹簧 + 棱边闪耀 + 冰青星白玻璃火星！
+                     // 碰撞冲击注入 3D 实体倾斜弹簧 + 棱边闪耀 + 冰青星白玻璃火星
                      float hitStrength = Mth.clamp(Math.abs(velAlongN) / 360.0F, 0.0F, 1.0F);
                      if (hitStrength > 0.06F) {
                         float tiltKick = hitStrength * 3.8F;

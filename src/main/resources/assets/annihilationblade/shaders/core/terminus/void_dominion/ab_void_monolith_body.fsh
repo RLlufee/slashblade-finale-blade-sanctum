@@ -77,7 +77,7 @@ void main() {
         rgb = mix(BLACK_STEEL, DARK_STEEL, ndl * 0.75 + ndlFill * 0.28 + brushed * 0.14);
         rgb += SILVER_LINE * spec * 0.28;
         rgb *= (1.0 - seam * 0.78);
-        // 清晰的内外倒角高光棱线（从正面与侧视角都能一眼看出厚壁八棱雕塑体积！）
+        // 清晰的内外倒角高光棱线（从正面与侧视角都能一眼看出厚壁八棱雕塑体积）
         float ridge = smoothstep(0.72, 0.98, vAuxA);
         float innerGroove = smoothstep(0.78, 0.98, vAuxB);
         float endCap = smoothstep(0.45, 0.92, vColor.b);
@@ -121,7 +121,7 @@ void main() {
         rgb = mix(vec3(0.0), mix(SILVER_LINE, PORCELAIN, m12), clamp(ink / max(mask, 0.001), 0.0, 1.0));
         a = alphaIn * mask * (1.0 - vCrtFlat * 0.72);
     } else if (vPartId == 4) {
-        // 4 组立体倒角黑钢卡钳块（每面四周均带精确 1px 银白倒角轮廓线，彻底摆脱黑糊块！）
+        // 4 组立体倒角黑钢卡钳块（每面四周均带精确 1px 银白倒角轮廓线，彻底摆脱黑糊块）
         rgb = mix(BLACK_STEEL, DARK_STEEL, ndl * 0.68 + ndlFill * 0.25) + SILVER_LINE * spec * 0.20;
         vec2 ef = max(uvFw * 1.25, vec2(0.045));
         float bx = max(1.0 - smoothstep(0.0, ef.x, vUv.x), smoothstep(1.0 - ef.x, 1.0, vUv.x));
@@ -139,7 +139,7 @@ void main() {
         rgb = mix(rgb, mix(SILVER_LINE, PORCELAIN, razor), edge);
         a = alphaIn * 0.996;
     } else if (vPartId == 6) {
-        // 现实测绘铅垂柱列：深黑厚钢体 + 能量守恒限宽 1px 竖棱（杜绝远距整根发白成灯管！）+ 每 2m 标尺刻槽
+        // 现实测绘铅垂柱列：深黑厚钢体 + 能量守恒限宽 1px 竖棱（杜绝远距整根发白成灯管）+ 每 2m 标尺刻槽
         rgb = mix(BLACK_STEEL, DARK_STEEL * 0.72, ndl * 0.45 + ndlFill * 0.18);
         vec2 ef = clamp(uvFw * 1.15, vec2(0.025), vec2(0.11));
         float energyX = clamp(0.12 / max(uvFw.x, 0.001), 0.28, 1.0);

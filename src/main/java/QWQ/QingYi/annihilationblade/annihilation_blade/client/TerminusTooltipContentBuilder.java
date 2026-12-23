@@ -202,7 +202,7 @@ final class TerminusTooltipContentBuilder {
       for (int i = 0; i < poemEntries.size() && list.size() < TerminusShardField.MAX_LORE_SHARDS; i++) {
          TerminusPoemDirector.PoemClauseEntry entry = poemEntries.get(i);
          if (entry.finalVerse()) {
-            // 末句孤片预留「执此刃者 / 无需胜利」双态较宽者，吞噬改字时零布局重建、零物理丢失！
+            // 末句孤片预留「执此刃者 / 无需胜利」双态较宽者，吞噬改字时零布局重建、零物理丢失
             int maxPx = Math.max(font.width(entry.initialText()), font.width(entry.mutatedText()));
             float w = Mth.clamp(maxPx * 0.88F + 16.0F, 56.0F, poemMaxBoxW);
             String curText = entry.textForState(mutatedNow);
@@ -224,7 +224,7 @@ final class TerminusTooltipContentBuilder {
          }
       }
 
-      // 2. 常规附魔拆散为流动小词条碎镜（不再占据大块位置！）
+      // 2. 常规附魔拆散为流动小词条碎镜（不再占据大块位置）
       List<String> enchants = layout.enchantTexts();
       int enchCap = Math.min(enchants.size(), 16);
       for (int i = 0; i < enchCap && list.size() < TerminusShardField.MAX_LORE_SHARDS - ARCHIVE_CODES.length; i++) {

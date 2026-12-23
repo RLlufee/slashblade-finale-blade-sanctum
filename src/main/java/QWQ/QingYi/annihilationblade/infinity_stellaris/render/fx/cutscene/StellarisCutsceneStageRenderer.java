@@ -143,7 +143,7 @@ public final class StellarisCutsceneStageRenderer {
          geo.cylinder(botRel, topRel, coreR, coreR * 1.42F, 16, frame.time * 1.85F, 0.16F, 0.88F, 1.00F, pillarAlpha * 0.76F);
          geo.end();
 
-         // 12 枚沿冲天轴错落螺旋悬浮的蓝宝石棱晶星锚（提供极强的垂直冲云透视参照！）
+         // 12 枚沿冲天轴错落螺旋悬浮的蓝宝石棱晶星锚（提供极强的垂直冲云透视参照）
          geo.begin(FxGeometry.Style.CRYSTAL_SHARD, 2.75F * pillarAlpha, 0.45F, 2.0F, 2.8F, 0.45F, 0.0F);
          long seed = cam.seed();
          for (int i = 0; i < ANCHOR_SHARDS; i++) {

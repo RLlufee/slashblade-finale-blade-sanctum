@@ -61,7 +61,7 @@ final class TerminusTooltipCameraDynamics {
          || this.isInTriangleCorridor(c, g, mouseX, mouseY)) {
          return true;
       }
-      // 已明确移出保持区且指向相邻物品：立即解锁并放行新物品 Tooltip，避免双提示重叠打架！
+      // 已明确移出保持区且指向相邻物品：立即解锁并放行新物品 Tooltip，避免双提示重叠打架
       c.unpin();
       return false;
    }
@@ -160,7 +160,7 @@ final class TerminusTooltipCameraDynamics {
                c.postCoastFreezeLeave = false;
             }
 
-            // 未进入面板/外环前，若鼠标往背离面板的方向移走 -> 0ms 瞬解，绝不粘手！
+            // 未进入面板/外环前，若鼠标往背离面板的方向移走 -> 0ms 瞬解，绝不粘手
             boolean shouldUnpinNow = false;
             if (!c.hasEnteredInteractive) {
                float dx = mouseX - c.sourceAnchorX;
@@ -308,7 +308,7 @@ final class TerminusTooltipCameraDynamics {
          }
       }
 
-      // 角动量感知惯性滑行：松手后只要黑洞仍在明显惯性旋转或弹性追随，持续维持纯享观星直到平滑刹停！
+      // 角动量感知惯性滑行：松手后只要黑洞仍在明显惯性旋转或弹性追随，持续维持纯享观星直到平滑刹停
       float angSpeed = Mth.sqrt(c.orbitYawVel * c.orbitYawVel + c.orbitPitchVel * c.orbitPitchVel);
       float lagYaw = Math.abs(c.targetOrbitYaw - c.orbitYaw);
       float lagPitch = Math.abs(c.targetOrbitPitch - c.orbitPitch);
@@ -506,7 +506,7 @@ final class TerminusTooltipCameraDynamics {
       if (TerminusTooltipShowcaseController.INSTANCE.hitTest(mx, my) != null) {
          return true;
       }
-      // 动态碎镜保持区：即使碎镜被拖到原面板之外自由悬浮，光标指向它们时也绝不误触发解锁！
+      // 动态碎镜保持区：即使碎镜被拖到原面板之外自由悬浮，光标指向它们时也绝不误触发解锁
       if (TerminusShardField.INSTANCE.containsAnyInteractiveShard(mx - c.shakeOffsetX, my - c.shakeOffsetY, panelPad)) {
          return true;
       }

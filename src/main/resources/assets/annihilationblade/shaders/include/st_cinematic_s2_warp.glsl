@@ -1,11 +1,11 @@
 // =================================================================================================
-// 星穹电影管线 实拍天文全景深空库 & Act III 相对论 3D 星云/螺旋星系掠飞核心库
-//   - 被 st_cinematic_s2 / st_cinematic_sanctum / st_cinematic_s3 共同复用，严禁嵌套 #moj_import；
-//   - 全程使用显式解析 LOD + textureLod，零动态分支导数、零球面经度接缝、零 2D 塑料噪声团；
-//   - 严格遵守纯线性 HDR 契约：outColor = 完整线性 HDR（含 alpha 透光掩码），outEmit = 仅超高能核心。
+// 星穹过场渲染管线：天文全景深空与 Act III 相对论 3D 星云/螺旋星系掠飞辅助库
+//   - 供 st_cinematic_s2 / st_cinematic_sanctum / st_cinematic_s3 复用，不包含嵌套 #moj_import；
+//   - 使用显式解析 LOD 与 textureLod 采样，避免动态分支内求导与球面经度接缝；
+//   - 线性 HDR 输出约定：outColor 为线性 HDR（含 alpha 透光掩码），outEmit 为高亮度核心区域。
 // =================================================================================================
 
-// ─────────────────────────── 1. 球面实拍全景解析 UV 与无接缝解析 LOD ───────────────────────────
+// ─────────────────────────── 1. 球面全景解析 UV 与连续解析 LOD ───────────────────────────
 
 vec2 stEquirectUv(vec3 d) {
     float u = fract(stSafeAtan(d.z, d.x) * (1.0 / ST_TAU) + 0.5);
@@ -19,7 +19,7 @@ float stEquirectLod(vec3 d, float angFoot, float panoWidth) {
     return clamp(log2(max(texels, 1.0)), 0.0, 6.0);
 }
 
-// 物理多普勒光色偏移（蓝移推向炽白/冰青，红移推向熔金/深琥珀赤，保留纯净黑体光谱）
+// 多普勒色偏（蓝移偏向白/青色，红移偏向金橙/琥珀红色，保留黑体色温基调）
 vec3 stRelativisticDopplerRgb(vec3 col, float gShift) {
     float g = clamp(gShift, 0.35, 2.85);
     float bShift = smoothstep(1.02, 2.25, g);
@@ -33,7 +33,7 @@ vec3 stRelativisticDopplerRgb(vec3 col, float gShift) {
     return max(shifted, vec3(0.0));
 }
 
-// ─────────────────────────── 2. 精密 3 层亚像素黑体星场 + 哈勃极深场微星系 ───────────────────────────
+// ─────────────────────────── 2. 3 层亚像素黑体星场与哈勃深场微星系 ───────────────────────────
 
 vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float angFoot, float timeSec, float seedShift, sampler2D bbLut, out vec3 outSuperEmit) {
     outSuperEmit = vec3(0.0);
@@ -48,7 +48,7 @@ vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float ang
     vec3 delta = loc - jitter;
     float dist = length(delta);
 
-    // 真实视角度直径：每颗恒星在屏幕上保持亚像素刀锋锐度，且严格钳位半径 < 0.18 永绝立方格方形裁切！
+    // 恒星视角度半径保持在亚像素尺度，并钳位半径 < 0.18 以避免立方格边界裁切
     float pixCell = clamp(angFoot * gridScale, 0.012, 0.16);
     float mag = stSafePow(1.0 - rnd.x / max(densityCut, 1.0e-4), 2.4);
     float radius = min(mix(0.016, 0.056, mag) + pixCell * 0.36, 0.175);
@@ -56,7 +56,7 @@ vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float ang
     float core = exp(-(dist * dist) / max(radius * radius * 0.26, 1.0e-5)) * cellEdgeFade;
     float halo = exp(-dist / max(radius * 1.05, 1.0e-4)) * 0.14 * cellEdgeFade;
 
-    // 黑体色温分布：蓝白 O/B 星、纯白 A 星、暖金 G/K 星与极少数赤橙 M 星
+    // 黑体色温分布：蓝白 O/B 星、白色 A 星、暖金 G/K 星与少量赤橙 M 星
     float tempU = clamp(0.16 + 0.80 * stSafePow(rnd.y, 0.82), 0.04, 0.98);
     vec3 bb = max(stSanitize(textureLod(bbLut, vec2(tempU, 0.5), 0.0).rgb), vec3(0.05));
     bb = mix(bb, vec3(1.0), 0.18);
@@ -64,7 +64,7 @@ vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float ang
     float twinkle = 0.84 + 0.16 * sin(timeSec * (1.4 + rnd.z * 2.6) + rnd.y * ST_TAU);
     float brightness = (0.16 + 2.85 * mag * mag) * twinkle;
 
-    // 仅最亮的极少数超巨星呈现微毫 4 芒衍射星芒
+    // 仅高亮度超巨星叠加小幅度 4 芒衍射星芒
     vec3 spikeCol = vec3(0.0);
     if (mag > 0.74 && dist < 0.42) {
         vec3 tAxis;
@@ -84,7 +84,7 @@ vec3 stSampleCrispStarLayer(vec3 d, float gridScale, float densityCut, float ang
     return total;
 }
 
-// 极远处哈勃深场微尘星系（0.2°~0.6° 极细微倾斜椭圆光斑，增加宇宙深空无垠层次）
+// 远处哈勃深场背景星系（0.2°~0.6° 小尺寸倾斜椭圆光斑，增加背景层次）
 vec3 stSampleDeepFieldGalaxies(vec3 d, float angFoot) {
     vec3 cell = floor(d * 14.0);
     vec3 loc = fract(d * 14.0) - 0.5;
@@ -111,7 +111,7 @@ vec3 stSampleDeepFieldGalaxies(vec3 d, float angFoot) {
     return tint * (bulge * smoothstep(2.2, 0.4, r) * cellEdgeFade * 0.52);
 }
 
-// 统一实拍 360° 银河深空采样器（NASA/Hubble/Spitzer 全景底图 + 3 层精锐黑体星场 + 极深场微星系）
+// 360° 银河深空采样（NASA/Hubble/Spitzer 全景底图 + 3 层黑体星场 + 深场微星系）
 vec3 stSampleRealMilkyWaySky(
     sampler2D panoTex,
     sampler2D bbLut,
@@ -123,7 +123,7 @@ vec3 stSampleRealMilkyWaySky(
     out vec3 outBrightEmit
 ) {
     vec3 d = normalize(dir);
-    // 将银道面斜置 34° 斜贯 2.39:1 宽银幕，增强空间纵深与张力
+    // 将银道面倾斜 34° 穿过 2.39:1 画幅
     const mat3 galTilt = mat3(
          0.858, -0.352,  0.374,
          0.405,  0.902, -0.148,
@@ -131,16 +131,16 @@ vec3 stSampleRealMilkyWaySky(
     );
     vec3 gd = normalize(galTilt * d);
 
-    // 1. 3072×1536 无接缝 NASA/Hubble/Spitzer 实拍银河全景（解析 LOD 彻底消灭接缝与极点闪烁）
+    // 1. 3072×1536 NASA/Hubble/Spitzer 银河全景采样（解析 LOD 避免接缝与极点闪烁）
     vec2 panoUv = stEquirectUv(gd);
     float panoLod = stEquirectLod(gd, angFoot, 3072.0);
     vec3 panoSrgb = stSanitize(textureLod(panoTex, panoUv, panoLod).rgb);
     vec3 panoLin = stSrgbToLinear(stSaturate3(panoSrgb));
 
-    // 深空影院动态范围精调：压深纯黑幕底（守住天鹅绒黑位），保留金暖银核与蓝白星云暗尘裂谷对比！
+    // 动态范围调整：压低背景暗部亮度，保留暖金银核与蓝白星云暗尘带对比
     panoLin = pow(max(panoLin, vec3(0.0)), vec3(1.16)) * 1.18;
 
-    // 四维度氛围精微区分（不破坏真实摄影底片表现）
+    // 四维度色调小幅区分（保留底图原有结构）
     vec3 abyssFloor = vec3(0.00028, 0.00052, 0.00145);
     if (envVariant == 2) {
         abyssFloor = vec3(0.00055, 0.00038, 0.00085);
@@ -150,7 +150,7 @@ vec3 stSampleRealMilkyWaySky(
         panoLin *= vec3(0.84, 0.96, 1.24);
     }
 
-    // 2. 3 层亚像素黑体真星叠加（不同尺度的疏密层次 + 无重复旋转基底）
+    // 2. 3 层亚像素黑体星叠加（不同密度尺度与非重复旋转基底）
     const mat3 rotA = mat3(0.80, -0.44, 0.41, 0.48, 0.87, -0.06, -0.34, 0.25, 0.90);
     const mat3 rotB = mat3(0.62, 0.56, -0.55, -0.48, 0.82, 0.30, 0.62, 0.08, 0.78);
     vec3 emitA, emitB, emitC;
@@ -162,16 +162,16 @@ vec3 stSampleRealMilkyWaySky(
 
     vec3 totalSpace = abyssFloor + panoLin + starsA + starsB + starsC + deepGal;
 
-    // 仅极亮银核高光点与超巨星写入 BrightEmit（普通星云暗部绝不溢出到 Bloom 糊灰！）
+    // 仅高亮度银核高光点与超巨星写入 BrightEmit，避免星云暗部进入 Bloom
     float panoLuma = stLuma(panoLin);
     vec3 panoHot = panoLin * smoothstep(0.55, 1.45, panoLuma) * 0.45;
     outBrightEmit = max(emitA + emitB * 0.75 + emitC * 0.35 + panoHot, vec3(0.0));
     return max(totalSpace, vec3(0.0));
 }
 
-// ─────────────────────────── 3. Act III 真 3D 视差星云/哈勃螺旋星系平面卡片求交器 ───────────────────────────
+// ─────────────────────────── 3. Act III 3D 视差星云/哈勃螺旋星系平面卡片求交 ───────────────────────────
 
-// 在 3D 空间中放置一张真实天文摄影斜板（带近远平滑淡出、宽幅/圆形自适应柔边、高速擦肩动态模糊与多普勒色移）
+// 在 3D 空间放置天文摄影斜板（含近远淡出、宽幅/圆形羽化、高速模糊与多普勒色偏）
 void evalReal3DPhotoCard(
     sampler2D photoTex,
     vec3 ro,
@@ -213,9 +213,9 @@ void evalReal3DPhotoCard(
         return;
     }
 
-    // STB 未翻转上传：v=0 位于图像顶部、v=1 位于图像底部，故须垂直翻转使山崖与尘柱正立！
+    // STB 未翻转上传：v=0 位于图像顶部、v=1 位于底部，需垂直翻转使纹理正立
     vec2 uv = vec2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5);
-    // 自适应平滑羽化：兼顾宽幅星云完整轮廓与彻底消除矩形边线
+    // 自适应边缘羽化：保留宽幅星云主体并淡出矩形边界
     float edgeR = length(local);
     float radialFade = 1.0 - smoothstep(0.64, 1.00, edgeR);
     float softRect = smoothstep(0.0, 0.25, uv.x) * smoothstep(1.0, 0.75, uv.x)
@@ -226,9 +226,9 @@ void evalReal3DPhotoCard(
         return;
     }
 
-    // 距离解析 LOD（特写定焦区零降采，保留纤毫毕现的 4K 哈勃/JWST 恒星与星尘细节！）
+    // 距离解析 LOD（特写距离不降采样，保留哈勃/JWST 原始纹理细节）
     float baseLod = clamp(log2(max(t * 0.22, 1.0)), 0.0, 3.6);
-    // 仅在高速冲刺掠过（beta > 0.18）时启用 3-tap 擦肩动态模糊，定焦特写严格零拖影！
+    // 仅在高速掠过（beta > 0.18）时启用 3-tap 动态模糊，定焦阶段关闭模糊
     float speedBlur = smoothstep(0.18, 0.82, beta);
     float blurAmt = smoothstep(5.4, 1.1, t) * speedBlur * 0.026;
     vec2 smearDir = normalize(local + vec2(1.0e-4)) * blurAmt;
@@ -240,12 +240,12 @@ void evalReal3DPhotoCard(
         photoLin = s0 * 0.56 + s1 * 0.28 + s2 * 0.16;
     }
 
-    // 暗部自然透明（仅星云/星系光体显现，零黑盒遮挡背景实拍银河！）
+    // 暗部设为透明，仅显现星云/星系发光区域，避免矩形暗底遮挡背景银河
     photoLin = pow(max(photoLin, vec3(0.0)), vec3(contrastPow));
     float luma = stLuma(photoLin);
     float lumGate = smoothstep(0.0028, 0.042, luma);
 
-    // 独占深空舞台淡入淡出：定焦特写期（t ≈ 4.7..6.0）满血通透，下一站（t ≥ 13.7）100% 隐藏零叠穿！
+    // 分站淡入淡出：特写阶段（t ≈ 4.7..6.0）保持满不透明度，进入下一站（t ≥ 13.7）后隐藏以免叠穿
     float nearFade = smoothstep(0.65, 2.20, t);
     float farFade = 1.0 - smoothstep(8.2, 11.8, t);
     float cosView = dot(rd, camFwd);
@@ -254,12 +254,12 @@ void evalReal3DPhotoCard(
     vec3 lit = stRelativisticDopplerRgb(photoLin, dopplerG) * (gain * mask * lumGate * nearFade * farFade);
 
     outCardCol = max(lit, vec3(0.0));
-    // 仅明亮星系核/星云脊线进入 Bloom，特写期适度克制防过曝洗白细微星点
+    // 仅高亮度星系核/星云脊线进入 Bloom，特写阶段降低权重避免细小星点过曝
     outCardEmit = lit * smoothstep(0.38, 1.35, stLuma(lit)) * mix(0.54, 0.34, focusBoost);
     outHitT = t;
 }
 
-// ─────────────────────────── 4. 超锐稀疏相对论星流（对标 star_space.fsh warpField） ───────────────────────────
+// ─────────────────────────── 4. 稀疏细线相对论星流（参照 star_space.fsh warpField） ───────────────────────────
 
 void evalCrispWarpField(
     vec2 pScreen,
@@ -284,7 +284,7 @@ void evalCrispWarpField(
 
     float speedGate = smoothstep(0.12, 0.55, beta);
     float centerGate = smoothstep(0.055, 0.24, r);
-    // 外翼相对论星虹红移系数（中央蓝白头灯 → 外翼炽金琥珀）
+    // 外翼红移系数（中央蓝白 → 外翼金橙琥珀）
     float wingRed = smoothstep(0.46, 1.08, r);
 
     for (int layer = 0; layer < 3; layer++) {
@@ -292,7 +292,7 @@ void evalCrispWarpField(
         float sectors = (layer == 0) ? 96.0 : ((layer == 1) ? 156.0 : 220.0);
         float zFreq   = (layer == 0) ? 1.45 : ((layer == 1) ? 2.35 : 3.40);
         float speedM  = (layer == 0) ? 1.15 : ((layer == 1) ? 1.85 : 2.75);
-        float sparse  = (layer == 0) ? 0.85 : ((layer == 1) ? 0.88 : 0.91); // 85%~91% 格子留空！守住深空纯净！
+        float sparse  = (layer == 0) ? 0.85 : ((layer == 1) ? 0.88 : 0.91); // 85%~91% 格子保持空置，控制星流密度
 
         float sF = normAng * sectors;
         float sIdx = mod(floor(sF), sectors);
@@ -307,7 +307,7 @@ void evalCrispWarpField(
             continue;
         }
 
-        // 角向亚像素刀锋宽度（恒定 ~0.85px 线宽，绝不粗成圆锥块！）
+        // 角向亚像素线宽（约 0.85px，避免拉宽成锥状色块）
         float angOff = (rnd.y - 0.5) * 0.58;
         float dAng = abs(sLoc - angOff);
         float cellArc = (ST_TAU * r) / sectors;
@@ -320,7 +320,7 @@ void evalCrispWarpField(
         float tail = smoothstep(-tailLen, 0.0, dZ) * (1.0 - smoothstep(0.0, 0.036, dZ));
         float head = exp(-(dZ * dZ) / max(0.00055 * (1.0 + beta * 1.4), 1.0e-5));
 
-        // 黑体基底 + 物理相对论星虹色偏
+        // 黑体基色叠加相对论色偏
         vec3 baseTint = max(stSanitize(textureLod(bbLut, vec2(clamp(0.32 + rnd.z * 0.64, 0.08, 0.98), 0.5), 0.0).rgb), vec3(0.2));
         vec3 starbow = mix(mix(vec3(0.62, 0.90, 1.00), vec3(1.00, 0.99, 0.98), 0.55), vec3(1.00, 0.68, 0.28), wingRed * 0.84);
         vec3 col = mix(baseTint, starbow, 0.62);
@@ -332,7 +332,7 @@ void evalCrispWarpField(
     }
 }
 
-// ─────────────────────────── 5. Act III 完整相对论星际掠飞主入口 ───────────────────────────
+// ─────────────────────────── 5. Act III 相对论星际掠飞主入口 ───────────────────────────
 
 void evalRelativisticWarpV2(
     vec2 uv,
@@ -367,7 +367,7 @@ void evalRelativisticWarpV2(
     float safeBeta = clamp(beta, 0.03, 0.94);
     float warpDrive = smoothstep(0.10, 0.65, safeBeta);
 
-    // 1. 相对论光行差折射 + 真实 3072×1536 银河全景与 3 层精锐星场（定焦特写期 beta≈0.04 零变形、纯黑高对比衬托主角！）
+    // 1. 相对论光行差折射与 3072×1536 银河全景及 3 层星场（特写阶段 beta≈0.04，变形较小且背景暗色高对比）
     vec3 rdAber = stAberrationDir(rd, warpAxis, safeBeta * 0.72 * warpDrive);
     float cosTheta = dot(rd, warpAxis);
     float gamma = inversesqrt(max(1.0 - safeBeta * safeBeta, 0.06));
@@ -376,14 +376,14 @@ void evalRelativisticWarpV2(
     vec3 skyEmit = vec3(0.0);
     vec3 skyCol = stSampleRealMilkyWaySky(panoTex, bbLut, rdAber, angFoot * (0.85 + 0.32 * warpDrive), timeSec, seed, envVariant, skyEmit);
     skyCol = stRelativisticDopplerRgb(skyCol, mix(1.0, gShift, 0.44 * warpDrive));
-    // 定焦特写期压深背景银河尘带（~0.44× 丝绒暗夜），令 4K 主角星云/星系立体悬浮且留白区中文科普卡清晰！
+    // 特写阶段将背景银河乘以约 0.44 系数压暗，突出前景天体并提高文字区对比度
     float skyDim = mix(1.0, 0.44, stSaturate(focusBoost));
     float headlight = clamp(mix(1.0, 0.78 + 0.46 * smoothstep(-0.2, 0.98, cosTheta), warpDrive * 0.68), 0.65, 1.35);
     skyCol *= headlight * skyDim;
     skyEmit *= mix(1.0, 0.68, stSaturate(focusBoost));
 
-    // 2. 沿真实 3D 宇宙航道巡礼 5 大 NASA/JWST/Hubble 真实深空天体场景（宽裕 9.0 单位纵深间距，每站独立黄金分割特写！）
-    //    自由 3D 相机视线直接使用 rd（Java 端平滑转向锁定目标并推近特写），camRo 与 Java 端严格同源！
+    // 2. 沿 3D 航道依次经过 5 处 NASA/JWST/Hubble 天体场景（纵深间距 9.0 单位，每站独立三分线构图）
+    //    相机视线直接使用 rd（Java 端插值转向目标并推进），camRo 与 Java 端计算一致
     vec3 camRo = vec3(
         sin(travelPhase * 0.16 + seed * 4.0) * 0.24,
         cos(travelPhase * 0.13 + seed * 2.5) * 0.14,
@@ -395,7 +395,7 @@ void evalRelativisticWarpV2(
     vec3 cCol, cEmit;
     float cHit;
 
-    // 地标 1：JWST 船底座·宇宙悬崖 NGC 3324（1.714:1 宽幅，画面偏左、右侧留白展示中文科普档案卡）
+    // 地标 1：JWST 船底座·宇宙悬崖 NGC 3324（1.714:1 宽幅，偏左布置，右侧放置中文科普卡）
     evalReal3DPhotoCard(
         nebCliffsTex, camRo, rd,
         vec3(-1.10, -0.10, -8.50),
@@ -406,7 +406,7 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 地标 2：哈勃 船底座·神秘山星云尘柱 HH 901/902（1.429:1，画面偏右、左侧留白展示中文科普档案卡）
+    // 地标 2：哈勃 船底座·神秘山星云尘柱 HH 901/902（1.429:1，偏右布置，左侧放置中文科普卡）
     evalReal3DPhotoCard(
         nebPillarTex, camRo, rd,
         vec3(1.15, 0.08, -17.50),
@@ -417,7 +417,7 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 地标 3：哈勃涡状星系 M51 / NGC 5194（1:1 大尺度双臂旋涡，画面偏左、右侧留白展示中文科普档案卡）
+    // 地标 3：哈勃涡状星系 M51 / NGC 5194（1:1 双臂旋涡，偏左布置，右侧放置中文科普卡）
     evalReal3DPhotoCard(
         galM51Tex, camRo, rd,
         vec3(-1.05, 0.06, -26.50),
@@ -428,7 +428,7 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 地标 4：哈勃 猎犬座星系 NGC 4242（1:1 千万颗可分辨星团旋涡，画面偏右、左侧留白展示中文科普档案卡）
+    // 地标 4：哈勃 猎犬座星系 NGC 4242（1:1 星团旋涡，偏右布置，左侧放置中文科普卡）
     evalReal3DPhotoCard(
         galNgc300Tex, camRo, rd,
         vec3(1.05, -0.05, -35.50),
@@ -439,7 +439,7 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 地标 5：哈勃 天鹤座棒旋星系 IC 5201（1:1 斜倾星棒银河镜像，画面偏左、右侧留白展示中文科普档案卡）
+    // 地标 5：哈勃 天鹤座棒旋星系 IC 5201（1:1 斜倾棒旋结构，偏左布置，右侧放置中文科普卡）
     evalReal3DPhotoCard(
         galBarredTex, camRo, rd,
         vec3(-1.05, 0.05, -44.50),
@@ -450,16 +450,16 @@ void evalRelativisticWarpV2(
     cardsCol += cCol;
     cardsEmit += cEmit;
 
-    // 3. 超锐稀疏相对论星流（仅冲刺段 beta > 0.12 时爆发，特写凝视期自动归零还画面绝对清澈！）
+    // 3. 稀疏细线相对论星流（仅 beta > 0.12 时输出，特写阶段归零）
     vec3 streakCol, streakEmit;
     evalCrispWarpField(pScreen, angFoot, travelPhase * 0.42, safeBeta, seed, bbLut, streakCol, streakEmit);
 
-    // 4. 尾段虫洞交接（由 st_cinematic_wormhole.glsl 接管精确球形虫洞光追）
+    // 4. 尾段虫洞交接（由 st_cinematic_wormhole.glsl 接管球形虫洞光追）
     float godRayMask = 1.0;
     vec3 totalCol = skyCol + cardsCol + streakCol;
     vec3 totalEmit = skyEmit + cardsEmit + streakEmit;
 
-    // 5. S1 → S2 极速径向切入拉伸融合（仅在 3~5 帧交叠窗内激活）
+    // 5. S1 → S2 高速径向切入拉伸混合（仅在 3~5 帧交叠窗内启用）
     float s1Blend = stSaturate(CinematicBlend.y);
     if (CinematicBlend.x > 0.5 && CinematicBlend.x < 1.5 && s1Blend > 0.002) {
         vec2 toCenter = uv - vec2(0.5);

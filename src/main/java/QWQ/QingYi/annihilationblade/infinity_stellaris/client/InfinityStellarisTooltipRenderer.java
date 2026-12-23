@@ -72,7 +72,7 @@ public final class InfinityStellarisTooltipRenderer {
    static final int WIDTH = 324;
    static final int MIN_WIDTH = 224;
 
-   // 严格遵循 纯深空蓝青金白色板（彻底淘汰旧紫电 #7C5CFF，0% 粉紫！）
+   // 严格遵循 纯深空蓝青金白色板（彻底淘汰旧紫电 #7C5CFF，0% 粉紫）
    static final int COLOR_CYAN = 0x1DF5FF;
    static final int COLOR_STAR_WHITE = 0xEFFBFF;
    static final int COLOR_ROYAL_BLUE = 0x2E7BFF;
@@ -406,7 +406,7 @@ public final class InfinityStellarisTooltipRenderer {
             graphics.pose().popPose();
          }
 
-         // 3. Pass 5（方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗口于顶层文字之上叠极薄光学层（严格护字）
+         // 3. Pass 5：仅在 0.12~0.25s 窗口于顶层文字之上叠加低不透明度光学层，控制 alpha 避免遮挡文字
          if (renderedLiquidGlass && activeGlassSpec != null && showcase.topOverlayIntensity() > 0.004F) {
             LiquidGlassTooltipPass.INSTANCE.renderTopOverlay(graphics, activeGlassSpec);
          }

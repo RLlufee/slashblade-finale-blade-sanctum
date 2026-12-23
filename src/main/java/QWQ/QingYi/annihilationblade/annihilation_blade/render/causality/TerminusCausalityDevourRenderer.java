@@ -292,8 +292,8 @@ public final class TerminusCausalityDevourRenderer {
 
       float ny = Mth.clamp(uSpine / halfH, -1.5F, 1.5F);
       float stretch01 = Mth.clamp(1.0F - flatten, 0.0F, 1.0F);
-      // 严格按顶点连续潮汐场变形（绝不按三角形质心撕成飘浮碎砖！）：
-      // 下半身与腰腹承受更猛烈的黑洞喉心收束与深渊抽吸，上端头部尚存辨识度并顺势拧入裂口！
+      // 严格按顶点连续潮汐场变形（绝不按三角形质心撕成飘浮碎砖）：
+      // 下半身与腰腹承受更猛烈的黑洞喉心收束与深渊抽吸，上端头部尚存辨识度并顺势拧入裂口
       float funnel = FxMath.clamp01(0.62F - ny * 0.42F);
       float waistPinch = Mth.lerp(stretch01 * (0.45F + 0.55F * funnel), 1.0F, 0.14F);
       // 极平滑 S 型脊线错位（只在第 1 拍显现刃切，随后融成整股流线螺旋吸入束）

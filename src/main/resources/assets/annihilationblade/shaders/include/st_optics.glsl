@@ -277,7 +277,7 @@ vec4 stBilateralUpsampleSlope(
     float pixelScale = max(outSize.x / safeActive.x, outSize.y / safeActive.y);
     float tolerance = max(0.25, max(fullSceneT * 0.005, min(depthSlope * pixelScale * 2.0, fullSceneT * 0.035)));
 
-    // 1:1 满分辨率（ULTIMATE 1.0x）直接单点 texelFetch 短路，砍掉 75% 升采样带宽！
+    // 1:1 满分辨率（ULTIMATE 1.0x）直接单点 texelFetch 短路，砍掉 75% 升采样带宽
     if (abs(safeActive.x - outSize.x) < 1.5 && abs(safeActive.y - outSize.y) < 1.5) {
         ivec2 texDim = textureSize(colorTex, 0);
         ivec2 p = clamp(ivec2(stSaturate2(uv) * safeActive), ivec2(0), texDim - ivec2(1));

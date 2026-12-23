@@ -8,7 +8,7 @@
 // 严守四阶线性 HDR 纪律：
 //   · 极夜星云与暗曜断壁不进 HDR（保持高反差吞光表现）；
 //   · 仅深处 4D 超立方体锐棱与星芒节点、破碎晶格交汇十字星、局部被晶格映亮的裂口冷青内锋、
-//     3cm 地形截交槽、吞噬刃闪与 3~4 根晶格牵引细丝精准跨过 0.92 Bloom 阈值！
+//     3cm 地形截交槽、吞噬刃闪与 3~4 根晶格牵引细丝精准跨过 0.92 Bloom 阈值
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声
 
@@ -73,7 +73,7 @@ void main() {
     vec3 emit = vec3(0.0);
 
     if (vPartId == 0) {
-        // Part 0：与 Body 100% 锁步的高维几何锐棱 + 晶格交汇星芒（星云暗底绝不加光！）
+        // Part 0：与 Body 100% 锁步的高维几何锐棱 + 晶格交汇星芒（星云暗底绝不加光）
         vec3 t0;
         vec3 b0;
         stSafeOrthoBasis(N, t0, b0);
@@ -98,7 +98,7 @@ void main() {
         vec2 icoCenter   = vec2(-0.042 * sideFlip,  0.76 * sideFlip);
         vec2 far4DCenter = vec2(-0.050 * sideFlip, -0.80 * sideFlip);
 
-        // 1) 主 4D 超立方体锐棱与 16 节点星芒（清晰主导第一视觉层，吞噬过载瞬间 W 轴燃起裂界洋红→恒星白爆闪！）
+        // 1) 主 4D 超立方体锐棱与 16 节点星芒（清晰主导第一视觉层，吞噬过载瞬间 W 轴燃起裂界洋红→恒星白爆闪）
         float tOut, tIn, tW, tStar, tGlow;
         abEvalTesseract4D(
             pFlat, parallaxSlope, mainCenter, 0.56, 0.088,
@@ -111,7 +111,7 @@ void main() {
         emit += mix(cSilver, cWhite, 0.82) * (tStar * (1.72 + 1.25 * devourOverload + 0.58 * openFlash));
         emit += cMag * ((tW * 1.85 + tStar * 1.25 + tOut * 0.42) * devourOverload);
 
-        // 2) 上腰大号 4D 对偶十六胞体星钻（中深景约 0.74x 亮度梯度，令裂口上半部星钻形态锐利鲜明！）
+        // 2) 上腰大号 4D 对偶十六胞体星钻（中深景约 0.74x 亮度梯度，令裂口上半部星钻形态锐利鲜明）
         float oEq, oW, oStar, oGlow;
         abEvalOrthoplex4D(
             pFlat, parallaxSlope, orthoCenter, 0.72, 0.145,
@@ -123,7 +123,7 @@ void main() {
         emit += mix(cSilver, cWhite, 0.80) * (oStar * (1.22 + 0.84 * devourOverload));
         emit += cMag * ((oW * 1.28 + oStar * 0.85) * devourOverload);
 
-        // 3) 下腰次级 4D 超立方体（中深景约 0.68x 亮度梯度，与主超立方体形成斜对角双星景深呼应！）
+        // 3) 下腰次级 4D 超立方体（中深景约 0.68x 亮度梯度，与主超立方体形成斜对角双星景深呼应）
         float sOut, sIn, sW, sStar, sGlow;
         abEvalTesseract4D(
             pFlat, parallaxSlope, sub4DCenter, 0.78, 0.068,
@@ -158,7 +158,7 @@ void main() {
         emit += mix(cSilver, cCyan, 0.54) * (fStar * 0.64);
         emit += cMag * (fW * devourOverload * 0.45);
 
-        // 6) 浅层破碎晶格矩阵的交汇节点星芒与极细晶棱反光（围绕三座主圣器柔和让位，绝不抢主星群锋芒！）
+        // 6) 浅层破碎晶格矩阵的交汇节点星芒与极细晶棱反光（围绕三座主圣器柔和让位，绝不抢主星群锋芒）
         vec2 mainProjNow  = mainCenter  - parallaxSlope * 0.56;
         vec2 orthoProjNow = orthoCenter - parallaxSlope * 0.72;
         vec2 sub4DProjNow = sub4DCenter - parallaxSlope * 0.78;
@@ -178,7 +178,7 @@ void main() {
         emit += mix(cSilver, cWhite, 0.75) * (starNear * matrixWeight * (1.28 + 0.80 * openFlash + 0.75 * devourOverload));
         emit += cMag * ((starNear * 1.05 + gNear * 0.35) * matrixWeight * devourOverload);
 
-        // 裂口贴边暗影衰减，仅在晶格触边局部渗出一丝极细冷芒（绝不整圈发光！）
+        // 裂口贴边暗影衰减，仅在晶格触边局部渗出一丝极细冷芒（绝不整圈发光）
         float edgeMask = 1.0 - smoothstep(0.84, 0.99, rimW) * 0.75;
         emit *= edgeMask;
         float localRimCatch = smoothstep(0.93, 1.0, rimW) * clamp(gNear * 0.85 + starNear * 1.1 + openFlash * 0.5 + devourOverload * 0.6, 0.0, 1.0);
@@ -187,7 +187,7 @@ void main() {
         emit += mix(cCyan, cWhite, 0.50) * (terrainCut * 0.75);
 
     } else if (vPartId == 1) {
-        // Part 1：极暗黑曜撕裂断壁 —— 彻底关闭整圈霓虹框！仅局部晶格映亮区段 + 3cm 入地截交槽微芒！
+        // Part 1：极暗黑曜撕裂断壁 —— 彻底关闭整圈霓虹框；仅局部晶格映亮区段 + 3cm 入地截交槽微芒
         float bevel = stSaturate(vUv.y);
         float razor = exp(-bevel * 38.0);
         float catchWave = 0.5 + 0.5 * sin(vUv.x * 23.0 + seedPhase * 2.1 + flowNoise * 3.8);

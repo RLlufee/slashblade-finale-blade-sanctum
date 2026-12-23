@@ -159,7 +159,7 @@ public final class TerminusVoidEnvironmentBuilder {
       this.solidBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       this.wireBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       try {
-         // 1. 8 座拔地而起的「现实测绘铅垂柱列」（严格遵循球面解析净空高度，绝不戳出穹顶！）
+         // 1. 8 座拔地而起的「现实测绘铅垂柱列」（严格遵循球面解析净空高度，绝不戳出穹顶）
          float pylonDist = radius * 0.85F;
          if (pylonDist <= outerR * 1.02F) {
             float pylonVis = FxMath.window(outerR, pylonDist * 0.72F, pylonDist * 1.00F);
@@ -182,7 +182,7 @@ public final class TerminusVoidEnvironmentBuilder {
             }
          }
 
-         // 2. 18 块悬空错落「纯黑线框建筑断层巨碑」（赋予超平坦草地大尺度 3D 空间纵深，严格包络于球壳内！）
+         // 2. 18 块悬空错落「纯黑线框建筑断层巨碑」（赋予超平坦草地大尺度 3D 空间纵深，严格包络于球壳内）
          for (int i = 0; i < this.slabDirs.length; i++) {
             float dist = this.slabDistFrac[i] * radius;
             if (dist > outerR * 0.98F) {

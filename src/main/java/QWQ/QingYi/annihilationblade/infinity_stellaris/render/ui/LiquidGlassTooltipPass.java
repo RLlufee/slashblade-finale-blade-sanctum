@@ -223,7 +223,7 @@ public final class LiquidGlassTooltipPass {
          return false;
       }
 
-      // 1. 冲刷前置全部 GUI 批处理（包含前置绘制的背层镂空透明浑天仪！），确保主 FBO 完整
+      // 1. 冲刷前置全部 GUI 批处理（包含前置绘制的背层镂空透明浑天仪），确保主 FBO 完整
       graphics.flush();
 
       Matrix4f guiPose = graphics.pose().last().pose();
@@ -300,7 +300,7 @@ public final class LiquidGlassTooltipPass {
             float lawOriginScreenY = (float)(fbH - (sc.originGuiY() + poseTy) * scaleY);
 
             // ─────────── Pass -2：锁定态全屏极夜观测剧场暗角 × 视差星尘 × 黑洞引力弯折流星群 ───────────
-            // 严格先于 Pass -1（浑天仪）与 Pass 0（局部拷屏）执行，使划过液态玻璃背后的流星真实折断色散！
+            // 严格先于 Pass -1（浑天仪）与 Pass 0（局部拷屏）执行，使划过液态玻璃背后的流星真实折断色散
             ShaderInstance theaterShader = EngineShaders.tooltipTheater;
             float effectiveTheaterAlpha = Mth.clamp(spec.theaterAlpha(), 0.0F, 1.0F) * masterAlpha;
             if (effectiveTheaterAlpha > 0.004F && theaterShader != null) {

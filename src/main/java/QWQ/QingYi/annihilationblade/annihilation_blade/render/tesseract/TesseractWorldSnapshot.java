@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL30;
  * 在主世界/下界/末地等非四维维度中，每当 {@link WorldCapture} 的 3×2 {@code RGBA16F} 立方图集就绪时，
  * 以极低开销（单次 {@code glBlitFramebuffer}，约每 16 帧刷新一次）将当前真实世界全景冻结拷贝至本类的独立纹理中。
  * 玩家跨维进入 {@code annihilationblade:tesseract_4d} 后，该快照纹理不受切维清理影响，直接绑定至
- * {@code ab_tesseract_4d.fsh} 的 {@code WorldSnapshotTex}，在四维超立方体时间窗中投射出“进入前真实世界与破碎战场”的无限拉丝时间切片！
+ * {@code ab_tesseract_4d.fsh} 的 {@code WorldSnapshotTex}，在四维超立方体时间窗中投射出“进入前真实世界与破碎战场”的无限拉丝时间切片
  */
 @OnlyIn(Dist.CLIENT)
 public final class TesseractWorldSnapshot {
@@ -43,7 +43,7 @@ public final class TesseractWorldSnapshot {
 
    /**
     * 在渲染线程调用：若当前位于非四维世界且 {@link WorldCapture} 已就绪，周期性刷新冻结快照。
-    * 处于四维空间内部时绝对冻结，绝不覆写进入前拍下的真实世界记忆！
+    * 处于四维空间内部时绝对冻结，绝不覆写进入前拍下的真实世界记忆
     */
    public void maybeCaptureFromWorldCapture() {
       ClientLevel level = Minecraft.getInstance().level;
@@ -133,7 +133,7 @@ public final class TesseractWorldSnapshot {
       return Math.max(32.0F, (float)this.snapshotFaceSize);
    }
 
-   /** 登出或销毁 GPU 资源时释放。注意：切维时不调用，确保进入四维空间后依然保留原世界时间切片！ */
+   /** 登出或销毁 GPU 资源时释放。注意：切维时不调用，确保进入四维空间后依然保留原世界时间切片 */
    public void destroy() {
       if (this.readFbo != 0) {
          GL30.glDeleteFramebuffers(this.readFbo);

@@ -305,7 +305,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
             this.node.postKillRiftSpawned = true;
             this.spawnDebugPostKillRift(level);
          }
-         // 斩杀后持续感应新生成的时空裂痕（含服务端下发的真实反杀裂缝），将残余冷靛粒子虹吸旋入 4D 深渊！
+         // 斩杀后持续感应新生成的时空裂痕（含服务端下发的真实反杀裂缝），将残余冷靛粒子虹吸旋入 4D 深渊
          if (dt >= 9.0F && dt <= 24.0F && (this.age & 1) == 0) {
             this.node.linkedRifts.clear();
             if (TerminusConfigSnapshot.current().comboResonanceEnabled()) {
@@ -370,7 +370,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
          float dt = ageF - this.node.executeAge;
          float dist = computeDistFactor(this.node.execCenter);
          if (dt >= 0.0F && dt < 14.0F && dist > 0.08F) {
-            // 完整 3 拍 12fps 冲击帧（修复此前只闪 1 帧的 Bug：每帧连续传入递增 elapsedSeconds！）
+            // 完整 3 拍 12fps 冲击帧（修复此前只闪 1 帧的 Bug：每帧连续传入递增 elapsedSeconds）
             if (dt < 5.0F) {
                float impFade = 1.0F - Mth.clamp((dt - 3.2F) / 1.8F, 0.0F, 1.0F);
                optics.requestImpactFrame(ImpactFrameSequencer.Preset.ECHO_COUNTER, dt * 0.05F, 0.92F * dist * impFade);
@@ -461,7 +461,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
       float phase = TerminusPhaseState.liberationPhase();
       float bp = this.resolveBlueprintMix();
 
-      // 1. 敌后 真 3D 空间断面门（t = 5.5 .. executeAge + 7t，玩家冷靛虚影破门而出！）
+      // 1. 敌后 真 3D 空间断面门（t = 5.5 .. executeAge + 7t，玩家冷靛虚影破门而出）
       if (!this.node.deflectOnly && ageF >= TerminusEchoPattern.GHOST_APPEAR_TICK - 0.5F && TerminusShaders.dankongPortalReady()) {
          float slitEnd = this.node.executed ? this.node.executeAge + 7.5F : TerminusEchoPattern.EXECUTE_TICK + 4.0F;
          if (ageF < slitEnd) {
@@ -472,7 +472,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
                Vec3 portalCenter = this.node.ghostStartFeet.add(0.0, this.node.ghostHeight * 0.56, 0.0);
                Vec3 pNorm = TerminusEchoPattern.safeNormalize(this.node.targetCenter.subtract(portalCenter), this.node.mirrorNormal);
                Vec3 portalBehind = portalCenter.subtract(pNorm.scale(0.42));
-               // 穿斩前将 pulse 压至 0.03（禁用外圈独立浮空白线框 Part 2），仅在破门穿斩 3.2t 瞬间激发紧密空间剪切脉冲！
+               // 穿斩前将 pulse 压至 0.03（禁用外圈独立浮空白线框 Part 2），仅在破门穿斩 3.2t 瞬间激发紧密空间剪切脉冲
                float pulse = this.node.executed
                   ? Math.max(0.0F, 0.78F * (1.0F - Mth.clamp((ageF - this.node.executeAge) / 3.2F, 0.0F, 1.0F)))
                   : 0.03F;
@@ -503,7 +503,7 @@ public final class TerminusEchoV3Fx extends EngineEffect {
          this.ghostRenderer.addGhostMesh(frame, this.node.attackerPastMesh, this.node.attackerPastFeet, 0, phase, 0.75F, bp, erode, pAlpha);
       }
 
-      // 4. 玩家冷靛居合虚影（含穿斩瞬间 3 帧延迟错落叠影！）
+      // 4. 玩家冷靛居合虚影（含穿斩瞬间 3 帧延迟错落叠影）
       if (!this.node.deflectOnly && ageF >= TerminusEchoPattern.GHOST_APPEAR_TICK) {
          if (!this.node.playerGhostTried) {
             this.capturePlayerGhostPose(Minecraft.getInstance().level);

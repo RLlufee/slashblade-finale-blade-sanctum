@@ -143,7 +143,7 @@ public final class TerminusCausalityFx extends EngineEffect {
          }
          case OBLIQUE -> {
             Vec3 leftPos = base.add(right.scale(-2.0));
-            Vec3 rightPos = base.add(right.scale(2.0)).subtract(0.0, 0.68, 0.0); // 下半截切入地面演示 3D 地形截交切痕！
+            Vec3 rightPos = base.add(right.scale(2.0)).subtract(0.0, 0.68, 0.0); // 下半截切入地面演示 3D 地形截交切痕
             Vec3 dir45 = horiz.scale(0.707).add(right.scale(0.707)).normalize();
             Vec3 dir72 = horiz.scale(0.31).add(right.scale(-0.95)).normalize();
             this.scars.add(new TerminusCausalityNode(leftPos, 2.25F, 1.12F, dir45, true, 0, 120, rng));
@@ -482,7 +482,7 @@ public final class TerminusCausalityFx extends EngineEffect {
          if (local < 0 || local > scar.duration) {
             continue;
          }
-         // 1) 初裂 0t：沿断壁外沿迸发 6 枚纤细暗曜/冰青棱晶碎屑（严格在断壁外侧，绝不遮挡镜廊纵瞳！）
+         // 1) 初裂 0t：沿断壁外沿迸发 6 枚纤细暗曜/冰青棱晶碎屑（严格在断壁外侧，绝不遮挡镜廊纵瞳）
          if (local == 0 && openSpawns < 4) {
             openSpawns++;
             for (int k = 0; k < 6; k++) {
@@ -567,7 +567,7 @@ public final class TerminusCausalityFx extends EngineEffect {
       int colSilver = bp ? 0xB8CBE8 : 0xC8E2FF;
       int colIndigo = bp ? 0x90A8C8 : 0x5C2EE8;
 
-      // 1) 吞噬期间：从目标退缩躯壳向裂口喉心拉出 3 缕纤细因果牵引光丝（绝不画塑料大圆圈！）
+      // 1) 吞噬期间：从目标退缩躯壳向裂口喉心拉出 3 缕纤细因果牵引光丝（绝不画塑料大圆圈）
       for (int i = 0; i < this.devours.size(); i++) {
          TerminusCausalityNode.DevourBurst burst = this.devours.get(i);
          float local = ageF - burst.startAge;
@@ -767,7 +767,7 @@ public final class TerminusCausalityFx extends EngineEffect {
       if (!this.anyVisibleThisFrame) {
          return false;
       }
-      // 先绘制深凹镜廊与锯齿厚晶断壁写入共享 D24，再绘制真皮肤被吞噬躯壳（潜入 -fwd 腔室时自然被门洞深度吞没！）
+      // 先绘制深凹镜廊与锯齿厚晶断壁写入共享 D24，再绘制真皮肤被吞噬躯壳（潜入 -fwd 腔室时自然被门洞深度吞没）
       boolean drewRift = this.meshBuilder.drawBody(frame, ctx);
       boolean drewDevour = this.devourRenderer.drawBody(frame, ctx);
       return drewRift || drewDevour;
@@ -795,7 +795,7 @@ public final class TerminusCausalityFx extends EngineEffect {
 
    @Override
    public void contributeOptics(FxFrame frame, OpticsState optics) {
-      // 严守零 FOV 抽风铁律：仅在初裂与吞噬瞬间施加极克制的冷色差与星芒，滞留期零干扰！
+      // 严守零 FOV 抽风铁律：仅在初裂与吞噬瞬间施加极克制的冷色差与星芒，滞留期零干扰
       float ageF = this.age(frame.partialTick);
       float cancel = this.cancelAlpha(frame.partialTick);
       if (cancel <= 0.02F) {

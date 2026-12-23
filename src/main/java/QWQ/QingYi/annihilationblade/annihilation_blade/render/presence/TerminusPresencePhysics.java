@@ -113,7 +113,7 @@ public final class TerminusPresencePhysics {
    public final float[] paneTiltRoll = new float[MAX_SHEAR_PANES];
    public float paneWarpStrength = 1.0F;
 
-   // 弯曲牵引丝 6 槽动态状态池 + 世界空间拖尾历史环表（方案 C）
+   // 弯曲牵引丝 6 槽动态状态池与世界空间拖尾历史环表
    public final TerminusPresenceSpecs.TetherState[] tethers = new TerminusPresenceSpecs.TetherState[MAX_TETHERS];
    public final TerminusPresenceTrailHistory trailHistory = new TerminusPresenceTrailHistory();
    private float tetherSpawnCooldown = 0.95F;
@@ -182,7 +182,7 @@ public final class TerminusPresencePhysics {
       this.haloShearKick.vel = Math.min(this.haloShearKick.vel, -2.8F);
    }
 
-   /** 75ms 暗场顿挫结束的瞬间执行真正的空间撕裂冲击！ */
+   /** 75ms 暗场顿挫结束的瞬间执行真正的空间撕裂冲击 */
    private void fireUnsheatheReleaseImpulse() {
       this.riftOpenSpring.vel = Math.max(this.riftOpenSpring.vel, 7.6F);
       this.radialSpreadSpring.vel = Math.max(this.radialSpreadSpring.vel, 4.2F);
@@ -447,8 +447,8 @@ public final class TerminusPresencePhysics {
       float spreadTarget = 1.0F - combat * 0.11F - antic * 0.09F + tear * 0.26F;
       this.radialSpreadSpring.step(spreadTarget, 10.2F, 0.72F, dt);
 
-      // 3. 外稳内旋：两半神明环锚定圣冠位势做 ±11° 威严呼吸微摆与转身阻尼倾摆（永不倒转扣腿！）
-      //    永恒法轮动感由中夹层同轴星轨、深景反倾副弧、镂空槽脉冲与沿轨小碎晶共同承担！
+      // 3. 外稳内旋：两半神明环锚定圣冠位势做 ±11° 威严呼吸微摆与转身阻尼倾摆（永不倒转扣腿）
+      //    永恒法轮动感由中夹层同轴星轨、深景反倾副弧、镂空槽脉冲与沿轨小碎晶共同承担
       float arcSpeed = 1.0F + combat * 2.0F + tear * 3.6F;
       float swayTarget = 0.068F * Mth.sin(this.simTimeSec * 0.44F)
          + 0.026F * Mth.sin(this.simTimeSec * 0.93F + 1.25F)
@@ -557,7 +557,7 @@ public final class TerminusPresencePhysics {
          }
          ts.age += dt;
          float p = ts.progress();
-         // 当燃亮波前抵达碎镜（p≈0.48..0.60）时，触发目标碎镜迎裂角微闪！
+         // 当燃亮波前抵达碎镜（p≈0.48..0.60）时，触发目标碎镜迎裂角微闪
          if (p >= 0.45F && p <= 0.62F && ts.targetShard >= 0 && ts.targetShard < MAX_SHARDS) {
             this.shardTetherFlash[ts.targetShard] = Math.max(this.shardTetherFlash[ts.targetShard], 0.72F * ts.intensity);
          }

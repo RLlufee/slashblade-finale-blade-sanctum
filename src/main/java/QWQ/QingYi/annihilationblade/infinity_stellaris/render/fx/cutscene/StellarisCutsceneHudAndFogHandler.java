@@ -26,14 +26,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * SA《真空衰变·坍缩》导演过场极简观测 HUD、中央深红色真空坍缩高危科普警报与地形雾监听器。
+ * SA《真空衰变·坍缩》过场 HUD、中央深红色真空坍缩科普警报与地形雾监听器。
  * <p>
  * <ul>
- *   <li>2.39:1 上下纯黑边天文遥测：覆盖虫洞跨宇宙桥接、异宇宙伪真空失稳、光速真真空泡与 AdS 大挤压动态对数尺标；</li>
- *   <li>Act IV 有效画幅彻底净化（零机械锁定框遮挡），并在 4A 尾段 → 4B 破核前于画幅正中叠加极具压迫感的
- *       <b>深红色真空坍缩高危科普警报</b>（暗猩红激光警戒带 + 居中深红大字 + 简明两行科普解读 + 临界蓄能条）；</li>
- *   <li>保留 Act III 五大实拍深空天体场景极夜半透光学玻璃科普档案卡与 Act V 卡冈图雅黑洞视界标尺；</li>
- *   <li>12fps 动漫冲击帧与水墨转场瞬间自动隐退画幅内 HUD，保证高反差纯作画帧零干扰爆发。</li>
+ *   <li>2.39:1 上下黑边天文遥测：覆盖虫洞桥接、伪真空失稳、真真空泡与 AdS 大挤压动态对数尺标；</li>
+ *   <li>Act IV 有效画幅内不绘制机械锁定框，并于 4A 尾段至 4B 破核前在画幅正中叠加
+ *       <b>深红色真空坍缩科普警报</b>（暗猩红警戒带、居中深红标题、两行科普说明与临界进度条）；</li>
+ *   <li>保留 Act III 五个深空天体场景的半透科普档案卡与 Act V 黑洞视界标尺；</li>
+ *   <li>12fps 冲击帧与水墨转场期间隐藏画幅内 HUD，减少对前景画面的遮挡。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -124,7 +124,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          : 0.0F;
       float warnPulse = 0.5F + 0.5F * Mth.sin(snap.timeSec() * 14.0F);
 
-      // 2. 上/下黑边精密天文遥测（深红警报期上黑边联动暗猩红呼吸警戒色 + 100% 全缩放防撞字保护！）
+      // 2. 上/下黑边天文遥测（深红警报期上黑边切换暗猩红警戒色，并随缩放避让防重叠）
       if (barGuiH >= 14) {
          int teleAlpha = Math.round(textAlpha * (188.0F + 42.0F * warnAlpha));
          int teleY = Math.max(4, barGuiH / 2 - 4);
@@ -144,7 +144,7 @@ public final class StellarisCutsceneHudAndFogHandler {
             : 0x7AD8FF;
          g.drawString(font, tele, 14, teleY, (teleAlpha << 24) | teleRgb, false);
 
-         // 左下黑边：动态宇宙学对数尺标（自动避让右侧 ESC 提示，严防 3x/4x 缩放撞字！）
+         // 左下黑边：动态宇宙学对数尺标（避让右侧 ESC 提示，防止 3x/4x 缩放重叠）
          int maxBotLeftW = Math.max(60, sw - 28 - hintW - 14);
          String scaleTxt = fitTelemetryWidth(font, buildCosmicScaleLabel(snap, false), buildCosmicScaleLabel(snap, true), maxBotLeftW);
          int botY = sh - barGuiH / 2 - 4;
@@ -152,7 +152,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          g.drawString(font, scaleTxt, 14, botY, (Math.round(textAlpha * 170.0F) << 24) | scaleRgb, false);
       }
 
-      // 3. 2.39:1 有效画幅内部：四角极细光学取景括弧（深红警报期自动转暗猩红脉动，冲击帧期隐退！）
+      // 3. 2.39:1 有效画幅内部：四角细光学取景括弧（深红警报期转暗猩红脉动，冲击帧期隐藏）
       float innerAlpha = textAlpha * impactHide * snap.opacity();
       if (innerAlpha > 0.08F && sh - barGuiH * 2 > 70) {
          int topY = barGuiH + 10;
@@ -170,7 +170,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          drawCornerBracket(g, leftX, botY, arm, 1, -1, cLine);
          drawCornerBracket(g, rightX, botY, arm, -1, -1, cLine);
 
-         // 4. 真实 3D 空间反投影目标锁定框（仅 Act III 五大天体与 Act V 黑洞，Act IV 彻底清净零遮挡！）
+         // 4. 3D 空间反投影目标锁定框（仅 Act III 五个天体与 Act V 黑洞，Act IV 不绘制）
          List<StellarisCutsceneController.HudTag> tags = snap.hudTags();
          if (tags != null && !tags.isEmpty()) {
             for (int i = 0; i < tags.size(); i++) {
@@ -210,12 +210,12 @@ public final class StellarisCutsceneHudAndFogHandler {
             renderLandmarkDossier(g, font, snap.landmarkDossier(), sw, sh, barGuiH, innerAlpha);
          }
 
-         // 6. Act IV 4A 尾段 → 4B 破核前：中央「深红色真空坍缩高危科普警报」（唯一画幅中央写实科普告警！）
+         // 6. Act IV 4A 尾段 → 4B 破核前：中央深红色真空坍缩科普警报
          if (warnAlpha > 0.02F) {
             renderVacuumCollapseWarning(g, font, snap, sw, sh, barGuiH, innerAlpha * warnAlpha, warnPulse);
          }
 
-         // 7. 切幕瞬间的极简电影标题牌闪现（仅在非深红警报期触发，零叠字！）
+         // 7. 切幕时的标题牌显示（仅在非深红警报期触发，避免叠字）
          if (warnAlpha < 0.15F) {
             renderActTitleCard(g, font, snap, sw, sh, barGuiH, innerAlpha * (1.0F - warnAlpha * 5.0F));
          }
@@ -223,14 +223,14 @@ public final class StellarisCutsceneHudAndFogHandler {
    }
 
    /**
-    * 核心视觉组件：真空坍缩前于 2.39:1 有效画幅正中渲染「深红色高危宇宙学警报」。
+    * 在真空坍缩前于 2.39:1 有效画幅正中渲染深红色宇宙学警报。
     * <p>
-    * 视觉与可读性规范：
+    * 视觉与可读性约定：
     * <ul>
-    *   <li>绝不做笨重实心红盒子，改用 24 段左右羽化渐隐的极夜暗黑猩红半透激光警戒带（隐约透出后方漆黑量子暗孔与星海）；</li>
-    *   <li>上下 1px 暗猩红主线（{@code #B81D28}）由画面正中向两侧高速展开 + 端头深红亮刻 + 四角警戒括弧 + 呼吸告警信号灯；</li>
-    *   <li>醒目居中深红主标题（高分辨率下自动 {@code 1.45×} 放大，4x 缩放自动降级防越界）+ 清晰两行科普副文，让任何玩家一秒看懂真空坍缩；</li>
-    *   <li>底边附带随 {@code nucleationProg} 由中心向两端蓄满的暗猩红临界进度条，撞满瞬间警报干脆撤离，紧接破核日食钻戒碎裂！</li>
+    *   <li>使用 24 段左右羽化渐隐的暗红半透警戒带，透出后方暗孔与星空；</li>
+    *   <li>上下 1px 暗猩红主线（{@code #B81D28}）由中心向两侧展开，配端头亮刻、四角括弧与呼吸信号灯；</li>
+    *   <li>居中深红主标题（高分辨率下按 {@code 1.45×} 缩放，4x 缩放下缩小防越界）与两行科普副文；</li>
+    *   <li>底边附带随 {@code nucleationProg} 由中心向两端推进的暗猩红进度条，达到终点时警报撤离并衔接破核阶段。</li>
     * </ul>
     */
    private static void renderVacuumCollapseWarning(
@@ -254,7 +254,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          return;
       }
 
-      // 横向中心展开曲线（入场前段高速拉开激光警戒带，极具观测终端紧急告警感）
+      // 横向中心展开曲线（入场前段快速展开警戒带）
       float wipe = 1.0F - (1.0F - a) * (1.0F - a) * (1.0F - a);
       int maxPanelW = Mth.clamp(Math.round(sw * 0.72F), 220, 440);
       int panelW = Math.max(60, Math.round(maxPanelW * (0.28F + 0.72F * wipe)));
@@ -266,7 +266,7 @@ public final class StellarisCutsceneHudAndFogHandler {
       Component bodyComp = Component.translatable("hud.annihilationblade.cutscene.warning.body");
       Component metricComp = Component.translatable("hud.annihilationblade.cutscene.warning.metric");
 
-      // 主标题自适应字号倍率：默认 1.45x 极具视觉冲击力；遇小窗口/高 GUI 缩放自动收敛确保单行居中零截断！
+      // 主标题自适应字号倍率：默认 1.45x；小窗口或高 GUI 缩放下收敛以保证单行居中不截断
       int rawTitleW = Math.max(1, font.width(titleComp));
       float titleScale = 1.45F;
       float maxAllowedTitleW = Math.max(120.0F, (maxPanelW - 36.0F));
@@ -300,12 +300,12 @@ public final class StellarisCutsceneHudAndFogHandler {
       int y0 = cy - panelH / 2;
       int y1 = y0 + panelH;
 
-      // 入场微弱高频电磁微震（仅在 alpha 未满时 1px 级别抖动，稳驻后绝对锐利静止易读）
+      // 入场微弱高频电磁微震（仅在 alpha 未满时作 1px 抖动，稳驻后保持静止）
       int jitterX = (a < 0.85F && snap.nucleationProg() < 0.45F)
          ? (int)Math.round(Mth.sin(snap.timeSec() * 110.0F) * (1.0F - a) * 2.0F)
          : 0;
 
-      // 1. 高密 2px 平滑羽化极夜黑曜猩红绒底（专为斯皮策赤红星海强化高反差，文字刀锋清晰！）
+      // 1. 2px 平滑羽化暗黑猩红底带，用于提升深红星海背景下的文字对比度
       int fadeW = Math.max(24, Math.round(panelW * 0.24F));
       int coreX0 = x0 + fadeW;
       int coreX1 = x1 - fadeW;
@@ -344,7 +344,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          }
       }
 
-      // 2. 上下边缘微弱暗红内光晕（2px 柔辉，营造精密投影仪深红告警表现）
+      // 2. 上下边缘暗红内光晕（2px 柔辉）
       int innerGlowA = Math.round(a * (34.0F + 18.0F * pulse));
       int glowX0 = x0 + panelW / 8;
       int glowX1 = x1 - panelW / 8;
@@ -354,7 +354,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          g.fill(glowX0, y1 - 3, glowX1, y1 - 1, glowArgb);
       }
 
-      // 3. 左右核心区锋利暗红警戒切角括弧 + 中央高精度短标刻度
+      // 3. 左右暗红警戒切角括弧与中央短标刻度
       int frameHalfW = Math.max(40, Math.round(panelW * 0.41F));
       int fx0 = cx - frameHalfW;
       int fx1 = cx + frameHalfW;
@@ -364,12 +364,12 @@ public final class StellarisCutsceneHudAndFogHandler {
       drawCornerBracket(g, fx1, y0, 9, -1, 1, cornerArgb);
       drawCornerBracket(g, fx0, y1 - 1, 9, 1, -1, cornerArgb);
       drawCornerBracket(g, fx1, y1 - 1, 9, -1, -1, cornerArgb);
-      // 上下居中冷白芯高反差锚条（在血红星海上如激光标尺般锐利醒目！）
+      // 上下居中冷白芯高对比锚条
       int notchHalf = Math.min(28, panelW / 9);
       g.fill(cx - notchHalf, y0, cx + notchHalf, y0 + 1, (Math.round(a * 248.0F) << 24) | 0xFFE6EA);
       g.fill(cx - notchHalf, y1 - 1, cx + notchHalf, y1, (Math.round(a * 248.0F) << 24) | 0xFFE6EA);
 
-      // 当横向展开超过 45% 后淡入核心深红文字，确保入场干脆利落绝不挤字
+      // 横向展开超过 45% 后淡入中心文字，避免入场挤字
       float textVis = StellarisCutsceneChoreographer.smoothstep(0.28F, 0.72F, a);
       if (textVis <= 0.04F) {
          return;
@@ -377,7 +377,7 @@ public final class StellarisCutsceneHudAndFogHandler {
 
       int curY = y0 + padTop;
 
-      // 4. 第一行：顶眉标 + 两侧实时闪烁暗猩红告警微灯（0 缺字风险，纯几何微灯！）
+      // 4. 第一行：顶眉标与两侧闪烁的暗猩红几何微灯（不使用额外字符图标）
       int kickerW = font.width(kickerComp);
       int kickerX = cx - kickerW / 2 + jitterX;
       int kickerRgb = lerpRgb(0xC62C37, 0xEB424E, pulse);
@@ -390,7 +390,7 @@ public final class StellarisCutsceneHudAndFogHandler {
       g.fill(kickerX + kickerW + 5, curY + 2, kickerX + kickerW + 8, curY + 5, lampArgb);
       curY += 12;
 
-      // 5. 第二行：居中深红色大号主标题（双层深黑红投影 + 醒目深红主体 #E82634！）
+      // 5. 第二行：居中深红色主标题（双层深黑红投影与 #E82634 主色）
       PoseStack pose = g.pose();
       pose.pushPose();
       pose.translate(cx + jitterX, curY, 0.0F);
@@ -399,19 +399,19 @@ public final class StellarisCutsceneHudAndFogHandler {
       int shadowArgb = (Math.round(textVis * 226.0F) << 24) | 0x1E0104;
       int titleRgb = lerpRgb(0xE62432, 0xFF3A48, pulse * 0.65F);
       int titleArgb = (Math.round(textVis * 255.0F) << 24) | titleRgb;
-      // 锐利 1px 深黑红暗托影，确保哪怕背后正好压过炽亮黄金星河也 100% 刀锋清晰！
+      // 1px 深黑红托影，保证在亮背景上仍可辨识
       g.drawString(font, titleComp, Math.round(-halfTitle) + 1, 1, shadowArgb, false);
       g.drawString(font, titleComp, Math.round(-halfTitle), 0, titleArgb, false);
       pose.popPose();
       curY += titleVisualH + 4;
 
-      // 6. 极细暗猩红中心渐变分隔丝线
+      // 6. 1px 暗猩红中心渐变分隔线
       int sepHalf = Math.min(bodyMaxW / 2, Math.max(40, Math.round(panelW * 0.34F)));
       g.fill(cx - sepHalf, curY, cx + sepHalf, curY + 1, (Math.round(textVis * 118.0F) << 24) | 0xB81D28);
       g.fill(cx - sepHalf / 3, curY, cx + sepHalf / 3, curY + 1, (Math.round(textVis * 188.0F) << 24) | 0xE52B38);
       curY += 5;
 
-      // 7. 第三行：居中语义均衡科普副文（暖象牙粉白 #F5E2E5 高可读性，永不劈断词组、每行严格居中！）
+      // 7. 第三行：居中语义均衡科普副文（#F5E2E5，按词组边界换行并逐行居中）
       int bodyArgb = (Math.round(textVis * 242.0F) << 24) | 0xF5E2E5;
       for (int i = 0; i < bodyLineCount; i++) {
          String line = balancedBody.get(i);
@@ -420,7 +420,7 @@ public final class StellarisCutsceneHudAndFogHandler {
          curY += 11;
       }
 
-      // 8. 底部希格斯势垒失稳指标 + 由中心向两端蓄满的暗猩红破核临界进度微条！
+      // 8. 底部希格斯势垒失稳指标与由中心向两端展开的暗猩红进度条
       if (showMetric) {
          curY += 2;
          int mw = font.width(metricComp);
@@ -431,7 +431,7 @@ public final class StellarisCutsceneHudAndFogHandler {
       int barHalfMax = Math.max(48, Math.round(frameHalfW * 0.84F));
       int barY = y1 - 5;
       g.fill(cx - barHalfMax, barY, cx + barHalfMax, barY + 1, (Math.round(textVis * 68.0F) << 24) | 0xB81D28);
-      // 进度条精准跟踪量子成核进度（0.08..0.388 → 0..100% 撞满瞬间破核碎裂！）
+      // 进度条跟踪量子成核进度（0.08..0.388 映射至 0..100%）
       float critProg = Mth.clamp(snap.nucleationProg(), 0.08F, 1.0F);
       int fillHalf = Math.max(4, Math.round(barHalfMax * critProg));
       int fillArgb = (Math.round(textVis * 235.0F) << 24) | lerpRgb(0xC41E2B, 0xFF3A48, critProg * 0.65F + pulse * 0.35F);
@@ -439,7 +439,7 @@ public final class StellarisCutsceneHudAndFogHandler {
    }
 
    /**
-    * 绘制 Act III 深空星云/星系巡礼的极夜半透光学玻璃中文科普档案卡。
+    * 绘制 Act III 深空星云/星系巡礼的半透中文科普档案卡。
     */
    private static void renderLandmarkDossier(
       GuiGraphics g,
@@ -571,7 +571,7 @@ public final class StellarisCutsceneHudAndFogHandler {
 
       if (snap.actPhase() == StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM && snap.shotId() == 40) {
          float sanLocal = resolveSanctumLocal(snap);
-         // 仅在刚穿出虫洞的 4A 初段 [0.00..0.092] 极简快闪，中央深红警报入场前彻底收束零重叠！
+         // 仅在穿出虫洞后的 4A 初段 [0.00..0.092] 短暂显示，在中央深红警报入场前结束
          localP = Mth.clamp(sanLocal / 0.092F, 0.0F, 1.0F);
          mainKey = "hud.annihilationblade.cutscene.title.sanctum";
          subText = "UNIVERSE-β // METASTABLE VACUUM";
@@ -581,7 +581,7 @@ public final class StellarisCutsceneHudAndFogHandler {
             ? Mth.clamp(snap.spaceProgress(), 0.0F, 1.0F)
             : Mth.clamp((snap.spaceProgress() - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.0012F))
                / Math.max(1.0F - (StellarisCutsceneChoreographer.SPACE_SANCTUM_END - 0.0012F), 0.01F), 0.0F, 1.0F);
-         // 5A 创生爆发期 (0.00..0.30) 保持裸屏强冲击，0.30..0.56 威严定格期再浮现标题牌！
+         // 5A 爆发期 (0.00..0.30) 不显示标题牌，0.30..0.56 再浮现
          localP = Mth.clamp((s3Local - 0.30F) / 0.26F, 0.0F, 1.0F);
          mainKey = "hud.annihilationblade.cutscene.title.gargantua";
          subText = "SINGULARITY // EVENT HORIZON";
@@ -634,8 +634,8 @@ public final class StellarisCutsceneHudAndFogHandler {
    }
 
    /**
-    * 语义均衡居中折行器：单行放得下则完整一行舒展；若需折两行则优先按靠近中点的中文逗号/顿号或英文逗号/空格断点，
-    * 彻底杜绝 3x/4x 高缩放下将“坍缩奇点”等词组生硬劈成孤字的排版瑕疵。
+    * 语义均衡居中折行器：单行可容纳时不折行；需折两行时优先在靠近中点的中文逗号、顿号或英文逗号、空格处断开，
+    * 避免 3x/4x 高缩放下将“坍缩奇点”等词组劈成孤字。
     */
    private static List<String> splitBalancedLines(Font font, String text, int maxW, int maxLines) {
       if (text == null || text.isEmpty()) {

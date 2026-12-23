@@ -161,7 +161,7 @@ void main() {
         deltaUv *= 0.052 / dLen;
     }
 
-    // 紧致宝石级微色散 + 强去绿冷靛蓝宝镀膜（绝不把亮绿草地印成绿纸板！）
+    // 紧致宝石级微色散 + 强去绿冷靛蓝宝镀膜（绝不把亮绿草地印成绿纸板）
     float chroma = clamp(0.014 + 0.032 * (1.0 - ndv) + 0.018 * isLayer2, 0.0, 0.052);
     float bR, bG, bB;
     vec2 uvG = safeFacetRefractUv(screenUv, deltaUv, vViewDist, bG);
@@ -190,7 +190,7 @@ void main() {
     }
     vec3 mirrorCol = mix(abyssCol * 0.78, skyRefl, 0.30 + 0.28 * fresnel);
 
-    // 52%~70% 深黑曜星海镜面 + 30%~48% 强错位冷靛折射（真切看出世界在碎镜中错位！）
+    // 52%~70% 深黑曜星海镜面 + 30%~48% 强错位冷靛折射（真切看出世界在碎镜中错位）
     float mirrorMix = clamp(0.50 + 0.22 * fresnel + borderOut * 0.26, 0.48, 0.90);
     vec3 glassSample = mix(cooledRefr, mirrorCol, mirrorMix);
 

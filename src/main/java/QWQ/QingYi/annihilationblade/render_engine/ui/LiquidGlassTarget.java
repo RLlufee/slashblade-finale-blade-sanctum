@@ -29,7 +29,7 @@ public final class LiquidGlassTarget {
    public final FxTarget reflectQuarter = new FxTarget(FxTarget.Format.RGBA8);
    /** 固定分辨率实时 32 步 Binet 微缩黑洞独立离屏目标（256² 或 ULTIMATE 320²）。 */
    public final FxTarget blackHolePod = new FxTarget(FxTarget.Format.RGBA8);
-   /** 仅在「宇宙弦切」彩蛋激活时惰性分配的全屏空间切裂复制缓冲（用于方案 A 连带背包/JEI 整屏错位）。 */
+   /** 仅在「宇宙弦切」彩蛋激活时按需分配的全屏复制缓冲，用于包含背包/JEI 的整屏切裂错位。 */
    public final FxTarget screenSliceCopy = new FxTarget(FxTarget.Format.RGBA8);
 
    private int bucketW;

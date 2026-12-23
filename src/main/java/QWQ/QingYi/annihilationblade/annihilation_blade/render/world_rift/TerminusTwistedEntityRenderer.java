@@ -262,7 +262,7 @@ public final class TerminusTwistedEntityRenderer {
          float ub = mesh.triUv[p6 + 2], vb = mesh.triUv[p6 + 3];
          float uc = mesh.triUv[p6 + 4], vc = mesh.triUv[p6 + 5];
 
-         // 对 Minecraft 大块面（头/躯干/四肢，边长 > 0.17m）执行零 GC 4 瓣实时加密细分，彻底消除“硬方块插在黑球里”的僵硬感！
+         // 对 Minecraft 大块面（头/躯干/四肢，边长 > 0.17m）执行零 GC 4 瓣实时加密细分，彻底消除“硬方块插在黑球里”的僵硬感
          float e01 = (bxP - ax) * (bxP - ax) + (byP - ay) * (byP - ay) + (bzP - az) * (bzP - az);
          float e12 = (cxP - bxP) * (cxP - bxP) + (cyP - byP) * (cyP - byP) + (czP - bzP) * (czP - bzP);
          float e20 = (ax - cxP) * (ax - cxP) + (ay - cyP) * (ay - cyP) + (az - czP) * (az - czP);
@@ -333,14 +333,14 @@ public final class TerminusTwistedEntityRenderer {
       float dlz = lz - ccz;
       float edgeProx = Mth.clamp((float)Math.sqrt(dlx * dlx + dly * dly + dlz * dlz) * 4.2F, 0.0F, 1.0F);
 
-      // 1) 真神威 3D 涡喉旋卷（先绕奇点 3D 主轴做近核强神威螺旋扭曲 + 潮汐吸扯，再叠加上下反向麻花拧紧！）
+      // 1) 真神威 3D 涡喉旋卷（先绕奇点 3D 主轴做近核强神威螺旋扭曲 + 潮汐吸扯，再叠加上下反向麻花拧紧）
       float rDist = (float)Math.sqrt(lx * lx + ly * ly + lz * lz);
       float kamuiSwirl = spinSign * strain * 3.85F * (float)Math.exp(-rDist * 1.15F);
       float cK = Mth.cos(kamuiSwirl), sK = Mth.sin(kamuiSwirl);
       float kx = rotX(lx, ly, lz, axisN.x, axisN.y, axisN.z, cK, sK);
       float ky = rotY(lx, ly, lz, axisN.x, axisN.y, axisN.z, cK, sK);
       float kz = rotZ(lx, ly, lz, axisN.x, axisN.y, axisN.z, cK, sK);
-      // 胸腹近涡心强向心潮汐拉扯收缩（真实被黑洞吞吸畸变，绝不僵直站立！）
+      // 胸腹近涡心强向心潮汐拉扯收缩（真实被黑洞吞吸畸变，绝不僵直站立）
       float corePull = 1.0F - (0.58F * strain + 0.25F * implodeProg) * (float)Math.exp(-rDist * rDist * 1.85F);
       kx *= corePull;
       ky *= (0.45F + 0.55F * corePull);
@@ -444,7 +444,7 @@ public final class TerminusTwistedEntityRenderer {
       float offY = (float)(feetPos.y - vortexCenter.y);
       float offZ = (float)(feetPos.z - vortexCenter.z);
 
-      // 保持与 TerminusEntitySliceRenderer 完全同源的断空初始错位（1.24m 滑移 + 0.36m 开缝），随吸入平滑收拢归零！
+      // 保持与 TerminusEntitySliceRenderer 完全同源的断空初始错位（1.24m 滑移 + 0.36m 开缝），随吸入平滑收拢归零
       float remainSplit = initialSplitProg * (1.0F - implodeProg) * (1.0F - 0.55F * implodeProg);
       float slideMag = 1.24F * remainSplit;
       float gapMag = 0.36F * remainSplit;
@@ -522,7 +522,7 @@ public final class TerminusTwistedEntityRenderer {
          }
       }
 
-      // 2. 断空实心深渊横截面（Cap，Mode = 2）：随两半同步反向旋入黑洞，绝无空壳穿帮！
+      // 2. 断空实心深渊横截面（Cap，Mode = 2）：随两半同步反向旋入黑洞，绝无空壳穿帮
       BufferBuilder capBuf = this.capBatch.builder;
       for (int t = 0; t < split.capTriCount; t++) {
          int hIdx = split.capHalf[t] & 1;
@@ -597,7 +597,7 @@ public final class TerminusTwistedEntityRenderer {
       return false;
    }
 
-   /** Body Pass：开启共享 D24 读写（自动被先前写入 D24 的漆黑事件视界球真实裁切吞没！）。 */
+   /** Body Pass：开启共享 D24 读写（自动被先前写入 D24 的漆黑事件视界球真实裁切吞没）。 */
    public boolean drawBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       ShaderInstance shader = TerminusShaders.worldRiftEntityBody;
       if (shader == null || !this.hasGeometry()) {

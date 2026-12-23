@@ -15,13 +15,13 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_astro.glsl>
 
 // =================================================================================================
-// 星穹引擎 SA 2.4s 导演过场 S1 主镜头 —— 破云冲出大气层俯瞰七星星球（RTX 4060 实图精修版）
-// - 严守四阶 HDR 动态范围与 纯深空蓝青金白色板（一半画面深沉极夜，绝不发灰洗白）；
-//   - 零接缝 3D 体积破云流丝（彻底移除有接缝的 2D atan 糊屏条）；
-//   - 零硬边解析轨道星柱（平滑归零包络彻底消灭光柱截断盒）；
-//   - 高对比极夜超级单体 3 八度 Beer-Powder 破云云海（深靛云腹 × 中心星柱炽青白银边）；
-//   - 晨昏线行星（高频 3D FBM 锐利海陆/山脊浮雕/行星风暴云带 + 右上日照新月大气弧 + 极夜暗半球七星阵与 7+1 冲天星柱）；
-//   - 末地变体专属：深黑曜星核 + 斜贯 2.39:1 银幕的土星级多带卡西尼缝冰晶星环（真前后深度互穿与星球本影截断）。
+// 星穹引擎 SA 2.4s 过场 S1 主镜头：穿过云层进入轨道并俯瞰七星星球
+//   - 采用四阶 HDR 动态范围与深空蓝青金白色板（保留较大面积暗区，避免整体发灰泛白）；
+//   - 使用连续 3D 体积流丝（替代存在接缝的 2D atan 条纹）；
+//   - 解析轨道星柱带平滑归零包络，避免光柱边界硬截断；
+//   - 暗夜云海采用 3 八度 Beer-Powder 体积模型（深靛云腹，中心星柱周围呈青白边缘）；
+//   - 晨昏线行星含高频 3D FBM 海陆/山脊浮雕与风暴云带、日照新月大气弧及暗半球七星阵与 7+1 轨道星柱；
+//   - 末地变体：深黑曜星核与斜贯画面的多带卡西尼缝冰晶星环（含前后深度遮挡与星球本影截断）。
 // =================================================================================================
 
 uniform sampler2D Sampler0;      // 256×192 RGBA16F Chapman Sky-View LUT
@@ -36,7 +36,7 @@ uniform vec2 OutSize;
 uniform vec4 FrameMeta;       // x=frameIdx, y=cloudSteps(14..26), z=hasPrevEmit(>0.5), w=bladePhase
 uniform vec4 SkyPlanetParams; // x=camRadialAltKm, y=planetRadiusKm(6360), z=atmoHeightKm(100), w=envVariant(0..3)
 uniform vec4 SkySunDir;       // xyz=行星世界坐标太阳方向, w=太阳照度强度
-uniform vec4 CamPosLocalKm;   // xyz=相对施法极点(0, R_p, 0)的虚拟相机3D偏移(km), w=S1尾段曲率拉弓强度 warpPull(0..1)
+uniform vec4 CamPosLocalKm;   // xyz=相对施法极点(0, R_p, 0)的虚拟相机3D偏移(km), w=S1尾段曲率拉伸强度 warpPull(0..1)
 uniform vec4 CamRight;        // xyz=虚拟相机右基, w=tanHalfFov
 uniform vec4 CamUp;           // xyz=虚拟相机上基, w=aspect
 uniform vec4 CamForward;      // xyz=虚拟相机前基, w=s1Progress(0..1)
@@ -77,7 +77,7 @@ vec3 evalPlanetSurface(
     float dTwilight = (ndl + 0.01) / 0.13;
     float twilightBand = exp(-(dTwilight * dTwilight));
 
-    // 多尺度球面地形：兼顾平流层 140km 与轨道 2450km 双尺度锐度（永不平滑糊面！）
+    // 多尺度球面地形：兼顾平流层 140km 与轨道 2450km 双尺度高频细节
     vec3 sc = n * 3.8 + vec3(seed * 2.7, 0.35, -seed * 1.9);
     vec4 tBig = textureLod(Noise3D, sc * 0.35 + vec3(0.5), 0.0);
     float detailFbm = stFbm3(sc * 2.8 + vec3(tBig.r * 0.95, -tBig.g * 0.85, tBig.b * 0.75));
@@ -85,7 +85,7 @@ vec3 evalPlanetSurface(
     float microRelief = stFbm3(sc * 22.0 + vec3(fineRidge * 1.1));
     float heightVal = tBig.r * 0.44 + detailFbm * 0.32 + fineRidge * 0.16 + microRelief * 0.08;
 
-    // 计算 7+1 道星柱洒落在行星极夜风暴云海上的真实散射照明场（赋予平流层与轨道立体纵深！）
+    // 计算 7+1 道星柱在行星暗半球风暴云海上的散射照明场，提供立体明暗层次
     float pillarLight = 0.0;
     if (pSurf.y > planetR * 0.32) {
         vec2 qP = pSurf.xz;
@@ -102,7 +102,7 @@ vec3 evalPlanetSurface(
     vec3 surfEmit = vec3(0.0);
 
     if (envVariant == 2) {
-        // 下界深渊变体：90% 深炭玄武地壳 + 极细锐利熔岩裂隙（基于 abs(fbm - 0.5) 指数刀锋截断，绝不烧白整颗星球！）
+        // 下界变体：90% 深炭玄武地壳与窄熔岩裂隙（基于 abs(fbm - 0.5) 指数截断，避免整体过曝泛白）
         vec3 warp = vec3(detailFbm * 0.95, fineRidge * 0.75, -detailFbm * 0.85);
         float dPrimary = abs(stFbm3(n * 8.2 + warp) - 0.50);
         float dSecond  = abs(stFbm3(n * 19.0 + warp * 1.35) - 0.50);
@@ -119,7 +119,7 @@ vec3 evalPlanetSurface(
         surfRgb = basalt * (0.18 + 0.82 * dayMask) + riftLight;
         surfEmit += riftLight * (0.28 + 0.36 * freezeMask);
     } else if (envVariant == 3) {
-        // 末地虚空变体：92% 绝暗深黑曜多面体星核 + 刀锋级稀疏结晶星渊断层（严守 90% 深黑对比度衬托七星阵与冰晶星环！）
+        // 末地变体：92% 深黑曜多面体星核与稀疏结晶断层（保持高面积暗底以衬托七星阵与冰晶星环）
         vec3 warp = vec3(detailFbm * 1.05, -fineRidge * 0.85, detailFbm * 0.75);
         float dPrimary = abs(stFbm3(n * 7.8 + warp) - 0.50);
         float dSecond  = abs(stFbm3(n * 18.5 + warp * 1.30) - 0.50);
@@ -135,7 +135,7 @@ vec3 evalPlanetSurface(
         surfRgb = obsidianCore + crackCol;
         surfEmit += crackCol * 0.45;
     } else {
-        // 主世界 / 洞穴冲出：真实航天级深蓝海陆 + 四尺度旋涡气旋云系（平流层近景与高轨全景双锐利！）+ 7+1 星柱照亮夜侧风暴顶
+        // 主世界 / 洞穴冲出：深蓝海陆、四尺度旋涡气旋云系（兼顾平流层近景与高轨全景细节）与 7+1 星柱夜侧照明
         float landMask = smoothstep(0.50, 0.545, heightVal);
         float mtnShade = 0.60 + 0.75 * clamp((microRelief - 0.44) * 2.8, -0.45, 0.62);
         vec3 deepOcean = mix(vec3(0.001, 0.006, 0.028), vec3(0.005, 0.032, 0.125), smoothstep(0.22, 0.50, heightVal));
@@ -148,7 +148,7 @@ vec3 evalPlanetSurface(
         float ndh = max(dot(n, hVec), 0.0);
         float oceanSpec = (1.0 - landMask) * stSafePow(ndh, 52.0) * 1.65 * dayMask;
 
-        // 四尺度行星气旋云带：在平流层(140km)自动融进中尺度云街细节(n*92)，高轨(2450km)平滑淡出防摩尔纹！
+        // 四尺度行星气旋云带：在平流层 (140km) 混入中尺度云街细节 (n*92)，在高轨 (2450km) 淡出以防摩尔纹
         vec3 cBase = n * 5.2 + vec3(timeSec * 0.0025, 0.0, -timeSec * 0.0016);
         vec4 cMacro = textureLod(Noise3D, cBase * 0.34 + vec3(0.5), 0.0);
         vec3 cWarp = vec3(cMacro.a * 1.55 - 0.75, -cMacro.r * 1.25 + 0.55, cMacro.g * 1.35 - 0.65);
@@ -161,7 +161,7 @@ vec3 evalPlanetSurface(
         float cloudRidge = smoothstep(0.48, 0.82, cStreets * 0.65 + (0.5 + cMeso * 1.4) * 0.35);
         float cShadow = 1.0 - smoothstep(0.48, 0.74, stFbm3((n + sunDir * 0.012) * 12.5 + cWarp)) * 0.56 * dayMask;
 
-        // 昼侧明亮银白气旋云 × 极夜暗侧深海极暗 + 7+1 星柱照亮夜侧风暴云顶的强三维明暗立体感！
+        // 昼侧亮银白气旋云、暗侧低亮度深海与 7+1 星柱照亮的夜侧云顶明暗对比
         vec3 sunLit = vec3(0.94, 0.98, 1.00) * max(ndl, 0.0) * 1.85 + vec3(0.14, 0.50, 0.92) * twilightBand * 0.42;
         vec3 nightAmbient = vec3(0.002, 0.008, 0.026) + vec3(0.010, 0.068, 0.145) * (pillarLight * 0.28);
         vec3 groundCol = albedo * (nightAmbient + sunLit * cShadow) + vec3(0.76, 0.96, 1.00) * oceanSpec;
@@ -175,7 +175,7 @@ vec3 evalPlanetSurface(
         surfEmit += vec3(0.10, 0.82, 1.00) * (pCloud * cloudRidge * pillarLight * 0.16);
     }
 
-    // 2. 极夜暗半球七星星座星盘阵纹（低空压暗避免下缘烧白，随跃入轨道大尺度点亮！）
+    // 2. 暗半球七星星座星盘阵纹（低空压暗避免下缘过曝，随入轨提高亮度）
     float orbitalArrayVis = smoothstep(14.0, 140.0, camAltKm) * (0.32 + 0.68 * smoothstep(0.15, 0.72, s1Prog)) * beamPower;
     if (pSurf.y > planetR * 0.35 && orbitalArrayVis > 0.005) {
         vec2 q = pSurf.xz;
@@ -197,7 +197,7 @@ vec3 evalPlanetSurface(
                            + exp(-dR2 / max(arrayScaleKm * 0.0065, 1.0)) * (0.35 + 0.65 * tick12)
                            + exp(-dR3 / max(arrayScaleKm * 0.008, 1.0)) * 0.38;
 
-            // 中心巨型奇点风暴眼（收紧半径，外柔内锐绝不烧白整个半球）
+            // 中心奇点风暴眼（收紧半径，外缓内陡避免大面积泛白）
             float coreStorm = exp(-distCenter / max(arrayScaleKm * 0.11, 1.0)) * 1.45
                             + exp(-distCenter / max(arrayScaleKm * 0.34, 1.0)) * 0.22;
 
@@ -209,7 +209,7 @@ vec3 evalPlanetSurface(
                            + goldCol * (exp(-dR2 / max(arrayScaleKm * 0.009, 1.0)) * tick12 * 0.85)
                            + whiteCol * (exp(-distCenter / max(arrayScaleKm * 0.030, 1.0)) * 2.15);
 
-            // 7 座星座锚点双圈法阵 + 按北斗次序逐颗点火与星金连线铺展
+            // 7 座星座锚点双圈法阵，按北斗次序逐颗点亮并铺展金色连线
             vec2 prevSite = getStarSiteKm(6, arrayScaleKm);
             for (int k = 0; k < 7; k++) {
                 vec2 site = getStarSiteKm(k, arrayScaleKm);
@@ -238,7 +238,7 @@ vec3 evalPlanetSurface(
         }
     }
 
-    // 3. 行星尺度 6 波长薄膜伪真空相变泡（s1Prog 0.70~1.00 自星阵中心横扫暗半球，泡内露出深邃星海！）
+    // 3. 行星尺度 6 波长薄膜伪真空相变泡（s1Prog 0.70~1.00 自星阵中心扫过暗半球，泡内显露暗空星海）
     float bubbleProg = smoothstep(0.68, 0.98, s1Prog);
     if (bubbleProg > 0.002 && pSurf.y > 0.0) {
         vec3 polePos = vec3(0.0, planetR, 0.0);
@@ -251,14 +251,14 @@ vec3 evalPlanetSurface(
         float bubbleFade = smoothstep(0.0, 0.10, bubbleProg) * (1.0 - smoothstep(0.94, 1.0, bubbleProg) * 0.25);
 
         if (insideMask > 0.002) {
-            // 泡内星球表层被伪真空相变剥蚀，直接透出真实 3072×1536 NASA/Hubble 深空银河全景！
+            // 泡内星球表层被相变剥蚀，透出 3072×1536 银河全景纹理
             vec3 cosmicDir = normalize(n * 0.55 + rd * 0.45);
             vec3 bubEmit = vec3(0.0);
             vec3 voidSea = evalPureDeepSpace(cosmicDir, timeSec, 0.0014, seed, bubEmit) * 1.15;
             surfRgb = mix(surfRgb, voidSea, insideMask * bubbleFade * 0.94);
             surfEmit = mix(surfEmit, surfEmit * 0.55 + bubEmit * 0.90, insideMask * bubbleFade * 0.85);
         }
-        // 纯深空冷钻切伦科夫冰青×皇家蓝×克制星金相变波前（严格零绿偏、零粉紫、刀锋不烧白！）
+        // 深空冷青、皇家蓝与低幅度金色相变波前（抑制绿偏、粉紫与过曝泛白）
         float waveAng = stSafeAtan(pSurf.z, pSurf.x);
         float phaseWave = 0.5 + 0.5 * sin(waveAng * 8.0 + timeSec * 2.6 + frontDist * 0.02);
         vec3 pureFront = mix(vec3(0.08, 0.46, 0.98), vec3(0.14, 0.90, 1.00), phaseWave);
@@ -272,7 +272,7 @@ vec3 evalPlanetSurface(
     return surfRgb;
 }
 
-// 7+1 道刺破大气层直入太空的立体轨道光柱（带严格归零边界包络，零硬切盒边！）
+// 7+1 道贯穿大气层的立体轨道光柱（带归零边界包络，避免硬边界）
 vec3 evalOrbitalStarPillars(
     vec3 ro,
     vec3 rd,
@@ -301,7 +301,7 @@ vec3 evalOrbitalStarPillars(
     vec3 astroGold = vec3(1.00, 0.82, 0.46);
 
     for (int i = 0; i < 8; i++) {
-        // 中心主柱先行冲霄，随后 7 座星座光柱按北斗次序逐根射出大气层！
+        // 中心主柱先升起，随后 7 座星座光柱按北斗次序逐根贯穿大气层
         float s1ProgNow = stSaturate(CamForward.w);
         float siteFire = (i == 0)
             ? smoothstep(0.02, 0.14, s1ProgNow + 0.06)
@@ -325,7 +325,7 @@ vec3 evalOrbitalStarPillars(
             continue;
         }
 
-        // 由底至顶平滑微收尖，杜绝粗大呆板灯管感
+        // 由底至顶平滑微收尖，避免等宽圆柱外形
         float taper = mix(1.0, 0.45, uSeg);
         float rCore = ((i == 0) ? (1.45 * baseRadScale + rayT * 0.0018) : (0.98 * baseRadScale + rayT * 0.0012)) * taper;
         float rHalo = rCore * 4.5;
@@ -334,7 +334,7 @@ vec3 evalOrbitalStarPillars(
             continue;
         }
 
-        // 严格数学归零包络：到达 maxCut 时平滑归 0.000，100% 根除硬切竖边！
+        // 边界归零包络：到达 maxCut 时平滑归 0.000，避免竖向硬截断边
         float radialBound = 1.0 - smoothstep(rHalo * 2.1, maxCut, distKm);
 
         float core = exp(-stSafePow(distKm / max(rCore, 0.04), 1.9));
@@ -396,7 +396,7 @@ void main() {
     vec3 localUp = ro / rCam;
     float betaH = acos(clamp(planetR / rCam, 0.0, 1.0));
 
-    // 1. 采样 Chapman 球面行星大气 LUT（非下界严格钳制红蓝叠色防止地平线微弱紫偏）
+    // 1. 采样 Chapman 球面行星大气 LUT（非下界钳制红蓝叠色以减少地平线紫偏）
     vec2 lutUv = evalSkyLutUv(rd, localUp, sunDir, betaH);
     vec4 atmoLut = stSanitize4(textureLod(Sampler0, lutUv, 0.0));
     vec3 atmoScatter = max(atmoLut.rgb, vec3(0.0));
@@ -414,7 +414,7 @@ void main() {
     float beamPower = stSaturate(StarSiteD.w);
     float pillarSurge = stSaturate(CinematicBlend.z);
 
-    // 3. 底层天体：命中行星 → 晨昏线高精星球与极夜七星阵；未命中 → 纯深空暗尘银河 + 太阳日珥 + 锐利大气临边
+    // 3. 底层天体：命中行星绘制晨昏线星球与暗半球七星阵；未命中绘制暗尘银河、太阳日珥与窄大气临边
     vec3 baseCol = vec3(0.0);
     vec3 baseEmit = vec3(0.0);
 
@@ -424,7 +424,7 @@ void main() {
         vec3 surfCol = evalPlanetSurface(
             pSurf, rd, planetR, sunDir, envVariant, timeSec, seed, camAltKm, s1Prog, arrayScaleKm, beamPower, surfEmit
         );
-        // 严格收紧暗面大气雾叠加与菲涅耳弧度（pow 5.5），令平流层前景云海与海洋通透深暗，仅地平临边绽放瑞利蓝光！
+        // 收紧暗面大气雾叠加与菲涅耳指数（pow 5.5），保持平流层前景云海与海洋暗度，仅地平临边呈现瑞利蓝光
         vec3 nSurf = normalize(pSurf);
         float surfDay = smoothstep(-0.16, 0.26, dot(nSurf, sunDir));
         float ndv = max(dot(nSurf, -rd), 0.0);
@@ -439,7 +439,7 @@ void main() {
         vec3 sunEmit = vec3(0.0);
         vec3 sunCol = evalSolarDiscAndGlint(rd, sunDir, angFoot, atmoTrans, sunEmit);
 
-        // 高空轨道解析瑞利大气临边（超细刀锋蓝弧 + 右上太阳切线米氏耀斑！）
+        // 高空轨道解析瑞利大气临边（窄蓝色弧线与右上方太阳切线米氏耀斑）
         float elev = asin(clamp(dot(rd, localUp), -1.0, 1.0));
         float alphaLimb = max(elev + betaH, 0.0);
         float limbAngularW = max(atmoH / max(rCam, 1.0) * 1.05, 0.0065);
@@ -457,7 +457,7 @@ void main() {
         baseEmit = (starEmit + sunEmit) * atmoTrans + crepuscularCol * 0.85 + limbCol * 0.24;
     }
 
-    // 4. 末地变体专属：斜贯银幕的土星级冰晶星环（真前后深度遮挡与星球本影截断）
+    // 4. 末地变体：斜贯画面的多带冰晶星环（含前后深度遮挡与星球本影截断）
     if (envVariant == 3) {
         vec3 ringEmit = vec3(0.0);
         vec4 ring = evalPlanetaryRings(ro, rd, planetR, sunDir, timeSec, planetT, ringEmit);
@@ -467,7 +467,7 @@ void main() {
         }
     }
 
-    // 5. 7+1 道刺破大气层的立体轨道星柱（完整被行星深度遮挡、零硬切盒边！）
+    // 5. 7+1 道贯穿大气层的立体轨道星柱（受行星深度遮挡，带边界归零包络）
     vec3 pillarEmit = vec3(0.0);
     vec3 pillarCol = evalOrbitalStarPillars(
         ro, rd, planetR, planetT, arrayScaleKm, camAltKm, timeSec, pillarSurge, beamPower, pillarEmit
@@ -487,7 +487,7 @@ void main() {
             float ndvB = max(dot(nB, -rd), 0.0);
             float fresB = stSafePow(1.0 - ndvB, 4.4);
             vec4 bN = textureLod(Noise3D, nB * 3.4 + vec3(0.0, timeSec * 0.08, seed), 0.0);
-            // 纯深空冷钻蓝青→星白→克制星金水晶穹罩（零绿偏、零粉紫、通透如冰晶气泡）
+            // 深空蓝青→星白→低幅度金色半透明壳层（抑制绿偏与粉紫）
             float fWave = 0.5 + 0.5 * sin((1.0 - ndvB) * 14.0 + bN.r * 5.0 + timeSec * 1.2);
             vec3 pureFilmB = mix(vec3(0.06, 0.44, 0.98), vec3(0.16, 0.92, 1.00), fWave);
             pureFilmB = mix(pureFilmB, vec3(1.00, 0.84, 0.48), (envVariant == 3 ? 0.06 : 0.24) * smoothstep(0.62, 1.0, bN.g));
@@ -499,7 +499,7 @@ void main() {
         }
     }
 
-    // 6. 低空 3 八度 Beer-Powder 极夜超级单体破云球壳云海
+    // 6. 低空 3 八度 Beer-Powder 暗夜云海球壳
     float bn = stBlueNoise(Sampler1, gl_FragCoord.xy, FrameMeta.x).r;
     int cloudSteps = clamp(int(FrameMeta.y + 0.5), 12, 28);
     vec3 cloudEmit = vec3(0.0);
@@ -509,7 +509,7 @@ void main() {
     baseCol = baseCol * cloudDeck.a + cloudDeck.rgb;
     baseEmit = baseEmit * (0.35 + 0.65 * cloudDeck.a) + cloudEmit;
 
-    // 7. 破云穿顶瞬间纯净微雾涌动（严格约束在低空穿云 0.2s 刹那的边缘薄纱，彻底杜绝悬浮灰斑！）
+    // 7. 破云穿顶时的边缘薄雾涌动（限制在低空穿云 0.2s 时段，避免残留灰斑）
     float breakBurst = stSaturate(CinematicBlend.y);
     if (breakBurst > 0.01) {
         vec2 centered = (uv - 0.5) * vec2(aspect, 1.0);
@@ -521,7 +521,7 @@ void main() {
         baseEmit += cloudSpray * 0.35;
     }
 
-    // 7b. 一镜到底曲率拉弓（精修版）：严保星球与深空极夜纯度，仅在视野外缘拉出平滑无截断的纤细切伦科夫加速星丝
+    // 7b. 连续镜头曲率拉伸：保留星球与深空暗度，仅在视野外缘生成平滑收尾的细切伦科夫加速星丝
     float warpPull = stSaturate(CamPosLocalKm.w);
     if (warpPull > 0.004) {
         vec2 sc = (uv - 0.5) * vec2(aspect, 1.0);
@@ -530,7 +530,7 @@ void main() {
         float sLog = log(max(sr, 0.03));
         float sAng = stSafeAtan(sDir.y, sDir.x);
 
-        // 平滑双层无硬截断纤维星丝（每条星丝带独立平滑高斯前后尾，彻底消除扇形矩形切块！）
+        // 双层无截断星丝（各星丝带独立平滑高斯前后尾，避免扇形矩形切块）
         float secF = fract(sAng * (1.0 / ST_TAU)) * 128.0;
         float secIdx = mod(floor(secF), 128.0);
         float secLoc = fract(secF) - 0.5;
@@ -543,8 +543,8 @@ void main() {
         float zSmooth = exp(-dZ * dZ * 18.0) * smoothstep(0.02, 0.16, zLoc) * (1.0 - smoothstep(0.84, 0.98, zLoc));
         float fineStreak = step(0.66, sRnd.x) * exp(-secLoc * secLoc * 380.0) * zSmooth;
 
-        // 严格避开中央星球本体（只在画框外周 sr > 0.36 渐显），保持 S1 极夜深空通透层次
-        // 注意：softFil 使用连续色值绝不乘逐扇区随机的 sRnd.z，100% 根除扇形硬块！
+        // 避开中央星球本体（仅在画框外周 sr > 0.36 渐显），保持 S1 暗空层次
+        // softFil 使用连续色值而不乘逐扇区随机值 sRnd.z，避免出现扇形块边界
         float outerEnv = smoothstep(0.34, 0.84, sr);
         vec4 wNoise = textureLod(Noise3D, vec3(sDir * 1.45 + 0.5, fract(sLog * 0.72 - timeSec * 1.1 + seed)), 0.0);
         float softFil = stSafePow(1.0 - abs(wNoise.b * 2.0 - 1.0), 5.4) * outerEnv * 0.20;
@@ -557,7 +557,7 @@ void main() {
         baseEmit += pullGlow * 1.10;
     }
 
-    // 8. 应用零 Compute Shader 顶点级 7-tap 物理自动曝光 vExposure
+    // 8. 应用不依赖 Compute Shader 的顶点着色器 7-tap 自动曝光 vExposure
     vec3 exposedCol = max(stSanitize(baseCol), vec3(0.0)) * vExposure;
     vec3 exposedEmit = max(stSanitize(baseEmit), vec3(0.0)) * mix(1.0, vExposure, 0.60);
 
@@ -567,7 +567,7 @@ void main() {
     vec3 rodTint = vec3(0.66, 0.94, 1.24) * max(dot(exposedCol, vec3(0.08, 0.56, 0.36)), 0.0);
     exposedCol = mix(exposedCol, mix(exposedCol, rodTint, 0.45), scotopicMask * 0.58);
 
-    // 轻度电影四周暗角，收束焦点于星球新月弧与七星光柱
+    // 轻度四周暗角，将视觉中心收束至星球新月弧与七星光柱
     vec2 vigP = uv - 0.5;
     float vig = 1.0 - smoothstep(0.30, 0.88, dot(vigP, vigP) * 1.38) * 0.26;
     exposedCol *= vig;
@@ -586,7 +586,7 @@ void main() {
         return;
     }
 
-    // 纯线性 HDR 契约：outColor.a = 穿隙体积光透光掩码（行星实体遮挡太阳/星柱体积光，天空与光柱放行！）
+    // 线性 HDR 输出约定：outColor.a = 穿隙体积光透光掩码（行星实体遮挡太阳/星柱体积光，天空与光柱放行）
     float godRayMask = hitsPlanet ? smoothstep(0.45, 1.80, stLuma(pillarCol)) : 1.0;
     outColor = vec4(max(stSanitize(exposedCol), vec3(0.0)), stSaturate(godRayMask));
     outEmit = vec4(max(stSanitize(exposedEmit), vec3(0.0)), 0.0);

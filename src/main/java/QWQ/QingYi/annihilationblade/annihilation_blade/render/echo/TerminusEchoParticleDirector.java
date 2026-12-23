@@ -22,7 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li>攻击者过去残影与本体间的因果干涉电丝及残影崩散；</li>
  *   <li>穿斩 10 道 3D 极速空间速度线与 2.5t 居合星尘凝滞；</li>
  *   <li><b>核心亮点</b>：严格遍历 {@link MeshPlaneSlicer.SplitMesh} 错位后的真实双半 3D 皮肤与深渊断面三角形，
- *       随烧蚀前沿逐寸将敌人躯体拆解化为 220~320 枚 GPU 五形态冷靛晶屑、星尘与光斑消散！</li>
+ *       随烧蚀前沿逐寸将敌人躯体拆解化为 220~320 枚 GPU 五形态冷靛晶屑、星尘与光斑消散</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -111,10 +111,10 @@ public final class TerminusEchoParticleDirector {
          }
       }
 
-      // 4. 因果反斩处决三段式粒子化消散（核心电影高潮！）
+      // 4. 因果反斩处决三段式粒子化消散（核心电影高潮）
       if (node.executed) {
          float dt = ageF - node.executeAge;
-         // 第 1 拍（0 .. 2.4t）：居合停帧星尘凝滞！
+         // 第 1 拍（0 .. 2.4t）：居合停帧星尘凝滞
          if (dt >= 0.0F && dt < 2.4F) {
             particles.requestMotionScale(0.05F);
             if (!node.executeBurstEmitted) {
@@ -131,7 +131,7 @@ public final class TerminusEchoParticleDirector {
                emitPastGhostShatter(node.attackerPastMesh, node.attackerPastFeet, cIndigo, cMag, cCyan, rand, particles);
             }
          }
-         // 第 3 拍（dt ∈ [3.5, 24.0t]）：严格沿 SplitMesh 真实双半表面逐寸拆解化为 GPU 五形态粒子消散！
+         // 第 3 拍（dt ∈ [3.5, 24.0t]）：严格沿 SplitMesh 真实双半表面逐寸拆解化为 GPU 五形态粒子消散
          if (dt >= 3.5F && dt <= 24.5F && node.targetSplitMesh != null && node.targetFeetPos != null) {
             emitSlicedBodyDisintegration(node, dt, cCyan, cSilver, cIndigo, cMag, blueprint ? COL_WHITE : COL_ROYAL, rand, particles);
          }
@@ -151,7 +151,7 @@ public final class TerminusEchoParticleDirector {
       int cIndigo = blueprint ? COL_BP_SILVER : COL_INDIGO;
       int cMag = blueprint ? COL_WHITE : COL_MAGENTA;
 
-      // 1. 非周期空间折电因果细丝（彻底淘汰呆板正弦弹簧双铁丝！）
+      // 1. 非周期空间折电因果细丝（彻底淘汰呆板正弦弹簧双铁丝）
       if (!node.deflectOnly && ageF >= TerminusEchoPattern.TRACE_START_TICK) {
          float prog = TerminusEchoPattern.traceProgress(ageF);
          float retract = TerminusEchoPattern.traceRetract(ageF);
@@ -249,7 +249,7 @@ public final class TerminusEchoParticleDirector {
          float rSpd = 0.11F + rand.nextFloat() * 0.18F;
          float nSpd = 0.06F + rand.nextFloat() * 0.14F;
          Vec3 vel = tang.scale(rSpd).add(node.mirrorNormal.scale(nSpd));
-         // 主体采用有体积切面的深蓝/冰青黑曜碎晶与精细微星尘，避免满屏细长白毛刺！
+         // 主体采用有体积切面的深蓝/冰青黑曜碎晶与精细微星尘，避免满屏细长白毛刺
          int rgb = (i % 6 == 0) ? cMag : ((i % 3 == 0) ? cIndigo : ((i & 1) == 0 ? cCyan : cSilver));
          boolean isStreak = (i % 4 == 0);
          GpuParticles.Shape shape = isStreak
@@ -357,7 +357,7 @@ public final class TerminusEchoParticleDirector {
    }
 
    /**
-    * 严格按错位后的双半真实 3D 模型表面（SplitMesh 外壳 + 实心断面三角形）逐寸拆解化为 GPU 实例化粒子！
+    * 严格按错位后的双半真实 3D 模型表面（SplitMesh 外壳 + 实心断面三角形）逐寸拆解化为 GPU 实例化粒子。
     * 每 tick 生成 14~22 枚，在 dt ∈ [3.5, 24.5t] 期间平滑化生约 260~320 枚冷靛碎晶、微星尘、光斑与流线。
     */
    private static void emitSlicedBodyDisintegration(

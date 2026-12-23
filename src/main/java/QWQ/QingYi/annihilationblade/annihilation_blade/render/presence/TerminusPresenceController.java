@@ -427,7 +427,7 @@ public final class TerminusPresenceController implements TerminusPhaseState.Cere
          }
       }
 
-      // ── 2. 方案 C：16 枚小碎晶 6~7 段平滑弯曲星弧彗尾（待机贴环灵动微弧 → 奔跑/急转/拔刀明亮流星弧） ──
+      // ── 2. 16 枚小碎晶 6~7 段弯曲拖尾（待机为贴环短弧，移动或拔刀时拉长并提亮） ──
       TerminusPresenceTrailHistory hist = phys.trailHistory;
       float combat = phys.combatSpring.value;
       float now = phys.simTimeSec;

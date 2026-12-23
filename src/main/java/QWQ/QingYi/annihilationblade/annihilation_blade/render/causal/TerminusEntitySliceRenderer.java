@@ -209,7 +209,7 @@ public final class TerminusEntitySliceRenderer implements EngineHookRegistry.Ent
          this.activeBatchCount++;
          return batch;
       }
-      // 若同屏皮肤种类极端超出上限：对真实贴图返回 null 令调用方切回代理材质（mode=0），绝不把 UV 塞进其他生物的贴图槽里被 alpha<0.12 discard！
+      // 若同屏皮肤种类极端超出上限：对真实贴图返回 null 令调用方切回代理材质（mode=0），绝不把 UV 塞进其他生物的贴图槽里被 alpha<0.12 discard
       if (skinTex != null) {
          return null;
       }
@@ -252,7 +252,7 @@ public final class TerminusEntitySliceRenderer implements EngineHookRegistry.Ent
 
       float sp = Mth.clamp(splitProgress, 0.0F, 1.0F);
       float dp = Mth.clamp(dissolveProgress, 0.0F, 1.0F);
-      // 爆裂居合错位滑移曲线：合鞘瞬间前 20%（~1 tick）轰然弹开 85% 错位，随后失重惯性扬翻！
+      // 爆裂居合错位滑移曲线：合鞘瞬间前 20%（~1 tick）轰然弹开 85% 错位，随后失重惯性扬翻
       float invSp = 1.0F - sp;
       float slideEase = 1.0F - invSp * invSp * invSp * invSp;
       float tremor = (sp < 0.02F) ? (0.018F * Mth.clamp(seamCharge, 0.0F, 1.6F) * (float)Math.sin(frame.time * 68.0F)) : 0.0F;
@@ -282,7 +282,7 @@ public final class TerminusEntitySliceRenderer implements EngineHookRegistry.Ent
          ax = 0.0F; ay = 0.0F; az = 1.0F;
       }
 
-      // 两半刚体各自偏移与旋转角（按实体体型自适应缩放：上半快速弹射错位并大幅仰翻 41° 完整亮出深渊星海横截面！）
+      // 两半刚体各自偏移与旋转角（按实体体型自适应缩放：上半快速弹射错位并大幅仰翻 41° 完整亮出深渊星海横截面）
       float refHeight = Math.max(split.halfCenterY[1], split.halfCenterY[0] + 0.35F);
       float entityScale = Mth.clamp(refHeight * 1.15F, 0.65F, 1.52F);
       float[] hOffX = new float[2];

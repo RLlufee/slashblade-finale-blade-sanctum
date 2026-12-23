@@ -79,7 +79,7 @@ vec3 evalWingPaneMask(vec2 uv) {
 }
 
 void main() {
-    // ── 全部屏幕空间导数（dFdx/dFdy/fwidth）严格置于任意 discard/分支之前，彻底零 GLSL UB！ ──
+    // ── 全部屏幕空间导数（dFdx/dFdy/fwidth）严格置于任意 discard/分支之前，彻底零 GLSL UB ──
     float fragDist = max(length(vRelPos), 0.02);
     vec3 rayDir = vRelPos / fragDist;
     float angFoot = clamp(max(length(dFdx(rayDir)), length(dFdy(rayDir))), 0.0008, 0.055);
@@ -212,7 +212,7 @@ void main() {
             return;
         }
 
-        // 越靠内环叠加越密集 -> 径向压低至 46%，彻底消除三环中心烧白成球！
+        // 越靠内环叠加越密集 -> 径向压低至 46%，彻底消除三环中心烧白成球
         float radialAtten = mix(1.0, 0.46, ringId01);
         vec3 emit = phCyan * (meridianLine * fluxMeridian * 0.92 + tick144 * fluxTick144 * 0.68)
             + phGold * (tick12 * fluxTick12 * 1.18 + cardinalMark * 1.85 + glyphGlow * (0.94 + 0.72 * scanHead))
@@ -281,7 +281,7 @@ void main() {
         float sparkleTex = wingAtlasSample.a;
 
         if (!hdrPass) {
-            // 极夜偏振玻璃窗：白昼草地背景透射狠压至 (0.05, 0.08, 0.14) 并把不透明度提至 0.88~0.96，彻底根治白昼发灰！
+            // 极夜偏振玻璃窗：白昼草地背景透射狠压至 (0.05, 0.08, 0.14) 并把不透明度提至 0.88~0.96，彻底根治白昼发灰
             vec2 refractShift = Nv.xy * (0.015 * (1.0 - ndv * 0.42) * (0.65 + 0.35 * reliefRib));
             vec3 bgR = sampleProtectedBg(screenUv, refractShift * 1.18, fragDist, hasRelief);
             vec3 bgG = sampleProtectedBg(screenUv, refractShift, fragDist, hasRelief);
@@ -324,7 +324,7 @@ void main() {
             + mix(phCyan, phRose, 0.28 + 0.25 * phase) * (fil * 0.36)
         ) * dustVoid;
 
-        // Layer 3（极深宇宙 1.80m）：相变极夜深空星渊 + 4/8 芒呼吸宝石主星（针尖星芒穿透黑曜底幕！）
+        // Layer 3（极深宇宙 1.80m）：相变极夜深空星渊 + 4/8 芒呼吸宝石主星（针尖星芒穿透黑曜底幕）
         vec3 deepRay = normalize(rayDir - Nw * 0.18);
         vec3 layer3Abyss = stCosmicAbyss3DPhase(deepRay, vec3(viewTan * 0.26, 0.14), StTime, angFoot, phase, Sampler2, 1.0, 0.88) * 0.82;
         vec3 heroStars = stWeaponHeroStars3D(deepRay, vec3(viewTan * 0.32, 0.18), StTime, angFoot, phase, Sampler2, 1.0) * 0.95;

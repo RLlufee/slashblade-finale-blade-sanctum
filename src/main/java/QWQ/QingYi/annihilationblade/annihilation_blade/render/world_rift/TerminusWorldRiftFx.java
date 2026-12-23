@@ -314,7 +314,7 @@ public final class TerminusWorldRiftFx extends EngineEffect {
             for (int i = 0; i < ids.length; i++) {
                int id = ids[i];
                int stagger = i < ticks.length ? Mth.clamp(ticks[i], 0, WorldRiftPattern.LINKAGE_STAGGER_MAX) : 0;
-               // 优先从无损移交总线认领断空刚劈好的双半 SplitMesh（零双尸体重叠！）
+               // 优先从无损移交总线认领断空刚劈好的双半 SplitMesh（零双尸体重叠）
                TerminusDankongRiftBridge.HandoffCorpse handoff = TerminusDankongRiftBridge.claimCorpse(id);
                TerminusWorldRiftNode node = this.nodesById.get(id);
                if (handoff != null) {
@@ -669,7 +669,7 @@ public final class TerminusWorldRiftFx extends EngineEffect {
          float magMix = Mth.clamp(0.18F + 0.28F * preSnapTension + 0.36F * snapPulse + (n.linkageMode ? 0.12F : 0.0F), 0.0F, 0.85F);
          float nf = nearCameraFade(frame, n.center, 0.72F, 1.65F);
 
-         // 1. 隐边纯黑事件视界 D24 硬件吞噬核（严格收在 Binet 阴影半径 0.72x 内：物理吞没残骸且绝不涂黑前盘！）
+         // 1. 隐边纯黑事件视界 D24 硬件吞噬核（严格收在 Binet 阴影半径 0.72x 内：物理吞没残骸且绝不涂黑前盘）
          if (holeR > 0.025F && nf > 0.01F) {
             this.meshBuilder.addEventHorizonSphere(
                frame, n.center, n.axisN, n.axisU, n.axisV, holeR * 0.72F,
@@ -685,7 +685,7 @@ public final class TerminusWorldRiftFx extends EngineEffect {
             spinPhase, n.spinSign, open, implodeProg, snapPulse, magMix, bp, env * (0.18F + 0.62F * nf), n.seedByte
          );
 
-         // 3. 8 枚极锐黑曜空间碎镜：蓄压期 0 杂物完全隐藏，仅在临界裂界斩断（sinceSnap >= 0）瞬间迸出并加速旋入纯黑视界！
+         // 3. 8 枚极锐黑曜空间碎镜：蓄压期 0 杂物完全隐藏，仅在临界裂界斩断（sinceSnap >= 0）瞬间迸出并加速旋入纯黑视界
          if (sinceSnap >= 0.0F) {
             float shardIn = FxMath.easeOutCubic(FxMath.window(sinceSnap, 0.0F, 1.6F));
             float shardOut = 1.0F - FxMath.window(sinceSnap, suckDur * 0.48F, suckDur + 1.5F);
@@ -702,9 +702,9 @@ public final class TerminusWorldRiftFx extends EngineEffect {
             }
          }
 
-         // 4. 临界裂界斩断「线破圆」空间断口完全交由 Stage 4 像素级锐利纺锤断缝独占呈现（绝不叠加视角错位的 3D 交叉重影线！）
+         // 4. 临界裂界斩断「线破圆」空间断口完全交由 Stage 4 像素级锐利纺锤断缝独占呈现（绝不叠加视角错位的 3D 交叉重影线）
 
-         // 5. 活体真 3D 螺旋扭曲 & Voronoi 晶胞碎解吞噬实体（每帧静默原版防重影！）
+         // 5. 活体真 3D 螺旋扭曲 & Voronoi 晶胞碎解吞噬实体（每帧静默原版防重影）
          boolean entityAliveInVortex = sinceSnap < suckDur;
          if (entityAliveInVortex) {
             if (n.entityId >= 0) {
@@ -792,7 +792,7 @@ public final class TerminusWorldRiftFx extends EngineEffect {
    public boolean renderCustomBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureFrameGeometryBuilt(frame);
       boolean drew = false;
-      // 严格深度顺序：1. 事件视界球+厚壁箍环写 D24 -> 2. 扭曲实体与 Voronoi 碎块写 D24（自动被视界真实吞没！）-> 3. 立体旋臂/跃迁弧/导轨读 D24 前后穿插
+      // 严格深度顺序：1. 事件视界球+厚壁箍环写 D24 -> 2. 扭曲实体与 Voronoi 碎块写 D24（自动被视界真实吞没）-> 3. 立体旋臂/跃迁弧/导轨读 D24 前后穿插
       if (this.meshBuilder.drawOpaqueBody(frame, ctx)) drew = true;
       if (this.entityRenderer.drawBody(frame, ctx)) drew = true;
       if (this.meshBuilder.drawTranslucentBody(frame, ctx)) drew = true;

@@ -169,7 +169,7 @@ final class VacuumCollapseSceneAndOptics {
          out.addAnalyticRing(core, r, (1.0F - p) * 0.72F * gAlpha, p);
       }
 
-      // 2. 终幕 Beat 2 — 音速重力轰鸣到达瞬间注入 5 波源 GPU 2D Verlet 物理引力波干涉（与次低频轰鸣毫米级对齐！）
+      // 2. 终幕 Beat 2 — 音速重力轰鸣到达瞬间注入 5 波源 GPU 2D Verlet 物理引力波干涉（与次低频轰鸣毫米级对齐）
       if (fx.soundBoomFired && !fx.climaxRippleInjected) {
          fx.climaxRippleInjected = true;
          out.addImpulse(core, 0.092F, 2.25F, 0.88F);
@@ -298,7 +298,7 @@ final class VacuumCollapseSceneAndOptics {
          float etchAlpha = VacuumCollapseEnvironment.smoothstep(0.5F, 5.5F, st)
             * (1.0F - VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_REDRAW_START + 6.0F, SevenStarPattern.DEFAULT_DURATION, st))
             * etchImplode;
-         // 星图大地在 保持清爽低噪，于清算至交接期缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐！
+         // 星图大地在 保持清爽低噪，于清算至交接期缓慢淡降至 0.68，与 VacuumAftermathFx 无缝对齐
          float bpPostFade = (fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && st >= SevenStarPattern.TICK_FINAL_RECKONING)
             ? Mth.lerp(VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_FINAL_RECKONING, SevenStarPattern.TICK_AFTERMATH_HANDOFF, st), 0.90F, 0.68F)
             : 0.90F;
@@ -480,7 +480,7 @@ final class VacuumCollapseSceneAndOptics {
       float climaxAge = allowClimax ? (st - SevenStarPattern.TICK_FINAL_RECKONING) : -1.0F;
       float climaxPulse = (climaxAge >= 0.0F && climaxAge <= 28.0F) ? (float)Math.exp(-climaxAge * 0.14F) : 0.0F;
 
-      // 音速轰鸣拍包络（独立于 134t 光爆拍，按物理距离精准延后驱动色散与推焦！）
+      // 音速轰鸣拍包络（独立于 134t 光爆拍，按物理距离精准延后驱动色散与推焦）
       float boomPulse = 0.0F;
       if (fx.soundBoomFired && fx.soundBoomRealAge >= 0.0F) {
          float bAge = fx.age(frame.partialTick) - fx.soundBoomRealAge;
@@ -497,7 +497,7 @@ final class VacuumCollapseSceneAndOptics {
       float bloomBoost = (0.10F + 0.24F * nuc + 0.22F * bhBirthPulse + 0.12F * spearImpactPulse + 0.38F * plungeImpactPulse + 0.62F * climaxPulse) * redrawFade * spectatorEnv;
       optics.addBloomMultiplier(1.0F + bloomBoost);
 
-      // 2. 纯冰青×星白径向体积光（God Rays）：终幕启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光！
+      // 2. 纯冰青×星白径向体积光（God Rays）：终幕启用双光源（爆心 + 冲天巨柱中段），赋予整根巨柱神圣穿透耶稣光
       int godRgb = VacuumCollapseEnvironment.blendRgb(VacuumCollapseFx.COL_CYAN, VacuumCollapseFx.COL_WHITE, Math.max(nuc, climaxPulse) * 0.65F);
       Vec3 lightFocus = st < 16.0F ? fx.armillaryWorldPos(st) : (st >= SevenStarPattern.TICK_IMPLOSION_START && allowClimax ? groundCore : fx.currentBlackHoleCenter(st));
       float godStr = (0.38F + 0.30F * nuc + 0.36F * bhBirthPulse + 0.52F * plungeImpactPulse + 1.48F * climaxPulse)
@@ -543,7 +543,7 @@ final class VacuumCollapseSceneAndOptics {
                optics.requestImpactFrame(ImpactFrameSequencer.Preset.VACUUM_CLIMAX, elapsedSec, impEnv * gAlpha);
             }
          }
-         // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 大尺度平滑退潮（严守单波零高频闪变！）
+         // DE explosion_flash 单波抹除曲线：0~2.2t 极速白炽冲顶淹没视野 → 2.2~16.0t 大尺度平滑退潮（严守单波零高频闪变）
          if (realClimaxTicks <= 16.5F && spectatorGentle > 0.01F) {
             float flareEnv;
             if (realClimaxTicks < 2.2F) {
@@ -560,7 +560,7 @@ final class VacuumCollapseSceneAndOptics {
                optics.addFlash(0xECF9FF, flashEnv);
             }
          }
-         // Beat 2 音速到达时叠加径向推焦与强力 FOV 扩张冲击！
+         // Beat 2 音速到达时叠加径向推焦与强力 FOV 扩张冲击
          if (boomPulse > 0.04F && spectatorGentle > 0.01F) {
             optics.addZoomBlur(frame, groundCore, 0.88F * boomPulse * gAlpha * spectatorGentle);
             optics.addFovKick(0.165F * boomPulse * gAlpha * spectatorGentle);
@@ -602,14 +602,14 @@ final class VacuumCollapseSceneAndOptics {
          return 0.0F;
       }
       double camDist = frame.camera.distanceTo(fx.groundCenter);
-      // 远景旁观者即便在 220m 外，于音速到达瞬间依然能感受到低沉的大地远震！
+      // 远景旁观者即便在 220m 外，于音速到达瞬间依然能感受到低沉的大地远震
       float boomDistScale = fx.isLocalCaster()
          ? 1.0F
          : (float)Mth.clamp(1.0 / (1.0 + camDist / 95.0), 0.14, 0.72) * (1.0F - VacuumCollapseEnvironment.smoothstep(260.0F, 340.0F, (float)camDist));
       float nearScale = fx.isLocalCaster() ? 1.0F : (fx.spectatorProximity(frame.camera) * 0.55F);
 
       boolean allowClimax = fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A3A4 && fx.showcaseMode != VacuumCollapseFx.ShowcaseMode.FAST_A1A2;
-      // 129~134t 5t 绝对死寂拍：绝对零震屏！
+      // 129~134t 5t 绝对死寂拍：绝对零震屏
       if (allowClimax && st >= SevenStarPattern.TICK_SILENCE_START && st < SevenStarPattern.TICK_FINAL_RECKONING) {
          return 0.0F;
       }
@@ -639,7 +639,7 @@ final class VacuumCollapseSceneAndOptics {
             float rumble = VacuumCollapseEnvironment.smoothstep(SevenStarPattern.TICK_IMPLOSION_START, SevenStarPattern.TICK_SILENCE_START - 0.8F, st) * 0.28F;
             plungeShake = Math.max(baseP, rumble);
          }
-         // 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷强冲击！）
+         // 地震弹音速主震：精准在 soundBoomFired 瞬间爆发 trauma² 强震（光爆瞬间保持极克制微颤，突出先见光后闻雷强冲击）
          if (fx.soundBoomFired && fx.soundBoomRealAge >= 0.0F) {
             float dtB = fx.age(frame.partialTick) - fx.soundBoomRealAge;
             if (dtB >= 0.0F && dtB <= 26.0F) {

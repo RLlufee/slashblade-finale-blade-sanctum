@@ -117,7 +117,7 @@ void main() {
             + cIndigo * (0.36 * (1.0 - grad))
             + cMag * (razorEdge * tipBoost * (0.32 + 0.72 * splitFlash));
     } else {
-        // 追踪崩裂针刃：深沉漆黑紫曜石底（绝非淡粉薰衣草牙签！）+ 浓郁电光靛紫脊 + 炽烈洋红锋刃
+        // 追踪崩裂针刃：深沉漆黑紫曜石底（绝非淡粉薰衣草牙签）+ 浓郁电光靛紫脊 + 炽烈洋红锋刃
         float facetLit = stSaturate(dot(N, lightDir) * 0.50 + 0.40);
         float tipMag = smoothstep(0.32, 1.0, vUv.x) * (0.72 + 0.68 * splitFlash + 0.45 * overload);
         bodyCol = vec3(0.004, 0.0012, 0.016) + cIndigo * (0.28 + facetLit * 0.52 + riftCrack * 0.82)

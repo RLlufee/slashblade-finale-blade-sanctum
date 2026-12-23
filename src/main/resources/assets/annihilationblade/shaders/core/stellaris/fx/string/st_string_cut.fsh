@@ -16,19 +16,19 @@ out vec4 outEmit;
 #moj_import <annihilationblade:st_string_cosmic.glsl>
 
 // =================================================================================================
-// SE 2「宇宙弦切 · 次元裁界」全分辨率双输出 SCENE Pass（跨代重铸）
-//   Uniform 严格精简至 ~480 / 1024 floats（6 个 3D 切割平面 + 24 条 Gott 双像扭结弦段）：
-//     1. 真·3D 世界空间多板块劈裂滑移：1 道贯天主切面 + 最多 5 道交错连斩副切面，沿切面切向
-//        将山川、建筑、树冠、天空整体劈开错位定格，再三次缓入加速“咔哒”回弹过冲闭合；
-//     2. 极夜双层无尽星海虚空裂腔（100% 淘汰旧脏洋红反色负片！）：宽阔错缝内显露 3D 现实断壁厚度 +
-//        #01030B 极夜墨黑宇宙 + 100% 原生分辨率高密钻石星海/哈勃旋涡星系/16 层视角跟随无尽星空；
-//     3. 纯深空 Kaiser–Stebbins 双侧冷青×天文星金刃锋 + 仅限切壁 ±24px 的 6 波段棱镜色散（0% 粉紫）；
-//     4. 全分辨率 3D 地形/建筑/实体切面交线（abs(dot(worldRel - P0, N))）：切面穿过山坡、台阶、墙面与
-//        屋顶处自动蜿蜒燃出零 Z-fighting 炽白星渊交界灼线；
-//     5. 裂天银河余韵隙（Sky Tear）与保留的 Gott (1985) 景深比例无畸变锥形双像（三重深度防前景鬼影）。
+// SE 2「宇宙弦切 · 次元裁界」全分辨率双输出 SCENE Pass
+//   Uniform 约 480 / 1024 floats（6 个 3D 切割平面与 24 条 Gott 双像扭结弦段）：
+//     1. 3D 世界空间多板块滑移：1 道主切面与最多 5 道副切面，沿切面切向
+//        将地形、建筑、树冠与天空切开并错位，再三次缓入加速回弹过冲闭合；
+//     2. 暗色双层星空虚空裂腔：错缝内显示 3D 现实断壁厚度、
+//        #01030B 暗色背景、原生分辨率星海、旋涡星系与 16 层视角跟随星空；
+//     3. Kaiser–Stebbins 双侧冷青与星金刃锋，以及切壁 ±24px 内的 6 波段棱镜色散（不含粉紫）；
+//     4. 全分辨率 3D 地形、建筑与实体切面交线（abs(dot(worldRel - P0, N))）：
+//        穿过山坡、台阶、墙面与屋顶处生成交界亮线（避免 Z-fighting）；
+//     5. 天空裂隙余韵（Sky Tear）与 Gott (1985) 景深比例锥形双像（三重深度防护前景鬼影）。
 // =================================================================================================
 uniform sampler2D Sampler0;      // 线性 HDR 当前场景
-uniform sampler2D Sampler1;      // 全分辨率 R32F 纯净不透明场景深度
+uniform sampler2D Sampler1;      // 全分辨率 R32F 不透明场景深度
 uniform sampler2D Sampler2;      // 256×1 RGBA16F 黑体 LUT
 uniform sampler2D Sampler3;      // 64×64 蓝噪声
 uniform sampler3D Noise3D;       // GL_TEXTURE12: 64³ 体积噪声
@@ -46,14 +46,14 @@ uniform vec4 ReliefParams; // xy = reliefUvMax, z = hasRelief(>0.5), w = 0
 uniform vec4 StringMeta;   // x = planeCount(0..6), y = segCount(0..24), z = qualityTier(0..3), w = snapClosureFlash(0..1)
 uniform vec4 ScreenBounds; // xy = minUv, zw = maxUv
 
-// 6 个真实 3D 世界切割平面（6×5 = 30 vec4 = 120 floats）
+// 6 个 3D 世界切割平面（6×5 = 30 vec4 = 120 floats）
 uniform vec4 PlaneOriginLen[6];   // xyz = 平面锚点相对相机(m), w = 3D 有效半长(m)
 uniform vec4 PlaneNormalGap[6];   // xyz = 单位 3D 法线 N, w = 屏幕裂口半宽 gapHalfPx(px)
 uniform vec4 PlaneTangentSlip[6]; // xyz = 单位 3D 滑移切向 T, w = 屏幕滑移错位 slipPx(带符号 px)
 uniform vec4 PlaneScrLine[6];     // xy = 投影锚点屏幕 UV, zw = 屏幕单位切向方向(像素空间归一化)
 uniform vec4 PlaneState[6];       // x = alpha(0..1), y = sweepReach(0..1.2), z = seamGlow(0..1.5), w = floor(isMaster)+fract(seed01)
 
-// 24 条局部 Gott 景深无畸变双像与 Kaiser-Stebbins 弦段（24×3 = 72 vec4 = 288 floats）
+// 24 条局部 Gott 景深双像与 Kaiser-Stebbins 弦段（24×3 = 72 vec4 = 288 floats）
 uniform vec4 SegA[24];    // xy = 裁剪端点 A UV, z = 1/viewZ_A, w = 无穷远亏角像素 deficitPx
 uniform vec4 SegB[24];    // xy = 裁剪端点 B UV, z = 1/viewZ_B, w = alpha(0..1)
 uniform vec4 SegMeta[24]; // x = tension(0..1), y = snapFlash(0..1), z = ksSign, w = floor(kind)+fract(seed01)
@@ -89,7 +89,7 @@ float reliefVisibility(vec2 uv, float targetDist, vec2 reliefMax, bool hasRelief
 
 void main() {
     vec2 uv = texCoord;
-    // ── 一致控制流最顶部求视线、角足迹与原画面（严格零 GLSL UB） ──
+    // 在一致控制流顶部计算视线、角足迹与原画面，避免 GLSL 未定义行为
     vec4 viewCorner = InvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 viewRay = normalize(viewCorner.xyz / (max(abs(viewCorner.w), 1.0e-5) * (viewCorner.w < 0.0 ? -1.0 : 1.0)));
     float cosView = max(-viewRay.z, 0.12);
@@ -153,7 +153,7 @@ void main() {
     // 第一人称贴脸超近保护（避免 0.9m 内持刀手部边缘误撕裂）
     float nearCamGuard = isSky ? 1.0 : smoothstep(0.95, 2.25, sceneT);
 
-    // ════════════════════ 阶段 A：真·3D 世界空间多板块切割平面（最多 6 面） ════════════════════
+    // ════════════════════ 阶段 A：3D 世界空间多板块切割平面（最多 6 面） ════════════════════
     float screenDiag = length(safeSize);
     for (int p = 0; p < 6; p++) {
         if (p >= planeCount) {
@@ -207,14 +207,14 @@ void main() {
             sweepMask = startEnv * tipEnv;
         }
 
-        // 计算射线与 3D 切面交距（用于精确保护前景与深度视差）
+        // 计算射线与 3D 切面交距，用于保护前景与深度视差
         float anchorDist = max(length(P0), 1.5);
         float denom = dot(rd, N3);
         float tPlane = (abs(denom) > 0.025) ? (dot(P0, N3) / denom) : anchorDist;
         float refPlaneT = (tPlane > 0.5 && tPlane < 180.0) ? tPlane : anchorDist;
 
         if (sweepMask > 0.004) {
-            // 1. 整块空间板块滑移错位（主切面推开整个半屏，副切面推开宽阔多面体板块！）
+            // 1. 空间板块滑移错位（主切面偏移半屏，副切面偏移多面体板块）
             float depthMod = isSky ? 1.0 : mix(0.76, 1.0, smoothstep(2.0, 28.0, sceneT));
             float bandFalloff = isMaster
                 ? 1.0
@@ -225,24 +225,24 @@ void main() {
                 minPlaneRefT = min(minPlaneRefT, isMaster ? 1.2 : min(refPlaneT, anchorDist));
             }
 
-            // 局部切壁棱镜色散（严格局限于切口 ±26px，远离切口像素级锐利零彩边！）
+            // 局部切壁棱镜色散（限于切口 ±26px 范围内）
             float dispDecay = isMaster ? (28.0 * pxScale) : (18.0 * pxScale);
             float localDisp = exp(-absAcross / max(dispDecay, 8.0)) * sweepMask * pAlpha * stSaturate(abs(slipPx) / (10.0 * pxScale));
             prismMask = max(prismMask, localDisp);
 
-            // Kaiser–Stebbins 相对论冷青 vs 暖星金空间阶跃（即使在纯白昼蓝天前也劈出泾渭分明的两界！）
+            // Kaiser–Stebbins 相对论冷青与星金空间阶跃
             float ksWidth = isMaster ? (96.0 * pxScale) : (40.0 * pxScale);
             float ksBand = exp(-pow(absAcross / max(ksWidth, 18.0), 1.35)) * sweepMask * pAlpha;
             ksStepAccum += tanh(acrossPx / max(4.0 * pxScale, 2.5)) * (isMaster ? 0.92 : 0.42) * ksBand;
 
-            // 2. 宽阔错位裂缝（极夜星海虚空裂腔 + 3D 现实断层厚壁 + 冰青/星金双侧燃锋）
-            // 引入极克制的晶体断裂微锯齿（沿切线长度方向高频抖动，绝不糊成波浪线）
+            // 2. 错位裂缝（暗色星空裂腔、3D 现实断层厚壁与冰青/星金双侧边光）
+            // 沿切线长度方向加入小幅度高频晶体断裂抖动
             float jagSeed = alongPx * (0.014 / pxScale) + pSeed * 37.1;
             float jag = (sin(jagSeed * 2.7) * 0.5 + sin(jagSeed * 6.3 + 1.4) * 0.35 + sin(jagSeed * 13.1) * 0.15);
             float effGap = gapHalfPx * (1.0 + jag * 0.14) * sweepMask;
             float effSkyGap = skyGapPx * (1.0 + jag * 0.14) * sweepMask;
             if (isSky && isMaster && effSkyGap > 0.4) {
-                // 天空裂天银河隙：随两端柔和收敛成清晰的锐利天裂
+                // 天空裂隙：两端收敛为较窄切口
                 float skyAlongTaper = 1.0 - smoothstep(maxSpanPx * 0.38, maxSpanPx * 0.92, abs(alongPx));
                 float skyGap = effSkyGap * (0.45 + 0.55 * skyAlongTaper);
                 skyTearMask = max(skyTearMask, (1.0 - smoothstep(max(0.5, skyGap * 0.55), max(1.0, skyGap), absAcross)) * pAlpha * sweepMask);
@@ -250,7 +250,7 @@ void main() {
 
             if (effGap > 0.65) {
                 float gapInner = 1.0 - smoothstep(max(0.4, effGap - 1.6 * pxScale), max(1.0, effGap), absAcross);
-                // 3D 现实断层厚壁（紧贴裂口内缘 2.2~4.2px 的极深邃黑曜琉璃斜面切壁）
+                // 3D 现实断层厚壁（紧贴裂口内缘 2.2~4.2px 的暗色斜面切壁）
                 float crustThickness = clamp(effGap * 0.16, 1.6 * pxScale, 4.0 * pxScale);
                 float crustRing = (1.0 - smoothstep(0.0, crustThickness, abs(absAcross - (effGap - crustThickness * 0.35))))
                                 * smoothstep(effGap * 0.45, effGap * 0.82, absAcross);
@@ -258,7 +258,7 @@ void main() {
                 crustWallMask = max(crustWallMask, crustRing * pAlpha * nearCamGuard);
             }
 
-            // 双侧切壁极锋利刀刃光 + 黑曜外唇（严格阻挡光晕向极夜星海裂口内部渗白！）
+            // 双侧切壁窄亮边与暗色外唇，减少光晕渗入裂口内部
             float activeWallGap = (isSky && skyOnlyGap) ? effSkyGap : effGap;
             float activeWallVis = (skyOnlyGap && !isSky) ? 0.0 : 1.0;
             float wallDist = abs(absAcross - activeWallGap * 0.98);
@@ -270,7 +270,7 @@ void main() {
                 float flicker = 0.90 + 0.10 * sin(alongPx * (0.045 / pxScale) - StTime * 34.0 + pSeed * ST_TAU);
                 float coreW = (isMaster ? 1.15 : 0.85) * pxScale;
                 float haloW = (isMaster ? 4.8 : 3.2) * pxScale;
-                // 当裂口宽阔张开时，外溢晕光仅允许向裂口外侧漫射，裂口内部压至 5% 绝对守护极夜深空黑底！
+                // 裂口张开时仅允许晕光向外侧漫射，裂口内部压至 5% 以维持暗背景
                 float outsideGuard = (activeWallGap > 2.2 * pxScale)
                     ? mix(0.05, 1.0, smoothstep(activeWallGap * 0.80, activeWallGap * 1.02, absAcross))
                     : 1.0;
@@ -278,7 +278,7 @@ void main() {
                 float wHalo = exp(-wallDist / max(haloW, 2.2)) * outsideGuard;
                 vec3 ksEdge = stStringKaiserEdgeColor(side2, phase);
 
-                // 咔哒闭合瞬间 1~2 帧：仅沿主切缝核心闪现极细冷白/黑曜极性硬切（0% 洋红！）
+                // 闭合时 1~2 帧：沿主切缝核心闪现窄冷白与暗色切线（不含洋红）
                 if (isMaster && snapClosureFlash > 0.05 && absAcross < 4.0 * pxScale) {
                     razorSnapMask = max(razorSnapMask, (1.0 - smoothstep(1.0 * pxScale, 3.2 * pxScale, absAcross)) * snapClosureFlash * sweepMask);
                 }
@@ -291,7 +291,7 @@ void main() {
             }
         }
 
-        // 3. 精确 3D 世界地形/建筑/实体切面交线（激光焦黑刻痕 + 极细冷青/星白切锋，严防浅角掠射拉宽！）
+        // 3. 3D 世界地形、建筑与实体切面交线（暗槽与冷青/星白切线，限制浅角掠射拉宽）
         if (!isSky && !skyOnlyGap && sceneT < 82.0) {
             vec3 dW = worldRel - P0;
             float dist3D = dot(dW, N3);
@@ -302,7 +302,7 @@ void main() {
                 if (rOnPlane < halfLen3D) {
                     float lenFade = 1.0 - smoothstep(halfLen3D * 0.72, halfLen3D, rOnPlane);
                     float rVis = reliefVisibility(uv, sceneT, reliefMax, hasRelief);
-                    // 仅保留锐利狭窄的激光刻缝（0.022m 黑槽 + 0.014m 炽白芯 + 0.048m 冰青/星金微晕）
+                    // 窄刻缝（0.022m 暗槽、0.014m 亮芯与 0.048m 冰青/星金微晕）
                     float darkCut = exp(-pow(absD3 / 0.028, 2.0)) * lenFade * pAlpha * rVis;
                     float coreCut = exp(-pow(absD3 / 0.014, 2.0)) * lenFade * pAlpha * rVis;
                     float glowCut = exp(-absD3 / 0.052) * lenFade * pAlpha * rVis;
@@ -323,7 +323,7 @@ void main() {
         }
     }
 
-    // ════════════════════ 阶段 B：保留天体物理 Gott (1985) 景深比例无畸变双像（最多 24 段） ════════════════════
+    // ════════════════════ 阶段 B：Gott (1985) 景深比例双像（最多 24 段） ════════════════════
     float domLensWeight = 0.0;
     vec2 domCutOffsetUv = vec2(0.0);
     vec2 domGhostOffsetUv = vec2(0.0);
@@ -412,7 +412,7 @@ void main() {
         }
     }
 
-    // ════════════════════ 阶段 C：合成 3D 板块错位世界 + 双像 + 极夜双层无尽星海虚空裂腔 ════════════════════
+    // ════════════════════ 阶段 C：合成 3D 板块错位世界、双像与暗色双层星空裂腔 ════════════════════
     vec2 tectonicUv = (tectonicOffsetPx * invSize) * borderTaper;
     vec2 totalShiftUv = tectonicUv + domCutOffsetUv + secLensOffsetUv;
     vec3 composedCol = origCol;
@@ -422,7 +422,7 @@ void main() {
         float refT = min(minPlaneRefT, domLensStringT);
         vec3 shiftedCol = sampleProtectedScene(uv, totalShiftUv, refT, reliefMax, hasRelief);
 
-        // 局部 6 波段棱镜色散（仅切壁附近强色散，远离切口像素锐利零紫边！）
+        // 局部 6 波段棱镜色散（限于切壁附近）
         vec2 dispUv = domDispOffsetUv + tectonicUv * (0.11 * stSaturate(prismMask));
         if (highQual && dot(dispUv, dispUv) > 1.0e-10) {
             vec3 cR = sampleProtectedScene(uv, totalShiftUv + dispUv, refT, reliefMax, hasRelief);
@@ -445,7 +445,7 @@ void main() {
         }
     }
 
-    // Kaiser–Stebbins 纯深空冷冰青 vs 暖星金阶跃断层（0% 粉紫！）
+    // Kaiser–Stebbins 冷冰青与星金阶跃断层（不含粉紫）
     if (abs(ksStepAccum) > 0.004) {
         float ks = clamp(ksStepAccum, -0.90, 0.90);
         vec3 ksMul = (ks >= 0.0)
@@ -460,14 +460,14 @@ void main() {
         composedCol = mix(composedCol, vec3(0.0012, 0.0028, 0.0110), stSaturate(darkEdge));
     }
 
-    // 极夜双层无尽星海虚空裂腔（板块劈开缝隙 + 裂天银河隙，彻底取代旧脏负片！）
+    // 暗色双层星空虚空裂腔（板块劈开缝隙与天空裂隙）
     float abyssCover = stSaturate(max(voidChasmMask, skyTearMask));
     vec3 abyssEmit = vec3(0.0);
     if (abyssCover > 0.004 || crustWallMask > 0.004) {
         vec3 abyssBody, abyssStars;
         stEvalStringCosmicAbyss(rd, InvView, StTime, angFoot, phase, Noise3D, Sampler2, 0.90, abyssBody, abyssStars);
 
-        // 3D 现实断层厚壁（将邻近现实色彩压成极暗黑曜琉璃切面并染皇家蓝折射边）
+        // 3D 现实断层厚壁（邻近色彩压暗并叠加皇家蓝折射边）
         if (crustWallMask > 0.004) {
             vec3 crustCol = composedCol * vec3(0.14, 0.22, 0.42) + cRoyal * 0.08;
             composedCol = mix(composedCol, crustCol, stSaturate(crustWallMask * 0.92));
@@ -476,13 +476,13 @@ void main() {
         if (abyssCover > 0.004) {
             composedCol = mix(composedCol, abyssBody, abyssCover * 0.996);
             abyssEmit = abyssStars * (abyssCover * 1.25);
-            // 极夜虚空裂腔内部绝对抑制之前通道遗留的灰白杂光，守护如漆宇宙背景！
+            // 裂腔内部抑制先前通道残留的灰白杂光，维持暗背景
             planeEmitAccum *= mix(1.0, 0.22, abyssCover);
             prevEmit *= mix(1.0, 0.25, abyssCover);
         }
     }
 
-    // 咔哒闭合瞬间 1~2 帧：极细冷白/黑曜硬切线（0% 洋红杂色）
+    // 闭合时 1~2 帧：窄冷白与暗色硬切线（不含洋红杂色）
     if (razorSnapMask > 0.01) {
         float lum = dot(composedCol, vec3(0.2126, 0.7152, 0.0722));
         vec3 crispSnap = (lum > 0.16) ? vec3(0.002, 0.005, 0.016) : (cWhite * 1.25);

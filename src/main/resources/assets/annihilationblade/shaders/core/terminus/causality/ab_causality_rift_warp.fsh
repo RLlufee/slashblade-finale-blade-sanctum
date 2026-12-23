@@ -2,7 +2,7 @@
 
 #moj_import <annihilationblade:st_common.glsl>
 
-// 湮灭之刃 SE 3「因果坍缩·时空裂痕」Stage 2b 真 3D 碎镜棱面折射 & 愈合残疤扭曲通道（v2 精雕版）
+// 湮灭之刃 SE 3 Stage 2b 棱面折射与残疤扭曲通道
 // 写入 RGBA16F WarpMask（RG = 精确屏幕 UV 阶跃折面位移, B = vViewDist * weight 前景防鬼影深度, A = weight）
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声
@@ -68,7 +68,7 @@ void main() {
         off = prismDir * mag;
         w = alpha * edgeFade * 0.80;
     } else if (vPartId == 3) {
-        // Part 3 闭合后 3 秒透明空间愈合残疤：清晰可辨的锯齿玻璃折断错位细痕（令地平线与草地沿缝清晰错开数毫米！）
+        // Part 3 闭合后 3 秒透明空间愈合残疤：清晰可辨的锯齿玻璃折断错位细痕（令地平线与草地沿缝清晰错开数毫米）
         float crossD = abs(vUv.y);
         float endTaper = pow(max(1.0 - vUv.x * vUv.x, 1.0e-4), 0.72);
         float slitFall = exp(-crossD * 4.6) * endTaper;

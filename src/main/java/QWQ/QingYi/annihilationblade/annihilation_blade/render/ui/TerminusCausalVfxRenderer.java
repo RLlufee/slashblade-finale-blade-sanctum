@@ -156,7 +156,7 @@ public final class TerminusCausalVfxRenderer {
    /**
     * 通用持久因果场定长 {@code vec4} Uniform 绑定辅助：
     * 由 {@code ab_tooltip_blackhole}（Z1 光追）与 {@code ab_tooltip_causal_field}（Z1.5 全分辨率）共享同一真相源，
-    * 确保 100% 同构且零偏差！
+    * 确保 100% 同构且零偏差
     */
    public static void bindCausalFieldUniforms(
       ShaderInstance shader,

@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 1「断空」3D 实体单平面剖分 HDR Pass（精修版：严格门控仅 2px 切缝进 Bloom，绝不把实体爆成白砖！）
+// 湮灭之刃 SE 1 3D 实体单平面剖分 HDR Pass（仅允许约 2px 切缝进入 Bloom，避免实体主体过曝）
 uniform sampler2D Sampler0; // R32F 世界场景深度
 uniform sampler2D Sampler1; // 皮肤贴图
 uniform sampler2D Sampler2; // 64x64 蓝噪声

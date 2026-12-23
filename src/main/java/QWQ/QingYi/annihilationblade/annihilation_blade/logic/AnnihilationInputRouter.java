@@ -234,7 +234,7 @@ public final class AnnihilationInputRouter {
          return;
       }
 
-      // 断空成功启动后立刻取消本次原生 DoSlashEvent，防止起手大范围 EntitySlashEffect 把面前怪直接砍死露红尸！
+      // 断空成功启动后立刻取消本次原生 DoSlashEvent，防止起手大范围 EntitySlashEffect 把面前怪直接砍死露红尸
       if (dispatchSlashEffects(player, state)) {
          event.setCanceled(true);
       }

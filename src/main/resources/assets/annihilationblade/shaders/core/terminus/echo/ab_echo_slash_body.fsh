@@ -4,7 +4,7 @@
 
 // =================================================================================================
 // 湮灭之刃 SE 4「归墟回响」空间玻璃崩裂反斩刀弧 × 超锐内凹 4 芒星（Body Pass · c 精铸版）
-//   - 避免平涂紫胶带、粉红直边与胖白蛋星芒！
+//   - 避免平涂紫胶带、粉红直边与胖白蛋星芒
 //   - Part 5: 3D 弯曲月牙刀弧 —— 双八度 Noise3D 玻璃崩裂锯齿内缘 + 75% 极夜墨黑空间伤口 + 圆形微星 + 剃刀单锋
 //   - Part 6: 空间撕裂直线黑痕斩线（暗曜深渊裂口 + 极细冷白切缝）
 //   - Part 7: 超锐内凹 4 芒闪星（极小核心 + 纤长冷白星针，0% 白蛋感、0% 矩形硬边）
@@ -77,7 +77,7 @@ void main() {
         float crackLine = pow(clamp(ridge, 0.0, 1.0), 8.0);
         float microShard = smoothstep(0.76, 0.94, sB.b);
 
-        // 玻璃崩裂不规则锯齿内缘 + 笔直剃刀外缘（u 越靠两端切口越窄，自然成月牙锋尖！）
+        // 玻璃崩裂不规则锯齿内缘 + 笔直剃刀外缘（u 越靠两端切口越窄，自然成月牙锋尖）
         float endNarrow = (1.0 - tipTaper) * 0.46;
         float innerThresh = 0.14 + endNarrow + shardNoise * 0.32 + (1.0 - alphaIn) * 0.24;
         float jaggedInner = smoothstep(innerThresh, innerThresh + 0.11 + dV, v);
@@ -134,7 +134,7 @@ void main() {
         col = mix(col, vec3(0.97, 0.99, 1.0) * needleCore, bp);
         outAlpha = clamp(max(darkTrench * 0.90, needleCore), 0.0, 1.0) * alphaIn;
     } else {
-        // Part 7: 超锐内凹 4 芒闪星（双曲线星针，绝无肥胖白蛋！）
+        // Part 7: 超锐内凹 4 芒闪星（双曲线星针，绝无肥胖白蛋）
         vec2 p = vUv;
         float r = length(p);
         float edgeMask = (1.0 - smoothstep(0.65, 0.99, abs(p.x))) * (1.0 - smoothstep(0.65, 0.99, abs(p.y)));

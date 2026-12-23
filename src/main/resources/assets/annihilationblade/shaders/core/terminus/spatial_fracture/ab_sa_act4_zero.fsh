@@ -4,17 +4,17 @@
 #moj_import <annihilationblade:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 SA 导演过场 · Act IV「奇点归零·CRT 死寂与四拍断界剃刀处决」（彻底重铸）
-// 双输出 MRT（outColor + outEmit），彻底铲除旧版“粗糊荧光管、粗刻度量角器圆环、第 4 拍嘴唇状椭圆口”的廉价感：
-//   1. [0.00 .. 0.44] 蓝图残骸向心抽干 → 物理 CRT 纵压成剃刀纯白横线 → 横向坍缩为针尖（零色散纯白星芒）；
-//   2. [0.44 .. 0.58] 0.50s 绝对死寂呼吸拍：极夜纯黑中唯余一颗微颤恒星针尖；
-//   3. [0.58 .. 1.00] 四拍高张力「片切刃（Katakiriha）断界剃刀居合 × 黑曜空间镜壁刚体剪切」：
-//      - 每一刀均为大曲率半径（R > 6.0）紧绷拔刀反曲弧，具备 1.2px 极锐恒星白刃口、单侧黑曜血槽（樋）与冷青金属刀身，
-//        零波浪噪声毛边、零粗糊霓虹光管；
-//      - 刀锋掠过即对整个二维视口空间施加真实数学半平面刚体错位（Rigid Half-Plane Shear），
-//        扯开硬边纯黑真空断层与 1.0px 双侧冷棱镜折射玻璃刃唇；后一刀将前一刀的玻璃断层硬生生剪断错位，交点迸发一闪十字星芒；
-//      - 第 4 拍终焉破界斩：交叉刀网引爆整块黑曜次元玻璃，化作数十块硬脆不规则黑曜多边形残片向四周碎裂飞散（0 椭圆嘴唇口！），
-//        从崩碎的多边形黑曜碎块缝隙间直接透出 Act V 的极夜深空与高维 4D 超立方体寒芒！
+// 湮灭之刃 SA 过场 Act IV：CRT 收束、暗场停顿与四拍剪切斩击
+// 双输出 MRT（outColor + outEmit）：
+//   1. [0.00 .. 0.44] 线稿帧向心收缩并按 CRT 纵横压缩至白线与中心白点（无色散白星芒）；
+//   2. [0.44 .. 0.58] 0.50s 暗场停顿：纯黑背景中心保留低抖动亮点；
+//   3. [0.58 .. 1.00] 四拍片切刃（Katakiriha）斩击与半平面刚体剪切：
+//      - 每道轨迹为大曲率半径（R > 6.0）反曲弧，包含 1.2px 窄白刃线、单侧暗槽（樋）与冷青刀腹，
+//        不使用噪声扰动边缘；
+//      - 对二维视口施加半平面刚体错位（Rigid Half-Plane Shear），
+//        形成硬边纯黑断层与 1.0px 双侧色散边；后续斩击剪切前一刀轨迹并在交点叠加十字星芒；
+//      - 第 4 拍：多边形暗色残片沿直线裂隙向外分离散开，
+//        缝隙后透出 Act V 深空背景与 4D 超立方体线框。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // Act III 蓝图残骸帧（供前半段 CRT 纵→横压扁折叠）
@@ -30,13 +30,13 @@ in vec2 texCoord;
 out vec4 outColor;
 out vec4 outEmit;
 
-// 计算大曲率半径紧绷太刀反曲弧（Sori）精确有向距离（彻底杜绝紧圆弧马卡龙/嘴唇感，保持拔刀疾斩的直线张力！）
+// 计算大曲率半径反曲弧（Sori）有向距离（控制曲率避免近距小圆弧）
 float sdTautKatanaCurve(vec2 p, vec2 dir, vec2 nrm, float off, float sori, out float outAlong) {
     outAlong = dot(p, dir);
     return dot(p, nrm) - off - sori * (outAlong * outAlong - 0.32);
 }
 
-// 评估被逐刀刚体剪切错位的「深渊黑曜次元晶壁」（>84% 极夜纯黑底，仅刀震应力波唤醒 1.0px 纤锐 4D 晶丝与图 8 同源折线裂纹！）
+// 评估经逐拍刚体剪切的暗色晶壁背景（大部分区域为低亮度黑底，仅应力区显示 1.0px 4D 线框与折线裂纹）
 void evalShearedObsidianMonolith(
     vec2 pSheared, float slashStage, float slashFlash, float minFaultDist, float t, float seed, float inVacuumGap,
     inout vec3 col, inout vec3 emit
@@ -47,21 +47,21 @@ void evalShearedObsidianMonolith(
     }
 
     float r = length(pSheared);
-    // 刀锋两侧空间应力冲击区更亮，远离刀口处沉入极夜黑曜，杜绝满屏杂乱网格抢戏
+    // 斩击线两侧应力区提高亮度，远离处压暗为黑底以减少背景网格干扰
     float stressWave = exp(-minFaultDist * 5.2) * (0.55 + 0.65 * slashFlash) + 0.16 + 0.28 * slashFlash;
 
-    // 1. 极细 1.0px 高维 4D 超立方体建筑晶丝（锐度 540，彻底根除旧版 235 粗白霓虹管糊成一团！）
+    // 1. 1.0px 高维 4D 超立方体线框（指数系数 540，收窄线宽）
     vec2 tessOuter = abSaTesseractField(pSheared * 1.08, 1.18 + seed * 6.28, 0.64);
     vec2 tessInner = abSaTesseractField(pSheared * 2.10, -0.72 + seed * 3.14, 0.56);
     float wireOuter = exp(-tessOuter.x * 540.0) * smoothstep(0.95, 0.12, r);
     float wireInner = exp(-tessInner.x * 580.0) * smoothstep(0.55, 0.04, r);
 
-    // 2. 图 8 同款大尺度硬朗多边形黑曜玻璃裂网（1.2px 锋锐折线 + 块间极微弱黑曜镜面倾角反光）
+    // 2. 大尺度多边形裂网（1.2px 窄折线与块间低强度镜面倾角反光）
     vec4 wallVor = abSaVoronoiShards(pSheared * 3.3 + vec2(seed * 7.3, -seed * 4.9), 0.90);
     float glassSeam = 1.0 - smoothstep(0.0012, 0.0052, wallVor.x);
     float facetSheen = pow(wallVor.y, 3.0) * exp(-minFaultDist * 6.5) * 0.055;
 
-    // 3. 原画 annihilation_blade.png 右上同款 1px 极细天文测绘辅助斜线与空心微菱形锚点（彻底取代廉价粗刻度量角器圆环！）
+    // 3. 参考 annihilation_blade.png 贴图元素的 1px 辅助斜线与空心小菱形锚点
     float auxLine = exp(-abs(dot(pSheared - vec2(0.08, 0.04), normalize(vec2(0.64, 0.768)))) * 680.0)
                   * smoothstep(0.75, 0.15, r) * 0.45;
     vec2 diaP1 = pSheared - vec2(-0.34, 0.16);
@@ -83,7 +83,7 @@ void evalShearedObsidianMonolith(
           + seamTint * (glassSeam * 0.78 * stressWave * vis);
 }
 
-// 评估单道「片切刃（Katakiriha）高张力剃刀居合斩 + 硬边真空断层 + 飞溅三角黑曜碎晶」
+// 评估单道片切刃（Katakiriha）斩击、硬边断层与三角形碎晶
 void evalRazorExecutionCut(
     vec2 p, vec2 dir, vec2 nrm, float off, float sori,
     float beatAge, float focusAlong, float gapMaxHalf, float bladeSheathW,
@@ -96,24 +96,24 @@ void evalRazorExecutionCut(
     float along;
     float signedD = sdTautKatanaCurve(p, dir, nrm, off, sori, along);
 
-    // 极速拔刀贯屏（0.24 拍内从一端贯通全银幕至另一端，干脆利落绝不拖泥带水！）
+    // 在 0.24 拍内由一端扫至画幅另一端
     float drawT = clamp(beatAge * 4.2, 0.0, 1.0);
     float drawEase = 1.0 - pow(1.0 - drawT, 3.0);
     float headPos = mix(-1.62, 1.62, drawEase);
     float cutSpan = smoothstep(-1.58, -1.32, along) * (1.0 - smoothstep(headPos - 0.03, headPos + 0.015, along));
 
-    // ─── A. 物理硬边空间真空断层裂口（硬脆玻璃台阶切口 + 1.0px 双侧冷棱镜刃唇，0 模糊粗白带！） ───
+    // --- A. 硬边断层裂口（台阶切口与 1.0px 双侧色散边）
     if (cutSpan > 0.005) {
         float openEnv = smoothstep(0.02, 0.28, beatAge);
         float centerTaper = clamp(1.0 - pow(along / 1.68, 4.0), 0.0, 1.0);
         float gapHalf = gapMaxHalf * openEnv * (0.35 + 0.65 * centerTaper);
 
-        // 切口内部沉入绝对深渊死黑（像两块厚黑曜玻璃被利刃硬生生错位推开！）
+        // 切口内部输出纯黑
         float inGap = (1.0 - smoothstep(gapHalf - 0.0014, gapHalf + 0.0014, abs(signedD))) * cutSpan;
         col = mix(col, vec3(0.0005, 0.0010, 0.0035), inGap * 0.98);
         emit *= (1.0 - inGap * 0.96);
 
-        // 上下两片错位玻璃边缘各自仅 1.0px 极锐高光切棱（一侧冰青冷银，另一侧微带冷靛/裂界洋红棱镜色散！）
+        // 上下错位边缘各保留 1.0px 窄高光边（一侧冰青冷银，另一侧微带靛蓝/洋红色散）
         float distLipPos = abs(signedD - gapHalf);
         float distLipNeg = abs(signedD + gapHalf);
         float razorLipPos = exp(-distLipPos * 760.0) * cutSpan * openEnv;
@@ -130,7 +130,7 @@ void evalRazorExecutionCut(
               + lipColB * ((razorLipNeg * 3.2 + subRimNeg * 0.62) * coolDecay);
     }
 
-    // ─── B. 挥刀瞬态「片切刃（Katakiriha）」锋芒（单侧锐薄冷钢刀身 + 黑曜血槽 + 1.2px 刺目白刃线 + 焦点一闪十字星芒） ───
+    // --- B. 片切刃瞬态高亮（单侧冷青刀腹、暗槽、1.2px 白刃线与交点十字星芒）
     float flashFade = 1.0 - smoothstep(0.10, 0.72, beatAge);
     if (flashFade > 0.005 && cutSpan > 0.005) {
         float tailPos = mix(-1.62, 0.85, clamp((beatAge - 0.06) * 2.2, 0.0, 1.0));
@@ -138,14 +138,14 @@ void evalRazorExecutionCut(
         float taper = sin(clamp((along - (-1.55)) / 3.10, 0.0, 1.0) * ST_PI);
         float sheathW = bladeSheathW * (0.35 + 0.65 * taper) * flashFade;
 
-        // 1) 刃口（signedD == 0）：1.2px 手术刀级恒星白极细亮芯
+        // 1) 刃口（signedD == 0）：1.2px 窄白亮线
         float cuttingWire = exp(-abs(signedD) * 780.0) * activeSeg * flashFade;
 
-        // 2) 片切刃单侧金属刀腹（仅在 signedD < 0 刀背侧展开极窄高反差流光，刃前 signedD > 0 陡峭截断绝不糊边！）
+        // 2) 单侧刀腹（仅在 signedD < 0 侧展开窄高对比亮带，signedD > 0 侧陡峭截断）
         float spineSide = step(signedD, 0.0);
         float normBack = clamp(-signedD / max(sheathW, 0.0015), 0.0, 2.0);
         float metallicBelly = spineSide * (1.0 - smoothstep(0.15, 1.0, normBack)) * activeSeg * flashFade;
-        // 紧贴刃口后侧的一条 1.5px 纯黑血槽（樋 / Fuller），赋予冷兵器清晰层次！
+        // 刃口后侧 1.5px 暗槽（樋 / Fuller）以分离明暗层次
         float darkFuller = spineSide * exp(-pow((normBack - 0.24) / 0.11, 2.0)) * activeSeg * flashFade;
         float tightEdgeAura = exp(-abs(signedD) * 240.0) * activeSeg * flashFade;
 
@@ -157,7 +157,7 @@ void evalRazorExecutionCut(
               + accentTint * (spineSide * exp(-abs(normBack - 0.92) * 9.0) * activeSeg * flashFade * 1.65)
               + AB_SA_STAR_WHITE * (cuttingWire * 6.8);
 
-        // 3) 居合一闪焦点横向变形星芒（Anamorphic Horizon Glint）
+        // 3) 焦点横向变形星芒（Anamorphic Horizon Glint）
         vec2 focusP = dir * focusAlong + nrm * (off + sori * (focusAlong * focusAlong - 0.32));
         vec2 df = p - focusP;
         float focusReach = smoothstep(focusAlong - 0.12, focusAlong + 0.02, headPos);
@@ -172,7 +172,7 @@ void evalRazorExecutionCut(
         }
     }
 
-    // ─── C. 沿断层切线高速飞溅的硬朗锐角三角形微晶残屑（替代圆糊光斑） ───
+    // --- C. 沿断层切线移动的锐角三角形碎屑
     float shardLife = smoothstep(0.01, 0.10, beatAge) * (1.0 - smoothstep(0.45, 1.35, beatAge));
     if (shardLife > 0.01 && abs(signedD) < 0.13) {
         float driftU = along - beatAge * 0.65;
@@ -209,7 +209,7 @@ void main() {
     vec3 col = AB_SA_BP_INK;
     vec3 emit = vec3(0.0);
 
-    // ─── 拍次 1：物理 CRT 纵→横折叠压扁（零杂色纯黑白，配合零色散纯白变形水平星芒） ───
+    // --- 拍次 1：CRT 纵横压缩（纯黑白与无色散水平星芒）
     if (actP < 0.48) {
         float scaleY = mix(1.0, 0.0045, vSquash * vSquash);
         float scaleX = mix(1.0, 0.0085, hSquash * hSquash);
@@ -236,7 +236,7 @@ void main() {
         emit += AB_SA_BP_PAPER * (lineY * 4.8 + pin * 7.8);
     }
 
-    // ─── 拍次 2：绝对死寂呼吸拍（0.50s 纯黑唯余中心一颗微颤恒星针尖） ───
+    // --- 拍次 2：暗场停顿（0.50s 纯黑中心微颤亮点）
     if (silence > 0.01) {
         float rC = length(screenP);
         float breath = 0.78 + 0.22 * sin(t * 28.0);
@@ -249,15 +249,15 @@ void main() {
         emit = mix(emit, pinEmit, silence);
     }
 
-    // ─── 拍次 3：四拍片切刃断界剃刀处决 × 真半平面黑曜玻璃剪切错位 × 第 4 拍多边形黑曜碎块崩解！ ───
+    // --- 拍次 3：四拍片切刃斩击、半平面刚体剪切与第 4 拍多边形残片分离
     if (slashStage > 0.01) {
-        // 4 道经过黄金构图调校的紧绷斩击几何基准（交叉错落切割全画幅，绝不对称呆板！）
+        // 4 道交叉斜向斩击的几何基准（非对称排布）
         vec2 dir1 = normalize(vec2( 0.885,  0.465)); vec2 nrm1 = vec2(-dir1.y, dir1.x); float off1 =  0.032; float sori1 =  0.055;
         vec2 dir2 = normalize(vec2( 0.555, -0.832)); vec2 nrm2 = vec2(-dir2.y, dir2.x); float off2 = -0.038; float sori2 = -0.062;
         vec2 dir3 = normalize(vec2(-0.842, -0.539)); vec2 nrm3 = vec2(-dir3.y, dir3.x); float off3 =  0.055; float sori3 =  0.050;
         vec2 dir4 = normalize(vec2( 0.991, -0.134)); vec2 nrm4 = vec2(-dir4.y, dir4.x); float off4 = -0.006; float sori4 =  0.038;
 
-        // 逆向回溯累积空间错位（后一刀把前一刀的裂口与底层晶壁一并刚体剪断推歪！）
+        // 逆向累积空间错位，使后续斩击同时剪切先前轨迹与背景晶壁
         vec2 pFor3 = screenP;
         vec2 pFor2 = screenP;
         vec2 pFor1 = screenP;
@@ -306,11 +306,11 @@ void main() {
             inVacuumGap = max(inVacuumGap, 1.0 - smoothstep(0.0042 * s1, 0.0058 * s1, abs(d1)));
         }
 
-        // 1. 绘制被逐拍刚体剪断错位的深渊黑曜次元晶壁（克制幽暗，绝不喧宾夺主）
+        // 1. 绘制经逐拍刚体剪切的暗色晶壁背景（维持低亮度）
         evalShearedObsidianMonolith(pWall, slashStage, slashFlash, minFaultDist, t, seed, inVacuumGap, col, emit);
 
-        // 2. 依次绘制四拍高张力片切刃断界剃刀斩（每条旧刀痕都会被后续新刀真实剪断错开！）
-        // Beat 1（初闪·冷瓷白断界拔刀）：左下至右上昂扬斜挑
+        // 2. 依次绘制四拍片切刃斩击（前序轨迹会被后续斩击剪切错位）
+        // Beat 1（冷瓷白）：左下至右上斜向斩击
         evalRazorExecutionCut(
             pFor1, dir1, nrm1, off1, sori1,
             slashStage - 0.0, -0.08, 0.0052, 0.022,
@@ -318,7 +318,7 @@ void main() {
             col, emit
         );
 
-        // Beat 2（反斩·空间冰青截断）：左上至右下陡峭劈断第 1 刀！
+        // Beat 2（冰青）：左上至右下斜劈截断 Beat 1
         evalRazorExecutionCut(
             pFor2, dir2, nrm2, off2, sori2,
             slashStage - 1.0, 0.05, 0.0062, 0.025,
@@ -326,7 +326,7 @@ void main() {
             col, emit
         );
 
-        // Beat 3（绝影次元网·主重斩 + 2 道 0.8px 极细副弦同时锁死空间！）：右上向左下对角绞杀
+        // Beat 3（主斩与 2 道 0.8px 窄副线）：右上向左下对角斩击
         evalRazorExecutionCut(
             pFor3, dir3, nrm3, off3, sori3,
             slashStage - 2.0, -0.04, 0.0070, 0.028,
@@ -344,7 +344,7 @@ void main() {
             emit += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.45) * (chordWires * 2.85);
         }
 
-        // Beat 4（终焉破屏一闪·横贯天地的处决剃刀主斩 + 多边形黑曜次元镜彻底崩碎掀开！）
+        // Beat 4（横向主斩并触发多边形暗色残片分离）
         evalRazorExecutionCut(
             screenP, dir4, nrm4, off4, sori4,
             slashStage - 3.0, 0.02, 0.0095, 0.034,
@@ -352,7 +352,7 @@ void main() {
             col, emit
         );
 
-        // ─── 第 4 拍高潮：多边形黑曜次元壁硬脆崩裂（彻底废除椭圆嘴唇口！沿直线多边形玻璃缝碎裂露出 Act V 高维魔方深渊！） ───
+        // --- 第 4 拍：多边形暗色残片沿直线裂隙分离，透出 Act V 4D 线框背景
         float shatterProg = smoothstep(3.10, 3.98, slashStage);
         if (shatterProg > 0.004) {
             vec2 shGrid = pWall * 3.15 + vec2(seed * 9.7, -seed * 6.3);
@@ -362,19 +362,19 @@ void main() {
             vec2 cellCenter = screenP + vorS.zw / 3.15;
             float rCell = length(cellCenter);
 
-            // 中心交汇区黑曜碎块率先被第 4 刀震飞脱落，外围碎块依次崩裂扩张，与 Act V 开场无缝咬合！
+            // 中心交汇区碎块先向四周分离，外围碎块随后扩张以衔接 Act V 开场
             float triggerT = clamp(rCell * 0.48 + shardId * 0.20, 0.0, 0.62);
             float localBreak = clamp((shatterProg - triggerT) / max(1.0 - triggerT, 0.28), 0.0, 1.0);
             float breakEase = localBreak * localBreak * (3.0 - 2.0 * localBreak);
 
-            // 每块多边形黑曜残片随爆裂向四周退缩分离，打开硬脆直线折角缺口！
+            // 每块多边形残片随进度向四周位移分离，形成直线折角缺口
             float polyGap = mix(0.001, 0.34, breakEase);
             float shardAlive = smoothstep(polyGap - 0.002, polyGap + 0.002, edgeD) * (1.0 - smoothstep(0.76, 0.98, localBreak));
             float voidReveal = 1.0 - shardAlive;
             float polyBevel = exp(-abs(edgeD - polyGap) * 420.0) * smoothstep(0.01, 0.14, localBreak) * (1.0 - smoothstep(0.84, 1.0, localBreak));
 
             if (voidReveal > 0.004) {
-                // 崩碎缺口背后：直接透出 Act V 开场同一坐标的极夜冷靛深空与旋转 4D 超立方体神核！
+                // 缺口后透出 Act V 开场同坐标深靛背景与旋转 4D 超立方体线框
                 vec3 rayDir = normalize(vec3(screenP * 0.95, -1.25));
                 vec2 peekTess = abSaTesseractField(screenP * 1.05, t * 0.85 + seed * 6.28, 0.46);
                 float peekWire = exp(-peekTess.x * 360.0);
@@ -390,13 +390,13 @@ void main() {
                 emit = mix(emit, act5PeekEmit, voidReveal);
             }
 
-            // 黑曜残片自身的 1.2px 锋利冰青玻璃断棱高光
+            // 残片 1.2px 窄冰青边缘高光
             vec3 rimCol = mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.55);
             col += rimCol * (polyBevel * 0.88);
             emit += rimCol * (polyBevel * 4.4);
         }
 
-        // 四角克制手绘冲击速度丝（仅在每拍起刀爆闪瞬间一掠而过）
+        // 四角低幅度径向短线（仅在每拍起刀闪光时刻出现）
         float rEdge = length(screenP * vec2(0.82, 1.0));
         float outerRing = smoothstep(0.48, 0.94, rEdge);
         if (outerRing > 0.01 && slashFlash > 0.04) {

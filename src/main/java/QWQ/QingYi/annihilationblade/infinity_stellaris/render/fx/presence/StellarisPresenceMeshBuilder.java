@@ -21,7 +21,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *   <li><b>{@code crystalVbo}（22 枚凸包蓝宝石棱镜星晶，支持物理双面分离：先 {@code GL_FRONT} 内壁 TIR → 再 {@code GL_BACK} 外壁折射与棱线）</b>：
  *       中心深空透镜核 + 内环 3 颗轨道星珠 + 6 枚翼尖 12 面蓝宝石主星晶 + 12 颗公转伴生碎钻星晶。</li>
  * </ol>
- * 所有实体与凸包三角形均执行<b>自动外法线 CCW 绕序校准</b>，确保左右镜像翅膀与任意旋转环面在硬件面剔除下 100% 零翻面！
+ * 所有实体与凸包三角形均执行<b>自动外法线 CCW 绕序校准</b>，确保左右镜像翅膀与任意旋转环面在硬件面剔除下 100% 零翻面
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimitives {
@@ -411,7 +411,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
       int plumeUv1x = 4 | (wingIdx << 4);
       float wingEnergy = (tier == 0 ? 1.24F : (tier == 1 ? 1.08F : 0.94F)) + combat * 0.48F;
 
-      // 2A. 立体金属外框、前缘主翼梁、后缘细框、翼根肩胛连臂与 2 道斜撑横肋（进 solidVbo 写硬件 D24 深度！）
+      // 2A. 立体金属外框、前缘主翼梁、后缘细框、翼根肩胛连臂与 2 道斜撑横肋（进 solidVbo 写硬件 D24 深度）
       double hubX = baseRelX + 0.28F * backX;
       double hubY = baseRelY + 1.26F;
       double hubZ = baseRelZ + 0.28F * backZ;
@@ -531,7 +531,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
          }
       }
 
-      // 2C. 3 枚错层悬浮切面副星晶翎羽（沿主翼后缘悬空展开，带级联延迟柔韧摆动，每侧 9 枚、共 18 枚！）
+      // 2C. 3 枚错层悬浮切面副星晶翎羽（沿主翼后缘悬空展开，带级联延迟柔韧摆动，每侧 9 枚、共 18 枚）
       int[] anchorStops = new int[]{3, 6, 9};
       float[] plumeLenRatios = new float[]{0.34F, 0.44F, 0.36F};
       float[] plumeWidRatios = new float[]{0.24F, 0.28F, 0.22F};
@@ -629,7 +629,7 @@ public final class StellarisPresenceMeshBuilder extends StellarisPresencePrimiti
             prevR0x = rx0; prevR0y = ry0; prevR0z = rz0;
          }
 
-         // 上主翼的副星羽写入简化影子 Quad，光影地影呈现出分层羽翎剪影！
+         // 上主翼的副星羽写入简化影子 Quad，光影地影呈现出分层羽翎剪影
          if (shadowSlot != null && tier == 0) {
             float endL = rL + dirL * pLen;
             float endU = rU + dirU * pLen;

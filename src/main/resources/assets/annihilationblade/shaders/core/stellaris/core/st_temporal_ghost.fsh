@@ -8,7 +8,7 @@
 //   三大硬性纪律：
 //   1. PrevViewProj + DeltaCam 精确三维世界点反投影，静态背景零模糊，仅运动/受击/绕行目标浮现时空滞后；
 //   2. 严格执行 1.5/255 死区阈值（ST_TEMPORAL_DEADZONE），残差低于死区直接钳零，100% 根绝永久滞留脏痕；
-//   3. 第一人称近景（fragDist < 1.55m）与施法者自身球壳（ExemptSphere）100% 原色豁免！
+//   3. 第一人称近景（fragDist < 1.55m）与施法者自身球壳（ExemptSphere）100% 原色豁免
 // =================================================================================================
 #define ST_MAX_TEMPORAL_ZONES 8
 
@@ -118,7 +118,7 @@ void main() {
     vec3 histB = max(stSanitize(texture(Sampler2, clamp(prevUv - chromaOff, vec2(0.001), vec2(0.999))).rgb), vec3(0.0));
     vec3 histCol = vec3(histR.r, histG.g, histB.b);
 
-    // 铁律 2：精确 1.5/255 死区阈值裁断 —— 静止或残差微弱时严格归零，彻底消灭 8-bit/16-bit 反馈鬼影脏痕！
+    // 铁律 2：精确 1.5/255 死区阈值裁断 —— 静止或残差微弱时严格归零，彻底消灭 8-bit/16-bit 反馈鬼影脏痕
     const float ST_TEMPORAL_DEADZONE = 1.5 / 255.0;
     vec3 diff = histCol - currCol;
     float maxDiff = max(max(abs(diff.r), abs(diff.g)), abs(diff.b));

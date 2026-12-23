@@ -3,9 +3,9 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 视觉精雕版：掌中观测终端「星穹外域巨型发光浑天仪」独立 GPU 着色器
+// 掌中观测终端「浑天仪」独立 GPU 着色器
 //   在 Pass 0 局部拷屏之前绘制于主 FBO，使外域呈现出抗锯齿自发光天文背景效果，
-//   同时穿过液态玻璃厚倒角的弧段会被 Pass 3 自动 Snell 折射弯折、RGB 色散与水波联动！
+//   同时穿过液态玻璃厚倒角的弧段会被 Pass 3 自动 Snell 折射弯折、RGB 色散与水波联动
 //
 // 核心六大视觉层次（严守 纯深空蓝青金白色板，0% 粉紫，0 硬切矩形边）：
 //     1. 零硬边纯径向深空星云气场 + 漂浮 4/8 芒呼吸星辰（外缘平滑归零至 0%，绝不糊死箱子格）；
@@ -81,7 +81,7 @@ vec4 evalTiltedOrbit(
     float st = sin(tiltRad);
     vec2 q = vec2(dp.x * ct + dp.y * st, -dp.x * st + dp.y * ct);
 
-    // 归一化椭圆近似等距（一阶梯度修正，保证长短轴线宽 100% 均匀！）
+    // 归一化椭圆近似等距（一阶梯度修正，保证长短轴线宽 100% 均匀）
     vec2 invR = vec2(1.0 / max(rx, 1.0), 1.0 / max(ry, 1.0));
     vec2 u = q * invR;
     float k0 = length(u);
@@ -241,7 +241,7 @@ void main() {
     float ring4Core = exp(-pow(dR4 / (linePx * 0.72), 2.0)) * dash4 * (0.45 + 0.55 * smoothExp);
     float ring4Glow = exp(-dR4 / (linePx * 3.8)) * 0.24 * dash4 * (0.45 + 0.55 * smoothExp);
 
-    // 精确物理像素等宽 144 细分游标 / 24 中刻度 / 12 宫刀锋主刻度 / 4 极收尖星金罗盘星针（避免大半径粗块！）
+    // 精确物理像素等宽 144 细分游标 / 24 中刻度 / 12 宫刀锋主刻度 / 4 极收尖星金罗盘星针（避免大半径粗块）
     float aSpin = ang - spin;
 
     float cell144 = ST_TAU / 144.0;
@@ -260,7 +260,7 @@ void main() {
     float major12 = exp(-pow(tang12 / (1.45 * guiScale), 2.0)) * bandMajor;
     float major12Glow = exp(-tang12 / (4.2 * guiScale)) * bandMajor * 0.28;
 
-    // 4 极星金刀锋菱形罗盘主针：中段宽 2.4px，向内外两端平滑收尖成针尖！
+    // 4 极星金刀锋菱形罗盘主针：中段宽 2.4px，向内外两端平滑收尖成针尖
     float cell4 = ST_TAU / 4.0;
     float tang4 = abs(fract(aSpin / cell4 + 0.5) - 0.5) * cell4 * r;
     float cardCenterR = baseR * 0.962;
@@ -287,7 +287,7 @@ void main() {
                     + royal  * (ring3Core * 0.84 + ring3Glow * 0.92)
                     + aGold  * (card4 * 1.15 + card4Glow + major12 * 0.28);
 
-    // ── 3. 两道 3D 透视斜椭圆星轨（+28° / -24°）+ 高速巡游彗星节点，彻底打破平面圆拘束感！ ──
+    // ── 3. 两道 3D 透视斜椭圆星轨（+28° / -24°）+ 高速巡游彗星节点，彻底打破平面圆拘束感 ──
     float ellRxA = baseR * 1.09;
     float ellRyA = baseR * 0.46;
     vec4 orbA = evalTiltedOrbit(dp, ellRxA, ellRyA, 0.488, timeSec * 0.42 + spinOffset * 1.15, linePx * 0.88, 2);
@@ -336,7 +336,7 @@ void main() {
                     + sWhite * (sat * 0.42);
     }
 
-    // ── 5. 4 枚沿主外环巡游的双层反旋发光六芒星符 + 24° 切伦科夫彗星光尾（高规格致敬旧版灵魂！） ──
+    // ── 5. 4 枚沿主外环巡游的双层反旋发光六芒星符 + 24° 切伦科夫彗星光尾（高规格致敬旧版灵魂） ──
     vec3 sigilCol = vec3(0.0);
     float sigilR = (9.5 + 1.8 * smoothExp) * guiScale;
     float sigilOrbitR = baseR * 0.992;
@@ -485,7 +485,7 @@ void main() {
         } else if (lawType == 4) {
             // 伽马霆爆（3.40s 星穹龙骸炮阵同步）：
             //   第一幕 0~1.48s 轮转点亮 12 宫星金扇区；1.98~2.14s 凝时抽光停拍压暗蓄压；
-            //   2.14s 首爆 & 2.38s 二次过载暴涨整座大浑天仪星金×冰青双峰满载爆燃！
+            //   2.14s 首爆 & 2.38s 二次过载暴涨整座大浑天仪星金×冰青双峰满载爆燃
             float tGam = lawProg * 3.40;
             float sweepAng = 2.35 - tGam * 3.1 + lawSeed * ST_TAU;
             float angDelta = abs(fract((ang - sweepAng) / ST_TAU + 0.5) - 0.5) * ST_TAU;

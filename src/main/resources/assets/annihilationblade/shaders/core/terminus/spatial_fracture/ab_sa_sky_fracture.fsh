@@ -9,7 +9,7 @@
 // 与无尽星空“星云云洞” 0% 同质化：
 //   将现实蓝天/夜空击碎为多尺度非均匀玻璃碎镜多边形，镜片错位倾斜折射，
 //   中心破口深处透出原画 annihilation_blade.png 右上角冷蓝崩解碎星深渊 + 4D 高维星轨，
-//   余韵期由外向内沿裂隙缝合，冰青缝合线逐段收束归还晴空！
+//   余韵期由外向内沿裂隙缝合，冰青缝合线逐段收束归还晴空
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 当前线性场景色
@@ -108,7 +108,7 @@ void main() {
 
     vec3 deepVoid = abyssStar + shatteredCore + tessCol;
 
-    // 3. 极锐 1~2px 碎镜接缝与愈合拉链锋线（玻璃切锋而非宽糊蜂窝网！）
+    // 3. 极锐 1~2px 碎镜接缝与愈合拉链锋线（玻璃切锋而非宽糊蜂窝网）
     float bigEdge = 1.0 - smoothstep(0.0018, 0.0095, vorBig.x);
     float fineEdge = (1.0 - smoothstep(0.0012, 0.0062, vorFine.x)) * smoothstep(0.45, 0.95, inCrackZone);
     float healFront = exp(-pow((angDist - shatterRadius) * 16.0, 2.0)) * smoothstep(0.02, 0.15, healProg) * (1.0 - healProg);

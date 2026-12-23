@@ -67,7 +67,7 @@ void main() {
     float tailTaper = isRibbon ? smoothstep(0.0, 0.32, u) : smoothstep(0.0, 0.22, u);
     float arcEnv = headTaper * tailTaper;
 
-    // 多尺度非周期 3D 玻璃撕裂噪波（双八度域扭曲，彻底杜绝周期斑马纹！）
+    // 多尺度非周期 3D 玻璃撕裂噪波（双八度域扭曲，彻底杜绝周期斑马纹）
     vec3 pA = vec3(u * 2.35 - StTime * 0.85, v * 1.75, StTime * 0.16);
     float shardNoise;
     float crackLine;
@@ -125,7 +125,7 @@ void main() {
         return;
     }
 
-    // ── Stage 0：白昼超高反差漆黑冷靛空间切口（步行轻盈流光带自动收敛暗核不脏脚底，挥斩满开黑洞伤口！） ──
+    // ── Stage 0：白昼超高反差漆黑冷靛空间切口（步行轻盈流光带自动收敛暗核不脏脚底，挥斩满开黑洞伤口） ──
     if (stageMode == 0) {
         float coreBand = smoothstep(0.18, 0.56, v) * (1.0 - smoothstep(0.91, 0.98, v));
         float ribbonDarkScale = isRibbon ? mix(0.36, 0.92, smoothstep(0.22, 0.82, vArcMeta.g)) : 1.0;

@@ -167,7 +167,7 @@ public final class TerminusDirectorCamera {
       }
       if (this.stage == Stage.REENTRY_RETURN) {
          // [0.00..0.617] 4D 魔方迎面扑来神识极速坠向肉身（FOV 拉大至 96° 强化扑面压迫感）
-         // [0.617..1.00] 442.2t 魔方轰然砸入眉心：FOV 瞬间受击内缩压扁至 0.85x 再弹性回弹归位 1.0x！
+         // [0.617..1.00] 442.2t 魔方轰然砸入眉心：FOV 瞬间受击内缩压扁至 0.85x 再弹性回弹归位 1.0x
          float p = this.stageProgress;
          float baseFov = (float)vanillaFov;
          if (p < 0.617F) {
@@ -283,7 +283,7 @@ public final class TerminusDirectorCamera {
             fovDeg = Mth.lerp(ease, 50.0F, 45.0F);
          }
          case SHOT1_CANNON_LOCK -> {
-            // 切至施法者右肩后侧微仰拍，透过第一重主环直视第二重破界炮膛 4 组卡钳合拢与奇点压缩！
+            // 切至施法者右肩后侧微仰拍，透过第一重主环直视第二重破界炮膛 4 组卡钳合拢与奇点压缩
             float ease = smoothstep(0.0F, 1.0F, p);
             double backDist = this.enclosed ? 2.4 : Mth.lerp(ease, 3.4, 2.6);
             double sideOff = this.enclosed ? 1.5 : Mth.lerp(ease, 2.1, 1.6);
@@ -295,7 +295,7 @@ public final class TerminusDirectorCamera {
             fovDeg = Mth.lerp(ease, 66.0F, 58.0F);
          }
          case SHOT2_BEAM_DIVE -> {
-            // 主光束爆射瞬间，镜头贴着暗芯主光束高速前冲逼近爆心，紧接 46~56t 碎屏破界！
+            // 主光束爆射瞬间，镜头贴着暗芯主光束高速前冲逼近爆心，紧接 46~56t 碎屏破界
             float accel = (float)Math.pow(p, 1.55);
             Vec3 startPos = casterEye.subtract(fwd.scale(1.8)).add(right.scale(1.5)).add(up.scale(1.1));
             Vec3 nearImpact = this.impactCenter.subtract(fwd.scale(Math.min(4.2, casterEye.distanceTo(this.impactCenter) * 0.25))).add(0.0, 1.2, 0.0);
@@ -307,11 +307,11 @@ public final class TerminusDirectorCamera {
          }
          case REENTRY_RETURN -> {
             // [0.00..0.617 / 420~442.2t] 神识被高速扑来的 4D 魔方裹挟直贯本体（在魔方锁魂内腔中急速拉近）
-            // [0.617..1.00 / 442.2~456t] 轰然砸入第一人称肉身（0 位移锁定 vanillaEyePos + 躯干仰头受击弹性后坐！）
+            // [0.617..1.00 / 442.2~456t] 轰然砸入第一人称肉身（0 位移锁定 vanillaEyePos + 躯干仰头受击弹性后坐）
             float impactSplit = 0.617F;
             if (p < impactSplit) {
                float u = Mth.clamp(p / impactSplit, 0.0F, 1.0F);
-               // 指数加速砸向本体眼位，在 u=1.0（442.2t 撞击帧）精确命中 vanillaEyePos！
+               // 指数加速砸向本体眼位，在 u=1.0（442.2t 撞击帧）精确命中 vanillaEyePos
                float slamIn = u * u * (0.35F + 0.65F * u);
                float yawRad = (float)Math.toRadians(vanillaYawDeg);
                Vec3 backDir = new Vec3(Math.sin(yawRad), 0.0, -Math.cos(yawRad));
@@ -334,7 +334,7 @@ public final class TerminusDirectorCamera {
                );
             }
 
-            // 442.2t 砸入本体后：100% 第一人称本体坐标，施加“神识砸进颅腔”的仰头微震与侧倾阻尼回正！
+            // 442.2t 砸入本体后：100% 第一人称本体坐标，施加“神识砸进颅腔”的仰头微震与侧倾阻尼回正
             float u = Mth.clamp((p - impactSplit) / (1.0F - impactSplit), 0.0F, 1.0F);
             float damp = (float)Math.exp(-u * 6.2);
             float pitchJolt = -4.6F * damp * Mth.cos(u * 13.5F);

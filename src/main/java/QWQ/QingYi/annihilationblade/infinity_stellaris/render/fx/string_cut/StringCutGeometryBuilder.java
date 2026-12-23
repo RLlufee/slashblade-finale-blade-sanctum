@@ -378,7 +378,7 @@ final class StringCutGeometryBuilder {
             );
             anyPoolActive = true;
          } else if (isLiveRealSlice) {
-            // 存活非 Boss 真实贴图生物：0~0.07s 猛错开 → 0.07~0.34s 定格露实心星海断面 → 0.34~0.48s 咔哒合拢反冲 → 立刻归还原版！
+            // 存活非 Boss 真实贴图生物：0~0.07s 猛错开 → 0.07~0.34s 定格露实心星海断面 → 0.34~0.48s 咔哒合拢反冲 → 立刻归还原版
             float snapBackEnd = 0.48F;
             if (postSec >= snapBackEnd) {
                StringCutEntitySliceRegistry.unmark(bt.entityId);
@@ -535,7 +535,7 @@ final class StringCutGeometryBuilder {
          return;
       }
 
-      // 2) 第四幕余韵（0.48~2.25s）：在地面星海疤痕「拉链缝合尖端」跃动冰青×星金时空愈合电弧！
+      // 2) 第四幕余韵（0.48~2.25s）：在地面星海疤痕「拉链缝合尖端」跃动冰青×星金时空愈合电弧
       if (postSnap && postSec > 0.48F && postSec < 2.28F && !fx.groundScars.isEmpty()) {
          int cap = Math.min(fx.groundScars.size(), 3);
          for (int i = 0; i < cap; i++) {

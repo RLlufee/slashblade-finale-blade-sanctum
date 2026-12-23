@@ -26,7 +26,7 @@ final class TerminusShardVfxOverlayRenderer {
 
    /**
     * 绘制高速飞驰碎镜身后的物理流星光尾（Act II 炸碎流星雨 & 退场奇点坍缩光丝 · 帧率无关解析弯曲彗尾）。
-    * 同样按 {@code frontLayer} 分 Z2A/Z2B 两夹层提交，令漫天玻璃流星真实穿梭于 360° 外环前后！
+    * 同样按 {@code frontLayer} 分 Z2A/Z2B 两夹层提交，令漫天玻璃流星真实穿梭于 360° 外环前后
     */
    static void renderShardMeteorTrails(
       GuiGraphics graphics,
@@ -129,7 +129,7 @@ final class TerminusShardVfxOverlayRenderer {
             triCount += 4;
          }
 
-         // 流星头部收尖四芒菱形星耀 + 沿速度切线拉长的炽白水滴光核（避免死板小加号！）
+         // 流星头部收尖四芒菱形星耀 + 沿速度切线拉长的炽白水滴光核（避免死板小加号）
          if (inten > 0.22F) {
             float hx = s.trailX[0];
             float hy = s.trailY[0];
@@ -558,7 +558,7 @@ final class TerminusShardVfxOverlayRenderer {
          }
       }
 
-      // 4. 碎镜逼近黑洞事件视界时的跃动紫青潮汐拉扯电弧（视觉预告“继续推入即将被黑洞吞噬！”）
+      // 4. 碎镜逼近黑洞事件视界时的跃动紫青潮汐拉扯电弧（视觉预告“继续推入即将被黑洞吞噬”）
       float bhCx = field.centerX();
       float bhCy = field.centerY();
       float horR = field.clusterRadius() * TerminusShardPhysics.HORIZON_RADIUS_MUL;
@@ -613,7 +613,7 @@ final class TerminusShardVfxOverlayRenderer {
          }
       }
 
-      // 5. E 键奇点坍缩末段（0.44 -> 0.99）：黑洞缩成极亮白炽宇宙奇点四芒星核，最后骤然收细熄灭！
+      // 5. E 键奇点坍缩末段（0.44 -> 0.99）：黑洞缩成极亮白炽宇宙奇点四芒星核，最后骤然收细熄灭
       if (hasSingularityPinpoint) {
          // 0.44 -> 0.84 随黑洞缩小逐渐聚亮成针尖奇点，0.84 -> 0.99 骤然收细归零消失
          float rise = TerminusShardField.smoothstep(0.44F, 0.80F, singularityDismissProgress);

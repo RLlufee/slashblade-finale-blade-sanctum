@@ -336,7 +336,7 @@ public final class StellarisDirectorCamera {
             fovDeg = Mth.lerp(ease, 78.0F, 74.0F);
          }
          case SHOT1B_ASCENT -> {
-            // 沿中心引流光柱垂直极速破云冲霄（仰拍直刺银边云洞！）
+            // 沿中心引流光柱垂直极速破云冲霄（仰拍直刺银边云洞）
             float accel = (float)Math.pow(p, 1.72);
             float spinAng = (float)Math.toRadians(this.lockedBodyYawDeg) + p * 0.85F;
             double startH = this.enclosedSpace ? Math.min(4.5, this.ceilingClearance * 0.32) : 11.0;
@@ -355,7 +355,7 @@ public final class StellarisDirectorCamera {
             fovDeg = Mth.lerp(accel, 74.0F, 92.0F);
          }
          case REENTRY_RETURN -> {
-            // 452~460t：随外太空 S3 喷流俯冲平滑落回玩家真实眼位（0 跳变归还自由视角！）
+            // 452~460t：随外太空 S3 喷流俯冲平滑落回玩家真实眼位（0 跳变归还自由视角）
             float t = smoothstep(0.0F, 1.0F, p);
             float easeOut = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
             float yawRad = (float)Math.toRadians(vanillaYawDeg);

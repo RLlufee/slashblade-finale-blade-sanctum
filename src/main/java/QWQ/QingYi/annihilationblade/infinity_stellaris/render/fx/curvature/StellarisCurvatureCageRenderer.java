@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL11;
  * <ul>
  *   <li>每名被俘获目标胸腹中心环绕 2 道大倾角（+36° / -34°）反旋双壁 3D 陀螺约束环 + 4 枚径向菱形锁扣；</li>
  *   <li>同帧 {@code body} 通道构建并上传一次动态 VBO 并写入共享 D24 硬件深度，{@code hdr} 通道直接复用 VBO 并以 {@code GL_LEQUAL} 读 D24 实现两道交叉环真实前后互穿零乱序；</li>
- *   <li>完整支持 {@code pinchProgress ∈ [0, 1]}：满层虫洞坍缩可直接驱动双环猛烈向心捏缩至奇点！</li>
+ *   <li>完整支持 {@code pinchProgress ∈ [0, 1]}：满层虫洞坍缩可直接驱动双环猛烈向心捏缩至奇点</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

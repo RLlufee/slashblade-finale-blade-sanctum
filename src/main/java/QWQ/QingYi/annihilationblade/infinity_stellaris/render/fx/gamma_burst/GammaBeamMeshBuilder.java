@@ -227,7 +227,7 @@ final class GammaBeamMeshBuilder {
          0, stepDown, true, 0.0F
       );
 
-      // ── Part 1：3 条高速面向相机 3D 螺旋能量带（经共享 D24 绕柱真前后遮挡！） ──
+      // ── Part 1：3 条高速面向相机 3D 螺旋能量带（经共享 D24 绕柱真前后遮挡） ──
       float spiralTopY = Math.min(state.topRelY(), layout.arrayRelY()[0] + 2.0F);
       float spiralBotY = Math.max(-stepDown * 0.45F, state.slamBottomRelY());
       if (spiralTopY - spiralBotY > 1.2F) {
@@ -253,7 +253,7 @@ final class GammaBeamMeshBuilder {
          }
       }
 
-      // ── Part 2：5 层绕柱反旋条码扫描壳（洞穴自动降层，经共享 D24 真绕实心柱旋转！） ──
+      // ── Part 2：5 层绕柱反旋条码扫描壳（洞穴自动降层，经共享 D24 真绕实心柱旋转） ──
       float shellCapY = spec.skyOpen()
          ? Math.max(layout.arrayRelY()[layout.arrayLayerCount() - 1] * 0.94F, 10.0F)
          : Math.max(2.0F, state.topRelY() - 0.5F);

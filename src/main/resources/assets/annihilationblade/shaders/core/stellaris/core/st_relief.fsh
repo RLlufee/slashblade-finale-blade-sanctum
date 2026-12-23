@@ -14,7 +14,7 @@ out vec4 outAux;
 // 星穹引擎 3D 物理圆管浮雕法阵步进着色器（ReliefPass MRT）：
 //  - Attachment 0 (outColor, RGBA16F): 带 3D 管壁法线金属/冰晶高光、棱边菲涅尔与环形充能波的线性 HDR 辐射度；
 //  - Attachment 1 (outAux,   RGBA32F): ReliefMeta = vec4(最近命中距离, 剩余透射率, 场景深度距离, 命中法阵ID)。
-// 结合 GPU 预烘焙 2048²/4096² RuneCache 距离场 + 8 步亚像素精化，任意放大零锯齿，且允许光柱与万级粒子真实穿孔遮挡！
+// 结合 GPU 预烘焙 2048²/4096² RuneCache 距离场 + 8 步亚像素精化，任意放大零锯齿，且允许光柱与万级粒子真实穿孔遮挡
 #define ST_RELIEF_MAX 8
 
 uniform sampler2D Sampler0; // R32F 共享不透明场景深度
@@ -211,7 +211,7 @@ bool traceReliefArray(
                 }
             }
 
-            // 仅需额外 4 次平面采样（Y 轴直接复用 planar 零额外纹理采样）即可重建精确 3D 圆管表面法线！
+            // 仅需额外 4 次平面采样（Y 轴直接复用 planar 零额外纹理采样）即可重建精确 3D 圆管表面法线
             float e = max(0.0012, radius * 0.00022);
             vec4 pBase = samplePlanarFields(bestP.xz, outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube);
             float dx = min4(tubesFromPlanar(samplePlanarFields(bestP.xz + vec2(e, 0.0), outerSpin, innerSpin, reveal, variant, radius, innerClear, baseTube), bestP.y, tubeRadii))
@@ -338,7 +338,7 @@ void main() {
         return;
     }
 
-    // 严格由近至远遮挡合成，记录最近命中距离与剩余透射率供光柱/粒子穿孔遮挡！
+    // 严格由近至远遮挡合成，记录最近命中距离与剩余透射率供光柱/粒子穿孔遮挡
     float transmittance = 1.0;
     vec3 accum = vec3(0.0);
     for (int i = 0; i < ST_RELIEF_MAX; i++) {

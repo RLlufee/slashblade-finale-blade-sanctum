@@ -80,7 +80,7 @@ void evalLeftBlueprintWing(
     float axisH = stAaStrokeFp(stSegDist(bc, vec2(-0.68, 0.0), vec2(0.68, 0.0)), max(0.0038, fp * 0.42), fp) * 0.48;
     float axisV = stAaStrokeFp(stSegDist(bc, vec2(0.0, -0.68), vec2(0.0, 0.68)), max(0.0038, fp * 0.42), fp) * 0.48;
 
-    // 4. 指向实心柱中心的斜向引线 + 精密菱形锁定节点（尺度并置核心笔触！）
+    // 4. 指向实心柱中心的斜向引线 + 精密菱形锁定节点（尺度并置核心笔触）
     float leader1 = stAaStrokeFp(stSegDist(p, vec2(0.14, 0.16), vec2(0.42, 0.46)), max(0.0068, fp * 0.62), fp);
     float leader2 = stAaStrokeFp(stSegDist(p, vec2(0.42, 0.46), vec2(0.98, 0.46)), max(0.0068, fp * 0.62), fp);
     float leader3 = stAaStrokeFp(stSegDist(p, vec2(0.18, -0.22), vec2(0.56, -0.52)), max(0.0052, fp * 0.48), fp) * 0.72;

@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:ab_tooltip_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Pass Z1.5（全分辨率持久化空间因果干涉场 · 精修版 · 预乘 Alpha）
+// 湮灭之刃交互式黑洞碎镜 Tooltip Pass Z1.5（全分辨率持久化干涉场，预乘 Alpha）
 //   - 位于 Z1 黑洞合成 + 3D 刀体之后、Z2A/Z2B 万花筒碎镜与文字之前（绝不糊字、绝不压字）；
 //   - 严格零活动 FBO 自采样（读取 Z1 合成后 screenCopy，绘后立即刷新供 280+ 水晶碎镜真实折射）；
 //   - 四大核心视觉模块（严守四阶 HDR 暗底压阵与双色域宪法：冷靛虚空域 vs 100% 纯黑瓷白蓝图 CAD）：
@@ -95,7 +95,7 @@ vec2 evalQuadTan(vec2 p0, vec2 pc, vec2 p1, float t) {
     return normalize(v + vec2(1.0e-5, 0.0));
 }
 
-// 与 Java TerminusCausalField.CutScar.projectPoint 严格同构的 16 段二次贝塞尔解析测距（零多边形折角！）
+// 与 Java TerminusCausalField.CutScar.projectPoint 严格同构的 16 段二次贝塞尔解析测距（零多边形折角）
 vec3 evalQuadBezierDistPx(vec2 p, vec2 p0, vec2 pc, vec2 p1) {
     float minD2 = 1.0e12;
     float bestT = 0.5;
@@ -145,7 +145,7 @@ void main() {
     // 统一在分支外采样蓝噪声，严守 OpenGL 3.2 Core 纪律
     float bn = textureLod(Sampler1, pPx / 64.0, 0.0).r - 0.5;
 
-    // 蓝图扫描波 + 局部虚无权域球壳覆写（球壳内断口/涡眼转纯黑白 CAD，域外保留全彩！）
+    // 蓝图扫描波 + 局部虚无权域球壳覆写（球壳内断口/涡眼转纯黑白 CAD，域外保留全彩）
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, CausalStyleMeta.y, CausalStyleMeta.z, timeSec, texCoord.y);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
@@ -164,7 +164,7 @@ void main() {
     float edgeMargin = min(min(texCoord.x, 1.0 - texCoord.x), min(texCoord.y, 1.0 - texCoord.y));
     float screenFade = smoothstep(0.004, 0.036, edgeMargin);
 
-    // 预先计算全部活跃涡眼对旧断口的吞没遮罩（让“断空 → 裂界”的旧断口真实沉入涡眼漆黑奇点核，而非直压在黑核上！）
+    // 预先计算全部活跃涡眼对旧断口的吞没遮罩（让“断空 → 裂界”的旧断口真实沉入涡眼漆黑奇点核，而非直压在黑核上）
     int vortexCount = clamp(int(CausalGlobal.y + 0.5), 0, 3);
     float vortexSwallowCutMask = 1.0;
     for (int vi = 0; vi < 3; vi++) {
@@ -231,7 +231,7 @@ void main() {
         float localSwallow = mix(1.0, vortexSwallowCutMask, capturedW);
         float cutEnv = spanMask * w * screenFade * localSwallow;
 
-        // 手术刀级收细宽度：避免粗白荧光棒，还原锐利空间刀锋！
+        // 手术刀级收细宽度：避免粗白荧光棒，还原锐利空间刀锋
         float razorW = max(0.54, (0.58 + 0.16 * orderNorm) * guiScale);
         float seamCoreW = max(0.95, (1.22 + 0.24 * bendStr) * guiScale) * mix(0.45, 1.0, tipTaper);
         float haloW = max(2.8, (4.0 + 1.6 * bendStr) * guiScale);
@@ -285,7 +285,7 @@ void main() {
                         * smoothstep(0.35, 0.95, w) * fieldVis * screenFade;
         cutVoidGlow += mix(cIceWhite, cGoldHi, revClose) * (startAnchor * 0.58 * brightRank + endNeedle * 0.42 * brightRank);
 
-        // 1b. 「裂界 → 断空」弯折峰点（t ≈ bendT）：废除呆板圆圈，升级为锐利四芒切伦科夫剪切裂锋！
+        // 1b. 「裂界 → 断空」弯折峰点（t ≈ bendT）：废除呆板圆圈，升级为锐利四芒切伦科夫剪切裂锋
         if (bendStr > 0.08) {
             vec2 bendPt = evalQuadPt(p0, pc, p1, bendT);
             vec2 bendTan = evalQuadTan(p0, pc, p1, bendT);
@@ -417,7 +417,7 @@ void main() {
             addGlow += vortexVoidGlow;
         }
 
-        // 2b. 「断空 → 裂界」吸附导流丝：严格收束在旧断口跨度内（1.55*radPx），由外侧极细冰青丝向涡心螺旋绞拧变紫品红吸入！
+        // 2b. 「断空 → 裂界」吸附导流丝：严格收束在旧断口跨度内（1.55*radPx），由外侧极细冰青丝向涡心螺旋绞拧变紫品红吸入
         if (anchoredW > 0.02 && rn < 1.85) {
             vec2 guideNorm = vec2(-guideDir.y, guideDir.x);
             float along = dot(rel, guideDir);
@@ -426,7 +426,7 @@ void main() {
             float guideSpan = radPx * 1.52;
             if (absAlong < guideSpan && absAlong > radPx * 0.22) {
                 float uAlong = clamp((absAlong - radPx * 0.22) / max(guideSpan - radPx * 0.22, 1.0), 0.0, 1.0);
-                // 两端极细贴合旧断口，进入涡眼引力半径后被旋向狠狠拧弯并收紧进涡缘！
+                // 两端极细贴合旧断口，进入涡眼引力半径后被旋向狠狠拧弯并收紧进涡缘
                 float spiralBend = spinSign * pow(1.0 - uAlong, 2.2) * (15.5 * guiScale);
                 float halfSep = (5.8 * guiScale) * sin(uAlong * ST_PI) * 0.88 + (1.2 * guiScale) * (1.0 - uAlong);
                 float wave1 = sin(uAlong * 15.0 - timeSec * 5.6) * (1.1 * guiScale) * (1.0 - uAlong * 0.5);
@@ -451,7 +451,7 @@ void main() {
         }
     }
 
-    // ===================== 3. 「归墟回响」因果黑金日晷偏折镜（外扩至 0.84R 环抱光子环外缘，准确守住黑心负空间！） =====================
+    // ===================== 3. 「归墟回响」因果黑金日晷偏折镜（外扩至 0.84R 环抱光子环外缘，准确守住黑心负空间） =====================
     if (echoMix > 0.004) {
         float echoProg = stSaturate(EchoMeta.y);
         vec2 echoCenter = normToPx(EchoMeta.zw);
@@ -460,7 +460,7 @@ void main() {
 
         float sealRad = rPx * (0.84 + 0.04 * sin(echoProg * ST_PI));
         vec3 seal = abEvalCausalSeal(eRel, sealRad, -timeSec * 1.15 - echoProg * 4.0, 0.76 * guiScale);
-        // 严格镂空中央黑心区（eR < 0.56*sealRad 柔和隐退），仅在光子环外缘展开精密腕表级逆旋黑金双六芒刻度环！
+        // 严格镂空中央黑心区（eR < 0.56*sealRad 柔和隐退），仅在光子环外缘展开精密腕表级逆旋黑金双六芒刻度环
         float ringWindow = smoothstep(sealRad * 0.56, sealRad * 0.72, eR) * (1.0 - smoothstep(sealRad * 1.04, sealRad * 1.18, eR));
         float waveR = mix(rPx * 1.32, rPx * 0.50, echoProg);
         float timeWave = exp(-abs(eR - waveR) / max(1.8 * guiScale, 1.2)) * sin(echoProg * ST_PI);

@@ -244,7 +244,7 @@ void main() {
     vec3 cWhite = stPhaseStarWhite(phase);
 
     // ═══════════════════════════════════════════════════════════════════════════════════════════════
-    // 分区 1：blade_luminous（重构护手双法阵环 + 克制刃面流光，彻底根治第一人称糊脸过曝！）
+    // 分区 1：blade_luminous（重构护手双法阵环 + 克制刃面流光，彻底根治第一人称糊脸过曝）
     // ═══════════════════════════════════════════════════════════════════════════════════════════════
     if (mode == 1) {
         bool isRuneZone = (texCoord0.y < 0.28);
@@ -288,7 +288,7 @@ void main() {
                 + cWhite * (nodes6 * 2.45);
 
             float gain = (0.78 + 0.22 * pulseA + momentum * 0.42) * energyScale * mix(0.46, 0.92, fpSoft);
-            // 保色相软膝盖钳位（x / (1 + 0.35x)），根治多层叠加烧白！
+            // 保色相软膝盖钳位（x / (1 + 0.35x)），根治多层叠加烧白
             vec3 colLin = stSoftKneeClamp((runeCol + trackCol) * gain, 0.35);
 
             if (hdrPass) {
@@ -521,7 +521,7 @@ void main() {
         * (fresnel * (0.28 + cosmicMask * 0.36 + momentum * 0.42) * energyScale);
     combinedLin += rimHalo;
 
-    // ── HDR 泛光通道（3D 世界 hdrGeo / 第一人称独立 HandEmit）：严格 >0.65 高能阈值门控！ ──
+    // ── HDR 泛光通道（3D 世界 hdrGeo / 第一人称独立 HandEmit）：严格 >0.65 高能阈值门控 ──
     if (hdrPass) {
         vec3 hdrCandidate = (heroStars * 1.18 + edgeEmit * 0.72 + drawWaveEmit * 1.10) * cosmicMask
             + sheathRingEmit * 0.92

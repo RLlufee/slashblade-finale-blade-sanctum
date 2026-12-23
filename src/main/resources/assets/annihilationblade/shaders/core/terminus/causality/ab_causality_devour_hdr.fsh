@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 #moj_import <annihilationblade:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 HDR 通道（v2 精雕版）
+// 湮灭之刃 SE 3 实体贴图 3D 拉伸吞噬 HDR 通道
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图（仅用于 alpha 裁切一致）
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声
@@ -95,7 +95,7 @@ void main() {
 
     emitCol *= alpha;
     if (bpMix > 0.002) {
-        // 蓝图态严格压在 Bloom 门槛下，仅硬棱外轮廓与烧蚀边呈清冽瓷白（绝无白网格与泛白光团！）
+        // 蓝图态严格压在 Bloom 门槛下，仅硬棱外轮廓与烧蚀边呈清冽瓷白（绝无白网格与泛白光团）
         float silEdge = smoothstep(0.60, 0.92, 1.0 - abs(dot(N, V)));
         float cadE = min(max(hardCrease * 0.35, silEdge * 0.38) + burnRim * 0.45, 0.62) * alpha;
         emitCol = mix(emitCol, vec3(0.965, 0.982, 1.0) * cadE, bpMix);

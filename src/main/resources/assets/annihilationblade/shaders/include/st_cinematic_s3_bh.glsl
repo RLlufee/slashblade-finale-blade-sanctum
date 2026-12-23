@@ -1,9 +1,9 @@
 // =================================================================================================
-// 星穹电影管线 (V6)：Act V 卡冈图雅超级黑洞 — 辐射传输吸积盘、死去异宇宙星骸潮汐带与马赫双极喷流库
-//   1. 统一连续解析高斯分层积分（彻底消除旧版 Erf 分支切换导致的同心步长波纹！）；
-//   2. 1024×1024 无损 MHD 丝状吸积盘 + 真实暗尘埃吸收/发射辐射传输 + 强冲击《星际穿越》级金青多普勒反差（迎面切伦科夫炽青白 × 赤道熔金暗尘 × 背离深铜赤）；
-//   3. 衔接 Act IV AdS 大挤压：以“死去异宇宙 (Universe-β) 暖金星骸潮汐带 × 真真空相变切伦科夫残光弧 × 恒星余烬星团碎芒”
-//      全面替代旧版机械浑天仪铁块（0% 硬边金属块、0% 锯齿虚线、平滑衬托卡冈图雅本体！）；
+// 星穹过场渲染管线 (V6)：Act V 黑洞吸积盘辐射传输、残骸潮汐带与双极喷流库
+//   1. 统一连续解析高斯分层积分，避免分段分支切换产生同心波纹；
+//   2. 1024×1024 MHD 丝状吸积盘、暗尘埃吸收/发射辐射传输与金青多普勒色偏（迎面青白、赤道暖金暗尘、背离深铜红）；
+//   3. 衔接 Act IV AdS 坍缩：绘制异宇宙 (Universe-β) 暖金尘骸潮汐带、青色残光弧与碎星点；
+//      采用连续体积尘流与星点，无硬边几何环带；
 //   4. 高准直马赫激波菱形结双极相对论喷流。
 // =================================================================================================
 
@@ -41,7 +41,7 @@ void evalCineDiskPointV2(
     float r = sqrt(px * px + py * py);
     float ang = stSafeAtan(py, px);
 
-    // 创生期吸积盘螺旋前沿由内向外高速甩开（非均匀圆盘淡入，而是炽热物质螺旋缠绕席卷成盘！）
+    // 创生期吸积盘螺旋前沿由内向外扩展成盘
     float diskGrow = smoothstep(0.03, 0.58, birthProg);
     float diskGrowEase = 1.0 - stSafePow(1.0 - diskGrow, 2.5);
     float spiralFront = 1.0 - 0.16 * (1.0 - diskGrow) * (0.5 + 0.5 * cos(ang * 2.0 - timeSec * 4.5));
@@ -50,7 +50,7 @@ void evalCineDiskPointV2(
         return;
     }
 
-    // 严禁将离散 stepDs 混入 scaleH 造成分段厚度跳变；改用纯解析厚度 + 下文物理步长奈奎斯特 LOD 滤波！
+    // 不将离散 stepDs 混入 scaleH 以免产生分段厚度跳变，改用解析厚度与下文步长奈奎斯特 LOD 滤波
     float scaleH = evalCineDiskScaleHeight(r, innerR, outerR);
     float hLocal = dot(p, ringNormal) / max(scaleH, 1.0e-3);
     float vertG = exp(-(hLocal * hLocal));
@@ -81,7 +81,7 @@ void evalCineDiskPointV2(
     vec2 uv0 = vec2(fract((ang - shift0) * (1.0 / ST_TAU) + spiralTwist), fract(logR * 0.42 + band0 * 0.31 + radPerturb));
     vec2 uv1 = vec2(fract((ang - shift1) * (1.0 / ST_TAU) + spiralTwist), fract(logR * 0.42 + band1 * 0.31 + radPerturb));
 
-    // 物理步长奈奎斯特抗混叠 LOD：按每步在盘面螺旋 UV 上的真实径向行程自适应拉升 LOD，彻底抹除前景沙砾噪点与灯芯绒波纹！
+    // 物理步长奈奎斯特抗混叠 LOD：按每步在盘面螺旋 UV 上的径向行程提高 LOD，抑制前景噪点与条纹混叠
     float cosGraze = max(abs(dot(rayDir, ringNormal)), 0.12);
     float sinGraze = sqrt(max(1.0 - cosGraze * cosGraze, 0.0));
     float uvTravelPerStep = (stepDs * sinGraze * 3.1) / max(r, innerR);
@@ -112,19 +112,19 @@ void evalCineDiskPointV2(
     float ntTemp = stNovikovThorneTemp(r, innerR);
     float innerSoft = smoothstep(innerR * 0.88, innerR * 1.14, r);
     float outerSoft = 1.0 - smoothstep(0.32, 1.0, uNorm);
-    // 创生期吸积盘由奇点爆发渐强点亮，且最外沿带炽热撕裂锋面！
+    // 创生期吸积盘由内向外渐亮，外沿保留高亮度前沿
     float frontIgnition = exp(-pow((uNorm - 0.86) / 0.14, 2.0)) * (1.0 - diskGrowEase) * smoothstep(0.03, 0.16, birthProg);
     float birthDiskVis = smoothstep(0.025, 0.18, birthProg);
     float radialEnv = innerSoft * (stSafePow(outerSoft, 1.42) + frontIgnition * 0.55) * birthDiskVis;
 
-    // 2. 强相对论多普勒聚束 + 引力红移（迎面电光冰青星白 × 前景高饱和熔金暗尘峡谷 × 背离深赤铜！）
+    // 2. 相对论多普勒聚束与引力红移（迎面青白、前景暖金与暗尘带、背离深铜红）
     float betaMag = clamp(sqrt(0.60 * rs / max(r - rs * 0.92, rs * 0.40)), 0.14, 0.68);
     vec3 tangDir = normalize(-sin(ang) * ringU + cos(ang) * ringV);
     float gDoppler = stDopplerFactor(tangDir * betaMag, -rayDir);
     float gGrav = stGravitationalRedshift(r, rs);
     float gTotal = clamp(gDoppler * gGrav, 0.24, 3.30);
 
-    // 跨宇宙色温热演化：诞生前 ~0.8s 携带刚吞噬进来的赤红异宇宙高温余烬，随后彻底点燃为卡冈图雅经典金青双拱！
+    // 早期色温过渡：诞生前 ~0.8s 偏赤红异宇宙余烬色，随后转为金青吸积盘配色
     float crimsonEmber = (1.0 - smoothstep(0.16, 0.64, birthProg)) * smoothstep(0.03, 0.12, birthProg);
 
     vec3 colEmit;
@@ -140,7 +140,7 @@ void evalCineDiskPointV2(
         colEmit = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         colEmit = mix(colEmit, vec3(0.24, 0.90, 1.00), smoothstep(1.38, 2.30, gDoppler) * ntTemp * 0.55);
     } else {
-        // 深化 AgX 高饱和甜点区：彻底压去干涩浅米灰/卡其色，强化《星际穿越》炽熔琥珀金 × 深邃黑曜尘峡 × 电光冰青宝石级反差！
+        // 调整 AgX 响应区间：压低灰黄中间调，增强琥珀金、暗尘带与青白高光的色差对比
         float baseK = mix(1550.0, 12600.0, stSafePow(ntTemp, 0.78)) + shockHot * 3600.0 * ntTemp;
         vec3 physBb = stSampleBlackbodyLut(Sampler1, baseK * gTotal);
         vec3 goldenCore   = mix(vec3(0.95, 0.26, 0.022), vec3(1.16, 0.60, 0.10), stSaturate(ntTemp * 0.62 + shockHot * 0.48));
@@ -157,7 +157,7 @@ void evalCineDiskPointV2(
         colEmit = mix(colEmit, vec3(0.98, 0.99, 1.00), smoothstep(1.66, 2.58, gTotal) * smoothstep(0.48, 0.88, shockHot) * 0.52);
     }
 
-    // 3. 精准校准物理辐射传输（深化黑曜暗尘峡谷吸收，雕出清晰的暗纹丝流与炽亮光河！）
+    // 3. 辐射传输系数调整（增强暗尘带吸收以分离明暗丝流）
     float wStep = vertG * stepDs;
     float gasDens = radialEnv * (0.12 + 1.92 * filSharp);
     float dustAbsorb = radialEnv * dustBand * 2.25;
@@ -244,7 +244,7 @@ void integrateCineDiskSegmentV2(
         return;
     }
 
-    // 丝绸抗噪升级：配合加密 Binet 分段，收紧目标步长至 0.018 并压低分层抖动至 0.10，全盘无沙砾无波纹！
+    // 抗噪参数：配合加密 Binet 分段，将目标步长收紧至 0.018、分层抖动降至 0.10
     int capSub = clamp(maxSubSamples, 10, 20);
     int subN = clamp(int(ceil(segLen / 0.018)), 8, capSub);
     float invSub = 1.0 / float(subN);
@@ -269,7 +269,7 @@ void integrateCineDiskSegmentV2(
         );
         if (tau > 1.0e-5) {
             float stepAtten = exp(-tau);
-            // 精确发射-吸收解析项：保持光通量严格守恒、丝绸般柔滑无噪！
+            // 发射-吸收解析积分项，维持光通量守恒并降低采样噪声
             float avgTrans = diskTrans * (1.0 - stepAtten) / max(tau, 1.0e-4);
             accumMainCol += mainCol * avgTrans;
             accumBrightEmit += brightEmit * avgTrans;
@@ -283,7 +283,7 @@ void integrateCineDiskSegmentV2(
     }
 }
 
-// ─────────────────────────── 2. 死去异宇宙 (Universe-β) 有机偏心潮汐星骸尘流 × 幽微相变残雾（0% 塑料圈、0% 呼啦圈！） ───────────────────────────
+// ─────────────────────────── 2. 异宇宙 (Universe-β) 偏心潮汐尘流与残雾 ───────────────────────────
 
 void evalUniverseBetaTidalDebris(
     vec3 relCam,
@@ -331,7 +331,7 @@ void evalUniverseBetaTidalDebris(
         return;
     }
 
-    // 彻底避免前景细丝横穿卡冈图雅光子环与明亮吸积盘核心：靠近中心投影区平滑让位给主角黑洞！
+    // 避免前景细丝穿过光子环与吸积盘核心，靠近中心投影区时平滑衰减
     float camImpact = length(cross(relCam, rd));
     float centerYield = smoothstep(1.95, 3.25, camImpact);
     if (centerYield <= 0.005) {
@@ -353,24 +353,24 @@ void evalUniverseBetaTidalDebris(
     float pxW = clamp(tHit * angFoot / graze, 0.008, 0.060);
 
     vec3 goldHot   = (envVariant == 3) ? vec3(0.56, 0.90, 1.00) : vec3(1.05, 0.56, 0.22);
-    vec3 amberDust = (envVariant == 3) ? vec3(0.14, 0.52, 0.96) : vec3(0.76, 0.16, 0.06); // 呼应死去斯皮策赤红异宇宙深赤铜余烬！
+    vec3 amberDust = (envVariant == 3) ? vec3(0.14, 0.52, 0.96) : vec3(0.76, 0.16, 0.06); // 采用偏深铜红的异宇宙余烬色
     vec3 phaseCyan = vec3(0.14, 0.84, 1.00);
     vec3 deepBlue  = vec3(0.03, 0.22, 0.82);
     vec3 starW     = vec3(0.98, 0.99, 1.00);
 
-    // 偏心非对称潮汐拖尾轨迹（打破圆规同心呼啦圈！半径随方位角自然偏心拉伸，如真实被撕碎的残余银河悬臂！）
+    // 偏心非对称潮汐轨迹（半径随方位角变化，避免同心正圆）
     float aSpin = ang - timeSec * 0.14;
     float eccCenter = 4.45 + 0.42 * sin(aSpin + 0.65) + 0.18 * cos(aSpin * 2.0 - 0.90);
     float dr = r - eccCenter;
     float radialClampFeather = smoothstep(3.40, 3.98, r) * (1.0 - smoothstep(5.45, 6.10, r));
     float wideEnv = exp(-(dr * dr) / (0.64 * 0.64)) * radialClampFeather;
 
-    // 两段非对称断裂潮汐尾（360° 绝不闭合！呈现被黑洞扯断的两缕大尺度残骸云尾）
+    // 两段非对称非闭合潮汐尾
     float tailWingA = stSafePow(0.5 + 0.5 * cos(aSpin - 0.55), 2.4);
     float tailWingB = stSafePow(0.5 + 0.5 * cos(aSpin + 2.55), 3.2) * 0.75;
     float wingMask = max(tailWingA, tailWingB);
 
-    // 螺旋剪切 3D 体积尘埃纤维（自然破碎星云表现，0% 人工硬圈线条！）
+    // 螺旋剪切 3D 体积尘埃纤维（使用连续噪声避免规则硬边）
     float swirlAng = aSpin + log(max(r / 3.4, 1.0)) * 2.8;
     vec3 dustCoordA = vec3(cos(swirlAng) * 1.9, sin(swirlAng) * 1.9, (r - 3.4) * 0.85 - timeSec * 0.08);
     vec3 dustCoordB = vec3(cos(swirlAng) * 3.8 + 0.31, sin(swirlAng) * 3.8 - 0.23, (r - 3.4) * 1.65 + 0.42);
@@ -379,16 +379,16 @@ void evalUniverseBetaTidalDebris(
     float dustFilament = smoothstep(0.32, 0.86, nDustA * 0.60 + nDustB * 0.40);
     float fineDust     = smoothstep(0.54, 0.92, nDustB) * dustFilament;
 
-    // 1) 死去异宇宙 (Universe-β) 宽柔暖金星骸尘云潮汐带（高度克制柔散，自然融入宇宙深空！）
+    // 1) 异宇宙 (Universe-β) 低强度暖金尘云潮汐带
     vec3 dustCol = mix(amberDust, goldHot, 0.35 + 0.55 * nDustA) * (wideEnv * wingMask * dustFilament * 0.24)
                  + mix(goldHot, starW, 0.40) * (wideEnv * wingMask * fineDust * 0.22);
 
-    // 2) 极幽微的真真空相变冰青残雾（沿星骸内侧被潮汐拉淡消散，绝不画亮青硬线圆环！）
+    // 2) 低亮度冰青相变残雾（沿尘带内侧平滑衰减，避免硬边圆环）
     float drPhase = r - (eccCenter - 0.34);
     float phaseMistEnv = exp(-(drPhase * drPhase) / (0.28 * 0.28)) * wingMask * smoothstep(0.46, 0.90, nDustB);
     vec3 phaseMistCol = mix(deepBlue, phaseCyan, 0.52 * nDustA + 0.25) * (phaseMistEnv * 0.16);
 
-    // 3) 稀疏闪烁的被撕裂恒星余烬点与极细潮汐微尘（星点化而非硬块/粗线，零锯齿！）
+    // 3) 稀疏闪烁的余烬星点与细微潮汐尘粒
     vec3 emberCol = vec3(0.0);
     vec3 emberEmit = vec3(0.0);
     float count = 42.0;
@@ -420,7 +420,7 @@ void evalUniverseBetaTidalDebris(
     outDebrisEmit = (dustCol * 0.30 + phaseMistCol * 0.45 + emberEmit) * env;
 }
 
-// ─────────────────────────── 3. Blandford–Znajek 双极相对论喷流破极贯通 × 马赫弓形激波头！ ───────────────────────────
+// ─────────────────────────── 3. Blandford–Znajek 双极相对论喷流与马赫弓形激波头 ───────────────────────────
 
 void evalDiveBipolarJetV2(
     vec3 relCam,
@@ -447,8 +447,8 @@ void evalDiveBipolarJetV2(
 
     // 破极两段式相对论加速：
     //   - birthProg 0.08..0.24：磁层南北极冠蓄能蓝白辉冠；
-    //   - birthProg 0.24..0.56：尖端携天体物理抛物面马赫弓形激波伞，以高辨识度速度从 0.82 穿刺至 4.85 划破整块 2.39:1 宽银幕！
-    //   - birthProg 0.56..0.76：突破天幕边界疾射至 14.5 形成类星体永恒双极巨柱！
+    //   - birthProg 0.24..0.56：尖端携抛物面马赫弓形激波从 0.82 延伸至 4.85 穿过 2.39:1 画幅；
+    //   - birthProg 0.56..0.76：延伸至 14.5 形成双极喷流柱；
     float breakoutU = smoothstep(0.24, 0.76, birthProg);
     float activeJetLen = mix(0.82, 4.85, smoothstep(0.0, 0.62, breakoutU))
                        + mix(0.0, 9.65, stSafePow(smoothstep(0.46, 1.0, breakoutU), 1.55));
@@ -518,13 +518,13 @@ void evalDiveBipolarJetV2(
             float r = length(radial);
             float hNorm = stSaturate((ah - jetStart) / max(fullLen - jetStart, 1.0));
             float coneR = mix(0.11, 0.96, stSafePow(hNorm, 0.82));
-            // 穿刺前锋平滑截断包络 + 高准直天体物理中空抛物面马赫弓形激波伞（对标 M87/HH211 实拍，绝非宽胖模糊圆锥！）
+            // 前锋平滑截断包络与高准直中空抛物面马赫弓形激波（收窄锥角避免宽大糊散）
             float tipMask = 1.0 - smoothstep(activeJetLen - 0.38, activeJetLen + 0.06, ah);
             float dHead = ah - activeJetLen;
             float bowFlare = max(coneR * 1.65, 0.38);
-            // 1) 针尖级最终马赫工作面炽核 (Pin-sharp Terminal Mach Diamond)
+            // 1) 窄尖终端马赫工作面高亮核 (Terminal Mach Diamond)
             float headHotspot = exp(-(dHead * dHead) / 0.015 - (r * r) / max(coneR * coneR * 0.24, 0.006)) * headActive;
-            // 2) 极薄刀锋中空抛物面弓形激波壳（与中央高准直喷流柱之间留出暗腔反差，锐利如超音速弹道激波！）
+            // 2) 薄壁中空抛物面弓形激波壳（与中央喷流柱之间保留暗腔间隔）
             float bowSurface = dHead + (r * r) / max(bowFlare * 0.40, 0.14);
             float bowShell = exp(-(bowSurface * bowSurface) / max(0.014 * (1.0 + hNorm * 1.2), 0.008))
                            * smoothstep(-1.15, -0.02, dHead) * (1.0 - smoothstep(0.02, 0.14, dHead))
@@ -547,14 +547,14 @@ void evalDiveBipolarJetV2(
                 float coreProf = exp(-(r * r) / max(coneR * coneR * 0.16, 1.0e-4));
                 float sheathProf = exp(-(r * r) / max(coneR * coneR * 0.88, 1.0e-4));
                 float longEnv = smoothstep(0.0, 0.10, hNorm) * stSafePow(1.0 - hNorm, 1.15) * tipMask;
-                // 破极前磁层极冠蓄能辉冠（南北极率先点燃冰青电弧）
+                // 喷流展开前磁层南北极冠的冰青预亮区
                 float polarCap = (1.0 - breakoutU) * smoothstep(0.06, 0.24, birthProg)
                                * exp(-(ah - 0.84) * (ah - 0.84) / 0.14) * coreProf;
 
                 vec3 jetDir = axis * poleSign;
                 float gJet = stDopplerFactor(jetDir * 0.52, -rd);
                 vec3 jCol = mix(farCol, nearCol, stSaturate((gJet - 0.56) * 0.98));
-                // 弓形激波外唇撞击死去异宇宙残骸激发赤金边缘微晕，轴心保持切伦科夫炽白冰青！
+                // 弓形激波外沿呈赤金边缘晕，轴心保持青白色
                 float bowLipMix = smoothstep(coneR * 0.50, bowFlare * 1.12, r) * bowShell * (1.0 - smoothstep(0.55, 0.88, birthProg));
                 jCol = mix(jCol, shockGold, stSaturate(bowLipMix * 0.82));
                 jCol = mix(jCol, coreWhite, stSaturate(coreProf * 0.84 + machWave * coreProf * 0.40 + headHotspot * 0.90 + bowShell * 0.35));

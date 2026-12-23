@@ -74,8 +74,8 @@ void main() {
 
     if (lawType == 1) {
         // ── 1. SA「空间破碎·万象裂隙」──
-        // 若 真实 4 断口拓扑分区已接管（resYield > 0.5），绝不画旧版方形马赛克与塑料六芒星！
-        // 仅在起爆前 0.36s 施加一道精细的全屏空间棱镜震荡细波环，100% 衬托真实拓扑板块裂解！
+        // 若 真实 4 断口拓扑分区已接管（resYield > 0.5），绝不画旧版方形马赛克与塑料六芒星
+        // 仅在起爆前 0.36s 施加一道精细的全屏空间棱镜震荡细波环，100% 衬托真实拓扑板块裂解
         vec2 rel = pPx - PanelCenterPx.xy;
         float dist = length(rel);
         float maxR = length(PanelCenterPx.zw) * 2.20;
@@ -83,7 +83,7 @@ void main() {
             float waveU = stSaturate(prog / 0.44);
             float waveFade = (1.0 - smoothstep(0.28, 0.46, prog)) * smoothstep(0.0, 0.06, prog);
             float waveR = waveU * maxR * 1.16;
-            // 发丝级通透引力波涟漪（零厚白呼啦圈，100% 衬托真实 4 断口空间碎裂！）
+            // 发丝级通透引力波涟漪（零厚白呼啦圈，100% 衬托真实 4 断口空间碎裂）
             float ringRazor = exp(-abs(dist - waveR) / max(0.75 * guiScale, 0.62)) * waveFade;
             float ringRefr  = exp(-abs(dist - waveR) / max(11.0 * guiScale, 7.0)) * waveFade;
             vec2 rDir = normalize(rel + vec2(1.0e-4, 0.0));
@@ -96,7 +96,7 @@ void main() {
             outRgb = refrCol + (mix(cCyan, cIndigo, 0.36) * (ringRefr * 0.16) + cWhite * (ringRazor * 0.48)) * inten;
             outAlpha = stSaturate((ringRefr * 0.40 + ringRazor * 0.65) * inten * masterAlpha);
         } else {
-            // 单击芯片纯预演态：斜向八角棱晶碎片折射（淘汰丑陋 58px 方形砖块！）
+            // 单击芯片纯预演态：斜向八角棱晶碎片折射（淘汰丑陋 58px 方形砖块）
             float charge = smoothstep(0.0, 0.30, prog) * (1.0 - smoothstep(0.40, 0.52, prog));
             float burst = smoothstep(0.28, 0.42, prog) * (1.0 - smoothstep(0.74, 1.0, prog));
             float ang = stSafeAtan(rel.y, rel.x);
@@ -133,7 +133,7 @@ void main() {
         float screenEdgeFade = smoothstep(0.004, 0.052, edgeMargin);
 
         vec2 mainDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
-        // 入射侧（alongPod < 0）在刀体悬停/沉入期间主动退让 2D 白光束，避免粗白线盖住真实三维紫晶刀柄与圆环刀镡！
+        // 入射侧（alongPod < 0）在刀体悬停/沉入期间主动退让 2D 白光束，避免粗白线盖住真实三维紫晶刀柄与圆环刀镡
         float alongPod = dot(relPod, mainDir) / podRefR;
         float bladeCorridor = smoothstep(0.05, -0.35, alongPod) * (1.0 - smoothstep(1.35, 1.85, -alongPod));
         float bladePresent = smoothstep(0.02, 0.12, prog) * (1.0 - smoothstep(0.66, 0.76, prog));
@@ -200,7 +200,7 @@ void main() {
 
     } else if (lawType == 4) {
         // ── 4. SE「因果坍缩·时空裂痕」──
-        // 若真空间 Ψ-0k 时窗已接管（resYield > 0.5），仅在时窗中心爆发 0.42s 古金时序校准脉冲环，绝不乱画 4 条 2D 随机缝压字！
+        // 若真空间 Ψ-0k 时窗已接管（resYield > 0.5），仅在时窗中心爆发 0.42s 古金时序校准脉冲环，绝不乱画 4 条 2D 随机缝压字
         if (resYield > 0.5) {
             float pulseU = stSaturate(prog / 0.40);
             float pulseFade = smoothstep(0.0, 0.07, prog) * (1.0 - smoothstep(0.24, 0.44, prog));
@@ -241,7 +241,7 @@ void main() {
 
     } else if (lawType == 5) {
         // ── 5. SE「归墟回响·因果反噬」──
-        // 若真空间黑金日晷与 3D 金属因果锁链已接管（resYield > 0.5），仅保留克制逆向收缩黑金呼吸环，绝不画粗笨青光束破坏黑金色调！
+        // 若真空间黑金日晷与 3D 金属因果锁链已接管（resYield > 0.5），仅保留克制逆向收缩黑金呼吸环，绝不画粗笨青光束破坏黑金色调
         if (resYield > 0.5) {
             vec2 target = (PodCenterPx.w > 0.5) ? PodCenterPx.xy : PanelCenterPx.xy;
             float dist = length(pPx - target);
@@ -288,7 +288,7 @@ void main() {
 
     } else if (lawType == 6) {
         // ── 6. SE「幻影审判·千刃星流」──
-        // 若真 3D 48 枚 GPU 棱晶剑河已接管（resYield > 0.5），绝不叠加老版 12 枚 2D 椭圆飞刃，仅释出一道清冽剑鸣门扉微环！
+        // 若真 3D 48 枚 GPU 棱晶剑河已接管（resYield > 0.5），绝不叠加老版 12 枚 2D 椭圆飞刃，仅释出一道清冽剑鸣门扉微环
         if (resYield > 0.5) {
             float pU = stSaturate(prog / 0.36);
             float pFade = smoothstep(0.0, 0.06, prog) * (1.0 - smoothstep(0.22, 0.38, prog));
@@ -325,15 +325,15 @@ void main() {
 
     } else if (lawType == 7) {
         // ── 7. SE「虚无权域·万象湮灭」──
-        // 若持久局部蓝图球壳 Ø-01 已激活（resYield > 0.5），彻底禁止旧版全屏黑白劫持与空白黑砖块！
-        // 仅在球壳扩张初段 0..0.38s 沿局部球壳边界释放一记极锋利的瓷白反相测绘校准冲击波，100% 守护壳外全彩宇宙！
+        // 若持久局部蓝图球壳 Ø-01 已激活（resYield > 0.5），彻底禁止旧版全屏黑白劫持与空白黑砖块
+        // 仅在球壳扩张初段 0..0.38s 沿局部球壳边界释放一记极锋利的瓷白反相测绘校准冲击波，100% 守护壳外全彩宇宙
         if (resYield > 0.5) {
             float waveU = stSaturate(prog / 0.36);
             float waveFade = smoothstep(0.0, 0.05, prog) * (1.0 - smoothstep(0.22, 0.38, prog));
             float targetR = max(PodCenterPx.z * 0.70, 118.0 * guiScale);
             float curR = targetR * (0.28 + 0.76 * (waveU * (2.0 - waveU)));
             float dist = length(pPx - origin);
-            // 发丝级极细瓷白测绘校准薄膜环（避免粗紫白呼啦圈，100% 衬托 Ø-01 3D 球壳！）
+            // 发丝级极细瓷白测绘校准薄膜环（避免粗紫白呼啦圈，100% 衬托 Ø-01 3D 球壳）
             float shockLine = exp(-abs(dist - curR) / max(0.76 * guiScale, 0.62)) * waveFade;
             float invBand = exp(-abs(dist - curR) / max(2.2 * guiScale, 1.4)) * waveFade * 0.20;
             vec3 inverted = (vec3(1.0) - baseSample) * invBand + cWhite * (shockLine * 0.55);

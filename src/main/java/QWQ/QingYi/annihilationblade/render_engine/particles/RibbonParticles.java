@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL31;
  * <p>
  * 零 GC 直接打包每帧提交的 3D 折线段至 {@code FloatBuffer}，由 {@code tbo_ribbon.vsh/fsh}
  * 在 GPU 上一次 {@code glDrawArraysInstanced} 展开面向相机的立体双螺旋虹吸线、等离子丝带与高频电弧，
- * 并同步接入共享深度与 3D 物理浮雕法阵前后穿孔遮挡！
+ * 并同步接入共享深度与 3D 物理浮雕法阵前后穿孔遮挡
  */
 @OnlyIn(Dist.CLIENT)
 public final class RibbonParticles {

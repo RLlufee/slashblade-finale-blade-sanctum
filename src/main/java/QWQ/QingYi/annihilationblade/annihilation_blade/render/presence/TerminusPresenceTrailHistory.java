@@ -5,7 +5,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * 湮灭之刃背部特效「方案 C」世界空间姿态历史环形缓冲（零 GC 实现）。
+ * 湮灭之刃背部特效世界空间姿态历史环形缓冲，复用数组存储。
  * <p>
  * <ul>
  *   <li><b>8 片主碎镜（每片 14 节点）</b>：记录每片碎镜真实上下主锋尖的世界坐标（{@code top / bot}）、
@@ -127,7 +127,7 @@ public final class TerminusPresenceTrailHistory {
          float alphaSpd = 1.0F - (float)Math.exp(-dt * 16.0);
          this.shSmoothSpeed[idx] += (Math.min(instSpeed, 24.0F) - this.shSmoothSpeed[idx]) * alphaSpd;
 
-         // 速度平滑门控：待机呼吸漂移 (~0.08m/s) 严格归零；行走/奔跑/急转/拔刀爆散平滑苏醒！
+         // 速度平滑门控：待机呼吸漂移 (~0.08m/s) 严格归零；行走/奔跑/急转/拔刀爆散平滑苏醒
          float spd = this.shSmoothSpeed[idx];
          float speedGate = smoothstep(0.65F, 3.20F, spd);
          float burstGate = Mth.clamp(kickStrength * 1.45F + tearFlash * 1.20F, 0.0F, 1.0F);
@@ -164,7 +164,7 @@ public final class TerminusPresenceTrailHistory {
          this.shLastCommitTime[idx] = simTimeSec;
       }
 
-      // 更新 0 号槽为本帧精确实时位置（头端与实体尖端 0mm 脱节！）
+      // 更新 0 号槽为本帧精确实时位置（头端与实体尖端 0mm 脱节）
       this.shTopX[idx][0] = topX;
       this.shTopY[idx][0] = topY;
       this.shTopZ[idx][0] = topZ;
@@ -225,7 +225,7 @@ public final class TerminusPresenceTrailHistory {
       double dy = wy - this.miY[idx][0];
       double dz = wz - this.miZ[idx][0];
       double distSq = dx * dx + dy * dy + dz * dz;
-      // 剥离组重生跳回裂口（位移 > 0.48m）或玩家瞬移时立刻清空防拉长线！
+      // 剥离组重生跳回裂口（位移 > 0.48m）或玩家瞬移时立刻清空防拉长线
       if (distSq > 0.23 && TerminusPresenceSpecs.MICRO_SPECS[idx].group == TerminusPresenceSpecs.MICRO_GROUP_EJECT) {
          this.initMicroHead(idx, simTimeSec, wx, wy, wz, flash);
          return;

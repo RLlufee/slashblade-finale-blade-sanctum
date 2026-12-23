@@ -36,7 +36,7 @@ public final class SevenStarPattern {
    public static final int TICK_PRELUDE_PULSE_3 = 368;
    /** 第 446 tick（过场落回前 14t）：提前激活 6 面 WorldCapture 立方图集预热，保证 460t 回场零黑屏。 */
    public static final int TICK_CAPTURE_PREWARM = 446;
-   /** 第 460 tick（23.00s）：双栖导演过场（含 3D 星系漏斗大挤压与黑洞物理创生）落回玩家自由视角，同毫秒引爆第 0 波巨型星矢！ */
+   /** 第 460 tick（23.00s）：双栖导演过场（含 3D 星系漏斗大挤压与黑洞物理创生）落回玩家自由视角，同毫秒引爆第 0 波巨型星矢 */
    public static final int TICK_CINEMATIC_END = 460;
 
    /** 齐射起点（460t 起每 4 tick 一波，共 14 波：460, 464, ..., 512）。 */

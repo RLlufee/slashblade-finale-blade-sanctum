@@ -41,7 +41,7 @@ import org.lwjgl.opengl.GL30;
  *       确保 {@code masterAlpha → 0} 时零偏色、零暗角跳变、零频闪；</li>
  *   <li><b>Pass Z2</b>：由 {@link QWQ.QingYi.annihilationblade.annihilation_blade.client.TerminusTooltipRenderer} 绘制极薄透明档案面板与清晰矢量文字；</li>
  *   <li><b>Pass Z3（{@link #renderBlackHoleFront}）</b>：
- *       零二次光追！直接消费 Z1 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈与断空刀痕）跑前景轻柔 Bloom/星芒，以物理预乘 Alpha 叠合于文字板前方；</li>
+ *       零二次光追；直接消费 Z1 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈与断空刀痕）跑前景轻柔 Bloom/星芒，以物理预乘 Alpha 叠合于文字板前方；</li>
  *   <li><b>Pass Z4（{@link #renderPostLawAndOverlay}）</b>：
  *       点击 1 SA + 6 SE 芯片时执行全屏空间变形/斜斩错位/蓝图 CRT 归零后处理与顶层星芒。</li>
  * </ol>
@@ -238,7 +238,7 @@ public final class TerminusLiquidGlassPass {
             int savedDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             this.targets.ensure(fbW, fbH, renderScale);
 
-            // 1. 硬件拷屏原生 1:1 sRGB MC 背包快照（绝不送进 AgX 或降采样缓冲！）
+            // 1. 硬件拷屏原生 1:1 sRGB MC 背包快照（绝不送进 AgX 或降采样缓冲）
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -288,7 +288,7 @@ public final class TerminusLiquidGlassPass {
                inter.closing(), bpMixEff, guiScaleFb
             );
 
-            // 5. 硬件 1:1 拷屏刚合成完毕的 Z1 黑洞画面至 screenCopy，供 Z2A/Z2B 万花筒碎镜做零自采样光学折射！
+            // 5. 硬件 1:1 拷屏刚合成完毕的 Z1 黑洞画面至 screenCopy，供 Z2A/Z2B 万花筒碎镜做零自采样光学折射
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenCopy.framebuffer());
             GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, fbW, fbH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
@@ -307,7 +307,7 @@ public final class TerminusLiquidGlassPass {
    }
 
    /**
-    * Pass Z3：零二次光追！直接消费 Z1 MRT 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈 + 断空空间刀痕），
+    * Pass Z3：零二次光追；直接消费 Z1 MRT 产出的 {@code hdrDual.emitTexture}（360° 环抱外环前半圈 + 断空空间刀痕），
     * 经轻柔光学 Bloom/星芒后以物理预乘 Alpha 叠合于文字板前方（彻底根绝双路拆盘造成的对角线过曝与糊字）。
     */
    public void renderBlackHoleFront(GuiGraphics graphics, LayoutSpec spec) {
@@ -380,7 +380,7 @@ public final class TerminusLiquidGlassPass {
 
    /**
     * Pass Z2A / Z2B：单次动态 VBO 批处理渲染整层万花筒碎镜（frontLayer=false 为外环后夹层，true 为外环前夹层）。
-    * 直接采样 Z1 拷屏后的 {@code screenCopy} 执行旋转/镜像/柯西色散折射与 3D 法线星火闪光，严格零活动 FBO 自采样！
+    * 直接采样 Z1 拷屏后的 {@code screenCopy} 执行旋转/镜像/柯西色散折射与 3D 法线星火闪光，严格零活动 FBO 自采样
     */
    public void renderShardPass(GuiGraphics graphics, LayoutSpec spec, TerminusShardField field, boolean frontLayer) {
       this.shardBatchRenderer.renderShardPass(this, graphics, spec, field, frontLayer);
@@ -388,7 +388,7 @@ public final class TerminusLiquidGlassPass {
 
    /**
     * 绘制高速飞驰碎镜身后的物理流星光尾（Act II 炸碎流星雨 & 退场奇点坍缩光丝 · 帧率无关解析弯曲彗尾）。
-    * 同样按 {@code frontLayer} 分 Z2A/Z2B 两夹层提交，令漫天玻璃流星真实穿梭于 360° 外环前后！
+    * 同样按 {@code frontLayer} 分 Z2A/Z2B 两夹层提交，令漫天玻璃流星真实穿梭于 360° 外环前后
     */
    public void renderShardMeteorTrails(
       GuiGraphics graphics,
@@ -579,7 +579,7 @@ public final class TerminusLiquidGlassPass {
       float panelHh = (float)(spec.mainH() * 0.5F * scaleY);
       float panelDiag = Mth.sqrt(panelHw * panelHw + panelHh * panelHh);
 
-      // 纯享观星/拖拽态下黑洞中心平滑向屏幕正中靠拢；常态精准锚定于镂空碎镜星群正中央！
+      // 纯享观星/拖拽态下黑洞中心平滑向屏幕正中靠拢；常态精准锚定于镂空碎镜星群正中央
       float gazeLerp = 1.0F - Mth.clamp(inter.panelOpacity(), 0.0F, 1.0F);
       float birthScale = Mth.clamp(inter.blackHoleBirthScale(), 0.02F, 1.08F);
       float recoilMul = (1.0F - Mth.clamp(inter.lockRecoilPulse(), 0.0F, 1.0F) * 0.026F) * birthScale;

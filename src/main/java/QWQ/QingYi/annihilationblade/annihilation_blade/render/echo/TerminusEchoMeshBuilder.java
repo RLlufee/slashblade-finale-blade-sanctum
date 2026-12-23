@@ -94,7 +94,7 @@ public final class TerminusEchoMeshBuilder {
       int seedByte = (int)(Math.abs(node.seed) & 255L);
 
       if (mirrorAlpha > 0.01F) {
-         // 稍微内收 2.5% 令黑曜斜接棱框实体咬合主镜玻璃倒角边缘（0.00px 漏缝！）
+         // 稍微内收 2.5% 令黑曜斜接棱框实体咬合主镜玻璃倒角边缘（0.00px 漏缝）
          float frameR = ((radius / 1.18F) / 0.8660254F) * 0.975F;
          float frameW = 0.068F * node.scale;
          float wingKick = ripplePulse * 0.12F * node.scale;
@@ -123,7 +123,7 @@ public final class TerminusEchoMeshBuilder {
          );
          this.mirrorVerts += 6;
 
-         // 3. 100% 密闭斜接（Mitered）黑曜深蓝钢棱框（径向外扩零角缝，UV.y=0 内晶缝 -> UV.y=1 外锋脊！）
+         // 3. 100% 密闭斜接（Mitered）黑曜深蓝钢棱框（径向外扩零角缝，UV.y=0 内晶缝 -> UV.y=1 外锋脊）
          float outerScale = (frameR + frameW) / Math.max(frameR, 0.01F);
          float backScale = (frameR + frameW * 0.45F) / Math.max(frameR, 0.01F);
          Vec3 backShift = node.mirrorNormal.scale(-frameW * 0.70F);
@@ -211,7 +211,7 @@ public final class TerminusEchoMeshBuilder {
       boolean hasLinkage = !node.linkedRifts.isEmpty();
       float linkageFlag = hasLinkage ? 1.0F : 0.0F;
 
-      // 1. 相机朝向无缝斜接锯齿黑曜空间裂丝主轨 + 1 条不对称折角分叉微裂丝（0 十字穿插 Z-fighting，0 塑料管！）
+      // 1. 相机朝向无缝斜接锯齿黑曜空间裂丝主轨 + 1 条不对称折角分叉微裂丝（0 十字穿插 Z-fighting，0 塑料管）
       Vec3 p0 = node.mirrorCenter;
       Vec3 p2 = node.targetCenter;
       Vec3 p1 = TerminusEchoPattern.arcControlPoint(p0, p2, node.seed);
@@ -237,7 +237,7 @@ public final class TerminusEchoMeshBuilder {
          }
       }
 
-      // 2. 3 座斜倾透视收束的「镰刃收尖黑曜星轨断片」+ 定向黑曜双翼锁标 + 针尖十字锁星（彻底淘汰呼啦圈与扁括号！）
+      // 2. 3 座斜倾透视收束的「镰刃收尖黑曜星轨断片」+ 定向黑曜双翼锁标 + 针尖十字锁星（彻底淘汰呼啦圈与扁括号）
       float[] ringTs = {0.20F, 0.52F, 0.78F};
       float[] ringBaseR = {0.34F, 0.25F, 0.17F};
       float[] ringThick = {0.074F, 0.060F, 0.048F};
@@ -251,7 +251,7 @@ public final class TerminusEchoMeshBuilder {
          Vec3 rp = TerminusEchoPattern.bezierPoint(p0, p1, p2, ringT);
          Vec3 tang = TerminusEchoPattern.bezierTangent(p0, p1, p2, ringT);
          Vec3[] rawBasis = TerminusEchoNode.buildPlaneBasis(tang);
-         // 34° 斜倾切角，赋予刀光穿梭般的纵深透视漏斗感，绝不死板垂直套圈！
+         // 34° 斜倾切角，赋予刀光穿梭般的纵深透视漏斗感，绝不死板垂直套圈
          float cantSgn = ((r & 1) == 0) ? 1.0F : -1.0F;
          Vec3 tiltedNorm = tang.add(rawBasis[0].scale(0.56 * cantSgn)).add(rawBasis[1].scale(0.28)).normalize();
          Vec3[] basis = TerminusEchoNode.buildPlaneBasis(tiltedNorm);
@@ -303,7 +303,7 @@ public final class TerminusEchoMeshBuilder {
          }
       }
 
-      // 4. 目标脚下极暗黑曜镰刃测绘断弧 + 4 枚向心黑曜棱晶卡标（彻底淘汰塑料选中双白圈！）
+      // 4. 目标脚下极暗黑曜镰刃测绘断弧 + 4 枚向心黑曜棱晶卡标（彻底淘汰塑料选中双白圈）
       if (ageF >= TerminusEchoPattern.LOCK_TICK - 0.5F && ageF <= TerminusEchoPattern.SHATTER_START_TICK + 6.0F) {
          float lockIn = Mth.clamp((ageF - (TerminusEchoPattern.LOCK_TICK - 0.5F)) / 2.0F, 0.0F, 1.0F);
          float lockOut = Mth.clamp((ageF - TerminusEchoPattern.SHATTER_START_TICK) / 6.0F, 0.0F, 1.0F);
@@ -318,7 +318,7 @@ public final class TerminusEchoMeshBuilder {
             Vec3 rx2 = rotateInPlane(new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, 0.0, 1.0), -ageF * 0.045F);
             Vec3 rz2 = rotateInPlane(new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, 0.0, 1.0), -ageF * 0.045F + (float)(Math.PI * 0.5));
 
-            // 外圈 3 段实心黑曜镰刃断弧 + 内圈 2 段暗弧（实心厚黑曜镰身在草地上切出锐利剪影！）
+            // 外圈 3 段实心黑曜镰刃断弧 + 内圈 2 段暗弧（实心厚黑曜镰身在草地上切出锐利剪影）
             for (int seg = 0; seg < 3; seg++) {
                double s0 = seg * (Math.PI * 2.0 / 3.0) + 0.15;
                this.emitCrescentBladeArc(
@@ -338,7 +338,7 @@ public final class TerminusEchoMeshBuilder {
                this.chainVerts += 12 * 6;
             }
 
-            // 4 枚贴地向心黑曜棱晶卡标（替代粗糙垂直白杆！）
+            // 4 枚贴地向心黑曜棱晶卡标（替代粗糙垂直白杆）
             for (int k = 0; k < 4; k++) {
                double ang = k * Math.PI * 0.5 + ageF * 0.06;
                Vec3 outDir = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
@@ -498,7 +498,7 @@ public final class TerminusEchoMeshBuilder {
       int uv1x = (partId & 15) | ((seedByte & 255) << 4);
       int eByte = Math.round(Mth.clamp(energy / 1.35F, 0.0F, 1.0F) * 255.0F);
 
-      // 相机朝向无缝连续斜接丝带（彻底杜绝十字双面自裁剪折痕与视角压扁！）
+      // 相机朝向无缝连续斜接丝带（彻底杜绝十字双面自裁剪折痕与视角压扁）
       Vec3 prevP = null;
       Vec3 prevSide = null;
       Vec3 prevNorm = null;
@@ -642,7 +642,7 @@ public final class TerminusEchoMeshBuilder {
       int uv1x = (partId & 15) | ((seedByte & 255) << 4);
       int eByte = Math.round(Mth.clamp(energy / 1.35F, 0.0F, 1.0F) * 255.0F);
 
-      // 前斜切晶面（法线以径向 sideNorm 为主导，令 6 条棱天然形成 2 迎光高冷金属锋 + 4 背光极夜黑曜钢的宝石立体明暗！）
+      // 前斜切晶面（法线以径向 sideNorm 为主导，令 6 条棱天然形成 2 迎光高冷金属锋 + 4 背光极夜黑曜钢的宝石立体明暗）
       this.putQuad(bb,
          p0x, p0y, p0z, q0x, q0y, q0z,
          q1x, q1y, q1z, p1x, p1y, p1z,
@@ -674,7 +674,7 @@ public final class TerminusEchoMeshBuilder {
       this.putTri(bb, bx, by, bz, cx - side.x, cy - side.y, cz - side.z, cx + depth.x, cy + depth.y, cz + depth.z, n1.scale(-1.0), r, g, b, a, uv1x, eByte, 120);
    }
 
-   /** 镰刃物理收尖黑曜断缺星弧：中脊厚实黑曜钢体（maxThickness），两端沿 sin(u*π)^0.72 物理收束为针锋！ */
+   /** 镰刃物理收尖黑曜断缺星弧：中脊厚实黑曜钢体（maxThickness），两端沿 sin(u*π)^0.72 物理收束为针锋 */
    private void emitCrescentBladeArc(
       BufferBuilder bb, double cx, double cy, double cz, Vec3 rx, Vec3 ry, Vec3 norm,
       float rOuter, float maxThickness, double startRad, double endRad, int segs,

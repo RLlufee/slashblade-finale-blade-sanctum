@@ -1,7 +1,7 @@
 #version 150
 #moj_import <annihilationblade:st_common.glsl>
 
-// 实体切片蒸发 & 暗墨体素（Body Pass · 预乘 Alpha 写入共享 D24，彻底根治史莱姆双层叠加糊白！）
+// 实体切片蒸发 & 暗墨体素（Body Pass · 预乘 Alpha 写入共享 D24，彻底根治史莱姆双层叠加糊白）
 uniform sampler2D Sampler1; // R32F 场景深度
 uniform mat4 InvProj;
 uniform vec2 OutSize;

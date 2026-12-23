@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 法则 3「熵增蚀解（Entropy Dissolution · 2.25s）」全屏冰封与晶面爆碎 Pass（Round 2 精雕版）
+// 法则 3「熵增蚀解（2.25s）」全屏冻结与碎裂 Pass
 //   彻底摒弃均匀蜂窝网格，采用真实冰光学材质（纯深空极夜冰蓝青白，0% 粉紫）：
 //     1. 第一幕 (0.00~0.68s)：0.00 K 绝对零度热寂泡冷虹薄膜折射扫屏 + 全屏抽色极夜深靛冰蓝
 //                             + 屏幕四角/面板倒角/黑洞表框 60° 雪花结晶枝霜羽化蔓延（中间大面积通透留白）
@@ -102,7 +102,7 @@ float evalSmoothIceFern(vec2 pPx, float guiScale, float seed) {
     return stSaturate(n1 * 0.36 + ridge * 0.82);
 }
 
-// 钢化冰湖级「刚性锐利径向冰裂 + 微小折角分叉」（笔直贴近真实冰裂形态，绝不呈锯齿闪电状！）
+// 钢化冰湖级「刚性锐利径向冰裂 + 微小折角分叉」（笔直贴近真实冰裂形态，绝不呈锯齿闪电状）
 vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale, float seed) {
     vec2 rel = pPx - centerPx;
     float r = length(rel);
@@ -121,7 +121,7 @@ vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale,
         if (r > maxLen) {
             continue;
         }
-        // 在切向像素空间施加极克制的刚性微折（振幅 4~8 GUI px，与距离无关，杜绝远端放大成大锯齿！）
+        // 在切向像素空间施加极克制的刚性微折（振幅 4~8 GUI px，与距离无关，杜绝远端放大成大锯齿）
         float segU = r / max(88.0 * guiScale, 44.0);
         float kinkPx = ((abs(fract(segU * 0.65 + h.z) * 2.0 - 1.0) - 0.5) * 9.0
                       + (abs(fract(segU * 1.55 - h.x * 2.3) * 2.0 - 1.0) - 0.5) * 3.5) * guiScale;
@@ -152,7 +152,7 @@ vec2 evalRadialIceCracks(vec2 pPx, vec2 centerPx, float reachPx, float guiScale,
         }
     }
 
-    // 3 道钢化冰面同心弧裂（断续分布，强化“真冰玻璃被压裂”的物理辨识度！）
+    // 3 道钢化冰面同心弧裂（断续分布，强化“真冰玻璃被压裂”的物理辨识度）
     for (int c = 0; c < 3; c++) {
         float cr = (c == 0 ? 48.0 : (c == 1 ? 108.0 : 185.0)) * guiScale;
         if (reachPx > cr * 1.12) {
@@ -257,7 +257,7 @@ void main() {
         float shatteredMask = (st > 0.0) ? (1.0 - smoothstep(shatterFrontR - 34.0 * guiScale, shatterFrontR + 14.0 * guiScale, distO)) : 0.0;
         float frozenShell = insideBubble * (1.0 - shatteredMask) * smoothstep(0.0, 0.06, tEnt) * (1.0 - smoothstep(1.22, 1.55, tEnt)) * intensity;
 
-        // 1.1 热寂泡冷虹薄膜折射泡壁（清澈透明冰膜，零杂乱网线！）
+        // 1.1 热寂泡冷虹薄膜折射泡壁（清澈透明冰膜，零杂乱网线）
         float wallActive = smoothstep(0.0, 0.045, tEnt) * (1.0 - smoothstep(0.55, 0.70, tEnt)) * intensity;
         if (wallActive > 0.002) {
             float drWall = distO - bubbleR;
@@ -274,13 +274,13 @@ void main() {
             fxLight += (cWhite * (wallCore * 0.88) + wallCol * (wallHalo * 0.44)) * mix(1.0, 0.56, textInterior);
         }
 
-        // 1.2 泡内绝对零度全屏抽色 + 平滑玻璃窗结晶霜羽（零像素块、中心大面积通透！）
+        // 1.2 泡内绝对零度全屏抽色 + 平滑玻璃窗结晶霜羽（零像素块、中心大面积通透）
         if (frozenShell > 0.002) {
             coldDesat = max(coldDesat, frozenShell * mix(0.86, 0.34, textInterior) * (1.0 - podCoreClear * 0.74));
             float smoothEdgeFrost = frostEdgeMask * smoothstep(0.18, 0.85, iceFern * 0.72 + softMist * 0.42);
             iceFog = max(iceFog, frozenShell * (0.08 + 0.34 * smoothEdgeFrost));
 
-            // 连续 60° 雪花结晶霜羽 + 细碎冰晶微闪（贴合屏幕四角与面板/黑洞表框，零马赛克！）
+            // 连续 60° 雪花结晶霜羽 + 细碎冰晶微闪（贴合屏幕四角与面板/黑洞表框，零马赛克）
             float crystalRidge = smoothstep(0.46, 0.90, iceFern);
             float crystalTip   = stSafePow(stSaturate(fineGlint * crystalRidge * 1.35), 4.2);
             float edgeFrost = frostEdgeMask * frozenShell;
@@ -290,7 +290,7 @@ void main() {
             fxLight += (cIceWhite * (crystalRidge * 0.36 + crystalTip * 0.78) + cCyan * (smoothEdgeFrost * 0.24 + crystalRidge * 0.22))
                      * edgeFrost;
 
-            // 第二幕 (0.60~0.86s) 死寂停拍：自芯片与黑洞舱分别劈出钢化冰湖级「径向放射折裂」针尖裂纹！
+            // 第二幕 (0.60~0.86s) 死寂停拍：自芯片与黑洞舱分别劈出钢化冰湖级「径向放射折裂」针尖裂纹
             float crackGrow = smoothstep(0.56, 0.835, tEnt) * (1.0 - smoothstep(0.84, 0.92, tEnt)) * intensity;
             if (crackGrow > 0.002) {
                 float crackReach = mix(42.0 * guiScale, maxDiag * 0.78, smoothstep(0.56, 0.83, tEnt));
@@ -304,7 +304,7 @@ void main() {
                 float cCore = max(mainCrack.x, podCrack.x);
                 float cHalo = max(mainCrack.y, podCrack.y);
                 float cSafe = mix(1.0, 0.54, textInterior) * (1.0 - podCoreClear * 0.88);
-                // 裂纹两侧微小冰面阶跃位移，让背景格子沿裂痕真的出现“劈缝错位”！
+                // 裂纹两侧微小冰面阶跃位移，让背景格子沿裂痕真的出现“劈缝错位”
                 totalDispPx += radDir * (cCore * 3.2 * guiScale * crackGrow * cSafe);
 
                 // 原点极冷白针凝核 + 细微六芒霜花蓄势
@@ -322,7 +322,7 @@ void main() {
         if (st > -0.015) {
             float shatterGlobal = smoothstep(-0.015, 0.018, st) * (1.0 - smoothstep(1.12, 1.41, st)) * intensity;
 
-            // 3.1 冲击波前沿窄带 Voronoi 冰片爆碎错位（只闪过单侧受光 1px 钻石冰棱，0.36s 内彻底利落消退，绝不留任何网感！）
+            // 3.1 冲击波前沿窄带 Voronoi 冰片爆碎错位（只闪过单侧受光 1px 钻石冰棱，0.36s 内彻底利落消退，绝不留任何网感）
             float arriveTime = max(distO - 22.0 * guiScale, 0.0) / max(1240.0 * guiScale, 1.0);
             float localAge = st - arriveTime;
             if (localAge > 0.0 && localAge < 0.46) {
@@ -339,7 +339,7 @@ void main() {
                 totalDispPx += shardDir * (shardMag * guiScale * kick);
                 chromaVecPx += shardDir * (kick * mix(2.1, 0.6, textInterior) * guiScale);
 
-                // 单侧受光 1px 钻石冰棱切光（仅点亮朝向光源的局部碎裂棱，彻底消除闭合渔网感！）
+                // 单侧受光 1px 钻石冰棱切光（仅点亮朝向光源的局部碎裂棱，彻底消除闭合渔网感）
                 float specSide = smoothstep(0.18, 0.88, dot(fac.xy, normalize(vec2(-0.62, 0.78))));
                 float sharpBevel = exp(-pow(fEdge / 0.013, 2.0)) * specSide * kick;
                 float shardFlash = smoothstep(0.72, 0.98, sin(fHash * 43.7 + localAge * 18.0) * 0.5 + 0.5)

@@ -318,7 +318,7 @@ final class TerminusJudgementShatterRenderer {
          maxCa = Math.max(maxCa, Math.max(burst1, burst2) * att);
          maxMag = Math.max(maxMag, Math.max(burst1 * 0.72F, burst2 * 0.95F) * att);
 
-         // 严格防止全部切线汇聚成一点变“米字星”：为近战兜底与过近切线赋予错开屏幕中心的非共点截距，切出真实不规则碎玻璃多边形！
+         // 严格防止全部切线汇聚成一点变“米字星”：为近战兜底与过近切线赋予错开屏幕中心的非共点截距，切出真实不规则碎玻璃多边形
          float[] focalUv = frame.screenUv(node.focalAnchor);
          float fxU = focalUv != null ? Mth.clamp(focalUv[0], 0.22F, 0.78F) : 0.5F;
          float fxV = focalUv != null ? Mth.clamp(focalUv[1], 0.24F, 0.76F) : 0.5F;
@@ -356,7 +356,7 @@ final class TerminusJudgementShatterRenderer {
             candidates.add(new CutCandidate(ax, ay, bx, by, line.slipSign(), line.seed01(), score, influence, fullCut));
             addedForNode++;
          }
-         // 近战贴脸导致有效投影切线不足 5 条时，补充错落非共点的非对称裂天切线（每条独立偏移截距，绝不共点！）
+         // 近战贴脸导致有效投影切线不足 5 条时，补充错落非共点的非对称裂天切线（每条独立偏移截距，绝不共点）
          if (addedForNode < 5) {
             for (int p = addedForNode; p < 5; p++) {
                float ang = presetAnglesAndOff[p][0] + (node.seedFloat % 0.65F) - 0.32F;

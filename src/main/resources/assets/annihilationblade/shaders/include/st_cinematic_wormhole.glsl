@@ -1,14 +1,14 @@
 // =================================================================================================
-// 星穹电影管线
-// 《星际穿越》Morris–Thorne 物理球形虫洞 × 360° 斯皮策红外深绯红异宇宙 (Universe-β)
-//   - 被 st_cinematic_s2.fsh (Act III 尾段穿喉) 与 st_cinematic_sanctum.fsh (Act IV 赤红异宇宙活吞) 共享；
-//   - 必须在 st_cinematic_s2_warp.glsl 之后引入，严禁嵌套 #moj_import；
+// 星穹过场渲染管线
+// Morris–Thorne 球形虫洞与 360° 红外深绯红异宇宙 (Universe-β)
+//   - 由 st_cinematic_s2.fsh (Act III 尾段穿喉) 与 st_cinematic_sanctum.fsh (Act IV 赤红异宇宙阶段) 共享；
+//   - 需在 st_cinematic_s2_warp.glsl 之后引入，避免嵌套 #moj_import；
 //   - 64 步精确 2D 共面 RK4 零测地线积分 + 平直无穷远解析尾项 arcsin(b/r_end)；
-//   - 异宇宙全面重塑为 NASA/Spitzer 红外银心级深绯红×炽橙金×漆黑暗尘峡谷×百万针尖繁星，
-//     与冷峻银蓝本宇宙 (Universe-α) 及极寒冰青真真空泡构成鲜明三阶冷暖对比！
+//   - 异宇宙配色为参考 Spitzer 红外银心的深绯红、橙金、暗尘带与密集星点，
+//     与冷银蓝本宇宙 (Universe-α) 及冰青真空泡形成三段冷暖色温对比。
 // =================================================================================================
 
-// ─────────────────────────── 1. 异宇宙 (Universe-β) 斯皮策红外深绯红 360° 明亮星海 ───────────────────────────
+// ─────────────────────────── 1. 异宇宙 (Universe-β) 红外深绯红 360° 星域 ───────────────────────────
 
 vec3 stSampleUniverseBetaSky(
     sampler2D panoTex,
@@ -28,7 +28,7 @@ vec3 stSampleUniverseBetaSky(
     vec2 rXZ = stRot2(rotPhase) * vec2(d.x, d.z);
     vec3 dRot = vec3(rXZ.x, d.y, rXZ.y);
 
-    // 1. 主斯皮策红外银道（近水平微倾 12°，让宽阔赤红银心大带横贯 2.39:1 宽银幕正前方 -Z！）
+    // 1. 主红外银道（微倾 12°，使赤红银心带横穿 2.39:1 画幅正前方 -Z）
     const mat3 betaMainTilt = mat3(
          0.978,  0.206, -0.028,
         -0.204,  0.974,  0.098,
@@ -41,7 +41,7 @@ vec3 stSampleUniverseBetaSky(
     vec3 rawMain = stSrgbToLinear(stSaturate3(stSanitize(textureLod(panoTex, uvMain, lodMain).rgb)));
     rawMain = pow(max(rawMain, vec3(0.0)), vec3(1.06));
 
-    // 2. 斜向副赤红丝状星云带（赋予 360° 立体星云羽翼与非对称红外氢-α 纤维丝）
+    // 2. 斜向副赤红丝状星云带（补充非对称红外 H-α 纤维结构）
     const mat3 betaSubTilt = mat3(
          0.720, -0.560,  0.409,
          0.625,  0.772, -0.114,
@@ -54,7 +54,7 @@ vec3 stSampleUniverseBetaSky(
     vec3 rawSub = stSrgbToLinear(stSaturate3(stSanitize(textureLod(panoTex, uvSub, lodSub).rgb)));
     rawSub = pow(max(rawSub, vec3(0.0)), vec3(1.18));
 
-    // 3. 多尺度 3D 球面域扭曲红外星云纤维 + 漆黑暗尘分子云峡谷（Spitzer 银心最具灵魂的遮光黑云团！）
+    // 3. 多尺度 3D 球面域扭曲红外星云纤维与暗尘分子云遮光带
     vec3 nPos = gMain * 2.60 + vec3(seed * 2.7, 0.35, -seed * 1.9);
     vec4 nCoarse = textureLod(noise3dTex, nPos * 0.26, 0.0);
     vec3 warpVec = (nCoarse.xyz - 0.5) * 0.52;
@@ -66,36 +66,36 @@ vec3 stSampleUniverseBetaSky(
     float mainBeltCore = exp(-lat * lat * 28.0);
     float subBelt      = exp(-gSub.y * gSub.y * 12.0);
 
-    // 刀刻级锐利暗尘遮光峡谷（复刻斯皮策银心标志性的漆黑分子云剪影，深邃立体！）
+    // 高对比暗尘遮光带（形成边缘陡峭的暗色分子云轮廓）
     float dustRidge = nCoarse.g * 0.44 + nMid.r * 0.36 + nFine.b * 0.20;
     float darkLane  = smoothstep(0.46, 0.74, dustRidge) * (0.36 + 0.64 * mainBeltCore) * 0.92;
     float darkKnots = smoothstep(0.58, 0.84, nMid.g * 0.58 + nFine.r * 0.42) * mainBeltWide * 0.86;
     float dustTransmit = clamp((1.0 - darkLane) * (1.0 - darkKnots), 0.025, 1.0);
 
-    // 4. NASA/Spitzer 红外多波段电影光谱重塑（深邃黑蓝四角夜空 × 浓郁暗绯红星河 × 漆黑暗尘峡谷 × 炽金银心！）
+    // 4. 红外多波段配色（深黑蓝高纬夜空、暗绯红星带、暗尘遮光带与暖金银心）
     float mLuma = stLuma(rawMain);
     float sLuma = stLuma(rawSub);
     float nebFil = smoothstep(0.22, 0.86, nMid.b * 0.55 + nFine.g * 0.45);
 
-    vec3 deepAbyss  = vec3(0.00055, 0.00110, 0.00360); // 四角高银纬深邃极夜墨蓝黑空（复刻参考图1四角暗夜！）
-    vec3 darkWine   = vec3(0.18,    0.010,   0.015);   // 极深沉暗绛红
-    vec3 crimsonRed = vec3(0.86,    0.068,   0.036);   // 浓郁斯皮策血绯红
-    vec3 emberCoral = vec3(1.48,    0.34,    0.085);   // 炽烈赤橙余烬脊
-    vec3 ivoryGold  = vec3(1.95,    1.36,    0.82);    // 银心炽白熔金核
+    vec3 deepAbyss  = vec3(0.00055, 0.00110, 0.00360); // 四角高银纬低亮度深蓝黑背景
+    vec3 darkWine   = vec3(0.18,    0.010,   0.015);   // 低亮度暗绛红
+    vec3 crimsonRed = vec3(0.86,    0.068,   0.036);   // 高饱和暗绯红
+    vec3 emberCoral = vec3(1.48,    0.34,    0.085);   // 高亮度赤橙高亮脊
+    vec3 ivoryGold  = vec3(1.95,    1.36,    0.82);    // 银心高亮度暖金核
 
-    // 压实高银纬暗部，仅让银道核心区与丝状赤红氢-α 云脊绽放深沉丰富光彩！
+    // 压低高银纬暗部亮度，突出银道核心区与丝状赤红 H-α 云脊
     float cloudDrive = mLuma * (0.48 + 1.05 * mainBeltWide) + mainBeltWide * (0.025 + 0.068 * nebFil);
     vec3 mainTint = mix(darkWine, crimsonRed, smoothstep(0.03, 0.26, cloudDrive));
     mainTint = mix(mainTint, emberCoral, smoothstep(0.22, 0.58, cloudDrive));
     mainTint = mix(mainTint, ivoryGold,  smoothstep(0.52, 1.02, cloudDrive));
     vec3 mainRiver = mainTint * (0.05 + 1.18 * cloudDrive) * (0.14 + 0.86 * mainBeltWide) * dustTransmit;
 
-    // 副赤红氢-α 丝状暗烟缕（稀疏平滑点缀暗夜，绝不泛成整片红雾！）
+    // 副赤红 H-α 丝状云缕（低密度分布，避免扩散成整片红雾）
     float filMask = smoothstep(0.38, 0.86, nCoarse.r * 0.52 + nFine.r * 0.48) * smoothstep(0.04, 0.30, sLuma + 0.08 * subBelt);
     vec3 subRiver = mix(darkWine, crimsonRed, smoothstep(0.28, 0.82, nebFil))
                   * (filMask * (0.04 + 0.38 * sLuma) * (0.22 + 0.78 * subBelt) * (0.35 + 0.65 * dustTransmit));
 
-    // 正前方略偏右下斯皮策银心核球（避开前景星环边缘，让红巨星与巨行星剪影高度干净！）
+    // 正前方略偏右下银心核球（避开前景星环边缘以分离红巨星与巨行星轮廓）
     vec3 gCoreRef = normalize(betaMainTilt * normalize(vec3(0.18, -0.14, -0.974)));
     vec3 gDelta = gMain - gCoreRef;
     float bulgeDist = length(vec2(length(gDelta.xz) * 0.46, gDelta.y * 2.45));
@@ -111,7 +111,7 @@ vec3 stSampleUniverseBetaSky(
         skyBase = mix(skyBase, skyBase * vec3(0.92, 0.94, 1.18), 0.22);
     }
 
-    // 5. 百万级超密斯皮策针尖钻石繁星（高对比锐利星海织毯，参考图1如钻屑倾泻般的密集繁星！）
+    // 5. 高密度小半径星点层（高对比细密星场）
     vec3 starCol = vec3(0.0);
     vec3 starEmit = vec3(0.0);
     if (starKeepWeight > 0.015) {
@@ -129,7 +129,7 @@ vec3 stSampleUniverseBetaSky(
         vec3 sC = stSampleCrispStarLayer(bRotB * dRot, 136.0, 0.44, starAngFoot, timeSec * 0.45, 63.8 + seed * 17.0, bbLut, eC)
                 * vec3(1.20, 0.90, 0.82) * 0.92;
 
-        // 第 4 层高频星屑织毯（锐利针尖，营造百万级银心星海！）
+        // 第 4 层高频小半径星点
         vec3 microDir = bRotC * dRot;
         vec3 mCell = floor(microDir * 245.0);
         vec3 mLoc  = fract(microDir * 245.0) - 0.5;
@@ -157,7 +157,7 @@ vec3 stSampleUniverseBetaSky(
     return max(totalCol, vec3(0.0));
 }
 
-// 本宇宙 (Universe-α) 专用抗拉伸银河采样器：支持分离 skyAngFoot 与 starAngFoot，杜绝透镜环方形星块与白沙砾！
+// 本宇宙 (Universe-α) 抗拉伸银河采样器：分离 skyAngFoot 与 starAngFoot，抑制透镜环处星块拉伸与噪点
 vec3 stSampleUniverseAlphaLensed(
     sampler2D panoTex,
     sampler2D bbLut,
@@ -183,7 +183,7 @@ vec3 stSampleUniverseAlphaLensed(
     vec3 panoLin = stSrgbToLinear(stSaturate3(stSanitize(textureLod(panoTex, panoUv, panoLod).rgb)));
     panoLin = pow(max(panoLin, vec3(0.0)), vec3(1.18)) * 1.24;
 
-    // 微调本宇宙偏冷银蓝深空，与球内辉煌暖金异宇宙形成戏剧性电影色温反差！
+    // 将本宇宙微调为偏冷银蓝色调，与球内暖金异宇宙形成色温对比
     vec3 abyssFloor = vec3(0.00024, 0.00050, 0.00142);
     if (envVariant == 2) {
         abyssFloor = vec3(0.00050, 0.00035, 0.00080);
@@ -205,7 +205,7 @@ vec3 stSampleUniverseAlphaLensed(
         vec3 sB = stSampleCrispStarLayer(rotA * d, 58.0, 0.17, starAngFoot, timeSec * 0.8, 9.3 + seed * 7.0, bbLut, eB);
         vec3 sC = stSampleCrispStarLayer(rotB * d, 118.0, 0.20, starAngFoot, timeSec * 0.5, 23.1 + seed * 11.0, bbLut, eC) * 0.48;
         vec3 deepG = stSampleDeepFieldGalaxies(rotA * d, starAngFoot);
-        // 本宇宙外围最亮超巨星略微提锐（1.25×），让冷峻深空呈现 4K 钻石级纵深！
+        // 将本宇宙外围较亮星点系数提高至 1.25×，增强明暗层次
         starCol = (sA * 1.26 + sB * 1.12 + sC + deepG) * starKeepWeight;
         starEmit = (eA * 1.20 + eB * 0.75 + eC * 0.30) * starKeepWeight;
     }
@@ -216,7 +216,7 @@ vec3 stSampleUniverseAlphaLensed(
     return max(total, vec3(0.0));
 }
 
-// ─────────────────────────── 2. Kip Thorne / DNEG 平滑延展喉道 Morris–Thorne 虫洞度规 ───────────────────────────
+// ─────────────────────────── 2. 平滑延展喉道 Morris–Thorne 虫洞度规 ───────────────────────────
 // r(ℓ)² = ρ² + ℓ² * (ℓ² + a) / (ℓ² + c)，ρ = 1.0, a = 0.16, c = 0.68
 
 void stWormholeMetric(float ell, out float outR2, out float outDfDu) {
@@ -266,7 +266,7 @@ void stWormholeRk4Step(inout float ell, inout float pEll, inout float phi, float
     phi  += w6 * (k1f + 2.0 * k2f + 2.0 * k3f + k4f);
 }
 
-// ─────────────────────────── 3. Act III 尾段《星际穿越》透明引力晶球虫洞显现 → 凝视 → 穿喉 ───────────────────────────
+// ─────────────────────────── 3. Act III 尾段球形虫洞显现、推进与穿喉 ───────────────────────────
 
 void evalInterstellarWormhole(
     vec3 rd,
@@ -288,10 +288,10 @@ void evalInterstellarWormhole(
 ) {
     float p = stSaturate(wormholeProg);
 
-    // 2.39:1 宽银幕电影黄金比例距离轨迹（确保初现平滑、凝视完整悬停绝不切头切尾、近距窒息压迫、穿喉平滑！）
-    //   0.00..0.35: 17.5 → 5.65（虫洞由远方一颗晶莹星珠稳步推进至占画高 ~45%）
-    //   0.35..0.72: 5.65 → 3.15（慢推凝视至占画高 ~78%，整颗透明水晶球与外圈双爱因斯坦环完整呈现！）
-    //   0.72..1.00: 3.15 → -1.45（高速扎穿 ℓ=0 喉道，爱因斯坦环轰然掠过画框，明亮异宇宙铺满全屏！）
+    // 2.39:1 画幅距离轨迹（控制显现、停顿完整入框、近距放大与穿喉过渡）：
+    //   0.00..0.35: 17.5 → 5.65（虫洞从远点推进至约占画高 45%）
+    //   0.35..0.72: 5.65 → 3.15（慢推至约占画高 78%，球体与外圈双爱因斯坦环均在画框内）
+    //   0.72..1.00: 3.15 → -1.45（穿过 ℓ=0 喉道，爱因斯坦环移出画框，异宇宙覆盖全屏）
     float ellCam;
     float plungePhase = 0.0;
     if (p < 0.35) {
@@ -308,7 +308,7 @@ void evalInterstellarWormhole(
         ellCam = mix(3.15, -1.45, dive);
     }
 
-    // 凝视期略偏右三分黄金位，穿喉时精准归中对齐正前方！
+    // 停顿期略偏右三分位，穿喉时回归画面中心
     float offScale = 1.0 - smoothstep(0.60, 0.88, p);
     vec3 whCenterDir = normalize(camFwd + camRight * (0.042 * offScale) - camUp * (0.014 * offScale));
     vec3 e1 = -whCenterDir;
@@ -379,17 +379,17 @@ void evalInterstellarWormhole(
         ? normalize(-cPhi * e1 + sPhi * e2)
         : normalize( cPhi * e1 + sPhi * e2);
 
-    // 关键抗锯齿升级：分离“全景星云 LOD 拉伸倍数”与“离散星点能量守恒衰减”，
-    // 彻底消灭方形星块与临界环白沙砾，让爱因斯坦环如 IMAX 胶片般奶油平滑！
+    // 抗锯齿处理：分离星云 LOD 拉伸倍数与离散星点能量守恒衰减，
+    // 抑制方形星块与临界环高频白点噪点，使爱因斯坦环过渡平滑
     float critDist = abs(b - 1.0);
     float critProx = exp(-(critDist * critDist) / 0.0018);
     float lensStretch = 1.0 + smoothstep(0.32, 3.6, abs(phi)) * 2.4 + critProx * 5.8;
     float skyAngFoot = angFoot * lensStretch;
     float starAngFoot = angFoot * min(lensStretch, 1.45);
     float starKeep = 1.0 / (1.0 + max(lensStretch - 1.0, 0.0) * 1.15);
-    starKeep *= (1.0 - critProx * 0.92); // 临界 1~2px 环内全由无锯齿实拍银河拉出纯光丝，零白点噪声！
+    starKeep *= (1.0 - critProx * 0.92); // 临界 1~2px 环内仅保留连续星云拉伸带，抑制离散白点噪声
 
-    // 细密广义相对论棱镜色散（仅在临界环 3px 极窄带与穿喉边缘轻柔显现）
+    // 窄带棱镜色散（仅在临界环 3px 窄带与穿喉边缘低权重叠加）
     float caWeight = clamp(critProx * 0.58 + plungePhase * smoothstep(0.55, 1.05, sinPsi) * 0.42, 0.0, 0.78);
     vec3 skyDirR = skyDir;
     vec3 skyDirB = skyDir;
@@ -415,7 +415,7 @@ void evalInterstellarWormhole(
             vec3 cB = stSampleUniverseBetaSky(panoTex, bbLut, noise3dTex, skyDirB, skyAngFoot * 1.1, starAngFoot, 0.0, timeSec, seed, envVariant, betaRot, eDumB);
             mainCol = mix(mainCol, vec3(cR.r, mainCol.g, cB.b), caWeight * 0.34);
         }
-        // 水晶球立体光学透射感：球心通透明亮，贴近球内边缘自然略微加深勾勒真实球体体量
+        // 球体透射明暗：球心较亮，内侧边缘略压暗以区分球面轮廓
         float innerDepth = mix(1.0, smoothstep(1.02, 0.58, b) * 0.58 + 0.42, 1.0 - plungePhase);
         float winGain = mix(1.14, 1.04, plungePhase) * innerDepth;
         mainCol *= winGain;
@@ -430,19 +430,19 @@ void evalInterstellarWormhole(
             vec3 cB = stSampleUniverseAlphaLensed(panoTex, bbLut, skyDirB, skyAngFoot * 1.1, starAngFoot, 0.0, timeSec, seed, envVariant, eDumB);
             mainCol = mix(mainCol, vec3(cR.r, mainCol.g, cB.b), caWeight * 0.30);
         }
-        // 压深远外围深空为丝绒极夜，同时保留近球爱因斯坦环处真实星光引力聚焦增辉！
+        // 压低远外围背景亮度，保留近球爱因斯坦环处的引力聚焦增亮
         float outerDim = mix(0.62, 0.50, smoothstep(0.16, 0.70, p));
         float einsteinFocus = 1.0 + exp(-(critDist * critDist) / 0.022) * 0.85;
         mainCol *= outerDim * einsteinFocus;
         mainEmit *= outerDim * (0.70 + 0.55 * critProx);
     }
 
-    // ─────────────────────────── 4. 亚像素喉道边界抗锯齿融合 × 奈奎斯特焦散微弧 ───────────────────────────
-    // 在 b = 1.0 ± 1.8*dbPixel 极窄边界内做双宇宙解析抗锯齿混合，彻底抹平 1px 离散阶跃锯齿！
+    // ─────────────────────────── 4. 亚像素喉道边界抗锯齿融合与焦散弧 ───────────────────────────
+    // 在 b = 1.0 ± 1.8*dbPixel 窄边界内混合双宇宙采样，平滑 1px 阶跃
     float dbPixel = max(r0 * angFoot, 0.0016);
     float edgeBand = 1.85 * dbPixel;
     if (critDist < edgeBand && p < 0.96) {
-        // 用互补宇宙方向做单像素级平滑过渡（等价于 8× MSAA 跨越爱因斯坦临界环）
+        // 使用互补宇宙方向在爱因斯坦临界环处做平滑抗锯齿过渡
         float betaFrac = smoothstep(1.0 + edgeBand, 1.0 - edgeBand, b);
         vec3 altDir = inUniverseBeta ? normalize(cPhi * e1 + sPhi * e2) : normalize(-cPhi * e1 + sPhi * e2);
         vec3 altEmit;
@@ -474,7 +474,7 @@ void evalInterstellarWormhole(
     vec3 rimCol = mix(iceCyan, mix(emberRed, starGold, 0.45), 0.52 + 0.34 * sin(rimAzim + 0.5))
                 * (microRim * naturalRimDrive * (0.34 + 0.28 * plungePhase));
 
-    // 穿喉瞬间极干净外围时空折光流丝（平滑过渡零硬边，并在穿出虫洞 p=0.95 前彻底消隐！）
+    // 穿喉阶段的外围折光流丝（平滑衰减，在穿出虫洞 p=0.95 前淡出）
     vec3 tunnelCol = vec3(0.0);
     float tunnelGate = smoothstep(0.70, 0.86, p) * (1.0 - smoothstep(0.88, 0.95, p));
     if (tunnelGate > 0.005) {

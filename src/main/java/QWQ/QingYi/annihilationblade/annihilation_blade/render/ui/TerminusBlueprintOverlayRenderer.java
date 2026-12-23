@@ -136,7 +136,7 @@ public final class TerminusBlueprintOverlayRenderer {
          triCount += emitLine(bb, mat, elbowX, ly + 4.0F, shelfEnd, ly + 4.0F, lineW, 0.94F, 0.98F, 1.00F, alpha * bright * 0.88F);
          triCount += emitHollowDiamond(bb, mat, ax, ay, cn.isPrimaryFocus ? 3.0F : 2.2F, 0.65F, 0.97F, 0.99F, 1.00F, alpha * bright);
 
-         // 若当前聚焦（或直接血缘）的是弯折断口，在弯峰绘出精确偏折角圆弧标尺！
+         // 若当前聚焦（或直接血缘）的是弯折断口，在弯峰绘出精确偏折角圆弧标尺
          if (cn.bendStrength > 0.12F && (cn.isPrimaryFocus || cn.isLinkedHighlight) && focusBlend > 0.05F) {
             TerminusCausalField.CutScar cut = causal.cutAt(cn.slotIndex);
             if (cut.active) {
@@ -252,7 +252,7 @@ public final class TerminusBlueprintOverlayRenderer {
          }
       }
 
-      // 1D. 聚焦态单线溯源：仅连向 1~2 枚直接关联 SE 碎镜的精密 CAD 正交/45° 折引线（绝不六线占屏！）
+      // 1D. 聚焦态单线溯源：仅连向 1~2 枚直接关联 SE 碎镜的精密 CAD 正交/45° 折引线（绝不六线占屏）
       if (hasFocus && focusBlend > 0.04F) {
          float srcX = 0.0F;
          float srcY = 0.0F;

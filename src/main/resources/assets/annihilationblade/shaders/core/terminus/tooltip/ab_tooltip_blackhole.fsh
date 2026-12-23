@@ -5,23 +5,23 @@
 #moj_import <annihilationblade:ab_tooltip_blackhole_lib.glsl>
 
 // =================================================================================================
-// 湮灭之刃交互式黑洞碎镜 Tooltip终端核心着色器（3D 体积流体星云吸积盘 × 日全食级双色温光子环 · OpenGL 3.2 Core）：
-//   - Attachment 0 (outColor)：Z1 背层纯线性 HDR（无框 RK4 零测地线史瓦西黑洞 + 完整单路能量守恒 5 层纺锤哈勃星云吸积盘
-//                              + 暗尘埃自吸收丝缕 + 日蚀炽白双色温光子环 + 发丝级爱因斯坦透镜弧
-//                              + 深黑针尖星空 + 360° 外环后半圈），严格 0 混入原版 MC 屏幕！
-//   - Attachment 1 (outEmit) ：Z3 前景穿插层纯线性 HDR（360° 环抱星渊外环前半圈与蓄力彗星头 + 断空空间刀痕）
+// 湮灭之刃交互式黑洞碎镜 Tooltip 终端核心着色器（3D 体积吸积盘与双色温光子环，OpenGL 3.2 Core）：
+//   - Attachment 0 (outColor)：Z1 背层线性 HDR（RK4 零测地线史瓦西黑洞 + 单路透射 5 层纺锤星云吸积盘
+//                              + 暗尘埃自吸收丝缕 + 高亮白双色温光子环 + 细线爱因斯坦透镜弧
+//                              + 暗背景小点星空 + 360° 外环后半圈），不混入原版 MC 屏幕颜色
+//   - Attachment 1 (outEmit) ：Z3 前景穿插层线性 HDR（360° 环抱星渊外环前半圈与蓄力亮点 + 断空刀痕）
 //   - 纹理资产：
-//       * Sampler0：terminus_nebula_disk.png（1024×1024 周期无缝 Curl 流体哈勃星云 4 通道图集）
-//       * Sampler1：64x64 Void-and-Cluster 蓝噪声（仅轻柔平滑外围低频 3D 体积气晕）
+//       * Sampler0：terminus_nebula_disk.png（1024×1024 可平铺 Curl 流体星云 4 通道图集）
+//       * Sampler1：64x64 Void-and-Cluster 蓝噪声（平滑外围低频 3D 体积雾）
 //       * Sampler2：milky_way_pano.jpg（球面银河全景）
-//       * Sampler3：256x256 无缝带硬件 Mipmap 4 通道等离子脊噪声（驱动 360° 裂隙外环内部星云）
-//       * Noise3D ：64³ 可平铺 3D Perlin-Worley + 无散度 Curl 旋度噪声（驱动柔云体积气晕包络）
+//       * Sampler3：256x256 可平铺带硬件 Mipmap 4 通道脊噪声（驱动 360° 裂隙外环内部纹理）
+//       * Noise3D ：64³ 可平铺 3D Perlin-Worley 与无散度 Curl 旋度噪声（驱动体积雾包络）
 // =================================================================================================
 
 uniform sampler2D Sampler0; // terminus_nebula_disk.png（1024² 哈勃流体星云图集）
 uniform sampler2D Sampler1; // 64x64 蓝噪声
 uniform sampler2D Sampler2; // milky_way_pano.jpg
-uniform sampler2D Sampler3; // 256x256 无缝带 Mipmap 4 通道吸积盘脊噪声
+uniform sampler2D Sampler3; // 256x256 可平铺带 Mipmap 4 通道吸积盘脊噪声
 uniform sampler3D Noise3D;  // 64x64x64 3D Perlin-Worley & Curl 体积噪声
 
 uniform vec2 OutSize;       // 当前 HDR 渲染目标像素尺寸
@@ -124,14 +124,14 @@ void main() {
     float lawProg  = stSaturate(LawMeta.y);
     float lawInten = stSaturate(LawMeta.z);
 
-    // 蓝图降维扫描波 + 局部球壳虚无权域（∅-01 内即时显露纯黑白测绘态，域外保持原彩！）
+    // 蓝图降维扫描波与局部球壳虚无权域（∅-01 内切换为黑白线稿态，域外保留彩色）
     vec2 bpWave = abEvalBlueprintWave(texCoord.x, bpRaw, bpScanEdge, timeSec, texCoord.y);
     float bhGuiApprox = max(min(OutSize.x, OutSize.y) / 360.0, 1.0);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, bhGuiApprox, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
     float scanLine = bpWave.y;
 
-    // 持久化空间因果干涉场直接改写黑洞光线空间（纯享观星时 fieldVis == 0 零影响零开销）
+    // 持久空间因果干涉场偏移黑洞光线坐标（fieldVis == 0 时跳过）
     vec2 workPx = pPx;
     float slashSeam = 0.0;
     vec3 persistentSeamHdr = vec3(0.0);
@@ -143,7 +143,7 @@ void main() {
         int pVortexCount = clamp(int(CausalGlobal.y + 0.5), 0, 3);
         float cRefR = max(min(CausalCoordMeta.z, CausalCoordMeta.w), 24.0);
 
-        // 1. 持久裂界涡眼先拧卷光线空间，让周围星云吸积盘与光子环真实卷入神威涡心
+        // 1. 持久裂界涡眼扭转光线坐标，使吸积盘与光子环向涡心偏移
         for (int vi = 0; vi < 3; vi++) {
             if (vi >= pVortexCount) {
                 break;
@@ -167,7 +167,7 @@ void main() {
             }
         }
 
-        // 2. 持久断空断口沿曲线局部切线双向错位撕开黑洞视界、光子环与吸积盘（直线或涡眼弯折弧）
+        // 2. 持久断空断口沿曲线局部切线双向错位偏移视界、光子环与吸积盘（直线或涡眼弯折弧）
         vec2 cutTotalShift = vec2(0.0);
         for (int ci = 0; ci < 4; ci++) {
             if (ci >= pCutCount) {
@@ -191,18 +191,18 @@ void main() {
             float spanHalf = mix(0.06, 0.50, smoothstep(0.0, 0.88, cw));
             float spanMask = 1.0 - smoothstep(spanHalf - 0.06, spanHalf + 0.02, abs(t - 0.5));
             float tipMask = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.91, 1.0, t));
-            // 距断口近处产生锐利真实错位台阶，远处平滑衰减防止边缘伪影与多刀互撕
+            // 靠近断口处错位过渡较陡，远处平滑衰减以避免边缘伪影与多重叠加撕裂
             float falloff = exp(-distPx / max(fovScalePx * 0.46, 36.0));
             vec2 tanDir = bhEvalQuadTan(p0, pc, p1, t);
             float shiftMag = fovScalePx * 0.046 * cw * spanMask * tipMask * falloff;
             cutTotalShift += tanDir * (side * shiftMag);
 
-            // 线性 HDR 持久切缝微光（极克制收细：守住事件视界漆黑负空间，仅在光子环与吸积盘处泛出清冽寒芒）
+            // 线性 HDR 持久切缝弱光（低幅窄宽，保持事件视界暗色，仅在光子环与吸积盘处显现冷色亮边）
             float orderRank = clamp(cTag.y, 0.45, 1.0);
             float revClose = stSaturate(cTag.z);
             float bendStr = stSaturate(cCtrl.z);
             float bhCoreCalm = mix(0.28, 1.0, smoothstep(0.32, 0.62, length(pPx - bhCenter) / fovScalePx));
-            // 瞬态断空正在收束或高潮时，将合缝/破界高光精准汇入最新一道持久断口，杜绝直线与弯弧并排双影！
+            // 瞬态断空收束或峰值阶段，将高光对齐到最新一道持久断口，避免直线与弯弧同时出现双影
             float livePulse = 0.0;
             if (lawType == 2 && lawInten > 0.005 && orderRank > 0.96) {
                 float pStart = smoothstep(0.05, 0.16, lawProg) * (1.0 - smoothstep(0.22, 0.34, lawProg));
@@ -214,7 +214,7 @@ void main() {
             sCol = mix(sCol, vec3(0.96, 0.99, 1.00), inBp);
             persistentSeamHdr += sCol * (seamGlow * ((0.30 + 0.16 * bendStr) * bhCoreCalm + livePulse * 0.95));
         }
-        // 多道断口合成错位平滑限幅，兼顾锐度与满载稳定性
+        // 多道断口合成错位平滑限幅，保证满载时偏移稳定且边缘清晰
         float totalShiftLen = length(cutTotalShift);
         float maxShiftPx = fovScalePx * 0.088;
         if (totalShiftLen > maxShiftPx) {
@@ -223,11 +223,11 @@ void main() {
         workPx += cutTotalShift;
     }
 
-    // 实时法则直接作用于黑洞光线空间（同时叠加角动量潮汐共鸣）
+    // 实时法则偏移黑洞光线坐标（叠加角动量调制）
     if (lawInten > 0.005) {
         if (lawType == 2) {
-            // 若场中已写入持久断口（投入生效），由持久断口（含弯折弧刃）统一主导黑洞撕裂，彻底消灭瞬态直线与弯弧的双影！
-            // 单击芯片预演（场上无持久断口或未写入新断口）仍保留完整瞬态直切演出。
+            // 若场中已写入持久断口，则由持久断口（含弯折弧形）统一负责偏移，避免瞬态直线与弯弧出现双影
+            // 单击芯片预演（无持久断口或未写入新断口）仍保留瞬态直切效果
             float persistentYield = (causalVis > 0.01 && CausalGlobal.x > 0.5) ? 0.0 : 1.0;
             float splitEnv = smoothstep(0.14, 0.34, lawProg) * (1.0 - smoothstep(0.72, 0.94, lawProg)) * lawInten * persistentYield;
             vec2 slashDir = normalize(LawOrigin.zw + vec2(1.0e-4, 0.0));
@@ -245,7 +245,7 @@ void main() {
             energyPulse += exp(-abs(lawProg - 0.76) * 20.0) * lawInten * 0.85;
         } else if (lawType == 3) {
             float env = sin(lawProg * ST_PI) * lawInten;
-            // 裂界涡眼瞬态演出的中心与 LawOrigin.xy 严格同心（沿旧断口坍缩时精准咬住旧痕涡心！）
+            // 裂界涡眼瞬态中心与 LawOrigin.xy 对齐（沿旧断口坍缩时对齐原涡心）
             vec2 riftCenter = mix(bhCenter, LawOrigin.xy, step(1.0, length(LawOrigin.xy)));
             vec2 d = workPx - riftCenter;
             float rn = length(d) / fovScalePx;
@@ -274,7 +274,7 @@ void main() {
     vec3 camRight = camRight0 * cos(rollRad) + camUp0 * sin(rollRad);
     vec3 camUp    = -camRight0 * sin(rollRad) + camUp0 * cos(rollRad);
 
-    // 角动量耦合相对论透视广角呼吸：高速甩动时焦距微拉宽，阻尼减速时平滑回正
+    // 角动量耦合透视广角调制：高速转动时焦距小幅拉宽，减速时平滑回正
     float focalLen = 2.18 - spinEnergy * 0.15;
     vec3 rayDir = normalize(camFwd * focalLen + camRight * pNorm.x + camUp * pNorm.y);
 
@@ -282,8 +282,8 @@ void main() {
     const float R_IN  = 1.82;
     const float R_OUT = 7.85;
 
-    // 精确无抖动 RK4 光线起点：相邻像素测地线 100% 空间连续，彻底根除低掠射切线与高阶引力倒像的单像素点状虚线！
-    // （保留 Sampler1 极微幅抖动仅用于外围微距 3D 柔云气晕平滑，绝不污染 5 层精确解析星云曲面！）
+    // 无抖动 RK4 光线起点，保证相邻像素测地线空间连续，避免低掠射切线与高阶倒像出现单像素断续点
+    // （Sampler1 小幅抖动仅用于外围 3D 体积雾平滑，不作用于 5 层解析星云曲面）
     float bnJitter = textureLod(Sampler1, pPx / 64.0, 0.0).r - 0.5;
     vec3 pos = camPos;
     vec3 vel = rayDir;
@@ -300,15 +300,15 @@ void main() {
     int sheetCross[5];
     sheetCross[0] = 0; sheetCross[1] = 0; sheetCross[2] = 0; sheetCross[3] = 0; sheetCross[4] = 0;
     const float SHEET_SIGNS[5] = float[5](-1.0, -0.46, 0.0, 0.46, 1.0);
-    // 全黑洞吸积盘统一走单一物理透射率 (accumDiskTrans) 与单路 Z1 AgX 色调映射，彻底根治：
-    //   1) 非观星态下前景/背层各自满血透射 + 双路 AgX/Gamma/Bloom 叠加导致的对角线爆亮发白；
-    //   2) 进入观星过渡前几 tick 滞留极亮再突降回正常的视觉跳变；
-    //   3) 吸积盘白光覆盖面板文字的可读性干扰（Z3 专注承载 360° 环抱星渊外环前半圈与断空刀痕！）。
+    // 吸积盘统一使用单一透射率 (accumDiskTrans) 与单路 Z1 AgX 色调映射，避免：
+    //   1) 非观星态下前景/背层各自独立透射与双路 AgX/Gamma/Bloom 叠加导致的对角线过曝；
+    //   2) 进入观星过渡前几 tick 持续过亮后再回落的亮度跳变；
+    //   3) 吸积盘高亮覆盖面板文字（Z3 仅输出 360° 外环前半圈与断空刀痕）。
     float panelCalm = mix(1.0, 0.94, panelOpacity);
 
     // 单遍 4 阶龙格-库塔（RK4）零测地线光线追踪：
-    //   1) 5 层 3D 紧致纺锤曲面精确解析求交哈勃 Curl 星云盘（0 沙噪、0 竖帘、0 步进人字纹、4K 蕾丝锐度！）
-    //   2) 低频 64³ Noise3D 柔云大气包络（柔和无缝衔接 5 层曲面，全 360° 俯仰含赤道平视皆饱满立体，步数充裕零截断！）
+    //   1) 5 层 3D 纺锤曲面解析求交 Curl 星云盘（避免体积步进产生的颗粒噪声与条纹伪影）
+    //   2) 低频 64³ Noise3D 体积雾包络（衔接 5 层曲面，覆盖全 360° 俯仰含赤道平视视角，步进预算覆盖完整厚度）
     for (int i = 0; i < 128; i++) {
         if (i >= maxSteps) {
             break;
@@ -327,7 +327,7 @@ void main() {
         float rCyl = length(pos.xz);
         float uCylStep = stSaturate((rCyl - R_IN) / max(R_OUT - R_IN, 0.01));
         float envH = evalDiskHalfHeight(rCyl, R_IN, R_OUT);
-        // 仅在紧贴纺锤盘真实厚度包络内收紧步长（内圈 0.12 保高阶倒像平滑，外圈 0.24 保全画幅 <90 步零截断！）
+        // 仅在纺锤盘厚度包络内缩短步长（内圈 0.12 保证倒像连续，外圈 0.24 将总步数控制在 90 步以内）
         bool inDiskBox = (rCyl > R_IN * 0.85 && rCyl < R_OUT * 1.02 && abs(pos.y) < envH * 1.75 + 0.16);
         float volMaxStep = mix(0.12, 0.24, uCylStep);
         float stepSz = clamp((r - RS * 0.85) * 0.145, 0.032, inDiskBox ? volMaxStep : 0.58);
@@ -350,7 +350,7 @@ void main() {
         vec3 nextPos = pos + (stepSz / 6.0) * (k1r + 2.0 * k2r + 2.0 * k3r + k4r);
         vec3 nextVel = normalize(vel + (stepSz / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v));
 
-        // 1. 5 层 3D 纺锤星云曲面精确解析求交（单一严格能量守恒透射积分，零双路重算爆亮！）
+        // 1. 5 层 3D 纺锤星云曲面解析求交（单一透射积分，避免双路重复叠加过曝）
         float rCylNext = length(nextPos.xz);
         if (max(rCyl, rCylNext) > R_IN * 0.86 && min(rCyl, rCylNext) < R_OUT * 1.04) {
             float h0 = envH;
@@ -378,7 +378,7 @@ void main() {
             }
         }
 
-        // 2. 低频 64³ Noise3D 柔云体积气晕（与 5 层星云曲面共享同一物理透射率，绝不额外叠加透亮！）
+        // 2. 低频 64³ Noise3D 体积雾（与 5 层星云曲面共享同一透射率，避免重复提亮）
         if (inDiskBox) {
             float absY = abs(pos.y);
             float softH = envH * 1.32 + 0.055;
@@ -386,7 +386,7 @@ void main() {
                 float vNorm = absY / max(softH, 0.045);
                 float vertEnv = exp(-(vNorm * vNorm) * 1.60);
                 float innerEnv = smoothstep(R_IN * 0.88, R_IN * 1.22, rCyl);
-                // 体积雾在中段暗尘谷略收敛、在外缘收束云臂 (u≈0.74) 轻托一层柔和星云气晕，把多层丝绸融为浑然一体的云浪！
+                // 体积雾在中段暗尘区减弱、在外缘 (u≈0.74) 叠加弱雾层，平滑多层曲面间的过渡
                 float volRimBump = 0.28 * exp(-pow((uCylStep - 0.74) / 0.14, 2.0));
                 float volContain = 1.0 - smoothstep(0.80, 0.985, uCylStep);
                 float outerEnv = (stSafePow(1.0 - smoothstep(0.0, 0.95, uCylStep), 1.35) + volRimBump) * volContain;
@@ -442,11 +442,11 @@ void main() {
         hitHorizon = true;
     }
 
-    // ===================== 日全食级炽白双色温光子环（物理 minR 精确贴合视界外缘，零错位零溢出！） =====================
+    // ===================== 双色温光子环（按 minR 贴合视界外缘） =====================
     float closeTension = stSaturate((11.2 - camDist) / 4.0);
     vec2 pDir = normalize(pNorm + vec2(1.0e-4));
     float prAng = stSafeAtan(pDir.y, pDir.x);
-    // 右半圈电光冰青炽白 ↔ 左半圈通透薰衣草紫粉白（完整闭合双色温日蚀白金环！）
+    // 右半圈青白色 ↔ 左半圈紫白色（闭合双色温光子环）
     float rightBias = smoothstep(-0.56, 0.56, pDir.x);
     vec3 rimTint = mix(vec3(0.76, 0.34, 1.00), vec3(0.10, 0.88, 1.00), rightBias);
     vec3 ringCoreWhite = mix(vec3(1.00, 0.93, 1.00), vec3(0.95, 0.99, 1.00), rightBias);
@@ -459,7 +459,7 @@ void main() {
     float ringEnergyMul = (1.0 + energyPulse * 0.55 + closeTension * 0.20) * mix(1.0, 0.94, panelOpacity);
 
     if (!hitHorizon) {
-        // 实测精确逃逸临界边界 minR = 2.90：刀锋般紧实聚光的日全食双色温白金环！
+        // 逃逸临界边界 minR = 2.90：窄带宽双色温高亮光子环
         float dPhoton = max(minR - 2.90, 0.0);
         float coreRazor  = exp(-dPhoton * 17.5) * 7.8;
         float innerRim   = exp(-dPhoton * 7.2) * 1.38;
@@ -467,14 +467,14 @@ void main() {
         float sideGain = mix(0.90, 1.16, rightBias);
         vec3 eclipseRing = (ringCoreWhite * coreRazor + rimTint * (innerRim + outerVeil)) * (sideGain * ringEnergyMul);
 
-        // 外围 2 道极细防断续抗锯齿爱因斯坦引力透镜银丝弧（1.35px 平滑连续蛛丝，绝不断点亦不抢星云戏份！）
+        // 外围 2 道 1.35px 抗锯齿爱因斯坦引力透镜细弧（保持连续且低亮度）
         float arcGate = mix(1.0, 0.10, panelOpacity) * (1.0 - inBp * 0.78);
         float a1 = exp(-abs(minR - 4.42) * 145.0) * stSafePow(0.5 + 0.5 * sin(prAng * 1.0 - orbitYaw * 1.2 + 2.35), 7.2);
         float a2 = exp(-abs(minR - 5.45) * 160.0) * stSafePow(0.5 + 0.5 * sin(prAng * 1.0 + orbitYaw * 0.9 - 0.55), 8.2);
         float fineArcs = (a1 * 0.095 + a2 * 0.068) * arcGate * (1.0 + spinEnergy * 0.45);
         vec3 arcHdr = mix(rimTint, ringCoreWhite, 0.78) * fineArcs;
 
-        // 隐藏「六律共鸣 · 终焉法典」：光子环最外沿渗出标准黑曜熔金日冕微锋（绝不染黄紫青吸积盘亦不洗白！）
+        // 「六律共鸣 · 终焉法典」：在光子环最外沿叠加窄暗金色边缘，不影响紫青吸积盘色调
         float harmCorona = stSaturate(HarmonicMeta.x) * (1.0 - inBp);
         if (harmCorona > 0.004) {
             float coronaWave = 0.68 + 0.32 * sin(prAng * 6.0 - timeSec * 1.15);
@@ -483,7 +483,7 @@ void main() {
             eclipseRing += vec3(1.00, 0.62, 0.12) * ((coronaLine * 1.85 + coronaHalo) * ringEnergyMul);
         }
 
-        // 蓝图态下光子环极锐利瓷白，保持极简建筑线稿表现
+        // 蓝图态下光子环输出窄白色线稿
         if (inBp > 0.002) {
             eclipseRing = mix(eclipseRing, ringCoreWhite * (exp(-dPhoton * 18.0) * 3.6 + exp(-dPhoton * 6.2) * 0.38), inBp);
         }
@@ -492,7 +492,7 @@ void main() {
         photonHdr = eclipseRing * ringVisTrans + arcHdr * accumDiskTrans;
     }
 
-    // 同步计算 360° 外环背半圈与前半圈（非线性感知亮度映射精确抵消 AgX + pow(1/2.2) 抬亮，彻底消除退场滞后！）
+    // 同步计算 360° 外环背半圈与前半圈（非线性亮度映射补偿 AgX + pow(1/2.2) 抬亮，避免退场视觉滞后）
     float ringVis = ringScale * ringScale * (3.0 - 2.0 * ringScale);
     float ringEnergyGain = ringVis * ringVis * sqrt(max(ringVis, 0.0));
     float ringAlphaGain  = ringVis * ringVis;
@@ -503,7 +503,7 @@ void main() {
         evalEmbracingCosmosRingBoth(Sampler3, RingPinMeta, RingPulseMeta, workPx, PanelRect, timeSec, orbitYaw, orbitPitch, inBp, pinFlash, ringVis, backRing, frontRing);
     }
 
-    // ===================== Attachment 0：Z1 背层纯黑洞/完整吸积盘/星海/背环 HDR（严格单路能量守恒！） =====================
+    // ===================== Attachment 0：Z1 背层黑洞、吸积盘、星空与外环后半圈 HDR（单路透射积分） =====================
     float cosmosHalo = exp(-max(screenR - 0.65, 0.0) * 0.66) * (1.0 - smoothstep(1.88, 3.45, screenR));
     float cosmosCover = stSaturate(mix(1.0, cosmosHalo * 0.96, panelOpacity));
     vec3 bgHdr = vec3(0.0);
@@ -532,8 +532,8 @@ void main() {
     totalBackHdr += vec3(0.96, 0.99, 1.00) * (scanLine * 0.24 * (0.42 + 0.58 * totalBackCover));
     outColor = vec4(stSanitize(totalBackHdr), totalBackCover);
 
-    // ===================== Attachment 1：Z3 前景穿插层 HDR（360° 环抱星渊外环前半圈 + 断空空间刀痕） =====================
-    // 外环前半圈不再在固定矩形内压暗，而是以饱满流光真实穿梭于 Z2A 环后碎镜与 Z2B 环前碎镜夹层之间！
+    // ===================== Attachment 1：Z3 前景穿插层 HDR（360° 环抱星渊外环前半圈与断空刀痕） =====================
+    // 外环前半圈不在固定矩形内压暗，渲染在 Z2A 环后碎镜与 Z2B 环前碎镜夹层之间
     float ringA = frontRing.a * ringAlphaGain;
     vec3 fgHdr = frontRing.rgb * (frontRing.a * ringEnergyGain);
     float fgAlpha = stSaturate(ringA);

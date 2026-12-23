@@ -3,7 +3,7 @@
 #moj_import <annihilationblade:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 宇宙弦切（方案 A）全屏空间斩裂 Pass（RTX 4060 实图精修版）
+// 宇宙弦切全屏切裂 Pass
 //   复用「幻影审判」fx_slice_scene 空间切裂错位物理，翻译为纯深空蓝青金白（0% 粉紫）：
 //     1. 第一幕 (0.00~0.62s)：5 道快闪连斩织网（局部疾闪滑移后迅速绷紧成纤细弦丝，绝不糊屏）
 //     2. 第二幕 (0.62~1.24s)：主刀横贯全屏（连带外部背包/JEI 与玻璃/黑洞统一半平面锐利错位定格 + 黑曜虚空裂隙）
@@ -162,7 +162,7 @@ void main() {
             float side = (across >= 0.0) ? 1.0 : -1.0;
             totalOffsetPx += masterDir * (side * masterSlipPx * sweepMask);
 
-            // 局部切壁棱镜色散遮罩（仅在主切口 ±26px 附近触发强烈 RGB 棱镜色散，远端双半屏保持像素级锐利零紫边！）
+            // 局部切壁棱镜色散遮罩（仅在主切口 ±26px 附近触发强烈 RGB 棱镜色散，远端双半屏保持像素级锐利零紫边）
             float shearActive = stSaturate(abs(activeShear) * 1.25) * sweepMask * intensity;
             localDispMask = max(localDispMask, exp(-absAcross / max(22.0 * guiScale, 10.0)) * shearActive);
 
@@ -225,7 +225,7 @@ void main() {
     float borderTaper = smoothstep(0.0, 14.0 * guiScale, edgePx);
     vec2 uvOffset = (totalOffsetPx / max(OutSize, vec2(1.0))) * borderTaper;
 
-    // 棱镜色散严格局限于切缝边缘带（远端错位半屏保持 0.015 微散，背包格与浑天仪刻度锐利零紫边！）
+    // 棱镜色散严格局限于切缝边缘带（远端错位半屏保持 0.015 微散，背包格与浑天仪刻度锐利零紫边）
     float prismAmt = mix(0.012, 0.115, stSaturate(localDispMask));
     vec2 uvR = clamp(texCoord + uvOffset * (1.0 + prismAmt), vec2(0.001), vec2(0.999));
     vec2 uvG = clamp(texCoord + uvOffset, vec2(0.001), vec2(0.999));

@@ -201,7 +201,7 @@ public final class CurvatureDomainFx extends EngineEffect {
     * 调试演示场景工厂（{@code /stellaris debug test curvature}）：
     * 在玩家前方固定位置生成一座持续 25 秒（500 tick）、半径 14 格、带 5 座不同应力（1/2/3/4/4 层）完整重力井的展示领域：
     * 同时搭载 64×64 真 3D 爱因斯坦漏斗（贴合真实地形起伏）、双交叉倾斜自旋 3D 约束环、层 A 活体/晶化 3D 量子时间重影，
-    * 以及层 B Stage 4b 1.5/255 严苛死区局部历史帧时间重投影！
+    * 以及层 B Stage 4b 1.5/255 严苛死区局部历史帧时间重投影
     */
    public static CurvatureDomainFx createDebugShowcase(ClientLevel level, Vec3 center, Vec3 forward, float radius) {
       long s = System.nanoTime() ^ 0x61C00BA7EL;

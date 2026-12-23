@@ -140,7 +140,7 @@ final class TerminusShardBatchRenderer {
                }
             }
 
-            // 1. 先绘制真 3D 玻璃厚度切面侧壁（半透明顶面叠加其上时，外露侧壁晶莹闪耀、背侧壁透出柔和内全反射！）
+            // 1. 先绘制真 3D 玻璃厚度切面侧壁（半透明顶面叠加其上时，外露侧壁晶莹闪耀、背侧壁透出柔和内全反射）
             if (extrudeWalls) {
                float cosR = Mth.cos(s.curRotRad);
                float sinR = Mth.sin(s.curRotRad);
@@ -195,7 +195,7 @@ final class TerminusShardBatchRenderer {
                }
             }
 
-            // 2. 再绘制真 3D 透视顶面（扇心三角剖分，与厚度侧壁严丝合缝零缝隙！）
+            // 2. 再绘制真 3D 透视顶面（扇心三角剖分，与厚度侧壁严丝合缝零缝隙）
             for (int v = 0; v < vc; v++) {
                int vNext = (v + 1) % vc;
                float p0x = this.shardTopX[v];

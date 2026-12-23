@@ -128,7 +128,7 @@ public final class TerminusVoidRedactionRenderer {
                   float yFrac = (stripCount == 1) ? 0.0F : ((stripCount == 2) ? (s == 0 ? 0.24F : -0.22F) : ((s - 1) * 0.28F));
                   float tiltDeg = (s == 0 ? -5.5F : (s == 1 ? 3.8F : -2.2F)) + (target.seed01 - 0.5F) * 4.0F;
                   float xOff = (s == 1 ? 0.10F : -0.06F) * target.width;
-                  // 严格拉出至实体前表面外侧（避免被共享 D24 切片实体网格遮挡中部文字！）
+                  // 严格拉出至实体前表面外侧（避免被共享 D24 切片实体网格遮挡中部文字）
                   float frontPull = target.width * 0.64F + 0.14F + s * 0.045F;
                   Vector3f pos = frame.rel(target.center.add(0.0, yFrac * target.height, 0.0))
                      .fma(xOff, camRight)
@@ -174,7 +174,7 @@ public final class TerminusVoidRedactionRenderer {
          RenderSystem.depthMask(false);
       }
       RenderSystem.disableCull();
-      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 Sampler1 真正绑定场景深度！
+      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 Sampler1 真正绑定场景深度
       shader.setSampler("Sampler1", ctx.depthTex());
       shader.safeGetUniform("ModelViewMat").set(frame.view);
       shader.safeGetUniform("ProjMat").set(frame.projection);
@@ -248,7 +248,7 @@ public final class TerminusVoidRedactionRenderer {
       int segs = 48;
       float halfH = bandH * 0.5F;
       float spanRad = (float)Math.toRadians(124.0);
-      // 面向 +basisFwd（施法者）居中，且角位置递减使 f=0..1 严格从左至右正读（绝不镜像！）
+      // 面向 +basisFwd（施法者）居中，且角位置递减使 f=0..1 严格从左至右正读（绝不镜像）
       float centerA = (float)(Math.PI * 0.5) + spin * FxMath.TAU + phaseOffsetRad;
       int uv1x = packUv1(2, slotIdx & 3);
       for (int i = 0; i < segs; i++) {

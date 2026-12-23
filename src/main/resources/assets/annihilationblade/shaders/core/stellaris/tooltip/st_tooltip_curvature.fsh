@@ -10,7 +10,7 @@
 //                             每座皆具解析点质量引力透镜（θ_src = θ - θ_E²/θ 引力弧与倒立二次虚像）+ 64³ 螺旋吞光深渊
 //                             + 通量守恒三重爱因斯坦环 + 双交叉 3D 倾斜约束光环，并以弯曲引力潮汐流桥串联芯片与右侧黑洞
 //     3. 第三幕 (1.10~1.42s)：三奇点同步满弓高压捏缩 + 全屏边缘凝压与三道贯屏白热针芒蓄满势能
-//     4. 第四幕 (1.42~2.35s)：三座虫洞同步崩断黑曜时空针裂缝合 + 3×2=6 道 GR 四极（cos 2θ）引力波全屏交错干涉折射！
+//     4. 第四幕 (1.42~2.35s)：三座虫洞同步崩断黑曜时空针裂缝合 + 3×2=6 道 GR 四极（cos 2θ）引力波全屏交错干涉折射
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 完整全屏前置合成缓冲（游戏/JEI背景 + Pass -2/-1 + Pass 3 液态玻璃与黑洞）
@@ -51,7 +51,7 @@ vec2 evalCurvedBridge(vec2 p, vec2 a, vec2 b, float bowPx, float guiScale) {
 }
 
 // 与 st_tooltip_overlay.fsh 逐字符同步：按 lawSeed 沿主面板外域安全环带自由旋转部署三虫洞三角阵，
-// 自动避让主面板中心正文、切向绕开卡冈图雅黑洞观测舱，并保障三座虫洞互不粘连、永不裁出屏幕！
+// 自动避让主面板中心正文、切向绕开卡冈图雅黑洞观测舱，并保障三座虫洞互不粘连、永不裁出屏幕
 vec2 computeCurvatureWormholeRaw(int k, float lawSeed, vec2 panelC, vec2 panelH, vec4 podBox, vec2 outSize, float guiScale, float rE) {
     vec3 hk = stHash33(vec3(float(k) * 19.7 + 3.1, lawSeed * 71.3 + 5.7, 11.9));
     float baseAng = lawSeed * ST_TAU + fract(lawSeed * 5.37) * 1.35;
@@ -77,7 +77,7 @@ vec2 computeCurvatureWormholeRaw(int k, float lawSeed, vec2 panelC, vec2 panelH,
         pos.x = clamp(panelC.x + side * (panelH.x + 36.0 * guiScale), margin.x, outSize.x - margin.x);
     }
 
-    // 黑洞观测舱切向净空排斥（GL Y-up：黑洞靠上半屏时向下绕至空旷 JEI/外域，杜绝被右边框压回黑洞！）
+    // 黑洞观测舱切向净空排斥（GL Y-up：黑洞靠上半屏时向下绕至空旷 JEI/外域，杜绝被右边框压回黑洞）
     if (podBox.w > 0.5) {
         float minClear = podBox.z + rE * 0.92 + 18.0 * guiScale;
         vec2 dp = pos - podBox.xy;
@@ -121,7 +121,7 @@ void resolveCurvatureTriad(
         wSeamTilt[k] = baseTilt[pk] + (fract(lawSeed * (5.7 + float(k) * 3.1)) - 0.5) * 0.72;
         wPos[k] = computeCurvatureWormholeRaw(k, lawSeed, panelC, panelH, podBox, outSize, guiScale, wMaxRe[k] * guiScale);
     }
-    // 两轮成对分离 + 黑洞二次净空复检：确保任意种子下三座虫洞始终拉开宏阔跨屏大三角，绝不并排挤堆！
+    // 两轮成对分离 + 黑洞二次净空复检：确保任意种子下三座虫洞始终拉开宏阔跨屏大三角，绝不并排挤堆
     vec2 margin = vec2(60.0 * guiScale, 46.0 * guiScale);
     float minPair = 175.0 * guiScale;
     for (int iter = 0; iter < 2; iter++) {
@@ -193,7 +193,7 @@ void main() {
     float angO = stSafeAtan(relO.y, relO.x);
     float seedPhase = lawSeed * ST_TAU;
 
-    // ── 自适应计算全屏「三虫洞自由旋转外域三角撕裂阵」（每次触发角度、主次、顺序与景深均鲜活变化，护字避黑洞零裁边！） ──
+    // ── 自适应计算全屏「三虫洞自由旋转外域三角撕裂阵」（每次触发角度、主次、顺序与景深均鲜活变化，护字避黑洞零裁边） ──
     vec2 wPos[3];
     float wOpenTime[3];
     float wMaxRe[3];
@@ -264,13 +264,13 @@ void main() {
             float pinchEase = pinch * pinch;
             float closeGate = 1.0 - smoothstep(1.412, 1.442, tCurv);
 
-            // 全屏平滑满弓凝压暗角（置于所有局部半径剪枝之外，彻底零硬边！）
+            // 全屏平滑满弓凝压暗角（置于所有局部半径剪枝之外，彻底零硬边）
             float globalPinchDim = smoothstep(0.18, 0.96, length((texCoord - 0.5) * vec2(1.5, 1.25)))
                                  * (0.14 * smoothstep(0.55, 1.05, tCurv) + 0.24 * pinch) * closeGate
                                  * (1.0 - textInterior * 0.62) * intensity;
             outerDim = max(outerDim, globalPinchDim);
 
-            // 2.1 芯片原点「相对论时空主撕裂口」+ 3 条弯曲引力潮汐流桥（串联芯片、三虫洞与右侧黑洞！）
+            // 2.1 芯片原点「相对论时空主撕裂口」+ 3 条弯曲引力潮汐流桥（串联芯片、三虫洞与右侧黑洞）
             float bridgeEnv = smoothstep(0.40, 0.54, tCurv) * closeGate * intensity;
             if (bridgeEnv > 0.002) {
                 // 芯片倾斜时空主切口（精细小裂纹作为能量源头，绝不遮字）
@@ -279,7 +279,7 @@ void main() {
                 float oSlit = exp(-pow(abs(lpO.y) / max(mix(1.3, 0.5, uO) * guiScale, 0.75), 2.0)) * (1.0 - smoothstep(0.75, 1.0, uO));
                 fxLight += (cWhite * (oSlit * 0.85) + cCyan * (oSlit * 0.52)) * (bridgeEnv * wireGuard);
 
-                // 3 条弯曲引力潮汐流丝自芯片奔涌向 3 座外域虫洞（带高速流光脉冲，弧向随种子变化！）
+                // 3 条弯曲引力潮汐流丝自芯片奔涌向 3 座外域虫洞（带高速流光脉冲，弧向随种子变化）
                 float bows[3] = float[3](-24.0 * globalSpinFlip, 26.0 * globalSpinFlip, 22.0 * globalSpinFlip);
                 for (int k = 0; k < 3; k++) {
                     float bOpen = smoothstep(wOpenTime[k] - 0.08, wOpenTime[k] + 0.08, tCurv);
@@ -300,7 +300,7 @@ void main() {
                     }
                 }
 
-                // 若存在黑洞观测舱，在距离黑洞最近的那座虫洞与黑洞观测舱之间拉一道弯曲潮汐共振弧！
+                // 若存在黑洞观测舱，在距离黑洞最近的那座虫洞与黑洞观测舱之间拉一道弯曲潮汐共振弧
                 if (PodBox.w > 0.5) {
                     float podLinkOpen = smoothstep(wOpenTime[nearestPodK], wOpenTime[nearestPodK] + 0.14, tCurv);
                     vec2 pbr = evalCurvedBridge(pPx, wPos[nearestPodK], PodBox.xy, 18.0 * globalSpinFlip, guiScale);
@@ -314,7 +314,7 @@ void main() {
                 }
             }
 
-            // 2.2 三座解析点质量虫洞循环计算（每座均含真实倒像、黑渊螺旋流丝、三重爱因斯坦环与双交叉倾斜约束环！）
+            // 2.2 三座解析点质量虫洞循环计算（每座均含真实倒像、黑渊螺旋流丝、三重爱因斯坦环与双交叉倾斜约束环）
             for (int k = 0; k < 3; k++) {
                 float openU = smoothstep(wOpenTime[k], wOpenTime[k] + 0.14, tCurv);
                 float wAlpha = openU * closeGate * intensity;
@@ -326,7 +326,7 @@ void main() {
                 vec2 relW = pPx - wc;
                 float distW = length(relW);
                 float rE = mix(14.0, wMaxRe[k], openU) * mix(1.0, 0.22, pinchEase) * guiScale;
-                // 广域长程引力透镜影响域（覆盖整座浑天仪与成排 JEI 物品方格！）
+                // 广域长程引力透镜影响域（覆盖整座浑天仪与成排 JEI 物品方格）
                 float rOuter = max(rE * 3.85, (195.0 - float(k) * 20.0) * guiScale);
 
                 if (distW < rOuter * 1.15) {
@@ -335,14 +335,14 @@ void main() {
                     float outerFall = 1.0 - smoothstep(rOuter * 0.25, rOuter * 1.10, distW);
                     float smoothFall = outerFall * outerFall;
 
-                    // 解析点质量引力透镜：θ_src = θ - θ_E² / θ（θ < rE 折射出清晰倒立二次虚像！）
+                    // 解析点质量引力透镜：θ_src = θ - θ_E² / θ（θ < rE 折射出清晰倒立二次虚像）
                     float safeR = max(distW, rE * 0.22);
                     float rSrc = distW - (rE * rE) / safeR;
                     float blendedR = mix(distW, rSrc, outerFall);
                     // 捏缩期额外长程向心绷紧拉扯
                     float pinchPullR = blendedR + pinch * (18.0 * guiScale) * smoothFall * smoothstep(rE * 0.55, rE * 2.0, distW);
 
-                    // Kerr 帧拖曳旋转（三座虫洞正反交错旋转，整体旋向随种子翻转！）
+                    // Kerr 帧拖曳旋转（三座虫洞正反交错旋转，整体旋向随种子翻转）
                     float spinSign = ((k == 1) ? -1.0 : 1.0) * globalSpinFlip;
                     float swirlAng = spinSign * (0.30 + 0.54 * pinch) * exp(-distW / max(rE * 1.38, 14.0 * guiScale)) * outerFall;
                     float cs = cos(swirlAng);
@@ -389,7 +389,7 @@ void main() {
                     float ringHalo = exp(-pow((distW - rE * 1.03) / max(rE * 0.14, 3.8 * guiScale), 2.0));
                     float subRing  = exp(-pow((distW - throatR * 1.07) / max(rE * 0.030, 1.15 * guiScale), 2.0)) * (0.72 + 1.25 * pinch);
 
-                    // 致敬 绕每座虫洞倾斜 ±34° 反向旋转的双交叉天文约束光环（让每座虫洞极具精密科幻感！）
+                    // 致敬 绕每座虫洞倾斜 ±34° 反向旋转的双交叉天文约束光环（让每座虫洞极具精密科幻感）
                     float cageScale = rE * mix(1.48, 1.85, pinch);
                     float cageA = evalTiltedRing(relW, cageScale, cageScale * 0.42, 0.56 + float(k) * 0.72,  tCurv * 3.8 * spinSign + float(k), guiScale);
                     float cageB = evalTiltedRing(relW, cageScale * 0.92, cageScale * 0.38, -0.62 + float(k) * 0.72, -tCurv * 3.2 * spinSign + float(k) * 2.0, guiScale);
@@ -404,7 +404,7 @@ void main() {
                         + cGold  * (cageB * (0.58 + 0.42 * pinch))
                     ) * azimPulse * wAlpha;
 
-                    // 第三幕 (1.10~1.42s)：三奇点同步满弓白热针尖 + 贯屏交叉星针 + 向心坍缩压缩环！
+                    // 第三幕 (1.10~1.42s)：三奇点同步满弓白热针尖 + 贯屏交叉星针 + 向心坍缩压缩环
                     float pinchClimax = smoothstep(1.08, 1.405, tCurv) * closeGate * intensity;
                     if (pinchClimax > 0.002) {
                         float pinDot = exp(-(distW * distW) / max(18.0 * guiScale * guiScale, 8.0));
@@ -420,7 +420,7 @@ void main() {
                 }
             }
 
-            // 右侧黑洞观测舱在三虫洞共振期间额外向弯曲时空经纬网注入第 4 口引力井凹陷（四体引力井共振！）
+            // 右侧黑洞观测舱在三虫洞共振期间额外向弯曲时空经纬网注入第 4 口引力井凹陷（四体引力井共振）
             if (PodBox.w > 0.5) {
                 vec2 relP = pPx - PodBox.xy;
                 float dP = length(relP);
@@ -433,7 +433,7 @@ void main() {
         }
 
         // =========================================================================================
-        // 第四幕 (1.40~2.35s)：三座虫洞同步崩断黑曜针裂缝合 × 全屏「三源 6 道 GR 四极引力波干涉」！
+        // 第四幕 (1.40~2.35s)：三座虫洞同步崩断黑曜针裂缝合 × 全屏「三源 6 道 GR 四极引力波干涉」
         // =========================================================================================
         if (tCurv >= 1.395) {
             float st = tCurv - 1.42;
@@ -481,7 +481,7 @@ void main() {
                              * seamLife * wireGuard;
                 }
 
-                // 4.2 三源 × 2 道 = 6 道 GR 四极（cos 2θ）椭圆引力波在全屏交错穿透与波峰相长干涉！
+                // 4.2 三源 × 2 道 = 6 道 GR 四极（cos 2θ）椭圆引力波在全屏交错穿透与波峰相长干涉
                 if (snapFade > 0.002 && st > -0.01) {
                     float delays[2] = float[2](0.00, 0.145);
                     float speeds[2] = float[2](790.0, 580.0);
@@ -520,7 +520,7 @@ void main() {
                 }
             }
 
-            // 波峰相长干涉节点（当多座虫洞的引力波在全屏交汇叠加时，交点激发出明亮的蓝白星金干涉节点！）
+            // 波峰相长干涉节点（当多座虫洞的引力波在全屏交汇叠加时，交点激发出明亮的蓝白星金干涉节点）
             float interBoost = smoothstep(0.65, 1.55, interferenceSum);
             fxLight += mix(cWhite, cGold, 0.35) * (interBoost * 0.68 * wireGuard);
 
@@ -538,11 +538,11 @@ void main() {
         }
 
         // =========================================================================================
-        // 5. 全屏实时弯曲相对论时空经纬网格（直接采样被阿库别瑞波 + 三虫洞 + 黑洞 + 6道四极波实时扭曲的坐标！）
+        // 5. 全屏实时弯曲相对论时空经纬网格（直接采样被阿库别瑞波 + 三虫洞 + 黑洞 + 6道四极波实时扭曲的坐标）
         // =========================================================================================
         float gridLife = smoothstep(0.0, 0.16, tCurv) * (1.0 - smoothstep(1.88, 2.30, tCurv)) * intensity;
         if (gridLife > 0.002) {
-            // 叠加放大 1.38× 后的真实物理偏移，让经纬网格清晰呈现深邃的“时空漏斗凹陷”与“波浪起伏”！
+            // 叠加放大 1.38× 后的真实物理偏移，让经纬网格清晰呈现深邃的“时空漏斗凹陷”与“波浪起伏”
             vec2 gridDisp = totalDispPx * 1.38 + gridExtraDispPx;
             float gLen = length(gridDisp);
             float maxGridDisp = max(OutSize.x, OutSize.y) * 0.32;
@@ -567,7 +567,7 @@ void main() {
             // 视野边缘温和渐隐，主面板文字中心压低至 12% 隐约可见以 100% 护字，黑洞/虫洞吞光喉口处自然被吞没
             float scrEdgeFade = 1.0 - smoothstep(0.84, 1.06, max(abs(texCoord.x * 2.0 - 1.0), abs(texCoord.y * 2.0 - 1.0)));
             float gridMask = gridLife * scrEdgeFade * mix(1.0, 0.13, textInterior) * (1.0 - stSaturate(abyssMask * 1.15));
-            // 静止远域呈静谧深皇家蓝（0.24），被虫洞或引力波剧烈压弯的时空漏斗处点亮至切伦科夫冰青×星金（0.82）！
+            // 静止远域呈静谧深皇家蓝（0.24），被虫洞或引力波剧烈压弯的时空漏斗处点亮至切伦科夫冰青×星金（0.82）
             float gridEnergy = mix(0.22, 0.76, strain);
             vec3 gridCol = mix(cRoyal, mix(cCyan, cGold, stSaturate(strain * 0.75 - 0.15)), strain);
             fxLight += (gridCol * (gridLine * gridEnergy) + mix(cCyan, cWhite, 0.45) * (crossNode * (0.20 + 0.48 * strain))) * gridMask;

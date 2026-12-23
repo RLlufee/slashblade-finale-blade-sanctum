@@ -207,7 +207,7 @@ final class TerminusSpatialCannonAndParticles {
             cursor += Mth.TWO_PI / 3.0F;
          }
 
-         // 4 道紧绷纤细的准星激光聚束导丝（彻底消除白昼下像灰黑脏烟一样的宽螺旋带！）
+         // 4 道紧绷纤细的准星激光聚束导丝（彻底消除白昼下像灰黑脏烟一样的宽螺旋带）
          int railPts = 10;
          Vector3f[] pts = new Vector3f[railPts];
          float[] ws = new float[railPts];
@@ -232,7 +232,7 @@ final class TerminusSpatialCannonAndParticles {
                overload, bpMix, (r & 1) == 0 ? 0.25F : 0.75F, baseSeed + 50 + r, false);
          }
 
-         // 炮口镇压黑洞奇点核（贯穿蓄能至发射全期 24 ~ 68t，压住炮膛白雾，展现纯黑吞光事件视界！）
+         // 炮口镇压黑洞奇点核（贯穿蓄能至发射全期 24 ~ 68t，压住炮膛白雾，展现纯黑吞光事件视界）
          if (t >= SpatialFracturePattern.CHARGE_START && t < SpatialFracturePattern.BEAM_HOLD_END_TICK) {
             float preR = (0.28F + 0.52F * charge) * (1.0F - 0.25F * compress) * vScale;
             float preOut = 1.0F - FxMath.window(t, SpatialFracturePattern.BEAM_HOLD_END_TICK - 8.0F, SpatialFracturePattern.BEAM_HOLD_END_TICK);
@@ -263,7 +263,7 @@ final class TerminusSpatialCannonAndParticles {
                   Mth.lerp(u, r2Pos.y, beamEnd.y),
                   Mth.lerp(u, r2Pos.z, beamEnd.z)
                );
-               // 炮口处呈猛烈膨胀漏斗激波颈（u < 0.12），中段凝练紧致，命中端微扩撕裂空间！
+               // 炮口处呈猛烈膨胀漏斗激波颈（u < 0.12），中段凝练紧致，命中端微扩撕裂空间
                float muzzleFlare = (u < 0.14F) ? (1.0F + (1.0F - u / 0.14F) * 0.95F) : 1.0F;
                float impactFlare = (u > 0.86F) ? (1.0F + ((u - 0.86F) / 0.14F) * 0.45F) : 1.0F;
                bWs[k] = coreWidth * muzzleFlare * impactFlare;
@@ -272,7 +272,7 @@ final class TerminusSpatialCannonAndParticles {
             mb.emitCameraRibbon(bPts, bWs, bAs, TerminusSpatialFractureMeshBuilder.PART_BEAM,
                1.0F, bpMix, 0.55F, baseSeed + 70, true);
 
-            // 沿主光束高速前掠的 3 道折角撕裂空间电弧（打破死板笔直塑料筒感！）
+            // 沿主光束高速前掠的 3 道折角撕裂空间电弧（打破死板笔直塑料筒感）
             int arcSegs = 14;
             Vector3f[] aPts = new Vector3f[arcSegs];
             float[] aWs = new float[arcSegs];
@@ -296,7 +296,7 @@ final class TerminusSpatialCannonAndParticles {
                   1.0F, bpMix, e == 2 ? 0.92F : 0.35F, baseSeed + 85 + e, false);
             }
 
-            // 炮口前方 1 道极薄八边形音爆激波棱环（彻底取消光束中段那 3 个太阳能板小圈！）
+            // 炮口前方 1 道极薄八边形音爆激波棱环（彻底取消光束中段那 3 个太阳能板小圈）
             float shockPhase = ((t - SpatialFracturePattern.BEAM_FIRE_TICK) * 0.12F) % 1.0F;
             float su = shockPhase * 0.28F * beamExtend;
             Vector3f ringP = new Vector3f(
@@ -334,7 +334,7 @@ final class TerminusSpatialCannonAndParticles {
       float collapsePull = FxMath.window(t, SpatialFracturePattern.COLLAPSE_START_TICK, SpatialFracturePattern.IMPLOSION_START_TICK);
       float arcRadBase = Mth.clamp(radius * 0.68F, 8.0F, 46.0F) * (1.0F - 0.45F * collapsePull);
 
-      // 7 道极窄高反差立体交叉双斜面空间裂痕（彻底根除图 2 飘在半空的扁平灰蓝宽弯月纸片！）
+      // 7 道窄幅交叉双斜面空间裂痕
       for (int i = 0; i < 7; i++) {
          float period = 20.0F + (i % 4) * 5.5F;
          float cycle = ((t - SpatialFracturePattern.STORM_START_TICK) + i * 8.1F + seed01 * 23.0F) / period;
@@ -419,7 +419,7 @@ final class TerminusSpatialCannonAndParticles {
       }
    }
 
-   // ───────────────────────────── 纯客户端 TBO 万级物理粒子注入（0 原版粒子！） ─────────────────────────────
+   // ───────────────────────────── 纯客户端 TBO 万级物理粒子注入（0 原版粒子） ─────────────────────────────
 
    static void emitTickParticles(
       GpuParticles particles,

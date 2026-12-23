@@ -205,7 +205,7 @@ public final class TerminusDankongFx extends EngineEffect {
    }
 
    private void initOriginOpen(ClientLevel level, int[] targetIds) {
-      // 1. 起点背后 1.65m 展开大尺度空间断面门（严格置于玩家身后，归位纳刀时绝不遮挡正前方视野！）
+      // 1. 起点背后 1.65m 展开大尺度空间断面门（严格置于玩家身后，归位纳刀时绝不遮挡正前方视野）
       Vec3 portalPos = this.originChest.add(-this.horizLook.x * 1.65, 0.18, -this.horizLook.z * 1.65);
       Vector3f tiltUp = new Vector3f(-this.horizLook.z * 0.23F, 0.97F, this.horizLook.x * 0.23F).normalize();
       this.portals.add(new PortalEntry(portalPos, new Vector3f(this.horizLook), tiltUp, 1.15F * this.scale, 2.15F * this.scale, 0, true, 0.0F));
@@ -294,7 +294,7 @@ public final class TerminusDankongFx extends EngineEffect {
 
       // 沿途顺斩收编的额外未锁定目标（ids[1..N]）：
       // 1) 为每一只沿途目标独立构造贴身 3D 斩痕 + 专属斜切面 + 必劈两半切片 + 切口冰晶；
-      // 2) 若客户端追踪边界导致 level.getEntity 返回 null，仍从 packedOffsets 解码精确 3D 世界坐标生成切片，100% 杜绝凭空消失！
+      // 2) 若客户端追踪边界导致 level.getEntity 返回 null，仍从 packedOffsets 解码精确 3D 世界坐标生成切片，100% 杜绝凭空消失
       for (int i = 1; i < ids.length; i++) {
          int exId = ids[i];
          Entity extraEnt = level.getEntity(exId);
@@ -361,7 +361,7 @@ public final class TerminusDankongFx extends EngineEffect {
          this.strikeRipples.add(new StrikeRipple(targetCenter, new Vector3f(travelDir), Math.max(0.45F, bodyH * 0.55F), this.age));
       }
 
-      // 3. 中途穿刺副门：严格过滤原点回位后的正前方视线走廊，绝不生成在玩家脸前堵死视野！
+      // 3. 中途穿刺副门：严格过滤原点回位后的正前方视线走廊，绝不生成在玩家脸前堵死视野
       if (this.portals.size() < MAX_PORTALS && (strikeIndex == 0 || (strikeIndex & 1) == 1)) {
          Vec3 midPortalPos = fromChest.lerp(toChest, 0.72);
          if (!TerminusDankongPattern.isPortalObstructingReturnView(midPortalPos, this.originChest, this.horizLook)) {
@@ -395,7 +395,7 @@ public final class TerminusDankongFx extends EngineEffect {
       this.pendingCrystalBursts.add(new StrikeBurst(targetCenter, new Vector3f(slashNormal), new Vector3f(slashTangent)));
       this.lastStrikeTick = this.age;
 
-      // 更新 真实世界空间切片主/副切面（贴合实际战场与主斩向，多目标自动升级双交叉 4 板块！）
+      // 更新 真实世界空间切片主/副切面（贴合实际战场与主斩向，多目标自动升级双交叉 4 板块）
       if (strikeIndex == 0) {
          this.sliceWorldAnchor = targetCenter;
          this.mainPlaneNormal.set(slashNormal);
@@ -434,7 +434,7 @@ public final class TerminusDankongFx extends EngineEffect {
       if (entityId >= 0 && !this.slicedEntityIds.add(entityId)) return;
       int cap = Math.min(MAX_SLICED_TARGETS, TerminusDankongPattern.maxSlicedTargets(EnginePipeline.INSTANCE.quality().effectiveSpec()));
       if (this.slicedTargets.size() >= cap) {
-         // 极端超限（>96/128 只怪）时优先淘汰距起点最远的旧目标，绝不隐藏眼前目标令其凭空消失！
+         // 极端超限（>96/128 只怪）时优先淘汰距起点最远的旧目标，绝不隐藏眼前目标令其凭空消失
          int farthestIdx = -1;
          double farthestDist = -1.0;
          for (int i = 0; i < this.slicedTargets.size(); i++) {
@@ -583,7 +583,7 @@ public final class TerminusDankongFx extends EngineEffect {
       }
    }
 
-   /** 于 {@code AFTER_SKY}（区块绘制前）同步提交真实世界 3D 空间切片状态（零帧延迟！）。 */
+   /** 于 {@code AFTER_SKY}（区块绘制前）同步提交真实世界 3D 空间切片状态（零帧延迟）。 */
    @Override
    public void prepareWorldSlice(Vec3 cameraPos, float partialTicks) {
       float st = this.sheatheElapsed(partialTicks);
@@ -680,7 +680,7 @@ public final class TerminusDankongFx extends EngineEffect {
          }
       }
 
-      // 瞬闪路径丝线、贴身主/交叉斩痕 & 纳刀死寂拍疾速延展的极细空间切丝（复刻旧版 longLine 蓄势节奏感且绝不糊脸！）
+      // 瞬闪路径丝线、贴身主/交叉斩痕 & 纳刀死寂拍疾速延展的极细空间切丝（复刻旧版 longLine 蓄势节奏感且绝不糊脸）
       int lineCount = this.lines.size();
       float longWireExt = (st >= 0.0F && st < TerminusDankongPattern.SLICE_REJOIN_END)
          ? TerminusDankongPattern.smoothstep(0.0F, 2.0F, st) : 0.0F;
@@ -704,7 +704,7 @@ public final class TerminusDankongFx extends EngineEffect {
             float freshFlare = (line.isTargetCut && localAge < 2.8F) ? (1.0F - localAge / 2.8F) * 1.15F : 0.0F;
             float lEnergy = (line.isTargetCut ? 1.35F : 0.78F) + freshFlare + freezeW * 1.35F + detFlash * 1.85F;
             this.geoBuilder.addPrismSlashLine(frame, mid.subtract(halfSpan), mid.add(halfSpan), width, lEnergy, (i % 8) / 8.0F, baseMag, bp, alpha);
-            // 纳刀死寂拍：每道主生物斩痕沿真实刀向拉出锐利 2.2cm 空间切丝，连缀整片战场蓄势待斩！
+            // 纳刀死寂拍：每道主生物斩痕沿真实刀向拉出锐利 2.2cm 空间切丝，连缀整片战场蓄势待斩
             if (line.isTargetCut && !line.isSubCut && longWireExt > 0.01F && longWireAlpha > 0.01F) {
                Vec3 dir = line.end.subtract(line.start);
                double dLen = dir.length();
@@ -751,7 +751,7 @@ public final class TerminusDankongFx extends EngineEffect {
          }
       }
 
-      // 纳刀齐斩：脚下贴地爆裂扩散空间冲击环（已彻底移除正前方遮挡视野的垂直巨柱！）
+      // 纳刀齐斩：脚下贴地爆裂扩散空间冲击环（已彻底移除正前方遮挡视野的垂直巨柱）
       if (st >= TerminusDankongPattern.SHEATHE_FREEZE_END - 0.3F) {
          float shockAge = st - TerminusDankongPattern.SHEATHE_FREEZE_END;
          if (shockAge >= 0.0F && shockAge < 15.0F) {
@@ -761,7 +761,7 @@ public final class TerminusDankongFx extends EngineEffect {
                (0.32F + 0.62F * inv) * this.scale, 2.20F * (1.0F - p * 0.55F), baseMag + detFlash * 0.45F, bp, inv * inv * cancelFade * 0.94F);
          }
       }
-      // 纳刀齐斩瞬间对每个被劈开目标切口绽放锐利立体斩裂冲击环 + 修长一闪十字剑芒（瞬闪 & 齐斩双爆点！）
+      // 纳刀齐斩瞬间对每个被劈开目标切口绽放锐利立体斩裂冲击环 + 修长一闪十字剑芒（瞬闪 & 齐斩双爆点）
       for (SlicedTarget target : this.slicedTargets) {
          float hitAge = ageF - target.bornTick;
          if (hitAge >= 0.0F && hitAge < 2.2F) {
@@ -787,7 +787,7 @@ public final class TerminusDankongFx extends EngineEffect {
       }
       this.geoBuilder.uploadFrame();
 
-      // 3. 构建居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠！）
+      // 3. 构建居合 3D 实体刚体单平面剖分 VBO（联动模式下双幕交接：保留两半完整至 21.5t 静待神威无损接管，零双尸体重叠）
       if (this.worldRiftLinkage && !this.cutRailsPublished && st >= TerminusDankongPattern.SHEATHE_FREEZE_END && TerminusConfigSnapshot.current().comboResonanceEnabled()) {
          this.cutRailsPublished = true;
          for (int i = 0; i < this.lines.size(); i++) {
@@ -865,7 +865,7 @@ public final class TerminusDankongFx extends EngineEffect {
       // 收集最多 8 条源自真实生物切口的切屏线：
       //   1) 瞬闪期（st < 0）：严格在视野内生物身上施以有限带宽局部错位（mode=0），绝不向屏幕中心乱划假线；
       //   2) 纳刀死寂拍（0 <= st < 4.5）：视野内所有生物切口切换无限模式（mode=1, slip=0），亮起 1.5px 手术刀预报锋线；
-      //   3) 纳刀齐斩（st >= 4.5）：最多 8 条源自真实生物的无限切线同时把全屏画面多面推开错位（SLIP_MAX=0.028 + 深渊星海裂隙 + 磁吸合缝）！
+      //   3) 纳刀齐斩（st >= 4.5）：最多 8 条源自真实生物的无限切线同时把全屏画面多面推开错位（SLIP_MAX=0.028 + 深渊星海裂隙 + 磁吸合缝）
       List<float[]> scrCuts = new ArrayList<>(TerminusDankongPattern.MAX_SCREEN_SLICES);
       if (st < 0.0F) {
          for (int i = this.lines.size() - 1; i >= 0 && scrCuts.size() < 4; i--) {

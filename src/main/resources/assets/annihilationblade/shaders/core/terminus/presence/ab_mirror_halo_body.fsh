@@ -6,11 +6,11 @@
 
 // =================================================================================================
 // 湮灭之刃背后常驻特效「多层空间破裂」五层 Body Pass（OpenGL 3.2 Core / GLSL 150）
-//   - 0 递减 smoothstep，0 动态分支导数，0 保留关键字，0 活动 FBO 自采样；
-//   - 严格贯彻冷色体系：极夜蓝黑 × 深空蓝 × 皇家蓝 × 电光靛紫为主体，冰青/铂银白专攻锋边与脉冲，
+//   - 避免递减 smoothstep、动态分支导数、保留关键字与活动 FBO 自采样；
+//   - 以蓝黑、深蓝、皇家蓝、靛紫为主体色，冰青与铂银白用于边缘与脉冲，
 //     洋红仅在裂口过载、拔刀峰值或少数分叉短暂出现；
-//   - 物理双面分离厚晶渲染：SubPass 1 (GL_FRONT) 极夜皇家蓝/电光紫内壁 TIR 彻底杜绝白昼发灰，
-//     SubPass 2 (GL_BACK) 穿透折射错位实景 + 真多面折角高光 + 柯西棱镜色散宽倒角 + 双生微裂电缝。
+//   - 双面分离晶体渲染：SubPass 1 (GL_FRONT) 绘制深蓝/靛紫内壁全反射以避免白天发灰，
+//     SubPass 2 (GL_BACK) 绘制折射错位场景、多面折角高光、色散倒角与细裂边。
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 主世界深度（防穿墙与前景鬼影保护）
 uniform sampler2D Sampler1; // 线性 HDR 主场景 SceneA
@@ -47,7 +47,7 @@ float linearizeSceneDepth(float depthVal) {
     return ProjMat[3][2] / (ndc + ProjMat[2][2]);
 }
 
-// 碎镜片内崩裂原点放射出的 1 条折弯主裂纹 + 2 条分叉细纹（严格递增 smoothstep）
+// 碎镜片内原点放射出的 1 条折弯主裂纹与 2 条分叉细纹（保持递增 smoothstep 参数）
 float evalImpactBranchCracks(vec2 uv, float seed) {
     vec2 p = uv - 0.5;
     float impAng = seed * ST_TAU * 1.618 + 0.42;
@@ -107,7 +107,7 @@ float evalPaneShortCracks(vec2 uv, float seed) {
     return stSaturate(cA + cB);
 }
 
-// 碎镜片连续解析式宝石大折面法线（1 条斜贯主折脊 + 1 条偏角次切面，100% 消除三角扇内部网格辐射线！）
+// 碎镜片连续解析折面法线（1 条斜向主折脊与 1 条偏角次切面，避免三角扇内部辐射折线）
 vec3 evalShardCrystalFacetN(vec3 baseN, vec2 uv, float seed, out float outRidge) {
     vec3 T, B;
     stSafeOrthoBasis(baseN, T, B);
@@ -130,7 +130,7 @@ vec3 evalShardCrystalFacetN(vec3 baseN, vec2 uv, float seed, out float outRidge)
     return facetedN;
 }
 
-// 物理冷穹顶天光-地平线镜面反射（赋予厚晶镜片真实的上亮下暗玻璃切面层次，避免死紫平涂！）
+// 冷色天光-地平线镜面反射（区分镜片上下明暗层次，避免平涂）
 vec3 evalSkyHorizonCrystalRefl(vec3 reflDir, float phase) {
     float ry = reflDir.y;
     vec3 deepGround = abPhaseAbyss(phase) * 0.90;
@@ -139,18 +139,18 @@ vec3 evalSkyHorizonCrystalRefl(vec3 reflDir, float phase) {
     float upMask = smoothstep(-0.18, 0.52, ry);
     float horizonBand = exp(-pow((ry - 0.04) / 0.18, 2.0));
     vec3 skyCol = mix(deepGround, upperCyanSky, upMask) + horizonBlue * (horizonBand * 0.55);
-    // 一道极清冽的掠角冷银天穹高光带
+    // 掠角冷银高光带
     float zenithSheen = smoothstep(0.42, 0.92, ry) * (0.55 + 0.45 * sin(reflDir.x * 3.1 + reflDir.z * 2.4));
     skyCol += mix(abPhaseCyan(phase), abPhaseSilver(phase), 0.58) * (zenithSheen * 0.18);
     return max(stSanitize(skyCol), vec3(0.0));
 }
 
-// 将采样到的真实世界压暗并映射至深邃寒冰蓝×皇家蓝黑曜玻璃滤色（清晰保留地形/天际线反差，0 浑浊脏绿、0 死闷紫灰！）
+// 将采样场景压暗并映射为冰蓝/皇家蓝滤色（保留地形与天际线明暗差，减少绿偏与灰紫）
 vec3 gradeWorldToObsidianIndigo(vec3 worldRaw, float phase, float preserveContrast) {
     vec3 safeW = max(stSanitize(worldRaw), vec3(0.0));
     float luma = stLuma(safeW);
     vec3 compressed = safeW / (1.0 + luma * 0.92);
-    // 冷海蓝×皇家深空蓝光学滤镜（青绿通道保留适度冰凉感，绝不偏粉紫！）
+    // 海蓝/深蓝光学滤镜（保留适量青绿通道，抑制粉紫偏移）
     vec3 coldGrade = compressed * vec3(0.16, 0.40, 0.76);
     float contrastCurve = stSafePow(stSaturate(luma * 1.10), 1.45);
     vec3 royalTint = mix(abPhaseAbyss(phase) * 0.85, abPhaseRoyalBlue(phase) * 0.32 + abPhaseCyan(phase) * 0.07, contrastCurve);
@@ -196,7 +196,7 @@ vec3 sampleDislocatedWorld(
     return vec3(0.0);
 }
 
-// 中心裂口真 3D 门洞视差内腔（深黑空间井 × 错位旋转现实剪影 × 3 层视差星渊）
+// 中心裂口 3D 视差内腔（暗底、错位旋转场景轮廓与 3 层视差背景）
 vec3 evalRiftPortalInterior(
     vec2 screenUv,
     vec3 rayDirWorld,
@@ -215,7 +215,7 @@ vec3 evalRiftPortalInterior(
     float ndv = max(abs(dot(cavityNormal, -rayDirWorld)), 0.26);
     vec2 viewTan = clamp(vec2(dot(-rayDirWorld, T), dot(-rayDirWorld, B)) / ndv, vec2(-1.6), vec2(1.6));
 
-    // 明显可辨的错位世界方向（横向剪切断层 + 视差位移，让裂口看起来像切开了另一格现实）
+    // 错位场景方向（横向剪切与视差位移）
     vec2 portalShift = vec2((cavityUv.x - 0.5) * 0.085 + 0.042, (cavityUv.y - 0.5) * 0.032 - 0.018) + viewTan * 0.035;
     vec3 worldDir = normalize(rayDirWorld + T * (portalShift.x * 2.8) + B * (portalShift.y * 2.2));
 
@@ -225,16 +225,16 @@ vec3 evalRiftPortalInterior(
     );
     vec3 gradedWorld = gradeWorldToObsidianIndigo(rawWorld, phase, 0.92);
 
-    // 3 层真门洞深度星渊视差（随视角移动产生明显深邃井感）
+    // 3 层深度视差纹理（随视角移动偏移）
     vec2 deepUv = cavityUv + viewTan * 0.14;
     vec3 abyss = abEvalAbyssRiftParallax(normalize(rayDirWorld + T * viewTan.x * 0.22), deepUv, 0.17, phase, StTime, Noise3D, hasNoise3D);
 
-    // 裂口中心保持深邃墨黑内腔，向内壁过渡处清晰浮出错位世界冷蓝剪影与深层星渊裂谷
+    // 裂口中心保持低亮度暗底，向内壁过渡处显示错位冷蓝场景轮廓与深层纹理
     float wallProx = abs(cavityUv.x - 0.5) * 2.0; // 0=最深中脊, 1=切口内唇
     float deepWellMask = 1.0 - smoothstep(0.04, 0.56, wallProx);
     float worldBand = smoothstep(0.12, 0.82, wallProx) * (1.0 - smoothstep(0.94, 1.0, wallProx));
 
-    // 深腔内部斜切星渊能量纹理（增强“三维撕裂空洞”层次，而非死黑一片）
+    // 内腔斜向纹理（为暗底增加空间层次）
     float riftStrata = stSafePow(0.5 + 0.5 * sin((cavityUv.y * 14.0 + viewTan.y * 2.4) + sin(cavityUv.x * 8.0 + StTime * 0.5) * 1.2), 5.0);
     vec3 darkCore = vec3(0.0002, 0.0007, 0.0036)
         + abyss * (0.42 + 0.26 * combat)
@@ -242,7 +242,7 @@ vec3 evalRiftPortalInterior(
     vec3 portalWall = mix(darkCore, gradedWorld * (1.35 + 0.42 * combat) + abyss * 0.42, worldValid * (0.56 + 0.44 * worldBand));
     vec3 interior = mix(portalWall, darkCore, deepWellMask * 0.54);
 
-    // 拔刀/过载瞬间在腔壁深处闪现微弱皇家电蓝与裂界洋红暗涌
+    // 拔刀/过载时刻在内壁叠加低亮度皇家蓝与洋红
     float wallRim = smoothstep(0.76, 0.99, wallProx);
     interior += abPhaseRoyalBlue(phase) * (wallRim * (0.14 + 0.16 * combat))
         + abPhaseElectricIndigo(phase) * (wallRim * (0.06 + 0.14 * combat))
@@ -251,7 +251,7 @@ vec3 evalRiftPortalInterior(
 }
 
 void main() {
-    // ── 一致控制流导数预求值（零动态分支导数 UB） ──
+    // -- 一致控制流导数预求值，避免动态分支内未定义行为
     float normalCrease = length(dFdx(vWorldNormal)) + length(dFdy(vWorldNormal));
     vec2 screenUv = clamp(gl_FragCoord.xy / max(OutSize, vec2(1.0)), vec2(0.002), vec2(0.998));
 
@@ -299,7 +299,7 @@ void main() {
     float bpMinor = 0.0;
 
     if (vPartType == 0) {
-        // ══ 0. 中心三维空间裂口深黑凹谷腔（真门洞视差 + 错位现实剪影） ══
+        // -- 0. 中心裂口暗腔（视差与错位场景轮廓）
         vec3 rayDir = normalize(vWorldRelPos + vec3(0.0, 0.0, 1.0e-6));
         float tipEnv = smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.94, 1.0, vUv.y));
         colLin = evalRiftPortalInterior(
@@ -309,7 +309,7 @@ void main() {
         outAlpha = stSaturate(alpha * (0.96 + 0.03 * tipEnv));
         bpLine = wallEdge * 0.85;
     } else if (vPartType == 1) {
-        // ══ 1. 中心裂口前外折锋唇 / 后错位暗唇 / 3 条不等长分叉（彻底压暗远层粉紫边，无缝深空蓝黑过渡） ══
+        // -- 1. 中心裂口前外折唇、后错位暗唇与 3 条不等长分叉
         float distOut = vUv.x; // 0=紧贴暗腔切口 -> 1=向外收束
         float tipEnv = smoothstep(0.0, 0.07, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));
         float rimBright = vPack.x;
@@ -321,14 +321,14 @@ void main() {
         float crystalLip = 1.0 - smoothstep(0.04, 0.76, distOut);
         float outerFade = (1.0 - smoothstep(0.48, 1.0, distOut)) * tipEnv;
 
-        // 严格门控洋红：待机保持纯冷蓝黑×冰青，仅在拔刀过载、高解放态或分叉脉冲燃起冷洋红
+        // 门控洋红权重：待机保持蓝黑/冰青，仅在拔刀过载、高解放态或分叉脉冲时叠加洋红
         float magGate = stSaturate(tear * 1.15 + phase * 0.58 + (isBranch ? (0.06 + 0.24 * combat) : 0.0));
 
         vec3 nearCol = mix(cAbyss * 1.2 + cRoyal * 0.18, mix(cCyan, cWhite, 0.46), razorCut * rimBright)
             + cRoyal * (crystalLip * 0.24)
             + cIndigo * (crystalLip * (0.12 + 0.18 * combat))
             + cMagenta * (razorCut * magGate * rimBright * 0.85);
-        // 远层/后错位折面改用深沉极夜黑蓝×皇家蓝，彻底杜绝廉价荧光粉紫边框！
+        // 远层与后错位折面改用低亮度黑蓝/皇家蓝，抑制高饱和粉紫边缘
         vec3 farCol = cAbyss * 1.1
             + cRoyal * (crystalLip * 0.24 + razorCut * 0.18 * rimBright)
             + cIndigo * (razorCut * (0.14 + 0.22 * combat) * rimBright)
@@ -343,7 +343,7 @@ void main() {
         }
         bpLine = razorCut * mix(0.48, 1.00, nearViewerLayer) * rimBright;
     } else if (vPartType == 2) {
-        // ══ 2. 八片非凸厚晶主碎镜（深海黑曜蓝晶 × 连续解析式宝石大折面 × 物理天光反射 × 错位实景，0 三角网格线！） ══
+        // -- 2. 八片非凸主碎镜（深蓝玻璃体、解析折面法线、天光反射与错位折射）
         float edgeDist = vPack.x;
         float dirRim = vPack.y;
         float affinity = vPack.z;
@@ -356,7 +356,7 @@ void main() {
         float tirFactor = smoothstep(0.44, 0.68, sinThetaI);
 
         if (subPass == 1) {
-            // ── SubPass 1（GL_FRONT 剔除正面，画厚晶内壁极夜深海蓝 TIR，彻底洗掉死闷茄子紫！） ──
+            // -- SubPass 1（GL_FRONT 剔除正面，绘制深蓝内壁全反射以抑制紫偏）
             vec3 internalRefl = reflect(normalize(vWorldRelPos + vec3(0.0, 0.0, 1.0e-6)), Nface);
             vec3 innerAbyss = abEvalAbyssRiftParallax(internalRefl, vUv, seed, phase, StTime, Noise3D, hasNoise3D);
             vec3 gemAbsorb = mix(cAbyss * 0.90 + cRoyal * 0.036, cAbyss * 0.82 + cRoyal * 0.052 + cIndigo * 0.018, smoothstep(0.25, 0.88, seed));
@@ -367,7 +367,7 @@ void main() {
             outAlpha = stSaturate(alpha * 0.90);
             bpLine = smoothstep(0.955, 0.996, edgeDist) * 0.45;
         } else {
-            // ── SubPass 2（GL_BACK 外晶面）：通透冷海蓝实景折射 × 天空地平线镜面反射 × 宝石刀切折面 ──
+            // -- SubPass 2（GL_BACK 外晶面）：半透明海蓝折射、天光反射与折面高光
             vec3 rayDir = normalize(vWorldRelPos + vec3(0.0, 0.0, 1.0e-6));
             vec3 refractedDir = refract(rayDir, Nface, 1.0 / ior);
             if (dot(refractedDir, refractedDir) < 1.0e-4) {
@@ -387,13 +387,13 @@ void main() {
             vec3 gradedWorld = gradeWorldToObsidianIndigo(rawWorld, phase, 0.95);
             vec3 skyMirror = evalSkyHorizonCrystalRefl(reflDir, phase);
 
-            // 深邃黑曜深空蓝主玻璃体 + 清晰的错位现实剪影 + 物理天空明暗过渡（模拟厚晶玻璃通透感！）
+            // 深蓝玻璃体底色、错位场景折射与天空明暗过渡
             vec3 abyssDepth = abEvalAbyssRiftParallax(skewedDir, vUv, seed, phase, StTime, Noise3D, hasNoise3D);
             vec3 royalBody = mix(cAbyss * 0.85 + cRoyal * 0.045, cAbyss * 0.78 + cRoyal * 0.060 + cIndigo * 0.022, smoothstep(0.24, 0.86, seed));
             vec3 mirrorGlass = mix(royalBody + abyssDepth * 0.28, gradedWorld * 0.86 + royalBody * 0.32 + abyssDepth * 0.14, worldValid * 0.86);
             mirrorGlass += skyMirror * (0.34 + 0.52 * fresnelF);
 
-            // 宝石大折面双光高光 + 极微妙的对角抛光玻璃反光带
+            // 折面双光高光与低权重对角反光带
             vec3 lightMain = normalize(vec3(0.38, 0.84, 0.40));
             vec3 lightBack = normalize(vec3(-0.52, 0.26, -0.80));
             vec3 hMain = normalize(lightMain + viewDirWorld);
@@ -402,7 +402,7 @@ void main() {
             float facetSpecB = stSafePow(stSaturate(dot(Nface, hBack)), 44.0) * 0.28;
             float glassSheen = exp(-pow(((vUv.x * 0.74 + vUv.y * 0.67) - (0.72 + 0.14 * sin(seed * 9.0 + StTime * 0.35))) / 0.15, 2.0));
 
-            // 局部切边锋芒：极纤细冷青/铂银锋刃，仅迎裂侧、双生裂边与少数尖端亮起
+            // 局部窄冷青/铂银高光边，仅在迎裂侧、双生裂边与少数尖端提高亮度
             float trueRim = smoothstep(0.952, 0.998, edgeDist);
             float bevelZone = smoothstep(0.88, 0.99, edgeDist);
             float isSplitSide = smoothstep(0.88, 0.99, auxW);
@@ -427,7 +427,7 @@ void main() {
             bpMinor = facetRidge * 0.42;
         }
     } else if (vPartType == 3) {
-        // ══ 3. 厚晶立体斜倒角侧壁 & 双生微裂缝隙内切面（深蓝曜玻璃截面 × 内部全反射冰青光脊） ══
+        // -- 3. 斜倒角侧壁与微裂缝隙内切面（深蓝截面与冰青内反射光带）
         float wallRim = vPack.y;
         float affinity = vPack.z;
         bool isTwinGapWall = (auxW > 0.90);
@@ -451,17 +451,17 @@ void main() {
             bpLine = isTwinGapWall ? 0.92 : (0.18 + 0.70 * localGate);
         }
     } else if (vPartType == 4) {
-        // ══ 4. 「精密神构 × 断界厚晶」大背轮主圣环 & 空间纵深副弧（按 auxW 精确区分 6 类神构子件） ══
+        // -- 4. 背轮主环与副弧（按 auxW 区分 6 类子件）
         float uLocal = vUv.x;
         float vAcross = vUv.y;
         float uGlobal = vPack.x;
         float pulsePos = vPack.y;
-        float tierCode = vPack.z; // >0.90 大背轮主圣环, 0.80..0.90 断口崩离块, 0.45..0.65 交叉副环, <0.40 近裂口引信弧
+        float tierCode = vPack.z; // >0.90 主环, 0.80..0.90 断口分离块, 0.45..0.65 交叉副环, <0.40 近裂口短弧
         float isHero = smoothstep(0.75, 0.90, tierCode);
         float isCross = smoothstep(0.42, 0.58, tierCode) * (1.0 - isHero);
         float ignite = clamp((energyW - 0.65) * 0.68, 0.0, 1.85);
 
-        // 沿整环巡游的高能冷青流光脉冲 + 45° 断口端头余辉
+        // 沿环移动的冷青脉冲与 45° 断口端头亮度
         float dPulse = abs(fract(uGlobal - pulsePos + 0.5) - 0.5);
         float flowPulse = exp(-pow(dPulse / (0.052 + 0.026 * isHero), 2.0));
         float endDist = min(uLocal, 1.0 - uLocal);
@@ -475,7 +475,7 @@ void main() {
         float rimSpec = stSafePow(stSaturate(dot(N, hRim)), 36.0);
 
         if (isHero > 0.5 && auxW >= 0.34 && auxW < 0.54) {
-            // ── 子件 A：镂空槽精密斜向结构肋桥（黑曜冷钢骨架 + 中心铂银/冰青铆接节点） ──
+            // -- 子件 A：镂空槽斜向结构肋（暗色骨架与中心铂银/冰青节点）
             vec3 steelBase = cAbyss * 0.92 + cRoyal * 0.065;
             vec3 metal = abAnisoBrushedMetal(N, viewDirWorld, T, lightDir, steelBase, cSilver, 0.16, 0.36, 0.92) * 0.72;
             float rivet = exp(-pow((vAcross - 0.55) / 0.14, 2.0));
@@ -485,7 +485,7 @@ void main() {
             bpLine = max(rivet * 0.90, fresnel * 0.55);
             bpMinor = 0.25;
         } else if (isHero > 0.5 && auxW < 0.34) {
-            // ── 子件 B：镂空槽中央悬浮能量导丝（非脉冲区深皇家电蓝，脉冲头掠过爆冷青白！） ──
+            // -- 子件 B：镂空槽中央导丝（常驻深皇家蓝，脉冲经过时提亮为青白）
             float energyWave = 0.55 + 0.45 * sin(uGlobal * 36.0 - StTime * 4.5);
             colLin = cAbyss * 0.50 + cRoyal * (0.34 + 0.24 * energyWave) + cIndigo * (0.20 + 0.18 * ignite)
                 + cCyan * (0.28 + 0.72 * flowPulse + 0.42 * ignite)
@@ -495,7 +495,7 @@ void main() {
             bpLine = 0.92;
             bpMinor = flowPulse * 0.5;
         } else if (isHero > 0.5 && auxW >= 0.54 && auxW < 0.70) {
-            // ── 子件 C：内侧错层悬浮厚晶能量轨（深海皇家蓝厚晶底 × 局域冷青脉冲锋，蓄力绝不整体发白！） ──
+            // -- 子件 C：内侧错层轨（深皇家蓝底与局部冷青脉冲，避免蓄力时整体过亮）
             float crystalStream = stSafePow(0.5 + 0.5 * sin(uLocal * 24.0 - vAcross * 5.0 - StTime * 2.2), 3.4);
             float ridge = exp(-pow((vAcross - 0.55) / 0.15, 2.0));
             vec3 gemBase = cAbyss * 0.68 + cRoyal * (0.16 + 0.14 * crystalStream) + cIndigo * 0.08;
@@ -508,12 +508,12 @@ void main() {
             bpLine = max(ridge * 0.88, endTip * 0.85);
             bpMinor = crystalStream * 0.35;
         } else if (isHero > 0.5) {
-            // ── 子件 D：外层黑曜蓝钢立体主铠脊（6~7cm 厚壁阶梯削刃 + 克制铂银几何断界刻标 + 45° 斩裂断口） ──
+            // -- 子件 D：外层蓝钢主脊（6~7cm 阶梯斜面、低对比铂银刻线与 45° 断口）
             bool isCutCap = (auxW >= 0.87 && auxW < 0.91);
             bool isInnerSlotWall = (auxW >= 0.70 && auxW < 0.82);
             bool isArmorFace = (auxW >= 0.91);
 
-            // 极克制的精密神构断界几何刻标（每段弧仅 3 处稀疏双细刻线 + 极细纵贯装甲分缝，绝不杂乱！）
+            // 低密度几何刻线（每段弧 3 处双细刻线与纵向分缝）
             float seg3 = fract(uLocal * 3.0 + 0.18);
             float twinTick = (exp(-pow((seg3 - 0.50) / 0.010, 2.0)) + exp(-pow((seg3 - 0.545) / 0.008, 2.0)))
                 * smoothstep(0.32, 0.44, vAcross) * (1.0 - smoothstep(0.76, 0.86, vAcross)) * (isArmorFace ? 1.0 : 0.0);
@@ -528,9 +528,9 @@ void main() {
             // 装甲接缝略压暗，强化机械分块立体折光
             metal *= (1.0 - seamGroove * 0.38);
 
-            // 内槽厚壁反射镂空槽内悬浮能丝的幽青二次反光，在侧面与俯拍视角下均保持实体厚度
+            // 内槽厚壁反射镂空槽内导丝的低亮度青色二次反光，在侧面与俯拍视角下保持实体厚度
             vec3 slotBounce = isInnerSlotWall ? (cRoyal * 0.16 + cCyan * (0.14 + 0.22 * flowPulse + 0.18 * ignite)) : vec3(0.0);
-            // 45° 斩裂断口截面：炙冷冰青×铂银切口余辉（拔刀燃起冷洋红）
+            // 45° 断口截面：冰青/铂银亮边（拔刀叠加洋红）
             vec3 cutFaceGlow = isCutCap
                 ? (cRoyal * 0.32 + cCyan * (0.55 + 0.65 * ignite + 0.45 * flowPulse) + cWhite * (0.35 + 0.52 * ignite)
                     + cMagenta * (0.18 + 0.68 * phase + 0.95 * tear))
@@ -547,7 +547,7 @@ void main() {
             bpLine = max(max(outerBlade * 0.92, innerLip * 0.72), max(twinTick * 0.95, isCutCap ? 0.95 : endTip * 0.92));
             bpMinor = max(seamGroove * 0.55, flowPulse * 0.38);
         } else {
-            // ── 子件 E：纤锐空间纵深配角（反倾暗曜交叉副环 & 近裂口能量引信短弧） ──
+            // -- 子件 E：反倾暗色交叉副环与近裂口短弧
             float outerBlade = smoothstep(0.82, 0.995, vAcross);
             float innerDarkEdge = 1.0 - smoothstep(0.0, 0.24, vAcross);
             vec3 subObsidian = cAbyss * 0.80 + cRoyal * 0.044 + cIndigo * (0.022 + 0.026 * isCross);
@@ -562,7 +562,7 @@ void main() {
             bpMinor = flowPulse * 0.40;
         }
     } else if (vPartType == 5) {
-        // ══ 5. 16 枚小型尖锐 3D 碎晶（刀削双面强反差：极夜皇家蓝背光面 × 高饱和冰青/铂银向光切锋！） ══
+        // -- 5. 16 枚小型 3D 碎晶（背光面深皇家蓝，向光切面冰青/铂银）
         float tipFactor = vPack.x;
         float flashBoost = vPack.y;
         float lightDot = stSaturate(dot(N, normalize(vec3(0.36, 0.84, 0.42))));
@@ -586,14 +586,14 @@ void main() {
             bpLine = smoothstep(0.55, 1.0, tipFactor) * 0.95;
         }
     } else if (vPartType == 6) {
-        // ══ 6. 裂口后方 3 片不完整透明折射薄片（草地净透优化：去浅绿薄雾，仅留清透冷银斜反光 + 精细短空间裂纹） ══
+        // -- 6. 裂口后方 3 片半透明折射薄片（减少绿雾，保留冷银斜反光与短裂纹）
         float edgeDist = vPack.x;
         float rimMask = vPack.y;
         float softRimBand = smoothstep(0.88, 0.965, edgeDist) * (1.0 - smoothstep(0.97, 1.0, edgeDist));
         float softEdge = softRimBand * smoothstep(0.32, 0.72, rimMask) * 0.36;
         float innerFade = 1.0 - smoothstep(0.68, 0.985, edgeDist);
         float shortCrack = evalPaneShortCracks(vUv, seed) * innerFade;
-        // 清透无色光学水晶斜反光带（极大降低绿草地上的浑浊雾影）
+        // 无色斜反光带（降低在草地背景上的雾化遮挡）
         float sheen = exp(-pow(((vUv.x * 0.72 + vUv.y * 0.69) - (0.62 + 0.14 * sin(seed * 7.0))) / 0.18, 2.0));
         float glassBody = innerFade * (0.016 + 0.056 * sheen);
 
@@ -606,13 +606,13 @@ void main() {
         bpLine = shortCrack * 0.48;
         bpMinor = sheen * 0.12;
     } else if (vPartType == 7) {
-        // ══ 7. 拔刀微倾空间波纹环（真断裂空间冲击弧段 × 前锐后拖激波断面，避免封闭双层椭圆铁丝！） ══
+        // -- 7. 拔刀微倾波纹环（非闭合弧段，前陡后缓断面）
         float theta = vUv.x * ST_TAU;
         float rBand = abs(vUv.y - 0.5) * 2.0;
-        // 3 处彻底断开归零的空间破裂缺口（只留 3 段长短不一的高能空间冲击弧段）
+        // 3 处断开归零的缺口，保留 3 段不等长弧段
         float outerGap = smoothstep(0.08, 0.42, cos(theta * 2.0 + 0.65) + 0.62 * sin(theta * 3.0 - 0.40));
         float innerGap = smoothstep(0.16, 0.52, sin(theta * 2.0 - 1.10) + 0.55 * cos(theta * 3.0 + 0.85));
-        // 前缘极锐、内侧微拖尾的真实激波断面
+        // 前缘陡峭、内侧渐弱的波形断面
         float dOut = rBand - 0.76;
         float outerWidth = (dOut >= 0.0) ? 0.036 : 0.115;
         float outerTrack = exp(-pow(dOut / outerWidth, 2.0)) * outerGap;
@@ -627,7 +627,7 @@ void main() {
         outAlpha = stSaturate(alpha * ringAlpha * 0.84);
         bpLine = ringAlpha;
     } else if (vPartType == 8) {
-        // ══ 8. 拔刀斜向空间切痕 (vItemIdx==0) / 纳刀合缝冷白封刃线 (vItemIdx==1) ══
+        // -- 8. 拔刀斜向切痕 (vItemIdx==0) 与纳刀合缝冷白线 (vItemIdx==1)
         float axial = 1.0 - abs(vUv.x - 0.5) * 2.0;
         if (axial <= 0.01) {
             discard;
@@ -645,24 +645,24 @@ void main() {
         outAlpha = stSaturate(alpha * (1.0 - smoothstep(0.55, 1.0, normR)) * tipFade * 0.94);
         bpLine = needle;
     } else {
-        // ══ 9. 方案 C 主碎镜「断界墨影绸带 × 锋尖双细丝」3D 扭转空间切痕拖尾（白昼压暗黑曜蓝、暗夜通透电靛、零方幕布/零塑料发白！） ══
+        // -- 9. 主碎镜 3D 扭转拖尾带（白天压暗深蓝、夜间半透明靛蓝，尖端收窄）
         float uAlong = stSaturate(vUv.x);      // 0=紧贴碎镜锋尖 → 1=尾端消隐
         float vAcross = stSaturate(vUv.y);     // 0=下锋尖边 → 0.5=中腹 → 1=上锋尖边
         float overcharge = auxW;               // 0..1 拔刀爆散/牵引过载记忆
         float spdNorm = vPack.x;               // 局部节点速度归一化
-        float isOuter = vPack.y;               // 外圈大镜=1.0 / 内圈精锐=0.25
+        float isOuter = vPack.y;               // 外圈大镜=1.0 / 内圈小碎镜=0.25
 
-        // 头端平滑析出 + 尾端锐利尖端衰减（零方盒平截！）
+        // 头端平滑渐入，尾端收窄衰减，避免方盒平截
         float headSoft = smoothstep(0.0, 0.038, uAlong);
         float tailFade = stSafePow(max(1.0 - uAlong, 0.0), 1.55);
 
-        // 纯解析拉伸空间裂纹流丝（塑造“星渊玻璃被高速撕成几缕黑蓝墨丝”的剑光笔触）
+        // 解析拉伸暗蓝流丝噪声纹理
         float flowCoord = uAlong * 11.0 - StTime * 5.4 + seed * 19.0;
         float strandA = 0.5 + 0.5 * sin(vAcross * 22.0 + sin(flowCoord * 1.15) * 1.35 + seed * 11.0);
         float strandB = 0.5 + 0.5 * cos(vAcross * 42.0 - flowCoord * 1.80 + seed * 23.0);
         float crackWisp = stSafePow(strandA * 0.56 + strandB * 0.44, 1.85);
 
-        // 中尾段自然撕裂为飘散流丝（边缘更稳固、中腹更飘逸通透，杜绝整块塑料膜感）
+        // 中尾段衰减为离散细丝（边缘不透明度较高、中腹降低以减少整块平铺感）
         float dTop = 1.0 - vAcross;
         float dBot = vAcross;
         float edgeKeep = max(exp(-pow(dTop / 0.24, 2.0)), exp(-pow(dBot / 0.24, 2.0)));
@@ -673,13 +673,13 @@ void main() {
             discard;
         }
 
-        // 发丝级极锐上下锋刃（0.018/0.016 精锐宽度，彻底杜绝发白厚边！）+ 中腹隐约断续电靛流丝
+        // 窄上下边缘线（宽度 0.018/0.016，抑制白边过厚）与中腹断续靛蓝细丝
         float upperBlade = exp(-pow(dTop / 0.018, 2.0)) * (0.86 + 0.24 * spdNorm);
         float lowerBlade = exp(-pow(dBot / 0.016, 2.0)) * 0.64 * (0.78 + 0.22 * spdNorm);
         float midHair = exp(-pow((vAcross - 0.50) / 0.018, 2.0)) * crackWisp * 0.22 * (1.0 - uAlong * 0.62);
         float bladeSum = stSaturate(upperBlade + lowerBlade + midHair);
 
-        // 深黑曜蓝墨影吃光遮蔽度：在白昼晴空与亮绿草地上真正压出深邃暗蓝墨影，绝不发灰洗白！
+        // 深蓝暗影遮蔽度：在明亮天空与草地背景上压低亮度，避免发灰发白
         float facingSoft = 0.52 + 0.48 * abs(dot(N, viewDirWorld));
         float bodyAlpha = env * (0.42 + 0.32 * edgeKeep + 0.20 * crackWisp) * facingSoft * (0.88 + 0.12 * isOuter);
         float bladeAlpha = env * bladeSum * (0.88 + 0.12 * overcharge);
@@ -688,7 +688,7 @@ void main() {
             discard;
         }
 
-        // 墨影底色：极深黑曜夜黑为骨 + 高饱和低明度深皇家蓝边缘 + 流动电光靛紫丝缕（白昼深邃、暗夜不死黑）
+        // 暗影底色：低亮度黑蓝底、深皇家蓝边缘与流动靛紫细丝
         vec3 inkBody = vec3(0.0018, 0.0055, 0.022) + cAbyss * 0.48
             + cRoyal * (0.065 + 0.14 * edgeKeep + 0.14 * crackWisp)
             + cIndigo * (0.045 + 0.14 * crackWisp * (0.45 + 0.55 * spdNorm));
@@ -703,7 +703,7 @@ void main() {
         bpMinor = crackWisp * 0.36 * env;
     }
 
-    // ── 态 III：虚无权域蓝图抹除态（100% 纯黑墨底 × 极锐瓷白 CAD 线稿，0 杂色） ──
+    // -- 态 III：虚无权域线稿态（黑底与窄瓷白 CAD 线，无杂色）
     if (blueprint > 0.004) {
         float crease = smoothstep(0.22, 0.54, normalCrease) * 0.55;
         vec3 bpCol = abConvertToBlueprintCad(stSaturate(max(bpLine, crease)), bpMinor, 0.0);

@@ -1,5 +1,5 @@
 // =================================================================================================
-// 星穹引擎黑洞事件视界潜入场景（r0 <= rs · Round 4 最终定稿：正立 1:1 圣典 × 丝绸天眼 × 棱柱黑曜圣殿）
+// 黑洞事件视界内部场景（r0 <= rs）
 //   - 严守 OpenGL 3.2 Core / GLSL 150：零嵌套 #moj_import、零保留字、分支内统一使用 textureLod 与传入 basePixAng
 //   - 严守纯深空蓝青金白色板（0% 粉紫杂色）与「一半以上画面是极夜暗黑」四阶 HDR 纪律
 //   - 仅当 InteriorMeta.y > 0.5（检测到整合包安装 Modern UI 且启用文本引擎）时渲染 360° 1:1 正立 3D 厚体挤出圣典铭文
@@ -400,7 +400,7 @@ void stTraceInteriorInscriptionBand(
 
             vec3 p = roLocal + rdLocal * tCur;
             float rCur = length(p.xz);
-            // 严格右手系(X, Y_up, Z=X×Y)下：站于环内向外看，向右移动等价于 atan(z, x) 递增（+angLocal），中英文 100% 从左至右正读！
+            // 严格右手系(X, Y_up, Z=X×Y)下：站于环内向外看，向右移动等价于 atan(z, x) 递增（+angLocal），中英文 100% 从左至右正读
             float angRaw = atan(p.z, p.x) - rotOffset;
             float angLocal = mod(angRaw + 0.5 * sectorSpan, sectorSpan) - 0.5 * sectorSpan;
             float u = 0.5 + angLocal / activeSpan;
@@ -439,7 +439,7 @@ void stTraceInteriorInscriptionBand(
                     ? normalize(mix(faceN, wallN, edgeProximity * 0.70))
                     : normalize(mix(wallN, faceN, 0.14));
 
-                // 16 点逃逸锥吸积盘面积光金属反射：正面深幽星铁泛冰青高光，倒角与厚壁炽耀熔炼星金！
+                // 16 点逃逸锥吸积盘面积光金属反射：正面深幽星铁泛冰青高光，倒角与厚壁炽耀熔炼星金
                 vec3 metalBase = frontCap ? vec3(0.07, 0.16, 0.30) : vec3(1.04, 0.74, 0.28);
                 float rough = frontCap ? 0.15 : 0.26;
                 vec3 areaLit = stEvalInteriorDiskAreaLight(
@@ -499,7 +499,7 @@ void stRenderBlackHoleInterior(
     vec3 coneV;
     stSafeOrthoBasis(upOut, coneU, coneV);
 
-    // 显式构造严格右手系局部圣殿基：(X = basisX, Y = ringNormal, Z = cross(basisX, ringNormal))，保证 3D 铭文手性绝对稳定不镜像！
+    // 显式构造严格右手系局部圣殿基：(X = basisX, Y = ringNormal, Z = cross(basisX, ringNormal))，保证 3D 铭文手性绝对稳定不镜像
     vec3 basisY = ringNormal;
     vec3 basisX = ringU;
     vec3 basisZ = normalize(cross(basisX, basisY));
@@ -632,8 +632,8 @@ void stRenderBlackHoleInterior(
         vec3 insEmit = vec3(0.0);
         float insAlpha = 0.0;
 
-        // 严格按 1024×256（4:1）图集比例匹配物理弧宽 L / 槽高 H = 4.0，中文字形严格 1:1 端正无拉扁！
-        // 四方圣殿 4 重对称环绕（每 90° 一句完整圣典），360° 任意角度进入都能直视完整圣谕且飞穿中轴零跳变！
+        // 严格按 1024×256（4:1）图集比例匹配物理弧宽 L / 槽高 H = 4.0，中文字形严格 1:1 端正无拉扁
+        // 四方圣殿 4 重对称环绕（每 90° 一句完整圣典），360° 任意角度进入都能直视完整圣谕且飞穿中轴零跳变
         // 上环主圣谕（「群星归寂 · 终焉视界」：R=2.65, bandHalfH=0.38 -> H=0.76, L=3.04 -> activeSpan=1.147 -> fillRatio=0.73）
         stTraceInteriorInscriptionBand(
             roLocal, rdLocal, hitDist,

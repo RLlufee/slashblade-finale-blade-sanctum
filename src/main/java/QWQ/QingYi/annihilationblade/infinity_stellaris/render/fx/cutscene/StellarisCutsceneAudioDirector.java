@@ -9,7 +9,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * SA「真空衰变·坍缩」23.0s / 28.0s 跨宇宙五幕导演过场多轨外部 {@code .ogg} 精准混音导演器（方案 A）。
+ * SA「真空衰变·坍缩」23.0s / 28.0s 五幕过场的多轨外部 {@code .ogg} 混音控制器。
  * <p>
  * 以归一化剧本状态（{@link StellarisCutsceneController.FrameSnapshot}）而非写死墙钟秒数驱动全部拍点，
  * 因此在 <b>23.0s 实战</b>、<b>28.0s 慢赏</b> 以及 <b>s2 / decay / s3 单幕调试</b> 下均能 100% 自动精准卡点：
@@ -89,7 +89,7 @@ final class StellarisCutsceneAudioDirector {
          this.trackSfx(AudioEngine.playCutsceneWarp(0.68F));
       }
 
-      // 6. Act V Shot 5A 0ms 卡冈图雅黑洞破壳创生地震弹级次低频震爆！
+      // 6. Act V Shot 5A 0ms 卡冈图雅黑洞破壳创生地震弹级次低频震爆
       if (!this.cueBlackHoleBirth5A && snap.s3Weight() >= 0.35F && shotId == 50) {
          this.cueBlackHoleBirth5A = true;
          this.sfxMutedForSilence = false;

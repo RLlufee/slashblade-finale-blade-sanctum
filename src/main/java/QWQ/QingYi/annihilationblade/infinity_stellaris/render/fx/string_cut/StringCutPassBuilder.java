@@ -157,7 +157,7 @@ final class StringCutPassBuilder {
             out.sweepReach = 1.20F;
             out.slipPx = sign * (54.0F * (shutCurve + bounce)) * spec.slipScale() * masterMul;
             float groundGap = 28.0F * shutCurve * masterMul;
-            // 一旦地面完全闭合，用负号无缝切换为仅天空保留的裂天银河隙（14px）！
+            // 一旦地面完全闭合，用负号无缝切换为仅天空保留的裂天银河隙（14px）
             out.gapHalfPx = (groundGap > 0.8F) ? groundGap : (-14.5F * masterMul);
             out.seamGlow = 0.72F + 0.95F * snapGlow;
             out.tension = 1.0F;
@@ -179,7 +179,7 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // ── 第四幕 B（0.56..2.32s：地面已完全复原，仅主平面在天空保留清晰的裂天银河余韵隙并缓缓拉链愈合！） ──
+      // ── 第四幕 B（0.56..2.32s：地面已完全复原，仅主平面在天空保留清晰的裂天银河余韵隙并缓缓拉链愈合） ──
       if (isMaster && postSec < 2.34F) {
          float healT = StringCutFx.smoothstep(0.62F, 2.30F, postSec);
          float alpha = (1.0F - StringCutFx.smoothstep(1.95F, 2.34F, postSec)) * cancelA;
@@ -187,7 +187,7 @@ final class StringCutPassBuilder {
             out.alpha = alpha;
             out.sweepReach = Mth.lerp(healT, 1.15F, 0.06F);
             out.slipPx = 0.0F;
-            // 负值 = 仅作用于天空（isSky），地面零残留！
+            // 负值 = 仅作用于天空（isSky），地面零残留
             out.gapHalfPx = -Mth.lerp(healT, 14.5F, 1.2F) * masterMul;
             out.seamGlow = Mth.lerp(healT, 0.78F, 0.14F);
             out.tension = 0.25F;
@@ -670,7 +670,7 @@ final class StringCutPassBuilder {
       float dirX = dxPx / lenPx;
       float dirY = dyPx / lenPx;
 
-      // 锚点取裁剪后直线最接近屏幕中心 (0.5, 0.5) 的垂足，确保无限延伸的贯天切面在任何视角都不偏出屏幕！
+      // 锚点取裁剪后直线最接近屏幕中心 (0.5, 0.5) 的垂足，确保无限延伸的贯天切面在任何视角都不偏出屏幕
       float midU = 0.5F * (uA + uB);
       float midV = 0.5F * (vA + vB);
       float anchorU = midU;
@@ -824,7 +824,7 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // 1) 在咔哒闭合瞬间（0.34s）一次性向 GPU 2D Verlet 波动求解器注入主交点 + 目标交点环形波源脉冲！
+      // 1) 在咔哒闭合瞬间（0.34s）一次性向 GPU 2D Verlet 波动求解器注入主交点 + 目标交点环形波源脉冲
       if (!fx.verletImpulseInjected && quality.verletRippleWidth() > 0) {
          fx.verletImpulseInjected = true;
          out.addImpulse(fx.focusPos, 0.055F, 1.25F * fx.heavyOpticsScale + 0.35F, 0.15F);
@@ -900,7 +900,7 @@ final class StringCutPassBuilder {
          return;
       }
 
-      // 第四幕 A（0.34..0.72s 咔哒闭合）：STRING_SNAP 冲击帧 + 顺斩向阻尼镜头微倾 + 爆推 FOV + 径向缩放模糊！
+      // 第四幕 A（0.34..0.72s 咔哒闭合）：STRING_SNAP 冲击帧 + 顺斩向阻尼镜头微倾 + 爆推 FOV + 径向缩放模糊
       float snapAge = postSec - cStart;
       float snapExp = (float)Math.exp(-snapAge * 6.8F) * atten;
 
@@ -918,7 +918,7 @@ final class StringCutPassBuilder {
       }
 
       if (snapExp > 0.01F) {
-         // 严格纯深空冰青×星金水平星芒（0% 粉紫！）
+         // 严格纯深空冰青×星金水平星芒（0% 粉紫）
          int streakRgb = StringCutFx.blendRgb(0xA8F6FF, 0xFFD98A, Mth.clamp(snapAge * 2.6F, 0.0F, 0.48F));
          optics.addBloomMultiplier(1.0F + 0.34F * snapExp);
          optics.addAnamorphicStreak(0.96F * snapExp, 1.38F, streakRgb);

@@ -127,7 +127,7 @@ void main() {
     // Mode 1：抹除式沸腾核心巨球（DE CoreEffect 精神升华 · 深空黑体核爆球）
     //   - 初期几乎全不透光压迫暗核/白热芯，吞噬抹除后方世界；
     //   - 4 八度 3D 湍流驱动暗黑曜裂沟 × 切伦科夫冰青沸腾火浪 × 38000K 炽白核心；
-    //   - 后期沿噪声阈值向外撕裂瓦解，暴露内部冲天巨柱与深渊陨坑！
+    //   - 后期沿噪声阈值向外撕裂瓦解，暴露内部冲天巨柱与深渊陨坑
     // ═══════════════════════════════════════════════════════════════════════════════════
     if (mode == 1) {
         float turb = sampleAnnihilationFbm(dirFromCenter * 1.15 + vec3(0.0, prog * 0.85, 0.0), StTime * 1.45, seed);
@@ -154,7 +154,7 @@ void main() {
                        * smoothstep(0.28, 0.55, prog);
 
         if (WaveStyle.x < 0.5) {
-            // Body 通道：极高遮挡度极夜蓝黑实心暗核，彻底把后方天空/地形切开吞噬（绝不发灰！）
+            // Body 通道：极高遮挡度极夜蓝黑实心暗核，彻底把后方天空/地形切开吞噬（绝不发灰）
             float bodyA = stSaturate(aliveMask * (0.72 + 0.26 * (1.0 - prog * 0.65) + darkGroove * 0.18) * alpha);
             if (bodyA <= 0.005) {
                 discard;
@@ -233,7 +233,7 @@ void main() {
         float crest = smoothstep(0.48, 0.92, turb + fresnel * 0.35);
 
         if (WaveStyle.x < 0.5) {
-            // 每层波穹用暗靛烟沟托底，5 层叠加出极具压迫力的厚重宇宙核爆浪墙而非透明雾气！
+            // 每层波穹用暗靛烟沟托底，5 层叠加出极具压迫力的厚重宇宙核爆浪墙而非透明雾气
             float bodyA = stSaturate(waveMask * (0.40 + 0.36 * darkGroove + fresnel * 0.24) * alpha);
             if (bodyA <= 0.004) {
                 discard;

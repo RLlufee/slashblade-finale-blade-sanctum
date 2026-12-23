@@ -34,7 +34,7 @@ import org.lwjgl.opengl.GL13;
  *   <li>按 {@code (model, target)} 惰性烘焙静态 {@link VertexBuffer}，供 3D 世界本体、{@code hdrGeo} 与第一人称 {@code HandPostPass} 共享零冗余绘制；</li>
  *   <li>在 Iris/Oculus 光影包激活期间，GBuffer 阶段非 Iris 自定义 {@code ShaderInstance} 会被 {@code DepthColorStorage.disableDepthColor()} 锁死隐形；
  *       本队列将 3D 世界刀体（掉落物 / 刀挂台 / 第三人称）安全延迟至 {@code AFTER_LEVEL} 的 {@code EngineTargets.body}，
- *       依托共享 24-bit 硬件深度自遮挡 + R32F 世界深度裁剪 + 真实世界光照图 100% 完整还原自定义星渊材质。</li>
+ *       依托共享 24-bit 硬件深度自遮挡、R32F 世界深度裁剪与世界光照图绘制自定义材质。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)

@@ -123,7 +123,7 @@ void main() {
         float rz = max(dot(rayInto, -N), 0.28);
         vec2 parallaxSlope = clamp(vec2(rx, ry) / rz, vec2(-1.45), vec2(1.45));
 
-        // 光学平坦视窗反投影（z=0），与 Java 侧 cavityDepth = maxHalfW * 0.72 精确锁步，彻底消除斜视中脊折角！
+        // 光学平坦视窗反投影（z=0），与 Java 侧 cavityDepth = maxHalfW * 0.72 精确锁步，彻底消除斜视中脊折角
         float cavRatio = (0.132 + 0.123 * min(open01, 1.25)) * 0.72;
         float cavDepthIso = (1.0 - rimW) * cavRatio * pow(max(1.0 - vUv.y * vUv.y, 0.0), 1.02);
         vec2 pFlat = vUv - parallaxSlope * cavDepthIso;
@@ -168,7 +168,7 @@ void main() {
         vec3 starsFar = abEvalDeepStarfield(pFlat + parallaxSlope * 1.18 + vec2(-flowTime * 0.003, flowTime * 0.004), 36.0, seed01 + 0.47, AbTime * 0.7, cSilver, cIndigo);
         col = nebulaCol + starsNear * 0.68 + starsFar * 0.45;
 
-        // 2) 中深层极克制疏朗深渊经纬（d = 0.44，极低透明度仅作空间骨架底纹，绝不铺渔网！）
+        // 2) 中深层极克制疏朗深渊经纬（d = 0.44，极低透明度仅作空间骨架底纹，绝不铺渔网）
         float gDeep, subDeep, starDeep, fAlphaDeep;
         vec3 fTintDeep;
         abEvalCrystalMatrixLayer(
@@ -180,7 +180,7 @@ void main() {
         col += mix(cCyan, cSilver, 0.5) * (starDeep * 0.20);
         cadMinor = max(cadMinor, gDeep * 0.20);
 
-        // 3) 极深层 5 体 S 形错落高维几何星群（上顶·上腰·中腹·下腰·下底五段全覆盖 + 五层纵深，零糖葫芦零叠罗汉！）
+        // 3) 极深层 5 体 S 形错落高维几何星群（上顶·上腰·中腹·下腰·下底五段全覆盖 + 五层纵深，零糖葫芦零叠罗汉）
         float sideFlip = (seed01 >= 0.5) ? 1.0 : -1.0;
         float yJit = 0.022 * sin(seedPhase * 1.7);
         vec2 mainCenter  = vec2(-0.022 * sideFlip, -0.02 * sideFlip + yJit);        // ① 中腹主角：主 4D 超立方体 (d=0.56)
@@ -214,7 +214,7 @@ void main() {
         col += cMag * (icoEdge * devourOverload * 0.42);
         cadLine = max(cadLine, icoEdge * 0.76);
 
-        // 3c) ③ 下腰中深次级 4D 超立方体（d = 0.78，偏皇家蓝→冰青异相四维翻转，与主立方体斜对角双星呼应！）
+        // 3c) ③ 下腰中深次级 4D 超立方体（d = 0.78，偏皇家蓝→冰青异相四维翻转，与主立方体斜对角双星呼应）
         float sOut, sIn, sW, sStar, sGlow;
         abEvalTesseract4D(
             pFlat, parallaxSlope, sub4DCenter, 0.78, 0.068,
@@ -229,7 +229,7 @@ void main() {
         col += mix(cSilver, cWhite, 0.74) * (sStar * (0.94 + 0.45 * devourOverload));
         cadLine = max(cadLine, clamp(max(sOut, max(sIn * 0.85, sW)) * 0.96, 0.0, 1.0));
 
-        // 3d) ② 上腰中深大号 4D 对偶十六胞体星钻（d = 0.72，8 顶点 24 棱修长晶钻，体量与次级超立方体分庭抗礼！）
+        // 3d) ② 上腰中深大号 4D 对偶十六胞体星钻（d = 0.72，8 顶点 24 棱修长晶钻，体量与次级超立方体分庭抗礼）
         float oEq, oW, oStar, oGlow;
         abEvalOrthoplex4D(
             pFlat, parallaxSlope, orthoCenter, 0.72, 0.145,
@@ -243,7 +243,7 @@ void main() {
         col += mix(cSilver, cWhite, 0.80) * (oStar * (1.02 + 0.52 * devourOverload));
         cadLine = max(cadLine, clamp(max(oEq * 0.95, oW * 1.08) + oStar * 0.42, 0.0, 1.0));
 
-        // 3e) ① 中近景核心主角：真 4D 旋转超立方体 Tesseract（d = 0.56，精细锋锐，统领整片高维星群！）
+        // 3e) ① 中近景核心主角：真 4D 旋转超立方体 Tesseract（d = 0.56，精细锋锐，统领整片高维星群）
         float tOut, tIn, tW, tStar, tGlow;
         abEvalTesseract4D(
             pFlat, parallaxSlope, mainCenter, 0.56, 0.088,
@@ -258,7 +258,7 @@ void main() {
         col += mix(cSilver, cWhite, 0.80) * (tStar * (1.18 + 0.60 * devourOverload));
         cadLine = max(cadLine, clamp(max(tOut, max(tIn * 0.88, tW)) * 1.25 + tStar * 0.55, 0.0, 1.0));
 
-        // 4) 浅中层疏密有致的破碎高维水晶晶格（d = 0.18，围绕三座核心圣器柔和让位，兼顾破碎晶格表现与流动星云呼吸！）
+        // 4) 浅中层疏密有致的破碎高维水晶晶格（d = 0.18，围绕三座核心圣器柔和让位，兼顾破碎晶格表现与流动星云呼吸）
         vec2 mainProjNow  = mainCenter  - parallaxSlope * 0.56;
         vec2 orthoProjNow = orthoCenter - parallaxSlope * 0.72;
         vec2 sub4DProjNow = sub4DCenter - parallaxSlope * 0.78;
@@ -288,7 +288,7 @@ void main() {
         col += cMag * ((gNear * 0.38 + starNear * 0.82) * matrixWeight * devourOverload);
         cadLine = max(cadLine, (gNear * 0.72 + subNear * 0.24) * matrixWeight);
 
-        // 5) 裂口内沿极暗深影自然过渡（绝不画整圈高亮霓虹描边！仅在被内部晶格碰到的局部点位渗出极细一丝冷青！）
+        // 5) 裂口内沿极暗深影自然过渡（绝不画整圈高亮霓虹描边；仅在被内部晶格碰到的局部点位渗出极细一丝冷青）
         float edgeZone = smoothstep(0.76, 1.0, rimW);
         // 压深紧贴断壁的阴影凹槽，强化真实空间撕裂深度
         col *= (1.0 - edgeZone * 0.62);
@@ -304,7 +304,7 @@ void main() {
         outA = alpha * (0.985 + 0.015 * edgeZone);
 
     } else if (vPartId == 1) {
-        // ── Part 1：极暗深黑曜撕裂断层（85% 暗色破碎现实断口，绝不整圈发光！仅局部被内部晶格微弱映亮！） ──
+        // ── Part 1：极暗深黑曜撕裂断层（85% 暗色破碎现实断口，绝不整圈发光；仅局部被内部晶格微弱映亮） ──
         float bevel = stSaturate(vUv.y);
         float innerPin = exp(-bevel * 34.0);
         vec4 n3 = (hasNoise > 0.5)
@@ -313,7 +313,7 @@ void main() {
         float rockFracture = smoothstep(0.32, 0.78, n3.r);
         float microCrack = stSafePow(1.0 - abs(n3.g * 2.0 - 1.0), 10.0);
 
-        // 局部晶格透光遮罩：仅 ~28% 的内唇转折区段被裂口内晶格照亮一丝冰青，其余 72% 保持深黑曜冷硬断口！
+        // 局部晶格透光遮罩：仅 ~28% 的内唇转折区段被裂口内晶格照亮一丝冰青，其余 72% 保持深黑曜冷硬断口
         float catchWave = 0.5 + 0.5 * sin(vUv.x * 23.0 + seedPhase * 2.1 + n3.b * 4.2);
         float localCrystalCatch = smoothstep(0.62, 0.95, catchWave) * (0.65 + 0.35 * rockFracture);
         float rimEnergy = clamp(localCrystalCatch * 0.72 + openFlash * 0.55 + devourOverload * 0.65, 0.0, 1.25);

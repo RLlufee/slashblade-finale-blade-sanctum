@@ -9,10 +9,10 @@
 //   - 精准对接 st_bloom_down (threshold=0.92) 的四阶 HDR 能量分布：
 //       * 大面积暗体（裂口深腔、主碎镜暗面、暗曜轨道本体）保持 0~0.25 严格不进泛光；
 //       * 裂口近视角主锋刃、标志宽主弧脉冲头、双生微裂缝、小碎晶尖端稳过 1.5~3.8 出冷冽真泛光；
-//       * 拔刀撕裂峰值与纳刀合缝冷白终结线冲上 4.5~6.5 触发变形水平星芒！
+//       * 拔刀撕裂峰值与纳刀合缝冷白终结线冲上 4.5~6.5 触发变形水平星芒
 //   - 修复 Warp Pass 深度通道编码：严格输出 (uvDelta.x, uvDelta.y, vViewDist * weight, weight)，
 //     准确对接 st_warp_apply.fsh 的 arcDist = B / A 防前景鬼影护卫，让后景 3 片透明折射薄片
-//     与中心裂口真正切出干净刚性的空间错位与柯西棱镜色散！
+//     与中心裂口真正切出干净刚性的空间错位与柯西棱镜色散
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 主世界深度
 uniform sampler3D Noise3D;  // GL_TEXTURE12
@@ -97,11 +97,11 @@ void main() {
     float fresnel = stSafePow(1.0 - ndv, 3.0);
 
     // ═══════════════════════════════════════════════════════════════════════════════════════════
-    // Warp Pass：精确 B = vViewDist * weight 编码（完全兼容 st_warp_apply.fsh 防前景鬼影护卫！）
+    // Warp Pass：精确 B = vViewDist * weight 编码（完全兼容 st_warp_apply.fsh 防前景鬼影护卫）
     // ═══════════════════════════════════════════════════════════════════════════════════════════
     if (warpMode) {
         if (vPartType == 6) {
-            // 裂口后方 3 片透明折射薄片：精准控制偏移幅值与权重，切出干脆块状错位同时彻底杜绝彩虹脏色条！
+            // 裂口后方 3 片透明折射薄片：精准控制偏移幅值与权重，切出干脆块状错位同时彻底杜绝彩虹脏色条
             float edgeDist = vPack.x;
             float feather = 1.0 - smoothstep(0.84, 0.995, edgeDist);
             if (feather <= 0.005) {
@@ -185,14 +185,14 @@ void main() {
             + cWhite * (razor * (1.35 + 0.78 * combat + 1.15 * tear) * rimBright)
             + cRoyal * (sheath * 0.36)
             + cMagenta * (razor * magGate * 2.45 * rimBright + sheath * magGate * 0.65);
-        // 远层/暗唇仅在拔刀/高战意下燃起克制电蓝/冷洋红，待机不再发亮紫框！
+        // 远层/暗唇仅在拔刀/高战意下燃起克制电蓝/冷洋红，待机不再发亮紫框
         vec3 farEmit = cRoyal * (razor * 0.72 + sheath * 0.24) * (0.45 + 0.45 * rimBright)
             + cIndigo * (razor * (0.28 + 0.58 * combat) * rimBright)
             + cMagenta * (razor * magGate * 1.45);
 
         emit = mix(farEmit, nearEmit, nearViewerLayer) * (tipEnv * flow * clamp(energyW * 0.76, 0.82, 3.0));
     } else if (vPartType == 2) {
-        // 八片主碎镜主面：大面积压暗不发灰，仅迎裂局部极细切锋、双生裂边与少数冷白尖点入真泛光！
+        // 八片主碎镜主面：大面积压暗不发灰，仅迎裂局部极细切锋、双生裂边与少数冷白尖点入真泛光
         float edgeDist = vPack.x;
         float dirRim = vPack.y;
         float affinity = vPack.z;
@@ -209,7 +209,7 @@ void main() {
             + cIndigo * (razorEdge * (1.0 - localGate) * 0.18)
             + cMagenta * (razorEdge * localGate * magGate * 1.05);
     } else if (vPartType == 3) {
-        // 厚晶精细斜倒角侧壁 & 双生微裂缝隙：只在中线微切棱和双生缝透出冷青/电紫高光，绝不整条泛白！
+        // 厚晶精细斜倒角侧壁 & 双生微裂缝隙：只在中线微切棱和双生缝透出冷青/电紫高光，绝不整条泛白
         float wallRim = vPack.y;
         float affinity = vPack.z;
         bool isTwinGapWall = (auxW > 0.90);
@@ -221,7 +221,7 @@ void main() {
             + cWhite * (spec * gate * (isTwinGapWall ? 0.82 : 0.52))
             + cMagenta * (spec * gate * (phase * 0.60 + tear * 0.92));
     } else if (vPartType == 4) {
-        // 「精密神构 × 断界厚晶」大背轮 HDR 泛光（黑曜主铠脊克制暗底，内悬浮晶轨/镂空导丝/断口截面/铂银刻标与脉冲精准入 Bloom！）
+        // 「精密神构 × 断界厚晶」大背轮 HDR 泛光（黑曜主铠脊克制暗底，内悬浮晶轨/镂空导丝/断口截面/铂银刻标与脉冲精准入 Bloom）
         float uLocal = vUv.x;
         float vAcross = vUv.y;
         float uGlobal = vPack.x;
@@ -237,14 +237,14 @@ void main() {
         float flowPulse = exp(-pow(dPulse / (0.052 + 0.026 * isHero), 2.0));
 
         if (isHero > 0.5 && auxW < 0.34) {
-            // 镂空槽悬浮能量导丝：非脉冲区保持冷邃低辉，脉冲掠过与拔刀爆发强冰青/冷洋红真泛光！
+            // 镂空槽悬浮能量导丝：非脉冲区保持冷邃低辉，脉冲掠过与拔刀爆发强冰青/冷洋红真泛光
             float pulseAmp = 1.35 + 1.05 * ignite + 1.15 * CaptureMeta.z;
             emit = cCyan * (0.36 + flowPulse * pulseAmp * 1.10 + ignite * 0.34)
                 + cIndigo * (0.28 + ignite * 0.28)
                 + cWhite * (flowPulse * (1.10 + 0.85 * ignite))
                 + cMagenta * (flowPulse * (phase * 0.95 + tear * 1.85) + tear * 0.75);
         } else if (isHero > 0.5 && auxW >= 0.54 && auxW < 0.70) {
-            // 内侧错层悬浮厚晶轨：高反差巡游脉冲入 Bloom，保深海皇家蓝底绝不整条发白！
+            // 内侧错层悬浮厚晶轨：高反差巡游脉冲入 Bloom，保深海皇家蓝底绝不整条发白
             float crystalStream = stSafePow(0.5 + 0.5 * sin(uLocal * 24.0 - vAcross * 5.0 - StTime * 2.2), 3.4);
             float ridge = exp(-pow((vAcross - 0.55) / 0.15, 2.0));
             float pulseAmp = 1.35 + 1.05 * ignite + 1.10 * CaptureMeta.z;
@@ -258,7 +258,7 @@ void main() {
             emit = cCyan * (rivet * (0.55 + 0.85 * flowPulse + 0.72 * ignite))
                 + cWhite * (rivet * flowPulse * 0.75);
         } else if (isHero > 0.5) {
-            // 外层黑曜蓝钢立体主铠脊：实体暗底不溢光，仅 45° 断口切面 + 极克制铂银断界刻标 + 外切锐锋与流光脉冲入 Bloom！
+            // 外层黑曜蓝钢立体主铠脊：实体暗底不溢光，仅 45° 断口切面 + 极克制铂银断界刻标 + 外切锐锋与流光脉冲入 Bloom
             bool isCutCap = (auxW >= 0.87 && auxW < 0.91);
             bool isArmorFace = (auxW >= 0.91);
             float seg3 = fract(uLocal * 3.0 + 0.18);
@@ -286,7 +286,7 @@ void main() {
                 + cMagenta * (flowPulse * (phase * 0.72 + tear * 1.12));
         }
     } else if (vPartType == 5) {
-        // 16 枚小型尖锐 3D 碎晶：高饱和冰青/电紫锋芒 + 晶尖冷白亮点（控能绝不整颗烧成死白点！）
+        // 16 枚小型尖锐 3D 碎晶：高饱和冰青/电紫锋芒 + 晶尖冷白亮点（控能绝不整颗烧成死白点）
         float tipFactor = vPack.x;
         float flashBoost = vPack.y;
         float tipSharp = smoothstep(0.62, 1.0, tipFactor);
@@ -295,7 +295,7 @@ void main() {
             + cWhite * ((tipSharp * 0.72 + flashBoost * 0.65) * (0.55 + 0.45 * fresnel))
             + cMagenta * (tipSharp * (phase * 0.55 + tear * 1.05));
     } else if (vPartType == 6) {
-        // 后景透明折射薄片：极克制微光（彻底杜绝 L 形发光线框！）
+        // 后景透明折射薄片：极克制微光（彻底杜绝 L 形发光线框）
         float edgeDist = vPack.x;
         float rimMask = vPack.y;
         float softBand = smoothstep(0.88, 0.965, edgeDist) * (1.0 - smoothstep(0.97, 1.0, edgeDist));
@@ -321,7 +321,7 @@ void main() {
         float radial = abs(vUv.y - 0.5) * 2.0;
         float tipFade = smoothstep(0.0, 0.14, axial);
         if (vItemIdx == 1) {
-            // 纳刀合缝冷白终结线：像素级极锐冷白核 + 中段冷银星芒焦点（稳稳拉出水平变形星芒！）
+            // 纳刀合缝冷白终结线：像素级极锐冷白核 + 中段冷银星芒焦点（稳稳拉出水平变形星芒）
             float needle = exp(-pow(radial / 0.115, 2.0));
             float aura = exp(-pow(radial / 0.36, 2.0));
             float midGlint = exp(-pow((vUv.x - 0.5) / 0.10, 2.0)) * exp(-pow(radial / 0.34, 2.0));
@@ -339,7 +339,7 @@ void main() {
                 * (tipFade * clamp(energyW * 0.60, 0.6, 2.4));
         }
     } else {
-        // 方案 C 主碎镜拖尾带 HDR 通道：严格压暗墨影带身（0 溢光！），仅极锐 0.016/0.014 上下锋尖发丝入真 Bloom，且洋红严格受 magGate 门控！
+        // 主碎镜拖尾带 HDR 通道：带体压低发光，仅 0.016/0.014 上下边线写入 Bloom，洋红分量受 magGate 门控
         float uAlong = stSaturate(vUv.x);
         float vAcross = stSaturate(vUv.y);
         float overcharge = auxW;

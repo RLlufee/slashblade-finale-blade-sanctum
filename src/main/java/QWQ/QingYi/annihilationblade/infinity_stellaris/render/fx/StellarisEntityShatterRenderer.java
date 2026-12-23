@@ -270,7 +270,7 @@ public final class StellarisEntityShatterRenderer {
       int shellModeId = (useRealSkin && sliced.hasSkinTexture) ? ShatterMode.STRING_SLICE_SKIN.id : ShatterMode.STRING_SLICE.id;
       int progPacked = Mth.clamp(Math.round(p * 30000.0F), 0, 30000);
 
-      // 预计算 4 块刚体的统一大尺度错位向量（保证外壳与实心星海断面 100% 严丝合缝，零撕裂！）
+      // 预计算 4 块刚体的统一大尺度错位向量（保证外壳与实心星海断面 100% 严丝合缝，零撕裂）
       float[] qDispX = new float[4];
       float[] qDispY = new float[4];
       float[] qDispZ = new float[4];
@@ -338,7 +338,7 @@ public final class StellarisEntityShatterRenderer {
             float vxRaw = sliced.shellPos[vi];
             float vyRaw = sliced.shellPos[vi + 1];
             float vzRaw = sliced.shellPos[vi + 2];
-            // 逐顶点精确写入线性物理切口距离（1.0=在切面上 0m，0.0=距切面 >= 0.40m），片元端精确指数衰减零大面虚胖！
+            // 逐顶点精确写入线性物理切口距离（1.0=在切面上 0m，0.0=距切面 >= 0.40m），片元端精确指数衰减零大面虚胖
             float vMinCut = Math.min(
                Math.abs(vxRaw * planes.n1x() + vyRaw * planes.n1y() + vzRaw * planes.n1z() - planes.d1()),
                Math.abs(vxRaw * planes.n2x() + vyRaw * planes.n2y() + vzRaw * planes.n2z() - planes.d2())
@@ -382,7 +382,7 @@ public final class StellarisEntityShatterRenderer {
          }
       }
 
-      // 2. 输出实心无尽星海横截面封口（Mode 2 STRING_SLICE_CAP，错位 > 0.02 时显现明亮宇宙内腔！）
+      // 2. 输出实心无尽星海横截面封口（Mode 2 STRING_SLICE_CAP，错位 > 0.02 时显现明亮宇宙内腔）
       float capOpenVis = smoothstep(0.015F, 0.14F, Math.abs(slip)) * (1.0F - smoothstep(0.56F, 0.90F, p));
       if (capOpenVis > 0.004F && sliced.capTriCount > 0) {
          float capAlpha = overallAlpha * capOpenVis;

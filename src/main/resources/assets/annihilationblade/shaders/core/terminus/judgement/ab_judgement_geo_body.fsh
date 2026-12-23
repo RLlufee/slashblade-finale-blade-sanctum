@@ -80,7 +80,7 @@ void main() {
     float outAlpha = 0.0;
 
     if (vPartId == 0) {
-        // Part 0: 重墨斩风彗星尾迹 —— 厚重漆黑深渊墨芯（赋予白昼/黄昏下沉甸甸的金属重量感！）× 浓郁饱和青/紫/洋红双锋 × 锐利彗头
+        // Part 0: 重墨斩风彗星尾迹 —— 厚重漆黑深渊墨芯（赋予白昼/黄昏下沉甸甸的金属重量感）× 浓郁饱和青/紫/洋红双锋 × 锐利彗头
         float u = clamp(vUv.x, 0.0, 1.0); // 0=头, 1=尾
         float distC = abs(vUv.y - 0.5) * 2.0;
         float flow = stSafePow(0.5 + 0.5 * sin(u * 13.0 - AbTime * 12.5 + vSeed * 19.0), 3.0);
@@ -194,7 +194,7 @@ void main() {
         col = mix(voidInterior, vec3(0.965, 0.982, 1.0) * (razorEdge * 0.98 + innerRim * 0.75), bp);
         outAlpha = clamp(shapeMask * (0.88 + 0.12 * coreBand) * alphaIn, 0.0, 0.98);
     } else if (vPartId == 3) {
-        // Part 3: 3D 斩绝线 —— 主裂口为纯漆黑深渊伤口 + 双唇电光焚烧（避免三条灰白斑马管！）
+        // Part 3: 3D 斩绝线 —— 主裂口为纯漆黑深渊伤口 + 双唇电光焚烧（避免三条灰白斑马管）
         float u = clamp(vUv.x, 0.0, 1.0);
         float reveal = max(0.02, vExtra);
         float headCut = 1.0 - smoothstep(reveal - 0.04, reveal + 0.02 + dU, u);
@@ -256,7 +256,7 @@ void main() {
         col = mix(col, vec3(0.97, 0.99, 1.0) * star, bp);
         outAlpha = star * alphaIn;
     } else if (vPartId == 5) {
-        // Part 5: 目标原位立式虚空残缝（98% 纯漆黑极夜伤口 + 极细饱和青/紫/洋红合缝唇，避免苍白空心冰柱！）
+        // Part 5: 目标原位立式虚空残缝（98% 纯漆黑极夜伤口 + 极细饱和青/紫/洋红合缝唇，避免苍白空心冰柱）
         float u = clamp(vUv.x, 0.0, 1.0);
         float openF = clamp(vExtra, 0.0, 1.0);
         float lenEnv = stSafePow(sin(u * 3.14159265), 0.74);
@@ -279,7 +279,7 @@ void main() {
         col = mix(col, vec3(0.005) * inside + vec3(0.965, 0.982, 1.0) * lip, bp);
         outAlpha = clamp(max(inside * 0.97, lip * 0.90) * alphaIn, 0.0, 0.98);
     } else {
-        // Part 6: 法阵脚下深渊星影压底盘（将亮绿草地瞬间压暗为冷靛夜空舞台，衬托 3D 发光法阵与刃群！）
+        // Part 6: 法阵脚下深渊星影压底盘（将亮绿草地瞬间压暗为冷靛夜空舞台，衬托 3D 发光法阵与刃群）
         vec2 p = vUv * 2.0 - 1.0;
         float r = length(p);
         if (r >= 1.0) {

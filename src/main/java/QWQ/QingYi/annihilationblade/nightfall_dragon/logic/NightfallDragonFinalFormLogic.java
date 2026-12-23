@@ -399,7 +399,7 @@ public final class NightfallDragonFinalFormLogic {
 
    /**
     * 绝对湮灭结界：
-    * 剥夺全场药水与黄血护盾、锁死 AI 并造成百分比生命上限伤害。对于 HP < 50% 的生物直接执行绝对抹杀！
+    * 剥夺全场药水与黄血护盾、锁死 AI 并造成百分比生命上限伤害。对于 HP < 50% 的生物直接执行绝对抹杀
     */
    private static void activateDomain(ServerLevel level, Player player) {
       Vec3 center = player.position();

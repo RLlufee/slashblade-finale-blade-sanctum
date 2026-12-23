@@ -203,7 +203,7 @@ void main() {
     vec2 totalSlope = grad * (slope * neckBoost) + waveGrad * 0.72 + lawSlope;
     vec3 N = normalize(vec3(totalSlope.x, totalSlope.y, 1.0));
 
-    // 4. Snell 定律 + 三波长柯西色散（R=1.48, G=1.52, B=1.57）折射清晰/模糊背景（含背层透明浑天仪！）
+    // 4. Snell 定律 + 三波长柯西色散（R=1.48, G=1.52, B=1.57）折射清晰/模糊背景（含背层透明浑天仪）
     vec3 viewRay = vec3(0.0, 0.0, -1.0);
     vec2 rDirR = refract(viewRay, N, 1.0 / 1.48).xy;
     vec2 rDirG = refract(viewRay, N, 1.0 / 1.52).xy;
@@ -492,14 +492,14 @@ void main() {
             float rimMask = 0.20 + 0.80 * (1.0 - interiorMask);
             glassCol += mix(lawCyan, lawWhite, 0.45) * (strikeEdge * rimMask * textSafe);
         } else if (lawType == 3) {
-            // Ⅲ. 熵增蚀解（2.25s 同步）：0~0.84s 极细水晶冰脉紧贴面板厚倒角与黑洞表框外圈蔓延（黑洞视界心与中心文字区保持清澈！），
+            // Ⅲ. 熵增蚀解（2.25s 同步）：0~0.84s 极细水晶冰脉紧贴面板厚倒角与黑洞表框外圈蔓延（黑洞视界心与中心文字区保持清澈），
             //    0.84s 爆碎由 Pass 4 st_tooltip_entropy 主导全屏 Voronoi 碎裂错位与 20 枚霜钻星链，此处仅留一瞬破冰光丝
             float tEnt = lawProg * 2.25;
             float rFrost = smoothstep(0.0, 0.66, tEnt) * 440.0 * guiScale;
             float behindFrost = 1.0 - smoothstep(rFrost - 26.0 * guiScale, rFrost + 6.0 * guiScale, distLawPx);
             float frostEnv = smoothstep(0.0, 0.09, tEnt) * (1.0 - smoothstep(0.83, 0.96, tEnt));
             float shatterFlash = exp(-pow((tEnt - 0.84) / 0.048, 2.0));
-            // 仅挖空黑洞表镜内 74% 中心（露出减速熄光的吸积盘），允许外沿 74%~100% 蓝宝石表框凝结薄冷霜！
+            // 仅挖空黑洞表镜内 74% 中心（露出减速熄光的吸积盘），允许外沿 74%~100% 蓝宝石表框凝结薄冷霜
             float podCoreMask = 1.0 - smoothstep(0.68, 0.88, length(podDomeDelta));
             float podClearMask = 1.0 - podDomeMask * podCoreMask * 0.92;
 

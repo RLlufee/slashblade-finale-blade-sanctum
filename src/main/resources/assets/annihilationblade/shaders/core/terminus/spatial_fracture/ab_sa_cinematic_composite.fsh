@@ -8,7 +8,7 @@
 // 湮灭之刃 SA 专属最终光学合成器（Stage C4 · 0% 暖金污染）
 //   1. 标准 Troy Sobotka AgX Punchy 色调映射，守住极夜黑位与冷靛高饱和宝石色；
 //   2. 6 级物理双频 Bloom + 变形水平星芒（蓝图与 CRT 态自动纯白零色散）；
-//   3. 100% 原画冷靛/铂银对称镜头鬼影（彻底剔除无尽星空合成器里的暖金色鬼影！）；
+//   3. 100% 原画冷靛/铂银对称镜头鬼影（彻底剔除无尽星空合成器里的暖金色鬼影）；
 //   4. 4 模式 12fps 日式作画级高反差冲击帧（Mode 1=纯黑白墨线网点居合斜切,
 //      Mode 2=冷靛×冰青×裂界洋红反挑负片, Mode 3=四拍递增角度锯齿破屏斩, Mode 4=冷靛水墨拉丝破镜回场）。
 // =================================================================================================
@@ -151,7 +151,7 @@ void main() {
         hdrCol = max(stSanitize(textureLod(Sampler0, uv, 0.0).rgb), vec3(0.0));
     }
 
-    // 2. 光学边缘色散（蓝图单色态强制归零，绝不引入一丝彩虹杂边！）
+    // 2. 光学边缘色散（蓝图单色态强制归零，绝不引入一丝彩虹杂边）
     float caAmt = clamp(PostParams.y, 0.0, 0.65) * (1.0 - monoFlag);
     if (caAmt > 0.002) {
         float r2 = dot(screenP, screenP);
@@ -227,7 +227,7 @@ void main() {
             float centerSeal = exp(-dot(screenP, screenP) * 7.5) * stSaturate(ImpactMeta.w * 2.2);
             color = mix(color, flatInk, stSaturate(max(take, centerSeal) * impStrength));
         } else {
-            // 零块状台阶错位：直接保真采样弯曲月牙刀弧与画面结构，彻底杜绝锯齿条纹激光感！
+            // 零块状台阶错位：直接保真采样弯曲月牙刀弧与画面结构，彻底杜绝锯齿条纹激光感
             vec2 iUv = clamp(uv, vec2(0.001), vec2(0.999));
 
             vec2 px = 1.4 / max(OutSize, vec2(1.0));
@@ -267,7 +267,7 @@ void main() {
             vec3 impCol;
 
             if (impMode == 3) {
-                // Mode 3：ufotable 级克制黑白作画强化——完整保留弯曲月牙刀弧与冷靛层次，仅强化高反差白炽刃锋与四角锐利集中线！
+                // Mode 3：ufotable 级克制黑白作画强化——完整保留弯曲月牙刀弧与冷靛层次，仅强化高反差白炽刃锋与四角锐利集中线
                 vec2 rel = (uv - safeCenter) * vec2(aspect, 1.0);
                 float rRel = length(rel);
                 float radAng = stSafeAtan(rel.y, rel.x);

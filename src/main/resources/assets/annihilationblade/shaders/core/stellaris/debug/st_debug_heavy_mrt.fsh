@@ -15,11 +15,11 @@ out vec4 outEmissive;
 #moj_import <annihilationblade:st_optics.glsl>
 #moj_import <annihilationblade:st_relativity.glsl>
 
-// 精修版 3 附件重型 MRT 史瓦西黑洞着色器（2D 共面轨道平面精确 Binet RK4）：
+// 3 附件 MRT 史瓦西黑洞着色器（2D 共面轨道平面 Binet RK4）：
 //  - 强引力透镜升级：外包络扩至 4.5R + 远场偏折补全 + 零双重曝光实心折射 + 微弱光子环色散，
 //    让天空、云海、山脊与岸线围绕奇点呈现深邃平滑的 360° 爱因斯坦弯曲；
 //  - 平滑诞生与坍缩蒸发：由 CoreParams.w (fadeEnv 0..1) 同步平滑驱动事件视界透明度、折射强度与吸积盘辐射，
-//    配合 CPU 端半径收缩，彻底消除末帧生硬突兀消失！
+//    配合 CPU 端半径收缩，彻底消除末帧生硬突兀消失
 uniform sampler2D Sampler0; // 线性 HDR 场景
 uniform sampler2D Sampler1; // R32F 共享不透明场景深度
 uniform sampler2D Sampler2; // 256x1 RGBA16F 普朗克×CIE 物理黑体 LUT
@@ -243,7 +243,7 @@ void main() {
         }
     }
 
-    // 4. 体积星云日冕（仅包裹在吸积盘外侧，保持中心事件视界深邃漆黑！）
+    // 4. 体积星云日冕（仅包裹在吸积盘外侧，保持中心事件视界深邃漆黑）
     vec2 coronaHit = stIntersectSphere(vec3(0.0), rd, center, R * 2.85);
     float tStart = max(0.0, coronaHit.x);
     float tEnd = min(coronaHit.y, min(sceneT, captured ? max(bestHitT, camDistCenter - rs * 2.5) : coronaHit.y));
@@ -307,7 +307,7 @@ void main() {
                 offset = (rad / rLen) * (0.38 * envEdge * lensFade);
             }
 
-            // 平滑径向长度软限幅（杜绝方形 clamp 折痕），并随外边界连续归零 -> 零双影鬼影、零外圆切缝！
+            // 平滑径向长度软限幅（杜绝方形 clamp 折痕），并随外边界连续归零 -> 零双影鬼影、零外圆切缝
             float oLen = length(offset);
             if (oLen > 0.0001) {
                 float softLen = 0.44 * tanh(oLen / 0.44);
@@ -337,7 +337,7 @@ void main() {
                 max(stSanitize(texture(Sampler0, uvG).rgb).g, 0.0),
                 max(stSanitize(texture(Sampler0, uvB).rgb).b, 0.0)
             );
-            // 只要存在真实偏移即以 100% 实心折射取代底图（偏移本身已平滑归零），彻底根除 50% 双重曝光发虚！
+            // 只要存在真实偏移即以 100% 实心折射取代底图（偏移本身已平滑归零），彻底根除 50% 双重曝光发虚
             float realShift = length(uvG - texCoord);
             float solidAlpha = smoothstep(0.0003, 0.0038, realShift) * lensFade;
             worldLayerRgb = lensedBg * solidAlpha;
