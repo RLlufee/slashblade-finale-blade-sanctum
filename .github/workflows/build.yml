@@ -1,10 +1,17 @@
-name: Build (26.1.2 Fabric)
+name: Build
 
 on:
   push:
     # 每次推送到任意分支时触发构建（避免推送 Tag 时与分支推送重复触发）
     branches:
       - '**'
+    paths-ignore:
+      - 'README.md'
+      - 'money.png'
+  pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'money.png'
   # 允许在 GitHub Actions 页面手动触发构建
   workflow_dispatch:
 
@@ -26,6 +33,18 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
+
+      - name: 安装离线着色器语法校验工具（glslang-tools）
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends -qq glslang-tools
+          glslangValidator --version
+
+      - name: 执行仓库静态与 GLSL 着色器门禁校验
+        shell: bash
+        run: |
+          python3 tools/verify_repo.py --check-glsl --summary-file "$GITHUB_STEP_SUMMARY"
 
       - name: 配置 JDK 25
         uses: actions/setup-java@v6
@@ -70,11 +89,10 @@ jobs:
       - name: 执行 Gradle 构建
         shell: bash
         run: |
-          # Linux Runner 上确保 gradlew 具备可执行权限
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace "-Pslashblade_jar=${SLASHBLADE_JAR}"
 
-      - name: 校验构建产物（Jar / fabric.mod.json / Mixins）
+      - name: 校验构建产物并生成摘要
         shell: bash
         run: |
           shopt -s nullglob
@@ -89,38 +107,40 @@ jobs:
             echo "::error::未在 build/libs/ 下找到主 Jar 产物"
             exit 1
           fi
+
+          required_entries=(
+            "fabric.mod.json"
+            "annihilationbladeex.mixins.json"
+            "annihilationbladeex.client.mixins.json"
+            "annihilationbladeex.classtweaker"
+            "CREDITS.txt"
+            "LICENSE"
+            "assets/annihilationbladeex/icon.png"
+          )
+
+          {
+            echo "### 构建产物核验摘要（26.1.2 Fabric）"
+            echo ""
+            echo "| 产物文件 | 体积 | SHA-256 |"
+            echo "| :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           for jar_file in "${filtered[@]}"; do
             echo "校验产物: $jar_file"
-            jar tf "$jar_file" | grep -qx "fabric.mod.json" || {
-              echo "::error::$jar_file 缺少 fabric.mod.json"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "annihilationbladeex.mixins.json" || {
-              echo "::error::$jar_file 缺少 annihilationbladeex.mixins.json"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "annihilationbladeex.client.mixins.json" || {
-              echo "::error::$jar_file 缺少 annihilationbladeex.client.mixins.json"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "annihilationbladeex.classtweaker" || {
-              echo "::error::$jar_file 缺少 annihilationbladeex.classtweaker"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "CREDITS.txt" || {
-              echo "::error::$jar_file 缺少 CREDITS.txt"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "LICENSE" || {
-              echo "::error::$jar_file 缺少 LICENSE"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "assets/annihilationbladeex/icon.png" || {
-              echo "::error::$jar_file 缺少 assets/annihilationbladeex/icon.png"
-              exit 1
-            }
-            ls -lh "$jar_file"
+            entries="$(jar tf "$jar_file")"
+            for req in "${required_entries[@]}"; do
+              grep -qx "$req" <<< "$entries" || {
+                echo "::error::$jar_file 缺少必需条目: $req"
+                exit 1
+              }
+            done
+            size_bytes="$(stat -c%s "$jar_file")"
+            size_mib="$(awk "BEGIN { printf \"%.2f MiB\", $size_bytes / 1048576 }")"
+            sha256="$(sha256sum "$jar_file" | awk '{print $1}')"
+            echo "  size=${size_bytes} B (${size_mib}), sha256=${sha256}"
+            echo "| \`$(basename "$jar_file")\` | \`${size_mib}\` (\`${size_bytes} B\`) | \`${sha256}\` |" >> "$GITHUB_STEP_SUMMARY"
           done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v7

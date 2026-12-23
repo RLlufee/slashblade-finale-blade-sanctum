@@ -16,10 +16,10 @@ import qwq.qingyi.annihilationblade.render_engine.gl.EngineShaderProgram;
 import qwq.qingyi.annihilationblade.render_engine.gl.EngineVertexFormats;
 
 /**
- * 旧版特效管线全部 18 组核心着色器注册中心（26.1.2 {@link EngineShaderProgram} 版）。
+ * 旧版特效管线全部 11 组核心着色器注册中心（26.1.2 {@link EngineShaderProgram} 版）。
  * <p>
  * 由客户端 {@code ResourceLoader} 资源重载回调在渲染线程统一驱动加载与热重载；
- * 每次重载前自动释放旧 GL 程序句柄杜绝泄漏。
+ * 每次重载前自动释放旧 GL 程序句柄避免泄漏。
  */
 public final class FxShaders {
     @Nullable public static EngineShaderProgram world;
@@ -33,21 +33,14 @@ public final class FxShaders {
     @Nullable public static EngineShaderProgram descentVolume;
     @Nullable public static EngineShaderProgram bloodScene;
     @Nullable public static EngineShaderProgram bloodVolume;
-    @Nullable public static EngineShaderProgram sliceScene;
-    @Nullable public static EngineShaderProgram woundScene;
-    @Nullable public static EngineShaderProgram woundVolume;
-    @Nullable public static EngineShaderProgram foldScene;
-    @Nullable public static EngineShaderProgram foldVolume;
-    @Nullable public static EngineShaderProgram eraseScene;
-    @Nullable public static EngineShaderProgram eraseVolume;
 
-    private static final List<EngineShaderProgram> OWNED_PROGRAMS = new ArrayList<>(18);
+    private static final List<EngineShaderProgram> OWNED_PROGRAMS = new ArrayList<>(11);
     private static int failures;
 
     private FxShaders() {
     }
 
-    /** 在客户端资源重载完成且处于渲染线程时编译并注册全部 18 组 {@code fx/*} 着色器。 */
+    /** 在客户端资源重载完成且处于渲染线程时编译并注册全部 11 组 {@code fx/*} 着色器。 */
     public static void onResourceReload(ResourceProvider provider) {
         releaseAll();
         failures = 0;
@@ -70,13 +63,6 @@ public final class FxShaders {
         register(provider, "fx/fx_descent_volume", DefaultVertexFormat.POSITION, shader -> descentVolume = shader);
         register(provider, "fx/fx_blood_scene", DefaultVertexFormat.POSITION, shader -> bloodScene = shader);
         register(provider, "fx/fx_blood_volume", DefaultVertexFormat.POSITION, shader -> bloodVolume = shader);
-        register(provider, "fx/fx_slice_scene", DefaultVertexFormat.POSITION, shader -> sliceScene = shader);
-        register(provider, "fx/fx_wound_scene", DefaultVertexFormat.POSITION, shader -> woundScene = shader);
-        register(provider, "fx/fx_wound_volume", DefaultVertexFormat.POSITION, shader -> woundVolume = shader);
-        register(provider, "fx/fx_fold_scene", DefaultVertexFormat.POSITION, shader -> foldScene = shader);
-        register(provider, "fx/fx_fold_volume", DefaultVertexFormat.POSITION, shader -> foldVolume = shader);
-        register(provider, "fx/fx_erase_scene", DefaultVertexFormat.POSITION, shader -> eraseScene = shader);
-        register(provider, "fx/fx_erase_volume", DefaultVertexFormat.POSITION, shader -> eraseVolume = shader);
 
         if (failures == 0) {
             AnnihilationBladeex.LOGGER.info(
@@ -85,7 +71,7 @@ public final class FxShaders {
             );
         } else {
             AnnihilationBladeex.LOGGER.error(
-                    "[AnnihilationBlade FX] Loaded {}/18 renderer shaders ({} failed).",
+                    "[AnnihilationBlade FX] Loaded {}/11 renderer shaders ({} failed).",
                     OWNED_PROGRAMS.size(), failures
             );
         }
@@ -131,13 +117,6 @@ public final class FxShaders {
         descentVolume = null;
         bloodScene = null;
         bloodVolume = null;
-        sliceScene = null;
-        woundScene = null;
-        woundVolume = null;
-        foldScene = null;
-        foldVolume = null;
-        eraseScene = null;
-        eraseVolume = null;
     }
 
     /** 渲染器运行所需的核心着色器是否齐全。 */
