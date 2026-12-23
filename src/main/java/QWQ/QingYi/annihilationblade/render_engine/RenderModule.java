@@ -9,6 +9,7 @@ import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -70,6 +71,14 @@ public interface RenderModule {
       return 0.0F;
    }
 
+   /**
+    * 本地玩家第一人称手持该模块自定义着色器武器时返回 {@code true}，
+    * 使 Iris/Oculus 光影下延迟至 {@code AFTER_LEVEL} 之后重绘手部，避免被 GBuffer 锁死隐形。
+    */
+   default boolean needsDeferredIrisHand(LocalPlayer player) {
+      return false;
+   }
+
    @Nullable
    default HandHdrCapability handHdrCapability() {
       return null;
@@ -90,10 +99,20 @@ public interface RenderModule {
       return null;
    }
 
-   /** 手部/武器 HDR 几何合批能力。 */
+   /** 手部/武器 HDR 与光影延迟本体几何合批能力。 */
    @OnlyIn(Dist.CLIENT)
    interface HandHdrCapability {
       boolean hasPendingHandHdr();
+
+      /** 当前帧是否存在需要于 {@code EngineTargets.body} 延迟补绘的 3D 世界刀体（光影包兼容通道）。 */
+      default boolean hasPendingDeferredBody() {
+         return false;
+      }
+
+      /** 于 Stage 2a 的 {@code EngineTargets.body}（带共享 D24 硬件深度）补绘光影下被拦截的 3D 世界刀体本体与发光层。 */
+      default boolean flushDeferredBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return false;
+      }
 
       boolean flushIntoHdrGeo(FxFrame frame, EnginePipeline.RenderContext ctx);
    }

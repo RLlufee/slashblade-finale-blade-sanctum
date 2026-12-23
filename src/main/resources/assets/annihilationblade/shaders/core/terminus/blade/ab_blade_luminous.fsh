@@ -23,11 +23,12 @@ uniform sampler3D Noise3D;  // GL_TEXTURE12: 64³ 体积噪声
 uniform mat4 ProjMat;
 uniform vec4 ColorModulator;
 uniform float StTime;
-uniform vec4 BladeConfig;    // x=mode(1), y=pomSteps, z=isGui, w=hdrPass
+uniform vec4 BladeConfig;    // x=mode(1), y=pomSteps, z=isGui, w=passMode(0正常/1HDR/2光影延迟本体)
 uniform vec4 BladeMeta;      // x=energyScale, y=swingMomentum(0..1), z=hasBlackbodyLut, w=firstPerson(>0.5)
 uniform vec4 BladePhase;     // x=liberationPhase(0..1), y=drawWavePos, z=guardHideInFp(>0.5), w=hasNoise3D(>0.5)
 uniform vec4 BladeSpin;      // x=环外轨连续相位, y=环反旋刻度连续相位, z=刃脉动相位, w=核球经纬相位
 uniform vec4 BladeBlueprint; // x=blueprintPhase(0..1), y=scanWaveProgress, z=sheatheSealFlash, w=unused
+uniform vec4 BladeLight;     // xy=延迟光照UV, z=启用自定义光照, w=HDR通道采用世界精确深度裁剪(>0.5)
 
 in vec4 vertexColor;
 in vec2 texCoord0;
@@ -51,7 +52,8 @@ void main() {
     vec4 rawTex = texture(Sampler0, texCoord0);
 
     bool isGui = BladeConfig.z > 0.5;
-    bool hdrPass = BladeConfig.w > 0.5;
+    bool hdrPass = (BladeConfig.w > 0.5 && BladeConfig.w < 1.5);
+    bool deferredBodyPass = (BladeConfig.w > 1.5);
     float energyScale = max(BladeMeta.x, 0.1);
     float momentum = stSaturate(BladeMeta.y);
     bool isFirstPerson = BladeMeta.w > 0.5;
@@ -67,7 +69,7 @@ void main() {
         discard;
     }
 
-    // HDR Pass 深度自遮挡（收紧 3D 世界容差至 0.05m，杜绝归鞘后刀身/护手透穿刀鞘闪光）
+    // HDR 补绘 / 光影延迟本体 Pass 深度自遮挡（收紧 3D 世界容差至 0.05m，杜绝归鞘后刀身/护手透穿刀鞘闪光）
     if (hdrPass) {
         ivec2 dim = textureSize(Sampler1, 0);
         ivec2 px = clamp(ivec2(gl_FragCoord.xy), ivec2(0), dim - ivec2(1));
@@ -76,12 +78,23 @@ void main() {
             if (gl_FragCoord.z > sceneDepth + 0.00038) {
                 discard;
             }
+        } else if (BladeLight.w > 0.5) {
+            if (gl_FragCoord.z > sceneDepth + 0.000002) {
+                discard;
+            }
         } else if (sceneDepth < 0.9999) {
             float ndc = sceneDepth * 2.0 - 1.0;
             float sceneLinear = ProjMat[3][2] / (ndc + ProjMat[2][2]);
             if (vViewDist > sceneLinear + 0.05) {
                 discard;
             }
+        }
+    } else if (deferredBodyPass) {
+        ivec2 dim = textureSize(Sampler1, 0);
+        ivec2 px = clamp(ivec2(gl_FragCoord.xy), ivec2(0), dim - ivec2(1));
+        float sceneDepth = texelFetch(Sampler1, px, 0).r;
+        if (gl_FragCoord.z > sceneDepth + 0.000002) {
+            discard;
         }
     }
 
@@ -247,5 +260,10 @@ void main() {
     }
 
     vec3 displayLin = stAgxToneMap(colLin * (isGui ? 0.90 : 0.92));
+    if (deferredBodyPass) {
+        // 叠加写入 EngineTargets.body（配合 blendFuncSeparate(ONE, ONE, ZERO, ONE) 保住背后 alpha）
+        fragColor = vec4(stSanitize(displayLin * outAlpha), 0.0);
+        return;
+    }
     fragColor = vec4(stLinearToSrgb(stSanitize(displayLin)), outAlpha);
 }

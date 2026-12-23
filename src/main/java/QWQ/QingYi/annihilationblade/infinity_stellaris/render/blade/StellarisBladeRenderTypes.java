@@ -19,6 +19,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -329,7 +330,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
    }
 
-   /** 配置目标刀体着色器（cosmic / luminous / hdr）的全部动态 uniform、黑体/蓝噪声与 BladePhase。 */
+   /** 配置目标刀体着色器（cosmic / luminous / hdr）的全部动态 uniform、黑体/蓝噪声与 BladePhase（兼容旧签名）。 */
    public static void applyBladeUniforms(
       @Nullable ShaderInstance shader,
       int shaderMode,
@@ -338,9 +339,28 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       boolean firstPerson,
       float momentum
    ) {
+      applyBladeUniforms(shader, shaderMode, isGui, hdrPass ? 1 : 0, firstPerson, momentum, LightTexture.FULL_BRIGHT, false);
+   }
+
+   /**
+    * 配置目标刀体着色器（cosmic / luminous / hdr / 光影延迟本体）的全部动态 uniform、黑体/蓝噪声、BladePhase 与世界光照。
+    *
+    * @param passMode {@code 0}=常规主 Pass, {@code 1}=HDR 高能泛光 Pass, {@code 2}=光影包延迟本体线性 Pass
+    */
+   public static void applyBladeUniforms(
+      @Nullable ShaderInstance shader,
+      int shaderMode,
+      boolean isGui,
+      int passMode,
+      boolean firstPerson,
+      float momentum,
+      int packedLight,
+      boolean useCustomLight
+   ) {
       if (shader == null) {
          return;
       }
+      boolean externalSamplers = (passMode != 0);
       float time = EngineClock.renderTimeSeconds();
       EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
       float pomSteps;
@@ -356,19 +376,21 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       }
 
       boolean assetsReady = ProceduralAssets.INSTANCE.tryUploadNonBlocking();
-      if (assetsReady) {
-         int bbTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
-         int bnTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
-         RenderSystem.setShaderTexture(3, bbTex);
-         RenderSystem.setShaderTexture(4, bnTex);
-         shader.setSampler("Sampler3", bbTex);
-         shader.setSampler("Sampler4", bnTex);
-      } else {
-         int fallback = RenderSystem.getShaderTexture(0);
-         RenderSystem.setShaderTexture(3, fallback);
-         RenderSystem.setShaderTexture(4, fallback);
-         shader.setSampler("Sampler3", fallback);
-         shader.setSampler("Sampler4", fallback);
+      if (!externalSamplers) {
+         if (assetsReady) {
+            int bbTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
+            int bnTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
+            RenderSystem.setShaderTexture(3, bbTex);
+            RenderSystem.setShaderTexture(4, bnTex);
+            shader.setSampler("Sampler3", bbTex);
+            shader.setSampler("Sampler4", bnTex);
+         } else {
+            int fallback = RenderSystem.getShaderTexture(0);
+            RenderSystem.setShaderTexture(3, fallback);
+            RenderSystem.setShaderTexture(4, fallback);
+            shader.setSampler("Sampler3", fallback);
+            shader.setSampler("Sampler4", fallback);
+         }
       }
 
       if (isGui) {
@@ -404,14 +426,22 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       }
 
       shader.safeGetUniform("StTime").set(time);
-      shader.safeGetUniform("BladeConfig").set((float)shaderMode, pomSteps, isGui ? 1.0F : 0.0F, hdrPass ? 1.0F : 0.0F);
+      shader.safeGetUniform("BladeConfig").set((float)shaderMode, pomSteps, isGui ? 1.0F : 0.0F, (float)passMode);
       shader.safeGetUniform("BladeMeta").set(1.00F, clampedMomentum, assetsReady ? 1.0F : 0.0F, firstPerson ? 1.0F : 0.0F);
       shader.safeGetUniform("BladePhase").set(phase, waveOrSheath, hideGuardFp ? 1.0F : 0.0F, assetsReady ? 1.0F : 0.0F);
       shader.safeGetUniform("BladeSpin").set(spinOuter, spinCounter, spinPulse, spinSheath);
+      float lmU = (LightTexture.block(packedLight) + 0.5F) / 16.0F;
+      float lmV = (LightTexture.sky(packedLight) + 0.5F) / 16.0F;
+      shader.safeGetUniform("BladeLight").set(lmU, lmV, useCustomLight ? 1.0F : 0.0F, 0.0F);
    }
 
    /** 配置目标刃壳着色器（bladeShell / bladeShellHdr）全部动态 uniform 与动态相变。 */
    public static void applyShellUniforms(@Nullable ShaderInstance shader, int shellMode, boolean hdrPass, float momentum) {
+      applyShellUniforms(shader, shellMode, hdrPass, momentum, false);
+   }
+
+   /** 配置目标刃壳着色器（bladeShell / bladeShellHdr）全部动态 uniform、动态相变与可选世界精确深度模式。 */
+   public static void applyShellUniforms(@Nullable ShaderInstance shader, int shellMode, boolean hdrPass, float momentum, boolean worldExactDepth) {
       if (shader == null) {
          return;
       }
@@ -430,7 +460,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
       shader.safeGetUniform("StTime").set(time);
       shader.safeGetUniform("ShellParams").set(1.00F, clampedMomentum, (float)shellMode, hdrPass ? 1.0F : 0.0F);
       shader.safeGetUniform("BladePhase").set(StellarisPhaseState.bladePhase(), -1.0F, 0.0F, 0.0F);
-      shader.safeGetUniform("BladeSpin").set(spinShell, 0.0F, 0.0F, 0.0F);
+      shader.safeGetUniform("BladeSpin").set(spinShell, worldExactDepth ? 1.0F : 0.0F, 0.0F, 0.0F);
    }
 
    public static boolean allowFirstPersonDepthSlice() {

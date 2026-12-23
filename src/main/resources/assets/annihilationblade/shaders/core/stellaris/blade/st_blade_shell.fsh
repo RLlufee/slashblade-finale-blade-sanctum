@@ -57,7 +57,11 @@ void main() {
         ivec2 dim = textureSize(Sampler1, 0);
         ivec2 px = clamp(ivec2(gl_FragCoord.xy), ivec2(0), dim - ivec2(1));
         float sceneDepth = texelFetch(Sampler1, px, 0).r;
-        if (sceneDepth < 0.9999) {
+        if (BladeSpin.y > 0.5) {
+            if (gl_FragCoord.z > sceneDepth + 0.000002) {
+                discard;
+            }
+        } else if (sceneDepth < 0.9999) {
             float ndc = sceneDepth * 2.0 - 1.0;
             float sceneLinear = ProjMat[3][2] / (ndc + ProjMat[2][2]);
             if (vViewDist > sceneLinear + 0.16) {

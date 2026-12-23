@@ -391,7 +391,7 @@ final class TerminusTooltipContentBuilder {
       return Component.translatable("se." + id.getNamespace() + "." + id.getPath());
    }
 
-   /** 彻底剥离老式 MC § 格式化颜色码（仅作用于 Terminus 碎镜渲染，不修改原版 lang 资产）。 */
+   /** 彻底剥离老式 MC § 格式化颜色码。 */
    static String stripLegacyColorCodes(@Nullable String raw) {
       if (raw == null || raw.isEmpty()) {
          return "";

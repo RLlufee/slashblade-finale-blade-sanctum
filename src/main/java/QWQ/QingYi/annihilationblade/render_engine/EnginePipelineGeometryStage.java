@@ -132,9 +132,19 @@ final class EnginePipelineGeometryStage {
       EngineTargets targets = pipe.targets();
       gpuTimer.begin(GpuTimer.Stage.GEOMETRY);
       targets.hdrGeo.ensure(st.width, st.height);
+      boolean hasDeferredBladeBody = false;
+      if (hasBladeHdr) {
+         for (RenderModule module : EngineManager.modules()) {
+            RenderModule.HandHdrCapability handCap = module.handHdrCapability();
+            if (handCap != null && handCap.hasPendingDeferredBody()) {
+               hasDeferredBladeBody = true;
+               break;
+            }
+         }
+      }
       boolean needBodyPass = anyBodyRequested || hasDirectorStage;
       boolean hasGeoDepth = false;
-      if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested) {
+      if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested || hasDeferredBladeBody) {
          targets.body.ensure(st.width, st.height);
          hasGeoDepth = targets.ensureGeoDepthShared(st.width, st.height);
       }
@@ -167,7 +177,7 @@ final class EnginePipelineGeometryStage {
          modelView.mulPoseMatrix(frame.view);
          RenderSystem.applyModelViewMatrix();
 
-         if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested) {
+         if (needBodyPass || anyCustomGeo || hasDirectorCustomStage || anyVeilRequested || hasDeferredBladeBody) {
             targets.body.clear();
             targets.body.bindWrite();
             RenderSystem.colorMask(true, true, true, true);
@@ -226,6 +236,19 @@ final class EnginePipelineGeometryStage {
                RenderSystem.depthMask(false);
                RenderSystem.disableDepthTest();
                RenderSystem.disableCull();
+            }
+            if (hasDeferredBladeBody) {
+               for (RenderModule module : EngineManager.modules()) {
+                  RenderModule.HandHdrCapability handCap = module.handHdrCapability();
+                  if (handCap != null && handCap.flushDeferredBody(frame, st.renderCtx)) {
+                     st.hasBody = true;
+                  }
+               }
+               RenderSystem.depthMask(false);
+               RenderSystem.disableDepthTest();
+               RenderSystem.disableCull();
+               RenderSystem.disableBlend();
+               GlGuard.syncBlendCache();
             }
          } else if (targets.body.ready()) {
             // 防御性清零闲置的 body 缓冲，彻底杜绝历史帧暗核像素跨阶段残留
