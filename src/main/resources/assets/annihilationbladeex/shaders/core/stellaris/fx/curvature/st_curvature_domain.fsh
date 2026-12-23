@@ -18,7 +18,7 @@ out vec4 outEmit;
 //   单次合批最多 2 座并发领域 + 最多 8 个核心重力井（总活跃 Uniform ~163/1024 floats，GL 3.2 Core 合规）：
 //   1. 阿库别瑞曲速泡壁（Alcubierre Dipole Shell）：前缘切伦科夫冷青蓝移微凸压缩折射 / 后缘多普勒绯红
 //      电紫红移微凹拉伸折射 + 6 波长薄膜干涉 + stSafeRefractUvRelief 三重遮挡防前景鬼影；
-//      cameraInside 自动压低正面不透明仅保边缘流光与交线，彻底守护激战视野通透！
+//      cameraInside 自动压低正面不透明仅保边缘流光与交线，彻底守护激战视野通透
 //   2. 球面 × 真实世界 3D 物理交线（Metric Horizon Seam）：在山丘、树木与墙体切面刻出锋利度规光刃；
 //   3. 3×3 最小深度梯度 + 体素轴吸附极夜星盘经纬网 + 目标坡度加密等势线 + 正立七段读数。
 // =================================================================================================
@@ -238,7 +238,7 @@ void main() {
                 shellEmit += rimCol * ((fresnel * 0.68 + tensionWave * eqBand * 0.42 + gridRim) * alpha);
                 shellEmit += mix(dipoleCol, cWhite, 0.58) * (rimHard * 1.65 * alpha);
             } else if (camInside && hit.y > 0.15 && hit.y < rawSceneT) {
-                // ★ cameraInside 泡内通透守卫：大幅压低内壁不透明与折射，保障 100% 清晰战斗视野！
+                // cameraInside 泡内保护：降低内壁不透明度与折射强度，避免遮挡视野
                 vec3 pBack = rd * hit.y;
                 vec3 nBack = normalize(pBack - cRel);
                 float ndvIn = stSaturate(dot(-nBack, -rd));
@@ -360,7 +360,7 @@ void main() {
             float fp = stAnalyticFootprint(fragDist, OutSize.y, 1.0, absNdotV);
             float insideMask = (1.0 - smoothstep(activeR - 0.55, activeR + 0.25, dist3D));
 
-            // 1. 球面 × 真实世界 3D 物理交线（山丘、悬崖、树冠、建筑立面均被精准切出度规光刃！）
+            // 1. 球面 × 真实世界 3D 物理交线（山丘、悬崖、树冠、建筑立面均被精准切出度规光刃）
             float seamDist = abs(dist3D - activeR);
             float seamCore = exp(-(seamDist * seamDist) / max(0.0065, fp * fp * 1.9));
             float seamGlow = exp(-seamDist / max(0.32, fp * 4.5));

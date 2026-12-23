@@ -237,7 +237,7 @@ final class GammaBurstGeometryPass {
             DiagnosticProfiler.endSub(span);
          }
       }
-      // 1. 先绘制 Bucket 1 不透光实心主柱（唯一允许 depthMask=true 写入共享 D24 硬件深度！）
+      // 1. 先绘制 Bucket 1 不透光实心主柱（唯一允许 depthMask=true 写入共享 D24 硬件深度）
       int coreBodySpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.GAMMA_CORE_BODY);
       try {
          if (renderBeamCorePass(fx, frame, ctx, true)) {

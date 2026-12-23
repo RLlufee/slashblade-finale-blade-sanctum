@@ -18,7 +18,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.Vacuum
  * 球壳双尺度 3 八度 Beer-Powder 体积云洞（2×2 棋盘时域分摊 + 5-tap Catmull-Rom 重投影）参数与诊断中心。
  * <p>
  * 严格运行于帧图 {@code Stage 2e SKY} 内、紧随 {@code st_celestial_dome} 之后且早于 {@code Stage 3 HEAVY_MRT}（黑洞），
- * 使洞内袒露立体星海穹顶、洞外堆起受奇点照亮的银边积雨云墙，且随后的史瓦西黑洞可直接将云洞银边墙与星海穹顶一并弯入爱因斯坦环！
+ * 使洞内袒露立体星海穹顶、洞外堆起受奇点照亮的银边积雨云墙，且随后的史瓦西黑洞可直接将云洞银边墙与星海穹顶一并弯入爱因斯坦环
  */
 @OnlyIn(Dist.CLIENT)
 public final class StellarisCloudHolePass {

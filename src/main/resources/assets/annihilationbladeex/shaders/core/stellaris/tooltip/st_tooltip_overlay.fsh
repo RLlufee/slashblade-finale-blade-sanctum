@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 
 // =================================================================================================
-// 星穹引擎 （方案 B）：Pass 5 顶层瞬间光学叠加层（绘制于顶层文字与 Readout 胶囊之上）
+// Pass 5 顶层光学叠加层（绘制于顶层文字与 Readout 胶囊之上）
 //   - 仅在各法则最核心的 0.12~0.25s 爆发/停拍黄金窗口被激活（其余时间零 DrawCall）；
 //   - 内置精确中心正文安全护罩（panelTextShield），严格保护文字阅读清晰度；
 // - 严守 纯深空蓝青金白色板（0% 粉紫），杜绝大面积雾白糊屏。
@@ -27,7 +27,7 @@ float sdRoundedBox(vec2 p, vec2 halfExt, float r) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-// 与 st_tooltip_curvature.fsh 逐字符同步的三虫洞随机外域三角阵坐标求解（保证 Pass 4 与 Pass 5 崩断星芒 0px 错位！）
+// 与 st_tooltip_curvature.fsh 逐字符同步的三虫洞随机外域三角阵坐标求解（保证 Pass 4 与 Pass 5 崩断星芒 0px 错位）
 vec2 computeCurvatureWormholeRaw(int k, float lawSeed, vec2 panelC, vec2 panelH, vec4 podBox, vec2 outSize, float guiScale, float rE) {
     vec3 hk = stHash33(vec3(float(k) * 19.7 + 3.1, lawSeed * 71.3 + 5.7, 11.9));
     float baseAng = lawSeed * ST_TAU + fract(lawSeed * 5.37) * 1.35;
@@ -155,7 +155,7 @@ void main() {
     vec3 darkCol = vec3(0.004, 0.009, 0.026);
 
     if (lawType == 1) {
-        // Ⅰ. 曲率撕裂（1.40~1.64s 三虫洞同步崩断瞬间）：与 Pass 4 共享随机三角阵坐标，在三座崩断点精准掠过刀锋斜十字星芒！
+        // Ⅰ. 曲率撕裂（1.40~1.64s 三虫洞同步崩断瞬间）：与 Pass 4 共享随机三角阵坐标，在三座崩断点精准掠过刀锋斜十字星芒
         float tCurv = lawProg * 2.35;
         float snapPeak = exp(-pow((tCurv - 1.435) / 0.068, 2.0)) * ovInten;
         vec2 wPos[3];
@@ -215,7 +215,7 @@ void main() {
     } else if (lawType == 4) {
         // Ⅳ. 伽马霆爆（3.40s 星穹龙骸炮阵）：
         //     - 1.97~2.14s 凝时抽光停拍：极夜黑丝绒四边收光边帷 + 爆心冷金水平瞄准细针（严格护字挖空）；
-        //     - 2.14s 首爆 & 2.38s 二次过载暴涨：跨全屏宽银幕变形耀斑 + 八芒星锋 + 扩屏金青高能环与玻璃边框过载闪回！
+        //     - 2.14s 首爆 & 2.38s 二次过载暴涨：跨全屏宽银幕变形耀斑 + 八芒星锋 + 扩屏金青高能环与玻璃边框过载闪回
         float tGam = lawProg * 3.40;
         float impAge = max(OverlayExtra.w, 0.0);
         float isFinale = smoothstep(2.10, 2.15, tGam);
@@ -231,7 +231,7 @@ void main() {
                       * (freezeVelvet * mix(1.0, 0.42, textInterior));
         }
 
-        // 2. 各波击发 + 双龙王 2.14s 首爆 & 2.38s 二次过载跨屏变形星芒！
+        // 2. 各波击发 + 双龙王 2.14s 首爆 & 2.38s 二次过载跨屏变形星芒
         float strikePeak1 = exp(-pow((impAge - 0.018) / (0.048 + 0.024 * isFinale), 2.0)) * ovInten;
         float strikePeak2 = isFinale * exp(-pow((impAge - 0.258) / 0.052, 2.0)) * ovInten * 0.82;
         float strikePeak = max(strikePeak1, strikePeak2);
@@ -248,7 +248,7 @@ void main() {
                       + exp(-abs(diagP.y) / max(mix(1.02, 1.38, isFinale) * guiScale, 0.84) - abs(diagP.x) / max(dSpan, 44.0))) * 0.88;
         float coreDot = exp(-(distOrigin * distOrigin) / max(mix(28.0, 56.0, isFinale) * guiScale * guiScale, 14.0));
 
-        // 终段顶层高速扩屏激波细环 + 面板玻璃倒角超锐金属镜面微闪（2px 刀锋线，杜绝 20px 模糊黄边框！）
+        // 终段顶层高速扩屏激波细环 + 面板玻璃倒角超锐金属镜面微闪（2px 刀锋线，杜绝 20px 模糊黄边框）
         float topRingR = (20.0 + impAge * 940.0) * guiScale;
         float topRing = exp(-pow((distOrigin - topRingR) / max(2.8 * guiScale, 1.6), 2.0)) * isFinale * 0.68;
         float crispEdgeRim = exp(-pow(abs(dPanel + 1.0 * guiScale) / max(1.65 * guiScale, 1.0), 2.0));
@@ -264,7 +264,7 @@ void main() {
         float silenceEnv = smoothstep(0.605, 0.635, tVac) * (1.0 - smoothstep(0.785, 0.812, tVac)) * ovInten;
         float boomEnv = smoothstep(0.790, 0.812, tVac) * exp(-max(tVac - 0.805, 0.0) * 11.5) * ovInten;
 
-        // 1. 瞬暗抽光边帷：四周压入极深极冷黑丝绒（0.64），正文核心仅轻压 0.16 保证文字清晰、黑洞奇点区挖空放亮！
+        // 1. 瞬暗抽光边帷：四周压入极深极冷黑丝绒（0.64），正文核心仅轻压 0.16 保证文字清晰、黑洞奇点区挖空放亮
         float podClear = (PodBox.w > 0.5) ? smoothstep(podR * 0.55, podR * 1.45, rPod) : smoothstep(22.0 * guiScale, 75.0 * guiScale, distOrigin);
         float textGuard = mix(0.64, 0.16, textInterior);
         darkVeil = silenceEnv * textGuard * podClear;

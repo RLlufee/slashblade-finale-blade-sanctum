@@ -176,7 +176,7 @@ vec3 evalSolarDiscAndGlint(vec3 rd, vec3 sunDir, float angFoot, float atmoTrans,
     return total;
 }
 
-// 3 八度 Beer-Powder 破云球壳云海采样（花椰菜雕琢超级单体积雨云峡谷，实体立体阴影×银青亮边！）
+// 3 八度 Beer-Powder 破云球壳云海采样（花椰菜雕琢超级单体积雨云峡谷，实体立体阴影×银青亮边）
 float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed, bool coarseOnly, out float outEyeWall) {
     outEyeWall = 0.0;
     if (hNorm <= 0.003 || hNorm >= 0.997) {
@@ -196,7 +196,7 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     float eyeWall = exp(-(dEyeWall * dEyeWall));
     outEyeWall = stSaturate(eyeWall * 1.40);
 
-    // 高低错落的连绵积雨云峰包络（远景云海自然起伏，眼壁边缘微微昂扬却绝不隆成孤丘！）
+    // 高低错落的连绵积雨云峰包络（远景云海自然起伏，眼壁边缘微微昂扬却绝不隆成孤丘）
     float towerMod = 0.50 + 0.50 * textureLod(Noise3D, vec3(pRelKm.x * 0.032, 0.25, pRelKm.z * 0.032), 0.0).r;
     float maxH = clamp((0.64 + eyeWall * 0.20) * (0.72 + 0.42 * towerMod), 0.44, 1.0);
     float hScaled = clamp(hNorm / maxH, 0.0, 1.0);
@@ -221,13 +221,13 @@ float evalBreakCloudDensity(vec3 pRelKm, float hNorm, float timeSec, float seed,
     if (coarseOnly || dCoarse <= 0.006) {
         return dCoarse;
     }
-    // 高频解析 FBM 锐利边缘侵蚀：刻出实体积雨云卷边与细碎云峰！
+    // 高频解析 FBM 锐利边缘侵蚀：刻出实体积雨云卷边与细碎云峰
     float fbmErode = stFbm3(vec3(pRot.x * 0.16, hNorm * 4.2, pRot.y * 0.16) + nC.rgb * 1.45);
     float erode = (1.0 - fbmErode) * 0.46;
     return max(0.0, dCoarse - erode * (1.0 - dCoarse * 0.38) * (0.35 + 0.65 * hNorm));
 }
 
-// 3 八度 Beer-Powder 极夜超级单体破云云海（36 步非均匀近密步进：近场实体厚重云壁，零噪点零薄雾感！）
+// 3 八度 Beer-Powder 极夜超级单体破云云海（36 步非均匀近密步进：近场实体厚重云壁，零噪点零薄雾感）
 vec4 traceBreakCloudDeck(
     vec3 ro,
     vec3 rd,
@@ -290,7 +290,7 @@ vec4 traceBreakCloudDeck(
     float pSun2 = (1.0 - g2 * g2) / (4.0 * ST_PI * stSafePow(1.0 + g2 * g2 - 2.0 * g2 * cosSun, 1.5));
     float sunPhase = mix(pSun1, pSun2, 0.25);
 
-    // 极高反差实体积雨云色板：近黑深靛阴影云腹 × 宝石蓝天光顶 × 中心星柱灼青银边！
+    // 极高反差实体积雨云色板：近黑深靛阴影云腹 × 宝石蓝天光顶 × 中心星柱灼青银边
     vec3 bellyCol = (envVariant == 2) ? vec3(0.004, 0.006, 0.016)
                   : ((envVariant == 1) ? vec3(0.001, 0.003, 0.012) : vec3(0.0015, 0.005, 0.020));
     vec3 topFillCol = (envVariant == 2) ? vec3(0.020, 0.044, 0.105) : vec3(0.014, 0.056, 0.165);
@@ -333,7 +333,7 @@ vec4 traceBreakCloudDeck(
             vec3 dirAxis = toAxis / distAxis;
             float axisAtten = exp(-distAxis * 0.062) / (1.0 + distAxis * 0.072);
 
-            // 4-tap 向中心星柱/太阳阴影步进（更厚自阴影深度造就清晰明暗雕塑感！）
+            // 4-tap 向中心星柱/太阳阴影步进（更厚自阴影深度造就清晰明暗雕塑感）
             vec3 shadowDir = normalize(mix(sunDir, dirAxis, stSaturate(axisAtten * 1.6 + 0.50)));
             float optDepth = 0.0;
             for (int sh = 0; sh < 4; sh++) {
@@ -366,7 +366,7 @@ vec4 traceBreakCloudDeck(
             vec3 coreLight = pillarCol * (axisAtten * axisPhase * (0.08 + 1.25 * ms) * (0.85 + eyeWall * 1.65));
 
             vec3 sampleRadiance = ambient + sunLight + coreLight * 1.35;
-            // 提升云体不透明度（1.12），让积雨云呈扎实翻涌实体云墙而非淡薄纱雾！
+            // 提升云体不透明度（1.12），让积雨云呈扎实翻涌实体云墙而非淡薄纱雾
             float sigma = dens * 1.12;
             float stepT = exp(-sigma * ds);
             float scatterW = trans * (1.0 - stepT);
@@ -397,7 +397,7 @@ vec3 projectSiteToPlanetSurface(vec2 offsetKm, float planetR) {
     return vec3(offsetKm.x, y, offsetKm.y);
 }
 
-// 末地变体专属：斜贯 2.39:1 银幕的土星级多带冰晶星环（含卡西尼缝、恩克缝与真实星球本影截断！）
+// 末地变体专属：斜贯 2.39:1 银幕的土星级多带冰晶星环（含卡西尼缝、恩克缝与真实星球本影截断）
 vec4 evalPlanetaryRings(vec3 ro, vec3 rd, float planetR, vec3 sunDir, float timeSec, float maxT, out vec3 outEmit) {
     outEmit = vec3(0.0);
     vec3 ringN = normalize(vec3(0.58, 0.56, 0.59));
@@ -434,4 +434,4 @@ vec4 evalPlanetaryRings(vec3 ro, vec3 rd, float planetR, vec3 sunDir, float time
     return vec4(col, alpha);
 }
 
-// 大尺度行星球面着色（多尺度真实海陆/旋涡风暴云系 + 7+1 星柱照亮夜侧云海散射 + 锐利晶体/熔岩构造裂谷！）
+// 大尺度行星球面着色（多尺度真实海陆/旋涡风暴云系 + 7+1 星柱照亮夜侧云海散射 + 锐利晶体/熔岩构造裂谷）

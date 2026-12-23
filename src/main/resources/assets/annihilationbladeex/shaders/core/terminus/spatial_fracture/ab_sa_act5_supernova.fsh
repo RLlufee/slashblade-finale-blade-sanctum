@@ -4,20 +4,20 @@
 #moj_import <annihilationbladeex:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 SA 导演过场 · Act V「四维超立方体双层拓扑暴走 · 神识轰砸归体」（Round-2 精修定稿）
-// 双输出 MRT（outColor + outEmit），严格遵循 100% 原画冷靛宇宙色板（0% 暖金）：
-//   1. 开场破壁（curtainSplit 0->1）：与 Act IV 第 4 拍多边形黑曜次元镜崩裂 100% 同网格无缝衔接；
-//   2. 唯一绝对视觉核心——「真 3D 相机近平面裁剪透视的双层反向拓扑 4D 超立方体（Dual-Manifold Hyper-Tesseract）」：
-//      - 外层 16 顶点 32 根深黑曜冷钢立体主晶梁 + 内核反向高频四维翻转的嵌套超立方体精密拓扑机构；
-//      - 屏幕像素级恒定锐度（1.5px 刺目冰青/铂银/靛紫双侧金属倒角刃棱 + 纯黑曜重装甲梁腹遮挡背景辉光），
-//        即使砸到贴脸 0.09m 处依然保持刀削斧劈的深黑重金属压迫感，绝不泛灰发雾！
-//   3. 三段式「把玩家神识砸回本体」高燃压迫动力学：
-//      - [370~414t 拓扑苏醒] 双层 4D 魔方于极夜碎裂星穹中高速内外翻转折叠；
-//      - [414~427t 蓄力锁魂（coilTension 0->1）] 魔方后撤拉弓蓄势、拓扑翻转暴走，核心深渊孔洞锁定高反差冷蓝宝石化的本体视界；
-//      - [427~442.2t 迎面高强度轰砸（slamBallistic 0->1）] 全程保持极夜深空压迫暗场与扑面撕裂白青冲击流线！
-//        巨型黑曜 4D 魔方以指数末速度直砸玩家瞳孔，直至最后 2.5t 撞上眼球的刹那内核现实视界瞬间破壁撑爆全屏；
-//      - [442.2~456t 砸穿眉心·神识归体（impactAftermath 0->1）] 真实本体世界震出径向棱镜玻璃冲击波，
-//        撞碎的尖锐多边形黑曜魔方残片（0 圆头胶囊棒！）带折射切棱贴着第一人称视野四角爆射消散！
+// 湮灭之刃 SA 过场 · Act V「四维超立方体双层拓扑与视角归体」
+// 双输出 MRT（outColor + outEmit），使用冷靛色板（0% 暖金）：
+//   1. 开场过渡（curtainSplit 0->1）：沿用 Act IV 第 4 拍多边形碎裂网格；
+//   2. 画面主体为 3D 相机近平面裁剪透视的双层反向旋转 4D 超立方体（Dual-Manifold Hyper-Tesseract）：
+//      - 外层 16 顶点 32 条深色立体主梁与内核反向四维旋转的嵌套超立方体结构；
+//      - 恒定屏幕像素宽度（1.5px 青白/银白/靛紫双侧倒角亮边 + 深色梁腹遮挡背景辉光），
+//        推进至 0.09m 距离仍保持暗色梁腹与窄边缘对比，避免整体提亮；
+//   3. 归体动作时序：
+//      - [370~414t] 双层 4D 超立方体在暗色碎裂背景中内外旋转折叠；
+//      - [414~427t 蓄势（coilTension 0->1）] 超立方体后撤并加快旋转，中心孔洞显示高对比度蓝色调本体画面；
+//      - [427~442.2t 前推（slamBallistic 0->1）] 保持低亮度背景并叠加径向白青速度线；
+//        4D 超立方体按指数加速度向镜头推进，末段 2.5t 内中心本体画面扩张至全屏；
+//      - [442.2~456t 撞击后段（impactAftermath 0->1）] 本体画面叠加径向棱镜折射波纹，
+//        带折射边缘的多边形暗色残片（不使用胶囊形）向视野四角飞散衰减。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 玩家真实本体视角画面（420t 起实时绑定 st.currentSceneTex）
@@ -35,7 +35,7 @@ in vec2 texCoord;
 out vec4 outColor;
 out vec4 outEmit;
 
-// 锋利不规则多边形黑曜碎块 SDF（供撞击归体后贴脸炸飞的尖锐魔方残片使用，彻底杜绝圆头胶囊条！）
+// 不规则多边形碎块 SDF（用于撞击后飞散残片，避免圆头胶囊外形）
 float sdSharpShatterShard(vec2 p, vec2 sz, float v) {
     vec2 q = p / max(sz, vec2(0.01));
     float d = dot(q, vec2(cos(0.28 + v * 0.4), sin(0.28 + v * 0.4))) - 0.78;
@@ -45,7 +45,7 @@ float sdSharpShatterShard(vec2 p, vec2 sz, float v) {
     return d * min(sz.x, sz.y);
 }
 
-// 真 3D 相机空间近裁剪面立体晶梁投影与精确屏幕距离记录
+// 3D 相机空间近裁剪面晶梁投影与屏幕距离记录
 void accumStrut3D(
     vec2 screenP, vec3 pA, vec3 pB, float focal, float radius3D, float strutKind,
     inout float bestDepth, inout float bestDist2D, inout float bestHalfW, inout float bestKind,
@@ -81,10 +81,10 @@ void accumStrut3D(
     float invDepth = mix(1.0 / zA, 1.0 / zB, h);
     float depth = 1.0 / max(invDepth, 1.0e-3);
 
-    // 实体 3D 晶梁屏幕透视半宽（远距离纤锐，贴脸 0.09m 时化作厚重压迫的立体黑曜巨柱！）
+    // 3D 晶梁屏幕透视半宽（远处较窄，推进至 0.09m 时显著加宽）
     float halfW = clamp(radius3D * focal / depth, 0.0018, 0.082);
 
-    // 屏幕空间恒定紧致外晕（与屏幕像素尺度绑定，贴脸放大时绝不膨胀成大白雾！）
+    // 屏幕空间恒定宽度外晕（按像素尺度计算，避免近距离放大为大面积亮雾）
     float outDist = max(dist2D - halfW * 0.88, 0.0);
     float g = exp(-outDist * 235.0) * clamp(1.45 / (0.55 + depth * 0.35), 0.35, 1.35);
     glowAccum += g;
@@ -121,7 +121,7 @@ void main() {
     vec3 rayDir = normalize(vec3(screenP, -focal));
 
     // =============================================================================================
-    // 阶段 B（442.2~456t / aftermath > 0）：4D 魔方已轰然砸穿眉心！真实本体世界棱镜震波 + 锋利多边形黑曜魔方残片飞散
+    // 阶段 B（442.2~456t / aftermath > 0）：本体画面径向波纹与多边形暗色残片飞散
     // =============================================================================================
     if (aftermath > 0.001) {
         float clearFade = 1.0 - smoothstep(0.74, 0.99, aftermath);
@@ -129,7 +129,7 @@ void main() {
         float shockBand = exp(-pow((r - shockR) / 0.048, 2.0)) * clearFade;
         float razorWave = exp(-abs(r - shockR) * 280.0) * clearFade;
 
-        // 砸入本体刹那的视网膜受击弹性缩放震荡
+        // 撞击时刻的画面弹性缩放震荡
         float impactZoom = 1.0 - 0.068 * exp(-aftermath * 6.5) * cos(aftermath * 16.0);
         vec2 baseUv = (uv - 0.5) * impactZoom + 0.5;
         vec2 shockDisp = dirU * (shockBand * 0.026);
@@ -155,11 +155,11 @@ void main() {
         vec3 col = worldCol;
         vec3 emit = worldEmit;
 
-        // 冲击波锋面 1.5px 冰青冷闪
+        // 冲击波前沿 1.5px 青白色亮线
         col += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.55) * (razorWave * 0.75);
         emit += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.55) * (razorWave * 3.8 + shockBand * 1.05);
 
-        // 14 块撞碎在眼前的尖锐不规则黑曜魔方装甲残片（带真实棱镜折射 + 1.2px 刺目冰青刀削切棱，0 圆头胶囊感！）
+        // 14 块不规则多边形暗色残片（含棱镜折射与 1.2px 青白色窄亮边，避免胶囊形轮廓）
         if (clearFade > 0.005) {
             float blastT = pow(aftermath, 0.66);
             for (int s = 0; s < 14; s++) {
@@ -171,7 +171,7 @@ void main() {
 
                 float rotA = sAng + 0.6 + aftermath * (3.8 + sh.y * 3.2) * ((s & 1) == 0 ? 1.0 : -1.0);
                 vec2 lp = stRot2(-rotA) * (screenP - shardCenter);
-                // 修长锋利的断剑状/楔形黑曜碎晶尺度
+                // 窄长楔形碎块尺度
                 vec2 shardSz = vec2(mix(0.16, 0.065, aftermath) * (0.75 + 0.55 * sh.z),
                                     mix(0.052, 0.020, aftermath) * (0.65 + 0.60 * sh.x));
                 float sd = sdSharpShatterShard(lp, shardSz, sh.y);
@@ -181,7 +181,7 @@ void main() {
                     float razorBevel = exp(-abs(sd) * 620.0) * clearFade;
                     float innerCrack = exp(-abs(lp.y + lp.x * 0.25) * 520.0) * inShard * 0.65;
 
-                    // 半透深黑曜玻璃折射下方真实战场
+                    // 半透明暗色碎片折射下方世界画面
                     vec2 refrUv = clamp(baseUv + outDir * 0.022, vec2(0.002), vec2(0.998));
                     vec3 refrWorld = (hasWorldScene > 0.5)
                         ? max(stSanitize(textureLod(Sampler0, refrUv, 0.0).rgb), vec3(0.0)) * vec3(0.22, 0.38, 0.68)
@@ -195,7 +195,7 @@ void main() {
                 }
             }
 
-            // 视野边缘一闪而过的 1.2px 碎裂神识裂纹网
+            // 视野边缘短时显示的 1.2px 裂纹网
             float rimMask = smoothstep(mix(0.22, 1.02, blastT), mix(0.42, 1.32, blastT), r);
             if (rimMask > 0.005) {
                 vec4 vorRim = abSaVoronoiShards(screenP * 3.8 + vec2(seed * 9.1, -seed * 5.7), 0.90);
@@ -211,9 +211,9 @@ void main() {
     }
 
     // =============================================================================================
-    // 阶段 A（370~442.2t）：极夜碎裂星穹 × 双层反向拓扑折叠并向玩家瞳孔高强度砸来的重装甲 4D 超立方体！
+    // 阶段 A（370~442.2t）：暗色碎裂背景与双层反向旋转并向镜头推进的 4D 超立方体
     // =============================================================================================
-    // 1. 极夜冷靛深渊压迫底色（轰砸期四周压暗 + 高反差扑面冲击速度线，绝不提前变成绿草地破坏宇宙压迫感！）
+    // 1. 低亮度冷靛背景（推进段压暗四周并叠加高对比度径向速度线，避免过早露出场景背景）
     vec3 col = abSaDeepStarfield(rayDir, t) * (0.68 - 0.22 * slam);
     vec3 emit = vec3(0.0);
 
@@ -227,7 +227,7 @@ void main() {
          + AB_SA_ROYAL * (exp(-r * r * 2.6) * (0.16 + 0.20 * coil));
     emit += mix(AB_SA_ROYAL, AB_SA_CYAN, 0.72) * (fineRay * radialEnv * (1.20 + 1.75 * slam));
 
-    // 轰砸冲刺期外围锐利极速白青破空流线（营造 4D 巨物音速破空砸脸的窒息速度感！）
+    // 推进段外围窄白青径向速度线
     if (slam > 0.08) {
         float warpLines = smoothstep(0.89, 0.992, stNoise2(vec2(ang * 48.0 + seed * 13.0, log(max(r, 0.05)) * 2.4 - slam * 9.5)))
                         * smoothstep(0.28, 0.76, r) * slam;
@@ -235,7 +235,7 @@ void main() {
         emit += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.55) * (warpLines * 2.6);
     }
 
-    // 2. 外围图 8 同源大尺度 1.5px 碎裂天穹边框
+    // 2. 外围大尺度 1.5px 碎裂边框
     vec2 domeP = screenP * mix(1.18, 0.74, slam);
     vec4 vorBig = abSaVoronoiShards(domeP * 3.5 + vec2(seed * 11.3, seed * 7.1), 0.88);
     float domeMask = smoothstep(0.34, 0.66, r) * (1.0 - slam * 0.42);
@@ -245,7 +245,7 @@ void main() {
     col += mix(AB_SA_CYAN, AB_SA_SILVER, 0.35) * (bigEdge * 0.62);
     emit += mix(AB_SA_CYAN, AB_SA_SILVER, 0.30) * (bigEdge * 1.85);
 
-    // 3. 计算双层 4D 超立方体在真 3D 相机空间中的弹道（蓄力后撤 3.62->4.48m -> 高强度砸穿镜头 4.48 -> -0.36m！）
+    // 3. 计算双层 4D 超立方体在 3D 相机空间的位移轨迹（后撤 3.62->4.48m，随后推进穿过镜头 4.48 -> -0.36m）
     float approachZ = mix(4.85, 3.62, clamp(actP / 0.52, 0.0, 1.0));
     float coiledZ = mix(approachZ, 4.48, coil * (1.0 - smoothstep(0.0, 0.22, slam)));
     float slamCurve = slam * slam * (0.30 + 0.70 * slam);
@@ -255,9 +255,9 @@ void main() {
     vec2 centerJitter = vec2(sin(t * 58.0 + seed * 11.0), cos(t * 64.0 + seed * 7.0)) * tremorAmp;
     vec3 cubeCenter3D = vec3(centerJitter, -tesseractZ);
 
-    // 4. 魔方正中央「高维锁魂奇点窗」：
-    //    在撞脸前（slam < 0.85）严格约束在内核小孔径（0.05 -> 0.26）并以深邃冷蓝宝石高反差剪影呈现本体世界（绝不提前铺满绿草地！）；
-    //    仅在魔方核心真正贴脸砸进眼眶的最后 2.2t（slam 0.85 -> 1.00）陡然破壁撑满视野！
+    // 4. 超立方体中心场景窗口：
+    //    推进至 slam < 0.85 前限定在中心小孔径（0.05 -> 0.26），以低亮度蓝色高对比度映射呈现场景画面；
+    //    仅在末段 2.2t（slam 0.85 -> 1.00）快速扩展至全屏
     vec2 projCenter = centerJitter * (focal / max(abs(tesseractZ), 0.22));
     if ((coil > 0.08 || slam > 0.005) && hasWorldScene > 0.5) {
         float lateBurst = smoothstep(0.84, 1.00, slam);
@@ -278,7 +278,7 @@ void main() {
                 max(stSanitize(textureLod(Sampler0, wUvG, 0.0).rgb).g, 0.0),
                 max(stSanitize(textureLod(Sampler0, wUvB, 0.0).rgb).b, 0.0)
             );
-            // 撞击前将真实世界转译为高反差深渊蓝宝石全息锁魂投影（压暗亮草地，守住极夜压迫感），撞击最后 2t 瞬间爆发还原真彩！
+            // 撞击前将场景画面映射为高对比度深蓝色调并压暗高亮度区域，最后 2t 恢复原色
             float wLum = smoothstep(0.04, 0.68, stLuma(rawW));
             vec3 holoWorld = mix(vec3(0.004, 0.012, 0.045), mix(AB_SA_ROYAL * 1.25, mix(AB_SA_CYAN, AB_SA_SILVER, 0.45), wLum), wLum);
             vec3 chamberCol = mix(holoWorld, rawW, lateBurst);
@@ -305,7 +305,7 @@ void main() {
         emit += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.55) * (coreEdge * 3.2 + crossPin * 2.4);
     }
 
-    // 5. 构建双层反向四维拓扑超立方体（外层主重装魔方 + 内层 0.46x 反向倍速四维翻转拓扑机芯！）
+    // 5. 构建双层反向四维旋转超立方体（外层主结构 + 内层 0.46x 反向倍速内结构）
     float topoPhase = t * 1.22 + actP * 2.45 + coil * 1.55 + slam * slam * 3.40 + seed * ST_TAU;
     float rotY3 = 0.54 + actP * 0.88 + coil * 0.34 + slam * 0.72;
     float rotX3 = 0.38 - coil * 0.16 + slam * 0.26;
@@ -317,13 +317,13 @@ void main() {
     float bestDepth = 999.0;
     float bestDist2D = 9.0;
     float bestHalfW = 0.01;
-    float bestKind = 0.0; // 0.0=外框主梁, 0.5=内机芯精密梁, 1.0=W维穿刺斜矛
+    float bestKind = 0.0; // 0.0=外框主梁, 0.5=内层梁, 1.0=W维斜梁
     float glowAccum = 0.0;
     float glowKindAccum = 0.0;
 
     vec3 outerVerts[16];
 
-    // 双层流形循环：layer=0 为外层重装主超立方体（R=1.18），layer=1 为内核反向高速四维拓扑机芯（R=0.50）！
+    // 双层循环：layer=0 为外层超立方体（R=1.18），layer=1 为内层反向旋转超立方体（R=0.50）
     for (int layer = 0; layer < 2; layer++) {
         float dirSign = (layer == 0) ? 1.0 : -1.65;
         float ph = topoPhase * dirSign + float(layer) * 1.57;
@@ -349,7 +349,7 @@ void main() {
             float wPersp = 1.46 / (2.30 - v.w * 0.82);
             vec3 p3 = v.xyz * (wPersp * radScale);
             if (layer == 1) {
-                // 内核机芯附加反向 3D 自旋，使内外两重四维魔方交错咬合拓扑翻转！
+                // 内层附加反向 3D 自旋，与外层产生交错旋转
                 p3.xy = stRot2(-topoPhase * 0.45) * p3.xy;
             }
             p3.xz = vec2(p3.x * cy3 + p3.z * sy3, -p3.x * sy3 + p3.z * cy3);
@@ -371,25 +371,25 @@ void main() {
         }
     }
 
-    // 5a. 先叠加背景能量外晕（位于实体黑曜晶梁之前，使前景黑曜梁腹能 100% 干净遮挡背景辉光，杜绝贴脸发灰泛白！）
+    // 5a. 先叠加背景外晕，再绘制实体晶梁，使前景暗色梁腹遮挡背景辉光，避免近距离泛亮
     float clampedGlow = min(glowAccum, 2.8);
     float kindRatio = clamp(glowKindAccum / max(glowAccum, 1.0e-4), 0.0, 1.0);
     vec3 haloTint = mix(AB_SA_CYAN, mix(AB_SA_INDIGO * 1.45, AB_SA_MAGENTA, 0.40), kindRatio * (0.58 + 0.35 * coil));
     col += haloTint * (clampedGlow * 0.14);
     emit += haloTint * (clampedGlow * (0.68 + 0.42 * slam));
 
-    // 5b. 着色最前排实体 3D 黑曜重装甲晶梁（恒定 1.5px 屏幕空间超锐双侧冰青倒角刃线 + 90% 深黑曜装甲梁腹！）
+    // 5b. 绘制最前排 3D 暗色晶梁（恒定 1.5px 屏幕空间双侧青白亮边 + 约 90% 深色梁腹）
     if (bestDepth < 900.0) {
         float edgeDelta = bestHalfW - bestDist2D;
         float bodyMask = smoothstep(-0.0014, 0.0014, edgeDelta);
 
-        // 恒定像素级（~1.5px）双侧金属倒角锋线与中心极细 1px 能量刻槽——无论砸得多近都如剃刀般锐利冷酷！
+        // 恒定像素宽度（约 1.5px）双侧倒角亮边与中心 1px 窄亮线，不随近距放大变宽
         float bevelDist = abs(edgeDelta - min(0.0024, bestHalfW * 0.25));
         float razorBevel = exp(-bevelDist * 680.0);
         float tightBevelGlow = exp(-bevelDist * 195.0);
         float fineCenterSlot = exp(-bestDist2D * 760.0) * (0.42 + 0.58 * max(coil, slam));
 
-        // 梁腹斜向拉丝黑曜金属高光，赋予沉甸甸的实体锻造感
+        // 梁腹斜向各向异性金属高光
         float armorSpec = pow(clamp(1.0 - bestDist2D / max(bestHalfW, 1.0e-4), 0.0, 1.0), 2.5) * 0.06;
         float nearFactor = smoothstep(4.6, 0.45, bestDepth);
 
@@ -406,12 +406,12 @@ void main() {
                       + AB_SA_STAR_WHITE * (razorBevel * 0.85);
 
         col = mix(col, strutCol, bodyMask * 0.98);
-        // 梁腹强力压暗遮蔽后方背景 Emit，仅在 1.5px 双侧刀棱与中心细槽迸发高反差 HDR 冷芒！
+        // 梁腹压暗并遮挡后方 Emit，仅在 1.5px 双侧边缘与中心 1px 细线输出高对比度 HDR 亮光
         emit = mix(emit, vec3(0.0), bodyMask * 0.92)
              + mix(edgeTint, AB_SA_STAR_WHITE, 0.45) * ((razorBevel * (3.6 + 1.2 * nearFactor) + tightBevelGlow * 0.95 + fineCenterSlot * 1.85) * bodyMask);
     }
 
-    // 5c. 外层 16 颗四维拓扑锚钉针尖十字寒星（屏幕空间恒定纤锐十字，近处不肥大糊白）
+    // 5c. 外层 16 个顶点小尺寸十字亮光（屏幕空间恒定宽度，避免近距离放大过曝）
     for (int i = 0; i < 16; i++) {
         float vz = -outerVerts[i].z;
         if (vz > 0.10) {
@@ -429,7 +429,7 @@ void main() {
         }
     }
 
-    // 6. 砸穿眼球临界 1.5t 冷晶爆裂环（441~442.2t）
+    // 6. 撞击临界 1.5t 扩展亮环（441~442.2t）
     if (slam > 0.90) {
         float impactBurst = smoothstep(0.90, 1.0, slam);
         float ringFlash = exp(-abs(r - mix(0.42, 0.06, impactBurst)) * 28.0) * impactBurst;
@@ -437,7 +437,7 @@ void main() {
         emit += mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.65) * (ringFlash * 3.6);
     }
 
-    // 7. 开场 370~379t 多边形黑曜碎晶碎裂揭幕（与 Act IV 第 4 拍多边形黑曜崩碎 100% 同构衔接）
+    // 7. 开场 370~379t 多边形碎片展开过渡（复用 Act IV 第 4 拍多边形碎裂网格）
     if (split < 0.995) {
         vec2 shGrid = screenP * 3.15 + vec2(seed * 9.7, -seed * 6.3);
         vec4 vorS = abSaVoronoiShards(shGrid, 0.92);

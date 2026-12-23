@@ -150,7 +150,7 @@ public final class TerminusSpatialPortalRenderer {
       float cy = (float)(centerWorld.y - frame.camera.y);
       float cz = (float)(centerWorld.z - frame.camera.z);
 
-      // 令面向相机的一侧为正前门面，保证门腔总是向远离镜头方向深凹（360° 绕行正反双面皆立体深邃！）
+      // 令面向相机的一侧为正前门面，保证门腔总是向远离镜头方向深凹（360° 绕行正反双面皆立体深邃）
       float camDot = -(cx * fwd.x + cy * fwd.y + cz * fwd.z);
       if (camDot < 0.0F) {
          fwd.negate();
@@ -161,7 +161,7 @@ public final class TerminusSpatialPortalRenderer {
       float w = Math.max(0.045F, halfWidth * open);
       float h = halfHeight * (0.35F + 0.65F * Mth.clamp(open * 1.35F, 0.0F, 1.0F));
 
-      // 第一人称近相机物理防遮挡守卫：当相机几乎贴近或穿过断面门平面时平滑淡出，杜绝狭窄地形/转身时传送门堵死全屏视野！
+      // 第一人称近相机物理防遮挡守卫：当相机几乎贴近或穿过断面门平面时平滑淡出，杜绝狭窄地形/转身时传送门堵死全屏视野
       float camDist = (float)Math.sqrt(cx * cx + cy * cy + cz * cz);
       float planeDist = Math.abs(cx * fwd.x + cy * fwd.y + cz * fwd.z);
       float inPlaneU = Math.abs(cx * right.x + cy * right.y + cz * right.z) / Math.max(0.45F, w + 0.35F);

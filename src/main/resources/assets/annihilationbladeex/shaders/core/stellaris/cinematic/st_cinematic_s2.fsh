@@ -19,7 +19,7 @@ out vec4 outEmit;
 //   - 3072×1536 NASA/Hubble/Spitzer 实拍 360° 银河全景 + 3 层精锐黑体星场 + 哈勃极深场微星系；
 //   - 真 3D 透视五站特写巡礼：宇宙悬崖 NGC 3324、神秘山尘柱 HH 901/902、M51、NGC 4242、IC 5201；
 //   - 尾段精确 64 步 RK4 物理球形虫洞：双层爱因斯坦环折射本宇宙银河，球心直透明亮暖金异宇宙 (Universe-β)，
-//     镜头减速凝视后高速扎穿虫洞喉道无缝切入 Act IV 异宇宙真空衰变！
+//     镜头减速凝视后高速扎穿虫洞喉道无缝切入 Act IV 异宇宙真空衰变
 // =================================================================================================
 
 uniform sampler2D Sampler0;      // 64×64 Void-and-Cluster 蓝噪声
@@ -81,7 +81,7 @@ void main() {
     float wormholeProg = stSaturate(WarpParams.w);
 
     if (wormholeProg >= 0.16) {
-        // 尾段虫洞显现完成：100% 切入精确 64 步 RK4 物理球形虫洞与穿喉光追（彻底关闭僵硬 2D 白棍速度线！）
+        // 尾段虫洞显现完成：100% 切入精确 64 步 RK4 物理球形虫洞与穿喉光追（彻底关闭僵硬 2D 白棍速度线）
         evalInterstellarWormhole(
             rd, right, up, fwd, angFoot,
             wormholeProg, WarpParams.y, timeSec, seed, envVariant,

@@ -4,7 +4,7 @@
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
 // 湮灭之刃 SE 2「裂界·因果伤痕（神威）」共享 D24 立体空间雕塑 Body 通道（彻底重铸版）
-//  - PART 0: 纯黑天鹅绒 D24 硬件吞噬核（零廉价描边！所有事件视界光学交给 Stage 4 相对论吸积盘与双拱透镜）
+//  - PART 0: 纯黑天鹅绒 D24 硬件吞噬核（零廉价描边；所有事件视界光学交给 Stage 4 相对论吸积盘与双拱透镜）
 //  - PART 1: 非对称撕裂水墨风空间裂带（Noise3D ragged 侵蚀边缘，避免均匀蓝塑料面条）
 //  - PART 2: 环绕奇点潮汐轨道的 3D 破碎黑曜空间镜晶（内藏星渊视差 + 刀锋棱面倒角反光，写 D24 真前后互穿）
 //  - PART 3: 拧断瞬间极细相对论两极微喷流暗芯
@@ -66,14 +66,14 @@ void main() {
     float cadMinor = 0.0;
 
     if (vPartType == 0) {
-        // 部件 0：隐边纯黑天鹅绒 D24 吞噬核（绝不画死板青圈！仅负责硬件深度裁切坠入黑洞的残骸与碎块）
+        // 部件 0：隐边纯黑天鹅绒 D24 吞噬核（绝不画死板青圈；仅负责硬件深度裁切坠入黑洞的残骸与碎块）
         float softEdge = smoothstep(0.04, 0.34, ndv);
         bodyCol = vec3(0.0003, 0.0007, 0.0026);
         outAlpha = clamp(alpha * softEdge * 0.995 * softDepth, 0.0, 0.995);
         cadLine = 0.0;
         cadMinor = 0.0;
     } else if (vPartType == 1) {
-        // 部件 1：深渊水墨烟纱空间撕裂带（柔和暗曜底色 + 锐利冰青切伦科夫撕裂丝，与 Binet 星云盘真 3D 互穿！）
+        // 部件 1：深渊水墨烟纱空间撕裂带（柔和暗曜底色 + 锐利冰青切伦科夫撕裂丝，与 Binet 星云盘真 3D 互穿）
         float across = abs(vUv.y * 2.0 - 1.0);
         float tipFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.72, vUv.x)
             * stSafePow(sin(clamp(vUv.x, 0.0, 1.0) * ST_PI), 1.25);
@@ -93,7 +93,7 @@ void main() {
         cadLine = tearSpark * tipFade * 0.82;
         cadMinor = softRibbon * tipFade * 0.24;
     } else if (vPartType == 2) {
-        // 部件 2：3D 悬浮锐锋黑曜空间碎晶（深黑曜镜面内藏冷靛星渊视差，杜绝泛灰石片感 + 冰青/冷银刀锋棱边！）
+        // 部件 2：3D 悬浮锐锋黑曜空间碎晶（深黑曜镜面内藏冷靛星渊视差，杜绝泛灰石片感 + 冰青/冷银刀锋棱边）
         vec3 T = normalize(cross(N, vec3(0.0, 1.0, 0.0)) + vec3(1.0e-5, 0.0, 0.0));
         vec3 L = normalize(vec3(0.45, 0.82, 0.36));
         vec3 mirrorVoid = abEvalAbyssRiftParallax(reflect(-V, N), vUv * 1.8, seedVal, 0.55, StTime, Noise3D, hasNoise);
@@ -107,7 +107,7 @@ void main() {
         cadLine = chamfer;
         cadMinor = fresnel * 0.45;
     } else if (vPartType == 3) {
-        // 部件 3：拧断瞬态 8 道非对称空间撕裂尖刺（刀锋暗曜芯，0 模糊白圆环！）
+        // 部件 3：拧断瞬态 8 道非对称空间撕裂尖刺（刀锋暗曜芯，0 模糊白圆环）
         float across = abs(vUv.y * 2.0 - 1.0);
         float tipFade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.65, vUv.x);
         float bladeMask = 1.0 - smoothstep(0.22, 0.92, across);

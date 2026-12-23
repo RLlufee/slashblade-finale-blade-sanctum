@@ -62,7 +62,7 @@ void main() {
     vec3 emit = vec3(0.0);
 
     if (vPartId == 0) {
-        // 炮环仅内外双折棱 1.5px 细线与端盖外圈 1.5px 金属切框触发真 Bloom（彻底根除满环斑马纹与惨白端盖！）
+        // 炮环仅内外双折棱 1.5px 细线与端盖外圈 1.5px 金属切框触发真 Bloom（彻底根除满环斑马纹与惨白端盖）
         float isCap = step(0.82, vAuxA);
         if (isCap > 0.5) {
             float capRim = smoothstep(0.82, 0.96, vAuxB);
@@ -89,7 +89,7 @@ void main() {
         vec3 arcTint = (tone > 0.85) ? mix(AB_SA_CYAN, AB_SA_MAGENTA, 0.48) : mix(AB_SA_CYAN, AB_SA_INDIGO, 0.32);
         emit = arcTint * (core * (2.6 + 2.2 * wave));
     } else if (vPartId == 3) {
-        // 主光束：中心极细针芯 + 外沿锐利冰青撕裂锋（严格守住中段 60% 纯黑暗鞘 0 Bloom，绝不洗成灰白管！）
+        // 主光束：中心极细针芯 + 外沿锐利冰青撕裂锋（严格守住中段 60% 纯黑暗鞘 0 Bloom，绝不洗成灰白管）
         float vAbs = abs(vUv.y - 0.5) * 2.0;
         float flowA = textureLod(Noise3D, vec3(vUv.x * 6.5 - AbTime * 5.4, vUv.y * 2.5, vSeed), 0.0).r;
         float flowB = textureLod(Noise3D, vec3(vUv.x * 14.0 - AbTime * 8.8, vUv.y * 4.0, vSeed + 0.37), 0.0).g;

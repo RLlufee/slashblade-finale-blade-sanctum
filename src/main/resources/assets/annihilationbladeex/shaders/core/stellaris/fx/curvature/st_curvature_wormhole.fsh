@@ -10,7 +10,7 @@ uniform sampler2D Sampler0;       // currentSceneTex (线性 HDR)
 uniform sampler2D Sampler1;       // SceneDepth (R32F)
 uniform sampler2D Sampler2;       // BlackbodyLut
 uniform sampler2D Sampler3;       // BlueNoise
-uniform sampler2D PrevSceneEmit;  // 已有场景自发光（支持远虫洞爱因斯坦环被近虫洞一并折射！）
+uniform sampler2D PrevSceneEmit;  // 已有场景自发光（支持远虫洞爱因斯坦环被近虫洞一并折射）
 uniform sampler2D ReliefMetaTex;
 uniform sampler3D Noise3D;
 
@@ -112,7 +112,7 @@ void main() {
         float lensStrength = (1.0 - smoothstep(0.0, 0.45, burstStage)) * alpha;
 
         if (lensStrength > 0.004 && einsteinR > 1.0e-4) {
-            // 解析点质量引力透镜：θ_src = θ - θ_E² / θ；当 θ < θ_E 时 θ_src 变号自然呈现倒立二次虚像！
+            // 解析点质量引力透镜：θ_src = θ - θ_E² / θ；当 θ < θ_E 时 θ_src 变号自然呈现倒立二次虚像
             float safeTheta = max(theta, einsteinR * 0.18);
             float thetaSrc = theta - (einsteinR * einsteinR) / safeTheta;
             // 随边缘包络平滑回到未畸变角距 θ，杜绝外缘跳变硬边
@@ -137,7 +137,7 @@ void main() {
             vec2 uvG = clampedUv;
             vec2 uvB = clamp(clampedUv + chromaDir * 1.15, vec2(0.004), vec2(0.996));
 
-            // ── 防前景鬼影保护 2：折射落点深度核查，禁止把前景柱子/玩家武器抽进远处虫洞！ ──
+            // ── 防前景鬼影保护 2：折射落点深度核查，禁止把前景柱子/玩家武器抽进远处虫洞 ──
             float refDepth = texture(Sampler1, uvG).r;
             float refDist = stSceneDistance(refDepth, uvG, InvProj);
             float fgReject = smoothstep(centerDist - 0.45, centerDist - 0.06, refDist);
@@ -208,7 +208,7 @@ void main() {
                 + colDeepBlue * (swirlStreak * (1.1 + 1.4 * pinch))
             ) * azimPulse * lensStrength;
 
-            // 捏缩最后 1.5 tick 奇点针尖白点爆闪（预告 t=6t 崩断！）
+            // 捏缩最后 1.5 tick 奇点针尖白点爆闪（预告 t=6t 崩断）
             float pinchClimax = smoothstep(0.76, 1.0, pinch);
             float needleSpot = exp(-pow(theta / max(einsteinR * 0.12, pxUv * 2.5), 2.0)) * pinchClimax * lensStrength;
             ringLight += mix(vec3(0.85, 0.98, 1.0), colGold, 0.35) * (needleSpot * 7.5);

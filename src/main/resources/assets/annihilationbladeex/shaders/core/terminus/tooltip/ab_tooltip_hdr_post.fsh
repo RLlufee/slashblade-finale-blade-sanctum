@@ -9,8 +9,8 @@
 //   - Mode 2：电影变形镜头水平星芒拉伸（Anamorphic Lens Flare）
 //   - Mode 3：零频闪原生 sRGB + AgX 电影合成：
 //       * Z1 背层（isFg=0）：原生 1:1 MC 背包绝不送进 AgX/降采样，仅施加随 masterAlpha² 平滑归零的解析引力折射
-//                            与克制光学暗角，纯黑洞 + 三尺度 Bloom/Halation + 星芒经 AgX 与 C∞ 柔光无痕融合！
-//       * Z3 前层（isFg=1）：配合 GL_ONE / GL_ONE_MINUS_SRC_ALPHA 物理预乘混合，实心遮挡精确覆盖、纯辉光零压暗叠字！
+//                            与克制光学暗角，纯黑洞 + 三尺度 Bloom/Halation + 星芒经 AgX 与 C∞ 柔光无痕融合
+//       * Z3 前层（isFg=1）：配合 GL_ONE / GL_ONE_MINUS_SRC_ALPHA 物理预乘混合，实心遮挡精确覆盖、纯辉光零压暗叠字
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 主 HDR 输入 / 模糊源
@@ -148,7 +148,7 @@ void main() {
         vec2 lensOff = -lensDir * (lensMag * 0.028 * masterAlpha * masterAlpha * (0.72 + 0.28 * lockExpand));
         vec3 mcSrgb = textureLod(Sampler4, clamp(texCoord + lensOff, vec2(0.001), vec2(0.999)), 0.0).rgb;
 
-        // 严格守护事件视界漆黑圆心不被泛光洗灰：仅在紧贴日蚀环边缘允许精细的光学内溢！
+        // 严格守护事件视界漆黑圆心不被泛光洗灰：仅在紧贴日蚀环边缘允许精细的光学内溢
         float tightKeep = mix(0.24, 1.0, smoothstep(0.36, 0.56, screenR));
         float wideKeep  = mix(0.04, 1.0, smoothstep(0.42, 0.66, screenR));
         vec3 bloom = (bloomTight * (0.48 * tightKeep) + (bloomMid * 0.24 + bloomWide * 0.11) * wideKeep) * (CompMeta.x * glowTier);
@@ -160,7 +160,7 @@ void main() {
         float vig = 1.0 - smoothstep(0.45, 1.15, length(v)) * vigDepth;
         mcSrgb *= vig;
 
-        // 3. 分离实体黑洞 AgX 与外部微弱 Bloom/Halation 溢光（零硬边光斑、零背景发灰、严格零频闪！）
+        // 3. 分离实体黑洞 AgX 与外部微弱 Bloom/Halation 溢光（零硬边光斑、零背景发灰、严格零频闪）
         float rawA = stSaturate(base.a) * bhOpacity;
         float coverA = rawA * masterAlpha;
         vec3 mcAttenuated = mcSrgb * (1.0 - coverA);

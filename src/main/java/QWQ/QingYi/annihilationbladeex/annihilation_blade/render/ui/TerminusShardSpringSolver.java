@@ -228,7 +228,7 @@ final class TerminusShardSpringSolver {
          s.highlightEnergy = Mth.clamp(0.45F + u * 0.85F, 0.0F, 1.0F);
          s.effectiveFront = true;
 
-         // 10 点弯曲螺旋流星光丝，呈现万象归墟奔涌吸入黑洞的星河洪流！
+         // 10 点弯曲螺旋流星光丝，呈现万象归墟奔涌吸入黑洞的星河洪流
          float tailEnv = TerminusShardField.smoothstep(0.02F, 0.14F, u) * (1.0F - TerminusShardField.smoothstep(0.84F, 1.0F, u));
          if (tailEnv > 0.02F) {
             s.meteorIntensity = tailEnv * (s.kind == TerminusShardField.ShardKind.MICRO ? 0.82F : 0.96F);

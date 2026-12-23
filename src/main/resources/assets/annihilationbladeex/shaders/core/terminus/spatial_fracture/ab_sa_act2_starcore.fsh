@@ -5,14 +5,14 @@
 
 // =================================================================================================
 // 湮灭之刃 SA 导演过场 · Act II「高维审视·碎星终焉核」
-// 1:1 严苛复刻原画 annihilation_blade.png 右上角核心构图（彻底铲除全球 Voronoi 足球白网与 30px 糊白笼子！）：
-//   1. 高反差天体光影：左下方 78% 球面压入绝对极夜死黑黑曜岩壳（0 网格、0 肥皂泡灰雾），
-//      仅左上方球缘打出一弯极锐利的铂银→空间冰青→皇家深蓝逆光新月弧光（Crescent Rim）；
-//   2. 中心偏右构造断崖裂谷与右上大崩缺：仅在右侧崩解区撕开分叉深渊裂脉，露出内部炽冷电光靛紫×冰青星髓；
-//   3. 18 块精确射线-凸多面体（Ray-ConvexPolyhedron）求交的硬朗黑曜碎岩块 + 斜穿星体的暗尘碎石环带，
-//      呈现刀削斧劈的暗黑剪影与内侧背光冷蓝锐棱（彻底取代低频 Noise3D 蓝墨水点！）；
-//   4. 原画同款 1~1.5px 极细交叉精密几何椭圆星轨、测绘切线与空心菱形游标（真实 3D 前后深度遮挡），
-//      崩裂星核深处嵌套图 8 同款纤锐 4D 超立方体神核与极夜高维审视纵缝！
+// 对应原画 annihilation_blade.png 右上角构图：
+//   1. 高对比度天体光影：左下方约 78% 球面为低亮度近黑壳体（不绘制球面网格与大面积灰雾），
+//      左上方球缘渲染窄弧形的银白→青白→深蓝逆光新月边缘（Crescent Rim）；
+//   2. 中心偏右断崖裂口与右上缺口：仅在右侧崩解区切开分叉裂缝，显露内部亮靛紫与青白色核心；
+//   3. 18 块射线-凸多面体（Ray-ConvexPolyhedron）求交的多面体碎岩块与斜穿星体的暗尘碎石环带，
+//      表现为暗色折面剪影与朝向星核内侧的窄蓝光边缘；
+//   4. 对应原画的 1~1.5px 交叉椭圆星轨、辅助切线与空心菱形游标（含 3D 前后深度遮挡），
+//      缺口内部嵌套细线 4D 超立方体核心与纵向高维审视裂口。
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 上一幕交叉混合源（Act I -> Act II 转场）
@@ -42,7 +42,7 @@ vec2 intersectSphere(vec3 ro, vec3 rd, float rad) {
     return vec2(-b - h, -b + h);
 }
 
-// 精确射线-凸六面体碎岩求交（6 组非对称倾斜平面半空间裁切，100% 硬朗锋利多面体岩石！）
+// 射线-凸六面体碎岩求交（6 组非对称倾斜平面半空间裁切，生成棱角多面体）
 bool intersectSharpRock(vec3 ro, vec3 rd, vec3 center, float scale, float rockSeed, float rotPh, out float tHit, out vec3 hitNormal) {
     vec3 relRo = ro - center;
     // 包围球快速早期剔除
@@ -61,7 +61,7 @@ bool intersectSharpRock(vec3 ro, vec3 rd, vec3 center, float scale, float rockSe
     float tFar = 999.0;
     vec3 bestN = vec3(0.0, 1.0, 0.0);
 
-    // 6 个非对称斜切晶面法线，构造尖锐棱角陨石块
+    // 6 个非对称斜切面法线，用于生成带棱角的碎岩几何
     const vec3 baseNormals[6] = vec3[6](
         vec3( 0.86,  0.34,  0.38),
         vec3(-0.79,  0.48,  0.38),
@@ -110,7 +110,7 @@ bool intersectSharpRock(vec3 ro, vec3 rd, vec3 center, float scale, float rockSe
     return tNear < tFar && tNear > 0.05;
 }
 
-// 分叉锋锐岩脉裂痕函数（Ridge FBM，专用于右侧崩解深谷，避免肥大均质 Voronoi 六边形！）
+// 分叉窄裂纹函数（Ridge FBM，用于右侧崩解区，避免均质 Voronoi 六边形网格）
 float evalTectonicRift(vec3 p) {
     vec2 q = vec2(stSafeAtan(p.z, p.x) * 2.4 + p.y * 0.8, p.y * 2.8 - p.x * 0.5);
     float r1 = 1.0 - abs(stFbm2(q * 1.9) * 2.0 - 1.0);
@@ -118,12 +118,12 @@ float evalTectonicRift(vec3 p) {
     return pow(clamp(r1, 0.0, 1.0), 5.5) * 0.72 + pow(clamp(r2, 0.0, 1.0), 7.5) * 0.48;
 }
 
-// 原画同款：斜穿星体的暗曜陨石星尘环带 + 3 道 1~1.5px 极细精密几何椭圆星轨（严格按 occluderDist 真实三维前后遮挡！）
+// 斜穿星体的暗色碎石尘带与 3 道 1~1.5px 交叉椭圆轨道（按 occluderDist 执行 3D 前后遮挡）
 void evalDebrisBeltAndFineOrbits(
     vec3 ro, vec3 rd, float t, float actP, float alertT, float occluderDist,
     inout vec3 col, inout vec3 emit
 ) {
-    // 1. 原画左下至右上斜倾的宽阔碎石暗尘环带（既有遮光的深黑陨石尘，又有内圈炽冷星流与针尖碎砾）
+    // 1. 左下至右上倾斜的碎石暗尘环带（含遮光暗尘、内圈冷色星流与小尺寸碎砾）
     vec3 beltN = normalize(vec3(-0.48, 0.74, 0.47));
     float bDenom = dot(rd, beltN);
     if (abs(bDenom) > 1.0e-4) {
@@ -140,17 +140,17 @@ void evalDebrisBeltAndFineOrbits(
 
                 float swirlA = stFbm2(vec2(ang * 3.5 + r * 2.2, r * 6.8 - t * 0.08));
                 float swirlB = stFbm2(vec2(ang * 9.0 - r * 3.4, r * 14.0));
-                // 深黑陨石尘吸收遮罩（压暗背景，制造原画同款斜向暗尘体积环）
+                // 暗色尘带吸收遮罩（压暗背景以形成斜向暗尘环）
                 float darkDust = smoothstep(0.32, 0.76, swirlA) * beltEnv * 0.76;
                 col = mix(col, AB_SA_ABYSS * 0.25, darkDust);
 
-                // 靠近崩解残星内环的冷蓝电离流光丝 + 稀疏针尖碎陨石闪点
+                // 靠近残星内环的冷蓝色细丝与稀疏小点碎砾高光
                 float innerStream = pow(clamp(swirlB, 0.0, 1.0), 3.2) * exp(-(r - 1.30) * 2.6) * beltEnv;
                 vec2 gritCell = floor(vec2(ang * 64.0, r * 42.0));
                 vec2 gritF = fract(vec2(ang * 64.0, r * 42.0)) - 0.5;
                 vec2 gh = abSaHash22(gritCell);
                 float grit = step(0.86, gh.x) * exp(-dot(gritF, gritF) * 28.0) * beltEnv;
-                // 大部分碎石为纯黑剪影，少量迎向星核侧闪冷青微光
+                // 大部分碎石保持暗色剪影，少量迎向星核的一侧带弱青光
                 col = mix(col, vec3(0.002, 0.004, 0.012), grit * 0.85);
                 float litGrit = grit * step(0.94, gh.y);
 
@@ -162,7 +162,7 @@ void evalDebrisBeltAndFineOrbits(
         }
     }
 
-    // 2. 原画同款 3 道 1~1.5px 极细交叉精密几何椭圆轨道线（彻底取代宽糊呼啦圈！）
+    // 2. 3 道 1~1.5px 交叉椭圆轨道线
     vec3 normals[3];
     normals[0] = normalize(vec3(-0.46, 0.75, 0.47));
     normals[1] = normalize(vec3( 0.58, 0.62, 0.53));
@@ -182,7 +182,7 @@ void evalDebrisBeltAndFineOrbits(
         vec3 hitP = ro + rd * hitT;
         float r = length(hitP);
         float dR = abs(r - radii[i]);
-        // 自适应像素级抗锯齿极细线宽（约 1.2~1.5px！）
+        // 自适应抗锯齿窄线宽（约 1.2~1.5px）
         float lineHalfW = clamp(hitT * 0.0014, 0.0035, 0.009);
         if (dR > lineHalfW * 5.0) {
             continue;
@@ -192,7 +192,7 @@ void evalDebrisBeltAndFineOrbits(
         vec3 vAx = cross(n, uAx);
         float ang = stSafeAtan(dot(hitP, vAx), dot(hitP, uAx)) + t * (0.16 - float(i) * 0.11) * ((i & 1) == 0 ? 1.0 : -1.0);
 
-        // 克制留出不对称断口，点缀极细游标刻度与原画同款空心小菱形锚点
+        // 保留少量不对称断口，叠加窄刻度线与空心小菱形锚点
         float arcGap = smoothstep(0.08, 0.16, abs(sin(ang * 1.5 + float(i) * 2.1)));
         float hairline = exp(-dR / lineHalfW) * arcGap;
         float fineTick = smoothstep(0.985, 0.998, abs(cos(ang * 24.0))) * exp(-dR / (lineHalfW * 2.8)) * arcGap;
@@ -222,7 +222,7 @@ void main() {
     float prevW = clamp(ActMeta.z, 0.0, 1.0);
     float alertT = clamp(ActMeta.w, 0.0, 1.0);
 
-    // 环绕冷蓝碎星核的稳重电影轨道机位（将崩解缺口稳稳置于原画同款右上视觉黄金位！）
+    // 环绕碎星核的轨道机位（将崩解缺口置于右上构图位置）
     float yaw = CamMeta.x * 0.45;
     float pitch = CamMeta.y * 0.55;
     float camDist = max(CamMeta.z, 3.35);
@@ -236,7 +236,7 @@ void main() {
     vec3 camUp = cross(camRight, camFwd);
     vec3 rd = normalize(camFwd * 1.42 + camRight * screenP.x + camUp * screenP.y);
 
-    // ─── 1. 极夜深渊基底（严守 >70% 极暗负空间，衬托左上新月亮弧与右中上暗黑碎岩剪影！） ───
+    // 1. 低亮度背景基底（保持 >70% 暗色区域，突出左上新月弧光与右侧碎岩剪影）
     vec3 col = abSaDeepStarfield(rd, t) * 0.58;
     vec2 nebUv = fract(vec2(stSafeAtan(rd.x, rd.z) / ST_TAU + 0.5 + actP * 0.02, rd.y * 0.5 + 0.5));
     vec3 neb = max(stSanitize(textureLod(Sampler2, nebUv, 0.0).rgb), vec3(0.0));
@@ -244,13 +244,13 @@ void main() {
     col += mix(AB_SA_ROYAL, AB_SA_INDIGO, 0.35) * (stLuma(neb) * (0.07 + 0.28 * backNebMask));
     vec3 emit = vec3(0.0);
 
-    // ─── 2. 死黑新月崩解冷蓝残星本体（半径 R=1.22，右中偏上象限构造断崖崩缺，100% 落在 2.39:1 黄金构图区内！） ───
+    // 2. 崩解残星本体（半径 R=1.22，右中偏上象限缺口，位于 2.39:1 画幅构图区内）
     float planetR = 1.22;
     vec2 sph = intersectSphere(camPos, rd, planetR);
     float occluderDist = 999.0;
-    vec3 breakDir = normalize(vec3(0.80, 0.22, 0.34)); // 压低 Y 仰角，使飞散黑曜碎岩群完整展现在宽银幕画幅内！
+    vec3 breakDir = normalize(vec3(0.80, 0.22, 0.34)); // 降低 Y 仰角，使碎岩分布落在 2.39:1 画幅内
 
-    // 左上逆光新月主光源（原画同款：左上球缘极细冷银蓝新月，左下大面积沉入极夜死黑！）
+    // 左上逆光新月主光源（左上球缘呈现窄冷银蓝弧光，左下方大面积保持暗色）
     vec3 crescentLight = normalize(vec3(-0.82, 0.50, -0.28));
 
     if (sph.x > 0.0 && sph.x < sph.y) {
@@ -259,7 +259,7 @@ void main() {
         vec3 pSurf = pHit;
         pSurf.xz = stRot2(actP * 0.22) * pSurf.xz;
 
-        // 构造断崖切口（硬朗折角岩石剪影，绝不涂宽白边蛋壳！）
+        // 断崖切口（折角岩石剪影，避免宽白描边）
         float cliffJag = (stFbm2(vec2(stSafeAtan(pSurf.y, pSurf.x) * 4.2, pSurf.z * 3.6 + seed * 5.0)) - 0.5) * 0.34
                        + (stFbm2(pSurf.xy * 9.0) - 0.5) * 0.15;
         float breakField = dot(n, breakDir) + cliffJag;
@@ -269,13 +269,13 @@ void main() {
             float ndl = max(dot(n, crescentLight), 0.0);
             float rimGrazing = pow(1.0 - max(dot(n, -rd), 0.0), 6.2);
 
-            // 1) 80% 极夜死黑黑曜岩壳（#010208）+ 左上剃刀级窄新月冷银蓝弧光（彻底消灭左半球发灰发亮！）
+            // 1) 约 80% 暗色壳体（#010208）与左上窄冷银蓝弧光，避免左半球整体提亮
             float crescentArc = rimGrazing * smoothstep(0.05, 0.72, dot(n, crescentLight));
             vec3 n3 = textureLod(Noise3D, pSurf * 2.6, 0.0).rgb;
             vec3 darkCrust = mix(vec3(0.0012, 0.0024, 0.008), AB_SA_ROYAL * 0.18, pow(ndl, 3.2) * (0.35 + 0.65 * n3.r));
             vec3 crescentCol = mix(AB_SA_ROYAL, mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.65), smoothstep(0.18, 0.82, crescentArc)) * (crescentArc * 1.95);
 
-            // 2) 仅在中心偏右至断崖深处撕开的高反差深渊岩脉（删掉宽白边 cliffLip，只留 1px 极锐断崖火线与深邃蓝紫裂缝！）
+            // 2) 仅在中心偏右至缺口处绘制高对比度裂缝（保留 1px 窄切口亮线与暗蓝紫裂纹）
             float fractureMask = pow(smoothstep(-0.12, 0.42, breakField), 1.45);
             float riftVein = evalTectonicRift(pSurf) * fractureMask;
             float razorCliff = exp(-abs(breakField - 0.435) * 95.0);
@@ -289,7 +289,7 @@ void main() {
                  + veinCol * (riftVein * (2.6 + 1.4 * alertT))
                  + mix(AB_SA_CYAN, AB_SA_MAGENTA, alertT * 0.45) * (razorCliff * 2.4);
         } else {
-            // 右侧崩缺掏空内部：幽暗深邃的皇家渊蓝腔体 + 镶嵌其中的图 8 同款纤锐 1.2px 4D 超立方体神核！
+            // 右侧缺口内部：低亮度深蓝腔体与嵌套的 1.2px 细线 4D 超立方体核心
             float distCore = length(cross(camPos, rd));
             float innerCavity = exp(-distCore * distCore * 3.8);
             float plasma = stFbm2(screenP * 6.5 + vec2(-t * 0.22, t * 0.16));
@@ -307,7 +307,7 @@ void main() {
             emit += AB_SA_CYAN * (hotCore * 1.85) + tessCol * (tessWire * (2.75 + 1.4 * alertT));
         }
     } else {
-        // 仅在左上新月侧溢出一线极窄冷蓝薄大气（0.025 窄弧，绝不糊成青色肥皂泡！）
+        // 仅在左上新月侧叠加窄冷蓝大气弧（宽度 0.025，避免大面积散光晕）
         float closestR = length(cross(camPos, rd));
         vec3 nearDir = normalize(camPos + rd * max(dot(-camPos, rd), 0.0));
         float litSide = smoothstep(0.12, 0.80, dot(nearDir, crescentLight));
@@ -316,11 +316,11 @@ void main() {
         emit += AB_SA_CYAN * (thinAtmo * 1.05);
     }
 
-    // ─── 3. 右中偏上崩解喷流区内飞散的 24 块硬朗凸多面体黑曜碎岩（完整落在银幕画幅内，暗黑剪影 + 冷蓝背光锐棱！） ───
+    // 3. 右中偏上崩解区飞散的 24 块凸多面体碎岩（限定在画幅内，暗色剪影配窄冷蓝背光边）
     for (int r = 0; r < 24; r++) {
         float rf = float(r);
         vec3 rh = abSaHash33(vec3(rf * 7.13 + seed * 11.0, rf * 3.71, seed * 23.7));
-        // 水平向右散开、垂直严格收敛在 2.39:1 银幕高度内（避免飞进上黑边被切掉！）
+        // 水平向右分布，垂直范围收敛在 2.39:1 画幅高度内，避免被黑边裁切
         vec3 coneJitter = (rh - 0.5) * vec3(0.75, 0.52, 0.82);
         vec3 ejectDir = normalize(breakDir * 1.35 + coneJitter * 0.62);
         float radialDist = planetR * mix(0.84, 1.92, pow(rh.x, 0.75)) + actP * (0.08 + 0.14 * rh.y);
@@ -336,7 +336,7 @@ void main() {
                 float backLit = pow(max(dot(nRock, toMarrow), 0.0), 2.0);
                 float graze = pow(1.0 - max(dot(nRock, -rd), 0.0), 3.0);
 
-                // 主体冷酷纯黑曜剪影，朝向星核内侧的棱面映出锐利皇家蓝×冰青火边！
+                // 碎岩主体为近黑剪影，朝向星核内侧的棱面带高对比度深蓝至青白边缘光
                 vec3 rockBody = vec3(0.0015, 0.003, 0.010)
                               + AB_SA_ROYAL * (backLit * 0.52)
                               + AB_SA_CYAN * (backLit * graze * 1.45 + graze * 0.18);
@@ -346,17 +346,17 @@ void main() {
         }
     }
 
-    // ─── 4. 斜穿星体的暗尘碎石环带 & 3 道 1~1.5px 极细交叉精密几何椭圆星轨（真实深度遮挡！） ───
+    // 4. 斜穿星体的暗尘碎石环带与 3 道 1~1.5px 交叉椭圆轨道（含深度遮挡）
     evalDebrisBeltAndFineOrbits(camPos, rd, t, actP, alertT, occluderDist, col, emit);
 
-    // ─── 5. 原画右上角点睛细节：极细 1px 天文几何测绘辅助斜切线与空心小菱形游标 ───
+    // 5. 右上角 1px 几何辅助斜切线与空心小菱形游标
     {
         float dLine1 = abs(dot(screenP - vec2(0.08, 0.05), normalize(vec2(0.82, 0.57))));
         float dLine2 = abs(dot(screenP - vec2(0.16, 0.02), normalize(vec2(-0.34, 0.94))));
         float span1 = smoothstep(0.68, 0.18, length(screenP - vec2(0.10, 0.06)));
         float geoHair = (exp(-dLine1 * 560.0) * 0.55 + exp(-dLine2 * 580.0) * 0.45) * span1;
 
-        // 2 枚原画同款 1px 空心小菱形瞄准游标
+        // 2 枚 1px 空心小菱形游标
         vec2 dPosA = screenP - vec2(0.36, -0.06);
         vec2 dPosB = screenP - vec2(-0.18, 0.12);
         float diaA = exp(-abs((abs(dPosA.x) + abs(dPosA.y)) - 0.022) * 520.0);
@@ -367,7 +367,7 @@ void main() {
         emit += markCol * 1.35;
     }
 
-    // ─── 6. 尾段从 4D 超立方体神核正中心纵向撕开的高维审视裂口（与神核坐标严格合一！） ───
+    // 6. 尾段从 4D 超立方体中心纵向展开的审视裂口（与核心坐标对齐）
     if (slitOpen > 0.01) {
         float slitH = mix(0.04, 0.38, slitOpen);
         float slitW = mix(0.0015, 0.024, slitOpen) * (1.0 - alertT * 0.35);
@@ -387,7 +387,7 @@ void main() {
         emit += rimCol * (slitRim * 3.2) + AB_SA_STAR_WHITE * (razorLip * 5.0);
     }
 
-    // ─── 7. 幕间平滑溶解（Act I -> Act II） ───
+    // 7. 幕间平滑溶解（Act I -> Act II）
     if (prevW > 0.002) {
         vec3 prevCol = max(stSanitize(textureLod(Sampler0, uv, 0.0).rgb), vec3(0.0));
         vec3 prevEmit = max(stSanitize(textureLod(Sampler1, uv, 0.0).rgb), vec3(0.0));

@@ -52,7 +52,7 @@ import org.joml.Vector3f;
  *       自动为本机施法者拉起 22.80s 六幕电影过场（{@code EPIC_HYBRID} / {@code SPACE_ONLY}），并全程预热 3×2 真实战场 {@link WorldCapture}；</li>
  *   <li><b>旁观者 & {@code OFF} 纯实景档</b>：完整享受实景双环炮、天空碎裂镜穹、10 道次元之花暗芯巨弧、三次空间潮汐聚敌脉冲与最终爆轰；</li>
  *   <li><b>456 ~ 600t（实景回归高潮与终焉清算）</b>：天空碎裂镜穹 + 双轨多块地形刚体错位（Track A 原版区块 + Track B 8 板块 Voronoi）
- *       + 6 条非共点碎镜切屏（彻底消灭图 5 蜘蛛腿黑棍）+ 520t 3D 活体预抓拍 + 524t 6 块真皮肤凌迟碎解（常规怪零红尸 / Boss 保原版演出）
+ *       + 6 条非共点屏幕切线 + 520t 3D 实体预抓拍 + 524t 6 块贴图碎块拆分（常规怪抑制红闪死亡态，Boss 保留原版演出）
  *       + 音速延迟爆轰 + 零歪头绵长脆震 + 576t 无缝交接 30s 独立空间余韵；</li>
  *   <li><b>四环境物理探测</b>：自动区分露天主世界 / 地下密闭洞窟 / 下界岩顶洞穴 / 末地虚空岛，自适应调整炮口净空与天空镜穹策略。</li>
  * </ul>
@@ -362,7 +362,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
             TerminusEntitySliceRenderer.markEntitySuppressed(v.entityId, frameSeq + 30);
          }
       }
-      // 对未被预抓拍到但同步回报的常规目标同样静默其红色倒地原版尸体，并记录其真实坐标爆发局域空间碎裂粒子！
+      // 对未被预抓拍到但同步回报的常规目标同样静默其红色倒地原版尸体，并记录其真实坐标爆发局域空间碎裂粒子
       this.remoteShatterPositions.clear();
       if (executedIds != null) {
          for (int eid : executedIds) {
@@ -433,7 +433,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
       float att = this.distanceAttenuation();
 
       // 在 Prologue 尾段至整个 Act I 镜面裂谷期间（48 ~ 146t），零区块重绘开销保活已抓好的 3×2 WorldCapture 图集，
-      // 彻底根除 63t 时 tickIdle 清空 validThisFrame 导致 Act I 退化为无快照兜底的问题！
+      // 彻底根除 63t 时 tickIdle 清空 validThisFrame 导致 Act I 退化为无快照兜底的问题
       if (this.age >= 48 && this.age <= 146 && !this.isCancelling()) {
          WorldCapture.INSTANCE.keepAlive();
       }
@@ -535,7 +535,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
          TerminusSpatialCannonAndParticles.emitSupernovaBurst(
             particles, this.rng, this.impactCenter, this.radius, this.visualScale, this.cachedBpMix
          );
-         // 为全域 64m 内每一个被清算目标原位引爆一簇高对比空间棱晶碎裂光柱，直观昭示天穹覆盖下的全域抹除！
+         // 为全域 64m 内每一个被清算目标原位引爆一簇高对比空间棱晶碎裂光柱，直观昭示天穹覆盖下的全域抹除
          boolean bp = this.cachedBpMix > 0.5F;
          for (int i = 0; i < this.remoteShatterPositions.size(); i++) {
             Vec3 vp = this.remoteShatterPositions.get(i);
@@ -734,7 +734,7 @@ public final class TerminusSpatialFractureFx extends EngineEffect {
 
       // ─── 2. Stage 4 实景多效合一（多块地形刚体浮空 + 非共点碎镜切屏 + 深渊星裂地疤 + 冲击波） ───
       if (TerminusShaders.spatialWorldShatterReady()) {
-         // 2a. 4 条透明无黑棍玻璃错位切屏：Prologue 46~56t 破界瞬切 + 524~540t 爆轰干脆闪切（0.65s 即咬合退场，绝不横挡战场视野！）
+         // 2a. 4 条透明无黑棍玻璃错位切屏：Prologue 46~56t 破界瞬切 + 524~540t 爆轰干脆闪切（0.65s 即咬合退场，绝不横挡战场视野）
          float breakShatter = FxMath.easeOutCubic(FxMath.window(t, 46.0F, 50.0F))
             * (1.0F - FxMath.window(t, 52.0F, 59.0F));
          float detShatter = FxMath.easeOutCubic(FxMath.window(t, this.detonateTick, this.detonateTick + 2.5F))

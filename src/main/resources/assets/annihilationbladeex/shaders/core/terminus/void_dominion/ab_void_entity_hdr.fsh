@@ -51,7 +51,7 @@ void main() {
             sliceRim = 1.0 - smoothstep(0.012, 0.12, abs(cutGap - (1.0 - lp)));
         }
 
-        // 受控锐利 1px 模型棱线（0.76 绝不糊白成灯泡！）+ 细激光扫描线 + 切片高能白炽刃
+        // 受控锐利 1px 模型棱线（0.76 绝不糊白成灯泡）+ 细激光扫描线 + 切片高能白炽刃
         vec3 bDist = vBary + vEdgeHide * 10.0;
         vec3 bLine = 1.0 - smoothstep(baryFw * 0.38, baryFw * 1.05, bDist);
         float wire = max(bLine.x, max(bLine.y, bLine.z));

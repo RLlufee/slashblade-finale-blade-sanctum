@@ -8,7 +8,7 @@
 // SE 4「曲率撕裂」双交叉倾斜自旋 3D 约束环片元着色器（共享 D24 硬件前后自遮挡）
 //   - body (CageParams.x < 0.5)：写入共享 D24 深度与极夜暗核环体，两道交叉环互穿绝对立体无乱序；
 //   - hdr  (CageParams.x > 0.5)：读共享 D24 自遮挡，绘制 4 段离散应力充能弧（1→4 层切伦科夫青→电紫
-//     →天文星金白热）、72 精密刻度、双对向高速读头、6 波长薄膜镀膜与束缚锁扣核心！
+//     →天文星金白热）、72 精密刻度、双对向高速读头、6 波长薄膜镀膜与束缚锁扣核心
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 纯净场景深度
 uniform sampler2D Sampler1; // 3D 浮雕法阵 ReliefMeta
@@ -88,7 +88,7 @@ void main() {
         float t72 = abs(fract(vUv.x * 72.0) - 0.5);
         float tick72 = (1.0 - smoothstep(0.08, 0.24, t72)) * smoothstep(0.28, 0.42, absY) * (1.0 - smoothstep(0.72, 0.84, absY));
 
-        // 4 段离散应力充能弧（每段占 90° 并留 6° 精密隔离槽，逐层点燃！）
+        // 4 段离散应力充能弧（每段占 90° 并留 6° 精密隔离槽，逐层点燃）
         float segIdx = floor(vUv.x * 4.0);
         float segLocal = fract(vUv.x * 4.0);
         float segGap = smoothstep(0.035, 0.075, segLocal) * (1.0 - smoothstep(0.925, 0.965, segLocal));

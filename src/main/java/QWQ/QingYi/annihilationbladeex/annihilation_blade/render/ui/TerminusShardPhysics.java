@@ -196,7 +196,7 @@ public final class TerminusShardPhysics {
       this.dragCursorY = mouseGuiY;
    }
 
-   /** 松手释放正在拖拽的碎镜，注入平滑甩出初速度；若已在黑洞视界核心内则即刻触发吞噬！ */
+   /** 松手释放正在拖拽的碎镜，注入平滑甩出初速度；若已在黑洞视界核心内则即刻触发吞噬 */
    public void endDrag(TerminusShardField field, TerminusTooltipFeedbackSink sink) {
       TerminusShardField.Shard s = this.draggingShard;
       if (s == null) {
@@ -215,7 +215,7 @@ public final class TerminusShardPhysics {
       s.velY = Mth.clamp(this.dragSmoothVy, -MAX_LINEAR_SPEED, MAX_LINEAR_SPEED);
       float speed = Mth.sqrt(s.velX * s.velX + s.velY * s.velY);
 
-      // 若松手时碎镜已经拖入中央黑洞事件视界边界内，立刻启动意大利面化吞噬！
+      // 若松手时碎镜已经拖入中央黑洞事件视界边界内，立刻启动意大利面化吞噬
       float distC = Mth.sqrt(s.freeOffX * s.freeOffX + s.freeOffY * s.freeOffY);
       float horizonR = field.clusterRadius() * HORIZON_RADIUS_MUL;
       if (distC < horizonR * 1.06F) {
@@ -297,7 +297,7 @@ public final class TerminusShardPhysics {
       // 「归墟回响」真实历史倒放期绝对硬隔离：
       //   - 安全松手不甩飞、不触发吞噬；
       //   - 仅允许触发本次回响的豁免碎镜继续完成视界弹出归位；
-      //   - 其余碎镜严格按真实环形缓冲插值倒放，完全跳过 SAT 碰撞、外环电弧与黑洞潮汐吞噬（0 二次触发！）。
+      //   - 其余碎镜严格按真实环形缓冲插值倒放，完全跳过 SAT 碰撞、外环电弧与黑洞潮汐吞噬（0 二次触发）。
       TerminusCausalHistory history = TerminusCausalHistory.INSTANCE;
       if (history.isRewinding()) {
          if (this.draggingShard != null) {
@@ -375,7 +375,7 @@ public final class TerminusShardPhysics {
             this.dragSmoothVx = Mth.lerp(ema, this.dragSmoothVx, instVx);
             this.dragSmoothVy = Mth.lerp(ema, this.dragSmoothVy, instVy);
 
-            // 拖拽加速度注入 3D 倾斜弹簧：猛拽厚水晶时自然产生惯性压摆！
+            // 拖拽加速度注入 3D 倾斜弹簧：猛拽厚水晶时自然产生惯性压摆
             float accelX = Mth.clamp((this.dragSmoothVx - prevSmoothVx) / safeDt, -4200.0F, 4200.0F);
             float accelY = Mth.clamp((this.dragSmoothVy - prevSmoothVy) / safeDt, -4200.0F, 4200.0F);
             s.tiltVelY = Mth.clamp(s.tiltVelY - accelX * 0.00055F * dt * 60.0F, -6.0F, 6.0F);
@@ -406,11 +406,11 @@ public final class TerminusShardPhysics {
             if (Math.abs(s.angVel) < 0.008F) s.angVel = 0.0F;
             s.freeRotRad = TerminusShardField.wrapAngleRad(s.freeRotRad + s.angVel * dt);
 
-            // 屏幕四边软弹性墙碰撞（绝不飞出画面丢失！）
+            // 屏幕四边软弹性墙碰撞（绝不飞出画面丢失）
             this.collisionSolver.resolveScreenWallBounce(this, s, cx, cy, sw, sh);
          }
 
-         // D. 黑洞事件视界潮汐拉扯与强制吞噬判定（红框中央奇点互动！）
+         // D. 黑洞事件视界潮汐拉扯与强制吞噬判定（红框中央奇点互动）
          float distC = Mth.sqrt(s.freeOffX * s.freeOffX + s.freeOffY * s.freeOffY);
          if (centrifugal < 0.15F && distC < tidalOuterR) {
             boolean wasTidal = (s.swallowPhase == TerminusShardField.SwallowPhase.TIDAL_PULL);
@@ -429,7 +429,7 @@ public final class TerminusShardPhysics {
             }
 
             if (!s.dragged) {
-               // 未抓持状态进入潮汐带：黑洞真实引力急剧向心拉扯 + 螺旋切向弯折！
+               // 未抓持状态进入潮汐带：黑洞真实引力急剧向心拉扯 + 螺旋切向弯折
                float invD = 1.0F / Math.max(distC, 4.0F);
                float rx = -s.freeOffX * invD;
                float ry = -s.freeOffY * invD;
@@ -439,13 +439,13 @@ public final class TerminusShardPhysics {
                s.velX += (rx * pullAccel + tx * (120.0F * tidal)) * dt;
                s.velY += (ry * pullAccel + ty * (120.0F * tidal)) * dt;
                s.angVel = Mth.clamp(s.angVel + (2.6F * tidal) * dt, -MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED);
-               // 越过事件视界外缘即刻螺旋吞噬！
+               // 越过事件视界外缘即刻螺旋吞噬
                if (distC < horizonR * 0.94F) {
                   this.triggerSwallow(field, s, sink);
                   continue;
                }
             } else {
-               // 玩家拖拽硬按进红框深处核心：直接被黑洞奇点夺走吞噬！
+               // 玩家拖拽硬按进红框深处核心：直接被黑洞奇点夺走吞噬
                float trem = tidal * 2.2F;
                s.tiltVelX += Mth.sin(timeSec * 52.0F + s.floatPhase) * trem * 8.0F * dt;
                s.tiltVelY += Mth.cos(timeSec * 47.0F + s.floatPhase) * trem * 8.0F * dt;
@@ -462,7 +462,7 @@ public final class TerminusShardPhysics {
             s.curStretchY = Mth.lerp(relaxK, s.curStretchY, 1.0F);
          }
 
-         // E. 合成自由太空悬浮的最终位置（叠加上 360° 观星离心散华，观星结束后准确回到玩家摆布好的位置！）
+         // E. 合成自由太空悬浮的最终位置（叠加上 360° 观星离心散华，观星结束后准确回到玩家摆布好的位置）
          float floatX = s.dragged ? 0.0F : Mth.sin(timeSec * 0.85F + s.floatPhase) * (s.floatAmp * 0.85F);
          float floatY = s.dragged ? 0.0F : Mth.cos(timeSec * 1.08F + s.floatPhase * 1.37F) * (s.floatAmp * 0.95F);
          float baseOffX = s.freeOffX + floatX;
@@ -487,7 +487,7 @@ public final class TerminusShardPhysics {
          s.curX = cx + baseOffX + centX + tidalJitterX;
          s.curY = cy + baseOffY + centY + tidalJitterY;
 
-         // 自由态停稳后，光标靠近时临时平滑扶正方便阅读文字，移走或撞旋后保持自由旋转角！
+         // 自由态停稳后，光标靠近时临时平滑扶正方便阅读文字，移走或撞旋后保持自由旋转角
          float speedNow = Mth.sqrt(s.velX * s.velX + s.velY * s.velY);
          float hoverStraighten = (!s.dragged && speedNow < 30.0F) ? s.straightenWeight : 0.0F;
          float dispRot = Mth.lerp(TerminusShardField.smoothstep(0.0F, 1.0F, hoverStraighten), s.freeRotRad, 0.0F);
@@ -612,7 +612,7 @@ public final class TerminusShardPhysics {
                s.trailY[k] = cy + Mth.sin(pastAng) * pastR;
             }
          } else {
-            // 吞入奇点核心爆发瞬间：仅触发一次！命中 SA/SE 引爆法则；命中末句诗文则静默屏息、收掉强闪与密集星火！
+            // 吞入奇点核心爆发瞬间：仅触发一次；命中 SA/SE 引爆法则；命中末句诗文则静默屏息、收掉强闪与密集星火
             if (!s.swallowTriggeredLaw) {
                s.swallowTriggeredLaw = true;
                if (s.isFinalVerse()) {
@@ -635,7 +635,7 @@ public final class TerminusShardPhysics {
             s.meteorIntensity = 0.0F;
          }
 
-         // 满 1.02 秒：准备自黑洞对侧沿弹弓轨流星吐出！
+         // 满 1.02 秒：准备自黑洞对侧沿弹弓轨流星吐出
          if (s.swallowTimer >= SWALLOW_HIDDEN_END_SEC) {
             s.swallowPhase = TerminusShardField.SwallowPhase.EJECTING;
             s.swallowTimer = 0.0F;
@@ -690,7 +690,7 @@ public final class TerminusShardPhysics {
          return;
       }
 
-      // EJECTING：普通碎镜 0.78s 炽白弹弓吐出；末句诗文 1.06s 从容滑出并同步推进金银刃线蚀刻改字！
+      // EJECTING：普通碎镜 0.78s 炽白弹弓吐出；末句诗文 1.06s 从容滑出并同步推进金银刃线蚀刻改字
       float ejectDur = s.isFinalVerse() ? FINAL_VERSE_EJECT_FLIGHT_SEC : EJECT_FLIGHT_SEC;
       float u = Mth.clamp(s.swallowTimer / ejectDur, 0.0F, 1.0F);
       if (s.isFinalVerse()) {
@@ -713,7 +713,7 @@ public final class TerminusShardPhysics {
       s.curStretchY = Mth.lerp(TerminusShardField.smoothstep(0.0F, 0.45F, u), s.isFinalVerse() ? 0.84F : 0.72F, 1.0F);
       s.curScale = 0.24F + 0.76F * TerminusShardField.smoothstep(0.0F, 0.65F, u);
       s.shardAlpha = TerminusShardField.smoothstep(0.0F, 0.12F, u) * panelOp;
-      // 末句碎镜提前清晰显出字面，让玩家清楚目睹金银刃线扫过「执此刃者」改写成「无需胜利」的完整瞬间！
+      // 末句碎镜提前清晰显出字面，让玩家清楚目睹金银刃线扫过「执此刃者」改写成「无需胜利」的完整瞬间
       float textReveal = s.isFinalVerse()
          ? TerminusShardField.smoothstep(0.18F, 0.42F, u)
          : TerminusShardField.smoothstep(0.55F, 0.92F, u);

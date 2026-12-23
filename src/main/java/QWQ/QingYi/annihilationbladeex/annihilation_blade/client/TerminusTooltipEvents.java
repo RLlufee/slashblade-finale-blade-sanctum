@@ -113,7 +113,7 @@ public final class TerminusTooltipEvents {
 
       // E 键奇点坍缩后的「暂时禁用特殊 Tooltip」模式：
       //   - 已安装并启用 Modern UI Tooltip -> 不取消事件，无缝交由 Modern UI 渲染；
-      //   - 未安装 Modern UI（或未开启其 Tooltip）-> 直接取消事件，彻底不显示任何 Tooltip！
+      //   - 未安装 Modern UI（或未开启其 Tooltip）-> 直接取消事件，彻底不显示任何 Tooltip
       if (ctrl.isTemporarilyDisabled()) {
          ctrl.noteDisabledBladeHovered(currentScreen);
          if (!ModernUiCompat.isTooltipEnabled()) {

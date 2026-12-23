@@ -11,7 +11,7 @@
 //   - 消费 AFTER_BLOCK_ENTITIES 纯净不透明 R32F 深度，零方块破坏，兼容浅水、斜坡、台阶与光影；
 //   - GL_FRONT + GL_DEPTH_CLAMP 穿行安全，站在裂痕正上方俯视依然 100% 连续无裁切；
 //   - 狭长刀锋透镜轮廓：沿地表起伏撕开 10~24m 长的极夜星海深沟，内含 8 步真 3D 视差黑曜断壁 +
-//     双层明亮无尽星海喉底 + 冰青/天文星金冷却缝合唇缘，末期自两端向中央拉链式缝合闭合！
+//     双层明亮无尽星海喉底 + 冰青/天文星金冷却缝合唇缘，末期自两端向中央拉链式缝合闭合
 // =================================================================================================
 uniform sampler2D Sampler0; // 全分辨率 R32F 纯净场景深度
 uniform sampler2D Sampler1; // RGBA32F ReliefMeta
@@ -77,7 +77,7 @@ void main() {
     float baseHalfW = max(ScarStyle.x, 0.14) * openScale;
     float pitDepth = max(ScarStyle.y, 2.2);
 
-    // 末端拉链式缝合收缩：suture 从 0->1 时，斩痕自两端向中心收缩合拢！
+    // 末端拉链式缝合收缩：suture 从 0->1 时，斩痕自两端向中心收缩合拢
     float activeHalfLen = halfLen * max(0.06, 1.0 - suture * 0.94);
     float alongNorm = abs(along) / max(activeHalfLen, 0.25);
     if (alongNorm > 1.15) {
@@ -141,7 +141,7 @@ void main() {
 
     vec3 trenchHdr = vec3(0.0);
     if (insideCrack > 0.01) {
-        // 沿视线向地裂内部执行 8 步 3D 视差步进，精确判定撞击黑曜阶梯岩壁还是直视沟底无尽星海！
+        // 沿视线向地裂内部执行 8 步 3D 视差步进，精确判定撞击黑曜阶梯岩壁还是直视沟底无尽星海
         float rdUp = min(-0.18, dot(rd, axUp));
         float rdRight = dot(rd, axRight);
         float rdAlong = dot(rd, axAlong);
@@ -170,21 +170,21 @@ void main() {
         }
 
         if (hitWall > 0.5) {
-            // 黑曜水晶断壁：深邃极暗黑曜岩层 + 克制皇家蓝/冰青层理微脉（衬托沟底无尽星海！）
+            // 黑曜水晶断壁：深邃极暗黑曜岩层 + 克制皇家蓝/冰青层理微脉（衬托沟底无尽星海）
             float strata = pow(0.5 + 0.5 * sin(hitDepthNorm * 20.0 + hitWallNoise * 5.0), 7.0);
             float heat = (1.0 - hitDepthNorm * 0.82) * (1.0 - suture * 0.35);
             vec3 wallCol = mix(cRoyal * 0.55, ksCol * 0.72, smoothstep(0.25, 0.88, heat));
             trenchHdr += wallCol * ((0.12 + 0.36 * strata) * (0.35 + 0.65 * heat))
                        + cWhite * (strata * heat * heat * 0.35);
         } else {
-            // 直通裂沟最深处：展现完整漆黑邃密双层无尽星海与钻石繁星！
+            // 直通裂沟最深处：展现完整漆黑邃密双层无尽星海与钻石繁星
             vec3 abBody, abStars;
             stEvalStringCosmicAbyss(rd, InvView, StTime, angFoot, phase, Noise3D, Sampler2, 0.92, abBody, abStars);
             trenchHdr += abBody * 0.25 + abStars * 1.35;
         }
     }
 
-    // 唇缘极锋利冰青×星金细刃（严禁向地沟内部渗白！）+ 拉链两端缝合焊点星辉
+    // 唇缘极锋利冰青×星金细刃（严禁向地沟内部渗白）+ 拉链两端缝合焊点星辉
     float outsideGuard = mix(0.04, 1.0, smoothstep(localHalfW * 0.84, localHalfW * 1.04, absAcross));
     float lipCore = exp(-pow(rimDist / max(localHalfW * 0.085, 0.018), 2.0)) * (1.0 - smoothstep(0.92, 1.06, alongNorm));
     float lipHalo = exp(-rimDist / max(localHalfW * 0.38, 0.08)) * outsideGuard * (1.0 - smoothstep(0.90, 1.08, alongNorm));

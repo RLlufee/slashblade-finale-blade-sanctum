@@ -139,7 +139,7 @@ final class TerminusResonanceGeoEmitter {
          if (isBladeFront != frontLayer) {
             continue;
          }
-         // 3D 透视缩放 + 破门初段平滑拔出（杜绝 Ψ-0k 门框处堆叠爆白！）
+         // 3D 透视缩放 + 破门初段平滑拔出（杜绝 Ψ-0k 门框处堆叠爆白）
          float perspScale = Mth.lerp((b.curDepthZ + 1.0F) * 0.5F, 0.76F, 1.14F);
          float emergeScale = b.emergedFromWindow ? Mth.lerp(TerminusTooltipProjection.smoothstep(0.0F, 0.16F, b.progress), 0.42F, 1.0F) : 1.0F;
          float effScale = b.scale * perspScale * emergeScale;
@@ -155,7 +155,7 @@ final class TerminusResonanceGeoEmitter {
             rTint = 0.54F; gTint = 0.32F; bTint = 1.00F; // 虚空星针：电光靛紫
          }
 
-         // 2a. 水墨丝绸空间裂痕剑气长拖尾（Kind 1，平滑收尖无锯齿！）
+         // 2a. 水墨丝绸空间裂痕剑气长拖尾（Kind 1，平滑收尖无锯齿）
          if (b.trailCount >= 2) {
             float maxTailHw = (b.tier == 0 ? 4.4F : (b.tier == 1 ? 3.2F : 2.3F)) * effScale * guiScale;
             for (int k = 0; k < b.trailCount - 1; k++) {
@@ -170,7 +170,7 @@ final class TerminusResonanceGeoEmitter {
             }
          }
 
-         // 2b. 东方拔刀剑·反曲太刀（Kind 0：6.4:1 修长锐利纵横比，片元精雕反曲 Sori + 切先 + 菱形刀镡 + 刃纹！）
+         // 2b. 反曲太刀轮廓（Kind 0：6.4:1 纵横比，片元绘制反曲、切先、菱形刀镡与刃纹）
          float bx = bhCxPx + b.curNormX * rPxX;
          float by = bhCyPx + b.curNormY * rPxY;
          float dirX = b.dirNormX;
@@ -292,7 +292,7 @@ final class TerminusResonanceGeoEmitter {
             continue;
          }
 
-         // 计算二次贝塞尔控制点：严格向外推出至 >= 0.78R 环抱黑洞外缘，且以交错非对称重力悬链弧打破呆板方形框！
+         // 计算二次贝塞尔控制点：严格向外推出至 >= 0.78R 环抱黑洞外缘，且以交错非对称重力悬链弧打破呆板方形框
          float midX = (x0 + x1) * 0.5F;
          float midY = (y0 + y1) * 0.5F;
          float outDx = midX - bhCxPx;
@@ -332,7 +332,7 @@ final class TerminusResonanceGeoEmitter {
             prevY = curY;
          }
 
-         // 外围裂口精雕双层六芒锚扣（Kind 3, mode=0）
+         // 外围裂口双层六芒锚扣（Kind 3, mode=0）
          triCount += emitGeoSprite(bb, x0, y0, 12.5F * guiScale, 3.0F, 1.00F, 0.72F, 0.22F, chainMix, 0, i * 1.1F);
 
          // 沿锁链弧线逆向飞驰的炽金因果星芒光珠（Kind 3, mode=1）

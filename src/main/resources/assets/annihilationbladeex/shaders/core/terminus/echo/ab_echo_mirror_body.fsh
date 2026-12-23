@@ -4,7 +4,7 @@
 
 // =================================================================================================
 // 湮灭之刃 SE 4「归墟回响」极夜黑曜多面空间晶盾 × 真实撞击玻璃裂纹 × 薄膜干涉（Body Pass · c）
-//   - 避免扁平蓝白六芒徽章与同心圆白雾靶心！
+//   - 避免扁平蓝白六芒徽章与同心圆白雾靶心
 //   - 对标神明环 ab_mirror_halo_body 工艺：解析式宝石多面折脊 + 冷穹顶天光镜面反射 +
 //     70%+ 极夜黑曜暗腔 + 真实受击点放射折弯分叉玻璃裂纹 + 单侧迎光薄膜干涉锋刃。
 // =================================================================================================
@@ -65,7 +65,7 @@ vec3 evalMirrorFacetNormal(vec3 baseN, vec2 uv, float seed, out float outRidge) 
     return fN;
 }
 
-// 真实受击撞击点放射分叉玻璃裂纹（主折弯裂纹 + 3 条分支细裂纹，彻底取代圆靶心！）
+// 真实受击撞击点放射分叉玻璃裂纹（主折弯裂纹 + 3 条分支细裂纹，彻底取代圆靶心）
 float evalImpactGlassCracks(vec2 uv, float seed, float crackGrow) {
     vec2 imp = vec2(cos(seed * 9.1), sin(seed * 7.3)) * 0.14;
     vec2 rel = uv - imp;
@@ -155,7 +155,7 @@ void main() {
     float outAlpha = 0.0;
 
     if (vPartId == 0) {
-        // Part 0: 极夜黑曜多面空间晶盾主镜面（缩放 1.18 使六边形上下两尖角 100% 落在 [-1,1] quad 内部，零平切！）
+        // Part 0: 极夜黑曜多面空间晶盾主镜面（缩放 1.18 使六边形上下两尖角 100% 落在 [-1,1] quad 内部，零平切）
         vec2 mUv = vUv * 1.18;
         float hexEdge = max(abs(mUv.x), abs(mUv.x) * 0.5 + abs(mUv.y) * 0.8660254);
         float insideMask = 1.0 - smoothstep(0.965 - dR, 1.0, hexEdge);
@@ -170,7 +170,7 @@ void main() {
         float fNdotV = abs(dot(facetN, -viewDir));
         float fresnel = pow(clamp(1.0 - fNdotV, 0.0, 1.0), 2.8);
 
-        // 单侧迎光方向掩码（彻底消除整圈死板亮框，只突出迎光 2 条锋边！）
+        // 单侧迎光方向掩码（彻底消除整圈死板亮框，只突出迎光 2 条锋边）
         vec2 light2d = normalize(vec2(0.72, 0.69));
         float litSide = smoothstep(-0.15, 0.85, dot(normalize(mUv + vec2(1.0e-4)), light2d));
         float bevelBand = smoothstep(0.84, 0.99, hexEdge);
@@ -215,14 +215,14 @@ void main() {
         float baseAlpha = mix(0.68, 0.92, clamp(sharpBevel * 0.6 + fresnel * 0.45 + glassCracks * 0.5, 0.0, 1.0));
         outAlpha = insideMask * baseAlpha * alphaIn * mix(0.42 + 0.58 * centerHole, 1.0, bp);
     } else if (vPartId == 1) {
-        // Part 1: 90% 极夜黑曜深蓝钢斜切棱框 / 非对称护翼 / 定向锁标（各棱径向法线定向受光：仅迎光 2 棱燃 1px 冰青冷锋，背光 4 棱沉入绝对黑曜钢！）
+        // Part 1: 90% 极夜黑曜深蓝钢斜切棱框 / 非对称护翼 / 定向锁标（各棱径向法线定向受光：仅迎光 2 棱燃 1px 冰青冷锋，背光 4 棱沉入绝对黑曜钢）
         vec3 reflDir = reflect(viewDir, wN);
         float fresnel = pow(clamp(1.0 - ndotv, 0.0, 1.0), 3.6);
         vec3 skyRefl = evalColdSkyRefl(reflDir, phase) * 0.16;
         vec3 irid = evalColdThinFilm(ndotv, ripplePulse * 0.35, seed);
         float lit = smoothstep(0.18, 0.88, dot(wN, normalize(vec3(0.62, 0.72, 0.32))));
         float dVc = clamp(dV, 0.002, 0.12);
-        // 严禁内/外双亮边重叠把细框涂白！只给外锋 1px 在迎光棱上提亮，其余 90% 面积保持深邃黑曜深蓝钢！
+        // 严禁内/外双亮边重叠把细框涂白；只给外锋 1px 在迎光棱上提亮，其余 90% 面积保持深邃黑曜深蓝钢
         float outerRidge = exp(-pow((vUv.y - 0.93) / max(0.036, dVc * 0.48), 2.0)) * smoothstep(0.74, 0.92, vUv.y);
         float razorBevel = outerRidge * (0.14 + 0.86 * lit) * (0.45 + 0.55 * rimW);
         vec3 facet = vec3(0.0008, 0.0022, 0.0102)

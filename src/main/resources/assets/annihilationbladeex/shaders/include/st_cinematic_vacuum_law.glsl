@@ -1,18 +1,18 @@
 // =================================================================================================
 // 星穹电影管线
 // 泡内「极夜非欧黑曜时空折面深渊」× Shot 4D 宏观赤红银河 AdS 大挤压坍缩 × 0.26s 绝对吸光针尖核心库
-//   - 彻底废除旧版孤立居中 4D 超立方体线框与稀疏经纬毛线（根除几何屏保感！）；
+//   - 彻底废除旧版孤立居中 4D 超立方体线框与稀疏经纬毛线（根除几何屏保感）；
 //   - 改为 3 层大尺度 3D 视差非欧黑曜时空断层折面 + 极简深靛量子暗流 + 稀疏 3D 景深冷青余烬微粒：
-//     严守 >72% 极夜墨蓝暗部，以巨大冷冽的黑曜折棱衬托前景正在退相干瓦解的气态巨行星与红巨星骸骨！
+//     严守 >72% 极夜墨蓝暗部，以巨大冷冽的黑曜折棱衬托前景正在退相干瓦解的气态巨行星与红巨星骸骨
 //   - Shot 4D 硬切宏观尺度：斯皮策深绯红/炽赤金银河旋臂 × 切伦科夫冰青相变裂臂暴力向心绞杀 →
-//     0.26s 绝对吸光静默针尖 → 无缝炸入 3 拍 12fps 日式冲击帧！
+//     0.26s 绝对吸光静默针尖 → 无缝炸入 3 拍 12fps 日式冲击帧
 //   - 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字。
 // =================================================================================================
 
-// ─────────────────────────── 1. 针锋级极暗非欧黑曜时空折面（彻底消灭粗蓝胶带，仅留 1~1.5px 暗黑晶面锐棱！） ───────────────────────────
+// ─────────────────────────── 1. 暗色折面（边缘线宽 1~1.5px） ───────────────────────────
 
 vec3 stEvalObsidianFacetSlice(vec3 pWorld, float pixScale, float phase, float crunchProg, float layerIdx, sampler3D noise3dTex) {
-    // 扩大空间周期尺度，让每个时空折面都巨大如星际巨构切面，绝不切出细碎杂乱线条！
+    // 扩大空间周期尺度，让每个时空折面都巨大如星际巨构切面，绝不切出细碎杂乱线条
     vec3 q = pWorld * mix(0.14, 0.08, layerIdx * 0.5);
 
     q.xy = stRot2(0.52 + layerIdx * 0.74 + phase * 0.04) * q.xy;
@@ -25,7 +25,7 @@ vec3 stEvalObsidianFacetSlice(vec3 pWorld, float pixScale, float phase, float cr
         q.xy = stRot2(twist * 0.30) * q.xy;
     }
 
-    // 用 3D 噪声对折面略做有机高维扭曲，打破僵硬 CAD 直线感！
+    // 用 3D 噪声对折面略做有机高维扭曲，打破僵硬 CAD 直线感
     vec4 nWin = textureLod(noise3dTex, q * 0.48 + vec3(phase * 0.025, -phase * 0.018, layerIdx * 0.37), 0.0);
     vec3 qWarp = q + (nWin.xyz - 0.5) * 0.24;
 
@@ -37,10 +37,10 @@ vec3 stEvalObsidianFacetSlice(vec3 pWorld, float pixScale, float phase, float cr
 
     float planeCut = abs(fract(dot(qWarp * 0.28, vec3(0.618, 0.526, -0.585)) + 0.35) - 0.5);
 
-    // 极克制局域显形窗口（88% 以上保持深邃黑曜，只在局部时空应力焦点微弱反光！）
+    // 极克制局域显形窗口（88% 以上保持深邃黑曜，只在局部时空应力焦点微弱反光）
     float facetWin = smoothstep(0.54, 0.90, nWin.r * 0.60 + nWin.g * 0.40 + 0.18 * crunchProg);
 
-    // 1.0px 刀锋级丝发宽度（比 Round 1B 收窄 8 倍，彻底根除粗蓝胶带！）
+    // 1.0px 边缘线宽
     float wEdge = max(pixScale * 0.028, 0.00085);
     float aaFade = exp(-pixScale * 1.15);
 
@@ -48,7 +48,7 @@ vec3 stEvalObsidianFacetSlice(vec3 pWorld, float pixScale, float phase, float cr
     float ridgeCut  = exp(-(planeCut * planeCut) / max(wEdge * wEdge * 0.9, 1.0e-6)) * aaFade;
     float seamGlint = exp(-(dMin * dMin) / max(wEdge * wEdge * 0.35, 1.0e-6)) * smoothstep(0.62, 0.94, nWin.b) * aaFade;
 
-    // 微妙的黑曜暗面层次反光（无粗线，靠相邻折面 0.004 级极微亮度差体现巨大黑曜晶体空间感！）
+    // 微妙的黑曜暗面层次反光（无粗线，靠相邻折面 0.004 级极微亮度差体现巨大黑曜晶体空间感）
     float stepTone = smoothstep(0.01, 0.14, dMin) * (0.25 + 0.75 * step(pA, pB));
     float facetFill = stepTone * smoothstep(0.42, 0.90, nWin.g) * (1.0 - smoothstep(0.16, 0.44, planeCut)) * aaFade;
 
@@ -100,7 +100,7 @@ void evalNewPhysicalLawSpace(
     vec3 iceCyan    = vec3(0.11,  0.84,  1.00);
     vec3 starSilver = vec3(0.88,  0.96,  1.00);
 
-    // ── Layer A: 3 层真 3D 视差巨型非欧黑曜时空断层折面（大面积深邃留黑 + 冷冽锋棱反光！） ──
+    // ── Layer A: 3 层真 3D 视差巨型非欧黑曜时空断层折面（大面积深邃留黑 + 冷冽锋棱反光） ──
     vec3 facetCol = vec3(0.0);
     vec3 facetEmit = vec3(0.0);
 
@@ -126,7 +126,7 @@ void evalNewPhysicalLawSpace(
         float pixScale = angFoot * tSlice;
         vec3 fm = stEvalObsidianFacetSlice(pSlice, pixScale, highDimPhase, bigCrunchProg, float(i), noise3dTex);
 
-        // 深度雾化（置身泡内时略微提亮 1px 针锋黑曜晶棱与暗面阶梯，呈现大尺度冷酷的高维空间纵深！）
+        // 深度雾化（置身泡内时略微提亮 1px 针锋黑曜晶棱与暗面阶梯，呈现大尺度冷酷的高维空间纵深）
         float insideBoost = camInside ? 2.15 : 1.15;
         float depthAtten = weights[i] * exp(-tSlice * 0.052) * wallKeepOut * crunchBoost * insideBoost;
         vec3 ridgeTint = mix(deepIndigo, iceCyan, 0.38 + 0.46 * (1.0 - float(i) * 0.35) + 0.20 * bigCrunchProg);
@@ -139,7 +139,7 @@ void evalNewPhysicalLawSpace(
                    + mix(iceCyan, starSilver, 0.75) * (fm.z * depthAtten * 0.48);
     }
 
-    // ── Layer B: 泡内稀疏 3D 视差冷青量子余烬微尘（增强相机进入泡内后的真实体积纵深感！） ──
+    // ── Layer B: 泡内稀疏 3D 视差冷青量子余烬微尘（增强相机进入泡内后的真实体积纵深感） ──
     vec3 dustCol = vec3(0.0);
     vec3 dustEmit = vec3(0.0);
     float dustGate = camInside ? 1.0 : (0.55 * wallKeepOut);
@@ -170,7 +170,7 @@ void evalNewPhysicalLawSpace(
         }
     }
 
-    // ── Layer C: 希格斯真真空底层极暗深渊流体张力（严控低亮深靛，守护深邃黑位！） ──
+    // ── Layer C: 希格斯真真空底层极暗深渊流体张力（严控低亮深靛，守护深邃黑位） ──
     float chordNorm = clamp(chordSpan / max(2.0 * bubbleR, 0.2), 0.0, 1.0);
     vec3 midP = normalize(relCam + rd * (0.5 * (tEnter + tExit)) + vec3(1.0e-5));
     float nHiggs = textureLod(noise3dTex, midP * 2.1 + vec3(highDimPhase * 0.07, -timeSec * 0.04, 0.21), 0.0).g;

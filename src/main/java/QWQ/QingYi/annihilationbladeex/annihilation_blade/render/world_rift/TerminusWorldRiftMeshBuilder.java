@@ -181,7 +181,7 @@ public final class TerminusWorldRiftMeshBuilder {
       float camDist = (float)Math.sqrt(cx * cx + cy * cy + cz * cz);
       float baseWidth = Math.max(0.082F * (1.0F + 0.25F * snapPulse), camDist * 0.0056F);
 
-      // 2 条极纤薄平滑的深渊水墨牵引丝带（仅轻抱扭曲活体坠入视界，绝不杂乱遮挡主体！）
+      // 2 条极纤薄平滑的深渊水墨牵引丝带（仅轻抱扭曲活体坠入视界，绝不杂乱遮挡主体）
       int arms = 2;
       int steps = 36;
       int pulseByte = Mth.clamp(Math.round(snapPulse * 255.0F), 0, 255);
@@ -258,7 +258,7 @@ public final class TerminusWorldRiftMeshBuilder {
    }
 
    /**
-    * 部件 2：14 枚环绕奇点 3D 开普勒轨道翻滚的破碎黑曜空间镜晶（写入共享 D24，彻底取代简陋粗刻度箍环！）。
+    * 部件 2：14 枚环绕奇点 3D 开普勒轨道翻滚的破碎黑曜空间镜晶（写入共享 D24，彻底取代简陋粗刻度箍环）。
     * 每片碎镜带双面锐利棱晶厚度与随机倾角，随向心张力加速内缩并被事件视界真实前后遮挡。
     */
    public void addShearRings(
@@ -283,7 +283,7 @@ public final class TerminusWorldRiftMeshBuilder {
       float cy = (float)(center.y - frame.camera.y);
       float cz = (float)(center.z - frame.camera.z);
       int pulseByte = Mth.clamp(Math.round(snapPulse * 255.0F), 0, 255);
-      // 精简为 8 枚极锐修长的深黑曜空间碎镜（仅在裂界斩断后迸出并随螺旋加速卷入黑渊，蓄压期零杂物！）
+      // 精简为 8 枚极锐修长的深黑曜空间碎镜（仅在裂界斩断后迸出并随螺旋加速卷入黑渊，蓄压期零杂物）
       int shardCount = 8;
 
       for (int i = 0; i < shardCount; i++) {
@@ -318,7 +318,7 @@ public final class TerminusWorldRiftMeshBuilder {
          Vector3f sSide = new Vector3f(rad).mul(cr).fma(sr, axisN).normalize();
          Vector3f sNorm = new Vector3f(tang).cross(sSide).normalize();
 
-         // 锋利匕首状破碎空间玻璃薄晶（修长锐利、拒绝矮胖菱形风筝感！）
+         // 锋利匕首状破碎空间玻璃薄晶（修长锐利、拒绝矮胖菱形风筝感）
          float len = (0.14F + 0.22F * h3) * (0.72F + 0.26F * radiusA);
          float wid = len * (0.16F + 0.14F * h1);
          float thick = Math.max(0.012F, wid * 0.24F);
@@ -566,7 +566,7 @@ public final class TerminusWorldRiftMeshBuilder {
       Vector3f p, float u, float v,
       float energy, float magMix, float bpMix, float alpha, int partType, int seedByte, int pulseByte, int collapseByte
    ) {
-      // 精确解析椭球表面法线（消除 handoff 竖向裂隙上下尖端法线畸变与灰边！）
+      // 精确解析椭球表面法线（消除 handoff 竖向裂隙上下尖端法线畸变与灰边）
       float dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
       float du = (dx * axisU.x + dy * axisU.y + dz * axisU.z) / Math.max(stretchU * stretchU, 0.08F);
       float dv = (dx * axisV.x + dy * axisV.y + dz * axisV.z) / Math.max(stretchV * stretchV, 0.08F);

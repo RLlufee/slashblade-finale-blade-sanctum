@@ -210,7 +210,7 @@ void main() {
     // 2. CINEMATIC / ULTIMATE 高空穹顶薄纱极光冠（仅天空像素且自动避开天顶云洞与黑洞核心）
     if (isSky && canopyLayers >= 12 && rd.y > 0.04 && rd.y < 0.76) {
         float bn = stBlueNoise(Sampler3, gl_FragCoord.xy, FrameMeta.x).r;
-        // 框出大面积天顶留白（rd.y > 0.44 起柔和退让，绝不遮挡黑洞光子环、星系盘与吸积盘！）
+        // 框出大面积天顶留白（rd.y > 0.44 起柔和退让，绝不遮挡黑洞光子环、星系盘与吸积盘）
         float zenithClear = 1.0 - smoothstep(0.42, 0.70, rd.y);
         float horizonRise = smoothstep(0.04, 0.22, rd.y);
         float canopyKeep = 1.0;

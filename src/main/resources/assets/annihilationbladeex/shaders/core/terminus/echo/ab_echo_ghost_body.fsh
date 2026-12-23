@@ -71,7 +71,7 @@ void main() {
     float outAlpha;
 
     if (vGhostKind == 0) {
-        // 攻击者发动攻击瞬间的过去残影：冷靛暗蓝全息微线框（压除廉价粉紫雾！）
+        // 攻击者发动攻击瞬间的过去残影：冷靛暗蓝全息微线框（压除廉价粉紫雾）
         col = mix(vec3(0.002, 0.006, 0.022), cRoyal * 0.55, fresnel * 0.65)
             + mix(cIndigo, cCyan, 0.55) * (wire * 0.62 + fresnel * 0.38 * scanline)
             + cMag * (burnFront * 0.65);

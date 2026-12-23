@@ -191,7 +191,7 @@ vec3 stSpiralGalaxy(vec3 dir, vec3 centerDir, vec3 upAxis, float angularRadius, 
     return coreCol * bulge * 1.65 + armCol * arms * dustLane * 0.85;
 }
 
-// 0 步进解析圆柱 360° 环绕极光帷幕（96 频垂直光丝纤维 + 折皱波浪 + 真实场景深度遮挡，性能提升 10×！）
+// 0 步进解析圆柱 360° 环绕极光帷幕（96 频垂直光丝纤维 + 折皱波浪 + 真实场景深度遮挡，性能提升 10×）
 vec3 stAuroraCylinder(
     vec3 rayDir,
     vec3 centerRel,

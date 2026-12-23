@@ -2,7 +2,7 @@
 
 // 可复用 3D 体积分形闪电 Far-Face-Only 代理盒顶点着色器（性能优化升级版）
 // 1. 输入全局静态 36 顶点单位立方体 [-1, +1]³，构造严格右手正交基 (uAxis, axis, vAxis) 保证 GL_FRONT 剔除穿行安全；
-// 2. 将 2~4 条真实 3D 分叉焊点/方向/长度的预计算从 4800 万片元上移至仅 36 顶点的顶点着色器，每帧直降十亿次哈希计算！
+// 2. 将 2~4 条真实 3D 分叉焊点/方向/长度的预计算从 4800 万片元上移至仅 36 顶点的顶点着色器，每帧直降十亿次哈希计算
 in vec3 Position;
 
 uniform mat4 ModelViewMat;
@@ -35,7 +35,7 @@ vec2 boltHash2V(float id, float salt) {
 void buildRightHandedBoltBasis(vec3 axis, out vec3 uAxis, out vec3 vAxis) {
     vec3 upRef = (abs(axis.y) < 0.92) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     uAxis = normalize(cross(upRef, axis));
-    // 关键：cross(uAxis, axis) 保证 det(uAxis, axis, vAxis) = +1 严格右手系，绝不反转 GL_FRONT 剔除！
+    // 关键：cross(uAxis, axis) 保证 det(uAxis, axis, vAxis) = +1 严格右手系，绝不反转 GL_FRONT 剔除
     vAxis = cross(uAxis, axis);
 }
 

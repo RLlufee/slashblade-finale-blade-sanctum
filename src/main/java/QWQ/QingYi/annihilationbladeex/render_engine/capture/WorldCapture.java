@@ -415,7 +415,7 @@ public final class WorldCapture {
          this.entityBatch.drawToCurrentFace(shader, lightTexId, viewMat, this.faceProj);
       }
 
-      // 2. 半透明阶段（translucent：水/彩色玻璃/冰）—— 半透明距离保护铁律！
+      // 2. 半透明阶段（translucent：水/彩色玻璃/冰）—— 半透明距离保护铁律
       //    强制 glBlendFuncSeparate(SRC_ALPHA, ONE_MINUS_SRC_ALPHA, ZERO, ONE)，仅参与 RGB 染色、绝不覆写 Alpha 距离
       RenderSystem.enableDepthTest();
       RenderSystem.depthMask(false);

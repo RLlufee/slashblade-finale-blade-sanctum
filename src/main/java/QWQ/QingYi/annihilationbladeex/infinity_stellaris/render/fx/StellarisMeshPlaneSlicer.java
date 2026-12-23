@@ -279,7 +279,7 @@ public final class StellarisMeshPlaneSlicer {
          }
       }
 
-      // 构建 8 组实心无尽星海横截面封口三角扇（每象限沿 P1/P2 各一面，法线严格指向切口裂隙外侧！）
+      // 构建 8 组实心无尽星海横截面封口三角扇（每象限沿 P1/P2 各一面，法线严格指向切口裂隙外侧）
       int capAlloc = Math.min(MAX_CAP_TRIS, 256);
       float[] cPos = new float[capAlloc * 9];
       float[] cNorm = new float[capAlloc * 3];

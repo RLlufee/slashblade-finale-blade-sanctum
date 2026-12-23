@@ -210,7 +210,7 @@ void integrateDiskSegment(
     float invSub = 1.0 / float(subN);
     // erf/erfInv 高斯垂向重要性采样解析雅可比常数：
     //   int exp(-v²) ds = (segLen / |dzSeg|) * sqrt(2)*H * (sqrt(pi)/2) * |cB - cA| * E[f(z_q)]
-    //   其中 exp(v_q²) 与高斯密度 exp(-v_q²) 精确抵消，彻底零溢出、零切片！
+    //   其中 exp(v_q²) 与高斯密度 exp(-v_q²) 精确抵消，彻底零溢出、零切片
     float erfWeightConst = useErfImportance
         ? (abs(cB - cA) * 0.5 * 1.253314137 * (1.41421356 * H) * (segLen / max(abs(dzSeg), 1.0e-4)) * invSub)
         : 0.0;
@@ -536,7 +536,7 @@ bool traceWorldCaptureAtlas(
     }
     vec3 hitPosRel = capOrigin + hitPosCap;
 
-    // 捕获命中点回投当前帧 ViewProj：若正好落在实时屏可见区且深度一致，立即升级采样全分辨率高清 SceneColor！
+    // 捕获命中点回投当前帧 ViewProj：若正好落在实时屏可见区且深度一致，立即升级采样全分辨率高清 SceneColor
     vec3 resolvedCol = max(hitSample.rgb, vec3(0.0));
     vec2 projUv;
     float projDist;

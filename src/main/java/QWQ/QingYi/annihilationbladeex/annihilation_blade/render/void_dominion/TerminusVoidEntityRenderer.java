@@ -304,7 +304,7 @@ public final class TerminusVoidEntityRenderer {
    }
 
    private boolean drawVbo(ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx) {
-      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 Sampler1 真正绑定场景深度！
+      // 修复：必须调用 shader.setSampler 而非 RenderSystem.setShaderTexture，确保 Sampler1 真正绑定场景深度
       shader.setSampler("Sampler1", ctx.depthTex());
       shader.safeGetUniform("ModelViewMat").set(frame.view);
       shader.safeGetUniform("ProjMat").set(frame.projection);

@@ -158,7 +158,7 @@ void main() {
         : smoothstep(0.012, 0.19, (1.0 - v) - erode01 * vErodeAmp);
     float vFeather = vFeaA * vFeaB;
 
-    // 抛物新月翼湾远端曲线：两剑轨道处(v=0/1)顺滑前伸承接星海彗尾，两剑谷底(v=0.5)平滑内凹成发光新月弧，避免平头直切！
+    // 抛物新月翼湾远端曲线：两剑轨道处(v=0/1)顺滑前伸承接星海彗尾，两剑谷底(v=0.5)平滑内凹成发光新月弧，避免平头直切
     float valleyArch = stSafePow(sin(ST_PI * v), 1.25);
     float uTipLimit  = 1.0 - archDepth * valleyArch;
     float cornerDamp = smoothstep(0.0, 0.14, min(v, 1.0 - v));
@@ -183,7 +183,7 @@ void main() {
         discard;
     }
 
-    // ── 次元裂隙视觉规范：外沿 0.01..0.48 盈润发光电光蓝青星纱光晕（避免硬剪纸边与黑烟感！），内区沉入真黑宇宙深渊！ ──
+    // ── 次元裂隙视觉规范：外沿 0.01..0.48 盈润发光电光蓝青星纱光晕（避免硬剪纸边与黑烟感），内区沉入真黑宇宙深渊 ──
     float outerHaloBand = smoothstep(0.010, 0.26, rawMask) * (1.0 - smoothstep(0.36, 0.78, rawMask));
     float veilEdgeAura = outerHaloBand * (0.58 + 0.42 * wisp01);
     float riftEdgeNeedle = exp(-pow((rawMask - 0.26) / 0.12, 2.0)) * (0.42 + 0.58 * edgeN2.g);
@@ -242,7 +242,7 @@ void main() {
 
         float depthProfile = 0.44 + 0.56 * sin(ST_PI * sFrac);
 
-        // 连续 3D 世界空间 + 无理数旋转双频域扭曲：多片焊接共享同一星云，且 50m 长彗尾绝不产生周期斑马条纹！
+        // 连续 3D 世界空间 + 无理数旋转双频域扭曲：多片焊接共享同一星云，且 50m 长彗尾绝不产生周期斑马条纹
         vec3 pLo = wp * 0.082 + vec3(flowT * 0.11, -flowT * 0.07, flowT * 0.09);
         vec4 nLo = textureLod(Noise3D, pLo, 0.0);
         vec3 curlWarp = vec3(nLo.a - 0.5, nLo.g - 0.5, nLo.b - 0.5) * 1.05;
@@ -317,7 +317,7 @@ void main() {
         vec3 rimTint = mix(cCherenkov, cAstroGold, stSaturate(bulge * 0.42 + (1.0 - royalZone) * 0.18));
         vec3 cliffRimCol = rimTint * (cliffRim * hgPhase * 1.15);
 
-        // 发光次元裂隙边界：外沿盈润燃起纯净电光皇家蓝×切伦科夫冰青星纱辉光（窄彗羽与独立尾羽同样明亮流光，绝非死黑硬条！）
+        // 发光次元裂隙边界：外沿盈润燃起纯净电光皇家蓝×切伦科夫冰青星纱辉光（窄彗羽与独立尾羽同样明亮流光，绝非死黑硬条）
         vec3 auraRimCol = mix(cRoyalGem, cCherenkov, 0.42 + 0.46 * wisp01) * (veilEdgeAura * (1.05 + 0.65 * nSilk.a))
             + cCherenkov * (riftEdgeNeedle * (0.52 + 0.68 * ridgeA));
 

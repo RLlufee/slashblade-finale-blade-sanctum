@@ -280,7 +280,7 @@ public class Dankong extends SpecialEffect {
       sequence.sheatheTicksRemaining = SHEATHE_DETONATE_TICKS;
    }
 
-   /** 纳刀齐斩「咔！」爆点：全员统一 TerminusLogic.executeSilent（0 红尸、掉落物与实体劈裂同帧爆发）。 */
+   /** 纳刀齐斩「咔」爆点：全员统一 TerminusLogic.executeSilent（0 红尸、掉落物与实体劈裂同帧爆发）。 */
    private static void detonateAndComplete(ServerPlayer player, Dankong.Sequence sequence) {
       ServerLevel level = sequence.level;
       executePendingTargets(level, player, sequence);
@@ -394,7 +394,7 @@ public class Dankong extends SpecialEffect {
       player.teleportTo(level, attackPos.x, attackPos.y, attackPos.z, yaw, pitch);
       player.setDeltaMovement(Vec3.ZERO);
 
-      // 沿途顺斩收编：若超限扎堆，沿本次瞬闪轨迹与落点至主目标段 1.85m 碰到的其他未锁定敌人一并收编同步零红尸处决！
+      // 沿途顺斩收编：若超限扎堆，沿本次瞬闪轨迹与落点至主目标段 1.85m 碰到的其他未锁定敌人一并收编同步零红尸处决
       List<LivingEntity> sweptExtras = collectSweptCollateral(level, player, sequence, travelStart, travelEnd, targetCenter);
       int[] hitIds = new int[1 + sweptExtras.size()];
       int[] packedOffsets = new int[hitIds.length];

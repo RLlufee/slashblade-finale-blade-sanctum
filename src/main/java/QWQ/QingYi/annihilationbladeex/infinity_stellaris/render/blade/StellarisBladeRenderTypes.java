@@ -36,7 +36,7 @@ import org.lwjgl.opengl.GL33;
  * 无尽星空刀体渲染{@link RenderType} 预缓存表（安全 {@code GL_TEXTURE12} 3D 噪声绑定 + Fabulous 兼容）。
  * <p>
  * <ul>
- *   <li>严格落实 3.4 红线 #4：{@code Noise3D = 12} 在着色器链接期静态写入程序态，{@code setupState/clearState} 成对保存/绑定/还原
+ *   <li>{@code Noise3D = 12} 在着色器链接期静态写入程序态，{@code setupState/clearState} 成对保存/绑定/还原
  *       {@code GL_TEXTURE12} 的 {@code GL_TEXTURE_3D} 与 {@code Sampler12} 并同步 {@code GL_TEXTURE0}，配合 {@code HasNoise3D} 未就绪回退；</li>
  *   <li>所有 {@code FIRST_PERSON_*} 变体改用 {@code MAIN_TARGET}（彻底规避 Fabulous 图形下 {@code ITEM_ENTITY_TARGET} 劫持 FBO）；</li>
  *   <li>统一向刀身、护手、刀鞘与刃壳上传连续动态相变 {@code BladePhase}（双色域相变、拔刀星波/刀鞘共振、护手隐藏开关与 {@code HasNoise3D}）。</li>
@@ -290,7 +290,7 @@ public final class StellarisBladeRenderTypes extends RenderStateShard {
    }
 
    /**
-    * 严格执行 3.4 红线 #4：在原版 {@link RenderType} {@code setupState} 中对称保存并绑定 64³ {@code Noise3D}
+    * 在原版 {@link RenderType} {@code setupState} 中对称保存并绑定 64³ {@code Noise3D}
     * 至 {@code GL_TEXTURE12}（清空外部 Sampler12 污染并同步回 {@code GL_TEXTURE0}）。
     * 即使后台烘焙尚未完成也会绑定有效的 1×1×1 {@code dummyNoise3dTex}，绝不让 OpenGL 采样未完整 3D 纹理。
     */

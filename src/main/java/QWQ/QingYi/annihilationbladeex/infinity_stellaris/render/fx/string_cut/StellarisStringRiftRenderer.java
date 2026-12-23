@@ -155,7 +155,7 @@ public final class StellarisStringRiftRenderer {
    }
 
    /**
-    * 提交一枚真实 3D 立体扭曲「闭合宇宙弦环（< O > 拓扑重连产物）」及其精确 $C^0$ Cusp 双极准直针芒光枪！
+    * 提交一枚真实 3D 立体扭曲「闭合宇宙弦环（< O > 拓扑重连产物）」及其精确 $C^0$ Cusp 双极准直针芒光枪
     */
    public void addReconnectCuspLoop(
       FxFrame frame,
@@ -192,7 +192,7 @@ public final class StellarisStringRiftRenderer {
             double ang = u * Math.PI * 2.0;
             double cuspPhase = ang - phiRad * 1.45;
             double cuspAbs = Math.abs(Math.sin(cuspPhase));
-            // 精确非可微 C⁰ 尖点折叠 + 3D 出平面扭曲波，使闭合弦环呈立体相对论震荡！
+            // 精确非可微 C⁰ 尖点折叠 + 3D 出平面扭曲波，使闭合弦环呈立体相对论震荡
             double rLoc = radiusM * (0.94 + 0.24 * Math.cos(2.0 * ang + phiRad * 2.2) - 0.24 * (1.0 - cuspAbs));
             double outPlane = radiusM * 0.16 * Math.sin(2.0 * ang - phiRad * 1.8);
             ringPts[i] = centerWorld
@@ -201,7 +201,7 @@ public final class StellarisStringRiftRenderer {
                .add(basisN.scale(outPlane));
          }
 
-         // 预计算每个环形顶点的平滑连续侧向偏移向量，彻底消除相邻环段之间的微小接缝！
+         // 预计算每个环形顶点的平滑连续侧向偏移向量，彻底消除相邻环段之间的微小接缝
          Vec3[] ringSides = new Vec3[segs + 1];
          Vec3[] ringTans = new Vec3[segs + 1];
          for (int i = 0; i <= segs; i++) {
@@ -244,7 +244,7 @@ public final class StellarisStringRiftRenderer {
          }
       }
 
-      // Cusp 双极准直相对论针芒光枪（在折叠尖点 ang = phi*1.45 与 +PI 处沿切线射出！）
+      // Cusp 双极准直相对论针芒光枪（在折叠尖点 ang = phi*1.45 与 +PI 处沿切线射出）
       if (cuspFlash > 0.03F) {
          double cAng = phiRad * 1.45;
          double rCusp = radiusM * (0.94 + 0.24 * Math.cos(2.0 * cAng + phiRad * 2.2) - 0.24);

@@ -20,7 +20,7 @@ out vec4 outEmit;
 //   - 100% 复用 st_cinematic_wormhole.glsl 的 stSampleUniverseBetaSky，实现虫洞透视 → 4A 无缝血红星海衔接；
 //   - 4A 初临赤红星海与巨行星/碎冰环/红巨星宏景 → 4B 极黑猩红警报与破核日食钻戒 →
 //     4C 泡壁斜劈腰斩巨行星与星环、泡内星体 3D 晶裂瓦解骨架、红星熄灭全域光热骤死、泡壁正面撞穿相机机身 →
-//     4D 硬切宏观尺度，漫天赤红银河 AdS 大挤压漩涡 → 0.26s 绝对吸光针尖 → 12fps 冲击帧！
+//     4D 硬切宏观尺度，漫天赤红银河 AdS 大挤压漩涡 → 0.26s 绝对吸光针尖 → 12fps 冲击帧
 //   - 严格纯线性 HDR 契约与 OpenGL 3.2 Core / GLSL 150 规范。
 // =================================================================================================
 
@@ -99,7 +99,7 @@ void main() {
     float warningAlpha    = stSaturate(FrameMeta.y);
     float wallBreachPulse = stSaturate(FrameMeta.w);
 
-    // ── Shot 4D : 独立宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化！） ──
+    // ── Shot 4D : 独立宏观 3D 赤红星系漏斗大挤压 × 吞光绝对死寂管线（保证 4A~4C 100% 零退化） ──
     if (decayShotFloat >= 2.5) {
         vec4 bn = stBlueNoise(Sampler0, gl_FragCoord.xy, FrameMeta.x);
         vec3 crunchCol, crunchEmit;
@@ -117,12 +117,12 @@ void main() {
         return;
     }
 
-    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 高强度膨胀！
+    // 统一唯一真真空球壳半径：4B 胚胎无缝接管 4C 高强度膨胀
     float seedEmbryoR = mix(0.0, 0.28, stSafePow(nucleationProg, 1.55)) * smoothstep(0.05, 0.20, nucleationProg)
                       * (1.0 - smoothstep(0.05, 0.35, bigCrunchProg));
     float unifiedBubbleR = max(bubbleR, seedEmbryoR);
 
-    // ── 1. 泡壁外侧广义相对论折射与时空弯曲（相机被泡壁正面吞入后自动平滑退让！） ──
+    // ── 1. 泡壁外侧广义相对论折射与时空弯曲（相机被泡壁正面吞入后自动平滑退让） ──
     vec3 lensedDir;
     float lensStretch, shellProx, caWeight;
     vec3 tangAxis;
@@ -161,7 +161,7 @@ void main() {
     outerCol *= edgeFocus * hushDim;
     outerEmit *= (0.85 + 0.45 * shellProx) * hushDim;
 
-    // ── 3. 双态真 3D 球形真真空泡壁（泡外黑曜巨墙 × 相机正面穿壁光学横扫 × 泡内远壁微光！） ──
+    // ── 3. 双态真 3D 球形真真空泡壁（泡外黑曜巨墙 × 相机正面穿壁光学横扫 × 泡内远壁微光） ──
     vec3 innerCol, innerEmit, wallCol, wallEmit;
     float wallHitT, insideMask, bubbleRayMask;
     evalTrueVacuumBubbleShell(
@@ -170,7 +170,7 @@ void main() {
         innerCol, innerEmit, wallCol, wallEmit, wallHitT, insideMask, bubbleRayMask
     );
 
-    // ── 3B. 泡内「极夜非欧黑曜时空折面深渊」（85%+ 极夜黑曜 + 针锋级空间断层棱丝！） ──
+    // ── 3B. 泡内「极夜非欧黑曜时空折面深渊」（85%+ 极夜黑曜 + 针锋级空间断层棱丝） ──
     if (insideMask > 0.002 && newLawMix > 0.005) {
         vec3 lawCol, lawEmit;
         evalNewPhysicalLawSpace(
@@ -185,7 +185,7 @@ void main() {
     vec3 skyBehind  = mix(outerCol, innerCol, insideMask);
     vec3 emitBehind = mix(outerEmit, innerEmit, insideMask);
 
-    // ── 3C. 恒星系近景（Shot 4A / 4B / 4C）：严格前后分离 3D 物理遮挡合成（零双线重影、零穿帮！） ──
+    // ── 3C. 恒星系近景（Shot 4A / 4B / 4C）：严格前后分离 3D 物理遮挡合成（零双线重影、零穿帮） ──
     vec3 baseCol;
     vec3 baseEmit;
     if (decayShotFloat < 2.5) {
@@ -200,7 +200,7 @@ void main() {
         //   1) 远景星空 / 泡内极夜深渊 (skyBehind)
         //   2) 泡内晶裂瓦解星骸与泡后天体 (backCol)
         //   3) 真真空泡壁外膜、切向激波与相机正面穿壁横扫光幕 (wallCol)
-        //   4) 泡外前景完好巨行星、半透冰环与红巨星 (frontCol，100% 物理遮挡泡壁！)
+        //   4) 泡外前景完好巨行星、半透冰环与红巨星 (frontCol，100% 物理遮挡泡壁)
         vec3 afterBackCol  = backCol * hushDim + skyBehind * (1.0 - backAlpha);
         vec3 afterBackEmit = backEmit * hushDim + emitBehind * (1.0 - backAlpha);
 
@@ -217,7 +217,7 @@ void main() {
 
     float godRayMask = bubbleRayMask;
 
-    // ── 4. 4A 尾段 → 4B 量子隧穿成核与日食钻戒破核（严格复用 unifiedBubbleR，绝无双环！） ──
+    // ── 4. 4A 尾段 → 4B 量子隧穿成核与日食钻戒破核（严格复用 unifiedBubbleR，绝无双环） ──
     vec3 nucCol, nucEmit;
     float coreDarken;
     evalQuantumNucleationFx(
@@ -230,7 +230,7 @@ void main() {
 
     // ── 5. 保留扩展钩子（Shot 4D 已在顶层走独立 st_cinematic_big_crunch.glsl 管线） ──
 
-    // ── 5B. 中央深红高危警报期智能背景柔暗聚焦（仅在 4A 尾 → 4B 破核前激活，确保血红星海背景上警报字刀锋锐利！） ──
+    // ── 5B. 中央深红高危警报期智能背景柔暗聚焦（仅在 4A 尾 → 4B 破核前激活，确保血红星海背景上警报字刀锋锐利） ──
     if (warningAlpha > 0.01) {
         vec2 wDelta = (uv - vec2(0.5)) * vec2(1.45, 3.40);
         float wBand = exp(-dot(wDelta, wDelta) * 1.15);

@@ -164,7 +164,7 @@ bool intersectBranchCylinder(
     return t1 > t0;
 }
 
-// 解析射线与垂直不透光实心主柱圆柱求交（仅 6 ALU，彻底解决 Far-Face 被 D24 误剔除问题！）
+// 解析射线与垂直不透光实心主柱圆柱求交（仅 6 ALU，彻底解决 Far-Face 被 D24 误剔除问题）
 float intersectSolidBeamCore(vec3 rd, vec4 occl, float topY) {
     float r = occl.z;
     if (r <= 0.02) {
@@ -239,7 +239,7 @@ void evalTrunkCoarse2(
     }
 }
 
-// 精级 3 八度补充（仅当射线步进点已逼近闪电附近时求值，与原 5 八度逐比特一致！）
+// 精级 3 八度补充（仅当射线步进点已逼近闪电附近时求值，与原 5 八度逐比特一致）
 void evalTrunkFine3(
     float yL,
     float len,
@@ -338,7 +338,7 @@ void main() {
 
     float midPxEst = max(0.5 * (tEnter + tEnd) * invFocalPx, 0.003);
 
-    // ── 步进前精准相交剔除：主干有界圆柱 + 每条分叉独立有界圆柱，只对真正命中的紧凑区间步进！ ──
+    // ── 步进前精准相交剔除：主干有界圆柱 + 每条分叉独立有界圆柱，只对真正命中的紧凑区间步进 ──
     float trunkBoundR = min(halfW, swayAmp * 2.15 + max(baseRadius * 12.0, midPxEst * 9.0) + 0.40);
     float tTr0;
     float tTr1;
@@ -392,7 +392,7 @@ void main() {
     vec3 cCyan   = mix(stPhaseNebulaCyan(phase), BoltColor.rgb, 0.35);
     vec3 cViolet = stPhaseNebulaViolet(phase);
 
-    // ── 解锁空区安全 Lipschitz 球面追踪（摆脱旧版 maxStep 死锁，空区 3~5 步高速跨越、近芯自动细步！） ──
+    // ── 解锁空区安全 Lipschitz 球面追踪（摆脱旧版 maxStep 死锁，空区 3~5 步高速跨越、近芯自动细步） ──
     float maxSafeStep = clamp(min(len * 0.20, max(activeLen * 0.34, 1.85)), 0.32, 3.20);
     float t = tStart + bn.r * min(0.16, activeLen * 0.12);
 

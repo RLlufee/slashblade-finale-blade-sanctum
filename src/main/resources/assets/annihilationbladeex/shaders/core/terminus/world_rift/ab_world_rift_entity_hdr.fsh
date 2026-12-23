@@ -4,7 +4,7 @@
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
 // 湮灭之刃 SE 2「裂界·因果伤痕（神威）」3D 螺旋扭曲 & Voronoi 碎解实体 HDR 通道（真加法 ONE, ONE）
-// 仅在 1.5 像素抗锯齿重心裂边与极细烧蚀前沿写入 HDR，杜绝碎片糊成惨白发光板！
+// 仅在 1.5 像素抗锯齿重心裂边与极细烧蚀前沿写入 HDR，杜绝碎片糊成惨白发光板
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图（仅用于 alpha 裁切一致）
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 3D 噪声
@@ -30,7 +30,7 @@ void main() {
     vec3 baryFw = max(fwidth(vBary), vec3(1.0e-4));
     vec3 baryPx = vBary / baryFw;
     float minBaryPx = min(baryPx.x, min(baryPx.y, baryPx.z));
-    // 极克制微棱光，避免全三角网格亮白铁丝鸟巢！
+    // 极克制微棱光，避免全三角网格亮白铁丝鸟巢
     float baryHairline = 1.0 - smoothstep(0.10, 0.85, minBaryPx);
 
     float alpha = vColor.a;
@@ -77,7 +77,7 @@ void main() {
 
     float ridge = stSafePow(clamp(1.0 - abs(crackN1 * 2.0 - 1.0), 0.0, 1.0), 13.0)
         * smoothstep(0.42, 0.88, crackN2);
-    // 仅在溶解前沿附近或稀疏外碎片微亮冷靛棱边，绝不把所有三角形描成白铁丝网！
+    // 仅在溶解前沿附近或稀疏外碎片微亮冷靛棱边，绝不把所有三角形描成白铁丝网
     float shardEdge = baryHairline * smoothstep(0.08, 0.45, shatter) * (0.14 + 0.55 * burnRim);
     float crackLine = clamp(max(ridge * strain * 0.85, shardEdge), 0.0, 1.0);
 
@@ -92,7 +92,7 @@ void main() {
         emitCol += (mix(cIndigo, cCyan, 0.74) + cMag * 0.14) * (capRim * (0.95 + 0.65 * shatter));
     }
 
-    // 深邃冷靛/皇家蓝边缘辉光 + 仅烧蚀前沿燃起一抹冷冰青，零泛白噪杂！
+    // 深邃冷靛/皇家蓝边缘辉光 + 仅烧蚀前沿燃起一抹冷冰青，零泛白噪杂
     vec3 crackTint = mix(cIndigo, cCyan, 0.48) + cMag * (0.10 * clamp(strain + burnRim, 0.0, 1.0));
     emitCol += crackTint * (crackLine * (0.48 + 0.36 * strain + 0.28 * shatter));
     emitCol += mix(cIndigo, cCyan, 0.45) * (fresnel * (0.08 + 0.14 * strain + 0.12 * shatter));

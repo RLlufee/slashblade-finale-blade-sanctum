@@ -4,7 +4,7 @@
 
 // 全 GPU 1x1 异步自动曝光（四源一致测光版，基准 = 1.0 电影防过曝压光型）：
 //  - 开泛光时：同步测光线性场景 + 泛光最低级（已涵括四大自发光源）；
-//  - 关泛光时：直测线性场景 + hdrGeo + HeavyEmit + 3D Relief + SceneEmit，确保开/关泛光压光曲线高度一致！
+//  - 关泛光时：直测线性场景 + hdrGeo + HeavyEmit + 3D Relief + SceneEmit，确保开/关泛光压光曲线高度一致
 uniform sampler2D Sampler0; // 线性 HDR 场景
 uniform sampler2D Sampler1; // 泛光最低级（SourceFlags.x > 0.5）或 hdrGeo（SourceFlags.x <= 0.5）
 uniform sampler2D Sampler2; // 上一帧 1x1 RG16F 状态（r=exposure, g=adaptedLuma）

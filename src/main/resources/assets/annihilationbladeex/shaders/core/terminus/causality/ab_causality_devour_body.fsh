@@ -3,10 +3,10 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 3「因果坍缩·时空裂痕」喉心真皮肤 3D 潮汐拉丝吞噬 Body 通道（v2 精雕版）
+// 湮灭之刃 SE 3 实体贴图 3D 拉伸吞噬 Body 通道
 // 修复 v1 蓝图态实心灰块与正常态偏亮方盒感：
 //   · 正常态：真实皮肤沉入深冷渊蓝吞噬暗影，沿裂口剪断线燃起极锐冰青锋刃与 3D 裂纹；
-//   · 蓝图态：100% 纯黑墨底 #000000 实体剪影 + 仅 1px 抗锯齿瓷白 CAD 拓扑线框与裂解扫描边（0 灰块糊屏）！
+//   · 蓝图态：100% 纯黑墨底 #000000 实体剪影 + 仅 1px 抗锯齿瓷白 CAD 拓扑线框与裂解扫描边（0 灰块糊屏）
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 生物真实皮肤贴图
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声
@@ -94,7 +94,7 @@ void main() {
             discard;
         }
         vec3 linSkin = pow(max(skinTex.rgb, vec3(0.0)), vec3(2.2)) * lightWrap;
-        // 保留外端真实生物皮肤辨识度，同时在靠近裂口喉心与高拉丝区平滑坠入冷靛深渊影！
+        // 保留外端真实生物皮肤辨识度，同时在靠近裂口喉心与高拉丝区平滑坠入冷靛深渊影
         float abyssShift = clamp(0.16 + stretch * 0.42 + dissolve * 0.34 + slitProx * 0.28, 0.0, 0.84);
         vec3 coldShadowSkin = mix(vec3(0.0018, 0.0055, 0.022) + cRoyal * 0.12, linSkin * vec3(0.22, 0.46, 0.86), 0.52);
         bodyCol = mix(linSkin * 0.88, coldShadowSkin, abyssShift);
@@ -110,7 +110,7 @@ void main() {
     bodyCol += (mix(cIndigo, cCyan, 0.68) + cMag * 0.24) * (crackLine * 0.38 + burnRim * 0.82);
 
     if (bpMix > 0.002) {
-        // 蓝图 CAD 严格 100% 干净纯黑墨底 + 仅 90° 硬棱与极锐外轮廓建筑线稿 + 烧蚀锋线（严禁灰阶糊面！）
+        // 蓝图 CAD 严格 100% 干净纯黑墨底 + 仅 90° 硬棱与极锐外轮廓建筑线稿 + 烧蚀锋线（严禁灰阶糊面）
         float silEdge = smoothstep(0.80, 0.96, 1.0 - abs(dot(N, V)));
         float seamEdgeLine = exp(-abs(slitProx - 0.80) * 32.0) * (0.45 + 0.55 * shearFlash);
         float cadWire = clamp(max(max(hardCrease * 0.95, silEdge * 0.95), max(burnRim * 1.10, seamEdgeLine * 0.80)), 0.0, 1.0);

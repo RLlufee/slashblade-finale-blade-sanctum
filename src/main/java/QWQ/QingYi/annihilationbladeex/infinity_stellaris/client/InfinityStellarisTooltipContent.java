@@ -389,7 +389,7 @@ final class InfinityStellarisTooltipContent {
          int botFill = (hovered || goldBoost > 0.02F) ? InfinityStellarisTooltipChrome.scaleArgb(0x4C041026) : InfinityStellarisTooltipChrome.scaleArgb(0x38030918);
          graphics.fillGradient(x, y, x + width, y + height, topFill, botFill);
          if (goldBoost > 0.02F) {
-            // 流星入洞捕获纯视觉星金共鸣流光（绝不改动真实耀魂数值！）
+            // 流星入洞捕获纯视觉星金共鸣流光（绝不改动真实耀魂数值）
             graphics.fillGradient(x + 1, y + 1, x + width - 1, y + height - 1, InfinityStellarisTooltipChrome.withAlpha(InfinityStellarisTooltipRenderer.COLOR_BLACKBODY_GOLD, goldBoost * 0.24F), InfinityStellarisTooltipChrome.withAlpha(InfinityStellarisTooltipRenderer.COLOR_CYAN, goldBoost * 0.06F));
          }
          graphics.fill(x, y, x + 1, y + height, InfinityStellarisTooltipChrome.withAlpha(effAccent, (hovered || goldBoost > 0.02F) ? 0.94F : 0.52F));
@@ -411,7 +411,7 @@ final class InfinityStellarisTooltipContent {
    }
 
    /**
-    * 方案 A：锁定态悬浮微玻璃「动态检视读数条（Readout Bar）」。
+    * 锁定态悬浮读数条（Readout Bar）。
     * 常态悬停 0 占位、锁定瞬间主面板 0px 跳动，柔和滑出于主面板下方 6 GUI px（贴底时自动上翻）。
     */
    static void renderFloatingReadoutBar(
@@ -784,7 +784,7 @@ final class InfinityStellarisTooltipContent {
       graphics.drawString(font, text, x, y, mainCol, true);
    }
 
-   /** 安全淡入淡出文字绘制：alpha 低于 5/255 自动跳过，彻底根除原版 Font.adjustColor (alpha<4) 强制变 0xFF 闪白！ */
+   /** 安全淡入淡出文字绘制：alpha 低于 5/255 自动跳过，彻底根除原版 Font.adjustColor (alpha<4) 强制变 0xFF 闪白 */
    static void drawFadedString(GuiGraphics graphics, Font font, Component text, int x, int y, int rgbOrArgb, boolean shadow) {
       int col = textColorWithFade(rgbOrArgb);
       if (col != 0) {

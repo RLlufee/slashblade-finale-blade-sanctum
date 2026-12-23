@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 1「断空」几何 Body Pass（精修版：极夜冷靛幽影剑客残影 + 白昼刀刻墨黑空间伤口斩线，0% 暖金）
+// 湮灭之刃 SE 1 几何 Body Pass（冷蓝色残影与暗色斩线，不含暖金色分量）
 uniform sampler2D Sampler0; // R32F 世界场景深度
 uniform sampler2D Sampler1; // 64x64 蓝噪声
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64^3 体积噪声
@@ -74,7 +74,7 @@ void main() {
         float burn = (dissolve > 0.01) ? smoothstep(cutY + 0.12, cutY, h + (nVal - 0.5) * 0.22) : 0.0;
         float scan = smoothstep(0.86, 0.99, sin(h * 52.0 - AbTime * 8.5 + phase01 * 12.0) * 0.5 + 0.5);
         float wireEdge = smoothstep(0.86, 0.99, auxEdge);
-        // 压深躯体主面积为极夜渊蓝与皇家深空蓝，白昼草地上轮廓轮廓锐利绝不发白！
+        // 压深躯体主面积为极夜渊蓝与皇家深空蓝，白昼草地上轮廓轮廓锐利绝不发白
         col = mix(cAbyss * 0.90, cRoyal * 0.42, fresnel * 0.65 + (1.0 - h) * 0.22);
         col += cIndigo * (fresnel * 0.38);
         col += mix(cCyan, cSilver, 0.45) * ((fresnel * 0.55 + wireEdge * 0.22 + scan * 0.25) * (0.55 + 0.35 * energy));

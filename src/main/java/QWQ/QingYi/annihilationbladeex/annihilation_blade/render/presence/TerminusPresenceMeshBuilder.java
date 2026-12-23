@@ -65,7 +65,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
       }
    }
 
-   // 8 片厚晶主碎镜主瓣轮廓（#1/#4/#5 含真实内凹崩缺！）
+   // 8 片厚晶主碎镜主瓣轮廓（#1/#4/#5 含真实内凹崩缺）
    private static final FacetPoly[] SHARD_MAIN_POLYS = new FacetPoly[]{
       // #0 左上标志长锐双生大镜（主瓣，斜裂边 = edge 1）
       new FacetPoly(new float[][]{
@@ -111,7 +111,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
 
    // 大背轮「精密神构 × 断界厚晶」立体巨构专用构网器
    private final TerminusPresenceHaloBuilder haloBuilder = new TerminusPresenceHaloBuilder();
-   // 方案 C 主碎镜拖尾累计 3D 弧长零 GC 复用缓存
+   // 主碎镜拖尾累计 3D 弧长复用缓存
    private final float[] trailCumLen = new float[TerminusPresenceTrailHistory.SHARD_NODES];
 
    // ── 裂口后方 3 片不完整透明折射薄片（狭长锋利碎玻璃楔形，绝无 90° 直角，仅靠清透玻璃折光 + 内部短裂纹 + Warp 刚性错位显形） ──
@@ -123,7 +123,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
       // 幕 2：右上高空深景尖楔玻璃幕（切过背景右绿/灰柱）
       { { -0.72F, -0.58F }, { +0.48F, -0.90F }, { +0.86F, +0.34F }, { -0.22F, +0.94F } }
    };
-   // 每片仅单顶点极淡渐隐发丝，绝不跨折角形成 L 形直角框！
+   // 每片仅单顶点极淡渐隐发丝，绝不跨折角形成 L 形直角框
    private static final float[][] SHEAR_PANE_RIM_MASK = new float[][]{
       { 0.00F, 0.00F, 0.65F, 0.00F, 0.00F },
       { 0.62F, 0.00F, 0.00F, 0.00F },
@@ -204,7 +204,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
          );
          // Layer 2: 外围三层不同平面/大小的断裂轨道（视觉标志宽主弧 + 偏心交叉弧 + 近/深景接力短弧）
          this.buildMultiPlaneOrbitalArcs(baseX, baseY, baseZ, leftX, leftZ, backX, backZ, scale, vis, phys, shadowSlot);
-         // Layer 3: 8 片非凸厚晶主碎镜（含 2 片双生微裂镜）+ 方案 C 主碎镜 3D 扭转断界墨影锋刃拖尾带
+         // Layer 3: 8 片非凸主碎镜（含 2 片双生微裂镜）与主碎镜 3D 扭转拖尾带
          this.buildDriftingThickShards(
             frame, baseX, baseY, baseZ, leftX, leftZ, backX, backZ,
             riftCx, riftCy, riftCz, phys, deploy, scale, combat, charge, vis, shardBudget, shadowSlot, outShardWorldAnchors
@@ -308,7 +308,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
          float dep0 = cavityDepth * (0.20F + 0.80F * env0);
          float dep1 = cavityDepth * (0.20F + 0.80F * env1);
 
-         // 深凹中脊（向角色方向凹入 -rN * dep，制造真实三维空间裂谷！）
+         // 深凹中脊（向角色方向凹入 -rN * dep，制造真实三维空间裂谷）
          float m0x = cx + rUx * sx0 + rVx * y0 - rNx * dep0;
          float m0y = cy + rUy * sx0 + rVy * y0 - rNy * dep0;
          float m0z = cz + rUz * sx0 + rVz * y0 - rNz * dep0;
@@ -370,7 +370,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
             t0, t1, rNx, rNy, rNz, 0, 0.34F, lipEnergy * 0.78F, alpha, openness
          );
 
-         // ── 后层错开立体折面（严丝合缝咬合主腔内沿，纵深错落 -0.056m + 纵向错位 -0.026m，彻底杜绝脱节悬空缝！） ──
+         // ── 后层错开立体折面（严丝合缝咬合主腔内沿，纵深错落 -0.056m + 纵向错位 -0.026m，彻底杜绝脱节悬空缝） ──
          float bDepthX = -rVx * (0.026F * scale) - rNx * (0.056F * scale);
          float bDepthY = -rVy * (0.026F * scale) - rNy * (0.056F * scale);
          float bDepthZ = -rVz * (0.026F * scale) - rNz * (0.056F * scale);
@@ -621,7 +621,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
    }
 
    /**
-    * 方案 C 主碎镜「断界墨影 × 锋尖双细丝」3D 扭转切痕带构建器：
+    * 主碎镜 3D 扭转拖尾带（暗色带体与边缘双细线）构建器：
     * 采用 Catmull-Rom 2× 弧线细分 + 尾端刀锋收拢 + 速度门控（待机 0 杂乱，奔跑/急转/拔刀平滑绽放）。
     */
    private void buildShardTrailRibbons(FxFrame frame, TerminusPresencePhysics phys, int shardBudget, float combat, float vis) {
@@ -646,7 +646,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
          int uv1x = PART_SHARD_TRAIL | ((i & 15) << 4);
          int uv2yOuter = packUnit16(isOuter ? 1.0F : 0.25F);
 
-         // 1) 按时间窗口截断，再计算真实 3D 累计弧长：彻底消除“静止待机后瞬间拔刀/起跑”时尾部堆叠节点造成的方幕布平截！
+         // 1) 按时间窗口截断，再计算真实 3D 累计弧长：彻底消除“静止待机后瞬间拔刀/起跑”时尾部堆叠节点造成的方幕布平截
          int lastValid = 1;
          for (int k = 1; k < nCnt; k++) {
             lastValid = k;
@@ -711,7 +711,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
                double rBy = catmullRom(hist.shardBotY(i, i0), hist.shardBotY(i, i1), hist.shardBotY(i, i2), hist.shardBotY(i, i3), f) - camY;
                double rBz = catmullRom(hist.shardBotZ(i, i0), hist.shardBotZ(i, i1), hist.shardBotZ(i, i2), hist.shardBotZ(i, i3), f) - camZ;
 
-               // 内凹刀锋锥形收拢（头端 100% 焊死上下尖端，尾端永远按真实 3D 弧长收尖归零！）
+               // 内凹刀锋锥形收拢（头端 100% 焊死上下尖端，尾端永远按真实 3D 弧长收尖归零）
                float taper = Math.max(0.03F, 1.0F - taperAmp * (float)Math.pow(uAge, taperExp));
                double mX = 0.5 * (rTx + rBx), mY = 0.5 * (rTy + rBy), mZ = 0.5 * (rTz + rBz);
                float cTx = (float)(mX + (rTx - mX) * taper);
@@ -764,7 +764,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
    ) {
       float[][] poly = fp.verts;
       int n = poly.length;
-      // 立体厚晶斜倒角缩放：正面 0.915、背面 0.955，3/4 视角可清晰读出沉稳蓝曜厚晶侧壁且绝不发白臃肿！
+      // 立体厚晶斜倒角缩放：正面 0.915、背面 0.955，3/4 视角可清晰读出沉稳蓝曜厚晶侧壁且绝不发白臃肿
       float frontBevel = 0.915F;
       float backBevel = 0.955F;
       float kx = fp.kernelX * halfW;
@@ -797,7 +797,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
       int edgeCenter = packUnit16(0.0F);
       int edgeBorder = packUnit16(1.0F);
 
-      // 保持水密微弧立体厚晶，正面/背面统一平滑主法线，彻底消除星形三角扇辐射折线穿帮（真实宝石斜切脊由片元着色器按连续 UV 空间解析）！
+      // 保持水密微弧立体厚晶，正面/背面统一平滑主法线，彻底消除星形三角扇辐射折线穿帮（真实宝石斜切脊由片元着色器按连续 UV 空间解析）
       float ridgeLift = halfThick * 0.10F;
       float fCx = cx + uX * kx + vX * ky + nX * (halfThick + ridgeLift);
       float fCy = cy + uY * kx + vY * ky + nY * (halfThick + ridgeLift);
@@ -843,7 +843,7 @@ public final class TerminusPresenceMeshBuilder extends TerminusPresencePrimitive
          }
          float t0 = (float)i / (float)n, t1 = (float)(i + 1) / (float)n;
          float wallRim = isSplitEdge ? 1.0F : (0.5F * (this.polyDirRim[i] + this.polyDirRim[j]));
-         // auxG >= 0.92 通知着色器此侧壁为“双生微裂缝隙内切面”，点亮缝隙冷青电光！
+         // auxG >= 0.92 通知着色器此侧壁为“双生微裂缝隙内切面”，点亮缝隙冷青电光
          float wallRole = isSplitEdge ? 0.98F : Mth.clamp(wallRim * 0.82F, 0.0F, 0.82F);
          emitQuadOutward(this.shardBuf,
             this.polyFrontX[i], this.polyFrontY[i], this.polyFrontZ[i], t0, 0.0F, edgeBorder,

@@ -280,7 +280,7 @@ final class StellarisCutsceneChoreographer {
       } else if (mode == StellarisCutsceneController.PlayMode.DEBUG_S3_SLOW) {
          s1Weight = 0.0F; s2Weight = 0.0F; sanctumWeight = 0.0F; s3Weight = 1.0F;
       } else {
-         // 利落硬切权重：S1→S2 极短拉伸切入；Sanctum→S3 0.025s 纯黑核物理直切，彻底消灭双幕糊叠！
+         // 利落硬切权重：S1→S2 极短拉伸切入；Sanctum→S3 0.025s 纯黑核物理直切，彻底消灭双幕糊叠
          float s1Cut = SPACE_S1_END - 0.007F;
          float s2Cut = SPACE_S2_END - 0.0035F;
          float sanCut = SPACE_SANCTUM_END - 0.0012F;
@@ -359,10 +359,10 @@ final class StellarisCutsceneChoreographer {
       // 当前窗口纵横比，用于 3D→2D 体积光中心与 HUD 目标锁定框反投影
       float aspect = currentScreenAspect();
 
-      // ── 物理光学冲量、径向模糊与边缘色散（4D 末尾吞光死寂完全归零；5A 引力波扫镜爆发真实光学震荡！） ──
+      // ── 物理光学冲量、径向模糊与边缘色散（4D 末尾吞光死寂完全归零；5A 引力波扫镜爆发真实光学震荡） ──
       float ignPulse = mode.fullMultiAct ? gaussPulse(spaceU, SPACE_S1_END - 0.004F, 0.011F) : 0.0F;
       float sanctumCutPulse = mode.fullMultiAct ? gaussPulse(spaceU, SPACE_S2_END - 0.002F, 0.009F) : 0.0F;
-      // 5B 贴光子球硬切瞬间：纯物理相对论光行差急切脉冲（取代旧漫画蓝网点！）
+      // 5B 贴光子球硬切瞬间：纯物理相对论光行差急切脉冲（取代旧漫画蓝网点）
       float cut5bPulse = s3Weight * gaussPulse(s3Local, 0.598F, 0.014F);
       float exitPulse = mode.fullMultiAct
          ? smoothstep(0.948F, 0.990F, spaceU) * (1.0F - smoothstep(0.992F, 1.0F, spaceU))
@@ -393,7 +393,7 @@ final class StellarisCutsceneChoreographer {
       float handoffDarkVeil = (mode == StellarisCutsceneController.PlayMode.LIVE_SA || mode == StellarisCutsceneController.PlayMode.LIVE_SPACE_ONLY)
          ? Mth.clamp(exitPulse * 0.52F, 0.0F, 0.52F)
          : 0.0F;
-      // 严禁在 4D→5A 吞光死寂点加全屏洗白闪光！仅在回场/穿壁/5A引力波极短核心保留克制辉光
+      // 严禁在 4D→5A 吞光死寂点加全屏洗白闪光；仅在回场/穿壁/5A引力波极短核心保留克制辉光
       float handoffFlash = Mth.clamp(exitPulse * 0.55F + sanctumWeight * (sp.sanctumShot() == 2 ? wallBreach * 0.20F : 0.0F) + s3Weight * bhShock * 0.12F, 0.0F, 0.62F);
 
       int activeShotId = switch (actPhase) {
@@ -405,7 +405,7 @@ final class StellarisCutsceneChoreographer {
          case S4_BLACKHOLE_DIVE -> 50 + sp.s3Shot();         // 50=5A, 51=5B, 52=5C
       };
 
-      // ── 精准构建本帧 CinemaPost（穿隙体积光反投影 + 12fps 动漫冲击帧 & 水墨冲云转场！） ──
+      // ── 精准构建本帧 CinemaPost（穿隙体积光反投影 + 12fps 动漫冲击帧 & 水墨冲云转场） ──
       StellarisCutsceneController.CinemaPost cinemaPost = buildCinemaPost(
          actPhase, s1Weight, s2Weight, sanctumWeight, s3Weight,
          s1Progress, s2Local, sanLocal, s3Local,
@@ -538,7 +538,7 @@ final class StellarisCutsceneChoreographer {
       float impTear = 0.0F;
 
       if (sanW >= s1W && sanW >= s2W && sanW >= s3W) {
-         // ── Act IV 异宇宙真空衰变 × 3D 星系漏斗塌陷 × 吞光死寂（100% 物理写实风格，零 2D 漫画滤镜！） ──
+         // ── Act IV 异宇宙真空衰变 × 3D 星系漏斗塌陷 × 吞光死寂（100% 物理写实风格，零 2D 漫画滤镜） ──
          Vector3f toCore = new Vector3f(-sp.sanctumCamRel().x, -sp.sanctumCamRel().y, -sp.sanctumCamRel().z);
          float[] uvCore = projectToScreenUv(toCore, sp.sanctumRight(), sp.sanctumUp(), sp.sanctumForward(), sp.sanctumTanHalfFov(), aspect);
          if (uvCore != null) {
@@ -555,7 +555,7 @@ final class StellarisCutsceneChoreographer {
          bloomW = (0.56F + 0.16F * san4bBreach + 0.18F * wallBreach + 0.22F * sp.sanctumImplosion()) * (1.0F - 0.55F * crunchHush);
          streakW = (0.24F + 0.46F * san4bBreach + 0.52F * wallBreach + 0.36F * sp.sanctumImplosion()) * (1.0F - 0.85F * crunchHush);
          ghostW = (0.20F + 0.10F * wallBreach + 0.10F * sp.sanctumImplosion()) * (1.0F - 0.80F * crunchHush);
-         // 4B/4C 关闭径向细线；仅 4D 临界压缩峰值释放克制中心光束，进入吞光死寂最后 0.22s 彻底归零！
+         // 4B/4C 关闭径向细线；仅 4D 临界压缩峰值释放克制中心光束，进入吞光死寂最后 0.22s 彻底归零
          ray0Str = 0.42F * sp.sanctumImplosion();
          ray0Dec = 0.946F;
          ray0Reach = 0.68F;
@@ -579,7 +579,7 @@ final class StellarisCutsceneChoreographer {
          punchy = 0.16F + 0.03F * shock;
          bloomW = Mth.lerp(birthFadeIn, 0.30F, 0.64F) + 0.22F * shock;
          streakW = Mth.lerp(birthFadeIn, 0.12F, 0.46F) + 0.36F * shock;
-         // 5B 贴近黑洞时收紧镜头鬼影，严防迎面炽青吸积盘在纯黑视界阴影内倒映出青色鬼影！
+         // 5B 贴近黑洞时收紧镜头鬼影，严防迎面炽青吸积盘在纯黑视界阴影内倒映出青色鬼影
          ghostW = (0.18F + 0.14F * shock) * (1.0F - 0.72F * sp.bhDive());
          ray0Str = 0.48F * sp.bhAwaken() + 0.56F * shock;
          ray0R = 0.58F; ray0G = 0.92F; ray0B = 1.00F;
@@ -588,7 +588,7 @@ final class StellarisCutsceneChoreographer {
          ray1R = 1.00F; ray1G = 0.70F; ray1B = 0.32F;
          rayThresh = 0.44F;
 
-         // Shot 5C 尾段 0.44s：保留 12fps 日式放射水墨拉丝速写冲云回场，无缝切回 MC 战场！
+         // Shot 5C 尾段 0.44s：保留 12fps 日式放射水墨拉丝速写冲云回场，无缝切回 MC 战场
          if (s3Local >= 0.902F) {
             impMode = 4;
             impStr = smoothstep(0.902F, 0.935F, s3Local);
@@ -597,7 +597,7 @@ final class StellarisCutsceneChoreographer {
             ray0Str *= (1.0F - 0.75F * impStr);
          }
       } else if (s2W >= s1W) {
-         // ── Act III 五大深空天体巡礼特写（凝视期收紧 Bloom 保护 4K 星云/星系纤毫细节，冲刺期释放变形星芒！） ──
+         // ── Act III 五大深空天体巡礼特写（凝视期收紧 Bloom 保护 4K 星云/星系纤毫细节，冲刺期释放变形星芒） ──
          float fb = sp.s2FocusBoost();
          exposure = Mth.lerp(fb, 1.06F, 1.08F);
          punchy = Mth.lerp(fb, 0.14F, 0.11F);
@@ -649,7 +649,7 @@ final class StellarisCutsceneChoreographer {
       List<StellarisCutsceneController.HudTag> tags = new ArrayList<>(3);
 
       if (actPhase == StellarisCutsceneController.ActPhase.S2_GALAXY_WARP) {
-         // Act III 特写巡礼期仅对当前锁定的真实天体绘制极简 3D 反投影瞄准框（详细中文科普由侧边天文档案卡呈现，零重字！）
+         // Act III 特写巡礼期仅对当前锁定的真实天体绘制极简 3D 反投影瞄准框（详细中文科普由侧边天文档案卡呈现，零重字）
          int idx = sp.s2LandmarkIdx();
          if (idx >= 0 && idx < StellarisCutsceneSpaceChoreographer.S2_LANDMARKS.length) {
             StellarisCutsceneSpaceChoreographer.S2Landmark lm = StellarisCutsceneSpaceChoreographer.S2_LANDMARKS[idx];
@@ -669,7 +669,7 @@ final class StellarisCutsceneChoreographer {
       } else if (actPhase == StellarisCutsceneController.ActPhase.S3_ARMILLARY_SANCTUM) {
          // 彻底移除旧 ARMILLARY CORE / PRISM-0X 中心遮挡标签，保留纯净画幅（中央深红真空坍缩警报单独渲染）
       } else if (actPhase == StellarisCutsceneController.ActPhase.S4_BLACKHOLE_DIVE && s3Local >= 0.30F && s3Local < 0.89F) {
-         // 5A 创生爆发期 (0.00..0.30) 保持 100% 裸屏纯净，待视界破壳与喷流破极震慑完毕后再平滑淡入黑洞锁定框！
+         // 5A 创生爆发期 (0.00..0.30) 保持 100% 裸屏纯净，待视界破壳与喷流破极震慑完毕后再平滑淡入黑洞锁定框
          float hudIn = smoothstep(0.30F, 0.38F, s3Local);
          Vector3f toBh = new Vector3f(-sp.bhCamRel().x, -sp.bhCamRel().y, -sp.bhCamRel().z);
          float[] uvBh = projectToScreenUv(toBh, sp.s3Right(), sp.s3Up(), sp.s3Forward(), sp.s3TanHalfFov(), aspect);

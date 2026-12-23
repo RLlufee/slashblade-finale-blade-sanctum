@@ -70,7 +70,7 @@ void main() {
     vec3 emit = vec3(0.0);
 
     if (vPartId == 0) {
-        // 重墨斩风彗星尾迹 HDR：黑墨暗芯保持 0 Bloom，双侧高饱和青/紫/洋红锋刃在前 65% 稳过 Bloom 阈值（单次清晰衰减！）
+        // 重墨斩风彗星尾迹 HDR：黑墨暗芯保持 0 Bloom，双侧高饱和青/紫/洋红锋刃在前 65% 稳过 Bloom 阈值（单次清晰衰减）
         float u = clamp(vUv.x, 0.0, 1.0);
         float hdrEnv = stSafePow(1.0 - u, 1.32);
         float distC = abs(vUv.y - 0.5) * 2.0;

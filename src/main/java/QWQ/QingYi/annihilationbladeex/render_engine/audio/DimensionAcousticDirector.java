@@ -842,7 +842,7 @@ public final class DimensionAcousticDirector {
 
    /**
     * 播放 {@code assets/annihilationbladeex/sounds/terminus/<cue>.ogg} 高清外部母带（全量接通）；
-    * 若外部文件缺失或损坏，自动无痛回退至精调原版复合声景。
+    * 若外部文件缺失或损坏，回退至原版复合音效。
     */
    private static void playTerminusCueOrFallback(
       String cueName,

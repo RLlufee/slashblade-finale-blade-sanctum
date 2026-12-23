@@ -202,7 +202,7 @@ void main() {
         stEvalStringCosmicAbyss(rayDir, InvView, StTime, angFoot, phase, Noise3D, Sampler2, 0.85, abyssBody, starHdr);
 
         if (!hdrPass) {
-            // 极夜墨黑蓝深空截面：完全阻断背后世界透底，一眼看清实心被劈开的深空宇宙断面！
+            // 极夜墨黑蓝深空截面：完全阻断背后世界透底，一眼看清实心被劈开的深空宇宙断面
             vec3 capBody = mix(abyssBody, vec3(0.0003, 0.0012, 0.0065), 0.32);
             float outA = stSaturate(0.998 * alpha * depthVis);
             fragColor = vec4(stSanitize(capBody * outA), outA);
@@ -217,13 +217,13 @@ void main() {
         return;
     }
 
-    // ── Mode 3: SE 2「真实皮肤贴图 4 瓣刚体外壳」（逐像素精确线性距离切口，98% 原皮肤清晰零雾晕！） ──
+    // ── Mode 3: SE 2「真实皮肤贴图 4 瓣刚体外壳」（逐像素精确线性距离切口，98% 原皮肤清晰零雾晕） ──
     if (vMode == 3 && hasSkin) {
         vec4 skinSample = textureLod(EntitySkinTex, clamp(vSkinUv, vec2(0.0005), vec2(0.9995)), 0.0);
         if (skinSample.a <= 0.12) {
             discard;
         }
-        // progB 存精确线性物理距离编码：1.0 = 正在切面上 (0.00m)，0.0 = 距切面 >= 0.40m；片元内指数衰减绝无大三角形虚胖！
+        // progB 存精确线性物理距离编码：1.0 = 正在切面上 (0.00m)，0.0 = 距切面 >= 0.40m；片元内指数衰减绝无大三角形虚胖
         float cutDistM = max(0.0, (1.0 - progB) * 0.40);
         float seamSharp = exp(-cutDistM / 0.022);
         float seamCore  = exp(-cutDistM / 0.009);
@@ -252,7 +252,7 @@ void main() {
             return;
         }
 
-        // HDR 通道：仅沿激光切口最外缘 1.5cm 燃出冰青×星白锐锋，绝不糊掉生物原皮肤像素！
+        // HDR 通道：仅沿激光切口最外缘 1.5cm 燃出冰青×星白锐锋，绝不糊掉生物原皮肤像素
         vec3 cutEdgeGlow = ksCol * (seamSharp * (1.25 + 1.05 * flashBeat) + burnEdge * 2.0 + fresnel * 0.10)
                          + phWhite * (seamCore * (2.4 + 2.0 * flashBeat) + burnEdge * burnEdge * 3.0 + sparkle * 1.1 * dissolveAmt);
         vec3 totalEmit = cutEdgeGlow * energyScale * alpha * depthVis;

@@ -265,7 +265,7 @@ public final class TerminusShardField {
       public float ejectTargetY;
       public boolean swallowTriggeredLaw;
 
-      // E 键奇点全吸闭幕演出缓存（记录触发刹那的真实屏幕极坐标，令 280+ 碎镜无缝螺旋吸入原点！）
+      // E 键奇点全吸闭幕演出缓存（记录触发刹那的真实屏幕极坐标，令 280+ 碎镜无缝螺旋吸入原点）
       public float absorbStartR;
       public float absorbStartAng;
       public float absorbStartRot;
@@ -618,7 +618,7 @@ public final class TerminusShardField {
 
    /**
     * 触发 E 键奇点全吸闭幕演出：快照此刻全部活跃碎镜（含自由悬浮态）的真实屏幕极坐标，
-    * 供随后 0.74s 内 280+ 片碎镜同步化作漫天螺旋流星洪流涌入中央黑洞奇点！
+    * 供随后 0.74s 内 280+ 片碎镜同步化作漫天螺旋流星洪流涌入中央黑洞奇点
     */
    public void beginSingularityAbsorbAll() {
       this.draggedShard = null;
@@ -688,7 +688,7 @@ public final class TerminusShardField {
       return this.findInteractiveShardAt(mx, my, pad) != null;
    }
 
-   /** 开启新一次 Tooltip 碎裂会话：刷新随机种子，使下次展示获得完全不同的 360° 玻璃碎裂布局与轮廓！ */
+   /** 开启新一次 Tooltip 碎裂会话：刷新随机种子，使下次展示获得完全不同的 360° 玻璃碎裂布局与轮廓 */
    public void rollNewFractureSession() {
       this.fractureSeed = this.layoutSolver.nextFractureSeed();
       this.draggedShard = null;
@@ -869,7 +869,7 @@ public final class TerminusShardField {
       float dt = this.prevClockSec < 0.0F ? (1.0F / 60.0F) : Mth.clamp(timeSec - this.prevClockSec, 0.001F, 0.05F);
       this.prevClockSec = timeSec;
 
-      // E 键奇点全吸闭幕演出分支：0.00~0.74s 全元素螺旋吸入黑洞，随后坍缩成白点与细刃并落句！
+      // E 键奇点全吸闭幕演出分支：0.00~0.74s 全元素螺旋吸入黑洞，随后坍缩成白点与细刃并落句
       TerminusPoemDirector.ClosingSnapshot closing = inter.closing();
       if (closing.active() || inter.singularityDismissProgress() > 0.001F) {
          float absorbPhase = closing.active()

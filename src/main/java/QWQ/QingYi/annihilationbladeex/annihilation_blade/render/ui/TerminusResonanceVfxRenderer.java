@@ -136,7 +136,7 @@ public final class TerminusResonanceVfxRenderer {
 
    /**
     * 在锁定交互态定期录制一张轻量历史画面存入 3 槽环形缓冲（每 0.30s 仅一次 GPU Blit），
-    * 供「因果坍缩」投入瞬间直接冻结约 {@code 0.90s} 前的真实过去帧！
+    * 供「因果坍缩」投入瞬间直接冻结约 {@code 0.90s} 前的真实过去帧
     */
    public void recordHistoryRingIfDue(TerminusLiquidGlassPass.LayoutSpec spec) {
       TerminusLiquidGlassPass glassPass = TerminusLiquidGlassPass.INSTANCE;
@@ -312,7 +312,7 @@ public final class TerminusResonanceVfxRenderer {
     * Pass Z2A / Z2B 双夹层 GPU 立体几何渲染（{@code ab_tooltip_resonance_geo}，单次动态 VBO 批处理）：
     * <ul>
     *   <li>{@code frontLayer == false}（Z2A 环后层，位于 360° 外环与环后碎镜之前）：绘制背半程 {@code curDepthZ < 0} 的 3D 棱晶幻影千刃与流光剑尾；</li>
-    *   <li>{@code frontLayer == true}（Z2B 环前层，位于环前碎镜玻璃之后、核心文字之前，100% 永不压字！）：绘制全息琥珀双层时序残影与轨迹光丝、
+    *   <li>{@code frontLayer == true}（Z2B 环前层，位于环前碎镜玻璃之后、核心文字之前，100% 永不压字）：绘制全息琥珀双层时序残影与轨迹光丝、
     *       前半程 {@code curDepthZ >= 0} 的 3D 棱晶幻影千刃、以及绕黑洞外缘悬链弧线的 3D 金属浮雕黑金因果锁链与六芒锚扣。</li>
     * </ul>
     */
@@ -373,7 +373,7 @@ public final class TerminusResonanceVfxRenderer {
          triCount += this.geoEmitter.emitChronoPastGhosts(bb, res, field, poseTx, poseTy, scaleX, scaleY, fbH, guiScale, spec.timeSec());
       }
 
-      // 2. 3D 立体棱晶幻影千刃（Kind 0 剑身 + Kind 1 高斯丝绸剑尾），按 curDepthZ 分 Z2A 环后 / Z2B 环前双夹层立体穿插！
+      // 2. 3D 立体棱晶幻影千刃（Kind 0 剑身 + Kind 1 高斯丝绸剑尾），按 curDepthZ 分 Z2A 环后 / Z2B 环前双夹层立体穿插
       triCount += this.geoEmitter.emitPhantomBladesLayer(bb, res, bhCxPx, bhCyPx, rPxX, rPxY, guiScale, frontLayer);
 
       // 3. 仅在 Z2B（frontLayer=true）绘制绕视界外缘悬链弧线的 3D 金属浮雕黑金因果锁链（Kind 2）与六芒锚扣/星珠（Kind 3）
@@ -475,7 +475,7 @@ public final class TerminusResonanceVfxRenderer {
          float localBp = hasZone ? vz.evalZoneWeight(tw.cx, tw.cy) : 0.0F;
          float wx = bhCx + tw.cx * clusterR;
          float wy = bhCy - tw.cy * clusterR;
-         // 精确计算旋转后狭缝的垂直半高（修复旧版忽略 angleRad 导致标签压在斜狭缝上的问题！）
+         // 精确计算旋转后狭缝的垂直半高（修复旧版忽略 angleRad 导致标签压在斜狭缝上的问题）
          float halfLenGui = tw.halfLenNorm * clusterR;
          float halfWidGui = tw.halfWidthNorm * clusterR;
          float extY = Math.abs(Mth.sin(tw.angleRad)) * halfLenGui + Math.abs(Mth.cos(tw.angleRad)) * halfWidGui;
@@ -562,7 +562,7 @@ public final class TerminusResonanceVfxRenderer {
 
       this.ensureBlitReadFbo();
       try {
-         // 若环形缓冲已有历史录制，抽取最老一帧（约 T -0.60s ~ -0.90s 真过去帧！）
+         // 若环形缓冲已有历史录制，抽取最老一帧（约 T -0.60s ~ -0.90s 真过去帧）
          if (this.ringFilledCount > 0 && this.ringW > 2 && this.ringH > 2) {
             int oldestSlot = (this.ringFilledCount >= PAST_RING_SLOTS) ? this.ringWriteIdx : 0;
             int ringFbo = this.ringFbos[oldestSlot];

@@ -52,7 +52,7 @@ void main() {
         grad = vec2(uR - uL, uU - uD) * 0.5;
         float lap = abs((uL + uR + uD + uU) - 4.0 * uC);
         float slopeMag = length(grad);
-        // 仅当波峰梯度与曲率超出微小死区才施加折射与辉光（无波区 100% 原像素直通！）
+        // 仅当波峰梯度与曲率超出微小死区才施加折射与辉光（无波区 100% 原像素直通）
         crestEnergy = smoothstep(0.015, 0.36, slopeMag + lap * 0.55);
     } else {
         // ── 模式 B（BALANCED 档）：零 FBO 解析引力波环叠加折射兜底 ──

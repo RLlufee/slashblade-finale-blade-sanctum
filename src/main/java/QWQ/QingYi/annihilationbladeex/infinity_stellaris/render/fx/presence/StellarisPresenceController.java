@@ -155,7 +155,7 @@ public final class StellarisPresenceController {
       return !this.tracked.isEmpty();
    }
 
-   /** 若仅本地玩家持有且当前第一人称已完全淡出至 0，则直接短路返回 false，做到第一人称 0.00ms 零耗！ */
+   /** 若仅本地玩家持有且当前第一人称已完全淡出至 0，则直接短路返回 false，做到第一人称 0.00ms 零耗 */
    public boolean hasVisibleGeometry() {
       if (this.tracked.isEmpty()) {
          return false;
@@ -207,7 +207,7 @@ public final class StellarisPresenceController {
          }
          entry.physics.updateForPlayer(player, entry.holdingBlade, hideInFp, frame.partialTick);
 
-         // 注意：即使本地玩家处于第一人称画面淡出，依然为第三人称光影阴影投射提供物理轮廓！
+         // 注意：即使本地玩家处于第一人称画面淡出，依然为第三人称光影阴影投射提供物理轮廓
          boolean needShadow = entry.physics.deploySpring.value > 0.04F;
          boolean visibleInCam = entry.physics.effectiveAlpha() * auraAlpha > 0.005F;
          if (!visibleInCam && !needShadow) {
@@ -236,7 +236,7 @@ public final class StellarisPresenceController {
       return visible > 0 && builder.uploadFrame();
    }
 
-   /** 第一人称时仍同步投射背后极星翼简化剪影到光影贴图，让玩家低头可见脚下真实翼影！ */
+   /** 第一人称时仍同步投射背后极星翼简化剪影到光影贴图，让玩家低头可见脚下真实翼影 */
    private static void recordShadowOnlyWings(ShadowProxy.PlayerSlot slot, StellarisPresencePhysics phys) {
       float deploy = Mth.clamp(phys.deploySpring.value, 0.0F, 1.0F);
       if (deploy < 0.05F) {

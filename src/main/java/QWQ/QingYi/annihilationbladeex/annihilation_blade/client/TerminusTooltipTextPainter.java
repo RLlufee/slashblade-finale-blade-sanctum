@@ -81,7 +81,7 @@ final class TerminusTooltipTextPainter {
    ) {
       int coreN = field.coreCount();
       TerminusShardField.Shard titleShardRef = null;
-      // 先注册 BACK 层，再注册 FRONT 层，保证命中检测（倒序遍历）永远优先前层！
+      // 先注册 BACK 层，再注册 FRONT 层，保证命中检测（倒序遍历）永远优先前层
       for (int layer = 0; layer < 2; layer++) {
          boolean wantFront = (layer == 1);
          for (int i = 0; i < coreN; i++) {
@@ -107,7 +107,7 @@ final class TerminusTooltipTextPainter {
             }
          }
       }
-      // 最后注册主皇冠右上裂边伴生的「观星 / 蓝图」微型晶粒，确保点击优先级高于皇冠本体且跟随 360° 任意位置与倾角！
+      // 最后注册主皇冠右上裂边伴生的「观星 / 蓝图」微型晶粒，确保点击优先级高于皇冠本体且跟随 360° 任意位置与倾角
       if (pinned && titleShardRef != null && titleShardRef.active
          && titleShardRef.swallowPhase == TerminusShardField.SwallowPhase.NORMAL) {
          TerminusShardField.Shard s = titleShardRef;
@@ -199,7 +199,7 @@ final class TerminusTooltipTextPainter {
             int bpCol = readFocus > 0.35F ? COLOR_BP_WHITE : COLOR_BP_SILVER;
             int baseCol = lerpRgb(voidCol, bpCol, localBp);
 
-            // 诗句碎镜在任何分辨率下优先微调缩放完整显示，绝不对最长英文分句打省略号！
+            // 诗句碎镜在任何分辨率下优先微调缩放完整显示，绝不对最长英文分句打省略号
             String displayText = s.primaryText;
             int rawW = Math.max(1, font.width(displayText));
             float safeFitW = s.boxW * 0.96F;
@@ -232,7 +232,7 @@ final class TerminusTooltipTextPainter {
             graphics.pose().popPose();
          }
 
-         // 2. 再绘制核心承载碎镜文字（平时带 ±3°~6° 自然倾角、靠近平滑扶正，并叠加 +4.2px 悬浮全息视差！）
+         // 2. 再绘制核心承载碎镜文字（平时带 ±3°~6° 自然倾角、靠近平滑扶正，并叠加 +4.2px 悬浮全息视差）
          for (int i = 0; i < coreN; i++) {
             TerminusShardField.Shard s = field.shardAt(i);
             if (!s.active || s.effectiveFront != frontLayer || s.dragged != wantDragged || s.textAlpha <= 0.04F) {
@@ -316,7 +316,7 @@ final class TerminusTooltipTextPainter {
    ) {
       // 左侧独立高浮空 3D 悬浮刀体图标（蓝图态仍刻意保留小刀原色线索，与场景 3D 解剖刀身呼应）
       if (alpha >= 0.16F) {
-         // 必须在修改 ShaderColor 前先 flush 已缓冲的 LORE / CORE 文字批次，防止 renderItem 触发 flush 时把先前文字错误乘上 TITLE 的 alpha！
+         // 必须在修改 ShaderColor 前先 flush 已缓冲的 LORE / CORE 文字批次，防止 renderItem 触发 flush 时把先前文字错误乘上 TITLE 的 alpha
          graphics.flush();
       ImmediatelyFastCompat.flushHudBatchingIfActive();
          float iconT = Mth.clamp((alpha - 0.16F) / 0.78F, 0.0F, 1.0F);
@@ -338,7 +338,7 @@ final class TerminusTooltipTextPainter {
          }
       }
 
-      // 右上裂边伴生的锐角斜切微晶开关（「观星」「蓝图」与碎镜同源水晶语言；文案严格跟全局蓝图态对齐，视觉随 Ø-01 局部蓝图变色！）
+      // 右上裂边伴生的锐角斜切微晶开关（「观星」「蓝图」与碎镜同源水晶语言；文案严格跟全局蓝图态对齐，视觉随 Ø-01 局部蓝图变色）
       int rightLimitX = Math.round(hw + 2.0F);
       int badgeY = Math.round(-hh + 1.0F);
       if (inter.pinned()) {
@@ -555,7 +555,7 @@ final class TerminusTooltipTextPainter {
 
    /**
     * 无框单行悬停联动微注：锁定态悬停 SA/SE 碎镜略作停留（>0.22s）后，在碎镜外侧以极克制无框单行微字
-    * 提示当前场面的法则联动走向（如场上已有 Ψ-01 时悬停幻影审判提示“自 Ψ 时窗破门齐射”），绝不新增底部黑条！
+    * 提示当前场面的法则联动走向（如场上已有 Ψ-01 时悬停幻影审判提示“自 Ψ 时窗破门齐射”），绝不新增底部黑条
     */
    static void renderHoveredResonanceWhisper(
       GuiGraphics graphics,

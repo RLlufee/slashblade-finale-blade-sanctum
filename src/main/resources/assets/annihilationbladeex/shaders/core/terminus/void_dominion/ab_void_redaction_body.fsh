@@ -83,13 +83,13 @@ void main() {
         return;
     }
 
-    // partId == 2: 中枢环绕 3D 判决铭文弧（仅渲染朝向观测者的正面弧段，彻底消除背面镜像字穿帮！）
+    // partId == 2: 中枢环绕 3D 判决铭文弧（仅渲染朝向观测者的正面弧段，彻底消除背面镜像字穿帮）
     float frontVis = smoothstep(0.04, 0.26, vFacing);
     if (frontVis <= 0.005) discard;
     float slotIdx = float(vCodeId & 3);
     float textMask = 0.0;
     if (AtlasMeta.x > 0.5) {
-        // 放宽水平缩放至 1.06，同时融合 SDF(0.46 阈值加粗防远距断笔) 与高清原字 Alpha(.r)，确保中文四语言锐利正读！
+        // 放宽水平缩放至 1.06，同时融合 SDF(0.46 阈值加粗防远距断笔) 与高清原字 Alpha(.r)，确保中文四语言锐利正读
         float uAtlas = (vUv.x - 0.5) * 1.06 + 0.5;
         float uIn = step(0.005, uAtlas) * step(uAtlas, 0.995);
         float slotCount = max(AtlasMeta.y, 1.0);

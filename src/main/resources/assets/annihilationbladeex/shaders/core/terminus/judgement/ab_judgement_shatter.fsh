@@ -49,7 +49,7 @@ vec3 reconstructRay(vec2 uv) {
     return normalize((InvView * vec4(viewDir, 0.0)).xyz);
 }
 
-// 确定性晶裂微折角（长直锋锐晶段 + 极稀疏 1~2 处锐利转折，绝不成蜿蜒波浪蚯蚓线！）
+// 确定性晶裂微折角（长直锋锐晶段 + 极稀疏 1~2 处锐利转折，绝不成蜿蜒波浪蚯蚓线）
 float crystalJitter(float alongDist, float seed) {
     float p1 = alongDist * 1.65 + seed * 13.7;
     float p2 = alongDist * 4.30 + seed * 29.3;
@@ -93,7 +93,7 @@ void evalCrystalCut(
     vec2 o = dir * (side * prm.x * along * band * parallax);
     offsetAccum += vec2(o.x / max(aspect, 0.5), o.y);
 
-    // 中心裂口略宽（~12px）、向屏幕四角自然收窄为剃刀锋（避免等宽黑胶带感！）× 1.2px 高饱和冰青双唇
+    // 中心裂口略宽（~12px）、向屏幕四角自然收窄为剃刀锋（避免等宽黑胶带感）× 1.2px 高饱和冰青双唇
     float razorW = clamp(prm.y * 0.44, 0.00042, 0.00082);
     float centerTaper = 0.52 + 0.68 * exp(-abs(tNorm - 0.5) * 1.15);
     float gapHalf = min(abs(prm.x) * 0.24, 0.0088) * (0.45 + 0.55 * infMode) * centerTaper;
@@ -149,7 +149,7 @@ void main() {
     if (count > 8) evalCrystalCut(CutsE[0], CutsE[1], p, aspect, depthFactor, 8, offset, seam, gap, cellCode);
     if (count > 9) evalCrystalCut(CutsE[2], CutsE[3], p, aspect, depthFactor, 9, offset, seam, gap, cellCode);
 
-    // 同一多边形碎块内共享明显独立缩放 + 微偏置（真正像碎裂的镜面拼图错位！）
+    // 同一多边形碎块内共享明显独立缩放 + 微偏置（真正像碎裂的镜面拼图错位）
     if (cellZoomAmp > 0.002 && count > 0) {
         float ch = fract(sin(cellCode * 12.9898 + 78.233) * 43758.5453);
         float ch2 = fract(sin(cellCode * 41.1234 + 19.731) * 29431.8173);
@@ -178,7 +178,7 @@ void main() {
         )), vec3(0.0));
     }
 
-    // 极冷保高光黑丝绒压暗（修复旧版 veilDim 平方退化：单发直接压暗白昼草地 62%~72%，让斩痕与碎晶锐利凸显！）
+    // 极冷保高光黑丝绒压暗（修复旧版 veilDim 平方退化：单发直接压暗白昼草地 62%~72%，让斩痕与碎晶锐利凸显）
     if (veilDim > 0.004) {
         float luma = stLuma(finalRgb);
         float protect = smoothstep(0.95, 2.4, luma);
@@ -203,7 +203,7 @@ void main() {
         finalRgb = mix(finalRgb, mix(cAbyss * 0.28, abyss * 1.15, 0.88), gapW);
     }
 
-    // 手术刀级双唇锋芒（严控能量，保留宽黑深渊裂缝主体 × 高饱和 1.5px 电冰青/靛紫双唇，绝不成粗白激光棒！）
+    // 手术刀级双唇锋芒（严控能量，保留宽黑深渊裂缝主体 × 高饱和 1.5px 电冰青/靛紫双唇，绝不成粗白激光棒）
     vec3 addEmit = vec3(0.0);
     if (seam > 0.004 && edgeGlow > 0.004) {
         float sc = min(seam * edgeGlow, 1.85);

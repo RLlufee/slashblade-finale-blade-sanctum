@@ -77,7 +77,7 @@ vec3 evalLensedCosmosHdr(sampler2D milkySampler, vec3 dir, float timeSec, float 
                 + mix(vec3(0.014, 0.075, 0.42), vec3(0.16, 0.035, 0.46), warmRatio) * (mwBand * 0.14)
                 + vec3(0.08, 0.48, 0.85) * (stSafePow(mwBand, 2.5) * 0.09);
 
-    // 4 层高锐度针尖恒星：密布深空钻石尘埃，经引力透镜拉丝后呈纤细弯曲星轨！
+    // 4 层高锐度针尖恒星：密布深空钻石尘埃，经引力透镜拉丝后呈纤细弯曲星轨
     vec3 stars = vec3(0.0);
     for (int layer = 0; layer < 4; layer++) {
         float scale = (layer == 0) ? 56.0 : ((layer == 1) ? 112.0 : ((layer == 2) ? 198.0 : 310.0));
@@ -174,7 +174,7 @@ float evalDiskHalfHeight(float rCyl, float rIn, float rOut) {
     return 0.036 + 0.235 * stSafePow(arch, 0.82) * (0.66 + 0.34 * (1.0 - u));
 }
 
-// 单层精确解析求交星云薄片着色器（5 层紧致纺锤收束 × 中段暗尘沟谷 × 蓬松弧形回卷收束云臂！）
+// 单层精确解析求交星云薄片着色器（5 层紧致纺锤收束 × 中段暗尘沟谷 × 蓬松弧形回卷收束云臂）
 vec4 evalNebulaSheetHdr(
     sampler2D nebulaSampler,
     vec3 hitPos,
@@ -290,7 +290,7 @@ vec4 evalNebulaSheetHdr(
 }
 
 // 360° 巨幅外环抱「深空星渊裂隙环」：同时输出背半圈 (outBackRing) 与前半圈 (outFrontRing)
-// 集成：顺时针蓄力进度光弧 + 前沿炽白彗星头 + 闭合锁止冲击波 + 悬停磁吸高亮/刻度 + 单击双向对撞脉冲波！
+// 集成：顺时针蓄力进度光弧 + 前沿炽白彗星头 + 闭合锁止冲击波 + 悬停磁吸高亮/刻度 + 单击双向对撞脉冲波
 void evalEmbracingCosmosRingBoth(
     sampler2D ridgeSampler,
     vec4 ringPinMeta,

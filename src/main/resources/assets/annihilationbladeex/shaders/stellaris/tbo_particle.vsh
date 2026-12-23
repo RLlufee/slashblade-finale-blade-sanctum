@@ -31,7 +31,7 @@ void main() {
     float shapeId = floor(d2.w + 0.0001);
     float seed = fract(d2.w);
 
-    // 亚像素角下限钳位 + (orig/clamped)² 面积能量守恒：远看数千颗绕行星尘如连续星雾，彻底杜绝高频爆闪！
+    // 亚像素角下限钳位 + (orig/clamped)² 面积能量守恒：远看数千颗绕行星尘如连续星雾，彻底杜绝高频爆闪
     float centerDist = max(length(pos), 0.15);
     float minAngularRadius = centerDist * 0.0016;
     float radius = max(origRadius, minAngularRadius);

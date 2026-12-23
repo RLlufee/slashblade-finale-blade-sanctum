@@ -532,7 +532,7 @@ void main() {
                 }
                 astro += stStarfieldLut(finalExit, StTime, lensedPixA, Sampler2) * (0.35 + 0.65 * dustTrans);
 
-                // 白昼保底：捕获图集若命中原版亮天光，则平滑溶向原版线性天色；SA 夺夜（nightOv → 1）彻底压除蓝天渗边！
+                // 白昼保底：捕获图集若命中原版亮天光，则平滑溶向原版线性天色；SA 夺夜（nightOv → 1）彻底压除蓝天渗边
                 vec3 envSky = astro;
                 if (CaptureMeta.z > 0.5 && nightOv < 0.995) {
                     vec4 skyCap = stSampleCaptureAtlas(WorldCaptureTex, finalExit, CaptureMeta.x);

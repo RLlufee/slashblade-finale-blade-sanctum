@@ -38,7 +38,7 @@ import org.lwjgl.opengl.GL13;
  *       Part 4 吞噬沿脊十字空间刃闪；</li>
  *   <li><b>{@code warpVbo}（Stage 2b 真 3D 玻璃棱面折射 {@code warpMask}）</b>：
  *       紧贴断壁周缘的 6 块倾斜厚切水晶折面 + 断壁外裙 + 3 秒愈合残疤微颤折射细痕，
- *       彻底消灭旧版 2D 屏幕大绿圈拉扯！</li>
+ *       仅绘制 3D 空间结构，不使用屏幕空间 2D 环形扭曲。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -201,10 +201,10 @@ public final class TerminusCausalityMeshBuilder {
       // 1. 活跃张开态：Part 0 深凹高维星渊与4D晶格矩阵 + Part 1 极暗黑曜矿物断壁 + Part 2 碎晶与折面折射
       if (crackOpen > 0.012F && lenScale > 0.02F) {
          float halfH = node.halfHeight * lenScale;
-         // 适度拓宽门缝视野（maxHalfW = 0.255*halfH）：既保持狭长剑伤剪影，又清晰展现深处旋转的4D超立方体星群与流动星云！
+         // 适度拓宽门缝视野（maxHalfW = 0.255*halfH）：既保持狭长剑伤剪影，又清晰展现深处旋转的4D超立方体星群与流动星云
          float openClamp = Math.min(crackOpen, 1.25F);
          float maxHalfW = halfH * (0.132F + 0.123F * openClamp);
-         // 与 GLSL cavDepthIso 100% 锁步的无误差深度比（消除斜视中脊折角），同时保持充裕 D24 深度吞噬生物！
+         // 与 GLSL cavDepthIso 100% 锁步的无误差深度比（消除斜视中脊折角），同时保持充裕 D24 深度吞噬生物
          float cavityDepth = maxHalfW * 0.72F;
          // 断壁改为薄而碎的暗曜矿物剥片，厚度由多层真实三角面表现，绝不形成宽塑料亮框。
          float rimWidth = Mth.clamp(maxHalfW * 0.16F + 0.014F * node.visualScale, 0.024F, 0.080F);
@@ -239,7 +239,7 @@ public final class TerminusCausalityMeshBuilder {
             float sx = cx + this.tmpSpine.x * (u * halfH) + this.tmpAcross.x * jagWorld;
             float sy = cy + this.tmpSpine.y * (u * halfH) + this.tmpAcross.y * jagWorld;
             float sz = cz + this.tmpSpine.z * (u * halfH) + this.tmpAcross.z * jagWorld;
-            // 中脊向裂口深处凹陷 cavityDepth，令被吞噬生物沿 -fwd 潜入时经硬件 D24 被门洞真实吞没！
+            // 中脊向裂口深处凹陷 cavityDepth，令被吞噬生物沿 -fwd 潜入时经硬件 D24 被门洞真实吞没
             this.spineX[i] = sx - this.tmpFwd.x * (cavityDepth * taper);
             this.spineY[i] = sy - this.tmpFwd.y * (cavityDepth * taper);
             this.spineZ[i] = sz - this.tmpFwd.z * (cavityDepth * taper);
@@ -417,7 +417,7 @@ public final class TerminusCausalityMeshBuilder {
       }
 
       // 2. 临终合缝封刃线 + 闭合后 3.0 秒透明空间愈合残疤（Part 3）
-      // 仅在裂口已收拢成极窄狭缝（crackOpen < 0.18）或完全闭合后才无痕接棒，绝不在大张开的深渊中央提前浮出残疤双线！
+      // 仅在裂口已收拢成极窄狭缝（crackOpen < 0.18）或完全闭合后才无痕接棒，绝不在大张开的深渊中央提前浮出残疤双线
       float scarOpenGate = 1.0F - FxMath.window(crackOpen, 0.06F, 0.18F);
       float scarVisible = Math.max(residualAlpha, sealGlint) * scarOpenGate;
       if (scarVisible > 0.008F) {
@@ -544,7 +544,7 @@ public final class TerminusCausalityMeshBuilder {
          this.fxVerts += 6;
       }
 
-      // 吞噬前半拍（0..6.8t）：从裂口深处4D核伸出4根极细（1.5cm）折角冰青晶格牵引丝，锚定目标拖入深渊并绷断消散！
+      // 吞噬前半拍（0..6.8t）：从裂口深处4D核伸出4根极细（1.5cm）折角冰青晶格牵引丝，锚定目标拖入深渊并绷断消散
       if (localAge <= 6.8F) {
          float tk = FxMath.clamp01(localAge / 6.8F);
          float tEnv = FxMath.envelope(tk, 0.12F, 0.65F) * globalAlpha;
@@ -560,7 +560,7 @@ public final class TerminusCausalityMeshBuilder {
             for (int t = 0; t < 4; t++) {
                float sSign = (t % 2 == 0) ? 1.0F : -1.0F;
                float vSlot = -0.48F + t * 0.32F;
-               // 起点位于裂口内唇前缘 (+0.04*fwd) 避免被 Part 0 共享 D24 门洞自遮挡，折角探出牢牢钳住目标躯干！
+               // 起点位于裂口内唇前缘 (+0.04*fwd) 避免被 Part 0 共享 D24 门洞自遮挡，折角探出牢牢钳住目标躯干
                float ax = cx + this.tmpFwd.x * (0.04F * burst.visualScale) + this.tmpSpine.x * (vSlot * burst.scarHalfH * 0.68F) + this.tmpAcross.x * (sSign * 0.24F * burst.visualScale);
                float ay = cy + this.tmpFwd.y * (0.04F * burst.visualScale) + this.tmpSpine.y * (vSlot * burst.scarHalfH * 0.68F) + this.tmpAcross.y * (sSign * 0.24F * burst.visualScale);
                float az = cz + this.tmpFwd.z * (0.04F * burst.visualScale) + this.tmpSpine.z * (vSlot * burst.scarHalfH * 0.68F) + this.tmpAcross.z * (sSign * 0.24F * burst.visualScale);
@@ -568,7 +568,7 @@ public final class TerminusCausalityMeshBuilder {
                float bx = tx + this.tmpSpine.x * (vSlot * burst.entityHeight * 0.44F * shrink) + this.tmpAcross.x * (sSign * burst.entityWidth * 0.52F * shrink) + this.tmpFwd.x * (0.28F * shrink);
                float by = ty + this.tmpSpine.y * (vSlot * burst.entityHeight * 0.44F * shrink) + this.tmpAcross.y * (sSign * burst.entityWidth * 0.52F * shrink) + this.tmpFwd.y * (0.28F * shrink);
                float bz = tz + this.tmpSpine.z * (vSlot * burst.entityHeight * 0.44F * shrink) + this.tmpAcross.z * (sSign * burst.entityWidth * 0.52F * shrink) + this.tmpFwd.z * (0.28F * shrink);
-               // 硬朗空间晶体折角中点（外凸 +0.20*fwd，清晰钩拉目标！）
+               // 硬朗空间晶体折角中点（外凸 +0.20*fwd，清晰钩拉目标）
                float kink = (0.22F + 0.08F * (t % 2)) * burst.visualScale * (1.0F - 0.40F * tk) * sSign;
                float mx = (ax + bx) * 0.5F + this.tmpAcross.x * kink + this.tmpFwd.x * (0.20F * burst.visualScale);
                float my = (ay + by) * 0.5F + this.tmpAcross.y * kink + this.tmpFwd.y * (0.20F * burst.visualScale);
@@ -677,7 +677,7 @@ public final class TerminusCausalityMeshBuilder {
       int shardCount = highDetail ? TerminusCausalityNode.SHARDS_PER_RIFT : 3;
       int facetCount = highDetail ? TerminusCausalityNode.REFRACT_FACETS_PER_RIFT : 4;
 
-      // 1) 紧贴断壁的 6 枚纤锋匕首黑曜碎晶（极瘦比例 wid=0.15*len，闭合期平滑缩入裂口消失！）
+      // 1) 紧贴断壁的 6 枚纤锋匕首黑曜碎晶（极瘦比例 wid=0.15*len，闭合期平滑缩入裂口消失）
       float shT = FxMath.window(crackOpen, 0.10F, 0.62F);
       float shardEnv = shT * shT * (3.0F - 2.0F * shT);
       for (int i = 0; i < shardCount; i++) {
@@ -703,7 +703,7 @@ public final class TerminusCausalityMeshBuilder {
          float ca = (float)Math.cos(ang);
          float sa = (float)Math.sin(ang);
 
-         // 局部长轴与横向（内边始终朝向裂口，确保 shader 的 innerEdge 仅点亮迎光内锋！）
+         // 局部长轴与横向（内边始终朝向裂口，确保 shader 的 innerEdge 仅点亮迎光内锋）
          float axX = this.tmpSpine.x * ca + this.tmpAcross.x * (sa * side);
          float axY = this.tmpSpine.y * ca + this.tmpAcross.y * (sa * side);
          float axZ = this.tmpSpine.z * ca + this.tmpAcross.z * (sa * side);
@@ -734,7 +734,7 @@ public final class TerminusCausalityMeshBuilder {
          this.solidVerts += 12;
       }
 
-      // 2) 紧贴断壁的 6 块倾斜水晶玻璃折射棱面（仅提交至 warpBuf，产生干净锐利的水晶玻璃边缘错位！）
+      // 2) 紧贴断壁的 6 块倾斜水晶玻璃折射棱面（仅提交至 warpBuf，产生干净锐利的水晶玻璃边缘错位）
       for (int i = 0; i < facetCount; i++) {
          float u = node.facetAlong[i];
          float taper = (float)Math.pow(Math.max(0.0F, 1.0F - u * u), 1.05);

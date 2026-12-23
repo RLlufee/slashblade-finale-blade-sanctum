@@ -4,7 +4,7 @@
 
 // =================================================================================================
 // 湮灭之刃 SE 4「归墟回响」极夜黑曜多面空间晶盾 × 撞击玻璃裂纹（HDR Emit Pass · c）
-//   - 严格只点亮：受击放射玻璃裂纹 + 迎光 1~2 条单侧晶盾锋刃 + 稀疏星仪断续刻标（压暗 75% 镜面！）
+//   - 严格只点亮：受击放射玻璃裂纹 + 迎光 1~2 条单侧晶盾锋刃 + 稀疏星仪断续刻标（压暗 75% 镜面）
 // =================================================================================================
 uniform sampler2D Sampler1; // SceneDepthTex (R32F)
 uniform sampler3D Noise3D;  // GL_TEXTURE12
@@ -116,7 +116,7 @@ void main() {
         vec3 bpEmit = vec3(0.965, 0.985, 1.0) * (microHex * 1.05 + rimThin * 1.25 + cracks * 1.15) * insideMask;
         emitCol = mix(emitCol, bpEmit, bp);
     } else if (vPartId == 1) {
-        // 仅迎光 2 棱的外沿 1px 燃起高冷金属 HDR 反光，背光 4 棱 0 Bloom！
+        // 仅迎光 2 棱的外沿 1px 燃起高冷金属 HDR 反光，背光 4 棱 0 Bloom
         float lit = smoothstep(0.22, 0.90, dot(normalize(vWorldNorm), normalize(vec3(0.62, 0.72, 0.32))));
         float dVc = clamp(dV, 0.002, 0.12);
         float outerRidge = exp(-pow((vUv.y - 0.93) / max(0.032, dVc * 0.45), 2.0)) * smoothstep(0.76, 0.93, vUv.y);

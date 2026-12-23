@@ -218,7 +218,7 @@ void main() {
         }
     }
 
-    // 非活跃棋盘格像素且重投影有效 → 直接 0 步进返回锐利历史云结果（省下 75% 光线步进算力！）
+    // 非活跃棋盘格像素且重投影有效 → 直接 0 步进返回锐利历史云结果（省下 75% 光线步进算力）
     if (!activeSample && reprojOk) {
         fragColor = vec4(max(stSanitize(reprojected.rgb), vec3(0.0)), clamp(reprojected.a, 0.0, 1.0));
         return;
@@ -293,7 +293,7 @@ void main() {
                 tauLight += sd * (sl * 0.045);
             }
 
-            // 3 八度多散射 Beer-Powder 糖粉银边（令洞缘积雨云墙每一朵翻滚边缘绽放冷冽星辉！）
+            // 3 八度多散射 Beer-Powder 糖粉银边（令洞缘积雨云墙每一朵翻滚边缘绽放冷冽星辉）
             float multiScatter = 0.0;
             float msAmp = 1.0;
             float msExt = 1.0;

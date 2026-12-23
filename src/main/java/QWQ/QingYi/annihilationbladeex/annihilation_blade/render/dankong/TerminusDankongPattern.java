@@ -9,7 +9,7 @@ import org.joml.Vector3f;
  * 精确编排「破界立门 → 瞬狱连闪（实体滞留定格） → 纳刀 0ms 死寂呼吸拍 → 齐斩万界错位与实体同步一分为二 → 磁吸合缝余韵」：
  * <pre>
  *   sheatheT ∈ [0.0, 4.5)  : Act III 纳刀绝对死寂拍 —— 压暗蓄势、切线延伸、所有残影与目标切缝骤然绽亮
- *   sheatheT = 4.5         : 「咔！」合鞘齐斩爆点 —— 实体刚体一分为二、真实世界 3D 区块错位滑移、冲击帧 + Verlet 涟漪
+ *   sheatheT = 4.5         : 「咔」合鞘齐斩爆点 —— 实体刚体一分为二、真实世界 3D 区块错位滑移、冲击帧 + Verlet 涟漪
  *   sheatheT ∈ [4.5, 9.0)  : 极速劈开滑移并短暂失重悬停（peak = 7.2t），断缝深渊星海完全裸露
  *   sheatheT ∈ [9.0, 16.5) : 真实世界刚体板块磁吸回弹「咔哒」合缝归位；实体由外缘晶化消散；残影自下而上烧蚀溶解
  *   sheatheT ∈ [16.5, 38]  : 空间断面门斜斩闭合、余韵星尘飘散与声场耳鸣平滑复原
@@ -18,7 +18,7 @@ import org.joml.Vector3f;
 public final class TerminusDankongPattern {
    /** 纳刀绝对死寂呼吸拍时长（tick，约 0.225 秒，节奏干脆不拖沓）。 */
    public static final float SHEATHE_FREEZE_END = 4.5F;
-   /** 世界切片与实体刚体错位达到峰值的时刻（相对 STOP 的 tick，90ms 轰然爆开！）。 */
+   /** 世界切片与实体刚体错位达到峰值的时刻（相对 STOP 的 tick，90ms 轰然爆开）。 */
    public static final float SLICE_PEAK_TICK = 6.3F;
    /** 世界板块在错位巅峰的失重悬停结束时刻。 */
    public static final float SLICE_HOLD_END = 10.2F;
@@ -56,7 +56,7 @@ public final class TerminusDankongPattern {
 
    /**
     * 真实世界 3D 板块错位滑移进度（0..1）：
-    * 4.5t 瞬间急剧劈开至 1.0，7.4~10.6t 失重悬停展示立体断层，10.6~16.8t 阻尼磁吸合缝归位！
+    * 4.5t 瞬间急剧劈开至 1.0，7.4~10.6t 失重悬停展示立体断层，10.6~16.8t 阻尼磁吸合缝归位
     */
    public static float worldSliceProgress(float sheatheT) {
       if (sheatheT < SHEATHE_FREEZE_END) {
@@ -206,7 +206,7 @@ public final class TerminusDankongPattern {
    }
 
    /**
-    * 严格将一段真实 3D 生物身体切线段投影至屏幕 UV（绝不伪造屏幕正中央假斩线！）。
+    * 严格将一段真实 3D 生物身体切线段投影至屏幕 UV（绝不伪造屏幕正中央假斩线）。
     * 若任一端点在相机背后、整段落在视口外或长度过短，返回 {@code null}；
     * 返回数组格式 {@code [ax, ay, bx, by, influence, screenLen]}，用于只在视野/旁光中的生物身上施加局部切口张力。
     */
@@ -272,7 +272,7 @@ public final class TerminusDankongPattern {
 
    /**
     * 从视野内候选生物切线中择优选出最多 {@code maxCount} 条方向分散、不重合堆叠的切屏线：
-    * 避免多只扎堆怪的切线叠在同一条直线上糊成粗条，确保纳刀齐斩呈现棱角分明的多边形破碎镜面构图！
+    * 避免多只扎堆怪的切线叠在同一条直线上糊成粗条，确保纳刀齐斩呈现棱角分明的多边形破碎镜面构图
     */
    public static void selectDiverseScreenCuts(
       java.util.List<float[]> candidates,
@@ -413,7 +413,7 @@ public final class TerminusDankongPattern {
       }
    }
 
-   /** 沿瞬闪或实体劈裂切口高速单向飙射刀花拉丝与爆裂空间棱晶（75% 沿刀刃切出方向猛冲，强力交代斩击动量！）。 */
+   /** 沿瞬闪或实体劈裂切口高速单向飙射刀花拉丝与爆裂空间棱晶（75% 沿刀刃切出方向猛冲，强力交代斩击动量）。 */
    public static void emitCutCrystalBurst(
       QWQ.QingYi.annihilationbladeex.render_engine.particles.GpuParticles particles,
       net.minecraft.util.RandomSource random,

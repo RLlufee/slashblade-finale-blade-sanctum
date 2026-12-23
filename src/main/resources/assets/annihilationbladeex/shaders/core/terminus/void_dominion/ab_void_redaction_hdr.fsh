@@ -2,7 +2,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 #moj_import <annihilationbladeex:ab_void_glyphs.glsl>
 
-// [REDACTED] 涂黑封条 / 编目铭牌 / 3D 判决铭文（HDR Pass · 克制锐利发白，绝不糊字！）
+// [REDACTED] 涂黑封条 / 编目铭牌 / 3D 判决铭文（HDR Pass · 克制锐利发白，绝不糊字）
 uniform sampler2D Sampler1; // R32F 场景深度
 uniform sampler2D AtlasTex; // 可选 GL_TEXTURE13: TerminusRedactionAtlas 4 槽 SDF 图集
 

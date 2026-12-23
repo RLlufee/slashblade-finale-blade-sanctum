@@ -77,7 +77,7 @@ final class StellarisTooltipMeteorSim {
       float effScale = Mth.clamp(timeScale, 0.05F, 2.0F);
       float simDt = dt * effScale;
       if (allowSpawn && effScale > 0.22F) {
-         // 锁定序幕齐射（7 颗错落流星，其中第 2 颗与第 5 颗精准掠近右上黑洞舱上演引力偏折！）
+         // 锁定序幕齐射（7 颗错落流星，其中第 2 颗与第 5 颗精准掠近右上黑洞舱上演引力偏折）
          if (ctrl.prologueRemaining > 0) {
             ctrl.prologueTimer -= simDt;
             if (ctrl.prologueTimer <= 0.0F) {
@@ -106,7 +106,7 @@ final class StellarisTooltipMeteorSim {
       float bhY = g.podCenterY();
       float bhR = Math.max(20.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
       // 经散射角公式 Δθ≈2GM/(b·v²) 实算校准：擦边距离 ~1.45*bhR 时真实偏折 30°~50° 平滑相对论弧线
-      // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.6×，全池流星向黑洞视界螺旋弯折坠入！
+      // 真空衰变·坍缩演播期间 gravityBoost 跃升至 3.6×，全池流星向黑洞视界螺旋弯折坠入
       float effBoost = Math.max(1.0F, gravityBoost);
       float gm = bhR * bhR * 1650.0F * effBoost;
       float softR2 = bhR * bhR * 0.35F;
@@ -191,7 +191,7 @@ final class StellarisTooltipMeteorSim {
       float vy;
 
       if (aimNearBlackHole && g.blackHoleEnabled()) {
-         // 精心规划自屏幕左上方射出、擦掠黑洞观测舱上方/左侧 1.25~1.75 倍半径的轨道，上演鲜明引力偏折弧线！
+         // 精心规划自屏幕左上方射出、擦掠黑洞观测舱上方/左侧 1.25~1.75 倍半径的轨道，上演鲜明引力偏折弧线
          sx = -18.0F + nextRand01(ctrl) * (sw * 0.36F);
          sy = -16.0F + nextRand01(ctrl) * (sh * 0.16F);
          float bhR = Math.max(22.0F, g.dualBodyPod() ? g.podOuterRadius() : g.podInnerRadius());
@@ -205,7 +205,7 @@ final class StellarisTooltipMeteorSim {
          vx = (dx / len) * speed;
          vy = (dy / len) * speed;
       } else {
-         // 标准左上 → 右下对角切伦科夫流星雨（62% 自顶偏左出生，38% 自左偏上出生，斜掠液态玻璃面板背后！）
+         // 标准左上 → 右下对角切伦科夫流星雨（62% 自顶偏左出生，38% 自左偏上出生，斜掠液态玻璃面板背后）
          if (nextRand01(ctrl) < 0.62F) {
             sx = -20.0F + nextRand01(ctrl) * (sw * 0.68F);
             sy = -18.0F;

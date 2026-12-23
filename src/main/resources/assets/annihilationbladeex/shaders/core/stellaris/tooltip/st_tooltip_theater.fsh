@@ -11,7 +11,7 @@
 //     3. 8 槽真实物理弯曲轨迹流星群（Java 端经弱场史瓦西引力积分生成 head/ctrl/tail 二次贝塞尔曲线）：
 //        - 整体由屏幕左上角斜贯右下角打破原地画圈封闭感；
 //        - 掠过液态玻璃面板背后时经 Pass 0 截屏，穿过玻璃厚倒角自动真实折断并泛起 RGB 微色散；
-//        - 轨道擦近右上角黑洞观测舱的流星受真实黑洞引力弯折成平滑弧线，并在近星点潮汐增亮！
+//        - 轨道擦近右上角黑洞观测舱的流星受真实黑洞引力弯折成平滑弧线，并在近星点潮汐增亮
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 64×64 Void-and-Cluster 蓝噪声（防全屏暗角 8-bit 阶梯色带）
@@ -47,7 +47,7 @@ vec2 distToSegWithT(vec2 p, vec2 a, vec2 b) {
 
 // 评估单颗弯曲轨迹切伦科夫流星（6 段平滑拟合二次贝塞尔曲线）：返回 vec3(headSpark, tailCore, tailGlow)
 vec3 evalCurvedMeteor(vec2 pPx, vec2 headPx, vec2 ctrlPx, vec2 tailPx, float guiScale, float sizeScale) {
-    // 快速外接包围盒剔除（95%+ 像素零曲线迭代！）
+    // 快速外接包围盒剔除（95%+ 像素零曲线迭代）
     float pad = 28.0 * guiScale * sizeScale;
     vec2 bMin = min(headPx, min(ctrlPx, tailPx)) - vec2(pad);
     vec2 bMax = max(headPx, max(ctrlPx, tailPx)) + vec2(pad);
@@ -129,7 +129,7 @@ void main() {
     // ── 1. 中心通透、四周深邃的极夜观测剧场暗角（将白桦树与嘈杂环境推入景深远方） ──
     vec2 relFocus = (pPx - FocusGeom.xy) / max(OutSize * 0.52, vec2(128.0));
     float rFocus = length(relFocus);
-    // 面板正背后仅极轻压暗 14%（完整保留箱子格子给液态玻璃折射！），四周渐沉至 56% 极夜深空
+    // 面板正背后仅极轻压暗 14%（完整保留箱子格子给液态玻璃折射），四周渐沉至 56% 极夜深空
     float vigCurve = smoothstep(0.22, 1.28, rFocus);
     float screenEdge = length((texCoord - 0.5) * vec2(1.15, 1.05));
     float vig = mix(0.14, 0.56, stSaturate(vigCurve * 0.72 + smoothstep(0.32, 0.98, screenEdge) * 0.42));

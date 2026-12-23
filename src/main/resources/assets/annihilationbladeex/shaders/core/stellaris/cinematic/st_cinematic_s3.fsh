@@ -16,7 +16,7 @@ out vec4 outEmit;
 
 // =================================================================================================
 // 星穹电影管线 Act V 卡冈图雅超级黑洞重构版
-//   1. 彻底修复正中心黑点 Bug（captured 径向坠落支精确裁剪 [innerR, outerR] 分段积分，前景吸积盘 100% 完整无洞！）；
+//   1. 彻底修复正中心黑点 Bug（captured 径向坠落支精确裁剪 [innerR, outerR] 分段积分，前景吸积盘 100% 完整无洞）；
 //   2. 1024×1024 无损 MHD 丝状吸积盘 + 暗尘埃吸收/发射辐射传输 + 强多普勒蓝青/熔金反差 + 独立 Alpha 多普勒光晕金字塔；
 //   3. 3072×1536 实拍银河全景引力透镜弯折 + 死去异宇宙 (Universe-β) 暖金星骸潮汐带与真真空相变残光弧 + 高准直马赫激波双极喷流；
 //   4. 严格纯线性 HDR 契约：outColor.a = 穿隙体积光遮挡掩码（黑洞视界阴影 a=0），outEmit.a = 多普勒超额光晕。
@@ -69,7 +69,7 @@ void evalCinematicBlackHoleV2(
     float birthProg = stSaturate(BhPose.w);
 
     // ── 广义相对论准正规模振铃破壳 (Quasinormal Mode Ringdown) ──
-    // birthProg = 0 时 rs = 0.034 (b_c ≈ 0.088 像素级对齐 4D 吞光黑核！)，随后 0.18s 轰然胀开微超调再阻尼锁死至 0.285！
+    // birthProg = 0 时 rs = 0.034 (b_c ≈ 0.088 像素级对齐 4D 吞光黑核)，随后 0.18s 轰然胀开微超调再阻尼锁死至 0.285
     float ringdown = 1.0 - exp(-10.5 * birthProg) * cos(15.5 * birthProg);
     float rs = 0.285 * clamp(0.12 + 0.88 * ringdown, 0.12, 1.10);
     float innerR = rs * 2.12;  // 顺行 Kerr 逼近 ISCO，贴紧动态光子球零断层
@@ -92,7 +92,7 @@ void evalCinematicBlackHoleV2(
     float energy = (0.68 + 0.82 * bhAwaken + 0.36 * bhDive + 0.38 * birthPop);
 
     // ── 3D 球形引力波时空激波环 (Transparent Quadrupole Gravitational Wavefront, birthProg: 0.00..0.48) ──
-    // Kerr 黑洞 l=2,m=2 准正规模四极椭圆曲率波：90% 透明时空弯折 + 棱镜色散 + 焦散放大，绝无玻璃球硬边或塑料环！
+    // Kerr 黑洞 l=2,m=2 准正规模四极椭圆曲率波：90% 透明时空弯折 + 棱镜色散 + 焦散放大，绝无玻璃球硬边或塑料环
     float gwTime = stSaturate(birthProg / 0.48);
     float gwStrength = smoothstep(0.008, 0.055, birthProg) * (1.0 - smoothstep(0.28, 0.48, birthProg));
     float gwImpactR = mix(0.14, camDist * 1.68, stSafePow(gwTime, 1.08));
@@ -109,7 +109,7 @@ void evalCinematicBlackHoleV2(
     float gwSigned = (rawImpactGw - gwRadiusLocal) / gwBandW;
     float gwEnv = (cosToCenter > 0.05 && gwStrength > 0.003)
         ? exp(-(gwSigned * gwSigned) * 1.05) * gwStrength * gwQuad : 0.0;
-    // 强双极四极时空偏折（波前外侧向外推弯、尾迹向内凹陷，将背后银河恒星狠狠拉成透明爱因斯坦弧！）
+    // 强双极四极时空偏折（波前外侧向外推弯、尾迹向内凹陷，将背后银河恒星狠狠拉成透明爱因斯坦弧）
     float gwDeflAngle = (-gwSigned) * gwEnv * mix(0.48, 0.24, gwTime);
 
     vec3 rayStart = relCam;
@@ -170,7 +170,7 @@ void evalCinematicBlackHoleV2(
         float uEscape = 1.0 / max(lensR * 1.04, 1.0);
 
         if (captured) {
-            // ── 根治正中心黑点 Bug：精确截取径向坠落射线在 [innerR, outerR] 内的有效圆盘段并分 4 节高精积分！ ──
+            // ── 根治正中心黑点 Bug：精确截取径向坠落射线在 [innerR, outerR] 内的有效圆盘段并分 4 节高精积分 ──
             float rPlunge0 = length(rayStart);
             if (rPlunge0 > rs * 1.005) {
                 vec3 unitFromBh = rayStart / rPlunge0;
@@ -207,7 +207,7 @@ void evalCinematicBlackHoleV2(
                     break;
                 }
                 stepsDone++;
-                // 吸积盘区内自动加密 Binet 径向步长 ~2.2×，根治前景低掠射沙砾噪点与灯芯绒步进波纹！
+                // 吸积盘区内自动加密 Binet 径向步长 ~2.2×，根治前景低掠射沙砾噪点与灯芯绒步进波纹
                 float inDiskZone = smoothstep(1.0 / (outerR * 1.40), 1.0 / (outerR * 1.05), u);
                 float duCoeff = mix(0.28, 0.13, inDiskZone);
                 float duFloor = mix(0.036, 0.016, inDiskZone) / rs;
@@ -279,7 +279,7 @@ void evalCinematicBlackHoleV2(
     float bcShadow = 2.59807621 * rs;
     float shadowMask = 1.0; // 1 = 非视界阴影可透光, 0 = 绝对漆黑视界阴影
     if (!captured) {
-        // 对逃逸背景射线施加 3D 引力波四极剪切折射（波前扫过整片银河时将背后恒星狠狠推弯再弹回！）
+        // 对逃逸背景射线施加 3D 引力波四极剪切折射（波前扫过整片银河时将背后恒星狠狠推弯再弹回）
         vec3 gwExitDir = exitDir;
         if (abs(gwDeflAngle) > 1.0e-4) {
             gwExitDir = normalize(exitDir * cos(gwDeflAngle) + tangGw * sin(gwDeflAngle));
@@ -288,7 +288,7 @@ void evalCinematicBlackHoleV2(
         vec3 spEmit = vec3(0.0);
         vec3 spCol = stSampleRealMilkyWaySky(Sampler4, Sampler1, gwExitDir, clamp(basePixAng * lensStretch, basePixAng, 0.12), timeSec, seed, envVariant, spEmit);
 
-        // 引力波激波锋面物理 RGB 棱镜色散 + 焦散星光放大（透明曲率波横扫星空的物理视觉效果！）
+        // 引力波激波锋面物理 RGB 棱镜色散 + 焦散星光放大（透明曲率波横扫星空的物理视觉效果）
         if (gwEnv > 0.04) {
             vec3 dumR, dumB;
             float dispAng = 0.022 * gwEnv;
@@ -314,7 +314,7 @@ void evalCinematicBlackHoleV2(
                 spCol += pow(max(hhLin, vec3(0.0)), vec3(1.22)) * hf;
             }
         }
-        // 死去异宇宙 (Universe-β) 赤红余晖退火：刚诞生前 ~0.9s 背景星河残存血红熔金余烬，随引力波远去沉入极夜冷空！
+        // 死去异宇宙 (Universe-β) 赤红余晖退火：刚诞生前 ~0.9s 背景星河残存血红熔金余烬，随引力波远去沉入极夜冷空
         float betaAfterglow = (1.0 - smoothstep(0.14, 0.68, birthProg)) * smoothstep(0.012, 0.10, birthProg);
         if (betaAfterglow > 0.005 && envVariant != 3) {
             float mwL = stLuma(spCol);
@@ -324,7 +324,7 @@ void evalCinematicBlackHoleV2(
         if (abs(obsDopplerG - 1.0) > 0.02) {
             spCol = mix(spCol, stRelativisticDopplerRgb(spCol, obsDopplerG), 0.42);
         }
-        // 第 0 帧承接 4D 吞光绝对死寂（0.012）；随后外围深空先以 0.20 幽暗星辰铺底，透明四极引力波所过之处将其推弯点燃至 1.0（绝不显玻璃球硬边！）
+        // 第 0 帧承接 4D 吞光绝对死寂（0.012）；随后外围深空先以 0.20 幽暗星辰铺底，透明四极引力波所过之处将其推弯点燃至 1.0（绝不显玻璃球硬边）
         float preWaveCosmos = mix(0.012, 0.22, smoothstep(0.020, 0.095, birthProg));
         float skyAmbientWake = smoothstep(0.14, 0.42, birthProg);
         float gwBehindMask = smoothstep(gwRadiusLocal + gwBandW * 1.45, gwRadiusLocal - gwBandW * 1.15, rawImpactGw);
@@ -340,7 +340,7 @@ void evalCinematicBlackHoleV2(
         shadowMask = 0.0;
     }
 
-    // ── 1B. 引力波锋面极克制异步碎裂电离薄纱（10% 细丝点缀，绝不画粗亮青呼啦圈！） ──
+    // ── 1B. 引力波锋面极克制异步碎裂电离薄纱（10% 细丝点缀，绝不画粗亮青呼啦圈） ──
     vec3 gwCol = vec3(0.0);
     vec3 gwEmit = vec3(0.0);
     if (gwEnv > 0.008 && !captured) {
@@ -361,7 +361,7 @@ void evalCinematicBlackHoleV2(
         gwEmit = gwCol * 0.48;
     }
 
-    // ── 2. 通量守恒双层极细光子亚环（第 0 帧亚像素级继承 4D 吞光非对称微月牙，随后准正规模轰然点亮！） ──
+    // ── 2. 通量守恒双层极细光子亚环（第 0 帧亚像素级继承 4D 吞光非对称微月牙，随后准正规模轰然点亮） ──
     vec3 photonRingCol = vec3(0.0);
     float prDoppler = 0.0;
     if (enteredLens) {
@@ -404,7 +404,7 @@ void evalCinematicBlackHoleV2(
         jetCol, jetEmit
     );
 
-    // ── 5. 5B 贴光子球高速掠飞最外缘星流（仅画面边缘 sr > 0.50，绝不干扰黑洞本体！） ──
+    // ── 5. 5B 贴光子球高速掠飞最外缘星流（仅画面边缘 sr > 0.50，绝不干扰黑洞本体） ──
     vec3 diveStreaks = vec3(0.0);
     if (bhDive > 0.42 && !captured) {
         vec2 sc = (texCoord - 0.5) * vec2(max(CamUp.w, 1.0), 1.0);
@@ -476,7 +476,7 @@ void main() {
         exposedEmit = mix(exposedEmit, pEmit, prevBlend);
     }
 
-    // Mode 2: 回场实景交叉融合（与标准 st_composite 的 rawWorld + rawEmit 能量守恒对齐，零亮度跳变！）
+    // Mode 2: 回场实景交叉融合（与标准 st_composite 的 rawWorld + rawEmit 能量守恒对齐，零亮度跳变）
     if (CinematicBlend.x > 1.5 && opacity < 0.999) {
         vec3 worldCol = max(stSanitize(textureLod(Sampler3, uv, 0.0).rgb), vec3(0.0));
         vec3 worldEmit = (FrameMeta.z > 0.5) ? max(stSanitize(textureLod(PrevSceneEmit, uv, 0.0).rgb), vec3(0.0)) : vec3(0.0);
@@ -488,7 +488,7 @@ void main() {
         return;
     }
 
-    // 纯线性 HDR 契约：outColor.a = 穿隙体积光掩码，outEmit.a = 迎面侧非对称多普勒光晕！
+    // 纯线性 HDR 契约：outColor.a = 穿隙体积光掩码，outEmit.a = 迎面侧非对称多普勒光晕
     outColor = vec4(max(stSanitize(exposedCol), vec3(0.0)), godRayMask);
     outEmit = vec4(max(stSanitize(exposedEmit), vec3(0.0)), dopplerHalo);
 }

@@ -7,7 +7,7 @@
 //  - 状态变量从 6 float (pos, dir) 骤降至 2 float (u, du)，每步零 sqrt / cross / normalize，速度提升 4~6 倍；
 //  - 守恒角动量严格不变量，彻底根除 3D RK4 强行归一化导致的角动量漂移与不同步数下视界阴影大小漂移；
 //  - 64~96 步即可轻松超越 3D RK4 400 步精度，并自然解析呈现主像、背面翻折像与 n=1/n=2 高阶光子亚环；
-//  - 轨道平面与倾斜吸积盘平面的交线解析已知（A*cosφ + B*sinφ = 0），盘面穿越角 φ_cross 解析锁定零漏穿！
+//  - 轨道平面与倾斜吸积盘平面的交线解析已知（A*cosφ + B*sinφ = 0），盘面穿越角 φ_cross 解析锁定零漏穿
 
 struct StBinetOrbit {
     vec3 e1;       // 轨道平面单位径向基（指向初始射线位置方向 r0 / |r0|）
@@ -98,7 +98,7 @@ vec3 stBinetPos(StBinetOrbit orb, float u, float phi) {
     return (orb.e1 * cos(phi) + orb.e2 * sin(phi)) * r;
 }
 
-// 由轨道状态 (u, du, phi) 还原精确 3D 单位切向射线方向（逃逸至 u -> 0+ 同样严格精确！）
+// 由轨道状态 (u, du, phi) 还原精确 3D 单位切向射线方向（逃逸至 u -> 0+ 同样严格精确）
 vec3 stBinetDir(StBinetOrbit orb, float u, float du, float phi) {
     float c = cos(phi);
     float s = sin(phi);
@@ -306,7 +306,7 @@ float stNovikovThorneTemp(float r, float innerR) {
 }
 
 // 7. fwidth(b) 通量守恒光子环（支持近光子球滞留门控与多普勒非对称调制，任意距离无断环/闪烁）
-//    重要：调用方必须在一致控制流（任何动态分支或 discard 之前）预先求得 db = fwidth(b)！
+//    重要：调用方必须在一致控制流（任何动态分支或 discard 之前）预先求得 db = fwidth(b)
 float stPhotonRingFluxConserved(float impactB, float dbPixel, float rs, float dwellGate, float dopplerAsym) {
     float bc = 2.59807621 * rs;
     float w0Primary = 0.028 * rs;

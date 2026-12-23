@@ -26,7 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *   <li>过场期 100% 隐藏原版血条/准星/快捷栏/Boss 条，画幅保持绝对纯净；</li>
  *   <li>常规时空遥测与尺标收敛于 2.39:1 上下纯黑边（带高缩放防撞字保护）；</li>
  *   <li>Act II 尾段 → Act III 扫面前（212~242t）于画幅正中渲染 <b>纯黑半透绒底 × 瓷白主字 × 极克制暗猩红警戒线</b>
- *       高危横幅，伴随临界蓄能进度条，在 240t 纯白剃刀降维扫描爆发瞬间干脆撤离！</li>
+ *       高危横幅，伴随临界蓄能进度条，在 240t 纯白剃刀降维扫描爆发瞬间干脆撤离</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -257,7 +257,7 @@ public final class TerminusCutsceneHudHandler {
       g.drawString(font, subtitle, cx - subW / 2, curY, (Math.round(a * 218.0F) << 24) | 0xB8CBE8, false);
       curY += 13;
 
-      // 4. 底部由中心向两侧蓄满的暗猩红临界倒计时条（撞满瞬间纯白扫描撕裂横幅！）
+      // 4. 底部由中心向两侧蓄满的暗猩红临界倒计时条（撞满瞬间纯白扫描撕裂横幅）
       int barFullHalf = Math.max(40, Math.round(panelW * 0.36F));
       int fillHalf = Math.round(barFullHalf * Mth.clamp(snap.alertProgress(), 0.0F, 1.0F));
       g.fill(cx - barFullHalf, curY, cx + barFullHalf, curY + 2, (Math.round(a * 64.0F) << 24) | 0x4A1219);

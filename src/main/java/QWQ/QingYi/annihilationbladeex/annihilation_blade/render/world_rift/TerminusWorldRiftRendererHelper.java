@@ -264,7 +264,7 @@ public final class TerminusWorldRiftRendererHelper {
          }
       }
 
-      // 绷弦预备拍与蓄压期：轻度冷暗角凝聚视线（绝对零 FOV 变动！）
+      // 绷弦预备拍与蓄压期：轻度冷暗角凝聚视线（绝对零 FOV 变动）
       float darkFocus = Math.max(maxTwistTension * 0.20F, maxPreSnap * 0.36F);
       if (darkFocus > 0.02F) {
          optics.vignette = Math.max(optics.vignette, darkFocus * weight);

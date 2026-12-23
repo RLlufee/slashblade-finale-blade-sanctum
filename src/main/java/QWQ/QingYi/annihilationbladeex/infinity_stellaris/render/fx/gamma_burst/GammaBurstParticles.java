@@ -360,7 +360,7 @@ final class GammaBurstParticles {
          return;
       }
 
-      // 2. 贯地期：柱周高速跃迁高压电弧（Style.LIGHTNING_FILAMENT），连接 3D 浮雕环 / 主柱 / 条码壳 / 地表雷击点！
+      // 2. 贯地期：柱周高速跃迁高压电弧（Style.LIGHTNING_FILAMENT），连接 3D 浮雕环 / 主柱 / 条码壳 / 地表雷击点
       if (t <= beamEnd + 2.0F) {
          float env = GammaBurstFx.smoothstep(0.0F, 1.2F, t - warn) * (1.0F - GammaBurstFx.smoothstep(beamEnd - 2.0F, beamEnd + 2.0F, t)) * cancel;
          if (env <= 0.01F) {

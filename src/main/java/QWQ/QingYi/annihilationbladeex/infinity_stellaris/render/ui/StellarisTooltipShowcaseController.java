@@ -720,7 +720,7 @@ public final class StellarisTooltipShowcaseController {
                cb.addArmillaryImpulse(-2.10F);
                cb.spawnResonanceMeteor();
             }
-            // 第四幕 1.42s：三座虫洞同步满弓崩断！爆发全屏三源四极引力波干涉与浑天仪强弹性外扩
+            // 第四幕 1.42s：三座虫洞同步满弓崩断；爆发全屏三源四极引力波干涉与浑天仪强弹性外扩
             if (!this.stage3Fired && this.lawAgeSec >= 1.42F) {
                this.stage3Fired = true;
                cb.pushRipple(this.lawOriginGuiX, this.lawOriginGuiY, 1.0F);
@@ -798,7 +798,7 @@ public final class StellarisTooltipShowcaseController {
             if (!this.stage1Fired && this.lawAgeSec >= 0.62F) {
                this.stage1Fired = true;
             }
-            // 第三幕 0.80s：奇点轰然超新星大爆裂！浑天仪极强外扩过冲 + 3 连深水波自黑洞穿液颈横扫 + 8 颗逃逸星钻齐射！
+            // 第三幕 0.80s：奇点轰然超新星大爆裂；浑天仪极强外扩过冲 + 3 连深水波自黑洞穿液颈横扫 + 8 颗逃逸星钻齐射
             if (!this.stage2Fired && this.lawAgeSec >= 0.80F) {
                this.stage2Fired = true;
                cb.addArmillaryImpulse(5.80F);

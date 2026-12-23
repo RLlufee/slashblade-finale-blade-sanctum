@@ -198,7 +198,7 @@ final class LiquidGlassLawPassRunner {
    }
 
    /**
-    * Pass 5（方案 B）：仅在核心爆发/停拍的 0.12~0.25s 黄金窗于顶层文字与 Readout 胶囊之上叠加极薄瞬间光学层
+    * Pass 5：仅在 0.12~0.25s 窗口于顶层文字与 Readout 胶囊之上叠加低不透明度光学层
     * 严格内置中心正文护罩避免糊字，零拷屏零常驻开销。
     */
    static void renderTopOverlay(LiquidGlassTooltipPass pass, GuiGraphics graphics, LiquidGlassTooltipPass.LayoutSpec spec) {

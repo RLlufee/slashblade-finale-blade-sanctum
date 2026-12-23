@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
  * 服务端 {@code CosmicStringCutLogic} 与客户端 {@code StringCutFx} 共用同一 {@code seed}、{@code origin}、
  * {@code lookDir}、{@code rollDeg} 与锁定目标群：
  * <ul>
- *   <li>方案 B 纯空间破缺：无魔法镰月与光幕，直接围绕每个目标胸腹构筑 2 条按挥刀 {@code roll} 自然共振的
+ *   <li>直接围绕每个目标胸腹构建 2 条按挥刀 {@code roll} 角度偏移的
  *       3D 立体交叉<b>贯穿天地宇宙弦</b>（向上探入云霄 36~56m，向下扎入地表 18~30m）；单挑时在左右远侧补 2 条通天边界弦；</li>
  *   <li>每目标的 2 道真实 3D 斜切面（{@link SlicePlaneData}）直接由贯穿该目标的两条宇宙弦轴向推导，
  *       与 {@code STRING_SLICE} 四瓣刚体滑移 100% 像素级重合；</li>
@@ -396,7 +396,7 @@ public final class StringCutPattern {
             initLoopR, maxGwR, seed0
          );
 
-         // ── 2 道真实 3D 切割平面：直接由贯穿目标的 dir0 / dir1 与视线张成，100% 严丝合缝！ ──
+         // ── 2 道真实 3D 切割平面：直接由贯穿目标的 dir0 / dir1 与视线张成，100% 严丝合缝 ──
          Vec3 n1 = dir0.cross(toTarget);
          if (n1.lengthSqr() < 1.0E-4) {
             n1 = new Vec3(0.45, 0.85, 0.25);
@@ -602,7 +602,7 @@ public final class StringCutPattern {
          return 4;
       }
 
-      // 紧致 Z 形双峰相对论扭结：仅相距 2.6m 却做正反急折（单边 +0.95A、反边 -0.72A），形成锐利肉眼可见的 25°~36° 折角脉冲！
+      // 紧致 Z 形双峰相对论扭结：仅相距 2.6m 却做正反急折（单边 +0.95A、反边 -0.72A），形成锐利肉眼可见的 25°~36° 折角脉冲
       float zSpan = 2.45F + 0.75F * spec.seed01();
       Vec3 ptKinkA = liveAnchor.add(spec.axisDir().scale(sKink)).add(kinkDir.scale(tensionAmp * 0.95F * env));
       Vec3 ptKinkB = liveAnchor.add(spec.axisDir().scale(sKink + zSpan)).add(kinkDir.scale(-tensionAmp * 0.72F * env));

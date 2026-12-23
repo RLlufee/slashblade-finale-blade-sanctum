@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
-// 湮灭之刃真 3D 空间断面门 Body Pass（精修版：暗曜深蓝厚晶裂框 + 深邃极夜星渊门腔 + 斜棱镜面裂纹，避免白甜甜圈与同心圆）
+// 湮灭之刃 3D 空间断面门 Body Pass（深蓝裂框、暗色星空门腔与斜向裂纹，避免白色圆环叠加）
 uniform sampler2D Sampler0; // R32F 世界深度
 uniform sampler2D Sampler1; // 线性 HDR 场景图（SSR 回落）
 uniform sampler2D Sampler2; // WorldCapture 3x2 实时环境立方图集

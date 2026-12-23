@@ -18,7 +18,7 @@ out vec4 outEmit;
 // 升级版双输出线性 HDR 场景改写验证 Pass（/stellaris debug test scene）：
 //  - Attachment 0 (outColor): 改写后的线性世界画面（Hillaire 星穹暮光、3 层银边旋涡云洞、微虫洞折射、实时地形重打光与焦散、大地撕裂深空视差窗）；
 //  - Attachment 1 (outEmit) : 阶段 4 纯 HDR 自发光增量（夺夜亮星、0 步进 360° 环绕极光、非 Voronoi 有机苍穹裂纹、世界锁定晶微闪、零 UB 解析遥测读数与爱因斯坦环），
-//                             正式汇入 6 级泛光、变形星芒、自动曝光与 AgX 色调映射！
+//                             正式汇入 6 级泛光、变形星芒、自动曝光与 AgX 色调映射
 uniform sampler2D Sampler0; // 线性 HDR 场景
 uniform sampler2D Sampler1; // R32F 共享不透明场景深度
 uniform sampler2D Sampler2; // 256x1 普朗克×CIE 黑体色温 LUT
@@ -129,7 +129,7 @@ void main() {
             skyCrack = stOrganicSkyCrack(skyPlane, 56.0, StTime) * smoothstep(0.10, 0.34, rd.y);
         }
 
-        // 低频柔和深空背景进入 outColor，高亮恒星核心/星系核/极光峰/苍穹裂纹进入 outEmit（真正触发 Bloom & 星芒！）
+        // 低频柔和深空背景进入 outColor，高亮恒星核心/星系核/极光峰/苍穹裂纹进入 outEmit（真正触发 Bloom & 星芒）
         vec3 skyBase = twilight + milky + (galaxyA + galaxyB) * 0.45;
         skyBase = mix(skyBase, swirlCloud.rgb, swirlCloud.a * 0.85);
         worldCol = mix(worldCol, skyBase, nightMask);
@@ -206,7 +206,7 @@ void main() {
                 vec3 violetLin = vec3(0.24, 0.10, 1.00);
                 vec3 starWhite = vec3(0.95, 0.99, 1.00);
 
-                // 轻度压暗结界内地面底色以突出全息遥测对比度，同时所有发光线条进入 outEmit 触发泛光！
+                // 轻度压暗结界内地面底色以突出全息遥测对比度，同时所有发光线条进入 outEmit 触发泛光
                 worldCol *= mix(1.0, 0.66, radialEnv * 0.72);
                 vec3 hudEmit = cyanLin * (hexLine * 0.72 + ringMain * 1.85 + circuits * 0.68)
                     + violetLin * (ringInner * 1.55)
@@ -216,7 +216,7 @@ void main() {
         }
     }
 
-    // 5. 爱因斯坦微虫洞物理黑体蓝白锐边进入 outEmit（直接激发电影泛光与变形水平星芒！）
+    // 5. 爱因斯坦微虫洞物理黑体蓝白锐边进入 outEmit（直接激发电影泛光与变形水平星芒）
     if (lensRingGlow > 0.002) {
         vec3 einsteinCol = stSampleBlackbodyLut(Sampler2, 16500.0);
         emitCol += einsteinCol * (lensRingGlow * 2.85 * env);

@@ -192,7 +192,7 @@ public final class TerminusSpatialFractureMeshBuilder {
                );
             }
          }
-         // 端盖封闭（内凹暗膛 + 仅外圈 1.5px 金属亮切框：中心 auxB=0.0 沉黑，外缘 auxB=1.0 锐亮，彻底根除惨白泡沫断面！）
+         // 端盖封闭（内凹暗膛 + 仅外圈 1.5px 金属亮切框：中心 auxB=0.0 沉黑，外缘 auxB=1.0 锐亮，彻底根除惨白泡沫断面）
          if (s == 0 || s == segments) {
             float recessSign = (s == 0) ? 1.0F : -1.0F;
             Vector3f capCenter = new Vector3f(
@@ -249,7 +249,7 @@ public final class TerminusSpatialFractureMeshBuilder {
       Vector3f sideL = new Vector3f(basePos).fma(length * 0.16F, inwardDir).fma(length * 0.26F, axialDir).fma(width * 0.28F, tangentDir);
       Vector3f sideR = new Vector3f(basePos).fma(length * 0.16F, inwardDir).fma(length * 0.26F, axialDir).fma(-width * 0.28F, tangentDir);
 
-      // 内侧导能剃刀斜面（uv.x 在 innerRail -> foreTip 侧 = 1.0，仅内侧一线导能亮锋！）
+      // 内侧导能剃刀斜面（uv.x 在 innerRail -> foreTip 侧 = 1.0，仅内侧一线导能亮锋）
       this.computeTriNormal(foreTip, innerRail, sideL, this.tN);
       emitTri(this.solidBuilder, foreTip, innerRail, sideL, this.tN, 1.0F, 1.0F, 1.0F, 0.25F, 0.18F, 0.5F,
          overload, bpMix, 0.30F, alpha, PART_CLAMP, seedByte, 0.90F, 0.85F, 0.5F);
@@ -464,10 +464,10 @@ public final class TerminusSpatialFractureMeshBuilder {
       }
       norm.normalize();
 
-      // 非对称锐角五边形自然碎裂剪影（避免正菱形与方形纸片！）
+      // 非对称锐角五边形自然碎裂剪影（避免正菱形与方形纸片）
       float[] ax = {  0.00F,  0.54F,  0.34F, -0.46F, -0.58F };
       float[] ay = {  1.00F,  0.22F, -0.88F, -0.72F,  0.36F };
-      float[] lit = { 1.00F,  0.92F,  0.14F,  0.08F,  0.35F }; // 仅右上两锋单侧迎光！
+      float[] lit = { 1.00F,  0.92F,  0.14F,  0.08F,  0.35F }; // 仅右上两锋单侧迎光
 
       Vector3f[] pts = new Vector3f[5];
       for (int i = 0; i < 5; i++) {

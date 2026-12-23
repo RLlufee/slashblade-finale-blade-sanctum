@@ -7,7 +7,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 /**
- * 立体体积星海光幕 3D 放样棱柱壳与新月翼桥×面向相机星海彗尾发射器（实机拓扑终版）。
+ * 体积星海光幕 3D 放样棱柱壳、翼桥与面向相机的拖尾发射器。
  * <p>
  * <ul>
  *   <li><b>抛物新月翼桥（零平切直顶、零台阶硬切）</b>：通过零增量 {@code UV2.x} 低 8 bit 传入 {@code archDepth}，
@@ -101,7 +101,7 @@ final class StarSeaVeilVolumeEmitter {
 
       boolean isSummonedSword = (modeId == 1);
 
-      // 2. 全分辨率外缘流光：近战连斩/展示拱桥保留柔美丝绸边（style=0.16）；幻影剑齐射仅绘游走星尘微彗星（style=0.05，零直白铁丝！）
+      // 2. 全分辨率外缘流光：近战连斩/展示拱桥保留柔美丝绸边（style=0.16）；幻影剑齐射仅绘游走星尘微彗星（style=0.05，零直白铁丝）
       if (drawSkeleton) {
          float skelStyle = isSummonedSword ? 0.05F : 0.16F;
          float railHalfW = (modeId == 0) ? 0.088F : (isSummonedSword ? 0.165F : 0.145F);
@@ -137,7 +137,7 @@ final class StarSeaVeilVolumeEmitter {
          return;
       }
 
-      // 幻影剑翼桥自动赋予平滑抛物新月弧湾深度（避免平直横顶！近战连斩/展示拱桥/独立单剑保持 archDepth=0）
+      // 幻影剑翼桥自动赋予平滑抛物新月弧湾深度（避免平直横顶；近战连斩/展示拱桥/独立单剑保持 archDepth=0）
       float bridgeArchDepth = isSummonedSword
          ? 0.54F * StarSeaVeilMeshBuilder.smoothstep01(1.8F, 5.2F, maxSpan)
          : 0.0F;
@@ -154,7 +154,7 @@ final class StarSeaVeilVolumeEmitter {
          return;
       }
 
-      // 3a. 近中段相干新月星海翼桥 [0 .. bridgeEnd]（局部 u ∈ [0, 1]，谷底深弧回弯、双翼梢贴剑前伸，绝对零平顶硬切！）
+      // 3a. 近中段相干新月星海翼桥 [0 .. bridgeEnd]（局部 u ∈ [0, 1]，谷底深弧回弯、双翼梢贴剑前伸，绝对零平顶硬切）
       float uBridgeGlobalEnd = bridgeEnd / (float)uSegs;
       float bridgeReveal = remapReveal(revealFront, 0.0F, uBridgeGlobalEnd);
       if (bridgeReveal > 0.01F) {
@@ -167,8 +167,8 @@ final class StarSeaVeilVolumeEmitter {
          );
       }
 
-      // 3b. 远端面向相机立体星海彗尾 [tailStart .. uSegs]：外侧彗尾根部顺滑内收衔接翼桥实体边缘（彻底零断空！），
-      //     随后自然过渡至剑轨中心，形成翼桥无缝延展为三条修长星海彗河的连贯流线！
+      // 3b. 远端面向相机立体星海彗尾 [tailStart .. uSegs]：外侧彗尾根部顺滑内收衔接翼桥实体边缘（彻底零断空），
+      //     随后自然过渡至剑轨中心，形成翼桥无缝延展为三条修长星海彗河的连贯流线
       int tailStart = Math.max(0, Math.round(bridgeEnd * 0.42F));
       float uTailGlobalStart = tailStart / (float)uSegs;
       float tailReveal = remapReveal(revealFront, uTailGlobalStart, 1.0F);
@@ -191,7 +191,7 @@ final class StarSeaVeilVolumeEmitter {
          );
       }
 
-      // B 轨面向相机彗尾（共享中剑居中对称直出；外侧剑从翼桥实体边缘平滑弯出零断隙！）
+      // B 轨面向相机彗尾（共享中剑居中对称直出；外侧剑从翼桥实体边缘平滑弯出零断隙）
       buildBillboardCometRails(mb.resampB, mb.resampA, tailStart, bridgeEnd, uSegs, cometMaxHalfW, seamB, mb.tmpArchDir, mb.tmpDu, mb.tmpDv, mb.tmpOutN, mb.forkRailA, mb.forkRailB);
       emitLoftedVeilRange(
          mb, mb.forkRailA, mb.forkRailB,
@@ -488,7 +488,7 @@ final class StarSeaVeilVolumeEmitter {
       float cg = StarSeaVeilMeshBuilder.clamp01(energyScale * 0.5F);
       float cb = StarSeaVeilMeshBuilder.clamp01(collapseWave);
 
-      // 4a. 顶面 (+N) 与底面 (-N)：局部 u 严格跨越 [0.0 .. 1.0]，双端自然羽化零直切！
+      // 4a. 顶面 (+N) 与底面 (-N)：局部 u 严格跨越 [0.0 .. 1.0]，双端自然羽化零直切
       for (int iu = iStart; iu < iEnd; iu++) {
          float u0 = (iu - iStart) / (float)segCount;
          float u1 = (iu + 1 - iStart) / (float)segCount;

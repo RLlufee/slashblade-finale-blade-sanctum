@@ -2,7 +2,7 @@
 
 // 可复用 Far-Face-Only 翻卷电离尘浪代理盒顶点着色器（供 SE 3 与 SA 复用）
 // 输入全局静态 36 顶点单位立方体 [-1, +1]³（严格外法线 CCW），正缩放变换确保 GL_FRONT 恒保留 Far-Face，
-// 配合 GL_DEPTH_CLAMP 使玩家直接步入尘浪内部时 100% 连续无裁切！
+// 配合 GL_DEPTH_CLAMP 使玩家直接步入尘浪内部时 100% 连续无裁切
 in vec3 Position;
 
 uniform mat4 ModelViewMat;

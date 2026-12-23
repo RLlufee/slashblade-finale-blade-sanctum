@@ -7,9 +7,9 @@
 // 可复用 Far-Face-Only 盒步进翻卷电离尘浪着色器（双通道电影实体表现）
 //   - Body（DustParams.x < 0.5）：6~10 步深靛烟灰比尔-朗伯消光，在白昼草地与晴空前立住厚重体积感；
 //   - HDR （DustParams.x >= 0.5）：8~16 步蓝噪抖动 64³ Noise3D 环面翻卷涡流步进 + 朝向白热主柱的
-//     1-Tap 方向自阴影 + Henyey-Greenstein 前向散射 + Beer-Powder 背光银边，令尘云面向主柱内壁炽亮翻涌！
+//     1-Tap 方向自阴影 + Henyey-Greenstein 前向散射 + Beer-Powder 背光银边，令尘云面向主柱内壁炽亮翻涌
 //   - 解析三重终点截断：SceneDepth（严密贴合台阶/墙面）+ ReliefMeta + 解析主柱圆柱交点 tCoreHit
-//     （柱前尘云包裹主柱下缘，柱后尘云被不透光实心主柱 100% 物理遮挡，走进尘浪内部零裁切！）。
+//     （柱前尘云包裹主柱下缘，柱后尘云被不透光实心主柱 100% 物理遮挡，走进尘浪内部零裁切）。
 // =================================================================================================
 uniform sampler2D Sampler0; // 全分辨率 R32F 纯净不透明场景深度
 uniform sampler2D Sampler1; // RGBA32F 3D 浮雕法阵 ReliefMeta
@@ -109,7 +109,7 @@ float evalDustDensity(
         return 0.0;
     }
 
-    // 1. 环面翻卷剖面坐标系（外前沿上冲翻顶、顶冠向柱心卷回、底裙沿地表高速外推！）
+    // 1. 环面翻卷剖面坐标系（外前沿上冲翻顶、顶冠向柱心卷回、底裙沿地表高速外推）
     float minorR = clamp(max(outerR - torusR, torusR * 0.42), 1.35, 5.2);
     float torusH = clamp(minorR * 0.48, 0.85, maxH * 0.44);
     float dr = rHoriz - torusR;
@@ -129,7 +129,7 @@ float evalDustDensity(
         return 0.0;
     }
 
-    // 2. 真实环面截面翻卷旋转采样坐标（stRot2(+θ) 为顺时针采样反演，令尘浪底裙沿地表外推、外前沿上冲翻顶、顶冠向柱心卷回！）
+    // 2. 真实环面截面翻卷旋转采样坐标（stRot2(+θ) 为顺时针采样反演，令尘浪底裙沿地表外推、外前沿上冲翻顶、顶冠向柱心卷回）
     vec2 radDir = (rHoriz > 1.0e-4) ? (localP.xz / rHoriz) : vec2(1.0, 0.0);
     float rollSpeed = 2.05 * (1.18 - 0.42 * expandProg);
     vec2 rolled = stRot2(StTime * rollSpeed) * vec2(dr, dy);

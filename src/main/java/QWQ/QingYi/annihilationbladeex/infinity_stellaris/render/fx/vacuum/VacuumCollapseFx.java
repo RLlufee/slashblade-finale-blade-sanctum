@@ -302,7 +302,7 @@ public final class VacuumCollapseFx extends EngineEffect {
       }
       this.ceilingClearance = (float)Math.max(5.5, robustClearance);
 
-      // 精调：按真实结界半径抬升天顶高度至高空（64m → ~75.5m，上限 92m），确保黑洞/吸积盘/透镜球彻底脱离树梢，洞穴自动压低严防穿顶
+      // 按结界半径抬升天顶高度（64m → ~75.5m，上限 92m）以避开地表树木；洞穴场景压低高度避免穿入顶棚
       double openZenith = Mth.clamp(this.zoneRadius * 1.18, 56.0, 92.0);
       double safeTop = this.enclosedSpace
          ? Mth.clamp(this.ceilingClearance - Math.max(2.2, this.ceilingClearance * 0.22), 4.0, 42.0)

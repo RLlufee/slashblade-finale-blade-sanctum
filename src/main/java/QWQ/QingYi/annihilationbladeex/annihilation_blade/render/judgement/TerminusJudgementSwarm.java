@@ -181,7 +181,7 @@ final class TerminusJudgementSwarm {
          s.active = true;
          TerminusJudgementNode.TargetAnchor target = node.targets.get(s.targetIdx % node.targets.size());
 
-         // 跨 SE 联动（SE 5 × SE 3）：若目标周边存在活跃因果坍缩裂痕，约 45% 子刃/追踪刃直接从裂痕内部破门射出！
+         // 跨 SE 联动（SE 5 × SE 3）：若目标周边存在活跃因果坍缩裂痕，约 45% 子刃/追踪刃直接从裂痕内部破门射出
          boolean spawnedFromRift = false;
          if (!node.linkedRifts.isEmpty() && s.role > 0 && ((s.id * 7 + s.slot) % 9) < 4) {
             int rIdx = Math.floorMod(s.id, node.linkedRifts.size());
@@ -274,7 +274,7 @@ final class TerminusJudgementSwarm {
          return;
       }
 
-      // 第四幕：齐爆弹射 -> 强阻尼慢动作悬停（与碎镜悬停同步！）
+      // 第四幕：齐爆弹射 -> 强阻尼慢动作悬停（与碎镜悬停同步）
       if (node.detonated) {
          int post = simTick - node.detonateAt;
          double drag = post < 8 ? 0.78 : 0.86;

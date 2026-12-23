@@ -57,7 +57,7 @@ void main() {
     float beatPulse = stSaturate(SlashSplitMeta.w);
     float focusGlow = stSaturate(BendMeta.w);
 
-    // 逐像素蓝图扫描波 + 局部虚无权域球壳（与黑洞、碎镜、因果场、线稿着色器 1:1 严格对齐！）
+    // 逐像素蓝图扫描波 + 局部虚无权域球壳（与黑洞、碎镜、因果场、线稿着色器 1:1 严格对齐）
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, bpMix, bpScanEdge, timeSec, screenUv.y);
     vec2 vzMask = abEvalVoidZoneMask(pPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
@@ -150,7 +150,7 @@ void main() {
     }
 
     // 5. 蓝图降维态（随扫描波 inBp 逐像素生效）：
-    //    刀身/刀柄/发光环压入深渊墨底并叠加瓷白建筑棱光，刻意保留克制的幽蓝冰青原色线索；刀鞘 100% 纯黑白！
+    //    刀身/刀柄/发光环压入深渊墨底并叠加瓷白建筑棱光，刻意保留克制的幽蓝冰青原色线索；刀鞘 100% 纯黑白
     if (inBp > 0.002 && !isSheath) {
         float luma = dot(shaded, vec3(0.2126, 0.7152, 0.0722));
         vec3 relicCyan = vec3(0.20, 0.78, 1.00);

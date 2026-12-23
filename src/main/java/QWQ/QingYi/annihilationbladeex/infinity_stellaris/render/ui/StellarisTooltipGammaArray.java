@@ -187,7 +187,7 @@ final class StellarisTooltipGammaArray {
          }
       }
 
-      // 第二幕前段：4 门环阵星穹卫炮（Slots 4..7，随机整体偏转角 + 随机顺/逆时针多米诺连射，2.03s 前干脆净场！）
+      // 第二幕前段：4 门环阵星穹卫炮（Slots 4..7，随机整体偏转角 + 随机顺/逆时针多米诺连射，2.03s 前干脆净场）
       float[] wave2Times = new float[]{1.22F, 1.29F, 1.36F, 1.43F};
       for (int i = 0; i < 4; i++) {
          int bit = 1 << (4 + i);
@@ -275,7 +275,7 @@ final class StellarisTooltipGammaArray {
             }
             if (c.age >= lockTime) {
                c.locked = true;
-               // 临射瞬锁：把最后追踪的精确朝向锁死，留给玩家 0.09~0.10s 反应挪走光标的黄金躲避窗！
+               // 临射瞬锁：把最后追踪的精确朝向锁死，留给玩家 0.09~0.10s 反应挪走光标的黄金躲避窗
                if (distSq > 36.0F * 36.0F) {
                   c.angleGuiRad = (float)Math.atan2(dy, dx);
                }
@@ -290,7 +290,7 @@ final class StellarisTooltipGammaArray {
          float dirY = Mth.sin(c.angleGuiRad);
 
          // 位置动力学：切线弧滑入过冲 → 蓄力逆轴回缩（龙王含高压锁定微颤） →
-         // 小炮直接二次加速后坐弹飞；主炮龙王改为「首震猛挫 → 0.36s 原地硬抗连续轰击剧震 → 过载后强力反冲掀飞」！
+         // 小炮直接二次加速后坐弹飞；主炮龙王改为「首震猛挫 → 0.36s 原地硬抗连续轰击剧震 → 过载后强力反冲掀飞」
          float perpX = -dirY;
          float perpY = dirX;
          if (c.age < c.enterDur) {
@@ -312,7 +312,7 @@ final class StellarisTooltipGammaArray {
          } else {
             float ft = c.age - c.fireTime;
             if (c.tier == 1) {
-               // 主炮龙王两段式连续轰击动力学：前 0.048s 猛挫 16px → 0.048~0.36s 硬抗高频颤抖原地倾泻 → 0.36s 后爆发掀飞！
+               // 主炮龙王两段式连续轰击动力学：前 0.048s 猛挫 16px → 0.048~0.36s 硬抗高频颤抖原地倾泻 → 0.36s 后爆发掀飞
                float kickSnap = 16.0F * StellarisTooltipReadoutResolver.smoothstep(0.0F, 0.048F, ft);
                float braceCreep = 7.0F * StellarisTooltipReadoutResolver.smoothstep(0.048F, 0.36F, ft);
                float launchT = Math.max(0.0F, ft - 0.36F);
@@ -326,7 +326,7 @@ final class StellarisTooltipGammaArray {
                float px = c.anchorX - dirX * (recoilDist + jAxial) + perpX * jPerp;
                float py = c.anchorY - dirY * (recoilDist + jAxial) + perpY * jPerp;
                if (ft < 0.36F) {
-                  // 原地硬抗连续轰击期严格保持在安全框内，确保 1.72× 双巨兽龙首与三重星穹法环 100% 完整入镜！
+                  // 原地硬抗连续轰击期严格保持在安全框内，确保 1.72× 双巨兽龙首与三重星穹法环 100% 完整入镜
                   px = Mth.clamp(px, 70.0F, sw - 70.0F);
                   py = Mth.clamp(py, 58.0F, sh - 58.0F);
                }
@@ -365,7 +365,7 @@ final class StellarisTooltipGammaArray {
             }
          }
 
-         // 光束活跃期间：检测是否扫中玩家当前鼠标光标（纯视觉切伦科夫-星金护盾偏转彩蛋！）
+         // 光束活跃期间：检测是否扫中玩家当前鼠标光标（纯视觉切伦科夫-星金护盾偏转彩蛋）
          if (c.fired && !Float.isNaN(ctrl.gammaLiveMouseX)) {
             float bt = c.age - c.fireTime;
             if (bt >= 0.015F && bt <= c.beamDur * 0.85F) {
@@ -398,7 +398,7 @@ final class StellarisTooltipGammaArray {
          ctrl.gammaOverlayPulse = 1.0F;
       }
 
-      // 二次过载临界暴涨（点火后 +0.24s，t ≈ 2.38s）：交叉奇点二次跃迁冲击波 + 面板二次顿挫 + 黑洞共鸣！
+      // 二次过载临界暴涨（点火后 +0.24s，t ≈ 2.38s）：交叉奇点二次跃迁冲击波 + 面板二次顿挫 + 黑洞共鸣
       if (!ctrl.gammaOverdriveFired && ctrl.gammaImpactAgeSec >= 0.24F && ctrl.gammaImpactStrength > 0.85F) {
          ctrl.gammaOverdriveFired = true;
          triggerGammaKickShake(ctrl, 0.60F, -0.80F, 1.95F);
@@ -609,7 +609,7 @@ final class StellarisTooltipGammaArray {
             ringAng, 14.0F, 28.0F, 22.0F, marginX, marginY, baseScale, g, TEMP_ANCHOR_XY
          );
       } else {
-         // 第三幕终段双子星穹龙王重炮：4 套天然 75°~105° 相邻象限大交叉阵型动态轮抽（全避开右侧黑洞，绝无对角浅角粘连！）
+         // 第三幕终段双子星穹龙王重炮：4 套天然 75°~105° 相邻象限大交叉阵型动态轮抽（全避开右侧黑洞，绝无对角浅角粘连）
          boolean isFirst = (formationId == 8);
          float ja = ctrl.gammaSovJitterA;
          float jb = ctrl.gammaSovJitterB;
@@ -646,7 +646,7 @@ final class StellarisTooltipGammaArray {
                   rawY = marginY;
                }
             }
-            default -> { // 阵型 3：右翼天穹反剪（顶右净空天穹 × 右下星域 → ~88° 反向钳形 X 交叉，完整包绕黑洞观测舱！）
+            default -> { // 阵型 3：右翼天穹反剪（顶右净空天穹 × 右下星域 → ~88° 反向钳形 X 交叉，完整包绕黑洞观测舱）
                if (isFirst) {
                   rawX = topRightSafeX;
                   rawY = marginY;
@@ -657,7 +657,7 @@ final class StellarisTooltipGammaArray {
             }
          }
          applyBlackHoleAndBoundsGuard(ctrl, rawX, rawY, marginX, marginY, baseScale, g, TEMP_ANCHOR_XY);
-         // 严格正交择优护栏：若两门龙王相对瞄准点夹角偏离 90° 过多（|cos| > 0.62），自动从 4 个安全外域角点中择优锁定最接近 90° 的黄金 X 交叉！
+         // 严格正交择优护栏：若两门龙王相对瞄准点夹角偏离 90° 过多（|cos| > 0.62），自动从 4 个安全外域角点中择优锁定最接近 90° 的黄金 X 交叉
          if (!isFirst && ctrl.gammaCannons[0].active) {
             float v0x = targetX - ctrl.gammaCannons[0].anchorX;
             float v0y = targetY - ctrl.gammaCannons[0].anchorY;

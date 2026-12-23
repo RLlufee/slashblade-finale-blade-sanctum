@@ -231,7 +231,7 @@ public final class TerminusCutsceneController {
          return false;
       }
       if (s.slamAftermath() > 0.04F) {
-         // 442.2t 4D 魔方将神识砸回本体的瞬间立即重现第一人称持刀双手，强化魂魄归体冲击感！
+         // 442.2t 4D 魔方将神识砸回本体的瞬间立即重现第一人称持刀双手，强化魂魄归体冲击感
          return false;
       }
       return s.opacity() > 0.05F || TerminusDirectorCamera.INSTANCE.isActive();
@@ -482,7 +482,7 @@ public final class TerminusCutsceneController {
          } else if (tick < 56.0F) {
             TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.SHOT2_BEAM_DIVE, (tick - 40.0F) / 16.0F, 0.85F, true);
          } else if (tick >= 420.0F && tick < 456.0F) {
-            // 420t 满屏过场态无感预切入，420~442.2t 随 4D 魔方轰向本体，442.2~456t 第一人称颅腔受击弹性回弹！
+            // 420t 满屏过场态无感预切入，420~442.2t 随 4D 魔方轰向本体，442.2~456t 第一人称颅腔受击弹性回弹
             TerminusDirectorCamera.INSTANCE.updateState(TerminusDirectorCamera.Stage.REENTRY_RETURN, (tick - 420.0F) / 36.0F, 0.0F, tick < 443.0F);
          } else {
             TerminusDirectorCamera.INSTANCE.deactivate();
@@ -500,7 +500,7 @@ public final class TerminusCutsceneController {
          opacity = tick >= 46.0F ? smoothstep(46.0F, 56.0F, tick) * 0.95F : 0.0F;
       } else if (this.mode == PlayMode.LIVE_HYBRID || this.mode == PlayMode.DEBUG_FULL) {
          // 46~56t 碎屏交叉融合进入异空间，56~420t 100% 满屏独立 HDR 快速通道，
-         // 420~456t 切入实景融合通道：使扑面砸来的 4D 魔方内腔提前锁定玩家真实视野，并在 442.2t 迎面砸穿归体！
+         // 420~456t 切入实景融合通道：使扑面砸来的 4D 魔方内腔提前锁定玩家真实视野，并在 442.2t 迎面砸穿归体
          if (tick < 46.0F) {
             opacity = 0.0F;
          } else if (tick < 56.0F) {
@@ -531,7 +531,7 @@ public final class TerminusCutsceneController {
          phase = ActPhase.ACT1_MIRROR_CANYON;
          w1 = 1.0F;
          if (tick >= 106.0F) {
-            // 106~142t：Act II 碎星终焉核预先渲染进 scratchScene 作为真实深空底图，由 Act I 十字斩碎镜群并向四周拨开揭晓！
+            // 106~142t：Act II 碎星终焉核预先渲染进 scratchScene 作为真实深空底图，由 Act I 十字斩碎镜群并向四周拨开揭晓
             w2 = 1.0F;
             this.triggerCueOnce(8);
          }
@@ -590,7 +590,7 @@ public final class TerminusCutsceneController {
       float coreRoll = Mth.sin(p2 * Mth.PI) * 0.07F;
       float slitOpen = smoothstep(0.45F, 0.92F, p2);
 
-      // 中央「现实格式化高危告警」（212 ~ 242t，撞满瞬间被 240t 纯白剃刀波前撕裂！）
+      // 中央「现实格式化高危告警」（212 ~ 242t，撞满瞬间被 240t 纯白剃刀波前撕裂）
       float alertIn = smoothstep(212.0F, 217.0F, tick);
       float alertOut = 1.0F - smoothstep(239.0F, 243.0F, tick);
       float alertAlpha = alertIn * alertOut;
@@ -620,7 +620,7 @@ public final class TerminusCutsceneController {
       float slamBallistic = (tick >= 427.0F) ? Mth.clamp((tick - 427.0F) / 15.2F, 0.0F, 1.0F) : 0.0F;
       float slamAftermath = (tick >= 442.2F) ? Mth.clamp((tick - 442.2F) / 13.8F, 0.0F, 1.0F) : 0.0F;
 
-      // ─── 4. 构建专属电影后处理与 12fps 冲击帧（移除遮挡 4D 魔方砸脸的水墨涂抹层，让真 3D 魔方贴脸撞击 100% 锐利直达视网膜！） ───
+      // ─── 4. 构建专属电影后处理与 12fps 冲击帧（移除遮挡 4D 魔方砸脸的水墨涂抹层，让真 3D 魔方贴脸撞击 100% 锐利直达视网膜） ───
       boolean monoStreak = (tick >= 242.0F && tick < 348.0F);
       float impStrength = 0.0F;
       int impMode = 0;
@@ -630,7 +630,7 @@ public final class TerminusCutsceneController {
       float impBeat = 0.0F;
 
       if (tick >= 346.0F && tick < 370.0F) {
-         // 4 拍片切刃断界处决：仅在起刀 1.6t 施加克制高反差锐化，100% 保真 1.2px 剃刀细锋与玻璃断层！
+         // 4 拍片切刃断界处决：仅在起刀 1.6t 施加克制高反差锐化，100% 保真 1.2px 剃刀细锋与玻璃断层
          int beatIdx = Mth.clamp((int)((tick - 346.0F) / 6.0F), 0, 3);
          impBeat = (float)beatIdx;
          float beatIn = (tick - 346.0F) - beatIdx * 6.0F;
@@ -696,7 +696,7 @@ public final class TerminusCutsceneController {
             CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_nova", CameraShakeImpulse.Style.LINEAR_SUSTAIN,
                2.2F, 0.55F, 48.0F, 2.8F);
          } else if (bit == 7) {
-            // 442t 4D 拓扑超立方体轰砸眉心·神识归体爆震脉冲！
+            // 442t 4D 拓扑超立方体轰砸眉心·神识归体爆震脉冲
             CameraShakeImpulse.INSTANCE.trigger("terminus_cutscene_soul_slam", CameraShakeImpulse.Style.CRISP_EXPLOSION,
                3.15F, 0.42F, 54.0F, 3.0F);
          } else if (bit == 8) {

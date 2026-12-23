@@ -62,7 +62,7 @@ public final class TerminusCutscenePass {
          default -> 32.0F;
       };
 
-      // 1. Act I -> Act II 十字斩碎镜群与向四周拨幕揭露（先将 Act II 碎星核渲染进只读 scratchScene，再由 Act I 在三维镜群背后折射与拨幕揭露！）
+      // 1. Act I -> Act II 十字斩碎镜群与向四周拨幕揭露（先将 Act II 碎星核渲染进只读 scratchScene，再由 Act I 在三维镜群背后折射与拨幕揭露）
       if (snap.act1Weight() > 0.005F && snap.act2Weight() > 0.005F && canPingPong) {
          renderAct2(pipe, snap, scratchScene, blueNoise, blueNoise, 0.0F, blueNoise, noise3d, w, h, frameIdx, steps);
          renderAct1(pipe, snap, outScene, scratchScene.colorTexture(), scratchScene.emitTexture(), true, false, true,
@@ -90,7 +90,7 @@ public final class TerminusCutscenePass {
          return true;
       }
 
-      // 4. Act III 维度降维·现实格式化（先渲染 Act II 冷靛星核至 scratch，供纯白剃刀波前做实时剥色 Sobel 线稿！）
+      // 4. Act III 维度降维·现实格式化（先渲染 Act II 冷靛星核至 scratch，供纯白剃刀波前做实时剥色 Sobel 线稿）
       if (snap.act3Weight() > 0.005F) {
          int srcCol = blueNoise;
          int srcEmit = blueNoise;

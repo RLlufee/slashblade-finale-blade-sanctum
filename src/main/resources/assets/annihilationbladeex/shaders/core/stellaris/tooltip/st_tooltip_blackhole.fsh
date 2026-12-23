@@ -7,7 +7,7 @@
 
 // =================================================================================================
 // 星穹引擎 掌中观测舱专属 —— 实时 32 步 2D Binet 卡冈图雅微缩黑洞 × 瑞士天文表圈
-// - 继承 Round 5 全套物理精修成果：
+// - 物理模型说明：
 //       1. 32~40 步 2D 共面 Binet RK4 + 顺行紧致 ISCO (innerR = 2.15 * rs) + 低仰角近赤道对称上下双拱；
 //       2. 入站射线腿前景盘透射率 frontDiskTrans 真实遮挡背后光子环，100% 消除悬空错位白圈；
 // 3. 迎面切伦科夫冰青星白 × 背离克制天文星金多普勒聚束（严守 纯深空色板，0% 粉紫）；
@@ -207,7 +207,7 @@ void main() {
         bgEmit = spEmit * vis;
     }
 
-    // 2. 真实前景盘遮挡的纤细光子环（frontDiskTrans³ 保证赤道黑洞视界绒黑利落，仅在净空弧段泛出蓝宝石锐边！）
+    // 2. 真实前景盘遮挡的纤细光子环（frontDiskTrans³ 保证赤道黑洞视界绒黑利落，仅在净空弧段泛出蓝宝石锐边）
     vec3 photonEmit = vec3(0.0);
     if (enteredLens) {
         float dwellGate = smoothstep(2.30 * rs, 1.56 * rs, minRadiusVisited) + smoothstep(1.40, 2.60, totalPhiTurned) * 0.62;
@@ -306,7 +306,7 @@ void main() {
                   + bezelGold * (major12 * (1.35 + surgeGlow * 0.55 + gammaOver * 1.35) * (1.0 - spinFreeze * 0.72) + lineOut * 0.14 + lineIn * capGlow * 1.40)
                   + bezelWhite * (starDots * (1.10 + surgeGlow * 0.35 + gammaOver * 0.85) + lineIn * (capGlow * 0.65 + tidalPulse * 0.85))) * bezelDim;
 
-    // 汇总线性 HDR 能量并通过 Troy Sobotka AgX + IEC sRGB 输出（高能量类星体过载自动走 AgX 柔和压肩，绝不爆白！）
+    // 汇总线性 HDR 能量并通过 Troy Sobotka AgX + IEC sRGB 输出（高能量类星体过载自动走 AgX 柔和压肩，绝不爆白）
     vec3 totalMain = bgCol * mix(1.0, 0.25, collapsePinch) + diskMain + photonEmit * 0.55 + jetCol + bezelRgb * 0.75 + podSpecialMain;
     vec3 totalEmit = bgEmit * mix(1.0, 0.25, collapsePinch) + diskEmit + photonEmit * 0.95 + jetEmit + bezelRgb * 0.92 + podSpecialEmit;
 

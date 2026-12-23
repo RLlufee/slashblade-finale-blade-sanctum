@@ -163,7 +163,7 @@ public final class MemoryAudioStream {
          double durSec = (clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize()))
             / Math.max(8000.0, clip.format().getSampleRate())
             / Math.max(0.5, this.pitch);
-         // 给足 OpenAL 队列与尾韵播放窗口（真实时长 + 2.0s 保护），绝不在预读完 PCM 缓冲时提前截断！
+         // 给足 OpenAL 队列与尾韵播放窗口（真实时长 + 2.0s 保护），绝不在预读完 PCM 缓冲时提前截断
          int clipTicks = Math.max(30, (int)Math.ceil(durSec * 20.0) + 40);
          // 循环音按需常驻（最高 10 分钟保护，防止极端场景孤儿流泄漏）
          this.maxAgeTicks = looping ? (20 * 600) : clipTicks;
@@ -205,7 +205,7 @@ public final class MemoryAudioStream {
          Minecraft mc = Minecraft.getInstance();
          MemoryPcmAudioStream stream = this.activeStream;
          // 关键修复：绝对不可检查 stream EOF 提前停音（Channel.pumpBuffers(4) 会在 t=0ms 一次性预读 4 秒缓冲）；
-         // 仅在主动硬停、OpenAL 真正销毁关闭流、切世界或超时保护时结束实例！
+         // 仅在主动硬停、OpenAL 真正销毁关闭流、切世界或超时保护时结束实例
          if (this.hardStopRequested
             || (stream != null && stream.isClosed())
             || mc.level == null

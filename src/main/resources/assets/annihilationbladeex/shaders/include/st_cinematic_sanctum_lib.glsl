@@ -4,7 +4,7 @@
 //   - 统一引力透镜：4B 成核/破核 → 4C 斜壁压境活吞恒星系 → 相机穿壁退让 → 4D 赤红银河 AdS 涡旋全程平滑连续；
 //   - 非光滑有机相变锋面：打破绝对死板圆规轮廓，引入克制低频时空相变张力波纹与迎撞星海/恒星爆燃的赤金×冰青弓形激波；
 //   - 双态穿壁光学模型：精确区分相机在泡外 (camDist > bubbleR)、正面撞穿泡壁 (|camDist - bubbleR| < 0.7) 与置身泡内，
-//     在穿壁瞬间沿真实 3D 球面法线向全屏扫出一道鲜明的切伦科夫冰青×炽白×熔赤金光学相变棱镜幕墙！
+//     在穿壁瞬间沿真实 3D 球面法线向全屏扫出一道鲜明的切伦科夫冰青×炽白×熔赤金光学相变棱镜幕墙
 //   - 严守 OpenGL 3.2 Core / GLSL 150、零嵌套 #moj_import、全 textureLod、零保留字。
 // =================================================================================================
 
@@ -57,7 +57,7 @@ void evalVacuumOuterLensing(
     float frontR = max(seedOnlyR, bubbleR);
     float activeStrength = max(smoothstep(0.02, 0.25, nucleationProg), smoothstep(0.02, 0.25, bubbleR));
 
-    // 当相机被真真空泡正面吞没时，泡外透镜平滑归零，避免进入泡内后背景产生异常畸变！
+    // 当相机被真真空泡正面吞没时，泡外透镜平滑归零，避免进入泡内后背景产生异常畸变
     float outsideGate = smoothstep(-0.20, 0.65, camDist - frontR);
     if (forwardDot <= 0.05 || frontR <= 0.008 || activeStrength <= 0.002 || outsideGate <= 0.002) {
         return;
@@ -164,7 +164,7 @@ void evalQuantumNucleationFx(
     float skyLuma = stLuma(lensedOuterSky);
     float skyFeed = smoothstep(0.015, 0.42, skyLuma);
 
-    // 1. 4B 静默蓄势期漆黑暗孔（强引力吞噬赤红星海的黑色量子种子，与血红宇宙形成强烈视觉冷热对比！）
+    // 1. 4B 静默蓄势期漆黑暗孔（强引力吞噬赤红星海的黑色量子种子，与血红宇宙形成强烈视觉冷热对比）
     if (seedOnlyR > 0.004 && preBubbleFade > 0.002) {
         float darkSoft = max(pixWorld * 1.15, 0.005);
         float darkEdge = 1.0 - smoothstep(frontR - darkSoft, frontR + darkSoft, worldImpact);
@@ -185,14 +185,14 @@ void evalQuantumNucleationFx(
         outEmit += rCol * 0.90;
     }
 
-    // 2. 4B 破核击穿瞬间：绝对清晰的漆黑真真空初核 + 刺目冰青×炽白「日食钻戒」闪裂 + 横贯宽银幕变形蓝青光刃！
+    // 2. 4B 破核击穿瞬间：绝对清晰的漆黑真真空初核 + 刺目冰青×炽白「日食钻戒」闪裂 + 横贯宽银幕变形蓝青光刃
     if (breachPulse > 0.01) {
         vec2 scrRel = vec2(dot(rd, camRight), dot(rd, camUp)) / max(dot(rd, camFwd), 0.12);
         vec2 ctrRel = vec2(dot(toCenter, camRight), dot(toCenter, camUp)) / max(dot(toCenter, camFwd), 0.12);
         vec2 qScr = scrRel - ctrRel;
 
         float angR = frontR / camDist;
-        vec2 hotDir = normalize(vec2(0.76, 0.38)); // 朝向右上方红巨星一侧爆裂钻戒！
+        vec2 hotDir = normalize(vec2(0.76, 0.38)); // 朝向右上方红巨星一侧爆裂钻戒
         vec2 hotScr = hotDir * (angR * 1.06);
         vec2 qHot = qScr - hotScr;
         float hotAlign = stSaturate(0.5 + 0.5 * dot(normalize(pAng + vec2(1.0e-5, 0.0)), hotDir));
@@ -261,7 +261,7 @@ void evalTrueVacuumBubbleShell(
     }
 
     float camDist = max(length(relCam), 0.15);
-    float camSigned = camDist - bubbleR; // >0 泡外, ≈0 正在正面撞穿泡壁, <0 已置身真真空泡内部！
+    float camSigned = camDist - bubbleR; // >0 泡外, ≈0 正在正面撞穿泡壁, <0 已置身真真空泡内部
     vec3 toC = -relCam / camDist;
     vec3 perp = rd - toC * dot(rd, toC);
     float pLen = length(perp);
@@ -273,26 +273,26 @@ void evalTrueVacuumBubbleShell(
     vec3 starW    = vec3(0.99, 0.99, 1.00);
     vec3 emberHot = (envVariant == 3) ? vec3(0.70, 0.94, 1.00) : vec3(1.42, 0.40, 0.10);
 
-    // ── A. 泡内极夜基底（极深邃墨蓝黑曜，85%+ 极夜黑位！） ──
+    // ── A. 泡内极夜基底（极深邃墨蓝黑曜，85%+ 极夜黑位） ──
     vec3 voidCore = vec3(0.00025, 0.00080, 0.00260);
     vec3 voidWall = vec3(0.00145, 0.00560, 0.01750);
 
-    // ── B. 相机穿壁高潮态：沿真实斜弧球面高速横扫 2.39:1 全宽银幕的高能相变刀锋光学幕墙！ ──
+    // ── B. 相机穿壁高潮态：沿真实斜弧球面高速横扫 2.39:1 全宽银幕的高能相变刀锋光学幕墙 ──
     float camInsideFrac = smoothstep(0.32, -0.26, camSigned);
     vec3 breachSweepCol = vec3(0.0);
     vec3 breachSweepEmit = vec3(0.0);
     float sweepOverrideMask = 0.0;
 
     if (abs(camSigned) < 0.95 && bigCrunchProg < 0.05) {
-        // 以球面弧线斜劈全屏：由右侧(已吞入泡内)向左侧(最后一线残红星空)呼啸横扫！
+        // 以球面弧线斜劈全屏：由右侧(已吞入泡内)向左侧(最后一线残红星空)呼啸横扫
         float sweepGate = exp(-(camSigned * camSigned) / (0.44 * 0.44)) * max(smoothstep(0.20, 0.80, expandProg), wallBreachPulse);
         float frontX = clamp(camSigned / 0.55, -1.35, 1.35);
-        // 弧形巨浪锋面：带真实曲率弧弯 + 3D 高频电离湍流切丝！
+        // 弧形巨浪锋面：带真实曲率弧弯 + 3D 高频电离湍流切丝
         float arcCoord = ndc.x * 0.92 + ndc.y * 0.24 - ndc.y * ndc.y * 0.28;
         float nSwA = textureLod(noise3dTex, vec3(ndc * 2.4, timeSec * 1.10), 0.0).r;
         float nSwB = textureLod(noise3dTex, vec3(ndc * 6.2 + vec2(0.37, -0.19), timeSec * 1.55), 0.0).g;
         float swWarp = (nSwA - 0.5) * 0.11 + (nSwB - 0.5) * 0.055;
-        // dS > 0 位于锋面右侧(已被吞入真真空泡内)，dS < 0 位于锋面左侧(残存最后一线赤红旧宇宙！)
+        // dS > 0 位于锋面右侧(已被吞入真真空泡内)，dS < 0 位于锋面左侧(残存最后一线赤红旧宇宙)
         float dS = (arcCoord - frontX * 0.72) + swWarp;
 
         float razorSweep = exp(-(dS * dS) / (0.022 * 0.022));
@@ -300,7 +300,7 @@ void evalTrueVacuumBubbleShell(
         float wideSweep  = exp(-abs(dS) / 0.115);
         float silk = 0.56 + 0.88 * smoothstep(0.22, 0.88, nSwA * 0.56 + nSwB * 0.44);
 
-        // 刀锋级高反差穿壁切刃：左侧残存深邃赤红宇宙 + 熔赤金刃边，中脊刺目星白，右侧迅速坠入极夜黑曜深渊！
+        // 刀锋级高反差穿壁切刃：左侧残存深邃赤红宇宙 + 熔赤金刃边，中脊刺目星白，右侧迅速坠入极夜黑曜深渊
         vec3 sTint = mix(emberHot, iceCyan, smoothstep(-0.06, 0.07, dS));
         vec3 coreS = mix(sTint, starW, stSaturate(razorSweep * 0.90));
 
@@ -360,7 +360,7 @@ void evalTrueVacuumBubbleShell(
         mu = 0.0;
     }
 
-    // 真实斯皮策血红星海迎撞能量驱动（大挤压期收窄壁厚并打破对称均匀厚白圈！）
+    // 真实斯皮策血红星海迎撞能量驱动（大挤压期收窄壁厚并打破对称均匀厚白圈）
     float outerSkyLuma = stLuma(lensedOuterSky);
     float redHeat = stSaturate((lensedOuterSky.r - lensedOuterSky.b * 0.70) * 1.85);
     float matterBurn = smoothstep(0.015, 0.36, outerSkyLuma + redHeat * 0.28);

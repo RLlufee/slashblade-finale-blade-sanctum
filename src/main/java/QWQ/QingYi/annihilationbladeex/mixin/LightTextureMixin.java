@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 /**
  * 在本地光照贴图中给持有湮灭之刃的玩家提供夜视级别的亮度。
  * 不会把药水效果写入实体状态，因而不会出现药水提示框或图标。
-  *  我他妈真的是讨厌这个药水提示框了！！！！！！！！！！！
+  *  我他妈真的是讨厌这个药水提示框了
  */
 @Mixin(LightTexture.class)
 public abstract class LightTextureMixin {

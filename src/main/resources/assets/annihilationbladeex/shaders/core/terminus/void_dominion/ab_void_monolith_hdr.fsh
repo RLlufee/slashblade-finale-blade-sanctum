@@ -65,7 +65,7 @@ void main() {
         float ridge = 0.35 + 0.65 * smoothstep(0.65, 0.98, vAuxA);
         emit = WHITE_EMIT * max(head1, head2) * ridge * 2.25 * boost;
     } else if (vPartId == 3) {
-        // 72/12 刻度盘：透明区域严格 discard（杜绝 CRT 压扁时整块方片发白！）
+        // 72/12 刻度盘：透明区域严格 discard（杜绝 CRT 压扁时整块方片发白）
         float r = length(vUv);
         float ang = stSafeAtan(vUv.y, vUv.x) / ST_TAU + 0.5;
         float aRot = fract(ang + AbTime * 0.008);
@@ -119,7 +119,7 @@ void main() {
         emit = mix(SILVER_EMIT, WHITE_EMIT, cursor) * core * (0.14 + cursor * 1.75 + vColor.g * 0.40);
     }
 
-    // CRT 压扁阶段拉升为极亮白炽水平线（严格乘以 crtMask，绝不让透明方片泛白！）
+    // CRT 压扁阶段拉升为极亮白炽水平线（严格乘以 crtMask，绝不让透明方片泛白）
     if (vCrtFlat > 0.08 && crtMask > 0.004) {
         emit += WHITE_EMIT * pow(vCrtFlat, 2.2) * 3.8 * crtMask;
     }

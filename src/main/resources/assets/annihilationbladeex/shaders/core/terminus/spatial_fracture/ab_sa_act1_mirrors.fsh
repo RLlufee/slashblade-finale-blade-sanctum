@@ -14,7 +14,7 @@
 //          - [finaleCleave 0->1] 交叉十字断界居合刀光贯空斩落，将整群 3D 镜碑在三维空间中十字四裂斩碎，
 //            灼亮 1.5px 断口刃缝间率先透出背后 Act II 碎星终焉核的冷靛紫髓微光；
 //          - [finalePart 0->1] 剑压气浪将四分五裂的 3D 镜碑碎片群向左右上下四周强行拨开掀散，
-//            碎片翻滚擦过镜头两侧，豁然揭露出深空正中央巍峨崩解的 Act II「碎星终焉核」，实现零跳变无缝交接！
+//            碎片翻滚擦过镜头两侧，豁然揭露出深空正中央巍峨崩解的 Act II「碎星终焉核」，实现零跳变无缝交接
 // =================================================================================================
 
 uniform sampler2D Sampler0; // Prologue 实景交叉帧 / 尾段 Act II 碎星终焉核只读背景帧（scratchScene.color）
@@ -99,7 +99,7 @@ void evalMirrorCanyon3D(
     float act2Mix      = clamp(finaleMeta.z, 0.0, 1.0);
     float cleaveFlash  = clamp(finaleMeta.w, 0.0, 1.0);
 
-    // 1. 构建沿 -Z 穿行的 3D 相机射线：进入尾段斩碎拨幕期（actP > 0.64）时锁定走廊推进深度，避免无限循环刷出未拨开的新镜碑！
+    // 1. 构建沿 -Z 穿行的 3D 相机射线：进入尾段斩碎拨幕期（actP > 0.64）时锁定走廊推进深度，避免无限循环刷出未拨开的新镜碑
     float cruiseP = (actP <= 0.64) ? actP : (0.64 + (actP - 0.64) * (1.0 - 0.78 * smoothstep(0.64, 1.0, actP)));
     float camAdvance = cruiseP * 24.0;
     float swayFade = 1.0 - finalePart;
@@ -146,7 +146,7 @@ void evalMirrorCanyon3D(
         canyonBgEmit += AB_SA_CYAN * (endCrack * 1.35 + endHalo * 0.45) + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, 0.45) * (tessWire * 2.45);
     }
 
-    // 采样只读 scratchScene 中实时渲染的 Act II「碎星终焉核」作为镜碑帷幕背后的真实深空景象！
+    // 采样只读 scratchScene 中实时渲染的 Act II「碎星终焉核」作为镜碑帷幕背后的真实深空景象
     vec3 act2Col = vec3(0.0);
     vec3 act2Emit = vec3(0.0);
     if (act2Mix > 0.002) {
@@ -156,7 +156,7 @@ void evalMirrorCanyon3D(
     vec3 col  = mix(canyonBgCol, act2Col, act2Mix);
     vec3 emit = mix(canyonBgEmit, act2Emit, act2Mix);
 
-    // 3. 14 座真 3D 倾斜黑曜镜碑：常规穿行 -> 聚拢成镜障 -> 十字斩碎成 56 块残片 -> 向四周向四周推开揭露碎星核！
+    // 3. 14 座真 3D 倾斜黑曜镜碑：常规穿行 -> 聚拢成镜障 -> 十字斩碎成 56 块残片 -> 向四周向四周推开揭露碎星核
     const int SLAB_COUNT = 14;
     float baseZ = floor(camAdvance / 2.6) * 2.6;
     float gatherVeil = smoothstep(0.42, 0.68, actP) * (1.0 - smoothstep(0.02, 0.55, finalePart));
@@ -168,18 +168,18 @@ void evalMirrorCanyon3D(
         vec3 h = abSaHash33(vec3(slabIdx * 3.17, seed * 19.3, slabIdx * 0.71));
 
         float ringAng = slabIdx * 2.39996 + seed * ST_TAU;
-        // 斩碎前夕中近景镜碑向中央视轴聚拢掩映成帷幕，使“斩碎后拨开镜群才赫然发现背后碎星核”产生强烈戏剧反差！
+        // 斩碎前夕中近景镜碑向中央视轴聚拢掩映成帷幕，使“斩碎后拨开镜群才赫然发现背后碎星核”产生强烈戏剧反差
         float baseRad = mix(1.55, 3.05, h.x);
         float veilRad = mix(0.55, 1.85, h.x);
         float ringRad = mix(baseRad, veilRad, gatherVeil * smoothstep(26.0, 5.0, float(k) * 2.2));
 
-        // ─── 拨开碎片群（finalePart 0 -> 1）：由中心近处率先破开，各镜碑集群沿径向左右上下大幅掀开并向镜头两侧后掠！ ───
+        // ─── 拨开碎片群（finalePart 0 -> 1）：由中心近处率先破开，各镜碑集群沿径向左右上下大幅掀开并向镜头两侧后掠 ───
         float layerDelay = clamp(float(k) / float(SLAB_COUNT) * 0.30, 0.0, 0.30);
         float localPart = clamp((finalePart - layerDelay) / max(1.0 - layerDelay, 0.35), 0.0, 1.0);
         float lpEase = localPart * localPart * (3.0 - 2.0 * localPart);
 
         vec2 outwardDir = vec2(cos(ringAng), sin(ringAng) * 0.86);
-        // 强制左右双翼主导分流（如同双掌向左右两侧拨开重重破碎镜幕！），彻底让出中央黄金宽银幕画幅
+        // 强制左右双翼主导分流（如同双掌向左右两侧拨开重重破碎镜幕），彻底让出中央黄金宽银幕画幅
         outwardDir.x += ((outwardDir.x >= 0.0) ? 0.68 : -0.68);
         outwardDir = normalize(outwardDir);
 
@@ -213,7 +213,7 @@ void evalMirrorCanyon3D(
         vec3 slabV = cross(slabN, slabU);
         vec2 lp = vec2(dot(hitP - slabCenter, slabU), dot(hitP - slabCenter, slabV));
 
-        // ─── 空间刀锋真三维切断 + 终幕十字四裂斩碎（finaleCleave）：将每座大镜碑刚体劈成 4 块飞散锋锐残片！ ───
+        // ─── 空间刀锋真三维切断 + 终幕十字四裂斩碎（finaleCleave）：将每座大镜碑刚体劈成 4 块飞散锋锐残片 ───
         float regularCut = smoothstep(14.5, 5.5, hitT) * step(0.34, fract(slabIdx * 0.618 + seed)) * slashPower;
         float primaryCutAmt = max(regularCut, finaleCleave);
 
@@ -223,7 +223,7 @@ void evalMirrorCanyon3D(
         float signedCutA = dot(lp, cutNrmA) - (h.z - 0.5) * 0.22;
         float sideA = (signedCutA >= 0.0) ? 1.0 : -1.0;
 
-        // 第二道正交斜斩面（专在终幕 finaleCleave 爆发，把镜碑一刀四裂斩成碎块群！）
+        // 第二道正交斜斩面（专在终幕 finaleCleave 爆发，把镜碑一刀四裂斩成碎块群）
         float cutAngB = cutAngA + 1.38 + (h.x - 0.5) * 0.35;
         vec2 cutDirB = vec2(cos(cutAngB), sin(cutAngB));
         vec2 cutNrmB = vec2(-cutDirB.y, cutDirB.x);
@@ -266,7 +266,7 @@ void evalMirrorCanyon3D(
             vec3 worldRefl = sampleMirrorWorldView(reflDir, wcReady, wcFace, h.x + slabIdx * 0.13, t);
             float fresnel = pow(1.0 - clamp(abs(denom), 0.0, 1.0), 3.2);
 
-            // 当背后已是 Act II 碎星核时，半透黑曜镜片还会带棱镜折射透出一丝背后碎星核的幽蓝紫星光！
+            // 当背后已是 Act II 碎星核时，半透黑曜镜片还会带棱镜折射透出一丝背后碎星核的幽蓝紫星光
             if (act2Mix > 0.05) {
                 vec2 refrUv = clamp(uv + faceN.xy * 0.032, vec2(0.002), vec2(0.998));
                 vec3 behindStar = max(stSanitize(textureLod(Sampler0, refrUv, 0.0).rgb), vec3(0.0));
@@ -303,7 +303,7 @@ void evalMirrorCanyon3D(
         }
     }
 
-    // 4. 常规穿梭镜间剃刀斩丝（拨开尾段自动收刀，交由终幕十字破障主斩接管！）
+    // 4. 常规穿梭镜间剃刀斩丝（拨开尾段自动收刀，交由终幕十字破障主斩接管）
     float roamSlashWeight = slashPower * (1.0 - smoothstep(0.05, 0.45, finaleCleave));
     if (roamSlashWeight > 0.01) {
         for (int s = 0; s < 4; s++) {
@@ -334,7 +334,7 @@ void evalMirrorCanyon3D(
         }
     }
 
-    // 5. 终幕「破障十字斩 + 碎片飞溅气浪」（finaleCleave 爆发瞬间贯通全屏的 1.5px 十字交叉断界刀闪与微晶碎屑！）
+    // 5. 终幕「破障十字斩 + 碎片飞溅气浪」（finaleCleave 爆发瞬间贯通全屏的 1.5px 十字交叉断界刀闪与微晶碎屑）
     if (cleaveFlash > 0.005 || (finalePart > 0.01 && finalePart < 0.96)) {
         // 5a. 贯通银幕的 X 型双剃刀断界切线（一刀斩碎全部前路镜障）
         if (cleaveFlash > 0.005) {
@@ -346,7 +346,7 @@ void evalMirrorCanyon3D(
 
             float coreX = (exp(-dA * 720.0) + exp(-dB * 720.0)) * spanEnv * cleaveFlash;
             float haloX = (exp(-dA * 220.0) + exp(-dB * 220.0)) * spanEnv * cleaveFlash;
-            // 十字交点剃刀级变形水平星芒 + 针尖星核（杜绝柔雾白球！）
+            // 十字交点剃刀级变形水平星芒 + 针尖星核（杜绝柔雾白球）
             float crossPin   = exp(-dot(screenP, screenP) * 1650.0) * cleaveFlash;
             float horizGlint = exp(-abs(screenP.y) * 560.0 - abs(screenP.x) * 4.2) * cleaveFlash;
 
@@ -405,7 +405,7 @@ void main() {
     vec3 finalCol = canyonCol;
     vec3 finalEmit = canyonEmit;
 
-    // ─── Prologue 46~56t 碎屏破界转场：真实世界视口沿 1.5px 锋锐玻璃切线碎裂掀开，无缝坠入 3D 镜碑裂谷！ ───
+    // ─── Prologue 46~56t 碎屏破界转场：真实世界视口沿 1.5px 锋锐玻璃切线碎裂掀开，无缝坠入 3D 镜碑裂谷 ───
     if (breakProg > 0.002 && breakProg < 0.998 && FinaleMeta.z < 0.001) {
         vec3 realEmit = (BreakMeta.y > 0.5) ? max(stSanitize(textureLod(Sampler1, uv, 0.0).rgb), vec3(0.0)) : vec3(0.0);
 

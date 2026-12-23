@@ -4,16 +4,16 @@
 #moj_import <annihilationbladeex:ab_sa_common.glsl>
 
 // =================================================================================================
-// 湮灭之刃 · 四维超立方体独立真维度（annihilationbladeex:tesseract_4d）
-// 《星际穿越》五维超立方体建筑语言降维重铸 × 100% 湮灭冷靛宇宙色板（0% 暖金）× 真实 MC 世界时间切片
+// 湮灭之刃：四维超立方体独立维度（annihilationbladeex:tesseract_4d）
+// 四维超立方体建筑结构，使用冷靛色板（不含暖金）与 MC 世界时间切片
 //
 // 核心渲染架构（OpenGL 3.2 Core / GLSL 150，双输出 MRT：outColor + outEmit）：
-//   1. 精确 3D DDA 网格光线步进（Amanatides-Woo，24 层正交超晶格穿透）：零步进伪影、世界坐标绝对锁定双面一致；
-//   2. 高反差电影建筑构图（深黑曜实心巨梁 × 锐利冷银退阶倒角 × 密集明暗交错时间拉丝光弦帘幕 × 真实世界时间切片透窗）：
-//      - 压深建筑暗部与虚空纵深至极夜渊黑（avgLuma ~ 0.19~0.24），令冰青/星白光弦与冻结世界窗口具备强烈 IMAX 反差；
-//      - 约 42% 格窗嵌入跨维冻结的 360° WorldSnapshotTex 真实 MC 世界时间切片（沿时间轴各向异性拉丝 + 细密胶片竖肋），
-//        让玩家在四维空间里透过发光引力弦望见自己刚刚踏出的 Minecraft 真实世界与破碎战场残影！
-//   3. 与 Minecraft 共享 R32F 硬件深度（Sampler1）像素级精确遮挡融合。
+//   1. 3D DDA 网格光线步进（Amanatides-Woo，24 层正交超晶格穿透），使用固定世界坐标保持双面一致；
+//   2. 建筑结构包含暗色梁体、冷银倒角、平行光弦条带与世界时间切片透窗：
+//      - 建筑暗部与背景压至低亮度暗色（avgLuma ~ 0.19~0.24），与冰青、星白光弦及透窗形成亮度对比；
+//      - 约 42% 格窗嵌入跨维冻结的 360° WorldSnapshotTex MC 世界切片（沿时间轴各向异性拉丝并叠加竖向细肋），
+//        在四维空间内透过格窗显示先前捕获的 Minecraft 世界画面；
+//   3. 与 Minecraft 共享 R32F 硬件深度（Sampler1）执行遮挡融合。
 // =================================================================================================
 
 uniform sampler2D Sampler0;         // 主场景线性 HDR
@@ -22,7 +22,7 @@ uniform sampler2D Sampler2;         // 黑体 LUT
 uniform sampler2D Sampler3;         // 64×64 蓝噪声
 uniform sampler3D Noise3D;          // 64³ 3D 噪声
 uniform sampler2D PrevSceneEmit;    // 先前 Stage 4 Emit
-uniform sampler2D WorldSnapshotTex; // 跨维冻结的 3×2 真实 MC 世界 360° 时间切片快照（GL_TEXTURE15）
+uniform sampler2D WorldSnapshotTex; // 跨维冻结的 3×2 MC 世界 360° 时间切片快照（GL_TEXTURE15）
 
 uniform mat4 InvProj;
 uniform mat4 InvView;
@@ -38,8 +38,8 @@ in vec2 texCoord;
 out vec4 outColor;
 out vec4 outEmit;
 
-// 将冻结的 360° MC 真实世界切片沿时间轴做 3-tap 各向异性拉丝：
-// 清晰保留地形/树影/建筑/破碎天穹轮廓，同时融汇冷靛冰青高维透窗表现（0% 暖金）
+// 将冻结的 360° MC 世界切片沿时间轴做 3-tap 各向异性拉丝：
+// 保留地形、树影、建筑与天穹轮廓，混合冷靛与冰青透窗色调（不含暖金）
 vec3 sampleWorldTimeSlice(vec3 sliceDir, vec3 stretchAxis, float alongPos, float hasSnap, float faceSz, float cellSeed) {
     vec3 d = normalize(sliceDir + vec3(1.0e-5));
     if (hasSnap > 0.5) {
@@ -48,7 +48,7 @@ vec3 sampleWorldTimeSlice(vec3 sliceDir, vec3 stretchAxis, float alongPos, float
         vec3 s2 = abSaSampleWorldCapture(WorldSnapshotTex, normalize(d - stretchAxis * 0.036), faceSz).rgb;
         vec3 raw = max((s0 * 0.56 + s1 * 0.22 + s2 * 0.22), vec3(0.0));
         float lum = stLuma(raw);
-        // 保留 58% 真实世界可辨识色彩与明暗（仅抑制过暖黄红），叠加 42% 星渊冰青玻璃冷辉
+        // 保留 58% 原世界色彩与明暗（抑制过暖黄红），叠加 42% 冰青冷色调
         vec3 naturalCool = vec3(raw.r * 0.68, raw.g * 0.96, raw.b * 1.18);
         vec3 crystalGrade = mix(AB_SA_ABYSS * 1.6, mix(AB_SA_ROYAL * 1.15, AB_SA_CYAN * 0.95, smoothstep(0.18, 0.78, lum)), smoothstep(0.04, 0.85, lum));
         vec3 graded = mix(crystalGrade, naturalCool * 1.18, 0.58);
@@ -57,7 +57,7 @@ vec3 sampleWorldTimeSlice(vec3 sliceDir, vec3 stretchAxis, float alongPos, float
         return graded * scan;
     }
 
-    // 无快照兜底：合成高反差冷靛体素山脉剪影 + 碎裂星穹光幕记忆窗
+    // 无快照兜底：合成冷靛体素山脉剪影与碎裂天幕记忆窗
     float horiz = smoothstep(-0.06, 0.10, d.y);
     float az = stSafeAtan(d.z, d.x);
     float ridgeH = -0.04 + 0.20 * stHash11(floor(az * 9.0 + cellSeed * 13.0))
@@ -89,24 +89,24 @@ vec4 evalTesseractFace(
     vec3 cHash = abSaHash33(wallId + vec3(float(axisIdx) * 17.3, 3.7, 11.1));
     float cellSeed = cHash.x;
 
-    // 随距离平滑放宽抗锯齿宽度，彻底杜绝远景平行弦闪烁
+    // 随距离平滑放宽抗锯齿宽度，减少远景平行弦闪烁
     float aa = clamp(distM * 0.00052, 0.0014, 0.020);
     float distFade = exp(-distM * 0.0105);
     float nearClear = smoothstep(1.0, 3.4, distM);
 
-    // ─── 第 1 层：深邃漆黑曜石建筑巨梁（消除斑马纹，强化深暗体量 + 极锐冷银倒角刃线） ───
+    // 第 1 层：暗色黑曜石建筑梁体（低亮度底色与窄冷银倒角边）
     float frameMask = smoothstep(0.398 - aa, 0.404 + aa, e);
     float stepShelf = smoothstep(0.438 - aa, 0.444 + aa, e);
     float innerEdge = exp(-abs(e - 0.403) / max(0.0036, aa * 1.25));
     float stepEdge  = exp(-abs(e - 0.441) / max(0.0032, aa * 1.15));
     float miterJoint = exp(-abs(ax - ay) / max(0.005, aa * 1.6)) * frameMask;
-    // 梁角交汇处的极小针尖星芒节点（取代旧版发糊大亮块）
+    // 梁角交汇处的小型星芒节点
     float cornerPin = exp(-dot(vec2(ax - 0.403, ay - 0.403), vec2(ax - 0.403, ay - 0.403)) * 1800.0);
-    // 仅在退阶槽内刻画克制精密建筑标尺
+    // 仅在退阶槽内绘制细建筑标尺
     float longCoord = (ax > ay) ? p.y : p.x;
     float recessTicks = smoothstep(0.91, 0.98, abs(sin(longCoord * 44.0))) * (frameMask - stepShelf);
 
-    // 次级非对称结构横/竖隔断柱（让腔室呈星际穿越式错落嵌套书架结构）
+    // 次级非对称横竖隔断柱，形成错落嵌套格构
     float orientVert = step(0.48, fract(cHash.z * 3.17 + float(axisIdx) * 0.37));
     float paraCoord = mix(p.y, p.x, orientVert);
     float alongCoord = mix(p.x, p.y, orientVert);
@@ -118,7 +118,7 @@ vec4 evalTesseractFace(
     float solidArch = clamp(frameMask + subMullion, 0.0, 1.0);
     if (solidArch > 0.02) {
         float fres = pow(1.0 - clamp(cosIncidence, 0.0, 1.0), 2.8);
-        // 梁本体极暗黑曜金属底（#01030A ~ #051026），靠锐利冷银倒角边勾勒出 IMAX 反差！
+        // 梁体采用低亮度暗金属底色（#01030A ~ #051026），通过窄冷银倒角边勾勒轮廓
         vec3 darkSteel = mix(vec3(0.0015, 0.0035, 0.011), vec3(0.005, 0.013, 0.036), stepShelf * 0.45 + fres * 0.45);
         vec3 archCol = darkSteel
                      + AB_SA_SILVER * (innerEdge * 0.46 + stepEdge * 0.18 + subEdge * 0.34 + miterJoint * 0.10 + recessTicks * 0.09)
@@ -138,24 +138,24 @@ vec4 evalTesseractFace(
         }
     }
 
-    // ─── 第 2 层：高反差《星际穿越》平行时间拉丝光弦帘幕（宽幅光带 + 漆黑阴影间条 + 锐利引力丝） ───
-    // 约 38% 腔室保持高通透开阔走廊，令无限深邃井道与厚重光弦书架层形成鲜明疏密对比！
+    // 第 2 层：平行时间拉丝光弦条带（亮带、暗色间条与细引力丝）
+    // 约 38% 腔室保持较大开口，与密集光弦层形成疏密对比
     float isOpenShaft = step(0.62, cHash.z);
     float curtainDensity = mix(1.0, 0.20, isOpenShaft);
 
     float wShift = sin(wPhase + dot(wallId, vec3(0.47, 0.83, 0.61))) * 0.06;
     float sCoord = paraCoord + wShift;
 
-    // 不均匀成簇书架光带节奏（有的条带漆黑深凹、有的条带明亮拉丝——星际穿越最核心视觉特征！）
+    // 非均匀成簇光带排布（明暗条带交替）
     float clusterId = floor(sCoord * 14.0 + cellSeed * 31.0);
     float clusterRnd = stHash11(clusterId);
     float subBandRnd = stHash11(floor(sCoord * 42.0 - cellSeed * 19.0));
     float brightBundle = smoothstep(0.38, 0.88, clusterRnd) * (0.45 + 0.55 * subBandRnd);
 
-    // 漆黑阻光时间断层条（把明亮光弦切出极其立体的百叶/书架层次，绝不糊白！）
+    // 暗色阻光断层条，分割亮带以增强层次并避免过曝
     float darkBar = smoothstep(0.18, 0.42, 1.0 - clusterRnd) * smoothstep(0.32, 0.72, 0.5 + 0.5 * cos(sCoord * 88.0 + cellSeed * 9.0));
 
-    // 距离自适应锐利平行引力弦（高锐度冷银×冰青细丝）
+    // 距离自适应平行引力弦（窄冷银与冰青细丝）
     float sharpPow1 = mix(14.0, 3.5, clamp(distM / 95.0, 0.0, 1.0));
     float sharpPow2 = mix(18.0, 4.5, clamp(distM / 80.0, 0.0, 1.0));
     float fineStrands = pow(0.5 + 0.5 * cos(sCoord * 130.0 + cellSeed * 17.0), sharpPow1) * (0.35 + 0.85 * brightBundle)
@@ -168,20 +168,20 @@ vec4 evalTesseractFace(
     float bayInnerMask = (1.0 - frameMask) * smoothstep(0.402, 0.345, e);
     float strandEnergy = fineStrands * curtainDensity * bayInnerMask;
 
-    // ─── 第 3 层：高清晰「真实 MC 世界时间切片透窗」（星际穿越“书架后的房间”MC 版本！） ───
+    // 第 3 层：MC 世界时间切片透窗
     float hasWindow = step(0.48, fract(cHash.x * 5.73 + cHash.y * 2.11)) * (1.0 - isOpenShaft);
     vec3 windowCol = vec3(0.0);
     float windowAlpha = 0.0;
     float windowRim = 0.0;
     if (hasWindow > 0.5 && bayInnerMask > 0.05) {
-        // 内缩矩形时间切片窗口（带锐利银框，像镶嵌在超立方体走廊里的冻结时空画窗）
+        // 内缩矩形时间切片窗口（带窄银框）
         float wx = smoothstep(0.31, 0.285, ax);
         float wy = smoothstep(0.31, 0.285, ay);
         float winBox = wx * wy;
         float winBorder = max(ax, ay);
         windowRim = exp(-abs(winBorder - 0.295) / max(0.004, aa * 1.2)) * smoothstep(0.32, 0.29, winBorder) * distFade;
         if (winBox > 0.01) {
-            // 将该格窗方位与窗口局部 UV 精准映射回冻结的 360° MC 世界视角（保留水平地平线与天空层次！）
+            // 将格窗方位与窗口局部 UV 映射回冻结的 360° MC 世界视角（保留地平线与天空层次）
             vec3 baseDir;
             if (axisIdx == 0) {
                 float sx = (cHash.x > 0.5) ? 1.0 : -1.0;
@@ -195,20 +195,20 @@ vec4 evalTesseractFace(
             vec3 stretchAxis = (axisIdx == 1) ? vec3(orientVert, 0.0, 1.0 - orientVert) : vec3(0.0, 1.0 - orientVert, orientVert);
             vec3 sliceSample = sampleWorldTimeSlice(baseDir, stretchAxis, alongCoord + wPhase * 0.35, hasSnap, faceSz, cellSeed);
 
-            // 窗口被平行时间弦自然切割成时间片层，同时保证清晰度让玩家一眼认出外面的 MC 世界！
+            // 窗口叠加平行时间弦切片纹理，同时保持背景 MC 世界可辨识
             float filmRibs = 0.62 + 0.38 * smoothstep(0.10, 0.90, 0.5 + 0.5 * cos(sCoord * 52.0));
             windowCol = sliceSample * filmRibs;
             windowAlpha = winBox * 0.68 * distFade * nearClear;
         }
     }
 
-    // ─── 合成格面色彩与 HDR Emit（严格冷靛宇宙高反差，0% 暖金，蓝图态 100% 纯黑白） ───
+    // 合成格面色彩与 HDR Emit（冷靛色板，不含暖金；蓝图态为黑白）
     vec3 strandTint = mix(AB_SA_ROYAL * 1.15, AB_SA_CYAN, 0.52 + 0.38 * clusterRnd);
     strandTint = mix(strandTint, AB_SA_SILVER, smoothstep(0.35, 0.95, fineStrands) * 0.55);
     vec3 pulseTint = mix(AB_SA_STAR_WHITE, mix(AB_SA_INDIGO, AB_SA_MAGENTA, 0.32), step(0.84, cHash.x) * 0.40);
 
     vec3 col = windowCol * windowAlpha;
-    // 暗曜断层条压实黑位（大幅提升像电影截图一样的明暗反差）
+    // 暗色断层条压低黑位，提高明暗对比
     col = mix(col, vec3(0.002, 0.005, 0.015), darkBar * 0.72 * curtainDensity * bayInnerMask);
     col += strandTint * (strandEnergy * 0.92) + pulseTint * (strandEnergy * pulseWave * 1.55);
     col += AB_SA_SILVER * (windowRim * 0.55);
@@ -276,7 +276,7 @@ void main() {
     vec3 originOffset = vec3(7.5, -57.0, 7.5);
     vec3 roGrid = (CamWorldPos.xyz + originOffset) / cellSize;
 
-    // ─── 精确 3D DDA（Amanatides-Woo）初始化 ───
+    // 3D DDA（Amanatides-Woo）初始化
     vec3 safeRd = vec3(
         abs(worldRay.x) < 1.0e-5 ? (worldRay.x >= 0.0 ? 1.0e-5 : -1.0e-5) : worldRay.x,
         abs(worldRay.y) < 1.0e-5 ? (worldRay.y >= 0.0 ? 1.0e-5 : -1.0e-5) : worldRay.y,
@@ -322,7 +322,7 @@ void main() {
         float segEndM = min(tHitM, sceneDistM);
         float segLenM = max(0.0, segEndM - tPrevM);
 
-        // 克制清透的井道体积光柱（保留极暗深空黑位，绝不把画面洗灰！）
+        // 低幅度半透明井道体积光柱，保留暗色背景亮度
         if (segLenM > 0.05 && segEndM > 2.0) {
             float midM = 0.5 * (tPrevM + segEndM);
             vec3 midGrid = roGrid + worldRay * (midM / cellSize);
@@ -404,9 +404,9 @@ void main() {
     vec3 finalCol;
     vec3 finalEmit;
     if (isSky) {
-        // 真实四维维度（固定极夜底色 ABYSS_FOG = sRGB 0.012,0.028,0.082 -> 线性 ~0.0009,0.0022,0.0075）中，
+        // 四维维度底色（ABYSS_FOG = sRGB 0.012,0.028,0.082 -> 线性 ~0.0009,0.0022,0.0075）中，
         // 保留所有未写深度的前景加法发光层（如刀挂台/第三人称拔刀剑的 WORLD_LUMINOUS 护手光环、刃壳与粒子），
-        // 彻底避免无实体方块遮挡时护手光环在空天背景前消失。
+        // 避免无实体方块遮挡时护手光环在空天背景前消失。
         vec3 fgGlow = vec3(0.0);
         if (inRealDim > 0.5) {
             vec3 skyFloorLin = vec3(0.0014, 0.0030, 0.0095);
@@ -426,7 +426,7 @@ void main() {
         finalEmit = baseEmit + accumEmit * (fadeAlpha * (0.42 + 0.58 * fgMist));
     }
 
-    // 蓝图态最最终严格去色，确保 100% 纯黑白建筑图纸表现（avgChroma < 0.005）
+    // 蓝图态最终去色，输出黑白图纸样式（avgChroma < 0.005）
     if (bpMix > 0.01) {
         finalCol = mix(finalCol, vec3(stLuma(finalCol)) * vec3(0.96, 0.98, 1.00), bpMix);
         finalEmit = mix(finalEmit, vec3(stLuma(finalEmit)) * vec3(0.96, 0.98, 1.00), bpMix);

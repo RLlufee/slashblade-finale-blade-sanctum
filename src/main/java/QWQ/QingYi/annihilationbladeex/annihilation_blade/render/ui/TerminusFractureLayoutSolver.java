@@ -78,7 +78,7 @@ public final class TerminusFractureLayoutSolver {
       for (int i = 0; i < coreCount; i++) {
          this.permOrder[i] = i;
       }
-      // Fisher-Yates 洗牌：令刀名皇冠、SA、AUTH/DMG、数据、6 SE 的 360° 方位完全随机打破固定位置！
+      // Fisher-Yates 洗牌：令刀名皇冠、SA、AUTH/DMG、数据、6 SE 的 360° 方位完全随机打破固定位置
       for (int i = coreCount - 1; i > 0; i--) {
          rng = nextRng(rng);
          int j = (int)Math.floorMod(rng, i + 1);
@@ -155,7 +155,7 @@ public final class TerminusFractureLayoutSolver {
          s.floatPhase = rFacet * Mth.TWO_PI;
          s.floatAmp = 1.55F + rRad * 1.15F;
 
-         // 核心碎镜平时带 ±3° ~ ±6° 自然碎裂倾角（交替错向防止整群同向歪斜），鼠标靠近时自动扶正至 0°！
+         // 核心碎镜平时带 ±3° ~ ±6° 自然碎裂倾角（交替错向防止整群同向歪斜），鼠标靠近时自动扶正至 0°
          float tiltSign = (((orderIdx + (rTilt > 0.5F ? 1 : 0)) & 1) == 0) ? 1.0F : -1.0F;
          float tiltMag = Mth.lerp(rTilt, CORE_REST_TILT_MIN_RAD, CORE_REST_TILT_MAX_RAD);
          // 皇冠略微克制在 3°~4.8°，确保含刀图标和两枚伴生晶粒依然大气利落
@@ -165,7 +165,7 @@ public final class TerminusFractureLayoutSolver {
          s.restTiltRad = tiltSign * tiltMag;
          s.baseRotRad = s.restTiltRad;
 
-         // 玻璃物理厚度与片内晶面折痕参数（7.6~9.8 GUI px 实体厚切水晶，倾斜压按时清晰露出多棱水晶切面！）
+         // 玻璃物理厚度与片内晶面折痕参数（7.6~9.8 GUI px 实体厚切水晶，倾斜压按时清晰露出多棱水晶切面）
          s.thicknessGui = spec.role() == TerminusShardField.CoreRole.TITLE ? 9.6F
             : (spec.role() == TerminusShardField.CoreRole.AUTH_DMG || spec.role() == TerminusShardField.CoreRole.SA ? 8.6F : (7.4F + rRad * 1.4F));
          s.facetAngleRad = (rFacet - 0.5F) * 1.35F + (tiltSign > 0.0F ? 0.52F : -0.52F);
@@ -176,7 +176,7 @@ public final class TerminusFractureLayoutSolver {
          computeShardMassAndBounds(s, 1.0F);
       }
 
-      // 执行 24 轮多约束物理松弛：100% 保护中央黑洞事件视界镂空 + 核心零重叠 + 严控屏幕安全区内！
+      // 执行 24 轮多约束物理松弛：100% 保护中央黑洞事件视界镂空 + 核心零重叠 + 严控屏幕安全区内
       relaxCoreShardLayout(shards, coreCount, clusterRadius, minOffX, maxOffX, minOffY, maxOffY);
 
       // 松弛完成后，基于最终落位生成混沌炸碎三次贝塞尔流星参数
@@ -356,7 +356,7 @@ public final class TerminusFractureLayoutSolver {
             float effHalfW = rotatedHalfW(a) + 8.0F;
             float effHalfH = rotatedHalfH(a) + 6.0F;
 
-            // 视界禁区检测：使用“圆心到碎镜轴对齐安全盒最近点”的距离，确保碎镜四角绝不斜插进黑洞视界！
+            // 视界禁区检测：使用“圆心到碎镜轴对齐安全盒最近点”的距离，确保碎镜四角绝不斜插进黑洞视界
             float nearX = Mth.clamp(0.0F, a.homeOffX - effHalfW * 0.86F, a.homeOffX + effHalfW * 0.86F);
             float nearY = Mth.clamp(0.0F, a.homeOffY - effHalfH * 0.86F, a.homeOffY + effHalfH * 0.86F);
             float nearDist = Mth.sqrt(nearX * nearX + nearY * nearY);
@@ -615,7 +615,7 @@ public final class TerminusFractureLayoutSolver {
    /**
     * 对候选顶点执行单调链凸包并输出至 {@code s.polyX / s.polyY}（最多 7 顶点，严格正向凸多边形，零凹角）。
     * 若 {@code safeHw > 0 && safeHh > 0}，自动校验文案安全内盒 4 角是否全在凸包内；若有角露出则补入并重求凸包，
-    * 确保任何长宽比的文字绝不戳出碎镜斜边之外！
+    * 确保任何长宽比的文字绝不戳出碎镜斜边之外
     */
    private void finalizeConvexPoly(TerminusShardField.Shard s, int n, float safeHw, float safeHh) {
       if (n < 3) {

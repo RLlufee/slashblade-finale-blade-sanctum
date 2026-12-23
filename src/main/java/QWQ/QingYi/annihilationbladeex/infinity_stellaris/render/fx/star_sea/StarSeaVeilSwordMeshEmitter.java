@@ -382,7 +382,7 @@ final class StarSeaVeilSwordMeshEmitter {
       float u0, float u1, float v0, float v1,
       float alpha, int partType, int seedEnc, int stateEnc, int engEnc
    ) {
-      // 四边形拆为双三角，设置对角边重心权重 = 1.0 避免内部对角线被画成硬棱线，仅保留外侧 4 条宝石刀锋棱线！
+      // 四边形拆为双三角，设置对角边重心权重 = 1.0 避免内部对角线被画成硬棱线，仅保留外侧 4 条宝石刀锋棱线
       mb.tmpOutN.set(a).add(b).add(c).add(d).mul(0.25F).sub(interiorCenter);
       mb.tmpE1.set(b).sub(a);
       mb.tmpE2.set(c).sub(a);

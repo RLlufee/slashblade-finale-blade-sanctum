@@ -199,7 +199,7 @@ void stEvalStringCosmicAbyss(
     vec3 cCyan  = stPhaseNebulaCyan(phase);
     vec3 cWhite = stPhaseStarWhite(phase);
 
-    // 1. 极夜深靛虚空基座 + 双层 64³ 雕刻体积星云与暗尘埃峡谷（保持 55%+ 真黑高反差！）
+    // 1. 极夜深靛虚空基座 + 双层 64³ 雕刻体积星云与暗尘埃峡谷（保持 55%+ 真黑高反差）
     vec3 nebP1 = d * 1.45 + vec3(time * 0.012, -time * 0.009, time * 0.007);
     vec4 n1 = textureLod(noise3D, nebP1, 0.0);
     vec3 nebP2 = d * 3.10 + (n1.rgb - 0.5) * 0.58 - vec3(0.0, time * 0.016, time * 0.011);
@@ -211,17 +211,17 @@ void stEvalStringCosmicAbyss(
     float silkFilament = stSafePow(1.0 - abs(n2.a * 2.0 - 1.0), 4.2) * (0.35 + 0.65 * galPlane);
 
     vec3 abyssBase = vec3(0.0004, 0.0014, 0.0078);
-    // 深邃高饱和皇家蓝/切伦科夫暗星云仅留在吸光底幕中（饱和蓝青宇宙纵深，绝不进入 HDR 泛光引发白雾！）
+    // 深邃高饱和皇家蓝/切伦科夫暗星云仅留在吸光底幕中（饱和蓝青宇宙纵深，绝不进入 HDR 泛光引发白雾）
     vec3 nebCol = mix(cRoyal * 1.35, cCyan * 0.78, smoothstep(0.32, 0.84, n2.g)) * (nebCloud * 0.22 + silkFilament * 0.20) * (1.0 - dustCanyon * 0.76);
     outBodyAbyss = max(stSanitize(abyssBase + nebCol * 0.65), vec3(0.0));
 
-    // 2. 100% 全分辨率切平面双层钻石星海 + 哈勃微缩旋涡星系（极黑背景 + 颗颗如碎钻针尖！）
+    // 2. 100% 全分辨率切平面双层钻石星海 + 哈勃微缩旋涡星系（极黑背景 + 颗颗如碎钻针尖）
     float pinSpike = 0.0;
     vec3 dustStars = stStringStarLayer8Tap(d, 62.0, 0.78, 0.72, false, time, angFoot, phase, blackbodyLut, pinSpike);
     vec3 heroStars = stStringStarLayer8Tap(d, 24.0, 0.58, 1.42, true,  time, angFoot, phase, blackbodyLut, pinSpike);
     vec3 galaxies  = stStringMicroGalaxies(d, phase);
 
-    // 3. 可选叠加 16 层视角跟随无尽星空视差（仅保留高反差纯净星点，抑制灰蓝底雾！）
+    // 3. 可选叠加 16 层视角跟随无尽星空视差（仅保留高反差纯净星点，抑制灰蓝底雾）
     vec3 avStars = vec3(0.0);
     if (avaritiaMix > 0.01) {
         vec3 avRay = stAvaritiaViewRay(d, invView, 0.78, vec3(0.0));

@@ -47,7 +47,7 @@ public final class TerminusShaders {
    @Nullable public static ShaderInstance tooltipLawPost;
    @Nullable public static ShaderInstance tooltipOverlay;
 
-   // 刀体渲染 × 4 子件护手精雕 × 锐锋退让刃壳
+   // 刀体渲染、4 子件护手与刃壳
    @Nullable public static ShaderInstance bladeVoid;
    @Nullable public static ShaderInstance bladeHdr;
    @Nullable public static ShaderInstance bladeLuminous;

@@ -192,7 +192,7 @@ final class VacuumCollapseCustomPass {
             }
          }
 
-         // 2c. 3 波超高速先导水平切割刃波（0.0t / 2.2t / 4.8t 错峰横扫 1.48× 战场，如空间刀片抹平地平线！）
+         // 2c. 3 波超高速先导水平切割刃波（0.0t / 2.2t / 4.8t 错峰横扫 1.48× 战场，如空间刀片抹平地平线）
          int leadCount = highDetail ? 3 : 2;
          for (int l = 0; l < leadCount; l++) {
             float startT = (l == 0) ? 0.0F : ((l == 1) ? 2.2F : 4.8F);
@@ -214,7 +214,7 @@ final class VacuumCollapseCustomPass {
             }
          }
 
-         // 2d. 5 层错峰拉伸立体毁灭沸腾波穹（1.4t 起每 1.5t 炸开一层，递进垂直纵横比 0.16..0.76 层层推涌！）
+         // 2d. 5 层错峰拉伸立体毁灭沸腾波穹（1.4t 起每 1.5t 炸开一层，递进垂直纵横比 0.16..0.76 层层推涌）
          int domeCount = highDetail ? 5 : 3;
          for (int d = 0; d < domeCount; d++) {
             float startT = 1.4F + d * 1.55F;

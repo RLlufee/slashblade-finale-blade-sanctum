@@ -2,7 +2,7 @@
 
 // 可复用无破坏延迟局部星渊炮坑代理盒顶点着色器（供 SE 3 与 SA 直接复用）
 // 复用全局静态 36 顶点严格外法线 CCW 单位立方体 [-1, +1]³，正缩放保持 GL_FRONT 恒留 Far-Face，
-// 配合 GL_DEPTH_CLAMP 使玩家直接立于炮坑正上方垂直俯视脚下深渊时 100% 连续无近平面裁切！
+// 配合 GL_DEPTH_CLAMP 使玩家直接立于炮坑正上方垂直俯视脚下深渊时 100% 连续无近平面裁切
 in vec3 Position;
 
 uniform mat4 ModelViewMat;

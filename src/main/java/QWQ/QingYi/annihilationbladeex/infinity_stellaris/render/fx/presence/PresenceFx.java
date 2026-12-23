@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL13;
  * 背后精密双轨三轴浑天仪 × 立体多翎极星神翼 × 物理双面蓝宝石星晶 特效承载器。
  * <p>
  * <ul>
- *   <li><b>硬件 24-bit 深度自遮挡分层渲染（彻底消灭穿模与正背面乱叠！）</b>：
+ *   <li><b>硬件 24-bit 深度自遮挡分层渲染（彻底消灭穿模与正背面乱叠）</b>：
  *       <ol>
  *         <li>{@code body}（{@code st_armillary_body.json} 真预乘 {@code ONE, 1-SRC_ALPHA}）：
  *             先绘 {@code solidVbo}（双轨环/桁架/星枢/立体翼骨，开 {@code depthMask(true) + GL_BACK} 写入 D24）
@@ -36,7 +36,7 @@ import org.lwjgl.opengl.GL13;
  *             → 最后绘 {@code crystalVbo}（{@code GL_BACK} 外壁正面柯西色散折射与锋利棱线）；</li>
  *         <li>{@code hdrGeo}（{@code st_armillary_wing.json} 真加法 {@code ONE, ONE}）：
  *             继承同一 24-bit D24 深度并开启 {@code GL_DEPTH_TEST + GL_LEQUAL + depthMask(false)} + 微量 NDC 负偏置，
- *             实现 100% 硬件自遮挡的零透穿 HDR 泛光！</li>
+ *             实现 100% 硬件自遮挡的零透穿 HDR 泛光</li>
  *       </ol>
  *   </li>
  *   <li>6 条 16 节点世界空间弹簧光带（上主翼双螺旋虹吸 {@code DOUBLE_HELIX} + 中/下翼脉冲流线）与轨星尘粒子协同。</li>
@@ -272,7 +272,7 @@ public final class PresenceFx extends EngineEffect {
             RenderSystem.disableDepthTest();
          }
 
-         // Sub-pass A：立体金属骨架（双轨浑天仪、桁架连桥、星枢底座、有厚度翼框）——开启深度写入与背面剔除！
+         // Sub-pass A：立体金属骨架（双轨浑天仪、桁架连桥、星枢底座、有厚度翼框）——开启深度写入与背面剔除
          if (solid != null) {
             RenderSystem.depthMask(useDepth);
             RenderSystem.enableCull();
@@ -350,7 +350,7 @@ public final class PresenceFx extends EngineEffect {
          RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
          RenderSystem.depthMask(false);
          if (useDepth) {
-            // 继承刚刚 body 写入的共享 24-bit D24 硬件深度，配合极微 NDC 负偏置彻底消除背面透穿发光与共面 Z-Fighting！
+            // 继承刚刚 body 写入的共享 24-bit D24 硬件深度，配合极微 NDC 负偏置彻底消除背面透穿发光与共面 Z-Fighting
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
          } else {

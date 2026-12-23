@@ -252,7 +252,7 @@ public final class StarSeaVeilMeshBuilder {
     * <ul>
     *   <li>取消各面板独立抬升双轨，控制轨严格忠于真实剑轨，{@code archHeight} 仅作用于中腹 {@code sin(πu)sin(πv)}，保证共享中剑 100% 严丝合缝；</li>
     *   <li>利用 {@code UV1.x} bit13/14 传递 {@code seamA/seamB} 无缝焊接位，利用逐顶点 {@code UV2.x} 传递局部发散撕裂因子；</li>
-    *   <li>当远端跨距超过 {@code splitSpanHard} 时，CPU 端自动将超宽远段拆分为紧贴 A/B 轨的两条独立流线星海尾羽，彻底消灭图 2 巨幅硬直梯形并砍掉中间 60%+ 空区域光栅化！</li>
+    *   <li>当远端跨距超过 {@code splitSpanHard} 时，CPU 端将过宽远段拆分为贴近 A/B 轨的两条独立尾羽，减少中间空区域光栅化并避免大梯形边缘。</li>
     * </ul>
     */
    public void appendVeilPanel(

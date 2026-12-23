@@ -646,7 +646,7 @@ public final class StellarisStickyTooltipController {
             if (!shouldUnpinNow) {
                return true;
             }
-            // 解锁后不突兀消失：落入下方 IDLE 平滑淡出流程！
+            // 解锁后不突兀消失：落入下方 IDLE 平滑淡出流程
             this.unpin();
          }
       }
@@ -938,7 +938,7 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipShowcaseController.INSTANCE.tick(dt, pinnedNow, geom, this.showcaseCallback);
       StellarisTooltipShowcaseController.ShowcaseState sc = StellarisTooltipShowcaseController.INSTANCE.snapshotState();
 
-      // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期平滑冻结！）
+      // 连续积分六芒星旋转角、外域拖拽角动量与黑洞舱物理时钟（熵增 0.00 K 与真空衰变死寂停拍期平滑冻结）
       float baseOmega = pinnedNow ? 0.32F : 0.22F;
       StellarisTooltipMeteorSim.advanceStarRotation(this, dt, baseOmega, sc.hexFreezeFactor());
       StellarisTooltipMeteorSim.advanceArmillarySpin(this, dt, sc.hexFreezeFactor());
@@ -946,7 +946,7 @@ public final class StellarisStickyTooltipController {
 
       StellarisTooltipMeteorSim.advanceRippleAges(this, dt);
 
-      // 锁定态运行 16 槽流星生成与积分；支持熵增冰封/真空停拍慢放凝滞与真空衰变 3.6× 史瓦西向心吸扯！
+      // 锁定态运行 16 槽流星生成与积分；支持熵增冰封/真空停拍慢放凝滞与真空衰变 3.6× 史瓦西向心吸扯
       if (geom != null && (pinnedNow || this.activeMeteorCount() > 0)) {
          StellarisTooltipMeteorSim.tickMeteors(this, dt, geom, pinnedNow, sc.gravityBoost(), sc.meteorTimeScale());
       }

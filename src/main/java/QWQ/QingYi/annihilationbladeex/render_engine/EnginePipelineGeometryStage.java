@@ -255,7 +255,7 @@ final class EnginePipelineGeometryStage {
             targets.body.clear();
          }
 
-         // 注意：hdrGeo.clear 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度！
+         // 注意：hdrGeo.clear 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度
          targets.hdrGeo.clear();
          targets.hdrGeo.bindWrite();
          RenderSystem.colorMask(true, true, true, true);

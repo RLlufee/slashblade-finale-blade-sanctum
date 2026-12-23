@@ -125,7 +125,7 @@ void main() {
         return;
     }
 
-    // ── Style A0 (< 0.10)：幻影剑齐射专用「游走星尘微彗星」（零连续笔直白线，仅留 2 颗柔美蓝青星金流星随幕滑行！） ──
+    // ── Style A0 (< 0.10)：幻影剑齐射专用「游走星尘微彗星」（零连续笔直白线，仅留 2 颗柔美蓝青星金流星随幕滑行） ──
     if (style < 0.10) {
         float ends = smoothstep(0.06, 0.24, u) * (1.0 - smoothstep(0.70, 0.96, u));
         float twist = u * 9.0 - StTime * 2.6 + seed * ST_TAU;

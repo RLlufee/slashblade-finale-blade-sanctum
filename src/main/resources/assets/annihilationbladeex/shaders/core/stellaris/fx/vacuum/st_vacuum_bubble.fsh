@@ -7,7 +7,7 @@
 // SA「真空衰变·坍缩」6 波长物理薄膜虹彩真空泡片元着色器
 //   - 真实物理 6 波长薄膜干涉（Δ = 2 n d cosθ）+ 64³ Curl 膜厚流动 + 掠射白热硬边；
 //   - 内置 cameraInside 护眼守卫：相机处于泡内时中心面大幅降透，仅留边缘薄膜虹彩与 3D 切地交线；
-//   - 精确比对 SceneDepth 与 ReliefMetaTex，在地面/山坡/树冠/建筑表面燃起锐利 3D 虹彩切割环！
+//   - 精确比对 SceneDepth 与 ReliefMetaTex，在地面/山坡/树冠/建筑表面燃起锐利 3D 虹彩切割环
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 纯净场景深度
 uniform sampler2D Sampler1; // ReliefMetaTex

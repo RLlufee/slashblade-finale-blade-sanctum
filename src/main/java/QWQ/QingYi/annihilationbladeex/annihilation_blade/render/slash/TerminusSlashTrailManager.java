@@ -367,7 +367,7 @@ public final class TerminusSlashTrailManager implements TerminusBladeRenderer.Bl
                      tr.ribbon.pushPoint(tr.prevTip, prevEffBase, Math.max(0.0F, now - dt), tr.smoothEnergy * 0.85F, tr.smoothWarp);
                      tr.ribbon.pushPoint(tipWorld, effBase, now, tr.smoothEnergy, tr.smoothWarp);
                   } else {
-                     // 基于累积位移（相对上一已入队控制点）采样，144/240 FPS 绝不丢弃亚帧微位移！
+                     // 基于累积位移（相对上一已入队控制点）采样，144/240 FPS 绝不丢弃亚帧微位移
                      double distFromLast = tr.ribbon.distanceToLastTip(tipWorld);
                      float sinceLast = now - tr.ribbon.lastSampleSec();
                      if (distFromLast >= SAMPLE_MIN_SPACING || sinceLast >= SAMPLE_MAX_INTERVAL_SEC) {

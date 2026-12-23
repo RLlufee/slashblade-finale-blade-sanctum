@@ -44,7 +44,7 @@ final class TerminusTooltipInputHandler {
       float mx = (float)mouseX;
       float my = (float)mouseY;
 
-      // 中键任意时刻瞬锁 / 解锁（成对吞掉按与抬）；若处于 E 键暂时禁用态且悬停湮灭之刃，中键可一键重新唤醒黑洞！
+      // 中键任意时刻瞬锁 / 解锁（成对吞掉按与抬）；若处于 E 键暂时禁用态且悬停湮灭之刃，中键可一键重新唤醒黑洞
       if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
          if (c.isDisabledBladeHoveredRecently(screen)) {
             c.setTemporarilyDisabled(false);
@@ -89,7 +89,7 @@ final class TerminusTooltipInputHandler {
       boolean onOuterRing = !hitAnyShard && !hoveringBpStructure
          && c.ringAlphaScale > 0.25F && ringSample.distGuiPx() <= TerminusStickyTooltipController.RING_HIT_HALF_WIDTH_GUI_PX;
 
-      // 右键：纯享观星或惯性滑行下立即刹停唤回面板；常规态在面板/外环/碎镜内扫描波切蓝图；外部直接解锁并放行！
+      // 右键：纯享观星或惯性滑行下立即刹停唤回面板；常规态在面板/外环/碎镜内扫描波切蓝图；外部直接解锁并放行
       if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
          if (inGazeOrCoast) {
             c.pureGazeLocked = false;
@@ -112,8 +112,8 @@ final class TerminusTooltipInputHandler {
 
       // 左键双轨手势分流：
       //   1) 按在碎镜上 -> 位移超 6.5px 进入碎片拖拽/甩飞碰撞模式（绝不切观星），原地松手保留 SA/SE 法则点击；
-      //   2) 按在中央黑洞空位、碎片缝隙或 360° 外环 -> 位移超 6.5px 自然无缝进入 360° 纯享观星模式！
-      //   3) 按在交互区外部 -> 0ms 瞬解并透传给背包/JEI！
+      //   2) 按在中央黑洞空位、碎片缝隙或 360° 外环 -> 位移超 6.5px 自然无缝进入 360° 纯享观星模式
+      //   3) 按在交互区外部 -> 0ms 瞬解并透传给背包/JEI
       if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
          if (!inGazeOrCoast && !inMainOrReadout && !onOuterRing) {
             c.unpin();
@@ -175,7 +175,7 @@ final class TerminusTooltipInputHandler {
       float my = (float)mouseY;
 
       if (wasDraggingShard) {
-         // 结束碎镜拖拽：注入甩出末速度在自由太空滑行碰撞（若落入中央黑洞视界核心则即刻吞噬！）
+         // 结束碎镜拖拽：注入甩出末速度在自由太空滑行碰撞（若落入中央黑洞视界核心则即刻吞噬）
          TerminusShardField.INSTANCE.endDragShard(c);
          return true;
       }
@@ -218,7 +218,7 @@ final class TerminusTooltipInputHandler {
          return true;
       }
 
-      // 360° 外环单击（非拖拽）：激起双向对撞脉冲波 + 黑洞角动量 + 轻巧触感微震；双击复位视角与碎镜！
+      // 360° 外环单击（非拖拽）：激起双向对撞脉冲波 + 黑洞角动量 + 轻巧触感微震；双击复位视角与碎镜
       if (wasPressedOnRing) {
          if (c.clockSec - c.lastClickClock < 0.34F) {
             c.triggerCameraReset();
@@ -283,7 +283,7 @@ final class TerminusTooltipInputHandler {
          return true;
       }
 
-      // 中央黑洞空位/空白处双击：平滑复位黑洞镜头 + 清除本次空间干涉 + 触发全部自由散落碎镜「引力重聚复原」！
+      // 中央黑洞空位/空白处双击：平滑复位黑洞镜头 + 清除本次空间干涉 + 触发全部自由散落碎镜「引力重聚复原」
       if (isDoubleClick) {
          c.triggerCameraReset();
          TerminusCausalField.INSTANCE.beginSoftClearAll();
@@ -355,7 +355,7 @@ final class TerminusTooltipInputHandler {
          return false;
       }
 
-      // 暂时禁用态下：悬停湮灭之刃时按 Alt + E 可随时主动唤醒特殊黑洞 Tooltip（普通 E 绝不拦截，完全不影响开关背包！）
+      // 暂时禁用态下：悬停湮灭之刃时按 Alt + E 可随时主动唤醒特殊黑洞 Tooltip（普通 E 绝不拦截，完全不影响开关背包）
       if (c.temporarilyDisabled) {
          if (keyCode == GLFW.GLFW_KEY_E && Screen.hasAltDown() && c.isDisabledBladeHoveredRecently(screen)) {
             c.setTemporarilyDisabled(false);
@@ -366,7 +366,7 @@ final class TerminusTooltipInputHandler {
       }
 
       if (c.isPinned() && (screen == null || screen == c.ownerScreen)) {
-         // 锁定状态下按 E 键：启动「万象归墟 · 奇点全吸坍缩」闭幕演出，结束后暂时禁用特殊 Tooltip！
+         // 锁定状态下按 E 键：启动「万象归墟 · 奇点全吸坍缩」闭幕演出，结束后暂时禁用特殊 Tooltip
          if (keyCode == GLFW.GLFW_KEY_E) {
             c.swallowDirector.beginSingularityDismiss(c);
             c.suppressedERelease = true;
@@ -445,7 +445,7 @@ final class TerminusTooltipInputHandler {
       c.consumeSuppressedMouseButton(GLFW.GLFW_MOUSE_BUTTON_LEFT);
    }
 
-   /** 步进碎镜拖拽手势：按住位移超 6.5px 即抓起碎镜进入自由太空拖拽/碰撞模式，绝不切观星！ */
+   /** 步进碎镜拖拽手势：按住位移超 6.5px 即抓起碎镜进入自由太空拖拽/碰撞模式，绝不切观星 */
    void stepShardDrag(TerminusStickyTooltipController c, float mx, float my) {
       TerminusShardField.Shard s = c.pressedShard;
       if (s == null || !s.active || s.swallowPhase == TerminusShardField.SwallowPhase.SWALLOWED

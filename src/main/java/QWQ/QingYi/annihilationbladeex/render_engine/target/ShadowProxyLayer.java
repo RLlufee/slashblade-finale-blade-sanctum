@@ -22,7 +22,7 @@ import QWQ.QingYi.annihilationbladeex.render_engine.gl.EngineConfigSnapshot;
  * <ul>
  *   <li>主场景渲染与非光影环境下首行 {@code if (!FxCompat.shadowPass)} 立即 0 开销返回，绝不在正常画面中画出白模；</li>
  *   <li>仅当 Iris/Oculus 执行 Shadow Pass 且当前玩家持有无尽星空极星翼时，以单批 {@code RenderType.entityCutoutNoCull}
- *       重放 {@link ShadowProxy} 双缓冲前台轮廓四边形，让背后浑天仪与 6 翼在地面实时投射物理阴影！</li>
+ *       重放 {@link ShadowProxy} 双缓冲前台轮廓四边形，让背后浑天仪与 6 翼在地面实时投射物理阴影</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -47,7 +47,7 @@ public final class ShadowProxyLayer extends RenderLayer<AbstractClientPlayer, Pl
       float netHeadYaw,
       float headPitch
    ) {
-      // 严禁在主场景可见通道绘制代理几何：仅 Iris/Oculus Shadow Pass 放行！
+      // 严禁在主场景可见通道绘制代理几何：仅 Iris/Oculus Shadow Pass 放行
       if (!FxCompat.shadowPass() || !EngineConfigSnapshot.current().auraEnabled()) {
          return;
       }

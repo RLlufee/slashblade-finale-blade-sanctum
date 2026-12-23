@@ -192,7 +192,7 @@ public final class TerminusTooltipRenderer {
          TerminusTooltipTextPainter.registerInteractiveShardHits(showcase, field, font, bpVisual, inter.pinned(), shakeX, shakeY);
       }
 
-      // 步进蓝图结构解析与单线因果溯源中枢（严格在 Z1.2 刀体、Z1.5 因果场、Z2 碎镜前同帧同步！）
+      // 步进蓝图结构解析与单线因果溯源中枢（严格在 Z1.2 刀体、Z1.5 因果场、Z2 碎镜前同帧同步）
       long nowNs = System.nanoTime();
       float inspectDt = lastInspectNs == 0L ? (1.0F / 60.0F) : Mth.clamp((nowNs - lastInspectNs) / 1.0E9F, 0.0005F, 0.05F);
       lastInspectNs = nowNs;
@@ -220,7 +220,7 @@ public final class TerminusTooltipRenderer {
 
       // 在 Z1 黑洞背层合成后、Z2A 碎镜层之前绘制真实 OBJ 三维刀体（含蓝图刀身×刀鞘微分离与 CAD 特征线稿）；
       // 紧随刀体后绘制 Pass Z1.5 全分辨率空间因果干涉场（持久断口、涡眼导流丝、黑金偏折镜、蓝图聚焦退暗），
-      // 两者任意一方写入后统一刷新一次 screenCopy 供 Z2A/Z2B 万花筒碎镜真实折射（零活动 FBO 自采样、零压字）！
+      // 两者任意一方写入后统一刷新一次 screenCopy 供 Z2A/Z2B 万花筒碎镜真实折射（零活动 FBO 自采样、零压字）
       boolean bladeDrawn = TerminusTooltipBladeRenderer.render(
          graphics, inter, field.centerX(), field.centerY(), field.clusterRadius(),
          timeSec, TerminusBlueprintInspector.INSTANCE.snapshotBladeGuide()
@@ -253,10 +253,10 @@ public final class TerminusTooltipRenderer {
       }
       graphics.flush();
 
-      // ─────────── Pass Z3：360° 星渊外环前半圈饱满穿插（大胆劈过 Z2A 碎镜、流星雨与背半程 3D 幻影剑！） ───────────
+      // ─────────── Pass Z3：360° 星渊外环前半圈饱满穿插（大胆劈过 Z2A 碎镜、流星雨与背半程 3D 幻影剑） ───────────
       TerminusLiquidGlassPass.INSTANCE.renderBlackHoleFront(graphics, spec);
 
-      // ─────────── Pass Z2B：环前流星 + 环前碎镜 + 诗句弧线 + 环前 3D 幻影剑/金属因果锁链/全息时序残影 + 核心文字（永不压字！） ───────────
+      // ─────────── Pass Z2B：环前流星 + 环前碎镜 + 诗句弧线 + 环前 3D 幻影剑/金属因果锁链/全息时序残影 + 核心文字（永不压字） ───────────
       if (shardsVisible) {
          TerminusLiquidGlassPass.INSTANCE.renderShardMeteorTrails(graphics, field, masterAlpha, bpVisual, true);
          TerminusLiquidGlassPass.INSTANCE.renderShardPass(graphics, spec, field, true);

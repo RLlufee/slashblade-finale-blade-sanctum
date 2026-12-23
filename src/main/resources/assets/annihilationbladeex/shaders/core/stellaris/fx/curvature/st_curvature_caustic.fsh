@@ -8,7 +8,7 @@
 //     out.rgb = dst.rgb * (src.rgb + src.a)，单 DrawCall 同时覆盖：
 //       * 重力压暗暗影 (f <= 1.0) → src.rgb = darkTint * f, src.a = 0.0
 //       * 引力透镜星芒焦散提亮 (f > 1.0) → src.rgb = vec3(1.0), src.a = clamp(f - 1.0, 0.0, 0.90)
-//   - 严守红线 #2：绝不采样活动写入的 sceneA，仅读取纯净 R32F 场景深度与 64³ Noise3D！
+//   - 不采样当前写入的 sceneA，仅读取 R32F 场景深度与 64³ Noise3D
 // =================================================================================================
 #define ST_MAX_CURV_WELLS 8
 

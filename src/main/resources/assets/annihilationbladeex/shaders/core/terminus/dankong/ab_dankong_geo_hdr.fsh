@@ -3,7 +3,7 @@
 #moj_import <annihilationbladeex:st_common.glsl>
 #moj_import <annihilationbladeex:ab_spatial_refraction.glsl>
 
-// 湮灭之刃 SE 1「断空」几何 HDR Pass（精修版：残影 0 主体白雾，仅纤细冷青轮廓与极锐 1px 激光斩芯进 Bloom）
+// 湮灭之刃 SE 1 几何 HDR Pass（残影主体不写入 Bloom，仅青色轮廓与约 1px 斩芯写入）
 uniform sampler2D Sampler0; // R32F 世界场景深度
 uniform sampler2D Sampler1; // 64x64 蓝噪声
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64^3 体积噪声
@@ -74,7 +74,7 @@ void main() {
         emit += mix(cCyan, cWhite, burn) * (burn * 2.20);
         emit += cMagenta * ((fresnel * 0.85 + burn * 1.45) * magPulse);
     } else if (vPartType == 1) {
-        // 爆裂重居合斩线 HDR：极锐中心冰青白脊 + 深电靛翼鞘，绝不吞噬 Body 宽黑伤口轮廓！
+        // 爆裂重居合斩线 HDR：极锐中心冰青白脊 + 深电靛翼鞘，绝不吞噬 Body 宽黑伤口轮廓
         float across = abs(vUv.y - 0.5) * 2.0;
         float needle = exp(-across * across * 52.0);
         float sheath = exp(-across * across * 14.0);

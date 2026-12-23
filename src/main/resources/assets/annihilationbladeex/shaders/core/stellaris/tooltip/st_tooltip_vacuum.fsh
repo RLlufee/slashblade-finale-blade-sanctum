@@ -13,7 +13,7 @@
 //     3. 第三幕 (0.80~1.48s)：抹除超新星爆发——8-tap 蓝噪径向缩放冲击模糊 + 双重超新星激波
 //                             + 撕开「无尽星空本源宇宙裂窗」（调用 stEvalAvaritiaCosmic 16 层星海与螺旋星系）与 8 道星海裂隙
 //     4. 第四幕 (0.86~2.95s)：全屏「6 波长纯深空棱镜玻璃现实重绘波」（深钴→皇家蓝→切伦科夫青→冰绿青→星白→星金），
-//                             波前外侧维持真空暗场拉伸，波前本身棱镜折射，波前内侧重绘为清晰明亮新现实！
+//                             波前外侧维持真空暗场拉伸，波前本身棱镜折射，波前内侧重绘为清晰明亮新现实
 // =================================================================================================
 
 uniform sampler2D Sampler0; // 完整全屏前置合成缓冲
@@ -81,7 +81,7 @@ void main() {
     float seedPhase = lawSeed * ST_TAU;
     float maxDiag = length(OutSize);
 
-    // 主面板文字安全护罩（确保哪怕在 0.18s 瞬暗停拍与超新星爆发中，文字依然清澈通读！）
+    // 主面板文字安全护罩（确保哪怕在 0.18s 瞬暗停拍与超新星爆发中，文字依然清澈通读）
     vec2 relPanel = pPx - PanelBox.xy;
     float dPanel = sdRoundedBox(relPanel, max(PanelBox.zw, vec2(24.0 * guiScale)), 16.0 * guiScale);
     float textInterior = 1.0 - smoothstep(-24.0 * guiScale, -4.0 * guiScale, dPanel);
@@ -113,12 +113,12 @@ void main() {
         float inhaleBuild = smoothstep(0.0, 0.58, tVac);
         float holdBeforeRedraw = outsideRedraw * (1.0 - smoothstep(2.45, 2.92, tVac));
 
-        // 1.1 全屏史瓦西向心引力拉扯 + 涡旋弯曲（外侧旧现实在被重绘波扫过前持续保持轻微绷紧，扫过即瞬间复原！）
+        // 1.1 全屏史瓦西向心引力拉扯 + 涡旋弯曲（外侧旧现实在被重绘波扫过前持续保持轻微绷紧，扫过即瞬间复原）
         float pullStrength = inhaleBuild * mix(1.0, 0.36, smoothstep(0.80, 1.12, tVac)) * holdBeforeRedraw * intensity;
         if (pullStrength > 0.002) {
             float softCore = smoothstep(podR * 0.25, podR * 1.35, distC);
             float radialProfile = exp(-distC / max(maxDiag * 0.56, 220.0)) * softCore;
-            // 正向采样偏移 radDir 会把远景内容向中心拉扯收缩！
+            // 正向采样偏移 radDir 会把远景内容向中心拉扯收缩
             float pullPx = (24.0 * pullStrength) * guiScale * radialProfile * mix(1.0, 0.52, textInterior);
             float swirlPx = (10.5 * pullStrength) * guiScale * radialProfile * exp(-distC / max(podR * 4.2, 120.0));
             totalDispPx += radDir * pullPx + tanDir * swirlPx;
@@ -147,12 +147,12 @@ void main() {
                       + cWhite * (exp(-pow(dIn1 / max(1.5 * guiScale, 1.0), 2.0)) * 0.58)) * (inEnv * safeIn);
         }
 
-        // 1.3 全屏压暗弧线：0~0.62s 逐渐抽光 → 0.62~0.80s 极深黑丝绒 78% 死寂停拍 → 0.86s 后仅波前外侧旧现实保持暗场待重绘！
+        // 1.3 全屏压暗弧线：0~0.62s 逐渐抽光 → 0.62~0.80s 极深黑丝绒 78% 死寂停拍 → 0.86s 后仅波前外侧旧现实保持暗场待重绘
         float preDim = smoothstep(0.10, 0.60, tVac) * (1.0 - smoothstep(0.61, 0.64, tVac)) * 0.44;
         float deadSilence = smoothstep(0.60, 0.635, tVac) * (1.0 - smoothstep(0.785, 0.812, tVac));
         float oldRealityDim = smoothstep(0.79, 0.84, tVac) * outsideRedraw * (1.0 - smoothstep(2.25, 2.88, tVac)) * 0.52;
 
-        // 黑洞奇点区挖空暗幕，让坍缩的白热针尖奇点在极夜丝绒幕布上宛如宇宙孤星！
+        // 黑洞奇点区挖空暗幕，让坍缩的白热针尖奇点在极夜丝绒幕布上宛如宇宙孤星
         float podSpotlight = smoothstep(podR * 0.42, podR * 1.55, distC);
         float textDimScale = mix(1.0, 0.28, textInterior);
         dimVeil = max(preDim, max(deadSilence * 0.78, oldRealityDim)) * podSpotlight * textDimScale * intensity;
@@ -178,7 +178,7 @@ void main() {
         // 第三幕 (0.79~1.62s)：抹除超新星爆发 × 8-tap 蓝噪径向冲击模糊 × 「无尽星空本源宇宙裂窗」× 8 道星裂
         // =========================================================================================
         if (stBoom > -0.015) {
-            // 3.1 0.80~1.08s 8-tap 蓝噪径向缩放冲击模糊强度（主面板正文中心适度克制防字晕，外域高强度冲刺！）
+            // 3.1 0.80~1.08s 8-tap 蓝噪径向缩放冲击模糊强度（主面板正文中心适度克制防字晕，外域高强度冲刺）
             float zoomBurst = smoothstep(-0.008, 0.016, stBoom) * exp(-max(stBoom, 0.0) * 9.5) * intensity;
             radialBlurAmp = zoomBurst * smoothstep(podR * 0.25, podR * 1.45, distC) * mix(1.0, 0.34, textInterior);
 
@@ -203,7 +203,7 @@ void main() {
                           + cGold  * (hBoom * 0.38 + vBoom * 0.44 + cFlash * 0.35)) * (boomFlash * safeBoom);
             }
 
-            // 3.3 「无尽星空本源宇宙裂窗」+ 7 道刀锋折角深空星海裂隙（0.80~1.34s 围绕黑洞盛开，1.38s 平滑愈合把 C 位让给 6 波长重绘波！）
+            // 3.3 「无尽星空本源宇宙裂窗」+ 7 道刀锋折角深空星海裂隙（0.80~1.34s 围绕黑洞盛开，1.38s 平滑愈合把 C 位让给 6 波长重绘波）
             float riftEnv = smoothstep(0.0, 0.052, stBoom) * (1.0 - smoothstep(0.28, 0.56, stBoom)) * intensity;
             if (riftEnv > 0.002) {
                 float riftReach = mix(podR * 1.15, podR * 2.95, smoothstep(0.0, 0.20, stBoom));
@@ -213,7 +213,7 @@ void main() {
                 float ringWindow = smoothstep(podR * 0.84, podR * 1.04, distC)
                                  * (1.0 - smoothstep(winR * 0.78, winR * 1.06, distC));
 
-                // 7 条长短错落、刚性刀锋折角的空间星海裂缝（零正弦软波浪，纯锐利时空撕裂几何！）
+                // 7 条长短错落、刚性刀锋折角的空间星海裂缝（零正弦软波浪，纯锐利时空撕裂几何）
                 float crackFill = 0.0;
                 float crackRim = 0.0;
                 if (distC < riftReach * 1.28 && distC > podR * 0.72) {
@@ -226,7 +226,7 @@ void main() {
                             continue;
                         }
                         float uK = stSaturate((distC - podR * 0.72) / max(kLen - podR * 0.72, 1.0));
-                        // 仅 1 处刚性微小折角（三角折线），保持刀锋级锐利直线裂口而非波浪触须！
+                        // 仅 1 处刚性微小折角（三角折线），保持刀锋级锐利直线裂口而非波浪触须
                         float kink = (abs(fract(uK * 0.85 + ch.z * 0.5) * 2.0 - 1.0) - 0.5) * 7.5 * guiScale * uK;
                         float dA = fract((angC - bAng) / ST_TAU + 0.5) - 0.5;
                         float arcD = abs(dA * ST_TAU * distC - kink);
@@ -256,7 +256,7 @@ void main() {
         if (stRedraw > -0.015) {
             float waveEnv = smoothstep(-0.015, 0.045, stRedraw) * (1.0 - smoothstep(1.65, 2.09, stRedraw)) * intensity;
             if (waveEnv > 0.002) {
-                // 4.1 棱镜波前凸透镜全屏物理折射位移（把扭曲旧世界平滑“熨平”重绘成清晰新现实！）
+                // 4.1 棱镜波前凸透镜全屏物理折射位移（把扭曲旧世界平滑“熨平”重绘成清晰新现实）
                 float drMain = distC - rRedraw;
                 float lensSig = (22.0 + min(max(stRedraw, 0.0), 1.2) * 10.0) * guiScale;
                 float lensEnv = exp(-(drMain * drMain) / max(2.0 * lensSig * lensSig, 1.0)) * waveEnv;
@@ -344,7 +344,7 @@ void main() {
     }
     sceneRgb = mix(sceneRgb, cVelvet, stSaturate(dimVeil));
 
-    // 无尽星空本源宇宙裂窗叠加（真实调用 stEvalAvaritiaCosmic 16 层随机轴旋转星海！）
+    // 无尽星空本源宇宙裂窗叠加（真实调用 stEvalAvaritiaCosmic 16 层随机轴旋转星海）
     float riftClamped = stSaturate(cosmicRiftMask);
     if (riftClamped > 0.004) {
         vec2 cUv = (pPx - centerPx) / max(min(OutSize.x, OutSize.y) * 0.55, 120.0);

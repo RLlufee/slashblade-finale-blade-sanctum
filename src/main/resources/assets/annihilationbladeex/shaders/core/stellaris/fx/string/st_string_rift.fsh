@@ -92,7 +92,7 @@ void main() {
 
     // ══════════ Kind 0: 3D 贯穿天地次元星海裂幕（刀削斧劈型真 3D 宇宙裂缝） ══════════
     if (vKind == 0) {
-        // 沿长度两端平滑柳叶剑尖收笔（锯齿同步受剑尖包络约束，100% 彻底零平头硬切！）
+        // 沿长度两端平滑柳叶剑尖收笔（锯齿同步受剑尖包络约束，100% 彻底零平头硬切）
         float sinBase = max(0.0, sin(u * ST_PI));
         float tipProfile = stSafePow(sinBase, 0.92);
         float tipClip = smoothstep(sweepFront + 0.045, sweepFront - 0.015, u);
@@ -155,14 +155,14 @@ void main() {
             return;
         }
 
-        // ── Pass 1: HDR 漆黑星海裂腔 + 极锋利外侧 Kaiser–Stebbins 切锋（严禁向内渗白！） ──
+        // ── Pass 1: HDR 漆黑星海裂腔 + 极锋利外侧 Kaiser–Stebbins 切锋（严禁向内渗白） ──
         float flicker = 0.90 + 0.10 * sin(u * 48.0 - StTime * 26.0 + seed * ST_TAU);
         float outsideGuard = (slitHalf > 0.18)
             ? mix(0.04, 1.0, smoothstep(slitHalf * 0.78, slitHalf * 1.02, absV))
             : 1.0;
         float wallCore = exp(-pow(wallDist / 0.022, 2.0)) * flicker;
         float wallHalo = exp(-wallDist / 0.068) * outsideGuard;
-        // 仅在极细蓄弦期保留中心针芯；一旦张开成裂谷立刻退隐露出深空星海！
+        // 仅在极细蓄弦期保留中心针芯；一旦张开成裂谷立刻退隐露出深空星海
         float centerNeedle = exp(-pow(absV / 0.032, 2.0)) * (1.0 - smoothstep(0.15, 0.45, openW)) * flicker;
 
         float tickWave = pow(0.5 + 0.5 * cos(u * 144.0 * ST_PI), 22.0);
@@ -196,7 +196,7 @@ void main() {
             fragColor = vec4(vec3(0.0006, 0.0018, 0.0085) * darkBand, darkBand);
             return;
         }
-        // 环体采用黑曜深芯 + 两侧锋利冰青/星金双轨切锋 + Cusp 尖点炽白聚光（拒绝惨白粗灯管！）
+        // 环体采用黑曜深芯 + 两侧锋利冰青/星金双轨切锋 + Cusp 尖点炽白聚光（拒绝惨白粗灯管）
         float dualRim = exp(-pow((absV - 0.34) / 0.095, 2.0));
         float fineCore = exp(-pow(absV / 0.075, 2.0)) * (0.45 + 1.35 * cuspProx);
         float halo = exp(-absV * 4.8) * smoothstep(0.18, 0.45, absV);

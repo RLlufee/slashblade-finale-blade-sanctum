@@ -132,7 +132,7 @@ final class StarSpearMeshBuilder {
          ? (1.0F + 0.22F * (float)Math.sin(Mth.clamp(dt / 2.6F, 0.0F, 1.0F) * Math.PI))
          : 1.0F;
       float pinchScale = Mth.lerp(smoothstep(0.0F, 0.90F, pinch), 1.0F, 0.055F);
-      // 精调：收细星矢半径（1.02m → 0.62m），杜绝高 HDR 下糊成白色光棒并保住暗核与螺旋带锐度
+      // 收细星矢半径（1.02m → 0.62m），避免高 HDR 下中心过亮并保留暗核与螺旋带边界
       float baseR = 0.62F * Mth.clamp(s.visualScale, 0.65F, 1.55F);
       s.shaftRadius = baseR * impactOvershoot * pinchScale;
 
@@ -377,7 +377,7 @@ final class StarSpearMeshBuilder {
                );
             }
 
-            // 2 道绕矛反向螺旋 3D 能量带（经共享 D24 自动被不透光矛体真前后遮挡！）
+            // 2 道绕矛反向螺旋 3D 能量带（经共享 D24 自动被不透光矛体真前后遮挡）
             float helixAlpha = s.shaftAlpha * (1.0F - smoothstep(0.30F, 0.85F, s.pinchProg));
             if (helixAlpha > 0.02F) {
                for (int strand = 0; strand < 2; strand++) {

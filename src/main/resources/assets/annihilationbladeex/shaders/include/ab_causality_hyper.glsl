@@ -55,7 +55,7 @@ vec3 abRotate3D(vec3 v, float ax, float ay, float az) {
 }
 
 // 评估裂口深渊内一座真 4D 旋转超立方体（Tesseract：16 顶点 / 32 棱 / 真实深度针孔投影）
-// 严格在裂口 z=0 光学平坦视窗 pFlat 上按视线斜率 parallaxSlope 向深处 depthZ 投影，零穿出裂口！
+// 严格在裂口 z=0 光学平坦视窗 pFlat 上按视线斜率 parallaxSlope 向深处 depthZ 投影，零穿出裂口
 void abEvalTesseract4D(
     vec2 pFlat,
     vec2 parallaxSlope,
@@ -113,7 +113,7 @@ void abEvalTesseract4D(
         );
         vec3 p3 = abRotateProject4D(v4, angXW, angYW, angZW, angXY, d4) * s3;
         float vDepth = max(depthZ - p3.z, 0.08);
-        // 真实针孔透视缩放（前大后小，赋予四维圣器强烈立体纵深感！）
+        // 真实针孔透视缩放（前大后小，赋予四维圣器强烈立体纵深感）
         float persp2 = depthZ / vDepth;
         vec2 q = (centerOffset + p3.xy * persp2) - parallaxSlope * vDepth;
         projPts[i] = q;
@@ -145,7 +145,7 @@ void abEvalTesseract4D(
             float val = lineCore + lineHalo;
 
             if (axis == 3) {
-                // 第 4 维 W 轴桥接棱（连接内外立方体，吞噬过载瞬间主导洋红/星白脉冲！）
+                // 第 4 维 W 轴桥接棱（连接内外立方体，吞噬过载瞬间主导洋红/星白脉冲）
                 outWBridgeEdge = max(outWBridgeEdge, val);
             } else if ((i & 8) != 0) {
                 outOuterEdge = max(outOuterEdge, val);
@@ -162,7 +162,7 @@ void abEvalTesseract4D(
 }
 
 // 评估裂口深渊内一座真 4D 对偶十六胞体（Orthoplex / Hexadecachoron：8 顶点 / 24 棱星钻晶体，超立方体精确数学对偶）
-// 轮廓锋锐剔透如多维星钻，与超立方体的正交刚毅、二十面体的晶球结构形成鲜明高维形态反差！
+// 轮廓锋锐剔透如多维星钻，与超立方体的正交刚毅、二十面体的晶球结构形成鲜明高维形态反差
 void abEvalOrthoplex4D(
     vec2 pFlat,
     vec2 parallaxSlope,
@@ -381,7 +381,7 @@ void abEvalCrystalMatrixLayer(
         }
     }
 
-    // 第二遍：精确到多边形 Voronoi 晶棱的欧氏垂直距离（真等宽直线锐棱，避免畸变曲线！）
+    // 第二遍：精确到多边形 Voronoi 晶棱的欧氏垂直距离（真等宽直线锐棱，避免畸变曲线）
     float minEdgeDist = 8.0;
     float secondEdgeDist = 8.0;
     for (int j = -1; j <= 1; j++) {
@@ -420,7 +420,7 @@ void abEvalCrystalMatrixLayer(
     float cornerDist = length(vec2(minEdgeDist, secondEdgeDist));
     outNodeStar = exp(-cornerDist / max(edgeWidth * 2.1, 0.008));
 
-    // 半透明水晶多面体切面冷棱镜反光（皇家蓝 / 冰青 / 极克制微靛紫折射，0% 暖黄！）
+    // 半透明水晶多面体切面冷棱镜反光（皇家蓝 / 冰青 / 极克制微靛紫折射，0% 暖黄）
     float facetSlope = dot(normalize(bestOff + vec2(1.0e-4)), vec2(cos(cellRnd.y * 6.283), sin(cellRnd.y * 6.283)));
     float prismBand = smoothstep(0.15, 0.92, 0.5 + 0.5 * facetSlope);
     float innerSheen = exp(-minEdgeDist * 5.8) * 0.65 + 0.18 * smoothstep(0.45, 0.95, cellRnd.x);

@@ -58,7 +58,7 @@ void main() {
     float cadEmit = 0.0;
 
     if (vPartType == 1) {
-        // 部件 1：深渊水墨烟纱空间撕裂带 —— 锐利冰青/冷靛撕裂能量丝（精准跨过 0.92 Bloom 阈值！）
+        // 部件 1：深渊水墨烟纱空间撕裂带 —— 锐利冰青/冷靛撕裂能量丝（精准跨过 0.92 Bloom 阈值）
         float tipFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.72, vUv.x)
             * stSafePow(sin(clamp(vUv.x, 0.0, 1.0) * ST_PI), 1.25);
         float nVal = (hasNoise > 0.5)
@@ -71,7 +71,7 @@ void main() {
             + cIceW * (stSafePow(razorEdge, 2.8) * tipFade * (0.42 + 0.72 * pulse));
         cadEmit = razorEdge * tipFade * 0.72;
     } else if (vPartType == 2) {
-        // 部件 2：3D 锐锋黑曜空间碎晶 —— 晶体倒角棱锋绽出高能星银×冰青刀锋高光（冲破 0.92 触发真实微星芒！）
+        // 部件 2：3D 锐锋黑曜空间碎晶 —— 晶体倒角棱锋绽出高能星银×冰青刀锋高光（冲破 0.92 触发真实微星芒）
         float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
         float chamfer = exp(-edgeDist * 30.0);
         float glint = 0.68 + 0.32 * sin(StTime * 9.5 + seedVal * 18.0 + vUv.x * 6.0);
@@ -80,7 +80,7 @@ void main() {
             + cSilver * (stSafePow(chamfer, 2.8) * (1.10 + 1.25 * pulse));
         cadEmit = chamfer * 0.92;
     } else if (vPartType == 3) {
-        // 部件 3：临界裂界斩断双侧 3D 刀锋空间撕裂翼（极锐冷青刀刃，呼应「线破圆」空间断口！）
+        // 部件 3：临界裂界斩断双侧 3D 刀锋空间撕裂翼（极锐冷青刀刃，呼应「线破圆」空间断口）
         float across = abs(vUv.y * 2.0 - 1.0);
         float tipFade = smoothstep(0.0, 0.15, vUv.x) * smoothstep(1.0, 0.38, vUv.x);
         float needle = exp(-across * across * 44.0) * tipFade;

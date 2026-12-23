@@ -215,7 +215,7 @@ public final class StarSeaVeilManager {
          }
       }
 
-      // 近战连斩保持克制立体半厚（0.18~0.30m）与高宽带阈值（不误触发远端分叉），同步享受极夜深空星海重铸！
+      // 近战连斩保持克制立体半厚（0.18~0.30m）与高宽带阈值（不误触发远端分叉），同步享受极夜深空星海重铸
       float halfThick = Mth.clamp(0.18F + (float)(avgSep * 0.048), 0.18F, 0.30F);
       float archH = Mth.clamp((float)(avgSep * 0.12), 0.10F, 0.48F);
       float duration = 2.65F + (this.seedCursor % 3) * 0.25F;
@@ -416,7 +416,7 @@ public final class StarSeaVeilManager {
       float halfThick = compactFamily
          ? 0.30F
          : Mth.clamp(0.40F + (float)(startSep * 0.025), 0.40F, 0.68F);
-      // 仅用于中腹 sin(πu)sin(πv) 轻柔星穹张力鼓包，双轨边界位移恒为 0，确保共享轨 100% 严丝合缝！
+      // 仅用于中腹 sin(πu)sin(πv) 轻柔星穹张力鼓包，双轨边界位移恒为 0，确保共享轨 100% 严丝合缝
       float archHeight = compactFamily
          ? 0.22F
          : Mth.clamp(0.32F + (float)(startSep * 0.075), 0.32F, 0.92F);

@@ -180,7 +180,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
    /**
     * 调试演示场景工厂（{@code /stellaris debug test curvature_collapse}）：
     * 在玩家前方 9~16m 纵深位置生成 3 座前后错落、屏幕部分重叠的慢赏虫洞（18 tick 捏缩 + 58 tick 崩断压波与 Verlet 干涉），
-    * 一次性直观检验：由远及近二次透镜防互吞、三重深度防前景鬼影、3D 切地压波光环与三波源 GPU 2D Verlet 物理水波纹干涉！
+    * 一次性直观检验：由远及近二次透镜防互吞、三重深度防前景鬼影、3D 切地压波光环与三波源 GPU 2D Verlet 物理水波纹干涉
     */
    public static void spawnShowcase(ClientLevel level, Vec3 playerFeet, Vec3 horizForward) {
       Vec3 fwd = CurvaturePattern.safeHorizontalForward(horizForward);
@@ -190,7 +190,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
       // 3 座故意在屏幕上有显著空间重叠的前/中/远纵深虫洞
       double[][] layout = new double[][]{
          // {distFwd, offsetRight, heightOff, lensRadius, pinchTicks}
-         {15.5, -0.55, 2.15, 2.35, 16.0}, // 远虫洞（先渲染，爱因斯坦环将被中/近虫洞二次弯曲！）
+         {15.5, -0.55, 2.15, 2.35, 16.0}, // 远虫洞（先渲染，爱因斯坦环将被中/近虫洞二次弯曲）
          {12.2,  0.45, 1.85, 2.10, 19.0}, // 中虫洞（与远、近均有重叠）
          { 9.2, -0.15, 1.55, 1.85, 22.0}  // 近虫洞（最前，二次折射远/中虫洞并最后引爆三波源干涉）
       };
@@ -367,7 +367,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
          return;
       }
 
-      // t == pinchTicks：奇点崩断爆发 160~240 枚多形态时空晶裂碎片 + 径向高速流光 + 残星！
+      // t == pinchTicks：奇点崩断爆发 160~240 枚多形态时空晶裂碎片 + 径向高速流光 + 残星
       if (!this.burstParticlesSpawned && this.age >= this.pinchTicks) {
          this.burstParticlesSpawned = true;
          int burstCount = this.primaryFx ? 210 : 130;
@@ -658,7 +658,7 @@ public final class CurvatureCollapseFx extends EngineEffect {
       final float tier = (float)quality.curvatureDetailTier();
 
       if (!hasOverlap || n == 1) {
-         // 互不重叠（或单虫洞）：1 次合批 Pass 零回拷直出！
+         // 互不重叠（或单虫洞）：1 次合批 Pass 零回拷直出
          lastOverlapSplits = 0;
          final float[] arrPos = new float[MAX_LENSES * 4];
          final float[] arrScr = new float[MAX_LENSES * 4];
@@ -686,8 +686,8 @@ public final class CurvatureCollapseFx extends EngineEffect {
             }
          ));
       } else {
-         // 存在屏幕重叠：严格按由远及近逐座发射带 scissorRect 的局部回拷乒乓 Pass！
-         // 远虫洞先写 sceneB（含其扭曲世界与爱因斯坦环 outEmit），近虫洞读 sceneB 二次折射，100% 杜绝相互吞噬！
+         // 存在屏幕重叠：严格按由远及近逐座发射带 scissorRect 的局部回拷乒乓 Pass
+         // 远虫洞先写 sceneB（含其扭曲世界与爱因斯坦环 outEmit），近虫洞读 sceneB 二次折射，100% 杜绝相互吞噬
          lastOverlapSplits = n;
          for (int i = 0; i < n; i++) {
             LensItem it = SORTED_LENSES.get(i);

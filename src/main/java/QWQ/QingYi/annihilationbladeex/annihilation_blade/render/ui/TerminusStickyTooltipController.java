@@ -36,10 +36,10 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    static final float FAST_FADE_OUT_DURATION_SEC = 0.12F;
    // E 键奇点全吸闭幕演出总时长（0~0.74s 全吸 -> 0.74~1.30s 坍缩 -> 1.30~1.55s 停顿与细刃 -> 1.55~2.65s 落句 -> 2.65~2.95s 熄灭）
    public static final float SINGULARITY_DISMISS_DURATION_SEC = TerminusPoemDirector.DISMISS_TOTAL_SEC;
-   // ── 三幕分时序演出节拍（避免仓促闪现！） ──
-   // Act I (0.00s → 0.86s)：奇点蓄压 → 黑洞大尺度沉重爆胀 + 3D推镜旋入 → 黄金呼吸定格（0 碎镜，100% 视线归黑洞！）
-   // Act II (0.86s → 1.56s)：咔嚓碎裂微震 → 280+ 碎玻璃化作漫天混沌流星雨划破屏幕！
-   // Act III(1.42s → 2.22s)：黑洞引力急刹回旋 → 领航星核舒展为锐利晶体并浮现铭文 → 逐一归位成阵！
+   // ── 三幕分时序演出节拍（避免仓促闪现） ──
+   // Act I (0.00s → 0.86s)：奇点蓄压 → 黑洞大尺度沉重爆胀 + 3D推镜旋入 → 黄金呼吸定格（0 碎镜，100% 视线归黑洞）
+   // Act II (0.86s → 1.56s)：咔嚓碎裂微震 → 280+ 碎玻璃化作漫天混沌流星雨划破屏幕
+   // Act III(1.42s → 2.22s)：黑洞引力急刹回旋 → 领航星核舒展为锐利晶体并浮现铭文 → 逐一归位成阵
    public static final float ACT1_BH_CHARGE_SEC = 0.20F;
    public static final float ACT1_BH_EXPAND_END_SEC = 0.72F;
    public static final float ACT2_SHARD_BURST_START_SEC = 0.86F;
@@ -55,7 +55,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    /** 蓝图扫描波平滑横扫总时长（支持中途无损反向收回）。 */
    public static final float BLUEPRINT_SCAN_DURATION_SEC = 0.56F;
 
-   // 默认黄金构图参数（与 RTX 4060 实机审片定稿一致）
+   // 默认展示构图参数
    public static final float DEFAULT_ORBIT_YAW = 0.08F;
    public static final float DEFAULT_ORBIT_PITCH = 0.165F;
    public static final float DEFAULT_CAM_DIST = 12.4F;
@@ -411,7 +411,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return 0.04F + 0.11F * (u * u);
       }
       if (timelineSec < ACT1_BH_EXPAND_END_SEC) {
-         // 0.20s ~ 0.72s：史瓦西黑洞带着天体质量的沉重感大尺度爆胀至 1.06×（中段舒展清晰可见！）
+         // 0.20s ~ 0.72s：史瓦西黑洞带着天体质量的沉重感大尺度爆胀至 1.06×（中段舒展清晰可见）
          float u = (timelineSec - ACT1_BH_CHARGE_SEC) / (ACT1_BH_EXPAND_END_SEC - ACT1_BH_CHARGE_SEC);
          float ease = 1.0F - (float)Math.pow(1.0F - u, 2.25);
          float sCurve = u * u * (3.0F - 2.0F * u);
@@ -421,7 +421,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return Mth.clamp(0.15F + 0.85F * blended + overshoot + 0.032F * u * u * u, 0.04F, 1.065F);
       }
       if (timelineSec < ACT2_SHARD_BURST_START_SEC) {
-         // 0.72s ~ 0.86s：从微过冲沉稳回沉至 1.00 并留出完整黄金呼吸停顿！
+         // 0.72s ~ 0.86s：从微过冲沉稳回沉至 1.00 并留出完整黄金呼吸停顿
          float u = (timelineSec - ACT1_BH_EXPAND_END_SEC) / (ACT2_SHARD_BURST_START_SEC - ACT1_BH_EXPAND_END_SEC);
          float smooth = u * u * (3.0F - 2.0F * u);
          return Mth.lerp(smooth, 1.032F, 1.0F);
@@ -485,7 +485,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.pressedShard = null;
       this.pressedOnRing = false;
       this.pressedDuringCoast = false;
-      // 若玩家在 E 键闭幕动画演到半途时直接关闭界面，确保立刻落盘「暂时禁用」意图（且 reset 绝不清零 temporarilyDisabled！）
+      // 若玩家在 E 键闭幕动画演到半途时直接关闭界面，确保立刻落盘「暂时禁用」意图（且 reset 绝不清零 temporarilyDisabled）
       if (this.singularityDismissActive) {
          this.temporarilyDisabled = true;
          this.singularityDismissActive = false;
@@ -589,7 +589,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          this.reset();
       }
 
-      // 若已锁定，直接交由本帧随后的 ScreenEvent.Render.Post 统一推进时钟与动力学，避免同帧双次 stepClock 吞掉 dt！
+      // 若已锁定，直接交由本帧随后的 ScreenEvent.Render.Post 统一推进时钟与动力学，避免同帧双次 stepClock 吞掉 dt
       if (this.phase == PinPhase.PINNED && this.lockedGeometry != null) {
          this.pinnedStack = stack.copy();
          this.pinnedTitle = titleOnly;
@@ -681,7 +681,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
          return false;
       }
 
-      // E 键奇点全吸闭幕演出独占推进：0~0.74s 全吸 -> 0.74~1.30s 坍缩 -> 1.30~1.55s 停顿与细刃 -> 1.55~2.65s 落句 -> 2.65~2.95s 熄灭！
+      // E 键奇点全吸闭幕演出独占推进：0~0.74s 全吸 -> 0.74~1.30s 坍缩 -> 1.30~1.55s 停顿与细刃 -> 1.55~2.65s 落句 -> 2.65~2.95s 熄灭
       if (this.singularityDismissActive) {
          return this.swallowDirector.tickSingularityDismiss(this);
       }
@@ -695,7 +695,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
             // 本帧已由 RenderTooltipEvent.Pre 绘制完毕，不重复绘制
             return false;
          }
-         // 蓄力中途移走鼠标：立刻退出蓄力并无缝衔接至下方独立平滑淡出分支！
+         // 蓄力中途移走鼠标：立刻退出蓄力并无缝衔接至下方独立平滑淡出分支
          this.phase = PinPhase.IDLE;
          // 保留最后一帧弧长，下一次进入 CHARGING 时再从零计时。
          this.ownerScreen = null;
@@ -910,7 +910,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.leaveGraceTimer = 0.0F;
       this.pinFlash = 1.0F;
       this.lockRecoil = 1.0F;
-      // 蓄满闭合：环向锁止冲击波 + 奇点微引力坍缩 + 短促克制引力微震（“咔哒锁止！”触感）
+      // 蓄满闭合：环向锁止冲击波 + 奇点微引力坍缩 + 短促克制引力微震（“咔哒锁止”触感）
       this.addShake(0.68F);
       this.ringPulseAge = 0.001F;
       this.ringPulseOriginAng = (float)Math.PI;

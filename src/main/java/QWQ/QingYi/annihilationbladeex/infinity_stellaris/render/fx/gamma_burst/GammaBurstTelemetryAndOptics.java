@@ -275,7 +275,7 @@ final class GammaBurstTelemetryAndOptics {
             ? (12.40F + 87.59F * (warnProg * warnProg))
             : (t < beamEnd ? 99.99F : Math.max(0.0F, 99.99F * (1.0F - afterFade * 1.15F)));
 
-         // 命中前 3 tick（9~12t，或慢赏模式最后 25%）提前点亮 stWorldRelight 地表焦散预照亮环！
+         // 命中前 3 tick（9~12t，或慢赏模式最后 25%）提前点亮 stWorldRelight 地表焦散预照亮环
          float prelightStart = fx.spec.showcaseSlow() ? (warn * 0.72F) : Math.max(0.0F, warn - 3.5F);
          float prelight;
          if (t < warn) {

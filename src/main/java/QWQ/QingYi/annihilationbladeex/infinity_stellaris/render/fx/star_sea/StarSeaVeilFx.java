@@ -119,7 +119,7 @@ public final class StarSeaVeilFx extends EngineEffect {
       RenderSystem.enableBlend();
       RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
 
-      // Far-Face-Only 核心状态：正面剔除 + 深度钳位，玩家径直冲进光幕内部依然 100% 连续不裁切！
+      // Far-Face-Only 核心状态：正面剔除 + 深度钳位，玩家径直冲进光幕内部依然 100% 连续不裁切
       RenderSystem.enableCull();
       GL11.glCullFace(GL11.GL_FRONT);
       GLCapabilities caps = GL.getCapabilities();

@@ -111,12 +111,12 @@ final class StellarisTooltipReadoutResolver {
             hexFreeze = frostLock * 0.96F;
             bhSpinFreeze = smoothstep(0.06F, 0.42F, t) * (1.0F - smoothstep(0.83F, 0.92F, t));
             bhFrost = smoothstep(0.05F, 0.36F, t) * (1.0F - smoothstep(1.38F, 2.15F, t));
-            // 0.84s 碎裂瞬间触发黑洞冰青→炽星白复燃脉冲！
+            // 0.84s 碎裂瞬间触发黑洞冰青→炽星白复燃脉冲
             float relightSpike = (float)Math.exp(-Math.pow((t - 0.875F) / 0.095F, 2.0));
             bhTidalPulse = relightSpike;
             bhSurge = 0.95F * relightSpike;
             armPinch = -0.022F * smoothstep(0.55F, 0.82F, t) * unfreeze + 0.030F * relightSpike;
-            // 流星群在热寂冰封期骤降至 0.09× 近乎悬停，0.84s 碎裂瞬间解冻释放！
+            // 流星群在热寂冰封期骤降至 0.09× 近乎悬停，0.84s 碎裂瞬间解冻释放
             meteorTimeScale = 1.0F - 0.91F * smoothstep(0.08F, 0.32F, t) * unfreeze;
 
             if (t >= 0.835F && t <= 0.965F) {
@@ -132,7 +132,7 @@ final class StellarisTooltipReadoutResolver {
          }
          case GAMMA_THUNDERBURST -> {
             // 星穹龙骸轨道炮阵列(3.40s)：追鼠连射 → 环阵净场 → 1.98~2.14s 0.16s 凝时抽光停拍 →
-            // 2.14s 双巨兽龙王原地连续轰击 + 2.38s 二次过载暴涨 + 黑洞 2.0× 极轴爆发！
+            // 2.14s 双巨兽龙王原地连续轰击 + 2.38s 二次过载暴涨 + 黑洞 2.0× 极轴爆发
             float wave1Pulse = smoothstep(0.30F, 0.40F, t) * (1.0F - smoothstep(1.30F, 1.56F, t)) * 0.45F;
             float finaleAim = smoothstep(1.66F, 2.10F, t) * (1.0F - smoothstep(2.125F, 2.18F, t));
             float freezeHold = smoothstep(1.96F, 2.00F, t) * (1.0F - smoothstep(2.125F, 2.155F, t));
@@ -140,7 +140,7 @@ final class StellarisTooltipReadoutResolver {
             float finaleKick1 = (float)Math.exp(-Math.pow((t - 2.165F) / 0.095F, 2.0));
             float finaleKick2 = (float)Math.exp(-Math.pow((t - 2.405F) / 0.080F, 2.0)) * 0.78F;
 
-            // 1.98~2.14s 凝时抽光停拍：流星骤降至 0.08× 悬停，六芒星与黑洞自旋冻结并向心蓄压，2.14s 爆射瞬间轰然释放！
+            // 1.98~2.14s 凝时抽光停拍：流星骤降至 0.08× 悬停，六芒星与黑洞自旋冻结并向心蓄压，2.14s 爆射瞬间轰然释放
             meteorTimeScale = 1.0F - 0.92F * freezeHold + 0.48F * finaleKick1;
             hexFreeze = freezeHold * 0.94F;
             bhSpinFreeze = freezeHold * 0.88F;
@@ -176,7 +176,7 @@ final class StellarisTooltipReadoutResolver {
 
             armPinch = -0.075F * inhale + 0.055F * boomKick;
             gravBoost = 1.0F + 2.60F * smoothstep(0.0F, 0.12F, t) * (1.0F - smoothstep(0.60F, 0.78F, t));
-            // 0.62~0.80s 死寂停拍将流星与黑洞瞬间定格，0.80s 爆发瞬间轰然提速！
+            // 0.62~0.80s 死寂停拍将流星与黑洞瞬间定格，0.80s 爆发瞬间轰然提速
             meteorTimeScale = 1.0F - 0.94F * deadSilence + 0.55F * boomKick;
             hexFreeze = deadSilence * 0.96F;
             bhSpinFreeze = deadSilence * 0.94F;
@@ -195,7 +195,7 @@ final class StellarisTooltipReadoutResolver {
                shakeY = Mth.cos(uB * Mth.PI * 4.0F) * amp * 0.82F;
             }
 
-            // 0.80~2.30s 类星体吸积与 3.0× 双极喷流过载（死寂停拍期主动压低吸积留白给针尖奇点！）
+            // 0.80~2.30s 类星体吸积与 3.0× 双极喷流过载（死寂停拍期主动压低吸积留白给针尖奇点）
             float quasar = smoothstep(0.79F, 0.86F, t) * (1.0F - smoothstep(1.65F, 2.75F, t));
             bhSurge = 1.50F * quasar + 0.35F * smoothstep(0.10F, 0.52F, t) * (1.0F - deadSilence);
             bhJet = 2.00F * quasar;

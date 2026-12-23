@@ -191,7 +191,7 @@ public final class TerminusJudgementSliceRenderer {
          }
       }
 
-      // 构建实心深渊断面 Cap（每道平面两侧以交线段质心扇形封口，彻底杜绝空心纸壳！）
+      // 构建实心深渊断面 Cap（每道平面两侧以交线段质心扇形封口，彻底杜绝空心纸壳）
       float[] cPos = new float[MAX_CAP_TRIS * 9];
       float[] cNorm = new float[MAX_CAP_TRIS * 3];
       float[] cUv = new float[MAX_CAP_TRIS * 6];

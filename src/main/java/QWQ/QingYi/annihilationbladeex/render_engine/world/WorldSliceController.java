@@ -241,7 +241,7 @@ public final class WorldSliceController {
          planeNx[1] = 0.0F; planeNy[1] = 1.0F; planeNz[1] = 0.0F; planeD[1] = 0.0F;
       }
 
-      // 判定相机脚下所处板块，将其锁定为安全参考系，其余板块相对它大幅错位滑移与失重微倾！
+      // 判定相机脚下所处板块，将其锁定为安全参考系，其余板块相对它大幅错位滑移与失重微倾
       float camRelX = (float)(cameraPos.x - anchorX);
       float camRelY = (float)(cameraPos.y - 1.5 - anchorY);
       float camRelZ = (float)(cameraPos.z - anchorZ);

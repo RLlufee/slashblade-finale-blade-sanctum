@@ -76,7 +76,7 @@ void main() {
     float outA = alpha;
 
     if (vPartId == 0) {
-        // 八角斜切厚壁黑曜重钢主炮环（彻底剔除 72 格太阳能光伏板横纹与惨白端盖！压深 88% 黑曜暗钢，仅勾勒双侧极细冷银冰青折棱）
+        // 八角斜切厚壁黑曜重钢主炮环（彻底剔除 72 格太阳能光伏板横纹与惨白端盖；压深 88% 黑曜暗钢，仅勾勒双侧极细冷银冰青折棱）
         float isCap = step(0.82, vAuxA);
         if (isCap > 0.5) {
             // 45° 机械断口端盖：膛芯深黑内凹（vAuxB < 0.80），仅最外圈 1.5px 金属切框（vAuxB >= 0.82）锐亮
@@ -112,7 +112,7 @@ void main() {
         col = mix(arcTint * 0.72, AB_SA_STAR_WHITE, laserCore * 0.82);
         outA = alpha * clamp(laserCore * 0.95, 0.0, 0.98);
     } else if (vPartId == 3) {
-        // 立体空间撕裂主光束：中心 8% 极细白炽激光丝 + 60% 高不透明极夜渊黑×电光靛紫吸光暗柱（白昼强反差压场！）+ 外沿冰青撕裂锋
+        // 立体空间撕裂主光束：中心 8% 极细白炽激光丝 + 60% 高不透明极夜渊黑×电光靛紫吸光暗柱（白昼强反差压场）+ 外沿冰青撕裂锋
         float vAbs = abs(vUv.y - 0.5) * 2.0;
         float flowA = textureLod(Noise3D, vec3(vUv.x * 6.5 - AbTime * 5.4, vUv.y * 2.5, vSeed), 0.0).r;
         float flowB = textureLod(Noise3D, vec3(vUv.x * 14.0 - AbTime * 8.8, vUv.y * 4.0, vSeed + 0.37), 0.0).g;
@@ -133,7 +133,7 @@ void main() {
         col = vec3(0.001, 0.002, 0.008) + mix(AB_SA_CYAN, AB_SA_STAR_WHITE, overload * 0.5) * (photonRim * 0.92);
         outA = clamp(alpha * 0.995, 0.0, 1.0);
     } else if (vPartId == 5) {
-        // 实景舒展弯月剃刀空间裂痕：高不透明极夜空间黑缝 + 电光靛紫内唇 + 刺破白昼的冰青恒星白外锋！
+        // 实景舒展弯月剃刀空间裂痕：高不透明极夜空间黑缝 + 电光靛紫内唇 + 刺破白昼的冰青恒星白外锋
         float headCut = smoothstep(vExtra - 0.05, vExtra, vUv.x);
         float tailCut = 1.0 - smoothstep(vAuxB, vAuxB + 0.07, vUv.x);
         float spanMask = (1.0 - headCut) * (1.0 - tailCut);

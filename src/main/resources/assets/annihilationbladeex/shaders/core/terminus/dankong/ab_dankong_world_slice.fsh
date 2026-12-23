@@ -99,7 +99,7 @@ void evalScreenCut(
     float infMode = stSaturate(prm.z);
     float finiteAlong = smoothstep(-0.22, 0.0, t) * (1.0 - smoothstep(1.0, 1.22, t));
     float along = mix(finiteAlong, 1.0, infMode);
-    // 有限模式紧贴生物本体（0.072 强化单刀空间撕裂带宽）；无限模式（纳刀齐斩）推动整个半平面完成多面爆裂切屏！
+    // 有限模式紧贴生物本体（0.072 强化单刀空间撕裂带宽）；无限模式（纳刀齐斩）推动整个半平面完成多面爆裂切屏
     float band = mix(exp(-absD / 0.072), 1.0, infMode);
     float side = (d >= 0.0) ? 1.0 : -1.0;
 
@@ -291,14 +291,14 @@ void main() {
                     crackWallMask = max(crackWallMask, 0.97 * envP * slideProg);
                     crackWallPoint = toAnchor;
                 } else {
-                    // 关键修复：将 Track B 3D 板块增量偏移与阶段 1 的 8 线切屏位移协同融合，绝不直接覆写吃掉全屏切屏！
+                    // 关键修复：将 Track B 3D 板块增量偏移与阶段 1 的 8 线切屏位移协同融合，绝不直接覆写吃掉全屏切屏
                     worldDeltaUv = (srcUv - uv) * 0.85;
                 }
             }
         }
     }
 
-    // 统一单次冷色 RGB 强色散重采样：天空、建筑、地形 100% 同步响应 8 线多面爆裂切屏与 3D 世界板块滑移！
+    // 统一单次冷色 RGB 强色散重采样：天空、建筑、地形 100% 同步响应 8 线多面爆裂切屏与 3D 世界板块滑移
     vec2 totalOffset = scrOffset + worldDeltaUv;
     if (dot(totalOffset, totalOffset) > 1.0e-8) {
         vec2 uvR = clamp(uv + totalOffset * 1.18, vec2(0.0015), vec2(0.9985));
@@ -327,7 +327,7 @@ void main() {
         addEmit += cMagenta * (crackRimMask * magPulse * 1.05 * glowAmt);
     }
 
-    // 视口空间切屏手术刀双唇锋芒（主色高饱和电冰青，仅最锐刃脊渗入冷白，彻底根绝 8 线交汇糊成白灯管！）
+    // 视口空间切屏手术刀双唇锋芒（主色高饱和电冰青，仅最锐刃脊渗入冷白，彻底根绝 8 线交汇糊成白灯管）
     if (scrSeam > 0.004) {
         float seamClamped = min(scrSeam * max(ScreenSliceMeta.z, 0.0), 2.35);
         vec3 scrEdgeCol = mix(cCyan, cWhite, clamp((seamClamped - 0.55) * 0.42, 0.0, 0.72));
@@ -366,7 +366,7 @@ void main() {
         finalRgb.b = mix(finalRgb.b, max(stSanitize(vec3(bS)).x, 0.0), flashAmt * 0.62);
     }
 
-    // 虚无权域蓝图球壳联动（天空、实心建筑与断层全屏 100% 纯黑瓷白零杂色 CAD 测绘线稿！）
+    // 虚无权域蓝图球壳联动（天空、实心建筑与断层全屏 100% 纯黑瓷白零杂色 CAD 测绘线稿）
     if (bpMix > 0.005) {
         float monoScene = stLuma(finalRgb);
         float lineSig = stSaturate(crackRimMask * 0.95 + scrSeam * 0.65 + stLuma(addEmit) * 0.48);

@@ -327,7 +327,7 @@ public final class TerminusTooltipBladeRenderer {
          yaw = -0.24F + interaction.orbitYawRad() * 0.42F + breath * 0.032F;
          pitch = 0.24F + interaction.orbitPitchRad() * 0.45F + Mth.cos(timeSec * 0.92F) * 0.025F;
 
-         // 刀身与刀鞘轻微分离量严格跟随局部扫描波推进（扫描波扫过刀身中心时，刀鞘平滑滑开错位！）
+         // 刀身与刀鞘轻微分离量严格跟随局部扫描波推进（扫描波扫过刀身中心时，刀鞘平滑滑开错位）
          float bladeCenterU = Mth.clamp((guardWorldX + dirGuiX * effectiveRadius * 0.52F) / Math.max(1.0F, (float)graphics.guiWidth()), 0.0F, 1.0F);
          float localWave = TerminusTooltipProjection.evalBlueprintWave(bladeCenterU, bpMix, bpScanEdge);
          float sepEase = smoothstep(0.08F, 0.94F, localWave);
@@ -443,7 +443,7 @@ public final class TerminusTooltipBladeRenderer {
                   drawVboWithMatrix(shader, glowVbo, MV_BLADE_SCRATCH);
                }
 
-               // ── Pass 2：蓝图 CAD 特征边线稿（依赖 Pass 1 深度缓冲自动实现硬件隐藏线消隐！） ──
+               // ── Pass 2：蓝图 CAD 特征边线稿（依赖 Pass 1 深度缓冲自动实现硬件隐藏线消隐） ──
                ShaderInstance wireShader = TerminusShaders.tooltipBladeWire;
                boolean allowWire = bpMix > 0.008F || VOID_ZONE_PX_SCRATCH[3] > 0.008F;
                if (wireShader != null && allowWire && (bladeWireAlpha > 0.004F || sheathWireAlpha > 0.004F)) {
@@ -669,7 +669,7 @@ public final class TerminusTooltipBladeRenderer {
          }
       }
 
-      // 4. 刀身/刀柄/发光星环 CAD 特征边线框 VBO（剔除共面对角线！）
+      // 4. 刀身/刀柄/发光星环 CAD 特征边线框 VBO（剔除共面对角线）
       bb = Tesselator.getInstance().begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       int bladeEdges = 0;
       bladeEdges += TerminusBladeObjMeshLoader.appendFeatureEdges(bb, m.bladeEdges(), PART_BLADE, 1.02F, 245, 252, 255, 255);

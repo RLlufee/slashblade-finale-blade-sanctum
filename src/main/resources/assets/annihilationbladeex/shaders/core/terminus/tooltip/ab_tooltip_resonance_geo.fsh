@@ -11,7 +11,7 @@
 //   - Kind 3：双层逆旋六芒锚扣与克制逆流炽金星珠；
 //   - Kind 4：极轻透全息琥珀双细线过去残影玻璃切片（零糊黄块）；
 //   - Kind 5：弯曲过去→现在全息时序轨迹光丝。
-//   - 全部几何在片元实时接受 Ø-01 局部球壳逐像素切割（半截纯黑瓷白 CAD / 半截全彩灵刃 + 2px 扫描切痕火花）！
+//   - 全部几何在片元实时接受 Ø-01 局部球壳逐像素切割（半截纯黑瓷白 CAD / 半截全彩灵刃 + 2px 扫描切痕火花）
 // =================================================================================================
 
 uniform sampler2D Sampler0; // screenCopy（供棱晶剑面与时序玻璃残影做真实背景微折射）
@@ -91,9 +91,9 @@ void main() {
         float soriCurve = 0.22 * bladeU * bladeU * smoothstep(-0.42, -0.30, u);
         float vRel = v - soriCurve;
 
-        // 1) 修长单刃太刀刀身（非对称切先 Kissaki：刀背平直冷冽，刀刃丰盈弧收至针尖！）
+        // 1) 修长单刃太刀刀身（非对称切先 Kissaki：刀背平直冷冽，刀刃丰盈弧收至针尖）
         float inBladeSpan = smoothstep(-0.40, -0.35, u) * (1.0 - smoothstep(0.99, 1.01, u));
-        // 刀背上沿（yTop > 0）直挺至 u=0.88 后极锐收尖；刀刃下沿（yBot < 0）在 u=0.72 起弧拉出漂亮切先！
+        // 刀背上沿（yTop > 0）直挺至 u=0.88 后极锐收尖；刀刃下沿（yBot < 0）在 u=0.72 起弧拉出漂亮切先
         float spineW = mix(0.24, 0.14, bladeU) * (1.0 - smoothstep(0.86, 1.00, bladeU));
         float edgeW  = mix(0.28, 0.18, bladeU) * pow(stSaturate(1.0 - pow(bladeU, 3.6)), 0.72);
         // 相对刀身边界的有符号距离（负=刀身内）
@@ -104,7 +104,7 @@ void main() {
         float dBladeEndPx = max((-0.38 - u) * halfW * 3.2, (u - 1.0) * halfW * 3.2);
         float sdBlade = max(dBladePx, dBladeEndPx);
 
-        // 2) 纤薄锐利几何菱形刀镡（Tsuba，u ≈ -0.38，干练锋利，绝不是圆钝肥翅膀！）
+        // 2) 纤薄锐利几何菱形刀镡（Tsuba，u ≈ -0.38，干练锋利，绝不是圆钝肥翅膀）
         float guardX = abs(u + 0.38) / 0.048;
         float guardMaxV = (tierVal < 0.5) ? 0.76 : ((tierVal < 1.5) ? 0.62 : 0.46);
         float guardMetric = guardX + abs(vRel) / guardMaxV;
@@ -120,7 +120,7 @@ void main() {
         float edgeRim = exp(-abs(signedDistPx) / max(0.68 * guiScale, 0.58)) * step(abs(u), 1.01);
         float outerHalo = exp(-max(signedDistPx, 0.0) / max(2.6 * guiScale, 1.8)) * smoothstep(1.02, 0.60, abs(u));
 
-        // 3D 双折镐造刃面（Shinogi-zukuri）：刀背侧为暗曜寒钢、刀刃侧为炽白/青金刃纹（Hamon），随滚转翻光！
+        // 3D 双折镐造刃面（Shinogi-zukuri）：刀背侧为暗曜寒钢、刀刃侧为炽白/青金刃纹（Hamon），随滚转翻光
         float shinogiLine = exp(-abs(vRel - 0.03) * halfW / max(0.58 * guiScale, 0.50)) * inBladeSpan * (1.0 - smoothstep(0.86, 0.99, bladeU));
         // 刀刃锋线（最亮一缕冷刃光）
         float hamonLine = exp(-abs(vRel + edgeW * 0.85) * halfW / max(0.62 * guiScale, 0.52)) * inBladeSpan;
@@ -152,7 +152,7 @@ void main() {
                       + cIceWhite * (shinogiLine * (0.76 + 0.24 * abs(rollLight)) + hamonLine * 0.52 + edgeRim * 0.26 + guardPin * 0.72 + tipGlint * 0.62);
         glowVoid *= depthGain;
 
-        // 蓝图态 / Ø-01 局部球壳内：100% 极锐纯黑工程三视图太刀线稿（清晰露出镐造刀脊、切先弧与刀镡基准线！）
+        // 蓝图态 / Ø-01 局部球壳内：100% 极锐纯黑工程三视图太刀线稿（清晰露出镐造刀脊、切先弧与刀镡基准线）
         float cadSpine = shinogiLine * (0.65 + 0.35 * smoothstep(0.0, 0.3, sin(u * 32.0)));
         vec3 bodyBp = vec3(0.003, 0.005, 0.008);
         vec3 glowBp = cPorcelain * (edgeRim * 0.96 + cadSpine * 0.78 + guardPin * 0.62 + outerHalo * 0.08);
@@ -213,7 +213,7 @@ void main() {
         float ringStroke = 1.0 - smoothstep(ringThicknessPx * 0.32, ringThicknessPx * 1.02, abs(ringDistPx));
         float ringInsideVoid = (1.0 - smoothstep(-aaPx, aaPx, ringDistPx)) * (1.0 - ringStroke);
 
-        // 强暗曜/锐高光金属受光（顶部受冷金镜面反光、底部深黑曜锻铁阴影，立体雕塑感翻倍！）
+        // 强暗曜/锐高光金属受光（顶部受冷金镜面反光、底部深黑曜锻铁阴影，立体雕塑感翻倍）
         float topSpec = pow(stSaturate(0.55 - 0.55 * (v / max(ringB, 0.15))), 1.5);
         float metalLit = stSaturate(0.24 + 0.64 * topSpec + 0.22 * cos(localU * ST_PI));
         float flowDist = abs(fract(fracAlong + flowPhase * 1.4) - 0.5);
@@ -238,7 +238,7 @@ void main() {
         outAlpha = totalA;
 
     } else if (kind == 3) {
-        // ===================== Kind 3：精雕双层六芒锚扣 / 逆流炽金星珠（收敛防爆白！） =====================
+        // ===================== Kind 3：双层六芒锚扣与金色光点（限制高光峰值） =====================
         vec2 p = vParam;
         float r = length(p);
         float mode = vMeta.y;
@@ -252,7 +252,7 @@ void main() {
             float innerD = exp(-d2 * halfW / max(0.66 * guiScale, 0.55));
             float coreDot = exp(-r * r * 22.0);
             float ringSoft = exp(-abs(r - 0.84) * halfW / max(1.15 * guiScale, 0.85)) * 0.40;
-            // 锚扣中心压暗黑曜底盘托起清晰双层六芒符文（绝不糊成一团白光！）
+            // 锚扣中心压暗黑曜底盘托起清晰双层六芒符文（绝不糊成一团白光）
             float discDark = (1.0 - smoothstep(0.55, 0.82, r)) * 0.58;
             vec3 cVoid = vec3(1.00, 0.68, 0.16) * (outerD * 0.92 + ringSoft)
                        + vec3(1.00, 0.90, 0.56) * (innerD * 0.82 + coreDot * 0.85);
@@ -274,7 +274,7 @@ void main() {
         }
 
     } else if (kind == 4) {
-        // ===================== Kind 4：极轻透全息琥珀双细线过去残影玻璃切片（避免糊黄块！） =====================
+        // ===================== Kind 4：极轻透全息琥珀双细线过去残影玻璃切片（避免糊黄块） =====================
         float edgePx = max(vParam.x, 0.0);
         float radialFrac = stSaturate(vParam.y);
         float layerIdx = vMeta.y;
@@ -288,7 +288,7 @@ void main() {
 
         vec3 cGoldPure = vec3(1.00, 0.68, 0.16);
         vec3 cGoldHi   = vec3(1.00, 0.90, 0.56);
-        // 极轻透暗金轮廓窗，绝不糊成厚黄方块遮挡 Ψ-01！
+        // 极轻透暗金轮廓窗，绝不糊成厚黄方块遮挡 Ψ-01
         vec3 glassVoid = vec3(0.016, 0.012, 0.030) + cGoldPure * (scanLine * 0.24);
         vec3 rimVoid = mix(cGoldPure, cGoldHi, 0.38) * (rimSharp * 0.86 + innerRim * 0.52);
 

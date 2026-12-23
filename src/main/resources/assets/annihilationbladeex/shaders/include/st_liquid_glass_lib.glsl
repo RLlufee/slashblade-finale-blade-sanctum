@@ -111,7 +111,7 @@ vec3 evalRippleField(vec2 pPx, float guiScale, int rCount) {
         vec2 dir = (dist > 0.25) ? (diffGui / dist) : vec2(0.0);
 
         accH += hVal;
-        // dhDr 单位为 1/guiPx，映射到平滑的高粘度光学水晶法线斜率（绝不过度折碎几何六芒星！）
+        // dhDr 单位为 1/guiPx，映射到平滑的高粘度光学水晶法线斜率（绝不过度折碎几何六芒星）
         accGrad += dir * (dhDr * 2.65);
     }
 
@@ -175,7 +175,7 @@ vec3 evalRippleStarDust(vec2 pPx, float guiScale, int rCount) {
     return dust;
 }
 
-// Round 2：有机域扭曲极细晶体冰裂脉纹（避免均宽乌龟壳蜂窝，呈现冰霜晶体裂隙细节！）
+// 域扭曲细裂纹（避免均匀蜂窝状等宽网格）
 float evalOrganicFrostCracks(vec2 p) {
     // 非线性域扭曲使晶界自然弯曲分叉如真实蓝宝石表面冰花
     vec2 warp = vec2(
@@ -205,7 +205,7 @@ float evalOrganicFrostCracks(vec2 p) {
     return sqrt(d2) - sqrt(d1);
 }
 
-// Round 2：熵增蚀解 0.55s 碎裂瞬间在玻璃内腔爆散的 18 枚明亮切伦科夫四芒霜钻星屑
+// 熵增蚀解 0.55s 碎裂时在玻璃内腔散开的 18 枚青白四芒星粒子
 vec3 evalEntropyFrostSparks(vec2 relGui, float st, float seed) {
     if (st <= 0.0 || st >= 1.45) {
         return vec3(0.0);

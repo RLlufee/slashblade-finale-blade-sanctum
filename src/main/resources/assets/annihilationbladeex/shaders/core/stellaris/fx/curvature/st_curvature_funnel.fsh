@@ -7,10 +7,10 @@
 // =================================================================================================
 // SE 4「曲率撕裂」真 3D 64×64 爱因斯坦重力漏斗片元着色器（主镜头核心）
 //   - 双深度物理防穿墙：以地表开口参考深度 vSurfaceDist 校验 SceneDepth，前景墙体/山坡/目标实体
-//     100% 物理遮挡绝不穿墙；穿过开口看向地下的真 3D 下陷漏斗壁则写入共享 D24，实现前壁严密遮挡后壁！
+//     100% 物理遮挡绝不穿墙；穿过开口看向地下的真 3D 下陷漏斗壁则写入共享 D24，实现前壁严密遮挡后壁
 //   - body (FunnelStyle.x < 0.5)：铺设深邃极夜深渊吸光漏斗壁，白昼草地上真实撕出 4 米立体深井；
 //   - hdr  (FunnelStyle.x > 0.5)：绘制弯曲正交爱因斯坦时空网格、向心坠落等势环、12 辐射测地线、
-//     喉底 64³ Noise3D 旋流星渊与白热光子奇点环 + 6 波长薄膜虹彩边缘！
+//     喉底 64³ Noise3D 旋流星渊与白热光子奇点环 + 6 波长薄膜虹彩边缘
 // =================================================================================================
 uniform sampler2D Sampler0; // R32F 纯净不透明场景深度
 uniform sampler2D Sampler1; // 3D 浮雕法阵 ReliefMeta
@@ -45,10 +45,10 @@ void main() {
     float sceneDepth = texture(Sampler0, screenUv).r;
     float sceneT = stSceneDistance(sceneDepth, screenUv, InvProj);
 
-    // ★ 双深度物理防穿墙：
+    // 双深度遮挡裁剪：
     //   比较场景真实深度 sceneT 与“未下陷地表开口参考深度” vSurfaceDist：
-    //   若有墙体/柱子/山坡/敌人躯干挡在漏斗开口之前（sceneT < vSurfaceDist - 0.34），平滑剔除绝不透墙！
-    //   若视线畅通进入漏斗开口（sceneT >= vSurfaceDist - 0.34），则完整放行处于地下 1.4~4.8m 的 3D 漏斗壁！
+    //   若有墙体/柱子/山坡/敌人躯干挡在漏斗开口之前（sceneT < vSurfaceDist - 0.34），平滑剔除绝不透墙
+    //   若视线畅通进入漏斗开口（sceneT >= vSurfaceDist - 0.34），则完整放行处于地下 1.4~4.8m 的 3D 漏斗壁
     float frontOcc = smoothstep(-0.42, 0.14, sceneT - vSurfaceDist);
     if (frontOcc <= 0.004) {
         discard;
@@ -81,7 +81,7 @@ void main() {
     float ndv = stSaturate(abs(dot(nSurf, viewDir)));
     float fresnel = stSafePow(1.0 - ndv, 2.4);
 
-    // ── Pass 0：body 极夜深渊吸光漏斗壁（写共享 D24 硬件深度，前壁 100% 遮挡后壁！） ──
+    // ── Pass 0：body 极夜深渊吸光漏斗壁（写共享 D24 硬件深度，前壁 100% 遮挡后壁） ──
     if (FunnelStyle.x < 0.5) {
         // 越往漏斗深处吸光越绝对（喉口 0.96 绝对黑底，外缘柔和渐隐融于草地）
         float pitAlpha = mix(0.24, 0.97, smoothstep(0.06, 0.78, vSinkNorm)) * rimFade * frontOcc * alpha;
@@ -99,7 +99,7 @@ void main() {
     float fp = stAnalyticFootprint(vFunnelDist, OutSize.y, 1.0, max(ndv, 0.22));
     float fpNorm = fp / R;
 
-    // 1. 爱因斯坦弯曲正交笛卡尔时空网格（随 3D 曲面透视自然下弯并向喉口拉伸！）
+    // 1. 爱因斯坦弯曲正交笛卡尔时空网格（随 3D 曲面透视自然下弯并向喉口拉伸）
     float gridFreq = mix(5.5, 7.5, strain);
     // 轻微向心时空拖拽扭曲，让网格线呈现出向奇点弯曲吸入的物理张力
     float ang = stSafeAtan(vDiskPos.y, vDiskPos.x);

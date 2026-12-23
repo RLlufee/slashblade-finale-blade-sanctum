@@ -151,7 +151,7 @@ final class TerminusPhantomBladeMeshBuilder {
          }
       }
 
-      // 2. 精巧紧凑立体八棱小刀镡（Habaki 刀鎺 + 贴合比例的暗曜十字星镡，避免笨重灰菱片！）
+      // 2. 精巧紧凑立体八棱小刀镡（Habaki 刀鎺 + 贴合比例的暗曜十字星镡，避免笨重灰菱片）
       float gw = 0.034F * lengthScale;
       float gh = 0.056F * lengthScale;
       float gt = 0.014F * lengthScale;
@@ -214,7 +214,7 @@ final class TerminusPhantomBladeMeshBuilder {
          0.1F, 0.0F, 0.1F, 0.5F, 0.1F, 1.0F, 0.1F, 0.5F, fX, fY, fZ, partKind, seed, speedGlow, alpha);
       emitQuad(buf, baX, baY, baZ, beX, beY, beZ, bdX, bdY, bdZ, bbX, bbY, bbZ,
          0.1F, 0.0F, 0.1F, 0.5F, 0.1F, 1.0F, 0.1F, 0.5F, -fX, -fY, -fZ, partKind, seed, speedGlow, alpha);
-      // 4 条闭合切边侧壁（受光立显金属锋棱！）
+      // 4 条闭合切边侧壁（受光立显金属锋棱）
       emitQuad(buf, faX, faY, faZ, baX, baY, baZ, bbX, bbY, bbZ, fbX, fbY, fbZ,
          0.0F, 0.0F, 0.0F, 1.0F, 0.2F, 1.0F, 0.2F, 0.0F, rX + uX, rY + uY, rZ + uZ, partKind, seed, speedGlow, alpha);
       emitQuad(buf, fbX, fbY, fbZ, bbX, bbY, bbZ, bdX, bdY, bdZ, fdX, fdY, fdZ,

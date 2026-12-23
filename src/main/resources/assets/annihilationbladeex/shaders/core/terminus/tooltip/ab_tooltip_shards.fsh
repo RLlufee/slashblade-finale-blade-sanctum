@@ -5,13 +5,13 @@
 
 // =================================================================================================
 // 湮灭之刃交互式黑洞碎镜 Tooltip终端 · Tooltip 真 3D 厚切黑曜水晶片元着色器（OpenGL 3.2 Core · 物理预乘 Alpha）
-//   - 消费 Z1 硬件拷屏 (Sampler0 = 含实时黑洞/双色温吸积盘/Bloom 的原生 1:1 画面)，严格零活动 FBO 自采样！
+//   - 消费 Z1 硬件拷屏 (Sampler0 = 含实时黑洞/双色温吸积盘/Bloom 的原生 1:1 画面)，严格零活动 FBO 自采样
 //   - 光学架构升级：
 //       1) 真 3D 厚度侧壁 (isSideWall > 0.5)：强柯西棱镜色散 + 全内反射厚水晶切口 + 双棱高光 + 蓝图 3D CAD 立体线框；
 //       2) 去“暗色塑料牌”化：中心文字区柔和暗靛护字，四周棱角高通透释放黑洞折射与万花筒光学；
 //       3) 片内晶面折痕 (Internal Facet Crease)：双晶面法线偏折 + 极细内部冷光棱脊，随压按倾斜交替闪耀；
 //       4) 3 层内腔深度视差：表层流光 -> 中层内腔微裂纹与星尘 -> 底层黑洞斯涅尔折射；
-//       5) 实时采样黑洞双色温环境染色：左翼洋粉紫 / 右翼电光冰青 / 视界边缘日蚀白金实时浸润玻璃棱边！
+//       5) 实时采样黑洞双色温环境染色：左翼洋粉紫 / 右翼电光冰青 / 视界边缘日蚀白金实时浸润玻璃棱边
 // =================================================================================================
 
 uniform sampler2D Sampler0; // Z1 合成后原生 1:1 画面快照（screenCopy）
@@ -74,7 +74,7 @@ void main() {
     float isMicro = smoothstep(0.65, 0.90, kind);
     float isLore  = stSaturate(1.0 - isCore - isMicro);
 
-    // 蓝图扫描波 + 局部虚无权域球壳（碎镜跨边界实现半纯黑白 CAD / 半黑曜彩晶实时切分！）
+    // 蓝图扫描波 + 局部虚无权域球壳（碎镜跨边界实现半纯黑白 CAD / 半黑曜彩晶实时切分）
     vec2 bpWave = abEvalBlueprintWave(screenUv.x, ShardState.y, ShardState.z, timeSec, screenUv.y);
     vec2 vzMask = abEvalVoidZoneMask(vScreenPx, VoidZonePx, guiScale, timeSec);
     float inBp = max(bpWave.x, vzMask.x);
@@ -130,7 +130,7 @@ void main() {
         float edgeU = stSaturate(vEdgeMeta.x);      // 0=底面棱线 -> 1=顶面锋刃
         float sideFacing = stSaturate(vEdgeMeta.y); // 迎光外露系数
 
-        // 厚玻璃断口强折射 + 高三通道柯西棱镜色散（外露侧壁清晰展现厚水晶切面棱彩！）
+        // 厚玻璃断口强折射 + 高三通道柯西棱镜色散（外露侧壁清晰展现厚水晶切面棱彩）
         vec2 sideShiftPx = baseN3.xy * (30.0 * guiScale) + bhDir2 * (12.0 * guiScale);
         float sideCaPx = (5.4 + highlight * 2.4) * guiScale;
         vec2 sideCaDir = normalize(baseN3.xy + vec2(0.35, -0.25));
@@ -203,7 +203,7 @@ void main() {
     float edgePx = max(vEdgeMeta.x, 0.0);
     float radialFrac = stSaturate(vEdgeMeta.y);
 
-    // 1. 程序化片内晶面折痕（Internal Facet Crease：一片玻璃内切分两块微偏折法线晶面，压按倾斜时交替闪光！）
+    // 1. 程序化片内晶面折痕（Internal Facet Crease：一片玻璃内切分两块微偏折法线晶面，压按倾斜时交替闪光）
     vec2 rotLocal = rotLocalCommon;
     float facetAng = (seed - 0.5) * 1.45 + 0.48;
     vec2 facetDir = vec2(cos(facetAng), sin(facetAng));
@@ -240,7 +240,7 @@ void main() {
         textureLod(Sampler0, uvB, 0.0).b
     );
 
-    // 3. 环境亮度自适应光学护字：背后越亮（压在白炽吸积盘浪尖上）中心越深邃护字，四周棱角始终晶莹高通透！
+    // 3. 环境亮度自适应光学护字：背后越亮（压在白炽吸积盘浪尖上）中心越深邃护字，四周棱角始终晶莹高通透
     float centerGuard = 1.0 - smoothstep(0.42, 0.94, radialFrac);
     float brightBackAdapt = stSaturate(envLum * 1.45);
     vec3 smokeBase = vec3(0.006, 0.012, 0.032) + tintCol * 0.020 + envDiskCol * (0.026 * (1.0 - brightBackAdapt * 0.45));
@@ -268,7 +268,7 @@ void main() {
                + mix(tintCol, vec3(0.92, 0.97, 1.00), 0.38) * (sheenWave * mix(0.065, 0.18, isMicro) + fresnel * 0.11 + facetRidge * (0.14 + highlight * 0.18))
                + tintCol * max(facetDiff, 0.0);
 
-    // 5. 软压缩镜面星火反光（随 3D 实体压按倾角与光标滑过实时游走！）
+    // 5. 软压缩镜面星火反光（随 3D 实体压按倾角与光标滑过实时游走）
     vec3 lightBh = normalize(vec3(bhDir2 * 0.82, 0.56));
     vec3 lightCur = normalize(vec3((CursorPx.xy - vScreenPx) / max(112.0 * guiScale, 56.0), 0.66));
     vec3 viewDir = vec3(0.0, 0.0, 1.0);

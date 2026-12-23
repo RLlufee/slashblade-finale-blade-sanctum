@@ -173,7 +173,7 @@ final class TerminusWorldRiftNode {
    float blackHoleRadius(float ageF, float globalScale) {
       float open = this.openFactor(ageF);
       float sinceSnap = this.sinceSnap(ageF);
-      // 严控事件视界阴影半径比例（holeR/outerR ≈ 0.14~0.17），彻底杜绝硕大黑球挤占吸积盘与爱因斯坦双拱！
+      // 严控事件视界阴影半径比例（holeR/outerR ≈ 0.14~0.17），彻底杜绝硕大黑球挤占吸积盘与爱因斯坦双拱
       float base = Math.max(0.24F, Math.min(0.54F, Math.max(this.width * 0.28F, this.height * 0.175F))) * globalScale;
       if (sinceSnap < 0.0F) {
          float twist = WorldRiftPattern.liveTwistProgress(ageF - this.startAge);
@@ -206,7 +206,7 @@ final class TerminusWorldRiftNode {
       float sinceSnap = this.sinceSnap(currentAge);
       boolean isSnapBurst = (sinceSnap >= 0.0F && sinceSnap < 1.5F);
 
-      // 蓄压期每 2 tick 才发射 2 根极细外围引导微尘，爆裂瞬间 6 根外围加速入涡流丝（严禁贴黑核发射！）
+      // 蓄压期每 2 tick 才发射 2 根极细外围引导微尘，爆裂瞬间 6 根外围加速入涡流丝（严禁贴黑核发射）
       if (!isSnapBurst && (local & 1) != 0) {
          return;
       }
@@ -217,7 +217,7 @@ final class TerminusWorldRiftNode {
       for (int p = 0; p < streakCount; p++) {
          float ang = random.nextFloat() * ((float)Math.PI * 2.0F);
          float rad = Mth.lerp(random.nextFloat(), minSpawnR, maxSpawnR);
-         // 严格贴合吸积盘赤道附近平面，不漂在镜头与黑核正前方遮挡纯黑视界！
+         // 严格贴合吸积盘赤道附近平面，不漂在镜头与黑核正前方遮挡纯黑视界
          float axOff = (random.nextFloat() - 0.5F) * outerR * 0.22F;
          float ca = Mth.cos(ang), sa = Mth.sin(ang);
          double px = this.center.x + this.axisU.x * (rad * ca) + this.axisV.x * (rad * sa) + this.axisN.x * axOff;
@@ -247,7 +247,7 @@ final class TerminusWorldRiftNode {
          );
       }
 
-      // 临界裂界斩断：仅从奇点外沿（严禁从 center 炸出！）沿斜裂轴向左右迸发 4 枚纤锐星屑，呼应「线破圆」动势
+      // 临界裂界斩断：仅从奇点外沿（严禁从 center 炸出）沿斜裂轴向左右迸发 4 枚纤锐星屑，呼应「线破圆」动势
       if (isSnapBurst) {
          float tearTilt = (0.28F + 0.14F * ((this.seedByte & 0x3F) / 63.0F)) * this.spinSign;
          float cT = Mth.cos(tearTilt), sT = Mth.sin(tearTilt);

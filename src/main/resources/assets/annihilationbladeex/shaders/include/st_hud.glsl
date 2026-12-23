@@ -1,4 +1,4 @@
-// Stellaris Engine 世界空间零纹理遥测 SDF 图元库（升格：彻底消除动态分支内 fwidth UB，改用解析像素脚印抗锯齿！）
+// Stellaris Engine 世界空间零纹理遥测 SDF 图元库（升格：彻底消除动态分支内 fwidth UB，改用解析像素脚印抗锯齿）
 // 全部图元支持传入由距离与掠射角解析推算的 pxFootprint（stAnalyticFootprint），在方块 90° 棱角、电路断头与远视距下 100% 零锯齿黑缝与驱动未定义行为。
 
 // 六边形网格：返回 vec4(cellCenter.xy, 距边缘距离, 单元哈希)

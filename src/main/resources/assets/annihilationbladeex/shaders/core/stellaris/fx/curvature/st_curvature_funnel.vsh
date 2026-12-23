@@ -5,7 +5,7 @@
 //   - 静态 64×64 单位格网（Position.xz ∈ [-1, 1]²），0 GC / 0 每帧 CPU 重建；
 //   - Shirley-Chiu 同心方→圆映射 + 中心 r^1.38 加密：把顶点集中到曲率最剧烈的漏斗喉口，平滑无折角；
 //   - 双线性采样 4×4 地形高度偏移场 TerrainRow0..3，令外缘严丝合缝贴合起伏草坡与台阶；
-//   - 同步计算地表未下陷参考点距离 vSurfaceDist 与真 3D 下陷距离 vFunnelDist，实现双深度物理防穿墙！
+//   - 同步计算地表未下陷参考点距离 vSurfaceDist 与真 3D 下陷距离 vFunnelDist，实现双深度物理防穿墙
 // =================================================================================================
 in vec3 Position;
 
@@ -23,7 +23,7 @@ uniform vec4 TerrainRow3;
 out vec2 vDiskPos;       // 归一化圆盘局部坐标 (x, z) ∈ 单位圆
 out float vRadialNorm;   // 归一化径向位置 r / R ∈ [0, 1]
 out float vSinkNorm;     // 归一化下陷深度 0..1（0=外缘地表, 1=最深喉底）
-out float vSurfaceDist;  // 未下陷地表开口参考点到相机的线性距离（用于前景墙体防穿墙！）
+out float vSurfaceDist;  // 未下陷地表开口参考点到相机的线性距离（用于前景墙体防穿墙）
 out float vFunnelDist;   // 真实 3D 下陷漏斗壁点到相机的线性距离
 out vec3 vFunnelNormal;  // 弯曲后 3D 漏斗精确解析曲面法线
 out vec3 vWorldRel;      // 漏斗壁世界相对坐标

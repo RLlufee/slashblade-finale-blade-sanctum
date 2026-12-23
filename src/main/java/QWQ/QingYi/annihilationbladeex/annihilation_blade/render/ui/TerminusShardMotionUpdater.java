@@ -230,7 +230,7 @@ final class TerminusShardMotionUpdater {
             continue;
          }
 
-         // 1. 计算目标星轨位置与自然倾角（CORE 平时带 ±3° ~ ±6° 自然碎裂倾角，鼠标靠近/悬停时自动扶正至 0°！）
+         // 1. 计算目标星轨位置与自然倾角（CORE 平时带 ±3° ~ ±6° 自然碎裂倾角，鼠标靠近/悬停时自动扶正至 0°）
          float targetOffX;
          float targetOffY;
          float targetRot = s.baseRotRad;
@@ -245,7 +245,7 @@ final class TerminusShardMotionUpdater {
             targetOffX = s.homeOffX + floatX;
             targetOffY = s.homeOffY + floatY;
 
-            // 光标靠近判定（距离核心碎镜扩展包络 26px 内开始平滑扶正，移到碎镜本体上 100% 扶正至 0°！）
+            // 光标靠近判定（距离核心碎镜扩展包络 26px 内开始平滑扶正，移到碎镜本体上 100% 扶正至 0°）
             boolean directlyHovered = hoveredHit != null && s.hitId.equals(hoveredHit.id());
             boolean nearCursor = false;
             if (interactiveReady) {
@@ -452,7 +452,7 @@ final class TerminusShardMotionUpdater {
                   }
                }
             }
-            // 4b. LORE 铭文碎镜互避（根治截图顶部“归墟余响 / 亡灵杀手”叠字！）
+            // 4b. LORE 铭文碎镜互避，防止顶部文本重叠
             if (s.kind == TerminusShardField.ShardKind.LORE) {
                float targetRepX = 0.0F;
                float targetRepY = 0.0F;
@@ -655,7 +655,7 @@ final class TerminusShardMotionUpdater {
          float focusScale = 1.0F + Math.max(s.focusWeight, s.poemArcWeight) * (s.kind == TerminusShardField.ShardKind.LORE ? (s.poemArcWeight > 0.2F ? 0.11F : 0.15F) : 0.055F);
          s.curScale = birthScale * focusScale * (1.0F - centrifugal * 0.35F);
 
-         // 缓存运动学中段参数，待物理引擎（自由悬浮/刚体碰撞/黑洞吞噬）完成后再统一求 3D 压按弹簧与投影！
+         // 缓存运动学中段参数，待物理引擎（自由悬浮/刚体碰撞/黑洞吞噬）完成后再统一求 3D 压按弹簧与投影
          f.hoveredCoreFlags[i] = isHoveredCore;
          f.localUFlags[i] = localU;
          f.burstRotFlags[i] = burstRotDelta;
@@ -707,7 +707,7 @@ final class TerminusShardMotionUpdater {
             : (s.defaultFront || s.focusWeight > 0.18F || isHoveredCore || isLinkedSe || s.dragged);
       }
 
-      // 8. 步进 2.5D 自由太空悬浮、拖拽追随、SAT 刚体碰撞、破冰尾波、外环电弧与黑洞事件视界潮汐吞噬！
+      // 8. 步进 2.5D 自由太空悬浮、拖拽追随、SAT 刚体碰撞、破冰尾波、外环电弧与黑洞事件视界潮汐吞噬
       TerminusTooltipFeedbackSink safeSink = sink != null ? sink : TerminusTooltipFeedbackSink.NOOP;
       f.physics.stepPostKinematics(f, dt, timeSec, mouseGuiX, mouseGuiY, inter, safeSink);
 
@@ -743,7 +743,7 @@ final class TerminusShardMotionUpdater {
          }
       }
 
-      // 8c. SA「空间破碎」拓扑板块刚体错位同步（在物理步进后作临时渲染偏移，绝不污染 freeOffX/Y，重组归零零残留！）
+      // 8c. SA「空间破碎」拓扑板块刚体错位同步（在物理步进后作临时渲染偏移，绝不污染 freeOffX/Y，重组归零零残留）
       if (TerminusResonanceField.INSTANCE.partition().active
          && TerminusResonanceField.INSTANCE.partition().plateSplitMix > 0.002F) {
          float partVis = TerminusCausalVfxRenderer.evalFieldVisibilityAlpha(inter);
