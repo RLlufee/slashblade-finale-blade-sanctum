@@ -181,10 +181,14 @@ External Audio Assets Attribution (assets/annihilationblade/sounds/):
       All raw source audio clips were obtained from Pixabay (https://pixabay.com/)
       under the Pixabay Content License (royalty-free), and were independently edited,
       layered, normalized, and mastered to 44.1 kHz Ogg Vorbis for this mod.
-  * Infinity Stellaris Audio Masters (sounds/stellaris/*.ogg, 9 tracks)
-      Incorporates CC0 1.0 Public Domain audio clips from Kenney (Sci-Fi Sounds,
-      Impact Sounds; https://kenney.nl/) and OpenGameArt.org ("Cosmic Priest";
-      https://opengameart.org/content/cosmic-priest), layered and mastered alongside
-      original procedural synthesis.
+  * Infinity Stellaris Audio Masters (sounds/stellaris/*.ogg, 17 tracks)
+      Core SFX/ambience masters incorporate CC0 1.0 Public Domain clips from Kenney
+      (Sci-Fi Sounds, Impact Sounds; https://kenney.nl/) alongside procedural synthesis;
+      SA cutscene 3-act interactive score stems & 6 multi-act cue masters
+      (cutscene_score, cutscene_decay_score, cutscene_climax_score, cutscene_bed,
+      cutscene_ascent_break, cutscene_landmark_pulse, cutscene_decay_alert,
+      cutscene_crunch_riser, cutscene_jet_flyby) were edited, layered, normalized, and
+      mastered from Pixabay Content License (royalty-free, https://pixabay.com/) raw clips
+      to 44.1 kHz Ogg Vorbis for this mod.
 
 Thank you to these authors.

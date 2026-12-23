@@ -478,11 +478,15 @@ public final class StellarisCutsceneController {
       this.cachedAltKm = 2.2F;
       this.cachedFogWeight = initialOpacity > 0.01F ? 0.40F : 0.0F;
 
-      if (withScoreAndIso) {
+      // 双栖模式在 0~40t 实景阶段不提前硬隔离战场声，仅直入太空模式在首帧开启隔离
+      if (withScoreAndIso && !this.mode.usesDirectorCamera) {
          AudioSilencer.setCutsceneIsolation(true);
          this.audioIsolatedByCutscene = true;
       }
-      this.audioDirector.start(withScoreAndIso, slowScore);
+      float spaceDurSec = this.mode.usesDirectorCamera
+         ? (this.durationSec * ((LIVE_END_STORY_TICK - 40.0F) / LIVE_END_STORY_TICK))
+         : this.durationSec;
+      this.audioDirector.start(this.mode, withScoreAndIso, spaceDurSec);
 
       this.latestSnapshot = this.choreographer.buildSnapshot(
          this.mode, this.envVariant, this.seed01, this.elapsedSec, this.durationSec, 0.0F, initialSpaceU,
@@ -707,7 +711,11 @@ public final class StellarisCutsceneController {
                this.cachedFogWeight = Mth.clamp(Math.max(fogBreak, fogExit), 0.0F, 1.0F);
             }
 
-            if (st >= LIVE_END_STORY_TICK - 3.5F && this.audioIsolatedByCutscene) {
+            if (this.mode == PlayMode.LIVE_SA && !this.audioIsolatedByCutscene && st >= 41.0F && st < LIVE_END_STORY_TICK - 5.5F) {
+               AudioSilencer.setCutsceneIsolation(true);
+               this.audioIsolatedByCutscene = true;
+            }
+            if (st >= LIVE_END_STORY_TICK - 5.5F && this.audioIsolatedByCutscene) {
                AudioSilencer.setCutsceneIsolation(false);
                this.audioIsolatedByCutscene = false;
             }
@@ -752,6 +760,13 @@ public final class StellarisCutsceneController {
             targetLetterbox = Mth.clamp(lbIn * lbOut * skipMul, 0.0F, 1.0F);
             if (!this.skipping) {
                this.driveHybridDirectorCamera(virtTick, LIVE_END_STORY_TICK);
+               if (!this.audioIsolatedByCutscene && virtTick >= 41.0F && virtTick < LIVE_END_STORY_TICK - 5.5F) {
+                  AudioSilencer.setCutsceneIsolation(true);
+                  this.audioIsolatedByCutscene = true;
+               } else if (this.audioIsolatedByCutscene && virtTick >= LIVE_END_STORY_TICK - 5.5F) {
+                  AudioSilencer.setCutsceneIsolation(false);
+                  this.audioIsolatedByCutscene = false;
+               }
             }
             this.cachedFogWeight = (1.0F - spaceOpacity) * StellarisCutsceneChoreographer.smoothstep(0.02F, 0.25F, spaceOpacity) * 0.65F;
          } else {
@@ -780,7 +795,7 @@ public final class StellarisCutsceneController {
       this.latestSnapshot = snap;
       if (!paused) {
          float skipRatio = this.skipping ? Mth.clamp(this.skipFadeRemainingSec / SKIP_FADE_SEC, 0.0F, 1.0F) : 1.0F;
-         this.audioDirector.update(snap, this.skipping, skipRatio);
+         this.audioDirector.update(snap, StellarisDirectorCamera.INSTANCE.stage(), this.skipping, skipRatio, dt);
       }
       return snap;
    }
@@ -873,6 +888,9 @@ public final class StellarisCutsceneController {
       }
       if (this.mode == PlayMode.IDLE) {
          this.tryAutoAttachLiveSa(0.0F);
+      } else if (!this.skipping && this.latestSnapshot != null) {
+         StellarisDirectorCamera cam = StellarisDirectorCamera.INSTANCE;
+         StellarisCutsceneAudioDirector.applyAcousticBridge(this.latestSnapshot, cam.stage(), cam.stageProgress(), cam.isActive());
       }
    }
 

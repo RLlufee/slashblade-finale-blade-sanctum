@@ -130,6 +130,22 @@ public final class MemoryAudioStream {
          boolean headless,
          Set<ControllableStreamInstance> activeRegistry
       ) {
+         this(event, clip, worldPos, baseGain, pitch, looping, halfDist, maxDist, headless, 1.0F, activeRegistry);
+      }
+
+      ControllableStreamInstance(
+         SoundEvent event,
+         OggAudioLoader.AudioClip clip,
+         Vec3 worldPos,
+         float baseGain,
+         float pitch,
+         boolean looping,
+         double halfDist,
+         double maxDist,
+         boolean headless,
+         float initialEnvelope,
+         Set<ControllableStreamInstance> activeRegistry
+      ) {
          super(event, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
          this.clip = clip;
          this.worldPos = worldPos;
@@ -139,6 +155,7 @@ public final class MemoryAudioStream {
          this.headless = headless;
          this.activeRegistry = activeRegistry;
          this.looping = looping;
+         this.envelope = Mth.clamp(initialEnvelope, 0.0F, 1.0F);
          this.delay = 0;
          this.attenuation = Attenuation.NONE;
          if (headless) {
@@ -159,12 +176,12 @@ public final class MemoryAudioStream {
             : ((mcInit != null && mcInit.player != null)
                ? distanceGain(mcInit.player.position().distanceTo(worldPos), halfDist, maxDist)
                : 1.0F);
-         this.volume = Math.max(0.001F, baseGain * initDistScale);
+         this.volume = Math.max(0.001F, baseGain * this.envelope * initDistScale);
          double durSec = (clip.pcmBytes().length / (double)Math.max(2, clip.format().getFrameSize()))
             / Math.max(8000.0, clip.format().getSampleRate())
             / Math.max(0.5, this.pitch);
-         // 给足 OpenAL 队列与尾韵播放窗口（真实时长 + 2.0s 保护），绝不在预读完 PCM 缓冲时提前截断
-         int clipTicks = Math.max(30, (int)Math.ceil(durSec * 20.0) + 40);
+         // 保留真实时长 + 0.5s 保护余量，既避免预读完 PCM 提前截断，又尽快归还 OpenAL 流式槽位
+         int clipTicks = Math.max(20, (int)Math.ceil(durSec * 20.0) + 10);
          // 循环音按需常驻（最高 10 分钟保护，防止极端场景孤儿流泄漏）
          this.maxAgeTicks = looping ? (20 * 600) : clipTicks;
       }

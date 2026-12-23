@@ -45,6 +45,67 @@
       }
     ]
   },
+  "stellaris_cutscene_decay_score": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_decay_score",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_climax_score": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_climax_score",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_bed": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_bed",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_ascent_break": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_ascent_break",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_landmark_pulse": {
+    "sounds": [
+      "annihilationblade:stellaris/cutscene_landmark_pulse"
+    ]
+  },
+  "stellaris_cutscene_decay_alert": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_decay_alert",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_crunch_riser": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_crunch_riser",
+        "stream": true
+      }
+    ]
+  },
+  "stellaris_cutscene_jet_flyby": {
+    "sounds": [
+      {
+        "name": "annihilationblade:stellaris/cutscene_jet_flyby",
+        "stream": true
+      }
+    ]
+  },
   "stellaris_cutscene_warp": {
     "sounds": [
       {

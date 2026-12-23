@@ -124,8 +124,9 @@ public final class AudioEngine {
       }
    }
 
-   /** 异步预解码全部 9 组外部 {@code .ogg} 资产（线程安全且仅执行一次，总解码缓存 ~14 MiB）。 */
+   /** 异步预解码基础 .ogg 资产及星穹槽位音库（线程安全且仅触发一次）。 */
    public static void ensurePrebakedAsync() {
+      StellarisAudioBank.ensurePreloadedAsync();
       if (loadedReady || loadFailed || !LOAD_STARTED.compareAndSet(false, true)) {
          return;
       }
@@ -168,6 +169,7 @@ public final class AudioEngine {
       stopAllLoops();
       DimensionAcousticDirector.onResourceReload();
       TerminusAudioBank.onResourceReload();
+      StellarisAudioBank.onResourceReload();
       for (Runnable listener : RELOAD_LISTENERS) {
          listener.run();
       }
@@ -314,8 +316,13 @@ public final class AudioEngine {
       return startStream(ModSounds.STELLARIS_HORIZON_SEAL.get(), clip, worldPos, clampedGain * 0.95F, false, 64.0, 260.0);
    }
 
-   /** 播放 SA 导演过场 33.08s 立体声电影钢琴交响主配乐（同时覆盖 23.0s 实战与 28.0s 慢赏）。 */
+   /** 播放 SA 导演过场立体声主配乐（支持自定义音高与初始包络淡入）。 */
    public static Handle playCutsceneScore(boolean slowMotion, float gainScale) {
+      return playCutsceneScore(gainScale, 1.0F, 1.0F);
+   }
+
+   /** 播放 SA 导演过场立体声主配乐。 */
+   public static Handle playCutsceneScore(float gainScale, float pitch, float initialEnvelope) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null || mc.player == null) {
@@ -329,11 +336,16 @@ public final class AudioEngine {
       if (clip == null) {
          return new Handle(null);
       }
-      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_SCORE.get(), clip, clampedGain * 0.94F, false);
+      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_SCORE.get(), clip, clampedGain, pitch, false, initialEnvelope);
    }
 
    /** 播放过场短特效：超光速跃迁 / 球形虫洞穿喉 / 5C 冲云回场。 */
    public static Handle playCutsceneWarp(float gainScale) {
+      return playCutsceneWarp(gainScale, 1.0F);
+   }
+
+   /** 播放过场短特效（支持音高微调）。 */
+   public static Handle playCutsceneWarp(float gainScale, float pitch) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null || mc.player == null) {
@@ -347,11 +359,16 @@ public final class AudioEngine {
       if (clip == null) {
          return new Handle(null);
       }
-      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_WARP.get(), clip, clampedGain * 0.96F, false);
+      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_WARP.get(), clip, clampedGain * 0.96F, pitch, false);
    }
 
-   /** 播放过场短特效：Act IV 4B 日食钻戒破核 / 4C 真空泡壁撞穿相机晶体破壁。 */
+   /** 播放过场短特效：Act IV 4B 破核 / 4C 真空泡壁撞穿相机晶体破壁。 */
    public static Handle playCutsceneBreach(float gainScale) {
+      return playCutsceneBreach(gainScale, 1.0F);
+   }
+
+   /** 播放过场破壁短特效（支持音高微调）。 */
+   public static Handle playCutsceneBreach(float gainScale, float pitch) {
       ensurePrebakedAsync();
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null || mc.player == null) {
@@ -365,7 +382,7 @@ public final class AudioEngine {
       if (clip == null) {
          return new Handle(null);
       }
-      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_BREACH.get(), clip, clampedGain * 1.00F, false);
+      return startHeadlessStream(ModSounds.STELLARIS_CUTSCENE_BREACH.get(), clip, clampedGain, pitch, false);
    }
 
    /** 播放 黑洞事件视界潜入瞬间的跨膜深渊重击音。 */
@@ -470,12 +487,24 @@ public final class AudioEngine {
       float pitch,
       boolean looping
    ) {
+      return playExternalClipHeadless(event, clip, gainScale, pitch, looping, 1.0F);
+   }
+
+   /** 通用无距离衰减立体声外部 {@code .ogg} 播放入口（支持初始包络以实现平滑淡入）。 */
+   public static Handle playExternalClipHeadless(
+      @Nullable SoundEvent event,
+      @Nullable OggAudioLoader.AudioClip clip,
+      float gainScale,
+      float pitch,
+      boolean looping,
+      float initialEnvelope
+   ) {
       Minecraft mc = Minecraft.getInstance();
       if (event == null || clip == null || mc == null || mc.level == null || mc.player == null) {
          return new Handle(null);
       }
       float clampedGain = Mth.clamp(gainScale, 0.03F, 1.45F);
-      return startHeadlessStream(event, clip, clampedGain, pitch, looping);
+      return startHeadlessStream(event, clip, clampedGain, pitch, looping, initialEnvelope);
    }
 
    /** 通用 3D 物理远距平滑衰减外部 {@code .ogg} 播放入口（突破原版 16 格静音墙，支持音高微调）。 */
@@ -664,6 +693,12 @@ public final class AudioEngine {
    private static Handle startHeadlessStream(
       SoundEvent event, OggAudioLoader.AudioClip clip, float baseGain, float pitch, boolean looping
    ) {
+      return startHeadlessStream(event, clip, baseGain, pitch, looping, 1.0F);
+   }
+
+   private static Handle startHeadlessStream(
+      SoundEvent event, OggAudioLoader.AudioClip clip, float baseGain, float pitch, boolean looping, float initialEnvelope
+   ) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.getSoundManager() == null) {
          return new Handle(null);
@@ -671,7 +706,7 @@ public final class AudioEngine {
       pruneStoppedStreams();
       Vec3 anchor = mc.player != null ? mc.player.position() : Vec3.ZERO;
       MemoryAudioStream.ControllableStreamInstance inst = new MemoryAudioStream.ControllableStreamInstance(
-         event, clip, anchor, baseGain, pitch, looping, 1000.0, 10000.0, true, ACTIVE_STREAMS
+         event, clip, anchor, baseGain, pitch, looping, 1000.0, 10000.0, true, initialEnvelope, ACTIVE_STREAMS
       );
       ACTIVE_STREAMS.add(inst);
       try {

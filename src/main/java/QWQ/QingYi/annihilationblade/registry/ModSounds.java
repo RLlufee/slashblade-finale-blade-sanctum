@@ -13,12 +13,20 @@ public class ModSounds {
 
    public static final RegistryObject<SoundEvent> LOLI_SUCCESS = registerSound("loli_success");
 
-   // 无尽星空星穹引擎全量外部 .ogg 听觉资产
+   // 无尽星空星穹引擎外部 .ogg 音频事件（9 组基础资产 + 8 组过场分幕资产）
    public static final RegistryObject<SoundEvent> STELLARIS_VACUUM_INHALE = registerSound("stellaris_vacuum_inhale");
    public static final RegistryObject<SoundEvent> STELLARIS_GRAVITIC_BOOM = registerSound("stellaris_gravitic_boom");
    public static final RegistryObject<SoundEvent> STELLARIS_AFTERMATH_DRONE = registerSound("stellaris_aftermath_drone");
    public static final RegistryObject<SoundEvent> STELLARIS_HORIZON_SEAL = registerSound("stellaris_horizon_seal");
    public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_SCORE = registerSound("stellaris_cutscene_score");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_DECAY_SCORE = registerSound("stellaris_cutscene_decay_score");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_CLIMAX_SCORE = registerSound("stellaris_cutscene_climax_score");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_BED = registerSound("stellaris_cutscene_bed");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_ASCENT_BREAK = registerSound("stellaris_cutscene_ascent_break");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_LANDMARK_PULSE = registerSound("stellaris_cutscene_landmark_pulse");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_DECAY_ALERT = registerSound("stellaris_cutscene_decay_alert");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_CRUNCH_RISER = registerSound("stellaris_cutscene_crunch_riser");
+   public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_JET_FLYBY = registerSound("stellaris_cutscene_jet_flyby");
    public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_WARP = registerSound("stellaris_cutscene_warp");
    public static final RegistryObject<SoundEvent> STELLARIS_CUTSCENE_BREACH = registerSound("stellaris_cutscene_breach");
    public static final RegistryObject<SoundEvent> STELLARIS_BLACKHOLE_ENTER = registerSound("stellaris_blackhole_enter");
