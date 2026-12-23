@@ -24,8 +24,17 @@ public final class OggAudioLoader {
    private OggAudioLoader() {
    }
 
-   /** 不可变已解码外部 .ogg 音频缓冲（播放时经 {@link MemoryAudioStream} 零拷贝切片送入 OpenAL）。 */
+   /** 不可变已解码外部 .ogg 音频缓冲（播放时经 {@link MemoryAudioStream} 切片送入 OpenAL）。 */
    public record AudioClip(byte[] pcmBytes, AudioFormat format) {
+      /** 返回当前解码缓冲的实际时长（秒）。 */
+      public double durationSeconds() {
+         if (this.pcmBytes == null || this.pcmBytes.length == 0 || this.format == null) {
+            return 0.0;
+         }
+         double frameSize = Math.max(2, this.format.getFrameSize());
+         double sampleRate = Math.max(8000.0, this.format.getSampleRate());
+         return (this.pcmBytes.length / frameSize) / sampleRate;
+      }
    }
 
    /** 自当前生效资源包解码指定资源路径的外部 {@code .ogg} 资产；缺失时静默返回 {@code null}。 */

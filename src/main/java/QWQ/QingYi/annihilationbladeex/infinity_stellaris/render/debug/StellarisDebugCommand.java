@@ -37,6 +37,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.Vacuum
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.VacuumCollapseFx;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioSilencer;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationbladeex.render_engine.audio.StellarisAudioBank;
 import QWQ.QingYi.annihilationbladeex.render_engine.particles.TboShaders;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.ui.LiquidGlassTooltipPass;
 import com.mojang.brigadier.CommandDispatcher;
@@ -71,7 +72,7 @@ import QWQ.QingYi.annihilationbladeex.render_engine.gl.DiagnosticProfiler;
 public final class StellarisDebugCommand {
    private static final SuggestionProvider<CommandSourceStack> TEST_SUGGESTIONS = (ctx, builder) ->
       SharedSuggestionProvider.suggest(
-         new String[]{"tooltip", "cutscene", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "impact_safe", "impact_full", "particles", "silence", "clouds"},
+         new String[]{"tooltip", "cutscene", "audio", "vacuum_collapse", "vacuum_collapse_a1a2", "vacuum_collapse_a3a4", "vacuum_collapse_a5a7", "vacuum_collapse_live", "vacuum_collapse_aftermath", "vacuum_collapse_distant", "vacuum_collapse_stress", "curvature_collapse", "curvature", "gamma_burst", "string_cut", "heat_death", "entropy_stack", "shatter", "blackhole", "presence", "slash", "veil", "optics", "relief", "scene", "bloom", "streak", "godrays", "impact_safe", "impact_full", "particles", "silence", "clouds"},
          builder
       );
 
@@ -92,6 +93,13 @@ public final class StellarisDebugCommand {
             new String[]{"full", "slow", "fast", "spaceonly", "stage", "s1", "s2", "decay", "sanctum", "s3", "live", "overworld", "cave", "nether", "end", "stop"},
             builder
          );
+      }
+      if ("audio".equalsIgnoreCase(mode)) {
+         java.util.List<String> opts = new java.util.ArrayList<>(StellarisAudioBank.allCueNames().size() + 2);
+         opts.add("status");
+         opts.add("stop");
+         opts.addAll(StellarisAudioBank.allCueNames());
+         return SharedSuggestionProvider.suggest(opts, builder);
       }
       return SharedSuggestionProvider.suggest(
          new String[]{"full", "slow", "a1a2", "a3a4", "a5a7", "live", "aftermath", "distant", "stress", "cancel"},
@@ -229,6 +237,7 @@ public final class StellarisDebugCommand {
                   return 1;
                }))
                .then(Commands.literal("clear").executes(ctx -> {
+                  StellarisDebugTestSpawner.stopDebugAudio();
                   EngineManager.clear();
                   LiquidGlassTooltipPass.INSTANCE.setDebugPreviewMode(LiquidGlassTooltipPass.DebugPreviewMode.OFF);
                   sendMsg("§b[Stellaris] §7已清空全部星穹活跃特效、TBO 粒子、丝带池与液态玻璃调试预览。");
@@ -377,12 +386,15 @@ public final class StellarisDebugCommand {
       ));
       sendMsg(String.format(
          Locale.ROOT,
-         "§7SA Aftermath & Audio: Aft=§b%d§7(§b%s§7 rem=%.1fs) | CloudScar=%s §7| OggAudio=§a%s §7| BHIn=%s §7| WorldGain=§b%.0f%% §7(Tin=%dt) | Cfg(Aft=%.0fs Scar=%.0fs Banner=%s)",
+         "§7SA Aftermath & Audio: Aft=§b%d§7(§b%s§7 rem=%.1fs) | CloudScar=%s §7| OggAudio=§a%s §7(%s) | CineAudio=§f%s§7(%.0f%%) | BHIn=%s §7| WorldGain=§b%.0f%% §7(Tin=%dt) | Cfg(Aft=%.0fs Scar=%.0fs Banner=%s)",
          VacuumAftermathFx.activeCount(),
          VacuumAftermathFx.lastStageTag(),
          VacuumAftermathFx.lastRemainingSeconds(),
          VacuumAftermathFx.lastCloudScarActive() ? "§aON" : "§7--",
          AudioEngine.statusTag(),
+         StellarisAudioBank.statusTag(),
+         snap.saCutsceneAudioMode().name(),
+         snap.saCutsceneScoreVolume() * 100.0F,
          QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.audio.BlackHoleInteriorAudio.isInsideHorizon() ? "§bIN" : "§7--",
          AudioSilencer.currentWorldGainRatio() * 100.0F,
          AudioSilencer.tinnitusRemainingTicks(),

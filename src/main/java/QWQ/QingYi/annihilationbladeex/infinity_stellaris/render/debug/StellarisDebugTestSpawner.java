@@ -36,8 +36,10 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.Vacuum
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.fx.vacuum.VacuumCollapseFx;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioSilencer;
 import QWQ.QingYi.annihilationbladeex.render_engine.audio.AudioEngine;
+import QWQ.QingYi.annihilationbladeex.render_engine.audio.StellarisAudioBank;
 import QWQ.QingYi.annihilationbladeex.render_engine.particles.TboShaders;
 import QWQ.QingYi.annihilationbladeex.infinity_stellaris.render.ui.LiquidGlassTooltipPass;
+import javax.annotation.Nullable;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -63,7 +65,16 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 final class StellarisDebugTestSpawner {
+   @Nullable private static AudioEngine.Handle debugAudioHandle;
+
    private StellarisDebugTestSpawner() {
+   }
+
+   static void stopDebugAudio() {
+      if (debugAudioHandle != null) {
+         debugAudioHandle.fadeOutAndStop(0.08F);
+         debugAudioHandle = null;
+      }
    }
 
    static int spawnTest(String modeArg, String subModeArg) {
@@ -101,12 +112,67 @@ final class StellarisDebugTestSpawner {
          }
          return 1;
       }
+      if ("audio".equalsIgnoreCase(modeArg)) {
+         String cue = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "";
+         if (cue.isEmpty() || "status".equals(cue)) {
+            StellarisAudioBank.ensurePreloadedAsync();
+            EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+            StellarisDebugCommand.sendMsg(String.format(
+               Locale.ROOT,
+               "§b[Stellaris Audio] §f%s §7| 过场模式=§e%s §7| 配乐/铺底音量=§a%.0f%%",
+               StellarisAudioBank.statusTag(),
+               cfg.saCutsceneAudioMode().name(),
+               cfg.saCutsceneScoreVolume() * 100.0F
+            ));
+            StringBuilder slots = new StringBuilder("§7分幕槽位：");
+            for (String name : StellarisAudioBank.allCueNames()) {
+               if (StellarisAudioBank.isReservedSlot(name)) {
+                  boolean ok = StellarisAudioBank.hasClip(name);
+                  slots.append(ok ? "§a" : "§8").append(name);
+                  if (ok) {
+                     slots.append(String.format(Locale.ROOT, "(%.1fs)", StellarisAudioBank.clipDurationSeconds(name)));
+                  } else {
+                     slots.append("(空)");
+                  }
+                  slots.append(" §7");
+               }
+            }
+            StellarisDebugCommand.sendMsg(slots.toString());
+            StellarisDebugCommand.sendMsg("§7用法：/stellaris debug test audio <cueName|stop|status>（放入新 .ogg 后按 F3+T 热重载即可试听）");
+            return 1;
+         }
+         if ("stop".equals(cue)) {
+            stopDebugAudio();
+            StellarisDebugCommand.sendMsg("§b[Stellaris Audio] §7已停止当前试听音轨。");
+            return 1;
+         }
+         if (!StellarisAudioBank.isKnownCue(cue)) {
+            StellarisDebugCommand.sendMsg("§c[Stellaris Audio] 未知槽位名: " + cue + "（请用 Tab 补全或输入 status 查看清单）");
+            return 0;
+         }
+         stopDebugAudio();
+         boolean loop = StellarisAudioBank.isLoopingByDefault(cue);
+         AudioEngine.Handle h = StellarisAudioBank.playHeadless(cue, 0.90F, 1.0F, loop);
+         if (h == null || h.isStopped()) {
+            StellarisDebugCommand.sendMsg("§e[Stellaris Audio] 槽位 §f" + cue + ".ogg §e当前未放置素材（路径：assets/annihilationbladeex/sounds/stellaris/" + cue + ".ogg）。");
+            return 0;
+         }
+         debugAudioHandle = h;
+         StellarisDebugCommand.sendMsg(String.format(
+            Locale.ROOT,
+            "§b[Stellaris Audio] §a正在试听 §f%s.ogg §7(%.2fs%s，输入 audio stop 停止)",
+            cue,
+            StellarisAudioBank.clipDurationSeconds(cue),
+            loop ? ", 循环" : ""
+         ));
+         return 1;
+      }
       if ("cutscene".equalsIgnoreCase(modeArg)) {
          String sub = subModeArg != null ? subModeArg.trim().toLowerCase(Locale.ROOT) : "";
          if ("stop".equals(sub) || "cancel".equals(sub)) {
             if (StellarisCutsceneController.INSTANCE.isActive()) {
                StellarisCutsceneController.INSTANCE.requestSkip();
-               StellarisDebugCommand.sendMsg("§b[Stellaris] §a已请求平滑跳过当前导演过场（画面黑丝绒退场 + PCM 音轨逐采样淡出）。");
+               StellarisDebugCommand.sendMsg("§b[Stellaris] §a已请求平滑跳过当前导演过场（画面黑丝绒退场 + 音轨平滑淡出）。");
             } else {
                StellarisDebugCommand.sendMsg("§b[Stellaris] §7当前无正在播放的导演过场。");
             }
@@ -158,10 +224,10 @@ final class StellarisDebugTestSpawner {
             label = "Act V 卡冈图雅黑洞视界破壳创生×引力波环×喷流破极×掠飞慢赏 (8.5s)";
          } else if ("fast".equals(sub)) {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(false, env, castSeed);
-            label = "全五幕双栖实战原速 (23.0s：真 3D 前段 + 四幕深空 + PCM 音轨)";
+            label = "全五幕双栖实战原速 (23.0s：真 3D 前段 + 四幕深空 + 分幕声景)";
          } else {
             started = StellarisCutsceneController.INSTANCE.startDebugFull(true, env, castSeed);
-            label = "全五幕双栖高规格慢赏 (28.0s：真 3D 前段 + 四幕深空 + PCM 慢赏音轨)";
+            label = "全五幕双栖慢赏 (28.0s：真 3D 前段 + 四幕深空 + 分幕声景)";
          }
          if (!started) {
             StellarisDebugCommand.sendMsg("§c[Stellaris] 导演过场启动失败（请用 /stellaris debug status 检查引擎与 S1/S2/Sanctum/S3 着色器状态）。");

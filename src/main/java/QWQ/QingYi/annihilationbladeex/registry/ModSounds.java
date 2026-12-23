@@ -8,19 +8,27 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * 模组全量音效事件注册表（52 组：1 萝莉刀 + 9 无尽星空 + 42 湮灭之刃母带资产）。
+ * 模组音效事件注册表（60 组：1 萝莉刀 + 17 无尽星空 + 42 湮灭之刃母带资产）。
  */
 public final class ModSounds {
    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, AnnihilationBladeEX.MODID);
 
    public static final DeferredHolder<SoundEvent, SoundEvent> LOLI_SUCCESS = registerSound("loli_success");
 
-   // 无尽星空星穹引擎全量外部 .ogg 听觉资产（9 组）
+   // 无尽星空星穹引擎外部 .ogg 音频事件（9 组基础资产 + 8 组过场分幕资产）
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_VACUUM_INHALE = registerSound("stellaris_vacuum_inhale");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_GRAVITIC_BOOM = registerSound("stellaris_gravitic_boom");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_AFTERMATH_DRONE = registerSound("stellaris_aftermath_drone");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_HORIZON_SEAL = registerSound("stellaris_horizon_seal");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_SCORE = registerSound("stellaris_cutscene_score");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_DECAY_SCORE = registerSound("stellaris_cutscene_decay_score");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_CLIMAX_SCORE = registerSound("stellaris_cutscene_climax_score");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_BED = registerSound("stellaris_cutscene_bed");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_ASCENT_BREAK = registerSound("stellaris_cutscene_ascent_break");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_LANDMARK_PULSE = registerSound("stellaris_cutscene_landmark_pulse");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_DECAY_ALERT = registerSound("stellaris_cutscene_decay_alert");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_CRUNCH_RISER = registerSound("stellaris_cutscene_crunch_riser");
+   public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_JET_FLYBY = registerSound("stellaris_cutscene_jet_flyby");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_WARP = registerSound("stellaris_cutscene_warp");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_CUTSCENE_BREACH = registerSound("stellaris_cutscene_breach");
    public static final DeferredHolder<SoundEvent, SoundEvent> STELLARIS_BLACKHOLE_ENTER = registerSound("stellaris_blackhole_enter");

@@ -141,6 +141,23 @@ public final class ModConfig {
       }
    }
 
+   /** SA「真空衰变·坍缩」导演过场音频模式。 */
+   public enum SaCutsceneAudioMode {
+      CINEMATIC_SCORE("config.annihilationbladeex.stellaris_engine.sa_cutscene_audio.cinematic_score"),
+      SOUNDSCAPE_ONLY("config.annihilationbladeex.stellaris_engine.sa_cutscene_audio.soundscape_only"),
+      SFX_MINIMAL("config.annihilationbladeex.stellaris_engine.sa_cutscene_audio.sfx_minimal");
+
+      private final String translationKey;
+
+      SaCutsceneAudioMode(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
    /** 第一人称护手双法阵环显示模式。 */
    public enum FirstPersonGuardRingMode {
       REFINED("config.annihilationbladeex.stellaris_engine.guard_ring.refined"),
@@ -198,6 +215,12 @@ public final class ModConfig {
       public final EnumEntry<SaCinematicMode> saCinematicMode = enumKey(
          "stellaris_sa_cinematic_mode", SaCinematicMode.EPIC_9S, SaCinematicMode::translationKey
       );
+      /** SA 导演过场音频风格：深空氛围配乐 + 物理声景 / 纯物理深空声景 / 仅关键动作音效。 */
+      public final EnumEntry<SaCutsceneAudioMode> saCutsceneAudioMode = enumKey(
+         "stellaris_sa_cutscene_audio_mode", SaCutsceneAudioMode.CINEMATIC_SCORE, SaCutsceneAudioMode::translationKey
+      );
+      /** SA 导演过场主配乐或深空铺底音轨的独立音量倍率（0.0 ~ 1.0，不影响动作短音效）。 */
+      public final DoubleEntry saCutsceneScoreVolume = doubleKey("stellaris_sa_cutscene_score_volume", 0.70, 0.0, 1.0);
       public final BooleanEntry bladeCosmicParallax = boolValue(
          "stellaris_blade_cosmic_parallax", true, "config.annihilationbladeex.stellaris_blade_cosmic_parallax.tooltip"
       );
