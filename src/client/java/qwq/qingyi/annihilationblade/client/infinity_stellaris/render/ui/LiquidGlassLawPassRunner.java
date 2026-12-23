@@ -56,7 +56,7 @@ final class LiquidGlassLawPassRunner {
         EngineShaderProgram postShader = resolveLawPostShader(sc.lawType());
         if (sc.lawIntensity() > 0.004F && postShader != null) {
             pass.targets.ensureScreenSliceTarget(fbW, fbH);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             EngineGlState.disableDepthTest();
             EngineGlState.depthMask(false);
             EngineGlState.disableCull();
@@ -214,7 +214,7 @@ final class LiquidGlassLawPassRunner {
             ProceduralAssets assets = ProceduralAssets.INSTANCE;
             int blueTex = assets.ready() ? assets.blueNoiseTexture() : 0;
 
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             EngineGlState.disableDepthTest();
             EngineGlState.depthMask(false);
             EngineGlState.disableCull();

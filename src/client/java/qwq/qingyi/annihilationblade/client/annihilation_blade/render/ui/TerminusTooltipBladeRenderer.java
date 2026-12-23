@@ -398,7 +398,7 @@ public final class TerminusTooltipBladeRenderer {
 
                 EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
                 EngineGlState.viewport(0, 0, fbW, fbH);
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableCull();
                 EngineGlState.enableDepthTest();
                 EngineGlState.depthFunc(GL11.GL_LEQUAL);

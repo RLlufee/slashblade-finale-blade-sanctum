@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import qwq.qingyi.annihilationblade.client.infinity_stellaris.render.fx.StellarisSlashTrailManager;
-import qwq.qingyi.annihilationblade.client.mixin.BladeItemRenderStateAccess;
+import qwq.qingyi.annihilationblade.client.render.BladeItemRenderStateAccess;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.render_engine.EngineFrameCoordinator;
 import qwq.qingyi.annihilationblade.render_engine.EngineHookRegistry;

@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
 
 /**
  * 26.1.2 OpenGL 状态统一封装中心（替代已从 {@code RenderSystem} 移除的全部底层 GL 状态方法）。
@@ -31,25 +32,28 @@ public final class EngineGlState {
 
     public static void enableBlend() {
         GlStateManager._enableBlend();
+        GL11.glEnable(GL11.GL_BLEND);
     }
 
     public static void disableBlend() {
         GlStateManager._disableBlend();
+        GL11.glDisable(GL11.GL_BLEND);
     }
 
     public static void defaultBlendFunc() {
-        GlStateManager._blendFuncSeparate(
+        blendFuncSeparate(
                 GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                 GL11.GL_ONE, GL11.GL_ZERO
         );
     }
 
     public static void blendFunc(int srcFactor, int dstFactor) {
-        GlStateManager._blendFuncSeparate(srcFactor, dstFactor, srcFactor, dstFactor);
+        blendFuncSeparate(srcFactor, dstFactor, srcFactor, dstFactor);
     }
 
     public static void blendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) {
         GlStateManager._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+        GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
     }
 
     public static void blendEquation(int mode) {
@@ -62,41 +66,50 @@ public final class EngineGlState {
 
     public static void enableDepthTest() {
         GlStateManager._enableDepthTest();
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
     }
 
     public static void disableDepthTest() {
         GlStateManager._disableDepthTest();
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
     }
 
     public static void depthFunc(int func) {
         GlStateManager._depthFunc(func);
+        GL11.glDepthFunc(func);
     }
 
     public static void depthMask(boolean write) {
         GlStateManager._depthMask(write);
+        GL11.glDepthMask(write);
     }
 
     public static void enableCull() {
         GlStateManager._enableCull();
+        GL11.glEnable(GL11.GL_CULL_FACE);
     }
 
     public static void disableCull() {
         GlStateManager._disableCull();
+        GL11.glDisable(GL11.GL_CULL_FACE);
     }
 
     /** 按 MC 26.1.2 {@code GlStateManager._colorMask(int)} 位掩码规范（R=1, G=2, B=4, A=8）更新颜色写掩码。 */
     public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha) {
         int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
         GlStateManager._colorMask(mask);
+        GL11.glColorMask(red, green, blue, alpha);
     }
 
     public static void enableScissor(int x, int y, int width, int height) {
         GlStateManager._enableScissorTest();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GlStateManager._scissorBox(x, y, width, height);
     }
 
     public static void disableScissor() {
         GlStateManager._disableScissorTest();
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 
     public static void viewport(int x, int y, int width, int height) {
@@ -105,6 +118,7 @@ public final class EngineGlState {
 
     public static void bindFramebuffer(int target, int fboId) {
         GlStateManager._glBindFramebuffer(target, fboId);
+        GL30.glBindFramebuffer(target, fboId);
     }
 
     public static void useProgram(int programId) {
@@ -119,7 +133,7 @@ public final class EngineGlState {
         GlStateManager._clear(mask);
     }
 
-    /** 切换激活纹理单元（0..11 同步 Mojang 缓存，12..15 走原生 GL13 避免越界）。 */
+    /** 切换激活纹理单元（0..11 同步 Mojang 缓存并硬件落盘，12..15 走原生 GL13 避免越界）。 */
     public static void activeTextureUnit(int unit) {
         int glUnit = GL13.GL_TEXTURE0 + unit;
         if (unit >= 0 && unit < MOJANG_TEXTURE_SLOTS) {
@@ -128,7 +142,7 @@ public final class EngineGlState {
         GL13.glActiveTexture(glUnit);
     }
 
-    /** 绑定 2D 纹理到指定单元（0..11 经 GlStateManager 保持缓存同步，12..15 走原生 GL 避开 12 槽数组越界）。 */
+    /** 绑定 2D 纹理到指定单元（0..11 经 GlStateManager 同步缓存并强制原生落盘，防止高槽位切换后 TEXTURE0 错位）。 */
     public static void bindTexture2D(int unit, int texId) {
         if (unit < 0 || unit >= GlGuard.TRACKED_TEXTURE_UNITS) {
             return;
@@ -136,7 +150,9 @@ public final class EngineGlState {
         int glUnit = GL13.GL_TEXTURE0 + unit;
         if (unit < MOJANG_TEXTURE_SLOTS) {
             GlStateManager._activeTexture(glUnit);
+            GL13.glActiveTexture(glUnit);
             GlStateManager._bindTexture(texId);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
         } else {
             GL13.glActiveTexture(glUnit);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);

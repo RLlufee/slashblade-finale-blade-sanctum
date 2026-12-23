@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
@@ -83,6 +84,8 @@ public final class GlGuard {
 
     private final boolean blend;
     private final boolean depthTest;
+    private final boolean depthClampSupported;
+    private final boolean depthClamp;
     private final boolean cull;
     private final boolean scissor;
     private final int[] scissorBox = new int[4];
@@ -111,6 +114,7 @@ public final class GlGuard {
         GLCapabilities caps = GL.getCapabilities();
         this.samplerObjectsSupported = caps.OpenGL33 || caps.GL_ARB_sampler_objects;
         this.tboSupported = caps.OpenGL31 || caps.GL_ARB_texture_buffer_object;
+        this.depthClampSupported = caps.OpenGL32 || caps.GL_ARB_depth_clamp;
 
         this.drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         this.readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -134,6 +138,7 @@ public final class GlGuard {
 
         this.blend = GL11.glIsEnabled(GL11.GL_BLEND);
         this.depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        this.depthClamp = this.depthClampSupported && GL11.glIsEnabled(GL32.GL_DEPTH_CLAMP);
         this.cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         this.scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
@@ -294,11 +299,14 @@ public final class GlGuard {
 
     /** 四方一致性还原全部 OpenGL、GlStateManager、Iris、ImmediatelyFast 与 GlCommandEncoder 状态。 */
     public void restore() {
+        // 先同步 GlStateManager 缓存，再紧跟原生 GL 强制落盘硬件，彻底杜绝任何原生 GL 调用导致的缓存假命中跳过
         GlStateManager._scissorBox(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
         if (this.scissor) {
             GlStateManager._enableScissorTest();
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
         } else {
             GlStateManager._disableScissorTest();
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
         }
 
         // 先还原高槽位 3D 与 TBO 绑定
@@ -319,10 +327,15 @@ public final class GlGuard {
             EngineGlState.restoreTrackedShaderTextureOnly(i, this.savedTrackedTextures[i]);
         }
 
-        // 0..11 槽位经 GlStateManager 完整同步 Mojang 内部纹理绑定镜像
+        // 0..11 槽位经 GlStateManager 同步 Mojang 镜像并强制原生落盘：
+        // 必须在每个单元都显式执行 GL13.glActiveTexture，防止高槽位循环后硬件停在 TEXTURE15
+        // 而 GlStateManager.activeTexture 缓存恰为 0 导致 i=0 时 _activeTexture 被跳过、TEXTURE0 绑定错位。
         for (int i = 0; i < EngineGlState.MOJANG_TEXTURE_SLOTS; i++) {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            int glUnit = GL13.GL_TEXTURE0 + i;
+            GlStateManager._activeTexture(glUnit);
+            GL13.glActiveTexture(glUnit);
             GlStateManager._bindTexture(this.savedGlTextures2D[i]);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.savedGlTextures2D[i]);
             if (this.samplerObjectsSupported) {
                 GL33.glBindSampler(i, this.savedSamplers[i]);
             }
@@ -345,35 +358,53 @@ public final class GlGuard {
         GL11.glPixelStorei(GL11.GL_UNPACK_LSB_FIRST, this.unpackLsbFirst);
         GlStateManager._glUseProgram(this.program);
 
-        // 经 GlStateManager 还原混合、深度、颜色掩码与剔除，同步 Mojang 与 Iris 状态机
+        // 经 GlStateManager 同步缓存并原生落盘混合、深度、颜色掩码与剔除，防止原生 GL 修改引发状态泄漏
         GL20.glBlendEquationSeparate(this.blendEqRgb, this.blendEqAlpha);
         GlStateManager._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
+        GL14.glBlendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         if (this.blend) {
             GlStateManager._enableBlend();
+            GL11.glEnable(GL11.GL_BLEND);
         } else {
             GlStateManager._disableBlend();
+            GL11.glDisable(GL11.GL_BLEND);
         }
 
         GlStateManager._depthFunc(this.depthFunc);
+        GL11.glDepthFunc(this.depthFunc);
         if (this.depthTest) {
             GlStateManager._enableDepthTest();
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
         } else {
             GlStateManager._disableDepthTest();
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
         }
         GlStateManager._depthMask(this.depthMask);
+        GL11.glDepthMask(this.depthMask);
+        if (this.depthClampSupported) {
+            if (this.depthClamp) {
+                GL11.glEnable(GL32.GL_DEPTH_CLAMP);
+            } else {
+                GL11.glDisable(GL32.GL_DEPTH_CLAMP);
+            }
+        }
         EngineGlState.colorMask(this.colorMaskR, this.colorMaskG, this.colorMaskB, this.colorMaskA);
         GL11.glColorMask(this.colorMaskR, this.colorMaskG, this.colorMaskB, this.colorMaskA);
 
         if (this.cull) {
             GlStateManager._enableCull();
+            GL11.glEnable(GL11.GL_CULL_FACE);
         } else {
             GlStateManager._disableCull();
+            GL11.glDisable(GL11.GL_CULL_FACE);
         }
 
-        // 还原 Read/Draw FBO、视口与深度范围（同步 ImmediatelyFast 与 Iris 视口缓存）
+        // 还原 Read/Draw FBO、视口与深度范围（同步 ImmediatelyFast 与 Iris 视口缓存并强制硬件对齐）
         GL11.glDepthRange(this.depthRange[0], this.depthRange[1]);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFbo);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFbo);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFbo);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFbo);
         GlStateManager._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         // 精准失效 Blaze3D GlCommandEncoder 缓存，迫使下一个 GlRenderPass 完整重设管线

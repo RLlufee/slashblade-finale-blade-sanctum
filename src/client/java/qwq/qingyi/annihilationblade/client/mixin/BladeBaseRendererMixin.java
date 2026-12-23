@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import qwq.qingyi.annihilationblade.client.render.BladeItemRenderStateAccess;
 import qwq.qingyi.annihilationblade.common.SpecialEffectSupport;
 import qwq.qingyi.annihilationblade.infinity_stellaris.item.InfinityStellarisItemSupport;
 

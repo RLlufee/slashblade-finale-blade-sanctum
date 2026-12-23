@@ -127,7 +127,7 @@ public final class TerminusGuiColorPass {
             uploaded = true;
 
             EngineGlBackend.bindTargetWrite(ctx.mainTarget(), true);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             EngineGlState.disableDepthTest();
             EngineGlState.depthMask(false);
             EngineGlState.disableCull();
@@ -144,10 +144,10 @@ public final class TerminusGuiColorPass {
             guiOrtho(ctx.guiWidth(), ctx.guiHeight(), PROJ_SCRATCH);
             MV_SCRATCH.translation(poseTx, poseTy, 0.0F);
 
-            GL20.glUseProgram(programId);
+            EngineGlState.useProgram(programId);
             uploadMatrices(MV_SCRATCH, PROJ_SCRATCH);
             scratchVbo.draw();
-            GL20.glUseProgram(0);
+            EngineGlState.useProgram(0);
             EngineVertexBuffer.unbind();
         } catch (Throwable throwable) {
             AnnihilationBladeex.LOGGER.error("[Terminus UI] Failed to draw 2D POSITION_COLOR pass.", throwable);

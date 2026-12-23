@@ -12,10 +12,12 @@ import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineGlState;
 import qwq.qingyi.annihilationblade.render_engine.gl.GlGuard;
 /**
  * 星穹引擎程序化 GPU 纹理资产库（完整版，后台异步构建 + PBO/对齐安全上传）：
@@ -106,6 +108,8 @@ public final class ProceduralAssets {
          }
       }
 
+      int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+      EngineGlState.activeTextureUnit(0);
       int prev2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
       int prev3d = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
       try (GlGuard.UnpackStateGuard ignored = GlGuard.saveAndResetUnpackState(4)) {
@@ -126,7 +130,7 @@ public final class ProceduralAssets {
          ByteBuffer bnBuf = BufferUtils.createByteBuffer(payload.blueNoiseRgba.length);
          bnBuf.put(payload.blueNoiseRgba).flip();
          int bn = GlStateManager._genTexture();
-         GlStateManager._bindTexture(bn);
+         EngineGlState.bindTexture2D(0, bn);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
@@ -138,7 +142,7 @@ public final class ProceduralAssets {
          FloatBuffer bbBuf = BufferUtils.createFloatBuffer(payload.blackbodyRgba.length);
          bbBuf.put(payload.blackbodyRgba).flip();
          int bb = GlStateManager._genTexture();
-         GlStateManager._bindTexture(bb);
+         EngineGlState.bindTexture2D(0, bb);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
@@ -150,7 +154,7 @@ public final class ProceduralAssets {
          ByteBuffer dnBuf = BufferUtils.createByteBuffer(payload.diskNoiseRgba.length);
          dnBuf.put(payload.diskNoiseRgba).flip();
          int dn = GlStateManager._genTexture();
-         GlStateManager._bindTexture(dn);
+         EngineGlState.bindTexture2D(0, dn);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
@@ -164,7 +168,7 @@ public final class ProceduralAssets {
          ByteBuffer waBuf = BufferUtils.createByteBuffer(payload.wingAtlasRgba.length);
          waBuf.put(payload.wingAtlasRgba).flip();
          int wa = GlStateManager._genTexture();
-         GlStateManager._bindTexture(wa);
+         EngineGlState.bindTexture2D(0, wa);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
          GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
@@ -191,8 +195,9 @@ public final class ProceduralAssets {
          AnnihilationBladeex.LOGGER.error("[Stellaris Engine] Failed to upload procedural GPU textures.", throwable);
          return false;
       } finally {
-         GlStateManager._bindTexture(prev2d);
+         EngineGlState.bindTexture2D(0, prev2d);
          GL11.glBindTexture(GL12.GL_TEXTURE_3D, prev3d);
+         GlGuard.syncActiveTexture(prevActive);
       }
    }
 

@@ -18,10 +18,12 @@ import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 import qwq.qingyi.annihilationblade.AnnihilationBladeex;
+import qwq.qingyi.annihilationblade.render_engine.gl.EngineGlState;
 import qwq.qingyi.annihilationblade.render_engine.gl.GlGuard;
 
 /**
@@ -124,6 +126,8 @@ public final class StellarisTooltipArtTextures {
     }
 
     private void uploadBundleOnRenderThread(DecodedBundle bundle, long targetGen) {
+        int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        EngineGlState.activeTextureUnit(0);
         int prev2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try (GlGuard.UnpackStateGuard ignored = GlGuard.saveAndResetUnpackState(4)) {
             this.deleteTexturesOnly();
@@ -148,7 +152,8 @@ public final class StellarisTooltipArtTextures {
             AnnihilationBladeex.LOGGER.error("[Stellaris UI] Failed to upload tooltip art textures.", throwable);
             this.deleteTexturesOnly();
         } finally {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prev2d);
+            EngineGlState.bindTexture2D(0, prev2d);
+            GlGuard.syncActiveTexture(prevActive);
         }
     }
 
@@ -269,7 +274,7 @@ public final class StellarisTooltipArtTextures {
         buf.put(image.rgbaBottomUp()).flip();
 
         int tex = GL11.glGenTextures();
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex);
+        EngineGlState.bindTexture2D(0, tex);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);

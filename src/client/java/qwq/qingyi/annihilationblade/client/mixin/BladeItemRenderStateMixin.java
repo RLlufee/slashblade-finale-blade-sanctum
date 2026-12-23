@@ -3,6 +3,7 @@ package qwq.qingyi.annihilationblade.client.mixin;
 import mods.flammpfeil.slashblade.client.renderer.special.state.BladeItemRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import qwq.qingyi.annihilationblade.client.render.BladeItemRenderStateAccess;
 
 /**
  * 为 {@link BladeItemRenderState} 附加模组专属刀身类型与物品栈身份哈希，供 {@code RenderOverrideEvent} O(1) 识别。

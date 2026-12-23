@@ -94,7 +94,7 @@ public final class TerminusCausalVfxRenderer {
                 int blueTex = glassPass.blueNoiseTextureOrFallback();
                 float bpMix = glassPass.effectiveBlueprintMix(inter.blueprintMix());
 
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();

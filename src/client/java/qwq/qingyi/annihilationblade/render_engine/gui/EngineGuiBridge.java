@@ -285,7 +285,7 @@ public final class EngineGuiBridge {
         GlGuard guard = GlGuard.capture();
         try {
             EngineGlBackend.bindTargetWrite(mainTarget, true);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
 
             Minecraft mc = Minecraft.getInstance();
             Window window = mc != null ? mc.getWindow() : null;
@@ -381,7 +381,7 @@ public final class EngineGuiBridge {
         destroyCaptureTarget();
         try (GlGuard.UnpackStateGuard ignored = GlGuard.saveAndResetUnpackState(1)) {
             captureColorTex = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, captureColorTex);
+            EngineGlState.bindTexture2D(0, captureColorTex);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
@@ -393,7 +393,7 @@ public final class EngineGuiBridge {
             );
 
             captureFbo = GL30.glGenFramebuffers();
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, captureFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, captureFbo);
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, captureColorTex, 0);
             int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
             if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
@@ -516,11 +516,11 @@ public final class EngineGuiBridge {
         ImmediatelyFastCompat.flushHudBatchingIfActive();
         GlGuard guard = GlGuard.capture();
         try {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthMask(false);
-            GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glEnable(GL11.GL_BLEND);
+            EngineGlState.disableScissor();
+            EngineGlState.disableDepthTest();
+            EngineGlState.depthMask(false);
+            EngineGlState.disableCull();
+            EngineGlState.enableBlend();
 
             for (int i = 0; i < DIRTY_SLOTS.size(); i++) {
                 OffscreenSlot slot = DIRTY_SLOTS.get(i);
@@ -531,13 +531,13 @@ public final class EngineGuiBridge {
                     continue;
                 }
                 EngineGlBackend.bindTargetWrite(slot.target, true);
-                GL11.glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-                GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+                EngineGlState.clearColor(0.0F, 0.0F, 0.0F, 0.0F);
+                EngineGlState.clear(GL11.GL_COLOR_BUFFER_BIT);
                 if (slot.blendMode == OffscreenBlendMode.ADDITIVE) {
                     // 将着色器输出的 (rgb, a) 转为 (rgb * a, 0.0)，配合主屏 PREMULTIPLIED_ALPHA 精确等价纯 Additive
-                    GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
+                    EngineGlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
                 } else {
-                    GL14.glBlendFuncSeparate(
+                    EngineGlState.blendFuncSeparate(
                             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
                             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA
                     );

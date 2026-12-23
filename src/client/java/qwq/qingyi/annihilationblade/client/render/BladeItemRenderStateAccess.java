@@ -1,4 +1,4 @@
-package qwq.qingyi.annihilationblade.client.mixin;
+package qwq.qingyi.annihilationblade.client.render;
 
 /**
  * 挂接至 {@code BladeItemRenderState} 的模组刀身身份标识访问器（无尽星空与湮灭之刃共用）。

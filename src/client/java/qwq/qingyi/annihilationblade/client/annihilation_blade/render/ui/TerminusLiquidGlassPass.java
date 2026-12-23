@@ -163,7 +163,7 @@ public final class TerminusLiquidGlassPass {
         }
         GlGuard guard = GlGuard.capture();
         try {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
             EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.targets.screenCopy.framebuffer());
             GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, fbW, fbH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
@@ -231,7 +231,7 @@ public final class TerminusLiquidGlassPass {
                 this.targets.ensure(fbW, fbH, renderScale);
 
                 // 1. 硬件拷屏原生 1:1 sRGB MC 背包快照（绝不送进 AgX 或降采样缓冲！）
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -333,7 +333,7 @@ public final class TerminusLiquidGlassPass {
                 int hdrH = this.targets.hdrHeight();
                 int blueTex = ProceduralAssets.INSTANCE.ready() ? ProceduralAssets.INSTANCE.blueNoiseTexture() : this.targets.screenCopy.texture();
 
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -458,7 +458,7 @@ public final class TerminusLiquidGlassPass {
 
                 this.targets.ensure(fbW, fbH, resolveHdrRenderScale());
 
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -822,7 +822,7 @@ public final class TerminusLiquidGlassPass {
     }
 
     private void setupAlphaBlend() {
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        EngineGlState.disableScissor();
         EngineGlState.disableDepthTest();
         EngineGlState.depthMask(false);
         EngineGlState.disableCull();
@@ -834,7 +834,7 @@ public final class TerminusLiquidGlassPass {
     }
 
     private void setupPremultAlphaBlend() {
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        EngineGlState.disableScissor();
         EngineGlState.disableDepthTest();
         EngineGlState.depthMask(false);
         EngineGlState.disableCull();

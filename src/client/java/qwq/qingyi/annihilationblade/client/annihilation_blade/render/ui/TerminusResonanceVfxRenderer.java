@@ -146,19 +146,19 @@ public final class TerminusResonanceVfxRenderer {
 
         GlGuard guard = GlGuard.capture();
         try {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             this.ensureHistoryRingTargets(targetW, targetH);
             this.ensureBlitReadFbo();
 
             int slot = this.ringWriteIdx;
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.blitReadFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.blitReadFbo);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, srcTex, 0);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.ringFbos[slot]);
+            EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.ringFbos[slot]);
             GL30.glBlitFramebuffer(0, 0, fbW, fbH, 0, 0, targetW, targetH, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
 
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, savedDrawFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
 
             this.ringWriteIdx = (this.ringWriteIdx + 1) % PAST_RING_SLOTS;
             if (this.ringFilledCount < PAST_RING_SLOTS) {
@@ -230,7 +230,7 @@ public final class TerminusResonanceVfxRenderer {
                     this.capturePastSnapshotFromRingOrScreen(screenTex, fbW, fbH, savedDrawFbo);
                 }
 
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -362,7 +362,7 @@ public final class TerminusResonanceVfxRenderer {
 
                 EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
                 EngineGlState.viewport(0, 0, fbW, fbH);
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -474,14 +474,14 @@ public final class TerminusResonanceVfxRenderer {
                 GL11.glDeleteTextures(this.ringTexs[i]);
             }
             int tex = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex);
+            EngineGlState.bindTexture2D(0, tex);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
             int fbo = GL30.glGenFramebuffers();
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+            EngineGlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, tex, 0);
             this.ringTexs[i] = tex;
             this.ringFbos[i] = fbo;
@@ -501,7 +501,7 @@ public final class TerminusResonanceVfxRenderer {
                 GL11.glDeleteTextures(this.pastTex);
             }
             this.pastTex = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.pastTex);
+            EngineGlState.bindTexture2D(0, this.pastTex);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -509,7 +509,7 @@ public final class TerminusResonanceVfxRenderer {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
 
             this.pastFbo = GL30.glGenFramebuffers();
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.pastFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, this.pastFbo);
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, this.pastTex, 0);
             this.pastW = w;
             this.pastH = h;
@@ -521,22 +521,22 @@ public final class TerminusResonanceVfxRenderer {
                 int oldestSlot = (this.ringFilledCount >= PAST_RING_SLOTS) ? this.ringWriteIdx : 0;
                 int ringFbo = this.ringFbos[oldestSlot];
                 if (ringFbo != 0) {
-                    GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, ringFbo);
-                    GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.pastFbo);
+                    EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, ringFbo);
+                    EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.pastFbo);
                     GL30.glBlitFramebuffer(0, 0, this.ringW, this.ringH, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
                     this.pastSnapshotValid = true;
                     return;
                 }
             }
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.blitReadFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.blitReadFbo);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, fallbackScreenTex, 0);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.pastFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.pastFbo);
             GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
             GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
             this.pastSnapshotValid = true;
         } finally {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, restoreDrawFbo);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, restoreDrawFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, restoreDrawFbo);
+            EngineGlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, restoreDrawFbo);
         }
     }
 

@@ -287,7 +287,7 @@ public final class LiquidGlassTooltipPass {
             float effectiveTheaterAlpha = Mth.clamp(spec.theaterAlpha(), 0.0F, 1.0F) * masterAlpha;
             if (effectiveTheaterAlpha > 0.004F && theaterShader != null) {
                 int activeMeteors = LiquidGlassLawPassRunner.packMeteorsFullScreen(this, spec, scaleX, scaleY, fbH);
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                EngineGlState.disableScissor();
                 EngineGlState.disableDepthTest();
                 EngineGlState.depthMask(false);
                 EngineGlState.disableCull();
@@ -360,7 +360,7 @@ public final class LiquidGlassTooltipPass {
                 int armW = armX1 - armX0;
                 int armH = armY1 - armY0;
                 if (armW >= 8 && armH >= 8) {
-                    GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                    EngineGlState.disableScissor();
                     EngineGlState.disableDepthTest();
                     EngineGlState.depthMask(false);
                     EngineGlState.disableCull();
@@ -403,7 +403,7 @@ public final class LiquidGlassTooltipPass {
             }
 
             // ─────────── Pass 0：零着色器硬件 glBlitFramebuffer 局部捕获屏幕背景（含背层浑天仪与剧场流星） ───────────
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            EngineGlState.disableScissor();
             EngineGlState.disableDepthTest();
             EngineGlState.depthMask(false);
             EngineGlState.disableCull();

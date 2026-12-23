@@ -15,7 +15,7 @@ import org.joml.Vector4f;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusConfigSnapshot;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusRenderModule;
 import qwq.qingyi.annihilationblade.client.annihilation_blade.render.TerminusShaders;
-import qwq.qingyi.annihilationblade.client.mixin.BladeItemRenderStateAccess;
+import qwq.qingyi.annihilationblade.client.render.BladeItemRenderStateAccess;
 import qwq.qingyi.annihilationblade.config.ModConfig;
 import qwq.qingyi.annihilationblade.render_engine.EngineFrameCoordinator;
 import qwq.qingyi.annihilationblade.render_engine.EngineHookRegistry;
