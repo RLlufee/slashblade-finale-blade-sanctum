@@ -30,6 +30,7 @@
     { "name": "BladeConfig", "type": "float", "count": 4, "values": [0.0, 32.0, 0.0, 0.0] },
     { "name": "BladeMeta", "type": "float", "count": 4, "values": [1.0, 0.0, 0.0, 1.0] },
     { "name": "BladePhase", "type": "float", "count": 4, "values": [0.0, -1.0, 0.0, 0.0] },
-    { "name": "BladeSpin", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] }
+    { "name": "BladeSpin", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "BladeLight", "type": "float", "count": 4, "values": [1.0, 1.0, 0.0, 0.0] }
   ]
 }

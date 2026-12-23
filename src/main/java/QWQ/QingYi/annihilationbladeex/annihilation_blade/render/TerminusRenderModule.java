@@ -75,6 +75,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -526,6 +527,14 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    }
 
    @Override
+   public boolean needsDeferredIrisHand(LocalPlayer player) {
+      return EngineConfigSnapshot.current().rendererEnabled()
+         && TerminusConfigSnapshot.current().bladeParallaxEnabled()
+         && TerminusShaders.bladeReady()
+         && AnnihilationBladeItemSupport.isHoldingAnnihilationBlade(player);
+   }
+
+   @Override
    public HandHdrCapability handHdrCapability() {
       return this;
    }
@@ -538,6 +547,16 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
    @Override
    public boolean hasPendingHandHdr() {
       return TerminusBladeRenderQueue.hasPending();
+   }
+
+   @Override
+   public boolean hasPendingDeferredBody() {
+      return TerminusBladeRenderQueue.hasPendingDeferredBody();
+   }
+
+   @Override
+   public boolean flushDeferredBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return TerminusBladeRenderQueue.flushDeferredBody(frame, ctx);
    }
 
    @Override

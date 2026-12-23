@@ -9,6 +9,7 @@ import QWQ.QingYi.annihilationbladeex.render_engine.target.SceneTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -70,6 +71,11 @@ public interface RenderModule {
       return 0.0F;
    }
 
+   /** 本地玩家第一人称手持使用自定义着色器的武器时，是否需要延后 Iris 提前绘手。 */
+   default boolean needsDeferredIrisHand(LocalPlayer player) {
+      return false;
+   }
+
    @Nullable
    default HandHdrCapability handHdrCapability() {
       return null;
@@ -90,10 +96,18 @@ public interface RenderModule {
       return null;
    }
 
-   /** 手部/武器 HDR 几何合批能力。 */
+   /** 手部/武器 HDR 几何与光影延迟本体合批能力。 */
    @OnlyIn(Dist.CLIENT)
    interface HandHdrCapability {
       boolean hasPendingHandHdr();
+
+      default boolean hasPendingDeferredBody() {
+         return false;
+      }
+
+      default boolean flushDeferredBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return false;
+      }
 
       boolean flushIntoHdrGeo(FxFrame frame, EnginePipeline.RenderContext ctx);
    }

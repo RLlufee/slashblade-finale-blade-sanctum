@@ -7,6 +7,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import QWQ.QingYi.annihilationbladeex.render_engine.EngineManager;
 import QWQ.QingYi.annihilationbladeex.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationbladeex.render_engine.RenderModule;
 /**
  * Iris / Oculus 光影包下第一人称手部延迟重绘兼容桥。
  * <p>
@@ -39,6 +40,16 @@ public final class HandCompat {
       if (mc.level == null || mc.gameRenderer == null || mc.gameRenderer.getMainCamera() == null) {
          return false;
       }
-      return EngineManager.hasWorkToRender(mc.gameRenderer.getMainCamera().getPosition());
+      if (EngineManager.hasWorkToRender(mc.gameRenderer.getMainCamera().getPosition())) {
+         return true;
+      }
+      if (mc.player != null && mc.options.getCameraType().isFirstPerson()) {
+         for (RenderModule module : EngineManager.modules()) {
+            if (module.needsDeferredIrisHand(mc.player)) {
+               return true;
+            }
+         }
+      }
+      return false;
    }
 }

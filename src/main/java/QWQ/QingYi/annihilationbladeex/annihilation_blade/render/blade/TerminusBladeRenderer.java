@@ -7,6 +7,7 @@ import QWQ.QingYi.annihilationbladeex.annihilation_blade.render.TerminusRenderMo
 import QWQ.QingYi.annihilationbladeex.annihilation_blade.render.TerminusShaders;
 import QWQ.QingYi.annihilationbladeex.config.ModConfig;
 import QWQ.QingYi.annihilationbladeex.render.client.core.FxManager;
+import QWQ.QingYi.annihilationbladeex.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationbladeex.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationbladeex.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationbladeex.render_engine.gl.FxCompat;
@@ -57,6 +58,7 @@ public final class TerminusBladeRenderer {
 
    private static final ThreadLocal<Boolean> REENTRY_GUARD = ThreadLocal.withInitial(() -> Boolean.FALSE);
    private static final Matrix4f INV_VIEW_SCRATCH = new Matrix4f();
+   private static final Matrix4f MODEL_VIEW_SCRATCH = new Matrix4f();
    private static final Vector4f TIP_SCRATCH = new Vector4f();
    private static final Vector4f BASE_SCRATCH = new Vector4f();
 
@@ -100,44 +102,56 @@ public final class TerminusBladeRenderer {
 
       Matrix4f activeProj = RenderSystem.getProjectionMatrix();
       boolean isGui = Math.abs(activeProj.m33()) >= 0.5F;
-      boolean isFirstPerson = !isGui && (!FxManager.isInLevelRender() || HandCompat.renderingLateHand);
+      boolean irisHandActive = !isGui && !HandCompat.renderingLateHand && FxCompat.isIrisHandRendering();
+      boolean isFirstPerson = !isGui && (HandCompat.renderingLateHand || irisHandActive || !FxManager.isInLevelRender());
+      boolean shaderOverrideActive = !isGui && !HandCompat.renderingLateHand && FxCompat.isOverridingShaders();
 
       TerminusBladeRenderTypes.BladeVariant variant = resolveVariant(lower, isGui, isFirstPerson);
       if (variant == null) {
          return;
       }
 
+      // Iris/Oculus GBuffer 阶段会锁定非 ExtendedShader 自定义着色器的 Color/Depth 写掩码：
+      // 未延迟的第一人称手部或引擎未激活/队列满时直接放行原版光影渲染；3D 世界刀体转入 AFTER_LEVEL 延迟本体通道。
+      if (shaderOverrideActive) {
+         if (isFirstPerson || !EnginePipeline.INSTANCE.active() || !TerminusBladeRenderQueue.canEnqueue()) {
+            return;
+         }
+      }
+
       REENTRY_GUARD.set(true);
       try {
          PoseStack poseStack = event.getPoseStack();
          Matrix4f currentPose = poseStack.last().pose();
-
-         // 1. 取消原版绘制，改用湮灭之刃 冷靛星渊 / 4 子件立体护手 / 蓝图 CAD 着色器
          int packedLight = resolveBladeLight(currentPose, isGui, variant.shaderMode == 1);
-         boolean enableGlint = (variant.shaderMode == 2);
-         event.setCanceled(true);
-         BladeRenderState.renderOverrided(
-            event.getStack(),
-            model,
-            target,
-            texture,
-            poseStack,
-            event.getBuffer(),
-            packedLight,
-            loc -> TerminusBladeRenderTypes.bladeVoid(loc, variant),
-            enableGlint
-         );
-
-         // 2. 实时捕捉 3D 刀身精确刀尖/刀根世界坐标喂给三阶段空间玻璃撕裂刀光管理器（稳定槽位键防 NBT 同步重置断流）
-         if (!isGui && ("blade".equals(lower) || "blade_damaged".equals(lower))) {
-            int stackKey = resolveStableStackKey(event.getStack(), isFirstPerson);
-            captureBladeTipForTrail(stackKey, currentPose, isFirstPerson);
-         }
 
          boolean isBladeBody = "blade".equals(lower) || "blade_damaged".equals(lower);
+         boolean isBladePiece = isBladeBody || "blade_fragment".equals(lower) || "handle".equals(lower);
          boolean isLuminous = "blade_luminous".equals(lower);
          boolean isSheath = "sheath".equals(lower);
          boolean isItem = lower.startsWith("item_");
+
+         // 取消原版绘制；光影 GBuffer 阶段跳过会被锁死的绘制调用，改在 AFTER_LEVEL 补绘本体与 HDR
+         event.setCanceled(true);
+         if (!shaderOverrideActive) {
+            boolean enableGlint = (variant.shaderMode == 2);
+            BladeRenderState.renderOverrided(
+               event.getStack(),
+               model,
+               target,
+               texture,
+               poseStack,
+               event.getBuffer(),
+               packedLight,
+               loc -> TerminusBladeRenderTypes.bladeVoid(loc, variant),
+               enableGlint
+            );
+         }
+
+         if (!isGui && isBladeBody) {
+            int stackKey = resolveStableStackKey(event.getStack(), isFirstPerson);
+            captureBladeTipForTrail(stackKey, currentPose, isFirstPerson);
+         }
 
          if (isFirstPerson) {
             boolean allowHandBloom = HandPostPass.INSTANCE.isCapturing() && TerminusBladeRenderTypes.effectiveHandBloomEnabled();
@@ -163,14 +177,16 @@ public final class TerminusBladeRenderer {
                }
             }
          } else if (!isGui) {
-            if (isBladeBody || isLuminous || isSheath || isItem) {
+            if (isBladePiece || isLuminous || isSheath || isItem) {
                boolean includeShell = isBladeBody && TerminusShaders.bladeShellReady();
                TerminusBladeRenderQueue.enqueue(
-                  currentPose, model, target, texture,
+                  currentPose, activeProj, model, target, texture,
                   variant.shaderMode,
                   TerminusPhaseState.swingMomentum(),
                   includeShell,
-                  0.88F
+                  0.88F,
+                  shaderOverrideActive,
+                  packedLight
                );
             }
          }
@@ -196,7 +212,8 @@ public final class TerminusBladeRenderer {
          return LightTexture.FULL_BRIGHT;
       }
       INV_VIEW_SCRATCH.invert();
-      TIP_SCRATCH.set(0.0F, 0.0F, 0.0F, 1.0F).mul(currentPose).mul(INV_VIEW_SCRATCH);
+      MODEL_VIEW_SCRATCH.set(RenderSystem.getModelViewMatrix()).mul(currentPose);
+      TIP_SCRATCH.set(0.0F, 0.0F, 0.0F, 1.0F).mul(MODEL_VIEW_SCRATCH).mul(INV_VIEW_SCRATCH);
       Vec3 cam = FxManager.capturedCameraPos();
       return LevelRenderer.getLightColor(
          mc.level,

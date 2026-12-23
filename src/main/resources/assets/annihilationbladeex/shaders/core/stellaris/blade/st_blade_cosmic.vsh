@@ -13,7 +13,8 @@ uniform sampler2D Sampler2; // 原版 16x16 光照图
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform mat4 InvViewRot;
-uniform vec4 BladeConfig;   // x=mode(0刃身/1发光层/2刀鞘/3物品图标), y=pomSteps, z=isGui(>0.5), w=hdrPass(>0.5)
+uniform vec4 BladeConfig;   // x=mode(0刃身/1发光层/2刀鞘/3物品图标), y=pomSteps, z=isGui(>0.5), w=passMode(0正常/1HDR/2光影延迟本体)
+uniform vec4 BladeLight;    // xy=延迟本体光照图UV, z=启用自定义光照UV(>0.5), w=预留
 
 out vec4 vertexColor;
 out vec2 texCoord0;
@@ -51,8 +52,13 @@ void main() {
     float wLen2 = dot(worldDir, worldDir);
     vWorldViewDir = (wLen2 > 1.0e-8) ? (worldDir * inversesqrt(wLen2)) : vec3(0.0, 0.0, -1.0);
 
-    if (BladeConfig.z > 0.5 || BladeConfig.w > 0.5 || (BladeConfig.x > 0.5 && BladeConfig.x < 1.5)) {
+    bool isHdrPass = (BladeConfig.w > 0.5 && BladeConfig.w < 1.5);
+    bool isDeferredBody = (BladeConfig.w > 1.5);
+    if (BladeConfig.z > 0.5 || isHdrPass || (BladeConfig.x > 0.5 && BladeConfig.x < 1.5)) {
         vLight = vec3(1.0);
+    } else if (isDeferredBody && BladeLight.z > 0.5) {
+        vec2 lmUv = clamp(BladeLight.xy, vec2(0.03125), vec2(0.96875));
+        vLight = texture(Sampler2, lmUv).rgb;
     } else {
         vec2 lmUv = clamp(vec2(UV2) * (1.0 / 256.0) + (0.5 / 16.0), vec2(0.03125), vec2(0.96875));
         vLight = texture(Sampler2, lmUv).rgb;

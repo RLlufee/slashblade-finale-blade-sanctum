@@ -62,6 +62,7 @@ import mods.flammpfeil.slashblade.entity.EntitySlashEffect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -427,8 +428,27 @@ public final class StellarisRenderModule implements
    }
 
    @Override
+   public boolean needsDeferredIrisHand(LocalPlayer player) {
+      EngineConfigSnapshot cfg = EngineConfigSnapshot.current();
+      return cfg.rendererEnabled()
+         && cfg.bladeCosmicParallax()
+         && EngineShaders.bladeCosmicReady()
+         && InfinityStellarisItemSupport.isHoldingInfinityStellaris(player);
+   }
+
+   @Override
    public boolean hasPendingHandHdr() {
       return StellarisBladeRenderQueue.hasPending();
+   }
+
+   @Override
+   public boolean hasPendingDeferredBody() {
+      return StellarisBladeRenderQueue.hasPendingDeferredBody();
+   }
+
+   @Override
+   public boolean flushDeferredBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return StellarisBladeRenderQueue.flushDeferredBody(frame, ctx);
    }
 
    @Override

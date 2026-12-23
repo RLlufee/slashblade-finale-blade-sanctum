@@ -20,6 +20,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -300,9 +301,28 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
       boolean isFirstPerson,
       float swingMomentum
    ) {
+      applyBladeUniforms(shader, shaderMode, isGui, hdrPass ? 1 : 0, isFirstPerson, swingMomentum, LightTexture.FULL_BRIGHT, false);
+   }
+
+   /**
+    * 上传刀体三态相变、蓝图抹除态、连续积分相位、程序化纹理与可选延迟本体世界光照。
+    *
+    * @param passMode {@code 0}=常规主 Pass, {@code 1}=HDR 泛光 Pass, {@code 2}=光影延迟本体线性 Pass
+    */
+   public static void applyBladeUniforms(
+      @Nullable ShaderInstance shader,
+      int shaderMode,
+      boolean isGui,
+      int passMode,
+      boolean isFirstPerson,
+      float swingMomentum,
+      int packedLight,
+      boolean useCustomLight
+   ) {
       if (shader == null) {
          return;
       }
+      boolean externalSamplers = (passMode != 0);
       EngineQuality.Spec spec = EnginePipeline.INSTANCE.quality().effectiveSpec();
       int pomSteps;
       if (isGui) {
@@ -326,7 +346,7 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
 
       boolean hasLut = ProceduralAssets.INSTANCE.ensureUploaded();
       boolean hasNoise3D = hasLut && ProceduralAssets.INSTANCE.noise3dTexture() != 0;
-      if (!hdrPass && hasLut) {
+      if (!externalSamplers && hasLut) {
          int bbTex = ProceduralAssets.INSTANCE.blackbodyLutTexture();
          int bnTex = ProceduralAssets.INSTANCE.blueNoiseTexture();
          RenderSystem.setShaderTexture(3, bbTex);
@@ -350,7 +370,7 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
 
       shader.safeGetUniform("StTime").set(timeSec);
       shader.safeGetUniform("BladeConfig").set(
-         (float)shaderMode, (float)pomSteps, isGui ? 1.0F : 0.0F, hdrPass ? 1.0F : 0.0F
+         (float)shaderMode, (float)pomSteps, isGui ? 1.0F : 0.0F, (float)passMode
       );
       shader.safeGetUniform("BladeMeta").set(
          1.05F, Math.max(0.0F, Math.min(1.0F, swingMomentum)), hasLut ? 1.0F : 0.0F, isFirstPerson ? 1.0F : 0.0F
@@ -364,10 +384,19 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
       shader.safeGetUniform("BladeBlueprint").set(
          blueprint, 0.0F, sealFlash, 0.0F
       );
+      float lmU = (LightTexture.block(packedLight) + 0.5F) / 16.0F;
+      float lmV = (LightTexture.sky(packedLight) + 0.5F) / 16.0F;
+      shader.safeGetUniform("BladeLight").set(lmU, lmV, useCustomLight ? 1.0F : 0.0F, 0.0F);
    }
 
    public static void applyShellUniforms(
       @Nullable ShaderInstance shader, int shellMode, boolean hdrPass, float swingMomentum
+   ) {
+      applyShellUniforms(shader, shellMode, hdrPass, swingMomentum, false);
+   }
+
+   public static void applyShellUniforms(
+      @Nullable ShaderInstance shader, int shellMode, boolean hdrPass, float swingMomentum, boolean worldExactDepth
    ) {
       if (shader == null) {
          return;
@@ -381,7 +410,7 @@ public final class TerminusBladeRenderTypes extends RenderStateShard {
       shader.safeGetUniform("BladePhase").set(
          TerminusPhaseState.liberationPhase(), TerminusPhaseState.blueprintPhase(), 0.0F, 0.0F
       );
-      shader.safeGetUniform("BladeSpin").set(shellWavePhase, 0.0F, 0.0F, 0.0F);
+      shader.safeGetUniform("BladeSpin").set(shellWavePhase, worldExactDepth ? 1.0F : 0.0F, 0.0F, 0.0F);
    }
 
    private static void bindNoise3DStateSafe() {
