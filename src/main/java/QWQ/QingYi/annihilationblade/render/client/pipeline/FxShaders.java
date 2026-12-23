@@ -42,13 +42,6 @@ public final class FxShaders {
    @Nullable public static ShaderInstance descentVolume;
    @Nullable public static ShaderInstance bloodScene;
    @Nullable public static ShaderInstance bloodVolume;
-   @Nullable public static ShaderInstance sliceScene;
-   @Nullable public static ShaderInstance woundScene;
-   @Nullable public static ShaderInstance woundVolume;
-   @Nullable public static ShaderInstance foldScene;
-   @Nullable public static ShaderInstance foldVolume;
-   @Nullable public static ShaderInstance eraseScene;
-   @Nullable public static ShaderInstance eraseVolume;
 
    private static int failures;
 
@@ -70,13 +63,6 @@ public final class FxShaders {
       register(event, "fx/fx_descent_volume", DefaultVertexFormat.POSITION, shader -> descentVolume = shader);
       register(event, "fx/fx_blood_scene", DefaultVertexFormat.POSITION, shader -> bloodScene = shader);
       register(event, "fx/fx_blood_volume", DefaultVertexFormat.POSITION, shader -> bloodVolume = shader);
-      register(event, "fx/fx_slice_scene", DefaultVertexFormat.POSITION, shader -> sliceScene = shader);
-      register(event, "fx/fx_wound_scene", DefaultVertexFormat.POSITION, shader -> woundScene = shader);
-      register(event, "fx/fx_wound_volume", DefaultVertexFormat.POSITION, shader -> woundVolume = shader);
-      register(event, "fx/fx_fold_scene", DefaultVertexFormat.POSITION, shader -> foldScene = shader);
-      register(event, "fx/fx_fold_volume", DefaultVertexFormat.POSITION, shader -> foldVolume = shader);
-      register(event, "fx/fx_erase_scene", DefaultVertexFormat.POSITION, shader -> eraseScene = shader);
-      register(event, "fx/fx_erase_volume", DefaultVertexFormat.POSITION, shader -> eraseVolume = shader);
       if (failures == 0) {
          Annihilationblade.LOGGER.info("[AnnihilationBlade FX] All renderer shaders registered.");
       }

@@ -1,10 +1,17 @@
-name: Build (1.20.1 Forge)
+name: Build
 
 on:
   push:
     # 每次推送到任意分支时触发构建（避免推送 Tag 时与分支推送重复触发）
     branches:
       - '**'
+    paths-ignore:
+      - 'README.md'
+      - 'money.png'
+  pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'money.png'
   # 允许在 GitHub Actions 页面手动触发构建
   workflow_dispatch:
 
@@ -27,6 +34,18 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v7
 
+      - name: 安装离线着色器语法校验工具（glslang-tools）
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends -qq glslang-tools
+          glslangValidator --version
+
+      - name: 执行仓库静态与 GLSL 着色器门禁校验
+        shell: bash
+        run: |
+          python3 tools/verify_repo.py --check-glsl --summary-file "$GITHUB_STEP_SUMMARY"
+
       - name: 配置 JDK 17
         uses: actions/setup-java@v6
         with:
@@ -44,11 +63,10 @@ jobs:
       - name: 执行 Gradle 构建（含 Mixin refmap 与 reobfJar）
         shell: bash
         run: |
-          # 当前仓库中 gradlew 的 Git 权限位为 100644，Linux Runner 上需先赋予执行权限
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace
 
-      - name: 校验构建产物（Jar / mods.toml / refmap）
+      - name: 校验构建产物并生成摘要
         shell: bash
         run: |
           shopt -s nullglob
@@ -63,18 +81,39 @@ jobs:
             echo "::error::未在 build/libs/ 下找到主 Jar 产物"
             exit 1
           fi
+
+          required_entries=(
+            "META-INF/mods.toml"
+            "annihilationblade.mixins.json"
+            "annihilationblade.refmap.json"
+            "icon.png"
+            "LICENSE"
+            "CREDITS.txt"
+          )
+
+          {
+            echo "### 构建产物核验摘要（1.20.1 Forge）"
+            echo ""
+            echo "| 产物文件 | 体积 | SHA-256 |"
+            echo "| :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           for jar_file in "${filtered[@]}"; do
             echo "校验产物: $jar_file"
-            jar tf "$jar_file" | grep -qx "META-INF/mods.toml" || {
-              echo "::error::$jar_file 缺少 META-INF/mods.toml"
-              exit 1
-            }
-            jar tf "$jar_file" | grep -qx "annihilationblade.refmap.json" || {
-              echo "::error::$jar_file 缺少 annihilationblade.refmap.json"
-              exit 1
-            }
-            ls -lh "$jar_file"
+            entries="$(jar tf "$jar_file")"
+            for req in "${required_entries[@]}"; do
+              grep -qx "$req" <<< "$entries" || {
+                echo "::error::$jar_file 缺少必需条目: $req"
+                exit 1
+              }
+            done
+            size_bytes="$(stat -c%s "$jar_file")"
+            size_mib="$(awk "BEGIN { printf \"%.2f MiB\", $size_bytes / 1048576 }")"
+            sha256="$(sha256sum "$jar_file" | awk '{print $1}')"
+            echo "  size=${size_bytes} B (${size_mib}), sha256=${sha256}"
+            echo "| \`$(basename "$jar_file")\` | \`${size_mib}\` (\`${size_bytes} B\`) | \`${sha256}\` |" >> "$GITHUB_STEP_SUMMARY"
           done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v7
