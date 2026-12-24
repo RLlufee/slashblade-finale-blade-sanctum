@@ -299,7 +299,6 @@ public final class TerminusTooltipRenderer {
          );
       }
 
-      // E 键闭幕落句「结局自会俯首。」（紧贴全分辨率 GPU 白点与太刀细刃寒芒，随扫锋逐字浮现）
       if (closing.active() && (closing.quoteAlpha() > 0.008F || closing.preludeAlpha() > 0.008F)) {
          TerminusTooltipTextPainter.renderClosingQuote(graphics, font, layout.clusterCx(), layout.clusterCy(), closing, bpVisual, masterAlpha);
       }

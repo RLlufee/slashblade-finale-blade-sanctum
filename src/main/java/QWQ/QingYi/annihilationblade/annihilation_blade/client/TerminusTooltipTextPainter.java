@@ -672,7 +672,6 @@ final class TerminusTooltipTextPainter {
    }
 
    /**
-    * E 键闭幕落句「结局自会俯首。」：
     * 紧贴全分辨率 GPU 炽白白点与微弧太刀细刃寒芒，随 1.55→2.02s 扫锋光点逐字浮现并沉稳驻留至 2.65s；
     * 若本轮已亲手完成「执此刃者 → 无需胜利」吞噬改字，在细刃下方同步浮现克制暗金前韵形成三幕宿命闭环。
     */
@@ -691,7 +690,6 @@ final class TerminusTooltipTextPainter {
       float cx = Mth.clamp(anchorCx, sw * 0.22F, sw * 0.78F);
       float cy = Mth.clamp(anchorCy, 42.0F, Math.max(42.0F, sh - 38.0F));
 
-      // 1. 主落句「结局自会俯首。」（位于白点与细刃正上方 22px 处，逐字随扫锋平滑揭幕）
       float mainAlpha = closing.quoteAlpha() * masterAlpha;
       String quote = pd.closingQuoteText();
       if (mainAlpha > 0.015F && !quote.isEmpty()) {

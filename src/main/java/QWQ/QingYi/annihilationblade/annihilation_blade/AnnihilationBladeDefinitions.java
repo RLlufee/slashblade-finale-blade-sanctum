@@ -3,11 +3,16 @@ package QWQ.QingYi.annihilationblade.annihilation_blade;
 import QWQ.QingYi.annihilationblade.registry.ModItems;
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
+import com.mojang.logging.LogUtils;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import mods.flammpfeil.slashblade.client.renderer.CarryType;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
+import mods.flammpfeil.slashblade.registry.SpecialEffectsRegistry;
+import mods.flammpfeil.slashblade.registry.specialeffects.SpecialEffect;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -19,8 +24,12 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.IForgeRegistry;
+import org.slf4j.Logger;
 
 public final class AnnihilationBladeDefinitions {
+   private static final String MODID = "annihilationblade";
+   private static final Logger LOGGER = LogUtils.getLogger();
    public static final String NAME = "annihilation_blade";
    public static final String DESCRIPTION_ID = "item.annihilationblade.annihilation_blade";
    private static final int INITIAL_KILL_COUNT = 0;
@@ -150,33 +159,84 @@ public final class AnnihilationBladeDefinitions {
       migrateGrowthStats(stack);
    }
 
-   /** 清理旧存档湮灭之刃残留的已删除 SE，仅当确实存在变更时写回 NBT。 */
-   private static void cleanObsoleteSpecialEffects(ItemStack stack) {
-      CompoundTag tag = stack.getTag();
-      if (tag == null) {
-         return;
+   /** 清理旧存档残留的已移除 SE 及本模组命名空间下未注册的 SE；无变更时不写入 NBT。 */
+   public static boolean sanitizeSpecialEffects(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return false;
       }
-      CompoundTag bladeState = tag.getCompound("bladeState");
+      CompoundTag tag = stack.getTag();
+      CompoundTag bladeState = tag != null && tag.contains("bladeState", 10) ? tag.getCompound("bladeState") : null;
+      if (bladeState == null || !bladeState.contains("SpecialEffects", 9)) {
+         // NBT 尚未携带 SpecialEffects 时回退读取 Capability 序列化数据，保持跨版本方法签名兼容
+         CompoundTag[] capTag = new CompoundTag[1];
+         stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> capTag[0] = state.serializeNBT());
+         if (capTag[0] != null) {
+            bladeState = capTag[0];
+         }
+      }
+      if (bladeState == null || !bladeState.contains("SpecialEffects", 9)) {
+         return false;
+      }
       ListTag specialEffects = bladeState.getList("SpecialEffects", 8);
+      if (specialEffects.isEmpty()) {
+         return false;
+      }
+
       boolean dirty = false;
-      ListTag cleaned = new ListTag();
       for (int i = 0; i < specialEffects.size(); i++) {
-         String id = specialEffects.getString(i);
-         if (OBSOLETE_SPECIAL_EFFECTS.contains(id)) {
+         if (isObsoleteOrUnregisteredOwnEffect(specialEffects.getString(i))) {
             dirty = true;
-         } else {
-            cleaned.add(StringTag.valueOf(id));
+            break;
          }
       }
       if (!dirty) {
-         return;
+         return false;
       }
-      bladeState.put("SpecialEffects", cleaned);
-      tag.put("bladeState", bladeState);
+
+      ListTag cleaned = new ListTag();
+      List<String> removed = new ArrayList<>();
+      for (int i = 0; i < specialEffects.size(); i++) {
+         String raw = specialEffects.getString(i);
+         if (isObsoleteOrUnregisteredOwnEffect(raw)) {
+            if (!removed.contains(raw)) {
+               removed.add(raw);
+            }
+         } else {
+            cleaned.add(StringTag.valueOf(raw));
+         }
+      }
+      CompoundTag writableTag = stack.getOrCreateTag();
+      CompoundTag writableBladeState = writableTag.contains("bladeState", 10)
+         ? writableTag.getCompound("bladeState")
+         : bladeState.copy();
+      writableBladeState.put("SpecialEffects", cleaned);
+      writableTag.put("bladeState", writableBladeState);
       stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> {
          SlashBladeStateSupport.setSpecialEffects(state, cleaned);
-         tag.put("bladeState", state.serializeNBT());
+         writableTag.put("bladeState", state.serializeNBT());
       });
+      LOGGER.info("Removed obsolete or unregistered SpecialEffects {} from {}", removed, stack.getItem());
+      return true;
+   }
+
+   private static boolean isObsoleteOrUnregisteredOwnEffect(@Nullable String raw) {
+      if (raw == null || raw.isEmpty()) {
+         return true;
+      }
+      if (OBSOLETE_SPECIAL_EFFECTS.contains(raw)) {
+         return true;
+      }
+      ResourceLocation id = ResourceLocation.tryParse(raw);
+      if (id == null || !MODID.equals(id.getNamespace())) {
+         return false;
+      }
+      IForgeRegistry<SpecialEffect> registry = SpecialEffectsRegistry.REGISTRY.get();
+      return registry != null && !registry.getKeys().isEmpty() && !registry.containsKey(id);
+   }
+
+   /** 清理旧存档湮灭之刃残留的已删除 SE，仅当存在变更时写回 NBT。 */
+   private static void cleanObsoleteSpecialEffects(ItemStack stack) {
+      sanitizeSpecialEffects(stack);
    }
 
    private static void forceHardcodedRender(ItemStack stack) {

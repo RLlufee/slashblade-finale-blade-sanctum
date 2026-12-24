@@ -21,6 +21,7 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.GammaThunderburstLo
 import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.VacuumDecayCollapseLogic;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
+import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -190,6 +191,14 @@ public class ModEventHandler {
       }
 
       return rainbowText;
+   }
+
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public static void onSlashBladeUpdate(SlashBladeEvent.UpdateEvent event) {
+      // 在其他 UpdateEvent 监听器执行前清理任意拔刀剑上失效的本模组 SE
+      if (!event.getLevel().isClientSide) {
+         AnnihilationBladeDefinitions.sanitizeSpecialEffects(event.getBlade());
+      }
    }
 
    @SubscribeEvent(priority = EventPriority.LOWEST)
