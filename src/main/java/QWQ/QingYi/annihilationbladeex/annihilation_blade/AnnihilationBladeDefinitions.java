@@ -1,7 +1,9 @@
 package QWQ.QingYi.annihilationbladeex.annihilation_blade;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import com.mojang.logging.LogUtils;
 import mods.flammpfeil.slashblade.SlashBlade;
@@ -9,6 +11,7 @@ import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateData;
 import mods.flammpfeil.slashblade.capability.slashblade.SlashBladeDataComponents;
 import mods.flammpfeil.slashblade.client.renderer.CarryType;
+import mods.flammpfeil.slashblade.registry.SpecialEffectsRegistry;
 import mods.flammpfeil.slashblade.registry.slashblade.SlashBladeDefinition;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +50,12 @@ public final class AnnihilationBladeDefinitions {
       prefix("void_dominion"),
       prefix("causality_collapse"),
       prefix("phantom_judgement")
+   );
+   /** 已移除的旧版 SE；在物品 tick 与 UpdateEvent 中提前剔除，避免 SlashBlade 查询未注册 SE 抛出空指针。 */
+   private static final Set<ResourceLocation> OBSOLETE_SPECIAL_EFFECTS = Set.of(
+      prefix("starless_judgement"),
+      prefix("abyssal_decree"),
+      prefix("terminus_mark")
    );
 
    private AnnihilationBladeDefinitions() {
@@ -93,6 +102,58 @@ public final class AnnihilationBladeDefinitions {
 
    public static void ensureStats(ItemStack stack, @Nullable Level level) {
       applyRuntimeStats(stack);
+   }
+
+   /** 剔除已移除的旧版 SE 以及本模组命名空间下未注册的 SE；无变更时不写入数据组件。 */
+   public static boolean sanitizeSpecialEffects(ItemStack stack) {
+      if (stack.isEmpty()) {
+         return false;
+      }
+      BladeStateData current = BladeStateAccess.getData(stack).orElse(null);
+      if (current == null) {
+         return false;
+      }
+      List<ResourceLocation> effects = current.specialEffects();
+      if (effects.isEmpty()) {
+         return false;
+      }
+      boolean hasInvalid = false;
+      for (int i = 0; i < effects.size(); i++) {
+         if (isObsoleteOrUnregisteredOwnEffect(effects.get(i))) {
+            hasInvalid = true;
+            break;
+         }
+      }
+      if (!hasInvalid) {
+         return false;
+      }
+
+      List<ResourceLocation> filtered = new ArrayList<>(effects.size());
+      List<ResourceLocation> removed = new ArrayList<>();
+      for (int i = 0; i < effects.size(); i++) {
+         ResourceLocation id = effects.get(i);
+         if (isObsoleteOrUnregisteredOwnEffect(id)) {
+            if (!removed.contains(id)) {
+               removed.add(id);
+            }
+         } else {
+            filtered.add(id);
+         }
+      }
+      BladeStateAccess.setData(stack, current.withSpecialEffects(filtered));
+      LOGGER.info("Removed obsolete or unregistered SpecialEffects {} from {}", removed, stack.getItem());
+      return true;
+   }
+
+   private static boolean isObsoleteOrUnregisteredOwnEffect(@Nullable ResourceLocation id) {
+      if (id == null) {
+         return true;
+      }
+      if (OBSOLETE_SPECIAL_EFFECTS.contains(id)) {
+         return true;
+      }
+      var registry = SpecialEffectsRegistry.REGISTRY;
+      return MODID.equals(id.getNamespace()) && registry != null && registry.size() > 0 && !registry.containsKey(id);
    }
 
    public static void refreshHeldStats(ItemStack stack, Entity holder) {

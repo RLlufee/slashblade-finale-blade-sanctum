@@ -22,6 +22,7 @@ import QWQ.QingYi.annihilationbladeex.infinity_stellaris.logic.VacuumDecayCollap
 import QWQ.QingYi.annihilationbladeex.registry.ModSpecialEffects;
 import QWQ.QingYi.annihilationbladeex.common.SlashBladeStateSupport;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
+import mods.flammpfeil.slashblade.event.SlashBladeEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import java.util.HashMap;
@@ -192,6 +193,14 @@ public class ModEventHandler {
       }
 
       return rainbowText;
+   }
+
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public static void onSlashBladeUpdate(SlashBladeEvent.UpdateEvent event) {
+      // 在 AdvancementsHandler.onSpecialEffectEffectiveCheck 执行前清理失效的本模组 SE（兼容非湮灭之刃刀体）
+      if (!event.getLevel().isClientSide) {
+         AnnihilationBladeDefinitions.sanitizeSpecialEffects(event.getBlade());
+      }
    }
 
    @SubscribeEvent(priority = EventPriority.LOWEST)

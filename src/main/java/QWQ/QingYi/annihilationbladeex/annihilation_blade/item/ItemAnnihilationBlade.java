@@ -28,8 +28,12 @@ public class ItemAnnihilationBlade extends ItemSlashBlade {
 
    @Override
    public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slotId, boolean isSelected) {
+      // 在 super.inventoryTick 触发 SlashBladeEvent.UpdateEvent 前清理旧版或未注册的本模组 SE
+      if (!level.isClientSide) {
+         AnnihilationBladeDefinitions.sanitizeSpecialEffects(stack);
+      }
       super.inventoryTick(stack, level, entity, slotId, isSelected);
-      // 玩家背包中的周期校准已由 ModEventHandler 统一处理（带脏检查）；此处仅兜底非玩家实体持有场景
+      // 玩家背包中的周期校准已由 ModEventHandler 统一处理；此处仅兜底非玩家实体持有场景
       if (!level.isClientSide && !(entity instanceof Player) && entity.tickCount % 20 == 0) {
          AnnihilationBladeDefinitions.ensureStats(stack, level);
       }
