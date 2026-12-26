@@ -224,8 +224,18 @@ public abstract class EngineEffect {
       return false;
    }
 
-   /** 可选（+）：向线性 HDR 自发光层 {@code hdrGeo} 绘制自定义着色器几何（直接进入 6 级 AgX 泛光与变形星芒）。 */
+   /** 向线性 HDR 自发光层 {@code hdrGeo} 绘制自定义着色器几何。 */
    public boolean renderCustomHdr(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      return false;
+   }
+
+   /** 是否存在需要向 {@code hdrGeo.a} 写入吞光吸收遮罩的实体（如魔龙黑蚀核与吞光龙息）。 */
+   public boolean hasAbsorption() {
+      return false;
+   }
+
+   /** 向 {@code hdrGeo} 写入吞光吸收遮罩（Alpha 通道承载吸收率，RGB 可叠加边缘自发光）。 */
+   public boolean renderAbsorption(FxFrame frame, EnginePipeline.RenderContext ctx) {
       return false;
    }
 

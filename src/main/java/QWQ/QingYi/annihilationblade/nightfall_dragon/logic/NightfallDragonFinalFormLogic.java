@@ -1,14 +1,13 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.logic;
 
+import QWQ.QingYi.annihilationblade.annihilation_blade.logic.TerminusLogic;
 import QWQ.QingYi.annihilationblade.common.BladeFlightManager;
+import QWQ.QingYi.annihilationblade.common.EntitySuspensionManager;
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
 import QWQ.QingYi.annihilationblade.common.VoidRescueSupport;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.EntropyDissolutionLogic;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.GammaThunderburstLogic;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.visual.NightfallDragonFinalVisuals;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,16 +107,18 @@ public final class NightfallDragonFinalFormLogic {
    }
 
    private static final String FLIGHT_TOKEN = "nightfall_dragon";
+   private static final String SUSPENSION_TOKEN_PREFIX = "nightfall_domain:";
    private static final Set<UUID> INTERNAL_FINAL_DAMAGE = new HashSet<>();
    private static final Map<UUID, Long> BLADE_STORM_SWORD_IDS = new HashMap<>();
-   private static final Map<UUID, FrozenMobState> FROZEN_MOBS = new HashMap<>();
+   private static final Map<UUID, Set<UUID>> HELD_DOMAIN_MOBS = new HashMap<>();
    private static final Map<UUID, Long> SUPPRESSED_UNTIL = new HashMap<>();
 
    private NightfallDragonFinalFormLogic() {
    }
 
    /**
-    * 持刀者受击事件（最高优先级 HIGHEST）。取消伤害、全面恢复生命与状态，并将伤害反弹给敌人。
+    * 持刀者受击事件（最高优先级 HIGHEST）。
+    * 跨刀受击仲裁：若主/副手正持有湮灭之刃而未手持终焉魔龙，则让位于主/副手湮灭之刃主动反杀，背包内魔龙仅兜底致死伤。
     */
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onBearerHurt(LivingHurtEvent event) {
@@ -125,14 +126,17 @@ public final class NightfallDragonFinalFormLogic {
             || !hasFinalFormInInventory(player)) {
          return;
       }
+      if (shouldYieldToHeldAnnihilationBlade(player)) {
+         return;
+      }
 
-      event.setCanceled(true); // 强行取消伤害事件
-      restoreBearer(player); // 恢复满血满饱食度
-      reflectDamage(player, event.getSource(), event.getAmount()); // 反弹伤害
+      event.setCanceled(true);
+      restoreBearer(player);
+      reflectDamage(player, event.getSource(), event.getAmount());
    }
 
    /**
-    * 持刀者死亡事件（最高优先级 HIGHEST）。取消死亡、重置死亡倒计时并恢复满状态。
+    * 持刀者死亡事件（最高优先级 HIGHEST）。背包内持有终焉形态时兜底取消致死伤害并恢复状态。
     */
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onBearerDeath(LivingDeathEvent event) {
@@ -141,13 +145,13 @@ public final class NightfallDragonFinalFormLogic {
          return;
       }
 
-      event.setCanceled(true); // 取消死亡事件，防止玩家死掉
+      event.setCanceled(true);
       restoreBearer(player);
       player.deathTime = 0;
    }
 
    /**
-    * 被压制实体攻击拦截与持刀者被攻击前置拦截。
+    * 被压制实体攻击拦截与持刀者被攻击前置拦截（遵循跨刀受击仲裁）。
     */
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onSuppressedAttack(LivingAttackEvent event) {
@@ -156,6 +160,9 @@ public final class NightfallDragonFinalFormLogic {
       }
 
       if (event.getEntity() instanceof Player player && hasFinalFormInInventory(player)) {
+         if (shouldYieldToHeldAnnihilationBlade(player)) {
+            return;
+         }
          event.setCanceled(true);
          restoreBearer(player);
          reflectDamage(player, event.getSource(), event.getAmount());
@@ -166,6 +173,19 @@ public final class NightfallDragonFinalFormLogic {
       if (attacker instanceof LivingEntity living && isSuppressed(living)) {
          event.setCanceled(true);
       }
+   }
+
+   private static boolean shouldYieldToHeldAnnihilationBlade(Player player) {
+      if (isHoldingFinalForm(player)) {
+         return false;
+      }
+      return SpecialEffectSupport.isAnnihilationBlade(player.getMainHandItem())
+         || SpecialEffectSupport.isAnnihilationBlade(player.getOffhandItem());
+   }
+
+   /** Z 键切换形态时原子清理终焉态活跃的领域实体锁。 */
+   public static void onFormSwitched(ServerPlayer player) {
+      clearCombatState(player);
    }
 
    /**
@@ -352,10 +372,7 @@ public final class NightfallDragonFinalFormLogic {
       }
 
       living.invulnerableTime = 0;
-      hurtInternally(player, living, amount); // 反弹伤害
-      if (living.level() instanceof ServerLevel level) {
-         NightfallDragonFinalVisuals.spawnExecutionBurst(level, living);
-      }
+      hurtInternally(player, living, amount);
    }
 
    /**
@@ -455,8 +472,6 @@ public final class NightfallDragonFinalFormLogic {
          spawnDragonBlade(level, player, center, direction, target, i, state.getColorCode());
       }
 
-      NightfallDragonFinalVisuals.spawnPiercingBladeWave(level, player, center.add(direction.scale(1.0)),
-            center.add(direction.scale(24.0)));
       level.playSound(null, center.x, center.y, center.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.4F,
             0.52F);
       level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS,
@@ -495,47 +510,27 @@ public final class NightfallDragonFinalFormLogic {
       sword.shoot(forward.x, forward.y, forward.z, 4.15F, 0.0F);
       level.addFreshEntity(sword);
       BLADE_STORM_SWORD_IDS.put(sword.getUUID(), level.getGameTime() + 200L);
-      NightfallDragonFinalVisuals.spawnBladeOrbitBurst(level,
-            index % 2 == 0 ? net.minecraft.core.particles.ParticleTypes.END_ROD
-                  : net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH,
-            orbit, 12);
    }
 
    /**
-    * 斩裂世界 (World Cleaving Slash)：向前穿透光束，沿途将所有敌人拉扯 (pullToward) 至斩击线上并轰击紫色雷电。
+    * 斩裂世界 (World Cleaving Slash)：向前穿透光束，沿途将目标拉向斩击轴线并造成伤害与斩杀。
     */
    private static void unleashWorldCleavingSlash(ServerPlayer player) {
       ServerLevel level = player.serverLevel();
       Vec3 start = player.getEyePosition().add(0.0, -0.25, 0.0);
       Vec3 forward = safe(player.getLookAngle(), new Vec3(0.0, 0.0, 1.0));
       double worldCleavingRange = getWorldCleavingRange();
-      Vec3 end = start.add(forward.scale(worldCleavingRange));
-      NightfallDragonFinalVisuals.spawnPiercingBladeWave(level, player, start, end);
 
-      // 射线扫描宽束内的所有目标 (beamTargets)
       List<LivingEntity> targets = SpecialEffectSupport.beamTargets(level, player, start, forward, worldCleavingRange,
             WORLD_CLEAVING_WIDTH, WORLD_CLEAVING_TARGETS);
-      int lightningCount = 0;
       for (LivingEntity target : targets) {
          Vec3 targetCenter = SpecialEffectSupport.centerOf(target);
-         // 点积投影运算：计算目标点在射线线段上的最近投影点
          double projection = Math.max(0.0, Math.min(worldCleavingRange, targetCenter.subtract(start).dot(forward)));
          Vec3 slashCenter = start.add(forward.scale(projection));
 
-         // 空间吸引：强行将目标拉向斩击轴线中心
          SpecialEffectSupport.pullToward(target, slashCenter, 1.15);
          suppress(target, level.getGameTime() + 30L);
          target.invulnerableTime = 0;
-
-         // 生成落雷
-         if (lightningCount < WORLD_CLEAVING_LIGHTNING_MAX) {
-            Vec3 boltCenter = SpecialEffectSupport.centerOf(target);
-            if (boltCenter.distanceToSqr(player.position()) >= WORLD_CLEAVING_LIGHTNING_MIN_DISTANCE
-                  * WORLD_CLEAVING_LIGHTNING_MIN_DISTANCE) {
-               GammaThunderburstLogic.spawnBolt(level, boltCenter, WORLD_CLEAVING_LIGHTNING_COLOR);
-               lightningCount++;
-            }
-         }
 
          hurtAsDragon(player, target, WORLD_CLEAVING_DAMAGE + (float) (target.getMaxHealth() * 0.08F));
          executeIfBelowHalf(player, target);
@@ -591,55 +586,72 @@ public final class NightfallDragonFinalFormLogic {
       BLADE_STORM_SWORD_IDS.entrySet().removeIf(entry -> entry.getValue() <= gameTime);
    }
 
-   /**
-    * 生命值低于 50% 的生物触发直接斩杀（绝对抹杀）。
-    */
+   /** 生命值低于 50% 的目标触发魔龙独立终结清算，保留 Boss/末影龙原生死亡序列。 */
    private static void executeIfBelowHalf(Player player, LivingEntity target) {
       if (target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F
             && SlashBladeTargeting.canAttack(player, target)) {
-         if (target.level() instanceof ServerLevel level) {
-            NightfallDragonFinalVisuals.spawnExecutionBurst(level, target);
-         }
-
-         EntropyDissolutionLogic.executeFinal(target, player);
+         executeDragonFinal(target, player);
       }
    }
 
+   /** 魔龙独立终结结算（不依赖无尽星空 EntropyDissolutionLogic，保护 Boss 原生 tickDeath 流程）。 */
+   public static void executeDragonFinal(LivingEntity target, Player attacker) {
+      if (target == null || target.level().isClientSide || !target.isAlive()
+            || !SlashBladeTargeting.canAttack(attacker, target)) {
+         return;
+      }
+      EntitySuspensionManager.releaseAll(target);
+      target.invulnerableTime = 0;
+      DamageSource source = target.level().damageSources().indirectMagic(attacker, attacker);
+      hurtInternally(attacker, target, Math.max(target.getMaxHealth() * 10.0F, 1.0E6F));
+      if (target.isAlive()) {
+         target.setLastHurtByPlayer(attacker);
+         target.setHealth(0.0F);
+         target.die(source);
+      }
+      if (target.isAlive() && !TerminusLogic.preservesDeathSequence(target)) {
+         target.discard();
+      }
+   }
+
+   private static String suspensionToken(UUID playerId) {
+      return SUSPENSION_TOKEN_PREFIX + playerId;
+   }
+
+   /** 使用全局 EntitySuspensionManager 安全锁定普通 Mob AI；对末影龙、凋灵及 forge:bosses 跳过 setNoAi 以保护死亡序列。 */
    private static void freezeMob(Mob mob, Player player) {
-      UUID mobId = mob.getUUID();
-      FrozenMobState state = FROZEN_MOBS.computeIfAbsent(mobId, ignored -> new FrozenMobState(mob.isNoAi()));
-      state.owners.add(player.getUUID());
       mob.setTarget(null);
       mob.getNavigation().stop();
-      mob.setNoAi(true);
       mob.hasImpulse = true;
       mob.setDeltaMovement(Vec3.ZERO);
       mob.fallDistance = 0.0F;
+      if (TerminusLogic.preservesDeathSequence(mob)) {
+         return;
+      }
+      UUID playerId = player.getUUID();
+      HELD_DOMAIN_MOBS.computeIfAbsent(playerId, ignored -> new HashSet<>()).add(mob.getUUID());
+      EntitySuspensionManager.acquire(mob, suspensionToken(playerId), false, true);
    }
 
    private static void releaseMissingMobs(Player player, Set<UUID> activeMobIds) {
-      MinecraftServer server = player.getServer();
-      if (server == null || FROZEN_MOBS.isEmpty()) {
+      UUID playerId = player.getUUID();
+      Set<UUID> held = HELD_DOMAIN_MOBS.get(playerId);
+      if (held == null || held.isEmpty()) {
          return;
       }
-
-      UUID playerId = player.getUUID();
-      Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
-      while (iterator.hasNext()) {
-         Map.Entry<UUID, FrozenMobState> entry = iterator.next();
-         if (activeMobIds.contains(entry.getKey())) {
+      MinecraftServer server = player.getServer();
+      String token = suspensionToken(playerId);
+      Iterator<UUID> it = held.iterator();
+      while (it.hasNext()) {
+         UUID mobId = it.next();
+         if (activeMobIds.contains(mobId)) {
             continue;
          }
-
-         FrozenMobState state = entry.getValue();
-         if (!state.owners.remove(playerId)) {
-            continue;
-         }
-
-         if (state.owners.isEmpty()) {
-            restoreMob(server, entry.getKey(), state);
-            iterator.remove();
-         }
+         EntitySuspensionManager.release(mobId, resolveLiving(server, mobId), token);
+         it.remove();
+      }
+      if (held.isEmpty()) {
+         HELD_DOMAIN_MOBS.remove(playerId);
       }
    }
 
@@ -654,48 +666,34 @@ public final class NightfallDragonFinalFormLogic {
    }
 
    private static void releasePlayer(Player player) {
-      MinecraftServer server = player.getServer();
-      if (server == null || FROZEN_MOBS.isEmpty()) {
+      UUID playerId = player.getUUID();
+      Set<UUID> held = HELD_DOMAIN_MOBS.remove(playerId);
+      if (held == null || held.isEmpty()) {
          return;
       }
-
-      UUID playerId = player.getUUID();
-      Iterator<Map.Entry<UUID, FrozenMobState>> iterator = FROZEN_MOBS.entrySet().iterator();
-      while (iterator.hasNext()) {
-         Map.Entry<UUID, FrozenMobState> entry = iterator.next();
-         FrozenMobState state = entry.getValue();
-         if (!state.owners.remove(playerId)) {
-            continue;
-         }
-
-         if (state.owners.isEmpty()) {
-            restoreMob(server, entry.getKey(), state);
-            iterator.remove();
-         }
+      MinecraftServer server = player.getServer();
+      String token = suspensionToken(playerId);
+      for (UUID mobId : held) {
+         EntitySuspensionManager.release(mobId, resolveLiving(server, mobId), token);
       }
    }
 
-   private static boolean restoreMob(MinecraftServer server, UUID mobId, FrozenMobState state) {
+   private static LivingEntity resolveLiving(MinecraftServer server, UUID entityId) {
+      if (server == null) {
+         return null;
+      }
       for (ServerLevel level : server.getAllLevels()) {
-         Entity entity = level.getEntity(mobId);
-         if (entity instanceof Mob mob && mob.isAlive()) {
-            mob.setNoAi(state.originalNoAi);
-            mob.hasImpulse = true;
-            return true;
+         Entity entity = level.getEntity(entityId);
+         if (entity instanceof LivingEntity living) {
+            return living;
          }
       }
-
-      return false;
+      return null;
    }
 
    private static boolean ownsFrozenMob(UUID playerId) {
-      for (FrozenMobState state : FROZEN_MOBS.values()) {
-         if (state.owners.contains(playerId)) {
-            return true;
-         }
-      }
-
-      return false;
+      Set<UUID> held = HELD_DOMAIN_MOBS.get(playerId);
+      return held != null && !held.isEmpty();
    }
 
    private static boolean isFinalDamage(Player player, DamageSource source, Entity directSource) {
@@ -767,14 +765,5 @@ public final class NightfallDragonFinalFormLogic {
    private static float pitchToFace(Vec3 direction) {
       double horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
       return (float) (-Mth.atan2(direction.y, horizontal) * 180.0F / (float) Math.PI);
-   }
-
-   private static final class FrozenMobState {
-      private final boolean originalNoAi;
-      private final Set<UUID> owners = new HashSet<>();
-
-      private FrozenMobState(boolean originalNoAi) {
-         this.originalNoAi = originalNoAi;
-      }
    }
 }

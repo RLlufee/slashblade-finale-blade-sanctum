@@ -1,7 +1,6 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.specialeffect;
 
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
-import QWQ.QingYi.annihilationblade.annihilation_blade.visual.AnnihilationVisuals;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.logic.NightfallDragonFinalFormLogic;
@@ -45,6 +44,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public class DemonicBloodParasite extends SpecialEffect {
    private static final int EFFECT_TICKS = 120;
    private static final float PHANTOM_BURST_DAMAGE_PERCENT = 0.05F;
+   private static final int BURST_SWORD_COUNT = 6;
+   private static final int BURST_SWORD_DELAY_TICKS = 4;
+   private static final double BURST_VISUAL_SCALE = 1.0D;
 
    private static double getExtraDamagePercent() {
       return ModConfig.COMMON.nightfallDragon.demonicBloodExtraDamagePercent.getValue();
@@ -222,19 +224,14 @@ public class DemonicBloodParasite extends SpecialEffect {
    }
 
    private static void spawnPhantomSwordBurst(ServerLevel level, Player player, LivingEntity target) {
-      ModConfig.PhantomBurst config = ModConfig.COMMON.bloodPrison.phantomBurst;
-      int swordCount = config.swordCount.getValue();
-      double visualScale = config.visualScale.getValue();
       Vec3 center = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
 
-      for (int i = 0; i < swordCount; i++) {
-         double angle = (Math.PI * 2.0) * i / swordCount;
-         Vec3 start = center.add(Math.cos(angle) * 4.0 * visualScale, (3.0 + i % 3) * visualScale, Math.sin(angle) * 4.0 * visualScale);
-         AnnihilationVisuals.spawnSlashBridge(level, start, center, 0.55 * visualScale, player.getRandom());
+      for (int i = 0; i < BURST_SWORD_COUNT; i++) {
+         double angle = (Math.PI * 2.0) * i / BURST_SWORD_COUNT;
+         Vec3 start = center.add(Math.cos(angle) * 4.0 * BURST_VISUAL_SCALE, (3.0 + i % 3) * BURST_VISUAL_SCALE, Math.sin(angle) * 4.0 * BURST_VISUAL_SCALE);
          spawnPhantomSword(level, player, start, center, i);
       }
 
-      AnnihilationVisuals.spawnBloodPrisonBurst(level, center, Math.max(1.2, target.getBbWidth() * config.burstRadiusScale.getValue()) * visualScale, player.getRandom());
       level.playSound(null, center.x, center.y, center.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.75F, 1.7F);
       level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0F, 0.55F);
    }
@@ -247,7 +244,7 @@ public class DemonicBloodParasite extends SpecialEffect {
       sword.setDamage(0.0);
       sword.setNoClip(true);
       sword.setPierce((byte)0);
-      sword.setDelay(ModConfig.COMMON.bloodPrison.phantomBurst.swordDelayTicks.getValue() + index % 4);
+      sword.setDelay(BURST_SWORD_DELAY_TICKS + index % 4);
       sword.setRoll(index * 36.0F);
       Vec3 direction = end.subtract(start).normalize();
       sword.setPos(start.x, start.y, start.z);

@@ -3,15 +3,9 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.logic;
 import QWQ.QingYi.annihilationblade.common.ServerTickScheduler;
 import QWQ.QingYi.annihilationblade.common.SlashBladeTargeting;
 import QWQ.QingYi.annihilationblade.common.SpecialEffectSupport;
-import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.EntropyDissolutionLogic;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.entity.NightfallDragonScreenShakeEntity;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.specialeffect.DemonicBloodParasite;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.visual.NightfallDragonFinalVisuals;
-import QWQ.QingYi.annihilationblade.render.FxSustained;
-import QWQ.QingYi.annihilationblade.render.FxTypes;
-import QWQ.QingYi.annihilationblade.render.network.FxEventPacket;
 import java.util.List;
 import net.minecraft.util.RandomSource;
 import mods.flammpfeil.slashblade.SlashBlade.RegistryEvents;
@@ -96,44 +90,28 @@ public final class CosmicNightfallDescentLogic {
       level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.AMETHYST_BLOCK_RESONATE,
             SoundSource.PLAYERS, 2.2F, 0.6F);
 
-      // 0. 启动客户端持续特效（裂隙、暗星、星雨、坍缩全部由 CosmicDescentFx 绘制）。
-      //    星雨落点抖动改用同一种子的随机源，客户端可据此复现完全一致的落点。
       int waves = getMeteorWaves();
       int swordsPerWave = getSwordsPerWave();
       long seed = serverPlayer.getRandom().nextLong();
       RandomSource meteorRandom = RandomSource.create(seed);
-      int fxHandle = FxSustained.start(level, new FxEventPacket(
-            FxTypes.COSMIC_DESCENT,
-            focalPoint,
-            serverPlayer.getLookAngle(),
-            (float) getExplosionRadius(),
-            (float) getVortexRadius(),
-            CosmicDescentPattern.pack(waves, swordsPerWave),
-            seed,
-            serverPlayer.getId(),
-            new int[0]), CosmicDescentPattern.duration(waves) + 1);
 
       // 1. 抓取周围目标拉向焦点
       pullTargetsToFocalPoint(level, serverPlayer, focalPoint);
 
-      // 2. 调度阶段二：夜陨星雨下落 (从第 6 Tick 开始，共 getMeteorWaves 轮，每 2 Ticks 降落一波)
+      // 2. 调度星雨下落（待 Step N4 替换为永夜引擎三态 SA 龙衔蚀日）
       for (int wave = 0; wave < waves; wave++) {
          int waveIndex = wave;
          ServerTickScheduler.schedule(CosmicDescentPattern.waveTick(wave), () -> {
             if (serverPlayer.isAlive()) {
                spawnMeteorWave(level, serverPlayer, focalPoint, waveIndex, swordsPerWave, meteorRandom);
-            } else {
-               FxSustained.stop(fxHandle);
             }
          });
       }
 
-      // 3. 调度阶段三：暗星坍缩与法则湮灭 (在第 38 Tick 时)
+      // 3. 调度终结清算
       ServerTickScheduler.schedule(CosmicDescentPattern.COLLAPSE_TICK, () -> {
          if (serverPlayer.isAlive()) {
             triggerCoreCollapse(level, serverPlayer, focalPoint);
-         } else {
-            FxSustained.stop(fxHandle);
          }
       });
    }
@@ -206,36 +184,25 @@ public final class CosmicNightfallDescentLogic {
             DemonicBloodParasite.applySummonedSwordMark(player, target);
          }
       }
-
-      // 每一波星雨仅在中心焦点处触发一次屏幕震动
-      NightfallDragonScreenShakeEntity.spawn(level, focalPoint, 48.0F, 0.20F, 2, 10);
    }
 
    private static void triggerCoreCollapse(ServerLevel level, ServerPlayer player, Vec3 focalPoint) {
-      // 1. 视听震场
       level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.get(),
             SoundSource.PLAYERS, 3.0F, 0.5F);
       level.playSound(null, focalPoint.x, focalPoint.y, focalPoint.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS,
             3.0F, 0.5F);
-      NightfallDragonScreenShakeEntity.spawn(level, focalPoint, 96.0F, 0.35F, 5, 30);
 
-      // 2./3. 坍缩爆发、冲击波与三重环 24 道落雷均由客户端 CosmicDescentFx 绘制
-      //      （落雷原为纯视觉的雷电实体，位置见 CosmicDescentPattern.collapseBolt）
-
-      // 4. 结算大范围破盾与爆伤
       float baseDamage = NightfallDragonDefinitions.BASE_ATTACK_DAMAGE * getCollapsePanelMultiplier();
       List<LivingEntity> targets = SpecialEffectSupport.radialTargets(level, player, focalPoint, getExplosionRadius());
       for (LivingEntity target : targets) {
          target.invulnerableTime = 0;
-         target.setAbsorptionAmount(0.0F); // 剥离黄血盾
+         target.setAbsorptionAmount(0.0F);
 
          float damage = baseDamage + (float) (target.getMaxHealth() * COLLAPSE_MAX_HEALTH_RATIO);
          target.hurt(level.damageSources().indirectMagic(player, player), damage);
 
-         // 5. 极低血量直接热寂斩杀
          if (target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F) {
-            NightfallDragonFinalVisuals.spawnExecutionBurst(level, target);
-            EntropyDissolutionLogic.executeFinal(target, player);
+            NightfallDragonFinalFormLogic.executeDragonFinal(target, player);
          }
       }
    }

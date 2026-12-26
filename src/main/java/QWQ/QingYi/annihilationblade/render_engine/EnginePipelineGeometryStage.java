@@ -255,15 +255,17 @@ final class EnginePipelineGeometryStage {
             targets.body.clear();
          }
 
-         // 注意：hdrGeo.clear 使用原生 glClearBufferfv 仅清零 Attachment 0，完整保留刚写入的共享 24-bit 硬件深度
+         // hdrGeo.clear 仅清零 Attachment 0，保留刚写入的共享 24-bit 硬件深度
          targets.hdrGeo.clear();
          targets.hdrGeo.bindWrite();
-         RenderSystem.colorMask(true, true, true, true);
+         // 常规 HDR 写入期间锁死 Alpha 通道，保留 hdrGeo.a 给后续吞光吸收子通道
+         RenderSystem.colorMask(true, true, true, false);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.enableBlend();
-         RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+         GlGuard.syncBlendCache();
 
          // 还原 FxGeometry 默认绑定（防止自定义 body Pass 改变了纹理槽）
          RenderSystem.setShaderTexture(0, st.depthTex);
@@ -325,7 +327,32 @@ final class EnginePipelineGeometryStage {
                }
             }
          }
+
+         // 吞光吸收子通道：仅对声明 hasAbsorption() 的特效开放 hdrGeo.a 写入，避免新增 FBO
+         boolean anyAbsorption = false;
+         for (EngineEffect effect : effects) {
+            if (effect.hasAbsorption()) {
+               anyAbsorption = true;
+               break;
+            }
+         }
+         RenderSystem.colorMask(true, true, true, true);
+         if (anyAbsorption) {
+            RenderSystem.enableBlend();
+            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlGuard.syncBlendCache();
+            for (EngineEffect effect : effects) {
+               if (effect.hasAbsorption() && effect.renderAbsorption(frame, st.renderCtx)) {
+                  st.hasAbsorption = true;
+               }
+            }
+            RenderSystem.depthMask(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.disableCull();
+         }
+         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
          RenderSystem.disableBlend();
+         GlGuard.syncBlendCache();
       } finally {
          gpuTimer.end(GpuTimer.Stage.GEOMETRY);
       }
@@ -655,11 +682,13 @@ final class EnginePipelineGeometryStage {
          modelView.setIdentity();
          modelView.mulPoseMatrix(frame.view);
          RenderSystem.applyModelViewMatrix();
+         RenderSystem.colorMask(true, true, true, false);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.enableBlend();
-         RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+         GlGuard.syncBlendCache();
 
          int heavyAuxTex = st.heavyRendered ? targets.heavyMrt.auxTexture() : st.depthTex;
          if (hasParticles) {
@@ -682,7 +711,10 @@ final class EnginePipelineGeometryStage {
                st.hasEffectHdr = true;
             }
          }
+         RenderSystem.colorMask(true, true, true, true);
+         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
          RenderSystem.disableBlend();
+         GlGuard.syncBlendCache();
       } finally {
          gpuTimer.end(GpuTimer.Stage.TBO);
       }

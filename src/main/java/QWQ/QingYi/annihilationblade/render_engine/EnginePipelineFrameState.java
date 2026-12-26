@@ -42,6 +42,7 @@ public final class EnginePipelineFrameState {
    boolean hasBody;
    boolean hasEffectHdr;
    boolean hasBladeHdr;
+   boolean hasAbsorption;
    boolean drewWarp;
 
    boolean heavyRendered;
@@ -64,7 +65,7 @@ public final class EnginePipelineFrameState {
    EnginePipeline.RenderContext renderCtx;
 
    boolean hasHdrGeo() {
-      return this.hasEffectHdr || this.hasBladeHdr;
+      return this.hasEffectHdr || this.hasBladeHdr || this.hasAbsorption;
    }
 
    void resetForFrame(
@@ -106,6 +107,7 @@ public final class EnginePipelineFrameState {
       this.hasBody = false;
       this.hasEffectHdr = false;
       this.hasBladeHdr = false;
+      this.hasAbsorption = false;
       this.drewWarp = false;
 
       this.heavyRendered = false;

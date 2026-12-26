@@ -5,10 +5,6 @@ import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodBurstFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDashFx;
 import QWQ.QingYi.annihilationblade.blood_prison.client.fx.BloodDomainFx;
 import QWQ.QingYi.annihilationblade.loli_blade.client.fx.LoliJudgementFx;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.CosmicDescentFx;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.JudgementCutFx;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.JudgementDomainFx;
-import QWQ.QingYi.annihilationblade.nightfall_dragon.client.fx.ScaleGuardFx;
 import QWQ.QingYi.annihilationblade.render.network.FxSustainPacket;
 import QWQ.QingYi.annihilationblade.render.FxTypes;
 import QWQ.QingYi.annihilationblade.render.client.core.FxInstance;
@@ -32,13 +28,11 @@ public final class FxClientDispatcher {
    static {
       // FxTypes.SPATIAL_FRACTURE (1) 已迁至 TERMINUS_SPATIAL_FRACTURE (28)，旧实现已移除。
       // FxTypes.VACUUM_DECAY (2) 为遗留旧编号，已迁至 STELLARIS_VACUUM_COLLAPSE (27)，旧实现已移除。
-      FACTORIES.put(FxTypes.COSMIC_DESCENT, CosmicDescentFx::new);
+      // 魔龙夜陨旧 FxPipeline 特效（COSMIC_DESCENT / JUDGEMENT_DOMAIN / JUDGEMENT_CUT / SCALE_GUARD）已于 Step N0 清退，
+      // 仅保留血狱与萝莉刀的既有 FxPipeline 工厂映射。
       FACTORIES.put(FxTypes.BLOOD_DOMAIN, BloodDomainFx::new);
       FACTORIES.put(FxTypes.BLOOD_DASH, BloodDashFx::new);
       FACTORIES.put(FxTypes.BLOOD_BURST, BloodBurstFx::new);
-      FACTORIES.put(FxTypes.JUDGEMENT_DOMAIN, JudgementDomainFx::new);
-      FACTORIES.put(FxTypes.JUDGEMENT_CUT, JudgementCutFx::new);
-      FACTORIES.put(FxTypes.SCALE_GUARD, ScaleGuardFx::new);
       FACTORIES.put(FxTypes.LOLI_JUDGEMENT, LoliJudgementFx::new);
       // FxTypes.DANKONG (12) 已迁至 TERMINUS_DANKONG (29)，旧实现已移除。
       // FxTypes.WORLD_RIFT (13) 已迁至 TERMINUS_WORLD_RIFT (30)，旧实现已移除。

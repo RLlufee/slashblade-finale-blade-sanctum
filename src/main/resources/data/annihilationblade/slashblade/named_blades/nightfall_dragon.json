@@ -16,8 +16,6 @@
     "max_damage": 2400,
     "slash_art": "annihilationblade:nightfall_judgement_cut",
     "special_effects": [
-      "yakumoblade:ghost_blade",
-      "yakumoblade:sharpness_blade",
       "annihilationblade:demonic_blood_parasite",
       "annihilationblade:outer_god_scar"
     ],

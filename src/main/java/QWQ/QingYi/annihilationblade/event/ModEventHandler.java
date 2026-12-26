@@ -19,6 +19,10 @@ import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.CurvatureRuptureLog
 import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.EntropyDissolutionLogic;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.GammaThunderburstLogic;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.logic.VacuumDecayCollapseLogic;
+import QWQ.QingYi.annihilationblade.network.NightfallDragonModeSwitchPacket;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallLegacyMigration;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.SlashBladeEvent;
@@ -195,8 +199,9 @@ public class ModEventHandler {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void onSlashBladeUpdate(SlashBladeEvent.UpdateEvent event) {
-      // 在其他 UpdateEvent 监听器执行前清理任意拔刀剑上失效的本模组 SE
+      // 先执行老存档魔龙夜陨无损 SE 迁移，再清理失效的本模组 SE
       if (!event.getLevel().isClientSide) {
+         NightfallLegacyMigration.migrateIfNeeded(event.getBlade());
          AnnihilationBladeDefinitions.sanitizeSpecialEffects(event.getBlade());
       }
    }
@@ -260,6 +265,12 @@ public class ModEventHandler {
       }
       if (event.getEntity() instanceof ServerPlayer player) {
          if (hasBladeInInventory(player)) {
+            // 跨刀受击仲裁：主/副手正持终焉魔龙且未手持湮灭之刃时，主动受击反伤让位于主/副手魔龙，背包内湮灭之刃由 onLivingDeath 兜底免死
+            ItemStack heldNightfall = NightfallDragonItemSupport.heldNightfallDragon(player);
+            boolean holdingFinalNightfall = !heldNightfall.isEmpty() && NightfallDragonDefinitions.isFinal(heldNightfall);
+            if (holdingFinalNightfall && !hasGodBladeInHands(player)) {
+               return;
+            }
             event.setCanceled(true);
             TerminusEcho.onAbsorbedAttack(player, event.getSource(), event.getAmount(), null, false);
          } else {
@@ -321,6 +332,7 @@ public class ModEventHandler {
    public static void onPlayerLogout(PlayerLoggedOutEvent event) {
       clearPlayerState(event.getEntity());
       Dankong.clearBlinkMode(event.getEntity().getUUID());
+      NightfallDragonModeSwitchPacket.clearPlayer(event.getEntity().getUUID());
    }
 
    @SubscribeEvent
@@ -346,6 +358,7 @@ public class ModEventHandler {
    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
       HAS_BLADE_CACHE.clear();
       LAST_BLADE_SCAN_TICK.clear();
+      NightfallDragonModeSwitchPacket.clearAll();
    }
 
    private static void clearPlayerState(Player player) {

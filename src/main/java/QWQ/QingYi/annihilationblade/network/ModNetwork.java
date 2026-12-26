@@ -29,9 +29,10 @@ public final class ModNetwork {
     * 16：新增断空位移开关 S2C 权威回执包（DankongBlinkModeSyncPacket），并扩容裂界神威 intParam 跳序号/最大链长位宽至 7-bit（0..127）。
     * 17：无尽星空 公共底座重构——移除高危 C 键包 InfinityStellarisAiRestorePacket，新增曲率撕裂 S2C 权威回执包 CurvatureRuptureSyncPacket，预留 FxTypes 20..27 星穹引擎编号。
     * 18：新增 SaCutsceneSkipPacket（C2S 跳过奥义 SA 过场）与 FxSustainPacket.SYNC_AGE（S2C 快进持续特效时间轴）。
+    * 19：新增 NightfallAscensionPacket（S2C 广播魔龙夜陨 Z 键形态切换演出），扩展 SaCutsceneSkipPacket 槽位 2。
     * 新旧版本客户端/服务端互相拒绝连接，避免解析错乱或特效缺失。
     */
-   private static final String PROTOCOL_VERSION = "18";
+   private static final String PROTOCOL_VERSION = "19";
    private static int messageId;
    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       ResourceLocation.fromNamespaceAndPath("annihilationblade", "main"), () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals
@@ -113,10 +114,37 @@ public final class ModNetwork {
          SaCutsceneSkipPacket::handle,
          Optional.of(NetworkDirection.PLAY_TO_SERVER)
       );
+      CHANNEL.registerMessage(
+         messageId++,
+         NightfallAscensionPacket.class,
+         NightfallAscensionPacket::encode,
+         NightfallAscensionPacket::decode,
+         NightfallAscensionPacket::handle,
+         Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+      );
    }
 
    public static void sendSaCutsceneSkip(int saType) {
       CHANNEL.sendToServer(new SaCutsceneSkipPacket(saType));
+   }
+
+   public static void sendNightfallAscension(ServerPlayer caster, String fromForm, String toForm, boolean fastPace) {
+      double x = caster.getX();
+      double y = caster.getY();
+      double z = caster.getZ();
+      NightfallAscensionPacket packet = new NightfallAscensionPacket(
+         caster.getId(),
+         NightfallAscensionPacket.encodeForm(fromForm),
+         NightfallAscensionPacket.encodeForm(toForm),
+         fastPace,
+         x,
+         y,
+         z
+      );
+      CHANNEL.send(
+         PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(x, y, z, 64.0D, caster.level().dimension())),
+         packet
+      );
    }
 
    public static void sendBloodPrisonDomain(ServerPlayer player, int durationTicks) {

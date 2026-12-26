@@ -29,7 +29,7 @@ uniform sampler2D ReliefMetaTex;  // GL_TEXTURE14: 3D 物理浮雕法阵 RGBA32F
 
 uniform mat4 InvProj;
 uniform vec2 OutSize;
-uniform vec4 FrameMeta;         // x=frameIdx
+uniform vec4 FrameMeta;         // x=frameIdx, y=hdrGeo.a 吞光吸收开关(>0.5启用)
 uniform vec2 HeavySize;         // Heavy MRT 动态分辨率活跃尺寸
 uniform vec2 HeavyUvMax;        // Heavy MRT 有效 UV 上限
 uniform vec2 ReliefSize;        // ReliefPass 动态分辨率活跃尺寸
@@ -218,41 +218,50 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
         }
     }
 
-    // 4. 全分辨率线性 HDR 几何层 + TBO GPU 实例化粒子与 3D 能量丝带
+    // 4. 全分辨率线性 HDR 几何层 + TBO GPU 实例化粒子与 3D 能量丝带（Sampler1.a 复用为吞光吸收遮罩）
+    vec3 directEmit = emitLin;
+    float absorb = 0.0;
     if (LayerWeights.y > 0.5) {
-        emitLin += max(stSanitize(texture(Sampler1, suv).rgb), vec3(0.0));
-    }
-
-    // 5. Stage 4 场景改写纯自发光（亮星 / 极光 / 遥测数字 / 熔融裂纹 / 虫洞环，正式汇入 AgX 泄白）
-    if (ExtraLayerWeights.y > 0.5) {
-        emitLin += max(stSanitize(texture(SceneEmitTex, suv).rgb), vec3(0.0));
-    }
-
-    // 6. 6 级能量守恒双频泛光 + 零额外显存独立 DOPPLER_SIGMA 单侧非对称多普勒镜头眩光
-    if (OpticsWeights.x > 0.001) {
-        vec4 bloomSample = stSanitize4(texture(Sampler5, suv));
-        vec3 bloom = max(bloomSample.rgb, vec3(0.0));
-        emitLin += bloom * (OpticsWeights.x * 0.44);
-
-        float dopplerHalo = max(bloomSample.a, 0.0);
-        if (dopplerHalo > 1.0e-4) {
-            // 迎面高速吸积侧绽放切伦科夫冰青×冷白电影眩光，背离暗红侧保持通透锐利绝不洗白
-            vec3 dopplerTint = mix(vec3(0.28, 0.86, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(dopplerHalo * 0.24));
-            emitLin += dopplerTint * (dopplerHalo * OpticsWeights.x * 0.38);
+        vec4 geoSample = stSanitize4(texture(Sampler1, suv));
+        directEmit += max(geoSample.rgb, vec3(0.0));
+        if (FrameMeta.y > 0.5) {
+            absorb = stSaturate(geoSample.a);
         }
     }
 
-    // 7. 1/4 分辨率无串珠变形水平星芒
-    if (OpticsWeights.y > 0.001) {
-        vec3 streak = max(stSanitize(texture(Sampler6, suv).rgb), vec3(0.0));
-        emitLin += streak * StreakTint.rgb * (OpticsWeights.y * 0.48);
+    // 5. Stage 4 场景改写纯自发光
+    if (ExtraLayerWeights.y > 0.5) {
+        directEmit += max(stSanitize(texture(SceneEmitTex, suv).rgb), vec3(0.0));
     }
 
-    // 8. 深度+浮雕遮挡径向体积光（耶稣光）
+    // 6~8. 散射光学层（6 级泛光、多普勒眩光、变形星芒与径向体积光），在吞光区域独立衰减避免泛光倒灌
+    vec3 scatteredEmit = vec3(0.0);
+    if (OpticsWeights.x > 0.001) {
+        vec4 bloomSample = stSanitize4(texture(Sampler5, suv));
+        vec3 bloom = max(bloomSample.rgb, vec3(0.0));
+        scatteredEmit += bloom * (OpticsWeights.x * 0.44);
+
+        float dopplerHalo = max(bloomSample.a, 0.0);
+        if (dopplerHalo > 1.0e-4) {
+            vec3 dopplerTint = mix(vec3(0.28, 0.86, 1.00), vec3(0.96, 0.99, 1.00), stSaturate(dopplerHalo * 0.24));
+            scatteredEmit += dopplerTint * (dopplerHalo * OpticsWeights.x * 0.38);
+        }
+    }
+
+    if (OpticsWeights.y > 0.001) {
+        vec3 streak = max(stSanitize(texture(Sampler6, suv).rgb), vec3(0.0));
+        scatteredEmit += streak * StreakTint.rgb * (OpticsWeights.y * 0.48);
+    }
+
     if (OpticsWeights.z > 0.5) {
         vec3 rays = max(stSanitize(texture(Sampler7, suv).rgb), vec3(0.0));
-        emitLin += rays * 0.72;
+        scatteredEmit += rays * 0.72;
     }
+
+    if (absorb > 0.001) {
+        world *= (1.0 - absorb * 0.985);
+    }
+    emitLin = directEmit + scatteredEmit * (1.0 - absorb * 0.94);
 
     // 9. 全镜头异步自动曝光（常态严格 1.0，爆发时平滑压暗衬托主体）
     float exposure = 1.0;

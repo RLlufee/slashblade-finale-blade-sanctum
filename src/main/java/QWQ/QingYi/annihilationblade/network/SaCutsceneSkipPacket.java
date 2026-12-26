@@ -16,6 +16,7 @@ import net.minecraftforge.network.NetworkEvent.Context;
 public record SaCutsceneSkipPacket(int saType) {
    public static final int SA_TERMINUS_SPATIAL_FRACTURE = 0;
    public static final int SA_STELLARIS_VACUUM_DECAY = 1;
+   public static final int SA_NIGHTFALL_APOCALYPSE = 2;
 
    public static void encode(SaCutsceneSkipPacket packet, FriendlyByteBuf buffer) {
       buffer.writeVarInt(packet.saType);
@@ -35,6 +36,9 @@ public record SaCutsceneSkipPacket(int saType) {
          switch (packet.saType) {
             case SA_TERMINUS_SPATIAL_FRACTURE -> SpatialFractureExecutor.skipCutscene(player);
             case SA_STELLARIS_VACUUM_DECAY -> VacuumDecayCollapseLogic.skipCutscene(player);
+            case SA_NIGHTFALL_APOCALYPSE -> {
+               // Step N4 接入三态 SA 服务端过场快进
+            }
             default -> {
             }
          }

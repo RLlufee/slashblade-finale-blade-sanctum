@@ -387,7 +387,23 @@ final class EnginePipelineSceneStage {
                RenderSystem.setShaderTexture(1, st.depthTex);
                RenderSystem.setShaderTexture(2, st.blackbodyTex);
                RenderSystem.setShaderTexture(3, st.blueNoiseTex);
-               ShaderInstance traceShader = EngineShaders.cloudsHoleTrace;
+               ShaderInstance traceShader = null;
+               for (RenderModule module : EngineManager.modules()) {
+                  RenderModule.SkyCapability skyCap = module.skyCapability();
+                  if (skyCap != null) {
+                     ShaderInstance candidate = skyCap.resolveCloudTraceShader(hole);
+                     if (candidate != null) {
+                        traceShader = candidate;
+                        break;
+                     }
+                  }
+               }
+               if (traceShader == null) {
+                  traceShader = EngineShaders.cloudsHoleTrace;
+               }
+               if (traceShader == null) {
+                  throw new IllegalStateException("No available cloud hole trace shader");
+               }
                pipe.setCommonUniforms(traceShader, frame, traceW, traceH, spec);
                for (RenderModule module : EngineManager.modules()) {
                   RenderModule.SkyCapability skyCap = module.skyCapability();
@@ -420,7 +436,23 @@ final class EnginePipelineSceneStage {
                RenderSystem.setShaderTexture(1, st.depthTex);
                RenderSystem.setShaderTexture(2, dstCloud.texture());
                RenderSystem.setShaderTexture(3, st.blueNoiseTex);
-               ShaderInstance compShader = EngineShaders.cloudsHoleComposite;
+               ShaderInstance compShader = null;
+               for (RenderModule module : EngineManager.modules()) {
+                  RenderModule.SkyCapability skyCap = module.skyCapability();
+                  if (skyCap != null) {
+                     ShaderInstance candidate = skyCap.resolveCloudCompositeShader(hole);
+                     if (candidate != null) {
+                        compShader = candidate;
+                        break;
+                     }
+                  }
+               }
+               if (compShader == null) {
+                  compShader = EngineShaders.cloudsHoleComposite;
+               }
+               if (compShader == null) {
+                  throw new IllegalStateException("No available cloud hole composite shader");
+               }
                pipe.setCommonUniforms(compShader, frame, st.width, st.height, spec);
                for (RenderModule module : EngineManager.modules()) {
                   RenderModule.SkyCapability skyCap = module.skyCapability();

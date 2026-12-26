@@ -9,6 +9,7 @@ out/
 .idea/
 .VSCodeCounter/
 *.iml
+tools/
 
 # 本地依赖与备份
 libs/

@@ -48,7 +48,7 @@ public final class HandPostPass {
    public static final HandPostPass INSTANCE = new HandPostPass();
 
    public static final String DEFAULT_RENDERER_KEY = "stellaris";
-   private static final int MAX_HAND_MESHES = 12;
+   private static final int MAX_HAND_MESHES = 24;
 
    public static final class HandEntry {
       public final Matrix4f modelView = new Matrix4f();

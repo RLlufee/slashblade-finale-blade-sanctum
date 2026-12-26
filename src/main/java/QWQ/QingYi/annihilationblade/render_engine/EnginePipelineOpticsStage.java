@@ -151,6 +151,7 @@ final class EnginePipelineOpticsStage {
       RenderSystem.setShaderTexture(11, st.blueNoiseTex);
 
       pipe.setCommonUniforms(comp, frame, st.width, st.height, spec);
+      comp.safeGetUniform("FrameMeta").set((float)(st.frameCounter & 4095), st.hasAbsorption ? 1.0F : 0.0F, 0.0F, 0.0F);
       comp.safeGetUniform("HeavySize").set(
          st.heavyRendered ? (float)targets.heavyMrt.width() : (float)st.width,
          st.heavyRendered ? (float)targets.heavyMrt.height() : (float)st.height
@@ -441,6 +442,7 @@ final class EnginePipelineOpticsStage {
          RenderSystem.setShaderTexture(10, st.depthTex);
          RenderSystem.setShaderTexture(11, st.blueNoiseTex);
          pipe.setCommonUniforms(comp, frame, st.width, st.height, spec);
+         comp.safeGetUniform("FrameMeta").set((float)(st.frameCounter & 4095), st.hasAbsorption ? 1.0F : 0.0F, 0.0F, 0.0F);
          comp.safeGetUniform("HeavySize").set((float)st.width, (float)st.height);
          comp.safeGetUniform("HeavyUvMax").set(1.0F, 1.0F);
          comp.safeGetUniform("ReliefSize").set((float)st.width, (float)st.height);

@@ -3,9 +3,13 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon;
 import QWQ.QingYi.annihilationblade.common.NamedBladeStacks;
 import QWQ.QingYi.annihilationblade.common.SlashBladeStateSupport;
 import QWQ.QingYi.annihilationblade.registry.ModSpecialEffects;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.init.SBItems;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.nbt.CompoundTag;
@@ -165,31 +169,69 @@ public final class NightfallDragonDefinitions {
    }
 
    private static void applyRuntimeStats(ItemStack stack, String form) {
-      CompoundTag tag = stack.getOrCreateTag();
       String normalizedForm = normalizeForm(form);
       boolean awakened = FORM_AWAKENED.equals(normalizedForm);
       boolean finalForm = FORM_FINAL.equals(normalizedForm);
       ResourceLocation slashArt = finalForm ? FINAL_SLASH_ART : awakened ? AWAKENED_SLASH_ART : SEALED_SLASH_ART;
-      tag.putString("ModelName", BLADE_MODEL.toString());
-      tag.putString("TextureName", BLADE_TEXTURE.toString());
-      tag.putString("SlashArts", slashArt.toString());
-      tag.putInt("SummonedSwordColor", finalForm ? FINAL_SUMMONED_SWORD_COLOR : awakened ? AWAKENED_SUMMONED_SWORD_COLOR : SEALED_SUMMONED_SWORD_COLOR);
-      tag.putBoolean("Unbreakable", true);
-      tag.putBoolean(IDENTITY_TAG, true);
-      tag.putString(FORM_TAG, normalizedForm);
-      stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> {
-         state.setTranslationKey(finalForm ? FINAL_DESCRIPTION_ID : awakened ? AWAKENED_DESCRIPTION_ID : DESCRIPTION_ID);
+      String expectedTransKey = finalForm ? FINAL_DESCRIPTION_ID : awakened ? AWAKENED_DESCRIPTION_ID : DESCRIPTION_ID;
+      int expectedColor = finalForm ? FINAL_SUMMONED_SWORD_COLOR : awakened ? AWAKENED_SUMMONED_SWORD_COLOR : SEALED_SUMMONED_SWORD_COLOR;
+      String expectedModel = BLADE_MODEL.toString();
+      String expectedTexture = BLADE_TEXTURE.toString();
+      String expectedSlashArtStr = slashArt.toString();
+
+      CompoundTag existingTag = stack.getTag();
+      boolean tagDirty = existingTag == null
+         || !expectedModel.equals(existingTag.getString("ModelName"))
+         || !expectedTexture.equals(existingTag.getString("TextureName"))
+         || !expectedSlashArtStr.equals(existingTag.getString("SlashArts"))
+         || existingTag.getInt("SummonedSwordColor") != expectedColor
+         || !existingTag.getBoolean("Unbreakable")
+         || !existingTag.getBoolean(IDENTITY_TAG)
+         || !normalizedForm.equals(existingTag.getString(FORM_TAG));
+
+      ISlashBladeState state = stack.getCapability(ItemSlashBlade.BLADESTATE).orElse(null);
+      ListTag mergedEffects = mergeFormSpecialEffects(stack, state, normalizedForm);
+      boolean stateDirty = false;
+      if (state != null) {
+         stateDirty = !expectedTransKey.equals(state.getTranslationKey())
+            || !slashArt.equals(state.getSlashArtsKey())
+            || Math.abs(state.getBaseAttackModifier() - BASE_ATTACK_DAMAGE) > 1.0E-4F
+            || state.getMaxDamage() != 2400
+            || !state.isDefaultBewitched()
+            || !state.getModel().map(BLADE_MODEL::equals).orElse(false)
+            || !state.getTexture().map(BLADE_TEXTURE::equals).orElse(false)
+            || state.getColorCode() != expectedColor
+            || state.isBroken()
+            || !specialEffectsEqual(readExistingSpecialEffects(stack, state), mergedEffects);
+      }
+
+      if (!tagDirty && !stateDirty) {
+         return;
+      }
+
+      CompoundTag tag = stack.getOrCreateTag();
+      if (tagDirty) {
+         tag.putString("ModelName", expectedModel);
+         tag.putString("TextureName", expectedTexture);
+         tag.putString("SlashArts", expectedSlashArtStr);
+         tag.putInt("SummonedSwordColor", expectedColor);
+         tag.putBoolean("Unbreakable", true);
+         tag.putBoolean(IDENTITY_TAG, true);
+         tag.putString(FORM_TAG, normalizedForm);
+      }
+      if (state != null && stateDirty) {
+         state.setTranslationKey(expectedTransKey);
          state.setSlashArtsKey(slashArt);
          state.setBaseAttackModifier(BASE_ATTACK_DAMAGE);
          state.setMaxDamage(2400);
          state.setDefaultBewitched(true);
          state.setModel(BLADE_MODEL);
          state.setTexture(BLADE_TEXTURE);
-         state.setColorCode(finalForm ? FINAL_SUMMONED_SWORD_COLOR : awakened ? AWAKENED_SUMMONED_SWORD_COLOR : SEALED_SUMMONED_SWORD_COLOR);
-         SlashBladeStateSupport.setSpecialEffects(state, createSpecialEffects(normalizedForm));
+         state.setColorCode(expectedColor);
+         SlashBladeStateSupport.setSpecialEffects(state, mergedEffects);
          state.setBroken(false);
          tag.put("bladeState", state.serializeNBT());
-      });
+      }
    }
 
    private static void applyEnchantments(ItemStack stack) {
@@ -216,6 +258,73 @@ public final class NightfallDragonDefinitions {
       }
 
       return FORM_AWAKENED.equals(form) ? FORM_AWAKENED : FORM_SEALED;
+   }
+
+   private static Set<String> managedFormEffectIds() {
+      return Set.of(
+         ModSpecialEffects.DEMONIC_BLOOD_PARASITE.getId().toString(),
+         ModSpecialEffects.OUTER_GOD_SCAR.getId().toString(),
+         ModSpecialEffects.DRAGON_PRESSURE_DOMAIN.getId().toString(),
+         ModSpecialEffects.REVERSE_SCALE_HUNT.getId().toString(),
+         ModSpecialEffects.DRAGON_GOD_BODY.getId().toString(),
+         ModSpecialEffects.ABSOLUTE_ANNIHILATION_DOMAIN.getId().toString(),
+         ModSpecialEffects.MYRIAD_DRAGON_BLADE_STORM.getId().toString(),
+         ModSpecialEffects.WORLD_CLEAVING_SLASH.getId().toString()
+      );
+   }
+
+   private static List<String> readExistingSpecialEffects(ItemStack stack, @Nullable ISlashBladeState state) {
+      List<String> list = new ArrayList<>();
+      CompoundTag tag = stack.getTag();
+      CompoundTag bladeState = tag != null && tag.contains("bladeState", 10) ? tag.getCompound("bladeState") : null;
+      if ((bladeState == null || !bladeState.contains("SpecialEffects", 9)) && state != null) {
+         bladeState = state.serializeNBT();
+      }
+      if (bladeState != null && bladeState.contains("SpecialEffects", 9)) {
+         ListTag raw = bladeState.getList("SpecialEffects", 8);
+         for (int i = 0; i < raw.size(); i++) {
+            list.add(raw.getString(i));
+         }
+      }
+      return list;
+   }
+
+   /** 差量合并当前形态的魔龙原生 SE 与玩家外部移植的其他合法 SE，避免切态或刷新洗掉移植 SE。 */
+   private static ListTag mergeFormSpecialEffects(ItemStack stack, @Nullable ISlashBladeState state, String form) {
+      Set<String> managed = managedFormEffectIds();
+      LinkedHashSet<String> merged = new LinkedHashSet<>();
+
+      ListTag formNative = createSpecialEffects(form);
+      for (int i = 0; i < formNative.size(); i++) {
+         merged.add(formNative.getString(i));
+      }
+      for (String existing : readExistingSpecialEffects(stack, state)) {
+         if (existing == null || existing.isEmpty()) {
+            continue;
+         }
+         if (managed.contains(existing) || existing.startsWith("yakumoblade:")) {
+            continue;
+         }
+         merged.add(existing);
+      }
+
+      ListTag result = new ListTag();
+      for (String id : merged) {
+         result.add(StringTag.valueOf(id));
+      }
+      return result;
+   }
+
+   private static boolean specialEffectsEqual(List<String> current, ListTag target) {
+      if (current.size() != target.size()) {
+         return false;
+      }
+      for (int i = 0; i < current.size(); i++) {
+         if (!current.get(i).equals(target.getString(i))) {
+            return false;
+         }
+      }
+      return true;
    }
 
    private static ListTag createSpecialEffects(String form) {

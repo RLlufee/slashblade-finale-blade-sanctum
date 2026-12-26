@@ -123,6 +123,18 @@ public interface RenderModule {
       @Nullable
       EnginePass buildSkyDomePass(FxFrame frame, EngineQuality.Spec spec, SkyRequest skyReq);
 
+      /** 解析当前云洞请求使用的体积追踪着色器；返回 {@code null} 时由管线回退默认着色器。 */
+      @Nullable
+      default ShaderInstance resolveCloudTraceShader(SkyRequest.CloudHoleEntry hole) {
+         return null;
+      }
+
+      /** 解析当前云洞请求使用的合成着色器；返回 {@code null} 时由管线回退默认着色器。 */
+      @Nullable
+      default ShaderInstance resolveCloudCompositeShader(SkyRequest.CloudHoleEntry hole) {
+         return null;
+      }
+
       void resetSkyDiagnostics();
 
       boolean applyCloudHoleTraceUniforms(
