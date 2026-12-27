@@ -354,6 +354,7 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableBlend();
          GlGuard.syncBlendCache();
       } finally {
+         RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.GEOMETRY);
       }
    }
@@ -489,13 +490,15 @@ final class EnginePipelineGeometryStage {
                }
                st.hasBody = true;
 
-               // Resolve 2: 全分辨率斜坡双边升采样 + 重叠防洗白归一化 + 16-tap 3D 视差星海与旋涡星系写入 hdrGeo
+               // Resolve 2: 全分辨率斜坡双边升采样与视差星海写入 hdrGeo（锁定 Alpha 保护吞光吸收掩码）
                targets.hdrGeo.bindWrite();
+               RenderSystem.colorMask(true, true, true, false);
                RenderSystem.disableDepthTest();
                RenderSystem.depthMask(false);
                RenderSystem.disableCull();
                RenderSystem.enableBlend();
-               RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+               GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+               GlGuard.syncBlendCache();
                RenderSystem.setShaderTexture(0, veilEmitTex);
                RenderSystem.setShaderTexture(1, veilMetaTex);
                RenderSystem.setShaderTexture(2, st.depthTex);
@@ -513,6 +516,7 @@ final class EnginePipelineGeometryStage {
                try {
                   pipe.drawFullscreen(resHdr, null, veilScissor, st.width, st.height);
                } finally {
+                  RenderSystem.colorMask(true, true, true, true);
                   DiagnosticProfiler.endSub(veilResHdrSpan);
                }
                st.hasEffectHdr = true;
@@ -545,11 +549,13 @@ final class EnginePipelineGeometryStage {
          }
 
          targets.hdrGeo.bindWrite();
+         RenderSystem.colorMask(true, true, true, false);
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.enableBlend();
-         RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
+         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+         GlGuard.syncBlendCache();
          int veilOvHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.VEIL_OVERLAY_HDR);
          try {
             for (EngineEffect effect : effects) {
@@ -560,6 +566,9 @@ final class EnginePipelineGeometryStage {
                }
             }
          } finally {
+            RenderSystem.colorMask(true, true, true, true);
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlGuard.syncBlendCache();
             DiagnosticProfiler.endSub(veilOvHdrSpan);
          }
          RenderSystem.depthMask(false);
@@ -567,6 +576,7 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableCull();
          RenderSystem.disableBlend();
       } finally {
+         RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.VEIL);
       }
    }
@@ -716,6 +726,7 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableBlend();
          GlGuard.syncBlendCache();
       } finally {
+         RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.TBO);
       }
    }

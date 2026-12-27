@@ -21,6 +21,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
+import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.audio.BlackHoleInteriorAudio;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.blade.StellarisBladeRenderQueue;
 import QWQ.QingYi.annihilationblade.infinity_stellaris.render.blade.StellarisBladeRenderTypes;
@@ -107,6 +108,7 @@ public final class StellarisRenderModule implements
 
       EngineShaders.registerReloadListener(StellarisTooltipArtTextures.INSTANCE::onResourceReload);
       AudioEngine.registerReloadListener(BlackHoleInteriorAudio::clear);
+      TooltipPinCoordinator.INSTANCE.registerOwner(StellarisStickyTooltipController.INSTANCE);
 
       EngineHookRegistry.registerGuiItemHalo(new EngineHookRegistry.GuiItemHaloHook() {
          @Override

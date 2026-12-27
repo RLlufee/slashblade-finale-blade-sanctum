@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.annihilation_blade.render.ui;
 
 import QWQ.QingYi.annihilationblade.annihilation_blade.render.TerminusConfigSnapshot;
 import QWQ.QingYi.annihilationblade.config.ModConfig;
+import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,7 +29,11 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * 球面轨道相机物理与外环/保持区几何求解委派给 {@link TerminusTooltipCameraDynamics}。
  */
 @OnlyIn(Dist.CLIENT)
-public final class TerminusStickyTooltipController implements TerminusTooltipShowcaseController.StageCallback, TerminusTooltipFeedbackSink {
+public final class TerminusStickyTooltipController implements
+   TerminusTooltipShowcaseController.StageCallback,
+   TerminusTooltipFeedbackSink,
+   TooltipPinCoordinator.PinOwner {
+   public static final String PIN_OWNER_ID = "terminus_tooltip";
    public static final TerminusStickyTooltipController INSTANCE = new TerminusStickyTooltipController();
 
    private static final float FADE_IN_DURATION_SEC = 0.16F;
@@ -280,6 +285,21 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
    private boolean otherTooltipThisFrame;
 
    private TerminusStickyTooltipController() {
+      TooltipPinCoordinator.INSTANCE.registerOwner(this);
+   }
+
+   @Override
+   public String ownerId() {
+      return PIN_OWNER_ID;
+   }
+
+   @Override
+   public void releasePin(boolean immediate) {
+      if (immediate) {
+         this.reset();
+      } else if (this.phase != PinPhase.IDLE) {
+         this.unpin();
+      }
    }
 
    public PinPhase phase() {
@@ -505,6 +525,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       TerminusResonanceVfxRenderer.INSTANCE.invalidatePastSnapshot();
       TerminusCausalHistory.INSTANCE.clear();
       TerminusBlueprintInspector.INSTANCE.reset();
+      TooltipPinCoordinator.INSTANCE.notifyReleased(PIN_OWNER_ID);
    }
 
    /** 解除锁定并无缝衔接至独立平滑淡出流程（不粘手、零输入阻断）。 */
@@ -540,6 +561,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.postCoastFreezeLeave = false;
       this.postDragHoldSec = 0.0F;
       TerminusTooltipShowcaseController.INSTANCE.stopLaw();
+      TooltipPinCoordinator.INSTANCE.notifyReleased(PIN_OWNER_ID);
    }
 
    void clearFadeCache() {
@@ -914,6 +936,7 @@ public final class TerminusStickyTooltipController implements TerminusTooltipSho
       this.addShake(0.68F);
       this.ringPulseAge = 0.001F;
       this.ringPulseOriginAng = (float)Math.PI;
+      TooltipPinCoordinator.INSTANCE.claimPin(PIN_OWNER_ID, false);
    }
 
    float effectiveOrbitYaw() {

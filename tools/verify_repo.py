@@ -36,7 +36,7 @@ MODEL_DIR = ASSETS_ROOT / "model"
 SHADERS_ROOT = ASSETS_ROOT / "shaders"
 SHADERS_CORE_DIR = SHADERS_ROOT / "core"
 SHADERS_INCLUDE_DIR = SHADERS_ROOT / "include"
-SHADERS_TBO_DIR = SHADERS_ROOT / "stellaris"
+SHADERS_TBO_DIRS = (SHADERS_ROOT / "stellaris", SHADERS_ROOT / "nightfall")
 
 TEXT_EXTENSIONS = {
     ".java",
@@ -318,21 +318,25 @@ def collect_shader_programs(errors: List[str]) -> Tuple[List[Tuple[str, pathlib.
     for orphan in sorted(all_core_stages - used_files):
         errors.append(f"[SHADER] 发现未被 JSON 引用的孤儿着色器: {rel_str(orphan)}")
 
-    # 纳入 TBO 实例化着色器（shaders/stellaris/*.vsh + *.fsh）
-    if SHADERS_TBO_DIR.is_dir():
-        for vp in sorted(SHADERS_TBO_DIR.glob("*.vsh")):
-            fp = vp.with_suffix(".fsh")
-            if not fp.is_file():
-                errors.append(f"[SHADER] TBO 顶点着色器缺少配对片元着色器: {rel_str(vp)}")
-            else:
-                programs.append((f"stellaris/{vp.stem}", vp.resolve(), fp.resolve()))
+    # 纳入 TBO 实例化着色器（shaders/stellaris/*.vsh + shaders/nightfall/*.vsh）
+    tbo_sources: List[pathlib.Path] = []
+    for tbo_dir in SHADERS_TBO_DIRS:
+        if tbo_dir.is_dir():
+            for vp in sorted(tbo_dir.glob("*.vsh")):
+                fp = vp.with_suffix(".fsh")
+                tbo_sources.append(vp)
+                if not fp.is_file():
+                    errors.append(f"[SHADER] TBO 顶点着色器缺少配对片元着色器: {rel_str(vp)}")
+                else:
+                    tbo_sources.append(fp)
+                    programs.append((f"{tbo_dir.name}/{vp.stem}", vp.resolve(), fp.resolve()))
 
     # 校验全部着色器文件的 #version 首行规则与 #moj_import 目标存在性及无循环引用
     include_files = sorted(SHADERS_INCLUDE_DIR.glob("*.glsl")) if SHADERS_INCLUDE_DIR.is_dir() else []
     all_shader_sources = (
         sorted(SHADERS_CORE_DIR.rglob("*.vsh"))
         + sorted(SHADERS_CORE_DIR.rglob("*.fsh"))
-        + (sorted(SHADERS_TBO_DIR.glob("*.vsh")) + sorted(SHADERS_TBO_DIR.glob("*.fsh")) if SHADERS_TBO_DIR.is_dir() else [])
+        + tbo_sources
         + include_files
     )
     for src_path in all_shader_sources:

@@ -191,4 +191,14 @@ External Audio Assets Attribution (assets/annihilationblade/sounds/):
       mastered from Pixabay Content License (royalty-free, https://pixabay.com/) raw clips
       to 44.1 kHz Ogg Vorbis for this mod.
 
+Embedded Font Software Attribution (assets/annihilationblade/fonts/):
+  * Terminus Dusk Kai / 终焉暮楷 (fonts/terminus_dusk_kai.ttf)
+      Subsetted and renamed Modified Version derived from upstream SIL OFL 1.1 font
+      software (Copyright 2021-2026 LXGW, https://github.com/lxgw/LxgwWenKai;
+      Copyright 2020 The Klee Project Authors, https://github.com/fontworks-fonts/Klee).
+      Renamed per SIL Open Font License Version 1.1 Condition 3 (no Reserved Font Names
+      used) and distributed under the same SIL OFL 1.1 license. Full copyright notice and
+      verbatim license text are bundled at assets/annihilationblade/fonts/OFL.txt.
+      This modified subset is not endorsed by the original authors.
+
 Thank you to these authors.

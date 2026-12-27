@@ -170,7 +170,7 @@ public final class CosmicNightfallDescentLogic {
          sword.shoot(0.0, -3.5, 0.0, 3.5F, 0.0F);
          level.addFreshEntity(sword);
 
-         // 冲击音效（流星、落地闪光与冲击环由客户端 CosmicDescentFx 绘制）
+         // 旧客户端 FxPipeline 视觉已清退，此处保留过渡期冲击音效
          level.playSound(null, meteorImpact.x, meteorImpact.y, meteorImpact.z, SoundEvents.GENERIC_EXPLODE,
                SoundSource.PLAYERS, 1.0F, 1.1F);
 

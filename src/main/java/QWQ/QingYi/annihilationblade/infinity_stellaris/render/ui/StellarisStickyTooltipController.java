@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.infinity_stellaris.render.ui;
 
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,8 @@ import org.lwjgl.glfw.GLFW;
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
-public final class StellarisStickyTooltipController {
+public final class StellarisStickyTooltipController implements TooltipPinCoordinator.PinOwner {
+   public static final String PIN_OWNER_ID = "stellaris_tooltip";
    public static final StellarisStickyTooltipController INSTANCE = new StellarisStickyTooltipController();
    public static final int MAX_RIPPLES = 12;
    public static final int MAX_METEORS = 16;
@@ -256,6 +258,15 @@ public final class StellarisStickyTooltipController {
       for (int i = 0; i < MAX_METEORS; i++) {
          this.meteors[i] = new StellarisTooltipMeteorSim.MeteorSlot();
       }
+      TooltipPinCoordinator.INSTANCE.registerOwner(this);
+   }
+
+   @Override
+   public String ownerId() { return PIN_OWNER_ID; }
+
+   @Override
+   public void releasePin(boolean immediate) {
+      if (immediate) { this.reset(); } else if (this.phase != PinPhase.IDLE) { this.unpin(); }
    }
 
    public PinPhase phase() {
@@ -388,6 +399,7 @@ public final class StellarisStickyTooltipController {
       StellarisTooltipMeteorSim.clearRipples(this);
       StellarisTooltipMeteorSim.clearMeteors(this);
       StellarisTooltipShowcaseController.INSTANCE.reset();
+      TooltipPinCoordinator.INSTANCE.notifyReleased(PIN_OWNER_ID);
    }
 
    /** 解除锁定并进入平滑淡出态（不粘手、零输入阻断，同时保留残影几何与衰减中的流星/浑天仪平滑消散）。 */
@@ -419,6 +431,7 @@ public final class StellarisStickyTooltipController {
       this.lastWakeMouseX = Float.NaN;
       this.lastWakeMouseY = Float.NaN;
       StellarisTooltipShowcaseController.INSTANCE.onUnpinned();
+      TooltipPinCoordinator.INSTANCE.notifyReleased(PIN_OWNER_ID);
    }
 
    void clearFadeCache() {
@@ -866,6 +879,7 @@ public final class StellarisStickyTooltipController {
       this.prologueRemaining = 7;
       this.prologueTimer = 0.04F;
       this.ambientMeteorTimer = 0.34F;
+      TooltipPinCoordinator.INSTANCE.claimPin(PIN_OWNER_ID, false);
    }
 
    float consumeDt() {

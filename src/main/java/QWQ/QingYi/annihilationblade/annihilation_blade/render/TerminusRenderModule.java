@@ -65,6 +65,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import QWQ.QingYi.annihilationblade.render_engine.mesh.EntityMeshCapture;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.target.SceneTarget;
+import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
 import QWQ.QingYi.annihilationblade.render_engine.world.WorldSliceController;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -122,6 +123,7 @@ public final class TerminusRenderModule implements RenderModule, RenderModule.Ha
       TerminusConfigSnapshot.refresh();
       CinemaTextures.INSTANCE.startBackgroundPreload();
       TerminusAudioBank.ensurePreloadedAsync();
+      TooltipPinCoordinator.INSTANCE.registerOwner(TerminusStickyTooltipController.INSTANCE);
 
       // 1. 拔刀/纳刀仪式与实时刀尖轨迹通道绑定
       TerminusBladeRenderer.setBladeEdgeSink(TerminusSlashTrailManager.INSTANCE);

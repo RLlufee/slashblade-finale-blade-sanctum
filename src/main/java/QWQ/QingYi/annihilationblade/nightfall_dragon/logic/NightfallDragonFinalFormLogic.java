@@ -318,7 +318,7 @@ public final class NightfallDragonFinalFormLogic {
       restoreBearer(player);
       clampCreationShield(player);
       removeHarmfulEffects(player);
-      // 龙神之躯光环由客户端 NightfallAuraFx 根据手持状态自行绘制，服务端不再每 tick 发送粒子
+      // 常驻光环与龙皇法相由永夜引擎在后续阶段接管，服务端不再发送粒子
 
       BladeFlightManager.syncToken(player, FLIGHT_TOKEN, true);
       VoidRescueSupport.rescueIfInVoid(player);
@@ -420,7 +420,7 @@ public final class NightfallDragonFinalFormLogic {
     */
    private static void activateDomain(ServerLevel level, Player player) {
       Vec3 center = player.position();
-      // 结界环由客户端 NightfallAuraFx 绘制；此处仅保留每 2 秒一次的律动音效
+      // 龙域视觉由永夜引擎在后续阶段接管，此处仅保留周期律动音效
       if (player.tickCount % 40 == 0) {
          level.playSound(null, center.x, center.y, center.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.6F, 0.45F);
       }
