@@ -704,17 +704,73 @@ public final class NightfallAtmosphereEmitter {
          );
       }
 
-      // 3. 贴地爆散浓重水墨焦尘烟圈（Body 预乘 Alpha 层真压暗）
-      for (int i = 0; i < smokeCountEmit; i++) {
-         float ang = (float)(i * (6.2831853D / smokeCountEmit) + this.nextFloat() * 0.3D);
+      // 3. 抬升两层浓重水墨焦尘烟浪（坑心冲腾烟柱 + 越过翘起坑唇外卷尘浪，避免被 1m 翻块 D24 埋没）
+      int innerSmoke = Mth.clamp((int)(rClamped * 2.6F), 12, 22);
+      for (int i = 0; i < innerSmoke; i++) {
+         float ang = (float)(i * (6.2831853D / innerSmoke) + this.nextFloat() * 0.35D);
          float ca = Mth.cos(ang);
          float sa = Mth.sin(ang);
-         float rOff = rClamped * (0.24F + 0.56F * this.nextFloat());
+         float rOff = rClamped * (0.08F + 0.34F * this.nextFloat());
          spawnDarkSmoke(
-            center.x + ca * rOff, center.y + 0.22D + this.nextFloat() * 0.36D, center.z + sa * rOff,
-            ca * (0.10F + 0.09F * this.nextFloat()), 0.052F + 0.068F * this.nextFloat(), sa * (0.10F + 0.09F * this.nextFloat()),
-            0.72F + rClamped * 0.085F, 0.040F,
-            0.78F, 30 + (int)(this.nextFloat() * 20.0F), 0.52F
+            center.x + ca * rOff, center.y + 1.05D + this.nextFloat() * 0.85D, center.z + sa * rOff,
+            ca * (0.08F + 0.08F * this.nextFloat()), 0.095F + 0.085F * this.nextFloat(), sa * (0.08F + 0.08F * this.nextFloat()),
+            0.96F + rClamped * 0.095F, 0.048F,
+            0.84F, 30 + (int)(this.nextFloat() * 18.0F), 0.56F
+         );
+      }
+      for (int i = 0; i < smokeCountEmit; i++) {
+         float ang = (float)(i * (6.2831853D / smokeCountEmit) + this.nextFloat() * 0.30D);
+         float ca = Mth.cos(ang);
+         float sa = Mth.sin(ang);
+         float rOff = rClamped * (0.66F + 0.38F * this.nextFloat());
+         spawnDarkSmoke(
+            center.x + ca * rOff, center.y + 0.90D + this.nextFloat() * 0.52D, center.z + sa * rOff,
+            ca * (0.14F + 0.10F * this.nextFloat()), 0.055F + 0.065F * this.nextFloat(), sa * (0.14F + 0.10F * this.nextFloat()),
+            0.92F + rClamped * 0.090F, 0.046F,
+            0.80F, 28 + (int)(this.nextFloat() * 20.0F), 0.52F
+         );
+      }
+   }
+
+   /** D3 方向性翻块浪墙（海啸）爆发：前涌浓墨烟尘浪、高速火星流线与浪墙前锋叠加层。 */
+   public void emitStripImpactBurst(Vec3 origin, float fx, float fz, float length, float halfWidth, float formState01) {
+      if (origin == null || length <= 0.5F) {
+         return;
+      }
+      this.lastSmokeForm = Mth.clamp(formState01, 0.0F, 1.0F);
+      NightfallDragonVfxOverlay.INSTANCE.emitStripBurstVfx(origin, fx, fz, length, halfWidth, formState01);
+
+      GpuParticles particles = EngineManager.particles();
+      float rx = -fz;
+      float rz = fx;
+      for (int i = 0; i < 42; i++) {
+         float along = length * (0.08F + 0.80F * this.nextFloat());
+         float side = (this.nextFloat() - 0.5F) * 2.0F * halfWidth * 0.90F;
+         double px = origin.x + fx * along + rx * side;
+         double py = origin.y + 0.85D + this.nextFloat() * 0.75D;
+         double pz = origin.z + fz * along + rz * side;
+         int rgb = pickAccentRgb(formState01, (i % 3) == 0, this.nextFloat());
+         float spd = 0.28F + 0.24F * this.nextFloat();
+         particles.spawn(
+            px, py, pz,
+            fx * spd, 0.12F + 0.18F * this.nextFloat(), fz * spd,
+            px, py + 1.0D, pz, 0.0F, 1.0F, 0.0F,
+            0.0F, 0.10F, 2.20F,
+            rgb, 3.8F, 14 + (i % 10),
+            GpuParticles.Operator.ZERO_G_DRIFT,
+            GpuParticles.Shape.VELOCITY_STREAK
+         );
+      }
+      for (int i = 0; i < 28; i++) {
+         float along = length * (0.10F + 0.78F * this.nextFloat());
+         float side = (this.nextFloat() - 0.5F) * 2.0F * halfWidth * 0.95F;
+         spawnDarkSmoke(
+            origin.x + fx * along + rx * side,
+            origin.y + 1.05D + this.nextFloat() * 0.65D,
+            origin.z + fz * along + rz * side,
+            fx * (0.16F + 0.12F * this.nextFloat()), 0.075F + 0.070F * this.nextFloat(), fz * (0.16F + 0.12F * this.nextFloat()),
+            1.15F + this.nextFloat() * 0.55F, 0.048F,
+            0.82F, 30 + (int)(this.nextFloat() * 18.0F), 0.54F
          );
       }
    }
@@ -750,15 +806,15 @@ public final class NightfallAtmosphereEmitter {
          );
       }
 
-      // 坑口持续翻卷升腾的水墨浓烟柱
+      // 坑口持续翻卷升腾的水墨浓烟柱（抬升至坑唇上方避免被翘起方块遮挡）
       if ((this.tickCounter % 2) == 0 && heat01 > 0.14F) {
          float ang = this.nextFloat() * 6.283185F;
-         float r = radius * 0.72F * Mth.sqrt(this.nextFloat());
+         float r = radius * 0.68F * Mth.sqrt(this.nextFloat());
          spawnDarkSmoke(
-            center.x + Mth.cos(ang) * r, center.y + 0.18D, center.z + Mth.sin(ang) * r,
-            (this.nextFloat() - 0.5F) * 0.024F, 0.034F + this.nextFloat() * 0.032F, (this.nextFloat() - 0.5F) * 0.024F,
-            0.62F + this.nextFloat() * 0.36F, 0.028F,
-            0.54F * heat01, 30 + (int)(this.nextFloat() * 18.0F), 0.44F
+            center.x + Mth.cos(ang) * r, center.y + 0.54D + this.nextFloat() * 0.42D, center.z + Mth.sin(ang) * r,
+            (this.nextFloat() - 0.5F) * 0.024F, 0.044F + this.nextFloat() * 0.036F, (this.nextFloat() - 0.5F) * 0.024F,
+            0.72F + this.nextFloat() * 0.42F, 0.030F,
+            0.58F * heat01, 30 + (int)(this.nextFloat() * 18.0F), 0.46F
          );
       }
    }

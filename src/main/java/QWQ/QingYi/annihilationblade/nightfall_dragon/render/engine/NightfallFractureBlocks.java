@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine;
 
 import QWQ.QingYi.annihilationblade.config.ModConfig;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallConfigSnapshot;
+import QWQ.QingYi.annihilationblade.render_engine.CameraShakeImpulse;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
@@ -183,10 +184,10 @@ public final class NightfallFractureBlocks {
       if (addCraterParallax) {
          NightfallCraterParallaxPass.INSTANCE.addCrater(
             new Vec3(center.x, originGround.getY() + 1.0D, center.z),
-            r * 0.86F,
-            Math.min(4.2F, 1.2F + r * 0.28F),
+            r * 0.92F,
+            Math.min(4.4F, 1.35F + r * 0.30F),
             formState01,
-            Math.max(50, lifetimeTicks + 40)
+            Math.max(54, lifetimeTicks + 44)
          );
       }
 
@@ -201,6 +202,7 @@ public final class NightfallFractureBlocks {
          impactPos, r, formState01, Mth.clamp(Math.round(14.0F + r * 1.4F), 16, 30), Mth.clamp(0.65F + liftStrength * 0.55F, 0.55F, 1.35F)
       );
       NightfallAtmosphereEmitter.INSTANCE.emitCraterImpactBurst(impactPos, r, formState01);
+      triggerImpactCameraShake(impactPos, r, liftStrength, false);
       return enqueueOrMaterialize(level, nodes);
    }
 
@@ -229,14 +231,39 @@ public final class NightfallFractureBlocks {
       if (nodes.isEmpty()) {
          return 0;
       }
-      Vec3 stripImpactPos = origin.add(fx * 2.0D, 0.8D, fz * 2.0D);
+      Vec3 stripImpactPos = origin.add(fx * 2.4D, 0.95D, fz * 2.4D);
       NightfallImpactWaves.INSTANCE.spawnImpactWave(
-         stripImpactPos, Math.min(10.0F, halfWidth * 1.35F), formState01, 22, Mth.clamp(0.75F + liftStrength * 0.45F, 0.65F, 1.35F)
+         stripImpactPos, Math.min(11.0F, halfWidth * 1.45F), formState01, 24, Mth.clamp(0.75F + liftStrength * 0.45F, 0.65F, 1.35F)
       );
-      NightfallAtmosphereEmitter.INSTANCE.emitCraterImpactBurst(
-         stripImpactPos, Math.min(8.0F, halfWidth * 1.2F), formState01
+      NightfallAtmosphereEmitter.INSTANCE.emitStripImpactBurst(
+         origin, fx, fz, length, halfWidth, formState01
       );
+      triggerImpactCameraShake(stripImpactPos, Math.max(halfWidth * 1.4F, 6.0F), liftStrength, true);
       return enqueueOrMaterialize(level, nodes);
+   }
+
+   private static void triggerImpactCameraShake(Vec3 impactPos, float radius, float liftStrength, boolean isStrip) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc == null || mc.player == null) {
+         return;
+      }
+      double dist = mc.player.position().distanceTo(impactPos);
+      float distAtten = Mth.clamp(1.0F - (float)(dist / Math.max(24.0D, radius * 4.5D)), 0.0F, 1.0F);
+      if (distAtten <= 0.05F) {
+         return;
+      }
+      float radScale = Mth.clamp(radius / 8.0F, 0.45F, 1.45F);
+      float baseDeg = (isStrip ? 2.15F : 1.65F) * radScale * (0.70F + 0.42F * liftStrength);
+      float intensity = Mth.clamp(baseDeg * distAtten * distAtten, 0.25F, 3.2F);
+      float duration = Mth.clamp((isStrip ? 0.56F : 0.40F) * (0.75F + 0.35F * radScale), 0.22F, 0.72F);
+      CameraShakeImpulse.INSTANCE.trigger(
+         isStrip ? "nightfall_d3_strip" : "nightfall_d3_impact",
+         CameraShakeImpulse.Style.CRISP_EXPLOSION,
+         intensity,
+         duration,
+         44.0F,
+         3.6F
+      );
    }
 
    private int enqueueOrMaterialize(ClientLevel level, List<NightfallFractureWaveSampler.PendingNode> nodes) {
@@ -326,8 +353,8 @@ public final class NightfallFractureBlocks {
       float outerTaper = 1.0F - Mth.clamp((radialNorm - 0.62F) / 0.38F, 0.0F, 1.0F);
 
       // 爆裂外掀主轴：(outZ, 0, -outX) 使靠近坑心的内侧边缘抬起并露出焦裂面，外侧自然扎入地面
-      float baseTiltDeg = (8.0F + lipPeak * (26.0F + 10.0F * node.liftStrength())) * (0.45F + 0.55F * outerTaper)
-         + (h1 * 14.0F - 7.0F);
+      float baseTiltDeg = (4.5F + lipPeak * (28.0F + 10.0F * node.liftStrength())) * (0.30F + 0.70F * outerTaper)
+         + (h1 * 12.0F - 6.0F) * (0.35F + 0.65F * outerTaper);
       if (node.sparseCore()) {
          baseTiltDeg += 22.0F + h2 * 24.0F;
       }
@@ -348,17 +375,33 @@ public final class NightfallFractureBlocks {
       this.tmpQuat.mul(this.tmpQuatMul);
       this.tmpQuat.normalize();
 
-      // 坑唇高拱、外缘缓落回原地表并增加块间高低起伏
-      float restY = node.sparseCore()
-         ? (0.24F + h5 * 0.32F)
-         : (-0.06F + lipPeak * (0.50F * (0.72F + 0.45F * node.liftStrength())) + (h5 - 0.35F) * 0.24F);
-      float pushHoriz = 0.04F + lipPeak * 0.16F + (h0 - 0.5F) * 0.12F;
+      // 块体尺寸层次：坑唇形成错落厚重岩板，坑心碎岩高抛飞散，且加厚底根扎入地面避免露底悬空
+      float randScale;
+      if (node.sparseCore()) {
+         randScale = 0.44F + h3 * 0.30F;
+      } else if (lipPeak > 0.52F && h0 > 0.58F) {
+         randScale = 1.06F + h3 * 0.28F;
+      } else {
+         randScale = 0.78F + h3 * 0.24F;
+      }
+      float depthBoost = node.sparseCore() ? 1.05F : (1.28F + lipPeak * 0.34F);
+      this.scaleXZ[slot] = Mth.clamp(node.scaleXZ() * randScale, 0.42F, 2.45F);
+      this.scaleY[slot] = Mth.clamp(height * depthBoost * Math.min(node.scaleXZ() * randScale, 1.48F), 0.34F, 2.25F);
+      float rootSink = node.sparseCore() ? 0.0F : 0.28F * Math.max(0.0F, this.scaleY[slot] - height);
 
-      // 解析抛物线瞬弹高度与周期（坑唇与坑心弹起高，外缘微震）
+      // 坑唇高拱、外缘缓落回原地表，避免最外圈整块突兀翘出草坪
+      float outerDrop = (1.0F - outerTaper) * 0.16F;
+      float restY = node.sparseCore()
+         ? (0.28F + h5 * 0.38F)
+         : (-0.06F - outerDrop - rootSink + lipPeak * (0.62F * (0.74F + 0.48F * node.liftStrength()))
+            + (h5 - 0.38F) * 0.24F * (0.24F + 0.76F * outerTaper));
+      float pushHoriz = 0.04F + lipPeak * 0.18F + (h0 - 0.5F) * 0.12F;
+
+      // 解析抛物线瞬弹高度与周期（坑心高抛碎岩、坑唇劲弹、外缘微震）
       float bMax = node.sparseCore()
-         ? (0.78F + h1 * 0.88F)
-         : Mth.clamp(0.14F + lipPeak * (0.56F + node.liftStrength() * 0.48F) + h2 * 0.22F, 0.12F, 1.65F);
-      float halfT = Math.max(bMax * 8.0F, 9.0F) * 0.5F;
+         ? (1.18F + h1 * 1.22F)
+         : Mth.clamp(0.16F + lipPeak * (0.64F + node.liftStrength() * 0.52F) + h2 * 0.24F, 0.14F, 1.85F);
+      float halfT = Math.max(bMax * 7.6F, 9.5F) * 0.5F;
       float extender = 1.0F / (halfT * halfT);
       float peakT = Mth.sqrt(bMax / extender);
 
@@ -381,12 +424,8 @@ public final class NightfallFractureBlocks {
       this.bounceExtender[slot] = extender;
       this.bouncePeakT[slot] = peakT;
       this.ballisticChunk[slot] = node.sparseCore();
-      this.ballVx[slot] = node.sparseCore() ? (node.outX() * (0.04F + h4 * 0.06F)) : 0.0F;
-      this.ballVz[slot] = node.sparseCore() ? (node.outZ() * (0.04F + h4 * 0.06F)) : 0.0F;
-
-      float randScale = node.sparseCore() ? (0.56F + h3 * 0.28F) : (0.80F + h3 * 0.24F);
-      this.scaleXZ[slot] = Mth.clamp(node.scaleXZ() * randScale, 0.45F, 2.35F);
-      this.scaleY[slot] = Mth.clamp(height * Math.min(node.scaleXZ() * randScale, 1.55F), 0.25F, 1.85F);
+      this.ballVx[slot] = node.sparseCore() ? (node.outX() * (0.068F + h4 * 0.088F)) : 0.0F;
+      this.ballVz[slot] = node.sparseCore() ? (node.outZ() * (0.068F + h4 * 0.088F)) : 0.0F;
 
       this.topU0[slot] = sprites.topU0();
       this.topV0[slot] = sprites.topV0();
@@ -412,7 +451,7 @@ public final class NightfallFractureBlocks {
          this.tintTopOnly[slot] = 0.0F;
       }
 
-      this.heat[slot] = Mth.clamp((1.05F - radialNorm * 0.85F) + h4 * 0.12F, 0.10F, 1.0F);
+      this.heat[slot] = Mth.clamp((1.14F - radialNorm * 0.78F) + h4 * 0.14F, 0.16F, 1.0F);
       this.formState[slot] = Mth.clamp(node.formState01(), 0.0F, 1.0F);
       this.age[slot] = 0;
       int jitterLife = Math.round(h5 * Math.min(72.0F, 18.0F + node.radiusRef() * 7.0F));
@@ -614,7 +653,7 @@ public final class NightfallFractureBlocks {
             this.identityQuat.slerp(this.tmpQuat, popIn, this.tmpQuat);
          }
          if (this.ballisticChunk[i] && bounceY > 0.01F) {
-            this.tmpQuatMul.rotationX(t * 0.14F);
+            this.tmpQuatMul.rotationYXZ(t * 0.18F, t * 0.24F, t * 0.13F);
             this.tmpQuat.mul(this.tmpQuatMul);
          }
 

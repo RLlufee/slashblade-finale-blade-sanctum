@@ -25,9 +25,9 @@ import org.joml.Vector3f;
 public final class NightfallWingStormVfx {
    public static final NightfallWingStormVfx INSTANCE = new NightfallWingStormVfx();
 
-   private static final int MAX_GUSTS = 28;
-   private static final int MAX_RIFTS = 28;
-   private static final int MAX_SHARDS = 180;
+   private static final int MAX_GUSTS = 48;
+   private static final int MAX_RIFTS = 40;
+   private static final int MAX_SHARDS = 260;
 
    private static final class CrescentGustSlot {
       boolean active;
@@ -63,6 +63,7 @@ public final class NightfallWingStormVfx {
       double x, y, z;
       float vx, vy, vz;
       float swirlX, swirlZ;
+      float gravity;
       float size;
       float angle;
       float angVel;
@@ -231,9 +232,9 @@ public final class NightfallWingStormVfx {
          s.x += s.vx;
          s.y += s.vy;
          s.z += s.vz;
-         // 空气阻尼 + 轻微涡旋偏摆 + 重力缓降
+         // 空气阻尼 + 轻微涡旋偏摆 + 重力缓降（D3 砸地碎岩采用更强抛物线重力）
          s.vx = s.vx * 0.94F + s.swirlX * 0.0045F;
-         s.vy = s.vy * 0.94F - 0.0042F;
+         s.vy = s.vy * 0.95F - s.gravity;
          s.vz = s.vz * 0.94F + s.swirlZ * 0.0045F;
          s.angle += s.angVel;
          if (++s.age >= s.maxAge) {
@@ -743,7 +744,12 @@ public final class NightfallWingStormVfx {
       return vbo;
    }
 
-   private void spawnCrescentGust(
+   void setDominantContext(float form01, boolean surge) {
+      this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
+      this.dominantSurge = surge;
+   }
+
+   void spawnCrescentGust(
       double cx, double cy, double cz,
       float vx, float vy, float vz,
       Vector3f outAxis, Vector3f sweepAxis,
@@ -776,7 +782,7 @@ public final class NightfallWingStormVfx {
       target.maxAge = Mth.clamp(maxAge, 8, 28);
    }
 
-   private void spawnVoidRift(
+   void spawnVoidRift(
       double cx, double cy, double cz,
       float vx, float vy, float vz,
       Vector3f axis, float halfW, float halfH, int cellIndex, boolean mirrorU,
@@ -815,6 +821,14 @@ public final class NightfallWingStormVfx {
       float vx, float vy, float vz,
       float size, int cellIndex, float goldBias, float alpha, int maxAge
    ) {
+      spawnObsidianShard(x, y, z, vx, vy, vz, 0.0042F, size, cellIndex, goldBias, alpha, maxAge);
+   }
+
+   void spawnObsidianShard(
+      double x, double y, double z,
+      float vx, float vy, float vz,
+      float gravity, float size, int cellIndex, float goldBias, float alpha, int maxAge
+   ) {
       WingShardSlot target = null;
       int oldest = -1;
       for (WingShardSlot s : this.shards) {
@@ -833,15 +847,16 @@ public final class NightfallWingStormVfx {
       target.vx = vx; target.vy = vy; target.vz = vz;
       target.swirlX = (nextFloat() - 0.5F) * 2.0F;
       target.swirlZ = (nextFloat() - 0.5F) * 2.0F;
+      target.gravity = gravity;
       target.size = size;
       target.angle = nextFloat() * 6.283185F;
-      target.angVel = (nextFloat() - 0.5F) * 0.42F;
+      target.angVel = (nextFloat() - 0.5F) * 0.46F;
       target.cellIndex = cellIndex & 3;
       target.goldBias = Mth.clamp(goldBias, 0.0F, 1.0F);
       target.alpha = Mth.clamp(alpha, 0.10F, 1.0F);
       target.seed01 = nextFloat();
       target.age = 0;
-      target.maxAge = Mth.clamp(maxAge, 10, 44);
+      target.maxAge = Mth.clamp(maxAge, 10, 48);
    }
 
    private int pickRiftCell(int order) {

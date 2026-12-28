@@ -17,17 +17,15 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Vector3f;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 永夜引擎 D3 径向气浪冲击环与全引擎 Stage 2b 热浪空气折射管理器。
+ * 永夜引擎 D3 径向气浪折射与全引擎 Stage 2b 热浪空气折射管理器。
  * <p>
  * <ul>
- *   <li>维护最多 12 道并发砸地径向冲击波，分别向 Body 层提交暗曜焦尘裙、向 HDR 层提交窄前锋紫金冲击环；</li>
- *   <li>统一向 Stage 2b {@code warpMask}（{@code nf_heat_warp}）合批提交三类空气折射几何：
+ *   <li>维护最多 12 道并发砸地径向冲击波，向 Stage 2b {@code warpMask}（{@code nf_heat_warp}）合批提交三类空气折射几何：
  *       砸地冲击波气浪环（mode 0）、活跃熔岩坑口上升热浪罩（mode 1）与 D1 龙息/爆发态拍翼热浪壳（mode 2）；</li>
- *   <li>向 {@link OpticsState} 聚合克制的紫金变形水平星芒请求（不改动 FOV）。</li>
+ *   <li>向 {@link OpticsState} 聚合紫金变形水平星芒请求（不改动 FOV）；可见水墨气浪弧与碎屑已移交 {@link NightfallWingStormVfx}。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -70,11 +68,6 @@ public final class NightfallImpactWaves {
 
    private final BufferBuilder warpBuffer = new BufferBuilder(131072);
    @Nullable private VertexBuffer warpVbo;
-   private final Vector3f tmpRel = new Vector3f();
-   private final Vector3f tmpU = new Vector3f();
-   private final Vector3f tmpV = new Vector3f();
-   private final Vector3f tmpBase = new Vector3f();
-   private final Vector3f tmpTop = new Vector3f();
 
    private NightfallImpactWaves() {
       for (int i = 0; i < MAX_WAVES; i++) {
@@ -171,102 +164,12 @@ public final class NightfallImpactWaves {
       }
    }
 
-   /** Stage 2a Body 层：在冲击波前绘制低矮深黑曜焦尘阴影裙，增强地面反差。 */
+   /** Stage 2a Body 层保留接口：可见砸地焦尘与弯月水墨浪弧由 NightfallAtmosphereEmitter 与 NightfallWingStormVfx 承载。 */
    public void renderBody(FxGeometry body, FxFrame frame) {
-      int active = this.activeWaveCount();
-      if (active <= 0) {
-         return;
-      }
-      float pt = frame.partialTick;
-      body.begin(FxGeometry.Style.RING, 1.0F, 0.45F, 0.80F, 0.28F, 0.0F, 0.0F);
-      for (WaveSlot w : this.waves) {
-         if (!w.active) {
-            continue;
-         }
-         float p = w.progress(pt);
-         float ease = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
-         float curR = w.maxRadius * (0.14F + 0.86F * ease);
-         float alpha = (1.0F - p) * (1.0F - p) * 0.68F * w.intensity;
-         if (alpha <= 0.01F) {
-            continue;
-         }
-         this.tmpRel.set(
-            (float)(w.center.x - frame.camera.x),
-            (float)(w.center.y + 0.14D - frame.camera.y),
-            (float)(w.center.z - frame.camera.z)
-         );
-         this.tmpU.set(curR, 0.0F, 0.0F);
-         this.tmpV.set(0.0F, 0.0F, curR);
-         body.quad(this.tmpRel, this.tmpU, this.tmpV, 0.006F, 0.003F, 0.014F, alpha);
-      }
-      body.end();
    }
 
-   /** Stage 2a HDR 层：绘制砸地瞬间紫金撕裂激波窄前锋与低空扩张气浪冲击锥。 */
+   /** Stage 2a HDR 层保留接口：已移除旧程序光环，改由手绘水墨气浪弧、深渊裂口与雷电柱呈现冲击。 */
    public void renderGeometry(FxGeometry hdr, FxFrame frame) {
-      int active = this.activeWaveCount();
-      if (active <= 0) {
-         return;
-      }
-      float pt = frame.partialTick;
-      // 1. 贴地紫金激波细前锋（窄线宽，深王室紫为主、爆点初瞬带古铜金）
-      hdr.begin(FxGeometry.Style.RING, 2.20F, 0.35F, 0.92F, 0.022F, 0.0F, 0.0F);
-      for (WaveSlot w : this.waves) {
-         if (!w.active) {
-            continue;
-         }
-         float p = w.progress(pt);
-         float ease = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
-         float curR = w.maxRadius * (0.16F + 0.84F * ease);
-         float alpha = Mth.clamp((1.0F - p) * (1.0F - p) * 0.86F * w.intensity, 0.0F, 1.0F);
-         if (alpha <= 0.01F) {
-            continue;
-         }
-         int rgb = NightfallAtmosphereEmitter.pickAccentRgb(w.formState01, p < 0.16F, 0.25F);
-         float r = ((rgb >> 16) & 0xFF) / 255.0F;
-         float g = ((rgb >> 8) & 0xFF) / 255.0F;
-         float b = (rgb & 0xFF) / 255.0F;
-         this.tmpRel.set(
-            (float)(w.center.x - frame.camera.x),
-            (float)(w.center.y + 0.18D - frame.camera.y),
-            (float)(w.center.z - frame.camera.z)
-         );
-         this.tmpU.set(curR, 0.0F, 0.0F);
-         this.tmpV.set(0.0F, 0.0F, curR);
-         hdr.quad(this.tmpRel, this.tmpU, this.tmpV, r, g, b, alpha);
-      }
-      hdr.end();
-
-      // 2. 低空扩张喇叭形气浪冲击锥（增强立体空间冲击纵深）
-      for (WaveSlot w : this.waves) {
-         if (!w.active) {
-            continue;
-         }
-         float p = w.progress(pt);
-         if (p > 0.72F) {
-            continue;
-         }
-         float ease = 1.0F - (1.0F - p) * (1.0F - p);
-         float baseR = w.maxRadius * (0.18F + 0.62F * ease);
-         float topR = baseR * 1.24F;
-         float height = 0.55F + 1.15F * (1.0F - p * 0.5F);
-         float alpha = (1.0F - p / 0.72F);
-         alpha = alpha * alpha * 0.62F * w.intensity;
-         int rgb = NightfallAtmosphereEmitter.pickAccentRgb(w.formState01, false, 0.24F);
-         float r = ((rgb >> 16) & 0xFF) / 255.0F;
-         float g = ((rgb >> 8) & 0xFF) / 255.0F;
-         float b = (rgb & 0xFF) / 255.0F;
-
-         this.tmpBase.set(
-            (float)(w.center.x - frame.camera.x),
-            (float)(w.center.y + 0.08D - frame.camera.y),
-            (float)(w.center.z - frame.camera.z)
-         );
-         this.tmpTop.set(this.tmpBase.x, this.tmpBase.y + height, this.tmpBase.z);
-         hdr.begin(FxGeometry.Style.SHOCK_CONE, 2.2F, 0.45F, p, 3.2F, 0.65F, 0.24F);
-         hdr.cylinder(this.tmpBase, this.tmpTop, baseR, topR, 28, p * 0.8F, r, g, b, alpha);
-         hdr.end();
-      }
    }
 
    /** Stage 2b WARP 通道：合批绘制冲击波气浪环（mode 0）、活跃陨坑上升热浪罩（mode 1）及 D1 热浪壳（mode 2）。 */

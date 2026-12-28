@@ -577,37 +577,192 @@ public final class NightfallDragonVfxOverlay {
       }
    }
 
-   /** D3 砸地瞬态古龙封印大阵气环 + 冲天深渊雷柱群。 */
+   /** D3 砸地瞬态爆发：防穿模分层古龙封印阵 + 斜升弯月水墨浪弧 + 坑心深渊空间裂口 + 抛物线暗曜碎屑 + 冲天雷柱。 */
    public void emitCraterBurstVfx(Vec3 center, float radius, float form01) {
       if (center == null || radius <= 0.4F) {
          return;
       }
       this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
+      NightfallWingStormVfx storm = NightfallWingStormVfx.INSTANCE;
+      storm.setDominantContext(form01, true);
       float goldScale = formGoldScale(form01);
       float r = Mth.clamp(radius, 1.5F, 22.0F);
 
-      // 双层贴地古龙封印大环（外扩冲击环 + 内聚压制环）
-      spawnQiRing(center.add(0.0D, 0.20D, 0.0D), new Vector3f(0.0F, 1.0F, 0.0F),
-         r * 0.28F, r * 1.65F, form01, 28, 0.96F, 0.92F * goldScale);
-      spawnQiRing(center.add(0.0D, 0.38D, 0.0D), new Vector3f(0.0F, 1.0F, 0.0F),
-         r * 0.16F, r * 1.15F, form01, 22, 0.88F, 0.40F * goldScale);
+      // 1. 分层古龙封印阵：内环收束于下陷坑心内部且保留透视露坑底，外冠抬升并压低不透明度避免糊成一片
+      spawnQiRing(center.add(0.0D, 0.48D, 0.0D), new Vector3f(0.0F, 1.0F, 0.0F),
+         r * 0.16F, r * 0.66F, form01, 22, 0.74F, 0.90F * goldScale);
+      spawnQiRing(center.add(0.0D, 1.68D, 0.0D), new Vector3f(0.0F, 1.0F, 0.0F),
+         r * 0.42F, r * 1.12F, form01, 14, 0.46F, 0.45F * goldScale);
 
-      // 8~12 条由坑心向上空与坑唇暴射的 3D 分叉深渊雷电柱
-      int bolts = Mth.clamp((int)(r * 2.0F), 7, 12);
+      // 2. 6~7 瓣沿坑唇斜向上 42° 外掀的手绘弯月裂空墨风弧，让开坑心视线并形成张扬外冠
+      int gustCount = Mth.clamp((int)(r * 0.82F), 6, 7);
+      for (int i = 0; i < gustCount; i++) {
+         float ang = (float)(i * (6.2831853D / gustCount) + nextFloat() * 0.22D);
+         float ca = Mth.cos(ang);
+         float sa = Mth.sin(ang);
+         double gx = center.x + ca * (r * 0.66D);
+         double gy = center.y + 1.18D + nextFloat() * 0.34D;
+         double gz = center.z + sa * (r * 0.66D);
+
+         // outAxis 向外上斜掀约 42°，sweepAxis 沿坑唇切向展开，避免水平横切翻块或遮挡坑心
+         this.tmpU.set(ca * 0.74F, 0.67F, sa * 0.74F).normalize();
+         this.tmpV.set(-sa, 0.0F, ca).normalize();
+         float spd = 0.17F + r * 0.017F + nextFloat() * 0.06F;
+         storm.spawnCrescentGust(
+            gx, gy, gz,
+            this.tmpU.x * spd, this.tmpU.y * (spd * 0.65F), this.tmpU.z * spd,
+            this.tmpU, this.tmpV,
+            r * 0.26F, r * (0.56F + nextFloat() * 0.16F),
+            ((i & 1) == 0 ? 0.94F : 0.48F) * goldScale,
+            0.84F,
+            14 + (i % 5)
+         );
+      }
+
+      // 3. 3~4 道自坑心纵斜撕向高空的深渊空间黑洞裂口（立于烟冠与气环之上，形成强黑芯对比）
+      int riftCount = r >= 5.5F ? 4 : 3;
+      for (int i = 0; i < riftCount; i++) {
+         float ang = (float)(i * (6.2831853D / riftCount) + nextFloat() * 0.55D);
+         float ca = Mth.cos(ang);
+         float sa = Mth.sin(ang);
+         double rx = center.x + ca * (r * (0.20D + 0.20D * nextFloat()));
+         double ry = center.y + 2.25D + nextFloat() * 1.15D;
+         double rz = center.z + sa * (r * (0.20D + 0.20D * nextFloat()));
+         this.tmpTang.set(ca * 0.28F, 0.96F, sa * 0.28F).normalize();
+         float hw = Mth.clamp(0.88F + r * 0.08F, 0.92F, 1.55F);
+         float hh = Mth.clamp(1.65F + r * 0.16F, 1.75F, 2.95F);
+         storm.spawnVoidRift(
+            rx, ry, rz,
+            ca * 0.016F, 0.028F, sa * 0.016F,
+            this.tmpTang, hw, hh, (i + (int)(nextFloat() * 2.0F)) & 3, (i & 1) == 1,
+            (0.78F + 0.22F * nextFloat()) * goldScale,
+            0.98F,
+            20 + (int)(nextFloat() * 8.0F)
+         );
+      }
+
+      // 4. 44~80 枚高抛抛物线翻滚暗曜焦岩碎瓣风暴
+      int shardCount = Mth.clamp((int)(r * 8.5F), 42, 80);
+      for (int i = 0; i < shardCount; i++) {
+         float ang = (float)(i * 2.3999632D + nextFloat() * 0.25D);
+         float ca = Mth.cos(ang);
+         float sa = Mth.sin(ang);
+         float rOff = r * (0.12F + 0.74F * nextFloat());
+         double sx = center.x + ca * rOff;
+         double sy = center.y + 0.55D + nextFloat() * 0.65D;
+         double sz = center.z + sa * rOff;
+         float outSpd = 0.14F + nextFloat() * (0.18F + r * 0.014F);
+         float upSpd = 0.28F + nextFloat() * 0.34F;
+         boolean heroSlab = i < 10;
+         float szScale = heroSlab ? (0.32F + nextFloat() * 0.20F) : (0.14F + nextFloat() * 0.16F);
+         storm.spawnObsidianShard(
+            sx, sy, sz,
+            ca * outSpd, upSpd, sa * outSpd,
+            0.022F, szScale,
+            heroSlab ? (nextFloat() > 0.45F ? 2 : 0) : (int)(nextFloat() * 3.999F),
+            (0.68F + 0.32F * nextFloat()) * goldScale,
+            0.96F,
+            24 + (int)(nextFloat() * 20.0F)
+         );
+      }
+
+      // 5. 9~13 条由坑心与裂口外缘向高空射出的细窄 3D 分叉深渊雷电柱
+      int bolts = Mth.clamp((int)(r * 1.8F), 9, 13);
       for (int i = 0; i < bolts; i++) {
          float ang = (float)(i * (6.2831853D / bolts) + nextFloat() * 0.35D);
          float ca = Mth.cos(ang);
          float sa = Mth.sin(ang);
-         double sx = center.x + ca * (r * 0.14D * nextFloat());
-         double sy = center.y + 0.15D;
-         double sz = center.z + sa * (r * 0.14D * nextFloat());
-         float reachR = r * (0.55F + 0.65F * nextFloat());
-         float height = 1.8F + r * (0.42F + 0.35F * nextFloat());
+         double sx = center.x + ca * (r * (0.18D + 0.20D * nextFloat()));
+         double sy = center.y + 0.45D;
+         double sz = center.z + sa * (r * (0.18D + 0.20D * nextFloat()));
+         float reachR = r * (0.62F + 0.66F * nextFloat());
+         float height = 2.6F + r * (0.48F + 0.36F * nextFloat());
          spawnLightningBolt(
             sx, sy, sz,
             center.x + ca * reachR, center.y + height, center.z + sa * reachR,
-            0.55F + r * 0.08F, 0.14F + nextFloat() * 0.07F,
-            ((i & 1) == 0 ? 0.92F : 0.38F) * goldScale, 0.98F, 5 + (i % 4), true
+            0.55F + r * 0.08F, 0.11F + nextFloat() * 0.055F,
+            ((i & 1) == 0 ? 0.92F : 0.38F) * goldScale, 0.96F, 5 + (i % 4), true
+         );
+      }
+   }
+
+   /** D3 方向性翻块浪墙（海啸）专属前锋爆发：前掀弯月墨风巨浪 + 犁沟空间裂口 + 飞岩碎屑 + 前跃雷弧。 */
+   public void emitStripBurstVfx(Vec3 origin, float fx, float fz, float length, float halfWidth, float form01) {
+      if (origin == null || length <= 0.5F) {
+         return;
+      }
+      this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
+      NightfallWingStormVfx storm = NightfallWingStormVfx.INSTANCE;
+      storm.setDominantContext(form01, true);
+      float goldScale = formGoldScale(form01);
+      float rx = -fz;
+      float rz = fx;
+
+      // 4 瓣沿前进方向错位前掀的弯月水墨浪弧
+      for (int i = 0; i < 4; i++) {
+         float along = length * (0.16F + 0.20F * i);
+         float side = ((i & 1) == 0 ? -1.0F : 1.0F) * halfWidth * 0.32F;
+         double gx = origin.x + fx * along + rx * side;
+         double gy = origin.y + 1.15D + nextFloat() * 0.45D;
+         double gz = origin.z + fz * along + rz * side;
+         this.tmpU.set(fx * 0.84F, 0.54F, fz * 0.84F).normalize();
+         this.tmpV.set(rx, 0.0F, rz).normalize();
+         storm.spawnCrescentGust(
+            gx, gy, gz,
+            fx * 0.28F, 0.08F, fz * 0.28F,
+            this.tmpU, this.tmpV,
+            halfWidth * 0.48F, halfWidth * 1.12F,
+            ((i & 1) == 0 ? 0.92F : 0.52F) * goldScale,
+            0.90F,
+            16 + i * 2
+         );
+      }
+
+      // 2 道沿犁沟中线纵裂的深渊空间裂口
+      for (int i = 0; i < 2; i++) {
+         float along = length * (0.28F + 0.34F * i);
+         double rpx = origin.x + fx * along + rx * ((nextFloat() - 0.5F) * halfWidth * 0.4F);
+         double rpy = origin.y + 1.45D + nextFloat() * 0.55D;
+         double rpz = origin.z + fz * along + rz * ((nextFloat() - 0.5F) * halfWidth * 0.4F);
+         this.tmpTang.set(fx * 0.35F, 0.92F, fz * 0.35F).normalize();
+         storm.spawnVoidRift(
+            rpx, rpy, rpz,
+            fx * 0.04F, 0.02F, fz * 0.04F,
+            this.tmpTang, 0.95F, 1.75F, i == 0 ? 1 : 3, i == 1,
+            0.84F * goldScale, 0.94F, 20 + i * 4
+         );
+      }
+
+      // 48 枚沿浪墙向前上方抛射的黑曜焦岩碎瓣
+      for (int i = 0; i < 48; i++) {
+         float along = length * (0.08F + 0.78F * nextFloat());
+         float side = (nextFloat() - 0.5F) * 2.0F * halfWidth * 0.85F;
+         double sx = origin.x + fx * along + rx * side;
+         double sy = origin.y + 0.70D + nextFloat() * 0.75D;
+         double sz = origin.z + fz * along + rz * side;
+         float fwdSpd = 0.22F + nextFloat() * 0.26F;
+         float sideSpd = (side >= 0.0F ? 1.0F : -1.0F) * (0.06F + nextFloat() * 0.14F);
+         float upSpd = 0.26F + nextFloat() * 0.36F;
+         storm.spawnObsidianShard(
+            sx, sy, sz,
+            fx * fwdSpd + rx * sideSpd, upSpd, fz * fwdSpd + rz * sideSpd,
+            0.022F, (i < 10 ? 0.34F : 0.16F) + nextFloat() * 0.16F,
+            (int)(nextFloat() * 3.999F),
+            (0.66F + 0.34F * nextFloat()) * goldScale,
+            0.95F, 22 + (int)(nextFloat() * 18.0F)
+         );
+      }
+
+      // 7 条沿浪墙前跃劈裂的紫金雷弧
+      for (int i = 0; i < 7; i++) {
+         float a0 = length * (0.08F + 0.12F * i);
+         float a1 = a0 + 3.2F + nextFloat() * 2.8F;
+         float s0 = (nextFloat() - 0.5F) * halfWidth;
+         float s1 = (nextFloat() - 0.5F) * halfWidth * 1.4F;
+         spawnLightningBolt(
+            origin.x + fx * a0 + rx * s0, origin.y + 0.45D, origin.z + fz * a0 + rz * s0,
+            origin.x + fx * a1 + rx * s1, origin.y + 2.2D + nextFloat() * 2.4D, origin.z + fz * a1 + rz * s1,
+            0.62F, 0.15F, ((i & 1) == 0 ? 0.92F : 0.40F) * goldScale, 0.96F, 6, true
          );
       }
    }
