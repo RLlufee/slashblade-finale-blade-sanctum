@@ -1,5 +1,7 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine;
 
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
+import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.FxCompat;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,17 +21,16 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * D1 活体骨架脊椎构建器：基于双反射平行传输（RMF）求解无扭转标架并生成分节覆瓦黑曜龙甲、
- * 雕塑东方龙首、立体双阶倒掠背棘与三叉收锋尾鳍。
+ * D1 活体骨架脊椎构建器：基于双反射平行传输（RMF）求解无扭转标架，生成流线肌肉平滑主龙躯、
+ * 背部立体覆瓦黑曜脊盾、雕塑东方龙首、双段倒掠背棘、五刃尾鳍及外廓深渊暗焰薄裙。
  * <p>
- * 支持 8~128 节连续脊椎、邻域切线平滑，并同时输出至共享 D24 管线（{@code NEW_ENTITY}）
- * 与光影包兼容回退通道（{@code vanillaMain/vanillaGlow}）。
+ * 支持 8~128 节连续脊椎，并暴露龙瞳、龙息口核、双龙须梢与尾尖的实时相机相对锚点供大气粒子与热浪模块复用。
  */
 @OnlyIn(Dist.CLIENT)
 public final class DraconicSpineBuilder {
    public static final int MIN_SEGMENTS = 8;
    public static final int MAX_SEGMENTS = 128;
-   public static final int DEFAULT_SIDES = 6;
+   public static final int DEFAULT_SIDES = 10;
    public static final int MAX_SIDES = 12;
 
    public static final int PART_SCALE_BODY = 0;
@@ -37,17 +38,49 @@ public final class DraconicSpineBuilder {
    public static final int PART_TAIL_FIN = 2;
    public static final int PART_HORN_SPIKE = 3;
    public static final int PART_EYE_WHISKER = 4;
+   public static final int PART_AURA_FLAME = 5;
+   public static final int PART_HEAD_ARMOR = 6;
 
    private static final ResourceLocation FALLBACK_TEX = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
 
-   // 六棱肌肉龙甲横截面基准轮廓（+X 侧展，+Y 背脊隆起，-Y 腹面收平）
-   private static final float[] HEX_X = new float[]{0.00F, 0.92F, 0.74F, 0.00F, -0.74F, -0.92F};
-   private static final float[] HEX_Y = new float[]{1.18F, 0.48F, -0.62F, -0.88F, -0.62F, 0.48F};
+   // 10 边形流线肌肉龙躯截面轮廓（0=背脊锐棱，左右圆润外展，5=收平腹甲，避免机械棱管感）
+   private static final float[] STREAM_X = new float[]{
+      0.00F, 0.56F, 0.96F, 0.92F, 0.54F,
+      0.00F, -0.54F, -0.92F, -0.96F, -0.56F
+   };
+   private static final float[] STREAM_Y = new float[]{
+      1.18F, 0.88F, 0.30F, -0.36F, -0.78F,
+      -0.88F, -0.78F, -0.36F, 0.30F, 0.88F
+   };
+   private static final float[] STREAM_NX = new float[]{
+      0.00F, 0.58F, 0.96F, 0.92F, 0.54F,
+      0.00F, -0.54F, -0.92F, -0.96F, -0.58F
+   };
+   private static final float[] STREAM_NY = new float[]{
+      1.00F, 0.81F, 0.28F, -0.39F, -0.84F,
+      -1.00F, -0.84F, -0.39F, 0.28F, 0.81F
+   };
 
    @FunctionalInterface
    public interface RadiusProfile {
       /** 返回沿脊进度 {@code u in [0, 1]} 处的龙躯横截面基础半径（米）。 */
       float radiusAt(float u);
+   }
+
+   /** 龙首与尾端实时相机相对坐标锚点缓存（每帧原地覆盖，减少对象分配）。 */
+   public static final class HeadAnchors {
+      boolean valid;
+      final Vector3f headCenterRel = new Vector3f();
+      final Vector3f leftEyeRel = new Vector3f();
+      final Vector3f rightEyeRel = new Vector3f();
+      final Vector3f mouthCoreRel = new Vector3f();
+      final Vector3f leftHornTipRel = new Vector3f();
+      final Vector3f rightHornTipRel = new Vector3f();
+      final Vector3f leftWhiskerTipRel = new Vector3f();
+      final Vector3f rightWhiskerTipRel = new Vector3f();
+      final Vector3f tailTipRel = new Vector3f();
+      final Vector3f[] clawRel = new Vector3f[]{new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+      int clawCount;
    }
 
    /** 扫掠龙躯外观与几何参数。 */
@@ -59,6 +92,7 @@ public final class DraconicSpineBuilder {
       float dorsalSpineScale,
       boolean emitTailFin,
       float tailFinLength,
+      boolean emitAuraFlame,
       float formState01,
       float energy01,
       float goldMask01,
@@ -68,6 +102,10 @@ public final class DraconicSpineBuilder {
       int rimAccentByte
    ) {
       public static SpineStyle defaultDragon(float formState01, float alpha, int seedByte) {
+         return defaultDragon(formState01, alpha, seedByte, false);
+      }
+
+      public static SpineStyle defaultDragon(float formState01, float alpha, int seedByte, boolean surge) {
          return new SpineStyle(
             DEFAULT_SIDES,
             1.14F,
@@ -75,27 +113,36 @@ public final class DraconicSpineBuilder {
             true,
             1.0F,
             true,
-            0.56F,
+            0.78F,
+            true,
             formState01,
-            0.80F,
-            formState01 >= 0.35F ? 0.85F : 0.0F,
+            surge ? 1.0F : 0.84F,
+            formState01 >= 0.35F ? 0.88F : 0.0F,
             alpha,
             seedByte,
-            72,
-            152
+            surge ? 235 : 88,
+            168
          );
       }
    }
 
-   /** 标准东方魔龙截面半径曲线：颈前略收、胸腹饱满、尾部细长收锋。 */
+   /** 标准东方魔龙截面半径曲线：颈根厚实承托龙颅、胸腹肌肉饱满、后段平缓收锋。 */
    public static float standardDragonRadius(float u, float baseRadius) {
       float t = Mth.clamp(u, 0.0F, 1.0F);
-      float headTaper = Mth.clamp(t / 0.10F, 0.0F, 1.0F);
-      float neckCurve = 0.78F + 0.22F * (headTaper * headTaper * (3.0F - 2.0F * headTaper));
-      float belly = 1.0F + 0.16F * Mth.sin(Mth.clamp((t - 0.06F) / 0.44F, 0.0F, 1.0F) * (float)Math.PI);
-      float tailFade = (float)Math.pow(Math.max(0.03F, 1.0F - t * 0.90F), 0.74);
-      return Math.max(0.022F, baseRadius * neckCurve * belly * tailFade);
+      float headTaper = Mth.clamp(t / 0.11F, 0.0F, 1.0F);
+      float neckCurve = 0.85F + 0.15F * (headTaper * headTaper * (3.0F - 2.0F * headTaper));
+      float belly = 1.0F + 0.22F * Mth.sin(Mth.clamp((t - 0.05F) / 0.52F, 0.0F, 1.0F) * (float)Math.PI);
+      float tailFade = (float)Math.pow(Math.max(0.032F, 1.0F - t * 0.88F), 0.66);
+      return Math.max(0.024F, baseRadius * neckCurve * belly * tailFade);
    }
+
+   private final DraconicSpineHeadAndTail headAndTail = new DraconicSpineHeadAndTail();
+   private final DraconicClawBuilder clawBuilder = new DraconicClawBuilder();
+   private final HeadAnchors headAnchors = new HeadAnchors();
+   private final Matrix4f headSkullMat = new Matrix4f();
+   private final Matrix4f headJawMat = new Matrix4f();
+   private boolean sculptedHeadActive;
+   @Nullable private SpineStyle sculptedHeadStyle;
 
    private final Vector3f[] rawPoints = new Vector3f[MAX_SEGMENTS];
    private final Vector3f[] rawTangents = new Vector3f[MAX_SEGMENTS];
@@ -104,19 +151,10 @@ public final class DraconicSpineBuilder {
    private final Vector3f[] binormals = new Vector3f[MAX_SEGMENTS];
    private final float[] uCoords = new float[MAX_SEGMENTS];
 
-   private final Vector3f[] ringFront = new Vector3f[MAX_SIDES + 1];
-   private final Vector3f[] ringRear = new Vector3f[MAX_SIDES + 1];
-   private final Vector3f[] ringBevel = new Vector3f[MAX_SIDES + 1];
    private final Vector3f[] ringPrev = new Vector3f[MAX_SIDES + 1];
    private final Vector3f[] ringCurr = new Vector3f[MAX_SIDES + 1];
    private final Vector3f[] normPrev = new Vector3f[MAX_SIDES + 1];
    private final Vector3f[] normCurr = new Vector3f[MAX_SIDES + 1];
-   private final Vector3f[] hexR0 = new Vector3f[6];
-   private final Vector3f[] hexR1 = new Vector3f[6];
-   private final Vector3f[] spkR0 = new Vector3f[4];
-
-   private final Matrix4f partMat = new Matrix4f();
-   private final Matrix4f subMat = new Matrix4f();
 
    private final Vector3f tmpV1 = new Vector3f();
    private final Vector3f tmpV2 = new Vector3f();
@@ -126,7 +164,6 @@ public final class DraconicSpineBuilder {
    private final Vector3f tmpB = new Vector3f();
    private final Vector3f tmpC = new Vector3f();
    private final Vector3f tmpD = new Vector3f();
-   private final Vector3f tmpE = new Vector3f();
    private final Vector3f tmpN = new Vector3f();
 
    private int frameCount;
@@ -140,25 +177,19 @@ public final class DraconicSpineBuilder {
          this.binormals[i] = new Vector3f();
       }
       for (int i = 0; i <= MAX_SIDES; i++) {
-         this.ringFront[i] = new Vector3f();
-         this.ringRear[i] = new Vector3f();
-         this.ringBevel[i] = new Vector3f();
          this.ringPrev[i] = new Vector3f();
          this.ringCurr[i] = new Vector3f();
          this.normPrev[i] = new Vector3f();
          this.normCurr[i] = new Vector3f();
       }
-      for (int i = 0; i < 6; i++) {
-         this.hexR0[i] = new Vector3f();
-         this.hexR1[i] = new Vector3f();
-      }
-      for (int i = 0; i < 4; i++) {
-         this.spkR0[i] = new Vector3f();
-      }
    }
 
    public int frameCount() {
       return this.frameCount;
+   }
+
+   public float uCoordAt(int index) {
+      return this.uCoords[index];
    }
 
    public Vector3f pointAt(int index) {
@@ -177,6 +208,72 @@ public final class DraconicSpineBuilder {
       return this.binormals[index];
    }
 
+   public boolean hasHeadAnchors() {
+      return this.headAnchors.valid;
+   }
+
+   public Vector3f headCenterRel() {
+      return this.headAnchors.headCenterRel;
+   }
+
+   public Vector3f leftEyeRel() {
+      return this.headAnchors.leftEyeRel;
+   }
+
+   public Vector3f rightEyeRel() {
+      return this.headAnchors.rightEyeRel;
+   }
+
+   public Vector3f mouthCoreRel() {
+      return this.headAnchors.mouthCoreRel;
+   }
+
+   public Vector3f leftHornTipRel() {
+      return this.headAnchors.leftHornTipRel;
+   }
+
+   public Vector3f rightHornTipRel() {
+      return this.headAnchors.rightHornTipRel;
+   }
+
+   public Vector3f leftWhiskerTipRel() {
+      return this.headAnchors.leftWhiskerTipRel;
+   }
+
+   public Vector3f rightWhiskerTipRel() {
+      return this.headAnchors.rightWhiskerTipRel;
+   }
+
+   public Vector3f tailTipRel() {
+      return this.headAnchors.tailTipRel;
+   }
+
+   public int clawCount() {
+      return this.headAnchors.clawCount;
+   }
+
+   public Vector3f clawRel(int index) {
+      return this.headAnchors.clawRel[Mth.clamp(index, 0, 3)];
+   }
+
+   public boolean hasSculptedHead() {
+      return this.sculptedHeadActive && this.sculptedHeadStyle != null;
+   }
+
+   public boolean renderSculptedHeadBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (!this.sculptedHeadActive || this.sculptedHeadStyle == null) {
+         return false;
+      }
+      return NightfallDragonHeadMesh.INSTANCE.renderBody(this.headSkullMat, this.headJawMat, this.sculptedHeadStyle, frame, ctx);
+   }
+
+   public boolean renderSculptedHeadHdr(float hdrGain, FxFrame frame, EnginePipeline.RenderContext ctx) {
+      if (!this.sculptedHeadActive || this.sculptedHeadStyle == null) {
+         return false;
+      }
+      return NightfallDragonHeadMesh.INSTANCE.renderHdr(this.headSkullMat, this.headJawMat, this.sculptedHeadStyle, hdrGain, frame, ctx);
+   }
+
    /**
     * 从世界坐标点列计算双反射平行传输（RMF）脊椎正交标架。
     * 索引 0 为龙头前端，索引 {@code count - 1} 为龙尾后端；{@code tangents[i]} 指向龙尾方向。
@@ -188,6 +285,7 @@ public final class DraconicSpineBuilder {
       Vector3f initialUpHint,
       @Nullable float[] rollOffsetsRad
    ) {
+      this.headAnchors.valid = false;
       int n = Math.min(count, MAX_SEGMENTS);
       if (worldPoints == null || n < 2) {
          this.frameCount = 0;
@@ -241,7 +339,7 @@ public final class DraconicSpineBuilder {
          safeNormalize(this.tangents[i], this.rawTangents[i].x, this.rawTangents[i].y, this.rawTangents[i].z);
       }
 
-      // 3. 构造第 0 节初始右手正交标架（binormal × normal = -tangent = 前进方向）
+      // 3. 构造第 0 节初始右手正交标架
       Vector3f t0 = this.tangents[0];
       Vector3f n0 = this.normals[0];
       Vector3f b0 = this.binormals[0];
@@ -314,18 +412,68 @@ public final class DraconicSpineBuilder {
       }
 
       this.frameCount = n;
+      this.headAnchors.tailTipRel.set(this.rawPoints[n - 1]);
       return true;
    }
 
-   /** 输出分节覆瓦六棱黑曜龙甲、雕塑龙首、背棘与三叉尾鳍至 {@code NEW_ENTITY}，返回顶点数。 */
    public int emitSweptMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style) {
+      return emitSweptMesh(builder, profile, style, 0.0F);
+   }
+
+   /**
+    * 输出连续流线肌肉黑曜主龙躯、背部覆瓦脊盾、雕塑龙首（或 V4 静态雕塑龙首变换与动态长须）、
+    * 双段倒掠背棘与五刃尾鳍。返回提交到动态缓冲区的顶点数。
+    */
+   public int emitSweptMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style, float timeSec) {
+      this.sculptedHeadActive = false;
+      this.sculptedHeadStyle = null;
       if (this.frameCount < 2 || style.alpha() <= 0.004F) {
          return 0;
       }
       int verts = 0;
       int segCount = this.frameCount - 1;
 
-      // 1. 分节覆瓦六棱黑曜龙甲（每节前缘收窄插入上节甲裙，后缘微扩并倒角封边形成立体鳞甲台阶）
+      // 1. 连续流线 10 边形肌肉主龙躯（连续共享节点与平滑法线，UV.x 贯穿 0..1，供着色器渲染覆瓦菱鳞与沿脊熔脉）
+      for (int i = 0; i < this.frameCount; i++) {
+         float u = this.uCoords[i];
+         float rad = Math.max(0.016F, profile.radiusAt(u));
+         // 轻微周期肌肉起伏（约 ±3.5%）增加有机张力，但不产生机械节环台阶
+         float muscleWave = 1.0F + 0.035F * Mth.sin(u * 26.0F);
+         buildStreamlinedRing(
+            this.rawPoints[i], this.binormals[i], this.normals[i],
+            rad * muscleWave, style.dorsalRidgeScale(),
+            this.ringCurr, this.normCurr
+         );
+         if (i > 0) {
+            float uPrev = this.uCoords[i - 1];
+            for (int k = 0; k < DEFAULT_SIDES; k++) {
+               int kn = (k + 1) % DEFAULT_SIDES;
+               float v0 = (float)k / (float)DEFAULT_SIDES;
+               float v1 = (float)(k + 1) / (float)DEFAULT_SIDES;
+               emitTriStatic(
+                  builder,
+                  this.ringPrev[k], this.normPrev[k], uPrev, v0,
+                  this.ringCurr[k], this.normCurr[k], u, v0,
+                  this.ringCurr[kn], this.normCurr[kn], u, v1,
+                  style, PART_SCALE_BODY, style.rimAccentByte()
+               );
+               emitTriStatic(
+                  builder,
+                  this.ringPrev[k], this.normPrev[k], uPrev, v0,
+                  this.ringCurr[kn], this.normCurr[kn], u, v1,
+                  this.ringPrev[kn], this.normPrev[kn], uPrev, v1,
+                  style, PART_SCALE_BODY, style.rimAccentByte()
+               );
+               verts += 6;
+            }
+         }
+         for (int k = 0; k < DEFAULT_SIDES; k++) {
+            this.ringPrev[k].set(this.ringCurr[k]);
+            this.normPrev[k].set(this.normCurr[k]);
+         }
+      }
+
+      // 2. 背部立体覆瓦黑曜脊盾、贴身肋鳍刺与双段倒掠背棘
       for (int i = 0; i < segCount; i++) {
          float u0 = this.uCoords[i];
          float u1 = this.uCoords[i + 1];
@@ -337,81 +485,107 @@ public final class DraconicSpineBuilder {
             continue;
          }
 
-         // 前环略向前延伸 8%（收窄 0.88x），后环略向后覆压 18%（外扩 1.05x）
-         this.tmpA.set(this.rawPoints[i]).fma(-segLen * 0.08F, this.tangents[i]);
-         this.tmpB.set(this.rawPoints[i + 1]).fma(segLen * 0.18F, this.tangents[i + 1]);
-         this.tmpC.set(this.rawPoints[i + 1]).fma(segLen * 0.04F, this.tangents[i + 1]);
-
-         buildHexArmorRing(this.tmpA, this.binormals[i], this.normals[i], rad0 * 0.88F, style.dorsalRidgeScale(), this.ringFront);
-         buildHexArmorRing(this.tmpB, this.binormals[i + 1], this.normals[i + 1], rad1 * 1.05F, style.dorsalRidgeScale(), this.ringRear);
-         buildHexArmorRing(this.tmpC, this.binormals[i + 1], this.normals[i + 1], rad1 * 0.82F, style.dorsalRidgeScale(), this.ringBevel);
-
-         // 主甲面（硬面法线凸显黑曜棱角）
-         for (int k = 0; k < 6; k++) {
-            int kn = (k + 1) % 6;
-            float v0 = (float)k / 6.0F;
-            float v1 = (float)(k + 1) / 6.0F;
-            verts += emitFlatQuad(
+         if (uMid > 0.03F && uMid < 0.88F) {
+            verts += this.headAndTail.emitDorsalArmorShieldAndRibs(
                builder,
-               this.ringFront[k], this.ringRear[k], this.ringRear[kn], this.ringFront[kn],
-               0.0F, v0, 0.88F, v0, 0.88F, v1, 0.0F, v1,
-               style, PART_SCALE_BODY, style.rimAccentByte()
-            );
-            // 后缘倒角甲裙收口（vUv.x 位于 [0.88..1.0]，用于凹槽暗影与窄脉识别）
-            verts += emitFlatQuad(
-               builder,
-               this.ringRear[k], this.ringBevel[k], this.ringBevel[kn], this.ringRear[kn],
-               0.88F, v0, 1.0F, v0, 1.0F, v1, 0.88F, v1,
-               style, PART_SCALE_BODY, style.rimAccentByte()
+               this.rawPoints[i], this.rawPoints[i + 1],
+               this.binormals[i], this.normals[i], this.tangents[i],
+               this.binormals[i + 1], this.normals[i + 1], this.tangents[i + 1],
+               uMid, rad0, rad1, segLen, style
             );
          }
 
-         // 胸腹段两侧微展龙肋鳞翼棱
-         if (uMid > 0.05F && uMid < 0.84F && rad1 > 0.045F) {
-            verts += emitSideRibScale(builder, i, rad0, rad1, segLen, style);
-         }
-
-         // 每节背部双阶倒掠黑曜龙脊棘（主棘/副棘交替）
          if (style.emitDorsalSpines() && uMid > 0.04F && uMid < 0.90F) {
-            verts += emitSegmentDorsalSpine(builder, i, uMid, rad0, rad1, segLen, style);
+            verts += this.headAndTail.emitSegmentDorsalSpine(
+               builder,
+               this.rawPoints[i], this.rawPoints[i + 1],
+               this.binormals[i], this.normals[i], this.tangents[i],
+               i, uMid, rad0, rad1, segLen, style
+            );
          }
       }
 
-      // 颈首封闭锥（若未启用雕塑龙首时封口）
+      // 2b. 立体 3D 黑曜龙爪（前胸双爪 + 后胯双爪，带护肩、肘刃与五指弯勾镰爪）
+      if (style.emitDragonHead()) {
+         verts += this.clawBuilder.emitAllDragonClaws(
+            builder,
+            this.rawPoints, this.normals, this.binormals, this.tangents, this.uCoords,
+            this.frameCount, profile, style, timeSec, this.headAnchors
+         );
+      }
+
+      // 3. 颈首封闭锥或雕塑东方魔龙首
       if (!style.emitDragonHead()) {
          float rHead = Math.max(0.016F, profile.radiusAt(0.0F));
-         buildHexArmorRing(this.rawPoints[0], this.binormals[0], this.normals[0], rHead * 0.88F, style.dorsalRidgeScale(), this.ringFront);
-         this.tmpA.set(this.rawPoints[0]).fma(-rHead * 0.85F, this.tangents[0]);
-         for (int k = 0; k < 6; k++) {
-            int kn = (k + 1) % 6;
-            verts += emitFlatTri(builder, this.tmpA, this.ringFront[kn], this.ringFront[k],
-               0.0F, 0.5F, 0.1F, (float)kn / 6.0F, 0.1F, (float)k / 6.0F, style, PART_SCALE_BODY, style.rimAccentByte());
+         buildStreamlinedRing(this.rawPoints[0], this.binormals[0], this.normals[0], rHead, style.dorsalRidgeScale(), this.ringCurr, this.normCurr);
+         this.tmpA.set(this.rawPoints[0]).fma(-rHead * 0.95F, this.tangents[0]);
+         for (int k = 0; k < DEFAULT_SIDES; k++) {
+            int kn = (k + 1) % DEFAULT_SIDES;
+            computeTriNormal(this.tmpA, this.ringCurr[kn], this.ringCurr[k], this.tmpN);
+            emitTriStatic(builder, this.tmpA, this.tmpN, 0.0F, 0.5F, this.ringCurr[kn], this.tmpN, 0.05F, (float)kn / DEFAULT_SIDES,
+               this.ringCurr[k], this.tmpN, 0.05F, (float)k / DEFAULT_SIDES, style, PART_SCALE_BODY, style.rimAccentByte());
+            verts += 3;
          }
       } else {
-         verts += emitSculptedDragonHead(builder, profile, style);
+         float refRad = Math.max(profile.radiusAt(0.0F), profile.radiusAt(0.12F));
+         if (NightfallDragonHeadMesh.INSTANCE.isAvailable()) {
+            boolean surge = style.pulseByte() >= 180;
+            NightfallDragonHeadMesh.INSTANCE.computeHeadTransforms(
+               this.rawPoints[0], this.binormals[0], this.normals[0], this.tangents[0],
+               refRad, timeSec, surge, this.headSkullMat, this.headJawMat, this.headAnchors
+            );
+            verts += NightfallDragonHeadMesh.INSTANCE.emitAnimatedWhiskers(
+               builder, this.headSkullMat, timeSec, style, this.headAnchors
+            );
+            this.sculptedHeadActive = true;
+            this.sculptedHeadStyle = style;
+         } else {
+            verts += this.headAndTail.emitSculptedDragonHead(
+               builder, this.rawPoints[0], this.binormals[0], this.normals[0], this.tangents[0],
+               refRad, style, this.headAnchors
+            );
+         }
       }
 
-      // 尾部封闭尖锥 + 立体三叉收锋尾鳍
+      // 4. 尾端封闭尖锥 + 立体五刃收锋尾鳍
       int last = this.frameCount - 1;
       float tailRad = Math.max(0.016F, profile.radiusAt(1.0F));
-      buildHexArmorRing(this.rawPoints[last], this.binormals[last], this.normals[last], tailRad * 0.85F, style.dorsalRidgeScale(), this.ringRear);
-      this.tmpA.set(this.rawPoints[last]).fma(tailRad * 1.45F, this.tangents[last]);
-      for (int k = 0; k < 6; k++) {
-         int kn = (k + 1) % 6;
-         verts += emitFlatTri(builder, this.ringRear[k], this.ringRear[kn], this.tmpA,
-            0.85F, (float)k / 6.0F, 0.85F, (float)kn / 6.0F, 1.0F, 0.5F, style, PART_SCALE_BODY, style.rimAccentByte());
+      buildStreamlinedRing(this.rawPoints[last], this.binormals[last], this.normals[last], tailRad, style.dorsalRidgeScale(), this.ringCurr, this.normCurr);
+      this.tmpA.set(this.rawPoints[last]).fma(tailRad * 1.65F, this.tangents[last]);
+      for (int k = 0; k < DEFAULT_SIDES; k++) {
+         int kn = (k + 1) % DEFAULT_SIDES;
+         computeTriNormal(this.ringCurr[k], this.ringCurr[kn], this.tmpA, this.tmpN);
+         emitTriStatic(builder, this.ringCurr[k], this.tmpN, 0.96F, (float)k / DEFAULT_SIDES,
+            this.ringCurr[kn], this.tmpN, 0.96F, (float)kn / DEFAULT_SIDES,
+            this.tmpA, this.tmpN, 1.0F, 0.5F, style, PART_SCALE_BODY, style.rimAccentByte());
+         verts += 3;
       }
+      this.headAnchors.tailTipRel.set(this.tmpA);
 
       if (style.emitTailFin() && style.tailFinLength() > 0.05F) {
-         verts += emitTailFin(builder, profile, style);
+         verts += this.headAndTail.emitTailFin(
+            builder, this.rawPoints[last], this.binormals[last], this.normals[last], this.tangents[last],
+            profile.radiusAt(0.84F), style.tailFinLength(), style, this.headAnchors.tailTipRel
+         );
       }
       return verts;
    }
 
    /**
-    * Iris/Oculus 光影双轨回退提交（vanillaMain 深黑曜实体 + vanillaGlow 龙脊微光）。
-    * 在阴影 Pass（{@link FxCompat#shadowPass()}）中直接返回。
+    * 输出半透明外廓深渊暗焰薄裙（{@link #PART_AURA_FLAME}）。
+    * 调用方应在实体通道写入 D24 深度之后以 {@code depthMask(false)} 独立绘制，避免半透明焰片遮挡后方龙躯。
     */
+   public int emitAuraFlameMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style) {
+      if (this.frameCount < 2 || !style.emitAuraFlame() || style.alpha() <= 0.004F) {
+         return 0;
+      }
+      return this.headAndTail.emitAuraFlameVeil(
+         builder, this.rawPoints, this.normals, this.binormals, this.tangents,
+         this.uCoords, this.frameCount, profile, style
+      );
+   }
+
+   /** Iris/Oculus 光影双轨回退提交（vanillaMain 深黑曜实体 + vanillaGlow 龙脊微光，跳过 ShadowPass）。 */
    public void emitVanillaFallback(
       MultiBufferSource buffers,
       PoseStack poseStack,
@@ -428,21 +602,21 @@ public final class DraconicSpineBuilder {
       int alphaByte = Mth.clamp(Math.round(style.alpha() * 255.0F), 0, 255);
       for (int i = 0; i < this.frameCount; i++) {
          float rad = Math.max(0.016F, profile.radiusAt(this.uCoords[i]));
-         buildHexArmorRingWithNormals(this.rawPoints[i], this.binormals[i], this.normals[i], rad, style.dorsalRidgeScale(), this.ringCurr, this.normCurr);
+         buildStreamlinedRing(this.rawPoints[i], this.binormals[i], this.normals[i], rad, style.dorsalRidgeScale(), this.ringCurr, this.normCurr);
          if (i > 0) {
-            for (int s = 0; s < 6; s++) {
-               int sn = (s + 1) % 6;
+            for (int s = 0; s < DEFAULT_SIDES; s++) {
+               int sn = (s + 1) % DEFAULT_SIDES;
                emitVanillaQuad(
                   mainVc, pose, normMat,
                   this.ringPrev[s], this.normPrev[s],
                   this.ringCurr[s], this.normCurr[s],
                   this.ringCurr[sn], this.normCurr[sn],
                   this.ringPrev[sn], this.normPrev[sn],
-                  22, 16, 40, alphaByte, LightTexture.FULL_BRIGHT
+                  14, 10, 26, alphaByte, LightTexture.FULL_BRIGHT
                );
             }
          }
-         for (int s = 0; s < 6; s++) {
+         for (int s = 0; s < DEFAULT_SIDES; s++) {
             this.ringPrev[s].set(this.ringCurr[s]);
             this.normPrev[s].set(this.normCurr[s]);
          }
@@ -453,10 +627,10 @@ public final class DraconicSpineBuilder {
       int gr = hasGold ? 235 : 175;
       int gg = hasGold ? 165 : 42;
       int gb = hasGold ? 44 : 245;
-      int ga = Mth.clamp(Math.round(style.alpha() * 190.0F), 0, 255);
+      int ga = Mth.clamp(Math.round(style.alpha() * 200.0F), 0, 255);
       for (int i = 1; i < this.frameCount; i++) {
-         float r0 = profile.radiusAt(this.uCoords[i - 1]) * style.dorsalRidgeScale() * 1.16F;
-         float r1 = profile.radiusAt(this.uCoords[i]) * style.dorsalRidgeScale() * 1.16F;
+         float r0 = profile.radiusAt(this.uCoords[i - 1]) * style.dorsalRidgeScale() * 1.18F;
+         float r1 = profile.radiusAt(this.uCoords[i]) * style.dorsalRidgeScale() * 1.18F;
          float w0 = Math.max(0.012F, r0 * 0.20F);
          float w1 = Math.max(0.012F, r1 * 0.20F);
          this.tmpA.set(this.rawPoints[i - 1]).fma(r0, this.normals[i - 1]).fma(-w0, this.binormals[i - 1]);
@@ -468,338 +642,20 @@ public final class DraconicSpineBuilder {
       }
    }
 
-   private void buildHexArmorRing(
-      Vector3f center, Vector3f right, Vector3f up, float radius, float ridgeScale, Vector3f[] outPos
+   private static void buildStreamlinedRing(
+      Vector3f center, Vector3f right, Vector3f up, float radius, float ridgeScale,
+      Vector3f[] outPos, Vector3f[] outNorm
    ) {
-      for (int k = 0; k < 6; k++) {
-         float lx = HEX_X[k] * radius;
-         float ly = HEX_Y[k] * radius * (k == 0 ? ridgeScale : 1.0F);
+      for (int k = 0; k < DEFAULT_SIDES; k++) {
+         float lx = STREAM_X[k] * radius;
+         float ly = STREAM_Y[k] * radius * (k == 0 ? ridgeScale : 1.0F);
          outPos[k].set(center).fma(lx, right).fma(ly, up);
-      }
-   }
-
-   private void buildHexArmorRingWithNormals(
-      Vector3f center, Vector3f right, Vector3f up, float radius, float ridgeScale, Vector3f[] outPos, Vector3f[] outNorm
-   ) {
-      for (int k = 0; k < 6; k++) {
-         float lx = HEX_X[k] * radius;
-         float ly = HEX_Y[k] * radius * (k == 0 ? ridgeScale : 1.0F);
-         outPos[k].set(center).fma(lx, right).fma(ly, up);
-         outNorm[k].set(right).mul(HEX_X[k]).fma(HEX_Y[k], up);
+         outNorm[k].set(right).mul(STREAM_NX[k]).fma(STREAM_NY[k], up);
          safeNormalize(outNorm[k], up.x, up.y, up.z);
       }
    }
 
-   /** 输出单节两侧对称微展黑曜龙肋鳞翼棱。 */
-   private int emitSideRibScale(
-      BufferBuilder builder, int idx, float rad0, float rad1, float segLen, SpineStyle style
-   ) {
-      Vector3f p0 = this.rawPoints[idx];
-      Vector3f p1 = this.rawPoints[idx + 1];
-      Vector3f b = this.binormals[idx];
-      Vector3f n = this.normals[idx];
-      Vector3f t = this.tangents[idx];
-      float rad = 0.5F * (rad0 + rad1);
-      int verts = 0;
-
-      for (int side = -1; side <= 1; side += 2) {
-         float s = (float)side;
-         this.tmpA.set(p0).fma(s * rad * 0.84F, b).fma(rad * 0.36F, n).fma(segLen * 0.12F, t);
-         this.tmpB.set(p1).fma(s * rad * 0.78F, b).fma(-rad * 0.20F, n).fma(segLen * 0.05F, t);
-         this.tmpC.set(p1).fma(s * rad * 1.38F, b).fma(rad * 0.14F, n).fma(segLen * 0.34F, t);
-         this.tmpD.set(p0).fma(s * rad * 0.76F, b).fma(rad * 0.08F, n).fma(segLen * 0.36F, t);
-
-         if (side > 0) {
-            verts += emitFlatTri(builder, this.tmpA, this.tmpB, this.tmpC, 0.2F, 0.2F, 0.8F, 0.2F, 0.9F, 0.95F, style, PART_SCALE_BODY, style.rimAccentByte());
-            verts += emitFlatTri(builder, this.tmpA, this.tmpC, this.tmpD, 0.2F, 0.2F, 0.9F, 0.95F, 0.5F, 0.4F, style, PART_SCALE_BODY, style.rimAccentByte());
-         } else {
-            verts += emitFlatTri(builder, this.tmpA, this.tmpC, this.tmpB, 0.2F, 0.2F, 0.9F, 0.95F, 0.8F, 0.2F, style, PART_SCALE_BODY, style.rimAccentByte());
-            verts += emitFlatTri(builder, this.tmpA, this.tmpD, this.tmpC, 0.2F, 0.2F, 0.5F, 0.4F, 0.9F, 0.95F, style, PART_SCALE_BODY, style.rimAccentByte());
-         }
-      }
-      return verts;
-   }
-
-   /** 输出单节立体倒掠黑曜龙脊棘（四棱闭合厚刀刃，奇偶节主副交替）。 */
-   private int emitSegmentDorsalSpine(
-      BufferBuilder builder, int idx, float uMid, float rad0, float rad1, float segLen, SpineStyle style
-   ) {
-      float rad = 0.5F * (rad0 + rad1);
-      float tier = (idx % 2 == 0) ? 1.0F : 0.68F;
-      float spineH = rad * 1.42F * tier * style.dorsalSpineScale();
-      float rootLift = rad * style.dorsalRidgeScale() * 1.02F;
-      float halfW = Math.max(0.012F, rad * 0.19F);
-
-      Vector3f p0 = this.rawPoints[idx];
-      Vector3f p1 = this.rawPoints[idx + 1];
-      Vector3f n = this.normals[idx];
-      Vector3f b = this.binormals[idx];
-      Vector3f t = this.tangents[idx];
-
-      // 前刃根、左右厚基座、后倒掠尖峰
-      this.tmpA.set(p0).fma(rootLift, n).fma(segLen * 0.08F, t);
-      this.tmpB.set(p1).fma(rootLift * 0.96F, n).fma(halfW, b).fma(-segLen * 0.08F, t);
-      this.tmpC.set(p1).fma(rootLift * 0.96F, n).fma(-halfW, b).fma(-segLen * 0.08F, t);
-      this.tmpD.set(p1).fma(rootLift + spineH, n).fma(segLen * 0.58F + spineH * 0.46F, t);
-
-      int verts = 0;
-      verts += emitFlatTri(builder, this.tmpA, this.tmpB, this.tmpD, uMid, 0.05F, uMid, 0.15F, uMid, 1.0F, style, PART_DORSAL_SPINE, 210);
-      verts += emitFlatTri(builder, this.tmpA, this.tmpD, this.tmpC, uMid, 0.05F, uMid, 1.0F, uMid, 0.15F, style, PART_DORSAL_SPINE, 210);
-      verts += emitFlatTri(builder, this.tmpB, this.tmpC, this.tmpD, uMid, 0.15F, uMid, 0.15F, uMid, 1.0F, style, PART_DORSAL_SPINE, 90);
-      return verts;
-   }
-
-   /** 输出多切面雕塑东方神龙首（颅骨 + 尖吻 + 鼻角 + 额脊 + 下颌 + V 形三段巨角 + 颊刺 + 獠牙 + 双龙瞳 + 长龙须）。 */
-   private int emitSculptedDragonHead(BufferBuilder builder, RadiusProfile profile, SpineStyle style) {
-      float refRad = Math.max(profile.radiusAt(0.0F), profile.radiusAt(0.12F));
-      float hs = Math.max(0.16F, refRad * 1.48F);
-
-      // 构造龙首局部右手坐标系（+X = binormal, +Y = normal, +Z = -tangent 即朝向前进方向）
-      Vector3f rx = this.binormals[0];
-      Vector3f ry = this.normals[0];
-      Vector3f rz = this.tmpV1.set(this.tangents[0]).negate();
-      Vector3f p0 = this.rawPoints[0];
-      this.partMat.set(
-         rx.x * hs, rx.y * hs, rx.z * hs, 0.0F,
-         ry.x * hs, ry.y * hs, ry.z * hs, 0.0F,
-         rz.x * hs * 1.16F, rz.y * hs * 1.16F, rz.z * hs * 1.16F, 0.0F,
-         p0.x, p0.y, p0.z, 1.0F
-      );
-
-      int verts = 0;
-      // 主颅骨 + 菱形上吻 + 吻尖 + 鼻角 + 额脊皇冠刺 + 微张下颌 + 下颏刺
-      verts += emitLocalHex(builder, this.partMat, 0.0F, 0.16F, -0.58F, 0.0F, 0.20F, 0.18F, 0.44F, 0.36F, 0.40F, 0.32F, style, PART_SCALE_BODY, 80);
-      verts += emitLocalHex(builder, this.partMat, 0.0F, 0.12F, 0.14F, 0.0F, 0.02F, 0.96F, 0.32F, 0.22F, 0.16F, 0.14F, style, PART_SCALE_BODY, 80);
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, 0.06F, 0.88F, 0.0F, 0.03F, 1.22F, 0.11F, 0.09F, style, PART_SCALE_BODY, 80);
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, 0.14F, 0.84F, 0.0F, 0.36F, 1.00F, 0.07F, 0.07F, style, PART_HORN_SPIKE, 200);
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, 0.48F, -0.10F, 0.0F, 0.80F, -0.45F, 0.16F, 0.14F, style, PART_HORN_SPIKE, 190);
-      verts += emitLocalHex(builder, this.partMat, 0.0F, -0.16F, -0.18F, 0.0F, -0.46F, 0.76F, 0.28F, 0.12F, 0.14F, 0.09F, style, PART_SCALE_BODY, 80);
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, -0.48F, 0.66F, 0.0F, -0.64F, 0.92F, 0.11F, 0.08F, style, PART_SCALE_BODY, 80);
-
-      // 左右对称 V 形三段弯掠巨角、颊侧鬃刺、獠牙与两段飘逸长龙须
-      for (int side = -1; side <= 1; side += 2) {
-         float s = (float)side;
-         // V 形三段巨角
-         verts += emitLocalHex(builder, this.partMat, s * 0.24F, 0.38F, -0.10F, s * 0.48F, 0.74F, -0.64F, 0.14F, 0.12F, 0.09F, 0.09F, style, PART_HORN_SPIKE, 90);
-         verts += emitLocalHex(builder, this.partMat, s * 0.48F, 0.74F, -0.64F, s * 0.64F, 1.06F, -1.24F, 0.09F, 0.09F, 0.05F, 0.05F, style, PART_HORN_SPIKE, 185);
-         verts += emitLocalSpk(builder, this.partMat, s * 0.64F, 1.06F, -1.24F, s * 0.76F, 1.32F, -1.68F, 0.05F, 0.05F, style, PART_HORN_SPIKE, 225);
-
-         // 颊侧双层鬃刺
-         verts += emitLocalSpk(builder, this.partMat, s * 0.36F, 0.14F, -0.18F, s * 0.78F, 0.28F, -0.78F, 0.10F, 0.08F, style, PART_HORN_SPIKE, 90);
-         verts += emitLocalSpk(builder, this.partMat, s * 0.34F, -0.08F, -0.14F, s * 0.72F, -0.16F, -0.74F, 0.09F, 0.07F, style, PART_HORN_SPIKE, 185);
-
-         // 两段波浪后掠东方神龙长须（rimByte=120 标识流光龙须）
-         verts += emitLocalHex(builder, this.partMat, s * 0.18F, 0.00F, 0.78F, s * 0.58F, -0.18F, 0.18F, 0.042F, 0.036F, 0.030F, 0.028F, style, PART_EYE_WHISKER, 120);
-         verts += emitLocalSpk(builder, this.partMat, s * 0.58F, -0.18F, 0.18F, s * 0.92F, 0.04F, -0.98F, 0.030F, 0.026F, style, PART_EYE_WHISKER, 130);
-
-         // 上颌双獠牙
-         verts += emitLocalSpk(builder, this.partMat, s * 0.16F, -0.04F, 0.74F, s * 0.15F, -0.28F, 0.76F, 0.042F, 0.042F, style, PART_HORN_SPIKE, 220);
-         verts += emitLocalSpk(builder, this.partMat, s * 0.22F, -0.02F, 0.44F, s * 0.21F, -0.22F, 0.46F, 0.036F, 0.036F, style, PART_HORN_SPIKE, 210);
-
-         // 左右立体八面切割龙瞳（rimByte=255 标识炽亮瞳光）
-         this.subMat.set(this.partMat)
-            .translate(s * 0.29F, 0.19F, 0.34F)
-            .rotateY(s * 0.35F)
-            .rotateZ(-s * 0.30F)
-            .scale(0.19F, 0.105F, 0.145F);
-         verts += emitLocalCrystal(builder, this.subMat, style, PART_EYE_WHISKER, 255);
-      }
-
-      // 咆哮口中龙息内芒晶核（rimByte=200 标识紫金龙息内核）
-      this.subMat.set(this.partMat).translate(0.0F, -0.22F, 0.44F).scale(0.17F, 0.14F, 0.23F);
-      verts += emitLocalCrystal(builder, this.subMat, style, PART_EYE_WHISKER, 200);
-      return verts;
-   }
-
-   /** 输出立体三叉收锋黑曜尾鳍（中央长锋 + 上下斜掠厚叉刃）。 */
-   private int emitTailFin(BufferBuilder builder, RadiusProfile profile, SpineStyle style) {
-      int last = this.frameCount - 1;
-      Vector3f rx = this.binormals[last];
-      Vector3f ry = this.normals[last];
-      Vector3f rz = this.tmpV1.set(this.tangents[last]).negate();
-      Vector3f p = this.rawPoints[last];
-      float scaleR = Math.max(0.10F, profile.radiusAt(0.84F) * 1.40F);
-      float scaleZ = Math.max(0.20F, style.tailFinLength() * 0.56F);
-
-      this.partMat.set(
-         rx.x * scaleR, rx.y * scaleR, rx.z * scaleR, 0.0F,
-         ry.x * scaleR, ry.y * scaleR, ry.z * scaleR, 0.0F,
-         rz.x * scaleZ, rz.y * scaleZ, rz.z * scaleZ, 0.0F,
-         p.x, p.y, p.z, 1.0F
-      );
-
-      int verts = 0;
-      // 中央立体厚锋刃（向 -Z 即龙尾后方收尖）
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, 0.0F, 0.28F, 0.0F, 0.0F, -1.62F, 0.12F, 0.24F, style, PART_TAIL_FIN, 220);
-      // 上叉厚刃
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, 0.10F, 0.18F, 0.0F, 0.72F, -1.10F, 0.09F, 0.16F, style, PART_TAIL_FIN, 205);
-      // 下叉厚刃
-      verts += emitLocalSpk(builder, this.partMat, 0.0F, -0.10F, 0.18F, 0.0F, -0.56F, -0.98F, 0.09F, 0.15F, style, PART_TAIL_FIN, 205);
-      return verts;
-   }
-
-   /** 在局部空间两点之间构造封闭六棱柱并变换输出。 */
-   private int emitLocalHex(
-      BufferBuilder builder, Matrix4f m,
-      float x0, float y0, float z0, float x1, float y1, float z1,
-      float w0, float h0, float w1, float h1,
-      SpineStyle style, int partType, int rimByte
-   ) {
-      float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-      float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-      if (len < 1.0E-5F) {
-         return 0;
-      }
-      float fx = dx / len, fy = dy / len, fz = dz / len;
-      float ux = 0.0F, uy = 1.0F, uz = 0.0F;
-      if (Math.abs(fy) > 0.92F) {
-         uy = 0.0F;
-         uz = 1.0F;
-      }
-      float rx = fy * uz - fz * uy;
-      float ry = fz * ux - fx * uz;
-      float rz = fx * uy - fy * ux;
-      float rl = Mth.sqrt(rx * rx + ry * ry + rz * rz);
-      if (rl < 1.0E-5F) {
-         rx = 1.0F;
-         ry = 0.0F;
-         rz = 0.0F;
-      } else {
-         rx /= rl;
-         ry /= rl;
-         rz /= rl;
-      }
-      float bx = ry * fz - rz * fy;
-      float by = rz * fx - rx * fz;
-      float bz = rx * fy - ry * fx;
-
-      fillHexRing(m, x0, y0, z0, rx, ry, rz, bx, by, bz, w0, h0, this.hexR0);
-      fillHexRing(m, x1, y1, z1, rx, ry, rz, bx, by, bz, w1, h1, this.hexR1);
-
-      int verts = 0;
-      for (int k = 0; k < 6; k++) {
-         int kn = (k + 1) % 6;
-         float u0 = (float)k / 6.0F;
-         float u1 = (float)(k + 1) / 6.0F;
-         verts += emitFlatQuad(builder, this.hexR0[k], this.hexR1[k], this.hexR1[kn], this.hexR0[kn],
-            u0, 0.0F, u0, 0.85F, u1, 0.85F, u1, 0.0F, style, partType, rimByte);
-      }
-      m.transformPosition(x0, y0, z0, this.tmpA);
-      m.transformPosition(x1, y1, z1, this.tmpB);
-      for (int k = 0; k < 6; k++) {
-         int kn = (k + 1) % 6;
-         verts += emitFlatTri(builder, this.tmpA, this.hexR0[kn], this.hexR0[k], 0.5F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, style, partType, rimByte);
-         verts += emitFlatTri(builder, this.tmpB, this.hexR1[k], this.hexR1[kn], 0.5F, 0.85F, 0.0F, 0.85F, 1.0F, 0.85F, style, partType, rimByte);
-      }
-      return verts;
-   }
-
-   private static void fillHexRing(
-      Matrix4f m, float px, float py, float pz,
-      float rx, float ry, float rz, float bx, float by, float bz,
-      float w, float h, Vector3f[] out
-   ) {
-      m.transformPosition(px + bx * h, py + by * h, pz + bz * h, out[0]);
-      m.transformPosition(px + rx * w + bx * h * 0.35F, py + ry * w + by * h * 0.35F, pz + rz * w + bz * h * 0.35F, out[1]);
-      m.transformPosition(px + rx * w * 0.80F - bx * h * 0.55F, py + ry * w * 0.80F - by * h * 0.55F, pz + rz * w * 0.80F - bz * h * 0.55F, out[2]);
-      m.transformPosition(px - bx * h * 0.80F, py - by * h * 0.80F, pz - bz * h * 0.80F, out[3]);
-      m.transformPosition(px - rx * w * 0.80F - bx * h * 0.55F, py - ry * w * 0.80F - by * h * 0.55F, pz - rz * w * 0.80F - bz * h * 0.55F, out[4]);
-      m.transformPosition(px - rx * w + bx * h * 0.35F, py - ry * w + by * h * 0.35F, pz - rz * w + bz * h * 0.35F, out[5]);
-   }
-
-   /** 在局部空间两点之间构造封闭四棱尖刺并变换输出。 */
-   private int emitLocalSpk(
-      BufferBuilder builder, Matrix4f m,
-      float bx0, float by0, float bz0, float tx, float ty, float tz,
-      float bw, float bh, SpineStyle style, int partType, int rimByte
-   ) {
-      float dx = tx - bx0, dy = ty - by0, dz = tz - bz0;
-      float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-      if (len < 1.0E-5F) {
-         return 0;
-      }
-      float fx = dx / len, fy = dy / len, fz = dz / len;
-      float ux = 0.0F, uy = 1.0F, uz = 0.0F;
-      if (Math.abs(fy) > 0.92F) {
-         uy = 0.0F;
-         uz = 1.0F;
-      }
-      float rx = fy * uz - fz * uy;
-      float ry = fz * ux - fx * uz;
-      float rz = fx * uy - fy * ux;
-      float rl = Mth.sqrt(rx * rx + ry * ry + rz * rz);
-      if (rl < 1.0E-5F) {
-         rx = 1.0F;
-         ry = 0.0F;
-         rz = 0.0F;
-      } else {
-         rx /= rl;
-         ry /= rl;
-         rz /= rl;
-      }
-      float nx = ry * fz - rz * fy;
-      float ny = rz * fx - rx * fz;
-      float nz = rx * fy - ry * fx;
-
-      m.transformPosition(bx0 + rx * bw + nx * bh, by0 + ry * bw + ny * bh, bz0 + rz * bw + nz * bh, this.spkR0[0]);
-      m.transformPosition(bx0 - rx * bw + nx * bh, by0 - ry * bw + ny * bh, bz0 - rz * bw + nz * bh, this.spkR0[1]);
-      m.transformPosition(bx0 - rx * bw - nx * bh, by0 - ry * bw - ny * bh, bz0 - rz * bw - nz * bh, this.spkR0[2]);
-      m.transformPosition(bx0 + rx * bw - nx * bh, by0 + ry * bw - ny * bh, bz0 + rz * bw - nz * bh, this.spkR0[3]);
-      m.transformPosition(tx, ty, tz, this.tmpE);
-
-      int verts = 0;
-      for (int k = 0; k < 4; k++) {
-         int kn = (k + 1) % 4;
-         verts += emitFlatTri(builder, this.spkR0[k], this.tmpE, this.spkR0[kn],
-            0.0F, 0.0F, 0.5F, 1.0F, 1.0F, 0.0F, style, partType, rimByte);
-      }
-      verts += emitFlatQuad(builder, this.spkR0[3], this.spkR0[2], this.spkR0[1], this.spkR0[0],
-         0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 0.1F, 0.0F, 0.1F, style, partType, rimByte);
-      return verts;
-   }
-
-   /** 输出局部空间八切面菱晶（用于立体龙瞳与龙息口核）。 */
-   private int emitLocalCrystal(BufferBuilder builder, Matrix4f m, SpineStyle style, int partType, int rimByte) {
-      m.transformPosition(0.0F, 0.5F, 0.0F, this.tmpA);
-      m.transformPosition(0.0F, -0.5F, 0.0F, this.tmpB);
-      m.transformPosition(0.28F, 0.0F, 0.0F, this.spkR0[0]);
-      m.transformPosition(0.0F, 0.0F, 0.22F, this.spkR0[1]);
-      m.transformPosition(-0.28F, 0.0F, 0.0F, this.spkR0[2]);
-      m.transformPosition(0.0F, 0.0F, -0.22F, this.spkR0[3]);
-
-      int verts = 0;
-      for (int k = 0; k < 4; k++) {
-         int kn = (k + 1) % 4;
-         verts += emitFlatTri(builder, this.tmpA, this.spkR0[k], this.spkR0[kn], 0.5F, 1.0F, 0.0F, 0.5F, 1.0F, 0.5F, style, partType, rimByte);
-         verts += emitFlatTri(builder, this.tmpB, this.spkR0[kn], this.spkR0[k], 0.5F, 0.0F, 1.0F, 0.5F, 0.0F, 0.5F, style, partType, rimByte);
-      }
-      return verts;
-   }
-
-   private int emitFlatQuad(
-      BufferBuilder b,
-      Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3,
-      float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
-      SpineStyle st, int partType, int rimByte
-   ) {
-      computeTriNormal(p0, p1, p2, this.tmpN);
-      emitTri(b, p0, this.tmpN, u0, v0, p1, this.tmpN, u1, v1, p2, this.tmpN, u2, v2, st, partType, rimByte);
-      emitTri(b, p0, this.tmpN, u0, v0, p2, this.tmpN, u2, v2, p3, this.tmpN, u3, v3, st, partType, rimByte);
-      return 6;
-   }
-
-   private int emitFlatTri(
-      BufferBuilder b,
-      Vector3f p0, Vector3f p1, Vector3f p2,
-      float u0, float v0, float u1, float v1, float u2, float v2,
-      SpineStyle st, int partType, int rimByte
-   ) {
-      computeTriNormal(p0, p1, p2, this.tmpN);
-      emitTri(b, p0, this.tmpN, u0, v0, p1, this.tmpN, u1, v1, p2, this.tmpN, u2, v2, st, partType, rimByte);
-      return 3;
-   }
-
-   private static void emitTri(
+   static void emitTriStatic(
       BufferBuilder b,
       Vector3f p0, Vector3f n0, float u0, float v0,
       Vector3f p1, Vector3f n1, float u1, float v1,
@@ -830,14 +686,14 @@ public final class DraconicSpineBuilder {
       vc.vertex(pose, p3.x, p3.y, p3.z).color(r, g, b, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normMat, n3.x, n3.y, n3.z).endVertex();
    }
 
-   private static void computeTriNormal(Vector3f a, Vector3f b, Vector3f c, Vector3f out) {
+   static void computeTriNormal(Vector3f a, Vector3f b, Vector3f c, Vector3f out) {
       float abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
       float acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
       out.set(aby * acz - abz * acy, abz * acx - abx * acz, abx * acy - aby * acx);
       safeNormalize(out, 0.0F, 1.0F, 0.0F);
    }
 
-   private static void safeNormalize(Vector3f v, float fx, float fy, float fz) {
+   static void safeNormalize(Vector3f v, float fx, float fy, float fz) {
       float lenSq = v.lengthSquared();
       if (lenSq > 1.0E-10F) {
          v.mul(1.0F / Mth.sqrt(lenSq));

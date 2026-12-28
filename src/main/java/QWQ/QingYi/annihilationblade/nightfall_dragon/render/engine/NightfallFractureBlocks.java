@@ -196,9 +196,11 @@ public final class NightfallFractureBlocks {
       if (nodes.isEmpty()) {
          return 0;
       }
-      NightfallFractureWaveSampler.emitImpactBurstParticles(
-         new Vec3(center.x, originGround.getY() + 1.05D, center.z), r, formState01
+      Vec3 impactPos = new Vec3(center.x, originGround.getY() + 1.05D, center.z);
+      NightfallImpactWaves.INSTANCE.spawnImpactWave(
+         impactPos, r, formState01, Mth.clamp(Math.round(14.0F + r * 1.4F), 16, 30), Mth.clamp(0.65F + liftStrength * 0.55F, 0.55F, 1.35F)
       );
+      NightfallAtmosphereEmitter.INSTANCE.emitCraterImpactBurst(impactPos, r, formState01);
       return enqueueOrMaterialize(level, nodes);
    }
 
@@ -227,8 +229,12 @@ public final class NightfallFractureBlocks {
       if (nodes.isEmpty()) {
          return 0;
       }
-      NightfallFractureWaveSampler.emitImpactBurstParticles(
-         origin.add(fx * 2.0D, 0.8D, fz * 2.0D), Math.min(8.0F, halfWidth * 1.2F), formState01
+      Vec3 stripImpactPos = origin.add(fx * 2.0D, 0.8D, fz * 2.0D);
+      NightfallImpactWaves.INSTANCE.spawnImpactWave(
+         stripImpactPos, Math.min(10.0F, halfWidth * 1.35F), formState01, 22, Mth.clamp(0.75F + liftStrength * 0.45F, 0.65F, 1.35F)
+      );
+      NightfallAtmosphereEmitter.INSTANCE.emitCraterImpactBurst(
+         stripImpactPos, Math.min(8.0F, halfWidth * 1.2F), formState01
       );
       return enqueueOrMaterialize(level, nodes);
    }
@@ -467,6 +473,19 @@ public final class NightfallFractureBlocks {
          if (nextAge >= life) {
             this.removeAt(i);
             continue;
+         }
+         if (this.ballisticChunk[i] && nextAge <= 16 && ((nextAge + i) % 3 == 0)) {
+            float dtPeak = nextAge - this.bouncePeakT[i];
+            float bounceY = Math.max(0.0F, -this.bounceExtender[i] * dtPeak * dtPeak + this.bounceMax[i]);
+            if (bounceY > 0.22F) {
+               NightfallAtmosphereEmitter.INSTANCE.emitBlockFlightEmber(
+                  this.baseX[i] + this.ballVx[i] * Math.min(nextAge, 14.0F),
+                  this.baseY[i] + this.restOffY[i] + bounceY,
+                  this.baseZ[i] + this.ballVz[i] * Math.min(nextAge, 14.0F),
+                  this.formState[i],
+                  this.heat[i]
+               );
+            }
          }
          if (level != null && life - nextAge == 8 && this.terrainParticlesThisTick < MAX_TERRAIN_PARTICLES_PER_TICK) {
             BlockState st = this.cachedState[i];

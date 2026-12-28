@@ -29,9 +29,10 @@ public final class DraconicWingMesh {
    public static final int PART_BONE_HEX = 1;
    public static final int PART_CLAW_SPUR = 2;
    public static final int PART_TIP_BLADE = 3;
+   public static final int PART_WING_FLAME = 4;
 
    private static final int FINGER_COUNT = 5;
-   private static final int MEM_GRID = 4;
+   private static final int MEM_GRID = 8;
    private static final int HEX_SIDES = 6;
    private static final float BASE_HALF_SPAN = 1.70F;
    private static final ResourceLocation FALLBACK_TEX = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
@@ -110,6 +111,8 @@ public final class DraconicWingMesh {
    private final Vector3f[][] bladeRings = new Vector3f[BLADE_Y.length][4];
    private final Vector3f[][] memGrid = new Vector3f[MEM_GRID + 1][MEM_GRID + 1];
    private final Vector3f[][] memNorm = new Vector3f[MEM_GRID + 1][MEM_GRID + 1];
+   private final Vector3f[] flameOuter = new Vector3f[MEM_GRID + 1];
+   private final Vector3f[] worldScallopMids = new Vector3f[FINGER_COUNT];
 
    private final Vector3f tmpA = new Vector3f();
    private final Vector3f tmpB = new Vector3f();
@@ -128,6 +131,10 @@ public final class DraconicWingMesh {
          this.localFingerVecs[f] = new Vector3f();
          this.localFingerTips[f] = new Vector3f();
          this.worldFingerTips[f] = new Vector3f();
+         this.worldScallopMids[f] = new Vector3f();
+      }
+      for (int i = 0; i <= MEM_GRID; i++) {
+         this.flameOuter[i] = new Vector3f();
       }
       for (int i = 0; i < BONE_ST_Z.length; i++) {
          for (int k = 0; k < HEX_SIDES; k++) {
@@ -233,7 +240,7 @@ public final class DraconicWingMesh {
          this.localFingerTips[f].set(this.localWrist).add(vx, vy, vz);
       }
 
-      // 缓存世界相对节点供光影回退通道使用
+      // 缓存世界相对节点供光影回退通道与粒子/热浪模块复用
       this.shoulderMat.transformPosition(0.0F, 0.0F, 0.0F, this.worldShoulder);
       this.shoulderMat.transformPosition(this.localElbow, this.worldElbow);
       this.shoulderMat.transformPosition(this.localWrist, this.worldWrist);
@@ -241,6 +248,42 @@ public final class DraconicWingMesh {
       for (int f = 0; f < FINGER_COUNT; f++) {
          this.shoulderMat.transformPosition(this.localFingerTips[f], this.worldFingerTips[f]);
       }
+      for (int f = 0; f < FINGER_COUNT - 1; f++) {
+         this.tmpA.set(this.localFingerTips[f]).add(this.localFingerTips[f + 1]).mul(0.5F);
+         this.tmpA.lerp(this.localWrist, 0.28F);
+         this.shoulderMat.transformPosition(this.tmpA, this.worldScallopMids[f]);
+      }
+      this.tmpA.set(this.localFingerTips[FINGER_COUNT - 1]).add(this.localFlank).mul(0.5F);
+      this.tmpA.lerp(this.localWrist, 0.24F);
+      this.shoulderMat.transformPosition(this.tmpA, this.worldScallopMids[FINGER_COUNT - 1]);
+   }
+
+   public int fingerCount() {
+      return FINGER_COUNT;
+   }
+
+   public Vector3f shoulderRel() {
+      return this.worldShoulder;
+   }
+
+   public Vector3f elbowRel() {
+      return this.worldElbow;
+   }
+
+   public Vector3f wristRel() {
+      return this.worldWrist;
+   }
+
+   public Vector3f flankRel() {
+      return this.worldFlank;
+   }
+
+   public Vector3f fingerTipRel(int index) {
+      return this.worldFingerTips[Mth.clamp(index, 0, FINGER_COUNT - 1)];
+   }
+
+   public Vector3f scallopMidRel(int panelIndex) {
+      return this.worldScallopMids[Mth.clamp(panelIndex, 0, FINGER_COUNT - 1)];
    }
 
    /** 输出单侧龙翼几何（变截面六棱龙骨 + 肩/肘/腕弯爪 + 指尖骨刃 + 5 扇弯月曲面暗革翼膜）。 */
@@ -305,12 +348,31 @@ public final class DraconicWingMesh {
          verts += emitTipBlade(builder, this.workMat, spec, pulse01);
       }
 
-      // 7. 4 扇指间曲面弯月暗革翼膜 + 第 5 指至侧腹翼膜 + 前臂内侧连膜（消除肘下空隙）
+      // 7. 4 扇指间曲面弯月暗革翼膜 + 第 5 指至侧腹翼膜 + 前臂内侧连膜（不透明实心部分写 D24）
       for (int f = 0; f < FINGER_COUNT - 1; f++) {
-         verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.062F * w, 0.30F, spec, f, pulse01);
+         verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w, 0.31F, spec, f, pulse01);
       }
-      verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.050F * w, 0.24F, spec, 4, pulse01);
-      verts += emitWingMembranePanel(builder, this.localElbow, this.localWrist, this.localFlank, 0.038F * w, 0.14F, spec, 4, pulse01);
+      verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w, 0.25F, spec, 4, pulse01);
+      verts += emitWingMembranePanel(builder, this.localElbow, this.localWrist, this.localFlank, 0.040F * w, 0.14F, spec, 4, pulse01);
+      return verts;
+   }
+
+   /**
+    * 输出单侧龙翼弯月后缘的半透明流动暗焰曳尾裙（{@link #PART_WING_FLAME}）。
+    * 须在 {@link #emitWingMesh} 写完 D24 深度后以 {@code depthMask(false)} 独立绘制，防止遮挡翼骨或后方几何。
+    */
+   public int emitWingFlameMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos) {
+      if (spec.alpha() <= 0.004F) {
+         return 0;
+      }
+      this.solveSkeleton(spec, cameraPos);
+      float w = this.solvedWeight;
+      float pulse01 = 0.5F + 0.5F * Mth.sin(spec.flapPhaseRad());
+      int verts = 0;
+      for (int f = 0; f < FINGER_COUNT - 1; f++) {
+         verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w, 0.31F, spec, f, pulse01);
+      }
+      verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w, 0.25F, spec, 4, pulse01);
       return verts;
    }
 
@@ -574,6 +636,48 @@ public final class DraconicWingMesh {
             );
             verts += 6;
          }
+      }
+      return verts;
+   }
+
+   private int emitWingFlameSkirt(
+      BufferBuilder builder, Vector3f pRoot, Vector3f pA, Vector3f pB, float camberAmp, float scallopDepth,
+      WingSpec spec, int panelIdx, float pulse01
+   ) {
+      buildMembraneSurface(pRoot, pA, pB, camberAmp, scallopDepth);
+      float sssWeight = 0.55F + 0.45F * ((panelIdx + 1.0F) / 5.0F);
+      float panelReach = 0.46F + 0.14F * (1.0F - panelIdx / 5.0F);
+      float skirtLen = panelReach * this.solvedWeight;
+      float wavePhase = spec.flapPhaseRad() * 1.4F + panelIdx * 1.35F;
+      for (int i = 0; i <= MEM_GRID; i++) {
+         float sParam = (float)i / (float)MEM_GRID;
+         float env = 0.38F + 0.62F * Mth.sin(sParam * (float)Math.PI);
+         float wave = Mth.sin(sParam * 6.283185F + wavePhase) * 0.10F * this.solvedWeight;
+         this.tmpA.set(this.memGrid[i][MEM_GRID]).sub(this.memGrid[i][MEM_GRID - 1]);
+         safeNormalize(this.tmpA, 0.0F, -1.0F, 0.0F);
+         this.flameOuter[i].set(this.memGrid[i][MEM_GRID])
+            .fma(skirtLen * env, this.tmpA)
+            .fma(-skirtLen * 0.28F * env + wave, this.axisZ);
+      }
+      int verts = 0;
+      for (int i = 0; i < MEM_GRID; i++) {
+         float s0 = (float)i / (float)MEM_GRID;
+         float s1 = (float)(i + 1) / (float)MEM_GRID;
+         emitTri(
+            builder,
+            this.memGrid[i][MEM_GRID], this.memNorm[i][MEM_GRID], s0, 0.0F,
+            this.memGrid[i + 1][MEM_GRID], this.memNorm[i + 1][MEM_GRID], s1, 0.0F,
+            this.flameOuter[i + 1], this.memNorm[i + 1][MEM_GRID], s1, 1.0F,
+            spec, PART_WING_FLAME, pulse01, sssWeight
+         );
+         emitTri(
+            builder,
+            this.memGrid[i][MEM_GRID], this.memNorm[i][MEM_GRID], s0, 0.0F,
+            this.flameOuter[i + 1], this.memNorm[i + 1][MEM_GRID], s1, 1.0F,
+            this.flameOuter[i], this.memNorm[i][MEM_GRID], s0, 1.0F,
+            spec, PART_WING_FLAME, pulse01, sssWeight
+         );
+         verts += 6;
       }
       return verts;
    }

@@ -104,10 +104,10 @@ final class EnginePipelineGeometryStage {
                }
             }
          }
-         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+         GlGuard.syncBlendCache();
+         RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
          RenderSystem.disableBlend();
          RenderSystem.disableCull();
-         GlGuard.syncBlendCache();
       } finally {
          gpuTimer.end(GpuTimer.Stage.MODULATE);
       }
@@ -188,6 +188,7 @@ final class EnginePipelineGeometryStage {
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
+            GlGuard.syncBlendCache();
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
             if (needBodyPass) {
@@ -247,8 +248,8 @@ final class EnginePipelineGeometryStage {
                RenderSystem.depthMask(false);
                RenderSystem.disableDepthTest();
                RenderSystem.disableCull();
-               RenderSystem.disableBlend();
                GlGuard.syncBlendCache();
+               RenderSystem.disableBlend();
             }
          } else if (targets.body.ready()) {
             // 防御性清零闲置的 body 缓冲，彻底杜绝历史帧暗核像素跨阶段残留
@@ -263,9 +264,9 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
-         RenderSystem.enableBlend();
-         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
          GlGuard.syncBlendCache();
+         RenderSystem.enableBlend();
+         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
 
          // 还原 FxGeometry 默认绑定（防止自定义 body Pass 改变了纹理槽）
          RenderSystem.setShaderTexture(0, st.depthTex);
@@ -338,9 +339,9 @@ final class EnginePipelineGeometryStage {
          }
          RenderSystem.colorMask(true, true, true, true);
          if (anyAbsorption) {
-            RenderSystem.enableBlend();
-            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlGuard.syncBlendCache();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
             for (EngineEffect effect : effects) {
                if (effect.hasAbsorption() && effect.renderAbsorption(frame, st.renderCtx)) {
                   st.hasAbsorption = true;
@@ -350,9 +351,9 @@ final class EnginePipelineGeometryStage {
             RenderSystem.disableDepthTest();
             RenderSystem.disableCull();
          }
-         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-         RenderSystem.disableBlend();
          GlGuard.syncBlendCache();
+         RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
+         RenderSystem.disableBlend();
       } finally {
          RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.GEOMETRY);
@@ -496,9 +497,9 @@ final class EnginePipelineGeometryStage {
                RenderSystem.disableDepthTest();
                RenderSystem.depthMask(false);
                RenderSystem.disableCull();
-               RenderSystem.enableBlend();
-               GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
                GlGuard.syncBlendCache();
+               RenderSystem.enableBlend();
+               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
                RenderSystem.setShaderTexture(0, veilEmitTex);
                RenderSystem.setShaderTexture(1, veilMetaTex);
                RenderSystem.setShaderTexture(2, st.depthTex);
@@ -533,6 +534,7 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
+         GlGuard.syncBlendCache();
          RenderSystem.enableBlend();
          RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
          int veilOvBodySpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.VEIL_OVERLAY_BODY);
@@ -553,9 +555,9 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
-         RenderSystem.enableBlend();
-         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
          GlGuard.syncBlendCache();
+         RenderSystem.enableBlend();
+         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
          int veilOvHdrSpan = DiagnosticProfiler.beginSub(DiagnosticProfiler.SubStage.VEIL_OVERLAY_HDR);
          try {
             for (EngineEffect effect : effects) {
@@ -567,8 +569,8 @@ final class EnginePipelineGeometryStage {
             }
          } finally {
             RenderSystem.colorMask(true, true, true, true);
-            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlGuard.syncBlendCache();
+            RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
             DiagnosticProfiler.endSub(veilOvHdrSpan);
          }
          RenderSystem.depthMask(false);
@@ -696,9 +698,9 @@ final class EnginePipelineGeometryStage {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
-         RenderSystem.enableBlend();
-         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
          GlGuard.syncBlendCache();
+         RenderSystem.enableBlend();
+         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
 
          int heavyAuxTex = st.heavyRendered ? targets.heavyMrt.auxTexture() : st.depthTex;
          if (hasParticles) {
@@ -722,9 +724,9 @@ final class EnginePipelineGeometryStage {
             }
          }
          RenderSystem.colorMask(true, true, true, true);
-         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-         RenderSystem.disableBlend();
          GlGuard.syncBlendCache();
+         RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
+         RenderSystem.disableBlend();
       } finally {
          RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.TBO);

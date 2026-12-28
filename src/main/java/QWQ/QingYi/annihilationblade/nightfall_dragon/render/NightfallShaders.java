@@ -1,16 +1,20 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.render;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallTboShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -18,12 +22,16 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
 
 /**
- * 永夜引擎（Nightfall Engine）着色器注册与热重载中心。
+ * 永夜引擎（Nightfall Engine）着色器与特效纹理注册中心。
  * <p>
- * 统一管理 {@code shaders/core/nightfall/} 下的 {@code nf_*} 着色器以及
- * {@code shaders/nightfall/} 下的 TBO 实例化着色器生命周期。
+ * 统一管理 {@code shaders/core/nightfall/} 下的 {@code nf_*} 着色器、
+ * {@code shaders/nightfall/} 下的 TBO 实例化着色器与 {@code textures/effect/nightfall/} 多通道特效图集。
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, bus = Bus.MOD, value = Dist.CLIENT)
@@ -37,6 +45,50 @@ public final class NightfallShaders {
    // D3 Stage 4 深度重建 3D 视差熔岩坑底（双输出 outColor + outEmit）
    @Nullable public static ShaderInstance craterParallax;
 
+   // Stage 2b 热浪与径向气浪空气折射遮罩
+   @Nullable public static ShaderInstance heatWarp;
+
+   // Stage 2a Body 层水墨翻卷魔气烟雾
+   @Nullable public static ShaderInstance darkSmoke;
+
+   // Stage 2a Body + HDR 国风水墨龙气丝带、古龙气环与 3D 紫金雷电弧
+   @Nullable public static ShaderInstance inkVfxBody;
+   @Nullable public static ShaderInstance inkVfxHdr;
+
+   public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
+   );
+   public static final ResourceLocation TEX_VFX_INK_FLAME = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_flame.png"
+   );
+   public static final ResourceLocation TEX_VFX_RUNE_RING = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_dragon_rune_ring.png"
+   );
+   public static final ResourceLocation TEX_VFX_LIGHTNING = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_lightning_arc.png"
+   );
+   public static final ResourceLocation TEX_VFX_WING_GUST = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_wing_gust.png"
+   );
+   public static final ResourceLocation TEX_VFX_VOID_CLAW_RIFT = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_void_claw_rift.png"
+   );
+   public static final ResourceLocation TEX_VFX_WING_SHARDS = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_wing_shards.png"
+   );
+   public static final ResourceLocation TEX_DRAGON_SCALE = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/effect/nightfall/nf_dragon_scale.png"
+   );
+
+   private static int configuredSmokeTexId = -1;
+   private static int configuredFlameTexId = -1;
+   private static int configuredRingTexId = -1;
+   private static int configuredLightningTexId = -1;
+   private static int configuredWingGustTexId = -1;
+   private static int configuredVoidClawRiftTexId = -1;
+   private static int configuredWingShardsTexId = -1;
+   private static int configuredDragonScaleTexId = -1;
+
    private static volatile boolean initialized;
    private static volatile int loadedShaderCount;
    private static volatile int failureCount;
@@ -48,15 +100,28 @@ public final class NightfallShaders {
    public static void onRegisterShaders(RegisterShadersEvent event) {
       loadedShaderCount = 0;
       failureCount = 0;
+      configuredSmokeTexId = -1;
+      configuredFlameTexId = -1;
+      configuredRingTexId = -1;
+      configuredLightningTexId = -1;
+      configuredWingGustTexId = -1;
+      configuredVoidClawRiftTexId = -1;
+      configuredWingShardsTexId = -1;
+      configuredDragonScaleTexId = -1;
 
       registerNoise3d(event, "nightfall/engine/nf_dragon_body", DefaultVertexFormat.NEW_ENTITY, s -> dragonBody = s);
       registerNoise3d(event, "nightfall/engine/nf_dragon_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dragonHdr = s);
       registerNoise3d(event, "nightfall/engine/nf_dragon_wing", DefaultVertexFormat.NEW_ENTITY, s -> dragonWing = s);
       registerNoise3d(event, "nightfall/engine/nf_dragon_wing_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dragonWingHdr = s);
       registerSceneDualNoise3d(event, "nightfall/engine/nf_crater_parallax", s -> craterParallax = s);
+      registerNoise3d(event, "nightfall/engine/nf_heat_warp", DefaultVertexFormat.NEW_ENTITY, s -> heatWarp = s);
+      registerNoise3d(event, "nightfall/engine/nf_dark_smoke", DefaultVertexFormat.POSITION_COLOR_TEX, s -> darkSmoke = s);
+      registerNoise3d(event, "nightfall/engine/nf_ink_vfx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> inkVfxBody = s);
+      registerNoise3d(event, "nightfall/engine/nf_ink_vfx_hdr", DefaultVertexFormat.POSITION_COLOR_TEX, s -> inkVfxHdr = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
+      NightfallDragonHeadMesh.INSTANCE.onResourceReload(event.getResourceProvider());
 
       initialized = true;
       NightfallRenderModule.INSTANCE.onNightfallShadersReloaded();
@@ -119,5 +184,114 @@ public final class NightfallShaders {
 
    public static boolean craterParallaxReady() {
       return craterParallax != null && EngineShaders.hasSceneDualEmit(craterParallax);
+   }
+
+   public static boolean heatWarpReady() {
+      return heatWarp != null;
+   }
+
+   public static boolean darkSmokeReady() {
+      return darkSmoke != null;
+   }
+
+   public static boolean inkVfxReady() {
+      return inkVfxBody != null && inkVfxHdr != null;
+   }
+
+   public static int vfxInkSmokeTexId() {
+      int id = resolveVfxTexId(TEX_VFX_INK_SMOKE, configuredSmokeTexId, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredSmokeTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxInkFlameTexId() {
+      int id = resolveVfxTexId(TEX_VFX_INK_FLAME, configuredFlameTexId, GL11.GL_REPEAT);
+      if (id > 0) {
+         configuredFlameTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxRuneRingTexId() {
+      int id = resolveVfxTexId(TEX_VFX_RUNE_RING, configuredRingTexId, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredRingTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxLightningTexId() {
+      int id = resolveVfxTexId(TEX_VFX_LIGHTNING, configuredLightningTexId, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredLightningTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxWingGustTexId() {
+      int id = resolveVfxTexId(TEX_VFX_WING_GUST, configuredWingGustTexId, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredWingGustTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxVoidClawRiftTexId() {
+      int id = resolveVfxTexId(TEX_VFX_VOID_CLAW_RIFT, configuredVoidClawRiftTexId, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredVoidClawRiftTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxWingShardsTexId() {
+      int id = resolveVfxTexId(TEX_VFX_WING_SHARDS, configuredWingShardsTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE);
+      if (id > 0) {
+         configuredWingShardsTexId = id;
+      }
+      return id;
+   }
+
+   public static int vfxDragonScaleTexId() {
+      int id = resolveVfxTexId(TEX_DRAGON_SCALE, configuredDragonScaleTexId, GL11.GL_REPEAT, GL11.GL_REPEAT, true);
+      if (id > 0) {
+         configuredDragonScaleTexId = id;
+      }
+      return id;
+   }
+
+   private static int resolveVfxTexId(ResourceLocation loc, int lastConfiguredId, int wrapS) {
+      return resolveVfxTexId(loc, lastConfiguredId, wrapS, GL12.GL_CLAMP_TO_EDGE, false);
+   }
+
+   private static int resolveVfxTexId(ResourceLocation loc, int lastConfiguredId, int wrapS, int wrapT) {
+      return resolveVfxTexId(loc, lastConfiguredId, wrapS, wrapT, false);
+   }
+
+   private static int resolveVfxTexId(ResourceLocation loc, int lastConfiguredId, int wrapS, int wrapT, boolean mipmap) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc == null || mc.getTextureManager() == null) {
+         return 0;
+      }
+      AbstractTexture tex = mc.getTextureManager().getTexture(loc);
+      if (tex == null) {
+         return 0;
+      }
+      int id = tex.getId();
+      if (id > 0 && id != lastConfiguredId) {
+         tex.setFilter(true, false);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         RenderSystem.bindTexture(id);
+         if (mipmap) {
+            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+         }
+         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, wrapS);
+         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, wrapT);
+      }
+      return id;
    }
 }

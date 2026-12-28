@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.render_engine.EnginePass;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.particles.GpuParticles;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.util.Mth;
@@ -23,6 +24,11 @@ import org.joml.Vector3f;
 public final class NightfallCraterParallaxPass {
    public static final NightfallCraterParallaxPass INSTANCE = new NightfallCraterParallaxPass();
    public static final int MAX_CRATERS = 8;
+
+   @FunctionalInterface
+   public interface CraterVisitor {
+      void accept(Vec3 center, float radius, float heat01, float formState01, float seed);
+   }
 
    private static final class CraterSlot {
       boolean active;
@@ -123,6 +129,39 @@ public final class NightfallCraterParallaxPass {
          s.age++;
          if (s.age >= s.maxAge) {
             s.active = false;
+         }
+      }
+   }
+
+   /** 只读遍历全部活跃熔岩陨坑（供热浪折射罩、星芒贡献与持续余烬发射共享）。 */
+   public void forEachActiveCrater(float partialTick, CraterVisitor visitor) {
+      if (visitor == null) {
+         return;
+      }
+      for (CraterSlot s : this.slots) {
+         if (!s.active) {
+            continue;
+         }
+         float heat = s.heat(partialTick);
+         if (heat <= 0.004F) {
+            continue;
+         }
+         visitor.accept(s.center, s.radius, heat, s.formState01, s.seed);
+      }
+   }
+
+   /** 每 tick 驱动全部活跃陨坑持续升腾紫金余烬与暗黑焦烟。 */
+   public void emitAmbientParticles(GpuParticles particles) {
+      if (particles == null) {
+         return;
+      }
+      for (CraterSlot s : this.slots) {
+         if (!s.active) {
+            continue;
+         }
+         float heat = s.heat(0.0F);
+         if (heat > 0.06F) {
+            NightfallAtmosphereEmitter.INSTANCE.emitCraterAmbient(s.center, s.radius, heat, s.formState01, particles);
          }
       }
    }

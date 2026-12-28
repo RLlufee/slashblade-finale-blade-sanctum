@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallRenderModul
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallEngineSandboxFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -22,7 +23,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 /**
  * 永夜引擎（Nightfall Engine）客户端调试指令入口（{@code /nightfall debug ...}）。
  * <p>
- * 提供引擎状态诊断、复位以及 D1 活体龙脊/三段龙翼与 D3 TBO 翻块/视差坑底压测沙盒指令。
+ * 提供引擎状态诊断、复位以及 D1 活体龙脊/三段龙翼（含三态与爆发态）和 D3 TBO 翻块/视差坑底压测沙盒指令。
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Annihilationblade.MODID, value = Dist.CLIENT)
@@ -64,49 +65,93 @@ public final class NightfallDebugCommand {
                   )
                   .then(
                      Commands.literal("test")
-                        .then(
-                           Commands.literal("spine")
-                              .executes(ctx -> runSpineTest(ctx.getSource(), 1.0F))
-                              .then(Commands.literal("sealed").executes(ctx -> runSpineTest(ctx.getSource(), 0.0F)))
-                              .then(Commands.literal("awakened").executes(ctx -> runSpineTest(ctx.getSource(), 0.5F)))
-                              .then(Commands.literal("final").executes(ctx -> runSpineTest(ctx.getSource(), 1.0F)))
-                              .then(Commands.literal("clear").executes(ctx -> {
-                                 NightfallEngineSandboxFx.HOST.stopSpineDemo();
-                                 ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Stopped D1 spine demo."), false);
-                                 return 1;
-                              }))
-                        )
-                        .then(
-                           Commands.literal("wing")
-                              .executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F))
-                              .then(Commands.literal("sealed").executes(ctx -> runWingTest(ctx.getSource(), 0.0F, 1.0F)))
-                              .then(Commands.literal("awakened").executes(ctx -> runWingTest(ctx.getSource(), 0.5F, 1.0F)))
-                              .then(Commands.literal("final").executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F)))
-                              .then(Commands.literal("cave").executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 0.38F)))
-                              .then(Commands.literal("clear").executes(ctx -> {
-                                 NightfallEngineSandboxFx.HOST.stopWingDemo();
-                                 ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Stopped D1 wing demo."), false);
-                                 return 1;
-                              }))
-                        )
-                        .then(
-                           Commands.literal("fracture")
-                              .executes(ctx -> runFractureTest(ctx.getSource(), "crater"))
-                              .then(Commands.literal("small").executes(ctx -> runFractureTest(ctx.getSource(), "small")))
-                              .then(Commands.literal("crater").executes(ctx -> runFractureTest(ctx.getSource(), "crater")))
-                              .then(Commands.literal("tsunami").executes(ctx -> runFractureTest(ctx.getSource(), "tsunami")))
-                              .then(Commands.literal("clear").executes(ctx -> {
-                                 NightfallFractureBlocks.INSTANCE.clear();
-                                 ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Cleared D3 fracture blocks."), false);
-                                 return 1;
-                              }))
-                        )
+                        .then(buildSpineBranch())
+                        .then(buildWingBranch())
+                        .then(buildFractureBranch())
                   )
             )
       );
    }
 
-   private static int runSpineTest(CommandSourceStack source, float form) {
+   private static LiteralArgumentBuilder<CommandSourceStack> buildSpineBranch() {
+      return Commands.literal("spine")
+         .executes(ctx -> runSpineTest(ctx.getSource(), 1.0F, false))
+         .then(Commands.literal("surge").executes(ctx -> runSpineTest(ctx.getSource(), 1.0F, true)))
+         .then(
+            Commands.literal("sealed")
+               .executes(ctx -> runSpineTest(ctx.getSource(), 0.0F, false))
+               .then(Commands.literal("surge").executes(ctx -> runSpineTest(ctx.getSource(), 0.0F, true)))
+         )
+         .then(
+            Commands.literal("awakened")
+               .executes(ctx -> runSpineTest(ctx.getSource(), 0.5F, false))
+               .then(Commands.literal("surge").executes(ctx -> runSpineTest(ctx.getSource(), 0.5F, true)))
+         )
+         .then(
+            Commands.literal("final")
+               .executes(ctx -> runSpineTest(ctx.getSource(), 1.0F, false))
+               .then(Commands.literal("surge").executes(ctx -> runSpineTest(ctx.getSource(), 1.0F, true)))
+         )
+         .then(Commands.literal("clear").executes(ctx -> {
+            NightfallEngineSandboxFx.HOST.stopSpineDemo();
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Stopped D1 spine demo."), false);
+            return 1;
+         }));
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildWingBranch() {
+      return Commands.literal("wing")
+         .executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F, false))
+         .then(Commands.literal("surge").executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F, true)))
+         .then(
+            Commands.literal("sealed")
+               .executes(ctx -> runWingTest(ctx.getSource(), 0.0F, 1.0F, false))
+               .then(Commands.literal("surge").executes(ctx -> runWingTest(ctx.getSource(), 0.0F, 1.0F, true)))
+         )
+         .then(
+            Commands.literal("awakened")
+               .executes(ctx -> runWingTest(ctx.getSource(), 0.5F, 1.0F, false))
+               .then(Commands.literal("surge").executes(ctx -> runWingTest(ctx.getSource(), 0.5F, 1.0F, true)))
+         )
+         .then(
+            Commands.literal("final")
+               .executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F, false))
+               .then(Commands.literal("surge").executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 1.0F, true)))
+         )
+         .then(
+            Commands.literal("cave")
+               .executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 0.38F, false))
+               .then(Commands.literal("surge").executes(ctx -> runWingTest(ctx.getSource(), 1.0F, 0.38F, true)))
+         )
+         .then(Commands.literal("clear").executes(ctx -> {
+            NightfallEngineSandboxFx.HOST.stopWingDemo();
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Stopped D1 wing demo."), false);
+            return 1;
+         }));
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildFractureBranch() {
+      return Commands.literal("fracture")
+         .executes(ctx -> runFractureTest(ctx.getSource(), "crater", 1.0F))
+         .then(buildFractureMode("small", 0.5F))
+         .then(buildFractureMode("crater", 1.0F))
+         .then(buildFractureMode("tsunami", 1.0F))
+         .then(Commands.literal("clear").executes(ctx -> {
+            NightfallFractureBlocks.INSTANCE.clear();
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Cleared D3 fracture blocks."), false);
+            return 1;
+         }));
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildFractureMode(String mode, float defaultForm) {
+      return Commands.literal(mode)
+         .executes(ctx -> runFractureTest(ctx.getSource(), mode, defaultForm))
+         .then(Commands.literal("sealed").executes(ctx -> runFractureTest(ctx.getSource(), mode, 0.0F)))
+         .then(Commands.literal("awakened").executes(ctx -> runFractureTest(ctx.getSource(), mode, 0.5F)))
+         .then(Commands.literal("final").executes(ctx -> runFractureTest(ctx.getSource(), mode, 1.0F)));
+   }
+
+   private static int runSpineTest(CommandSourceStack source, float form, boolean surge) {
       LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return 0;
@@ -119,12 +164,14 @@ public final class NightfallDebugCommand {
          horiz = horiz.normalize();
       }
       Vec3 origin = player.position().add(horiz.scale(5.5D));
-      NightfallEngineSandboxFx.HOST.startSpineDemo(origin, form);
-      source.sendSuccess(() -> Component.literal("[Nightfall Debug] D1 RMF spine demo started (form=" + form + ")."), false);
+      NightfallEngineSandboxFx.HOST.startSpineDemo(origin, form, surge);
+      source.sendSuccess(() -> Component.literal(
+         "[Nightfall Debug] D1 RMF spine demo started (form=" + form + ", surge=" + surge + ")."
+      ), false);
       return 1;
    }
 
-   private static int runWingTest(CommandSourceStack source, float form, float clearance) {
+   private static int runWingTest(CommandSourceStack source, float form, float clearance, boolean surge) {
       LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return 0;
@@ -138,14 +185,14 @@ public final class NightfallDebugCommand {
       }
       Vec3 origin = player.position().add(horiz.scale(4.5D)).add(0.0, 1.35, 0.0);
       float yawRad = (float)Mth.atan2(-horiz.x, horiz.z);
-      NightfallEngineSandboxFx.HOST.startWingDemo(origin, yawRad, form, clearance);
+      NightfallEngineSandboxFx.HOST.startWingDemo(origin, yawRad, form, clearance, surge);
       source.sendSuccess(() -> Component.literal(
-         "[Nightfall Debug] D1 wing demo started (form=" + form + ", clearance=" + clearance + ")."
+         "[Nightfall Debug] D1 wing demo started (form=" + form + ", clearance=" + clearance + ", surge=" + surge + ")."
       ), false);
       return 1;
    }
 
-   private static int runFractureTest(CommandSourceStack source, String mode) {
+   private static int runFractureTest(CommandSourceStack source, String mode, float form) {
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer player = mc.player;
       ClientLevel level = mc.level;
@@ -162,19 +209,19 @@ public final class NightfallDebugCommand {
       int spawned;
       if ("small".equals(mode)) {
          Vec3 center = player.position().add(horiz.scale(4.0D));
-         spawned = NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, center, 3.6F, 0.55F, 0.5F, 80, true);
+         spawned = NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, center, 3.6F, 0.55F, form, 80, true);
       } else if ("tsunami".equals(mode)) {
          Vec3 start = player.position().add(horiz.scale(2.5D));
-         spawned = NightfallFractureBlocks.INSTANCE.spawnShockwaveStrip(level, start, horiz, 22.0F, 6.0F, 0.88F, 1.0F, 110, 1.35F);
-         NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, start.add(horiz.scale(10.0D)), 7.5F, 0.72F, 1.0F, 110, true);
+         spawned = NightfallFractureBlocks.INSTANCE.spawnShockwaveStrip(level, start, horiz, 22.0F, 6.0F, 0.88F, form, 110, 1.35F);
+         NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, start.add(horiz.scale(10.0D)), 7.5F, 0.72F, form, 110, true);
       } else {
          Vec3 center = player.position().add(horiz.scale(6.0D));
-         spawned = NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, center, 8.2F, 0.76F, 1.0F, 110, true);
+         spawned = NightfallFractureBlocks.INSTANCE.spawnCraterBurst(level, center, 8.2F, 0.76F, form, 110, true);
       }
       NightfallEngineSandboxFx.ensureMountedIfActive();
       int total = NightfallFractureBlocks.INSTANCE.activeCount();
       source.sendSuccess(() -> Component.literal(
-         "[Nightfall Debug] D3 fracture '" + mode + "' spawned=" + spawned + " (active=" + total + "/" + NightfallFractureBlocks.INSTANCE.currentCapacityLimit() + ")."
+         "[Nightfall Debug] D3 fracture '" + mode + "' (form=" + form + ") spawned=" + spawned + " (active=" + total + "/" + NightfallFractureBlocks.INSTANCE.currentCapacityLimit() + ")."
       ), false);
       return 1;
    }

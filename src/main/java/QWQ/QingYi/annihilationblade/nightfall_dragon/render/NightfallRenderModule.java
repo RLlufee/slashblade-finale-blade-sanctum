@@ -3,10 +3,15 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.render;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallAtmosphereEmitter;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallCraterParallaxPass;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonVfxOverlay;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallEngineSandboxFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallImpactWaves;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallTboShaders;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallWingStormVfx;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
@@ -65,6 +70,10 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallConfigSnapshot.refresh();
       NightfallFractureBlocks.INSTANCE.tick();
       NightfallCraterParallaxPass.INSTANCE.tick();
+      NightfallImpactWaves.INSTANCE.tick();
+      NightfallAtmosphereEmitter.INSTANCE.tick();
+      NightfallDragonVfxOverlay.INSTANCE.tick();
+      NightfallWingStormVfx.INSTANCE.tick();
       NightfallEngineSandboxFx.ensureMountedIfActive();
    }
 
@@ -132,6 +141,15 @@ public final class NightfallRenderModule implements RenderModule {
          + ", tbo=" + NightfallTboShaders.INSTANCE.diagnostic()
          + ", blocks=" + NightfallFractureBlocks.INSTANCE.activeCount() + "/" + NightfallFractureBlocks.INSTANCE.currentCapacityLimit()
          + ", craters=" + NightfallCraterParallaxPass.INSTANCE.activeCount()
+         + ", waves=" + NightfallImpactWaves.INSTANCE.activeWaveCount()
+         + ", smoke=" + NightfallAtmosphereEmitter.INSTANCE.activeDarkSmokeCount()
+         + ", rings=" + NightfallDragonVfxOverlay.INSTANCE.activeRingCount()
+         + ", bolts=" + NightfallDragonVfxOverlay.INSTANCE.activeBoltCount()
+         + ", wingStorm=" + NightfallWingStormVfx.INSTANCE.activeGustCount()
+         + "/" + NightfallWingStormVfx.INSTANCE.activeRiftCount()
+         + "/" + NightfallWingStormVfx.INSTANCE.activeShardCount()
+         + ", heatWarp=" + NightfallShaders.heatWarpReady()
+         + ", headV4=" + NightfallDragonHeadMesh.INSTANCE.statusText()
          + ", sandbox=" + NightfallEngineSandboxFx.HOST.sandboxSummary()
          + ", heldForm=" + heldForm
          + ", lastAscension=" + this.lastAscensionSummary;

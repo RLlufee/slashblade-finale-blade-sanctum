@@ -362,31 +362,7 @@ final class NightfallFractureWaveSampler {
    }
 
    static void emitImpactBurstParticles(Vec3 center, float radius, float formState01) {
-      GpuParticles particles = EngineManager.particles();
-      int countEmit = Mth.clamp((int)(radius * 5.0F), 14, 46);
-      boolean hasGold = formState01 >= 0.35F;
-      for (int i = 0; i < countEmit; i++) {
-         float ang = (float)(i * 2.3999632D + center.x * 0.37D);
-         float ca = Mth.cos(ang);
-         float sa = Mth.sin(ang);
-         float rOff = radius * (0.25F + 0.55F * ((i % 7) / 6.0F));
-         double px = center.x + ca * rOff;
-         double py = center.y + 0.12D;
-         double pz = center.z + sa * rOff;
-         boolean isGoldSpark = hasGold && (i % 3 == 0);
-         int rgb = isGoldSpark ? 0xF0A01A : 0x8F2AE8;
-         float speedOut = 0.10F + 0.14F * ((i % 5) / 4.0F);
-         float speedUp = 0.22F + 0.24F * ((i % 4) / 3.0F);
-         particles.spawn(
-            px, py, pz,
-            ca * speedOut, speedUp, sa * speedOut,
-            px, py + 1.0D, pz, 0.0F, 1.0F, 0.0F,
-            0.0F, 0.12F + (i % 3) * 0.04F, 0.40F,
-            rgb, isGoldSpark ? 2.4F : 2.0F, 18 + (i % 12),
-            GpuParticles.Operator.ZERO_G_DRIFT,
-            GpuParticles.Shape.GROUND_EMBER
-         );
-      }
+      NightfallAtmosphereEmitter.INSTANCE.emitCraterImpactBurst(center, radius, formState01);
    }
 
    static void spawnTerrainCrumb(

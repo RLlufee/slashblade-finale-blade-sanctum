@@ -1,0 +1,178 @@
+#version 150
+
+#moj_import <annihilationblade:st_common.glsl>
+
+// 永夜引擎 HDR 加法层国风水墨流光 / 古龙篆纹气环 / 雷电弧 / 弯月墨风弧 / 深渊空间裂口 / 暗曜碎屑着色器
+// VfxMeta.x: 0=水墨丝带, 1=古龙气环, 2=3D雷电弧, 3=拍翼弯月墨风弧, 4=2x2深渊空间撕裂爪痕, 5=2x2暗曜残鳞碎屑
+uniform sampler2D Sampler0; // R32F 场景硬件深度
+uniform sampler2D Sampler1; // 对应模式多通道 RGBA 贴图
+uniform sampler3D Noise3D;  // GL_TEXTURE12 64^3 体积噪声
+uniform mat4 InvProj;
+uniform vec2 OutSize;
+uniform float StTime;
+uniform vec4 VfxMeta;       // x=mode(0..5), y=form01, z=hdrGain, w=hasNoise3D
+
+in vec4 vColor;
+in vec2 vUv;
+in vec3 vWorldRel;
+in float vViewDist;
+
+out vec4 fragColor;
+
+float evalLinearDepth(vec2 screenUv) {
+    float rawDepth = textureLod(Sampler0, clamp(screenUv, vec2(0.001), vec2(0.999)), 0.0).r;
+    if (rawDepth >= 0.99995) {
+        return 1.0e5;
+    }
+    vec4 ndc = vec4(screenUv * 2.0 - 1.0, rawDepth * 2.0 - 1.0, 1.0);
+    vec4 viewP = InvProj * ndc;
+    return max(-viewP.z / max(abs(viewP.w), 1.0e-5), 0.01);
+}
+
+vec4 sampleNoise3(vec3 p, float hasTex) {
+    if (hasTex > 0.5) {
+        return textureLod(Noise3D, p, 0.0);
+    }
+    float n1 = stNoise3(p * 2.4);
+    float n2 = stNoise3(p * 4.8 + vec3(1.9, 3.3, 2.7));
+    return vec4(n1, n2, fract(n1 * 2.07 + n2), n1 * 0.55 + n2 * 0.45);
+}
+
+vec3 evalHdrPalette(float form, float goldSelect) {
+    vec3 cPurple = vec3(0.36, 0.012, 1.92);
+    vec3 cCrimson = vec3(0.86, 0.032, 0.90);
+    vec3 cMolten = vec3(2.45, 0.98, 0.03);
+    vec3 cAntique = vec3(2.24, 0.88, 0.04);
+    vec3 f1 = mix(cPurple, cCrimson, smoothstep(0.62, 0.94, goldSelect) * 0.38);
+    vec3 f2 = mix(cPurple * 0.78, cMolten, smoothstep(0.18, 0.52, goldSelect));
+    vec3 f3 = mix(cPurple, cAntique, smoothstep(0.50, 0.76, goldSelect));
+    float t12 = smoothstep(0.18, 0.46, form);
+    float t23 = smoothstep(0.56, 0.88, form);
+    return mix(mix(f1, f2, t12), f3, t23);
+}
+
+void main() {
+    vec2 screenUv = clamp(gl_FragCoord.xy / max(OutSize, vec2(1.0)), vec2(0.0005), vec2(0.9995));
+    float sceneLinZ = evalLinearDepth(screenUv);
+    float hasTex = VfxMeta.w;
+    float mode = VfxMeta.x;
+    float form = stSaturate(VfxMeta.y);
+    float gain = max(VfxMeta.z, 0.0);
+
+    vec3 nP = vec3(vUv * 1.4, vColor.b * 4.7) + vec3(-StTime * 0.55, StTime * 0.25, 0.0);
+    vec4 n0 = sampleNoise3(nP, hasTex);
+
+    float depthFade = stSaturate((sceneLinZ - vViewDist + 0.14) / 0.32);
+    if (depthFade <= 0.004 || vColor.a <= 0.004) {
+        discard;
+    }
+
+    vec3 hdr = vec3(0.0);
+
+    if (mode < 0.5) {
+        // Mode 0: 龙气水墨丝带 HDR 紫金燃锋与飞白电丝（中轴压暗留墨骨，按长宽比自然平铺无拉丝）
+        float crossDist = abs(vUv.y * 2.0 - 1.0);
+        float scrollU = fract(vUv.x * 5.2 - StTime * (1.15 + 0.55 * vColor.g) + vColor.b * 3.1 + (n0.r - 0.5) * 0.10);
+        float flameV = clamp(1.0 - crossDist * (0.84 + 0.18 * n0.g) + (n0.b - 0.5) * 0.14, 0.02, 0.99);
+        vec4 tex = textureLod(Sampler1, vec2(scrollU, flameV), 0.0);
+
+        float endEnv = smoothstep(0.0, 0.10, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
+        float edgeRim = smoothstep(0.32, 0.84, crossDist);
+        float flowPulse = 0.68 + 0.42 * stSafePow(0.5 + 0.5 * sin(vUv.x * 11.0 - StTime * 5.2 + vColor.b * 6.28318), 3.0);
+        vec3 colEdge = evalHdrPalette(form, stSaturate(vColor.r * (0.26 + 0.74 * edgeRim)));
+        vec3 colSpark = evalHdrPalette(form, stSaturate(0.86 * vColor.r + 0.14));
+        float crest = stSafePow(stSaturate(tex.g), 2.15) * (0.12 + 0.88 * edgeRim);
+        float filaments = stSafePow(stSaturate(tex.b), 2.35) * (0.25 + 0.75 * edgeRim);
+        hdr = (colEdge * (crest * 0.54 * flowPulse) + colSpark * (filaments * 0.82)) * endEnv;
+    } else if (mode < 1.5) {
+        // Mode 1: 古龙篆纹气环 HDR（清晰旋转古龙铭文环 + 离心飞白斩锋，控能防糊白）
+        float rad = length(vUv);
+        if (rad >= 1.02) {
+            discard;
+        }
+        float spin = StTime * (0.85 + 0.45 * vColor.b) + vColor.b * 6.28318;
+        float cs = cos(spin), sn = sin(spin);
+        vec2 rotUv = vec2(vUv.x * cs - vUv.y * sn, vUv.x * sn + vUv.y * cs);
+        vec2 sampleUv = clamp(rotUv * 0.5 + 0.5 + (n0.rg - 0.5) * 0.020, vec2(0.005), vec2(0.995));
+        vec4 ring = textureLod(Sampler1, sampleUv, 0.0);
+
+        float runeBand = smoothstep(0.32, 0.40, rad) * (1.0 - smoothstep(0.50, 0.58, rad));
+        float life01 = stSaturate(vColor.g);
+        float diss = smoothstep((1.0 - life01) * 0.60 - 0.15, (1.0 - life01) * 0.60 + 0.25, ring.a + n0.b * 0.22);
+        vec3 runeCol = evalHdrPalette(form, stSaturate(0.84 * vColor.r + 0.16 * runeBand));
+        vec3 slashCol = evalHdrPalette(form, stSaturate(0.28 * vColor.r));
+        float runeSharp = stSafePow(stSaturate(ring.g), 1.45);
+        float slashSharp = stSafePow(stSaturate(ring.b), 1.55);
+        hdr = (runeCol * (runeSharp * (0.46 + 0.92 * runeBand)) + slashCol * (slashSharp * 0.62)) * diss;
+    } else if (mode < 2.5) {
+        // Mode 2: 3D 高频分叉锯齿紫金雷电弧（细锐电芯 + 高饱和紫金电鞘 + 分叉枝电）
+        vec2 boltUv = clamp(vUv, vec2(0.004), vec2(0.996));
+        vec4 bolt = textureLod(Sampler1, boltUv, 0.0);
+        if (bolt.a <= 0.015) {
+            discard;
+        }
+        float flicker = 0.84 + 0.30 * sin(StTime * 38.0 + vColor.b * 19.0);
+        vec3 boltHue = evalHdrPalette(form, vColor.r);
+        vec3 coreTint = mix(vec3(1.15, 0.65, 2.35), vec3(2.40, 1.55, 0.35), smoothstep(0.45, 0.88, vColor.r) * smoothstep(0.28, 0.55, form));
+        float coreSharp = stSafePow(stSaturate(bolt.r), 1.45);
+        hdr = (coreTint * (coreSharp * 1.48) + boltHue * (bolt.g * 1.55 + bolt.b * 0.42)) * flicker;
+    } else if (mode < 3.5) {
+        // Mode 3: 拍翼弯月裂空墨风弧 HDR（保留黑墨骨底与饱和紫金层次，控制多层叠加不泛白）
+        vec2 sampleUv = clamp(vUv + (n0.rg - 0.5) * 0.018, vec2(0.006), vec2(0.994));
+        vec4 tex = textureLod(Sampler1, sampleUv, 0.0);
+        if (tex.a <= 0.015) {
+            discard;
+        }
+        float life01 = stSaturate(vColor.g);
+        float diss = smoothstep((1.0 - life01) * 0.72 - 0.16, (1.0 - life01) * 0.72 + 0.24, tex.a + n0.b * 0.28);
+        float pulse = 0.88 + 0.20 * sin(StTime * 18.0 + vColor.b * 23.0);
+        float goldMask = smoothstep(0.26, 0.50, form) * vColor.r;
+        vec3 purpleCol = evalHdrPalette(form, 0.16 * vColor.r);
+        vec3 edgeCol = evalHdrPalette(form, 0.96 * vColor.r);
+        vec3 hotCore = mix(vec3(0.76, 0.10, 2.35), vec3(2.45, 1.02, 0.05), goldMask);
+        float pVal = stSafePow(stSaturate(tex.g), 1.40);
+        float gVal = stSafePow(stSaturate(tex.b), 1.32);
+        float hVal = stSafePow(stSaturate(tex.b), 2.80);
+        hdr = (purpleCol * (pVal * 0.96) + edgeCol * (gVal * 1.06) + hotCore * (hVal * 0.44)) * diss * pulse;
+    } else if (mode < 4.5) {
+        // Mode 4: 2x2 深渊空间撕裂爪痕 HDR（裂口内腔压零保持漆黑虚空洞，外唇燃出高饱和紫金裂焰）
+        vec2 cellBase = floor(clamp(vUv, vec2(0.001), vec2(0.999)) * 2.0) * 0.5;
+        vec2 sampleUv = clamp(vUv + (n0.rg - 0.5) * 0.008, cellBase + vec2(0.008), cellBase + vec2(0.492));
+        vec4 tex = textureLod(Sampler1, sampleUv, 0.0);
+        if (tex.a <= 0.015) {
+            discard;
+        }
+        float life01 = stSaturate(vColor.g);
+        float diss = smoothstep((1.0 - life01) * 0.68 - 0.18, (1.0 - life01) * 0.68 + 0.24, tex.a + n0.b * 0.22);
+        float crackle = 0.86 + 0.24 * sin(StTime * 28.0 + vColor.b * 37.0);
+        float goldMask = smoothstep(0.26, 0.50, form) * vColor.r;
+        float voidHoleSuppress = 1.0 - smoothstep(0.68, 0.94, tex.r) * (1.0 - smoothstep(0.18, 0.45, max(tex.g, tex.b)));
+        vec3 flameCol = evalHdrPalette(form, 0.16 * vColor.r);
+        vec3 crackCol = evalHdrPalette(form, 0.96 * vColor.r);
+        vec3 hotLip = mix(vec3(0.84, 0.12, 2.45), vec3(2.50, 1.05, 0.05), goldMask);
+        float fVal = stSafePow(stSaturate(tex.g), 1.35);
+        float cVal = stSafePow(stSaturate(tex.b), 1.25);
+        float hVal = stSafePow(stSaturate(tex.b), 2.55);
+        hdr = (flameCol * (fVal * 1.12) + crackCol * (cVal * 1.22) + hotLip * (hVal * 0.52)) * voidHoleSuppress * diss * crackle;
+    } else {
+        // Mode 5: 2x2 暗曜龙鳞与焦焰残膜碎屑 HDR（紫焰曳尾 + 熔金岩浆裂缝与灼热刃锋）
+        vec2 cellBase = floor(clamp(vUv, vec2(0.001), vec2(0.999)) * 2.0) * 0.5;
+        vec2 sampleUv = clamp(vUv, cellBase + vec2(0.008), cellBase + vec2(0.492));
+        vec4 tex = textureLod(Sampler1, sampleUv, 0.0);
+        if (tex.a <= 0.015) {
+            discard;
+        }
+        float life01 = stSaturate(vColor.g);
+        float diss = smoothstep((1.0 - life01) * 0.72 - 0.22, (1.0 - life01) * 0.72 + 0.20, tex.a + n0.b * 0.18);
+        float shimmer = 0.88 + 0.22 * sin(StTime * 14.0 + vColor.b * 27.0);
+        vec3 flameCol = evalHdrPalette(form, 0.18 * vColor.r);
+        vec3 magmaCol = evalHdrPalette(form, 0.96 * vColor.r);
+        float fVal = stSafePow(stSaturate(tex.g), 1.30);
+        float mVal = stSafePow(stSaturate(tex.b), 1.18);
+        hdr = (flameCol * (fVal * 1.32) + magmaCol * (mVal * 1.54)) * diss * shimmer;
+    }
+
+    hdr *= vColor.a * gain * depthFade;
+    hdr = clamp(stSanitize(hdr), vec3(0.0), vec3(4.5));
+    fragColor = vec4(hdr, 0.0);
+}
