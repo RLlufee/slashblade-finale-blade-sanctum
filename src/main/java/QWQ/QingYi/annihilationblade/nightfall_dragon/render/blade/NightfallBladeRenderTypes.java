@@ -62,6 +62,9 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
    private record BladeKey(ResourceLocation texture, BladeVariant variant, int formBucket) {
    }
 
+   private record AuraKey(int formBucket, boolean gui) {
+   }
+
    private static final class BucketDynamic {
       float formProgress;
       float pulseEnergy;
@@ -72,6 +75,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
    }
 
    private static final Map<BladeKey, RenderType> BLADE_CACHE = new ConcurrentHashMap<>();
+   private static final Map<AuraKey, RenderType> ITEM_AURA_CACHE = new ConcurrentHashMap<>();
    private static final BucketDynamic[][] BUCKET_DYNAMICS = new BucketDynamic[BladeVariant.values().length][3];
    static {
       for (int v = 0; v < BUCKET_DYNAMICS.length; v++) {
@@ -87,12 +91,31 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
 
    private static int savedTex3;
    private static int savedTex4;
+   private static int savedTex5;
+   private static int savedAuraTex0;
+   private static int savedAuraTex1;
+   private static int savedAuraTex2;
+   private static int savedAuraTex3;
    private static int savedNoise3dTex;
    private static int savedNoise3dSampler;
    private static boolean noise3dBoundInState;
 
    private static final RenderStateShard.ShaderStateShard BLADE_PBR_SHADER =
       new RenderStateShard.ShaderStateShard(() -> NightfallShaders.bladePbr);
+   private static final RenderStateShard.ShaderStateShard ITEM_AURA_SHADER =
+      new RenderStateShard.ShaderStateShard(() -> NightfallShaders.itemAura);
+   private static final RenderStateShard.TransparencyStateShard PREMULTIPLIED_AURA_TRANSPARENCY =
+      new RenderStateShard.TransparencyStateShard(
+         "nightfall_premultiplied_aura",
+         () -> {
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+         },
+         () -> {
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+         }
+      );
 
    private NightfallBladeRenderTypes(String name, Runnable setup, Runnable clear) {
       super(name, setup, clear);
@@ -100,6 +123,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
 
    public static void clearCaches() {
       BLADE_CACHE.clear();
+      ITEM_AURA_CACHE.clear();
       resetBucketDynamics();
    }
 
@@ -161,6 +185,84 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
       return BLADE_CACHE.computeIfAbsent(new BladeKey(texture, variant, b), NightfallBladeRenderTypes::createBladeType);
    }
 
+   /** 获取物品图标贴身龙炎与雷弧特效 {@link RenderType}（按形态桶与 GUI/世界上下文缓存）。 */
+   public static RenderType itemAura(int formBucket, boolean isGui) {
+      int b = Math.max(0, Math.min(2, formBucket));
+      return ITEM_AURA_CACHE.computeIfAbsent(new AuraKey(b, isGui), NightfallBladeRenderTypes::createItemAuraType);
+   }
+
+   private static RenderType createItemAuraType(AuraKey key) {
+      int bucket = key.formBucket;
+      boolean isGui = key.gui;
+      RenderStateShard.TexturingStateShard auraBridge = new RenderStateShard.TexturingStateShard(
+         "nightfall_item_aura_uniforms_" + (isGui ? "gui" : "world") + "_f" + bucket,
+         () -> {
+            savedAuraTex0 = RenderSystem.getShaderTexture(0);
+            savedAuraTex1 = RenderSystem.getShaderTexture(1);
+            savedAuraTex2 = RenderSystem.getShaderTexture(2);
+            savedAuraTex3 = RenderSystem.getShaderTexture(3);
+            ShaderInstance shader = NightfallShaders.itemAura;
+            if (shader != null) {
+               int flameTex = NightfallShaders.vfxInkFlameTexId();
+               int boltTex = NightfallShaders.vfxLightningTexId();
+               int ringTex = NightfallShaders.vfxRuneRingTexId();
+               int riftTex = NightfallShaders.vfxVoidClawRiftTexId();
+               if (flameTex > 0) {
+                  RenderSystem.setShaderTexture(0, flameTex);
+                  shader.setSampler("Sampler0", flameTex);
+               }
+               if (boltTex > 0) {
+                  RenderSystem.setShaderTexture(1, boltTex);
+                  shader.setSampler("Sampler1", boltTex);
+               }
+               if (ringTex > 0) {
+                  RenderSystem.setShaderTexture(2, ringTex);
+                  shader.setSampler("Sampler2", ringTex);
+               }
+               if (riftTex > 0) {
+                  RenderSystem.setShaderTexture(3, riftTex);
+                  shader.setSampler("Sampler3", riftTex);
+               }
+               boolean hasNoise = ProceduralAssets.INSTANCE.ensureUploaded() && ProceduralAssets.INSTANCE.noise3dTexture() > 0;
+               shader.safeGetUniform("StTime").set(EngineClock.renderTimeSeconds());
+               shader.safeGetUniform("AuraPhase").set(
+                  NightfallBladeStateTracker.bucketToForm01(bucket),
+                  isGui ? 1.0F : 0.0F,
+                  1.0F,
+                  hasNoise ? 1.0F : 0.0F
+               );
+            }
+            bindNoise3DStateSafe();
+         },
+         () -> {
+            restoreNoise3DStateSafe();
+            RenderSystem.setShaderTexture(0, savedAuraTex0);
+            RenderSystem.setShaderTexture(1, savedAuraTex1);
+            RenderSystem.setShaderTexture(2, savedAuraTex2);
+            RenderSystem.setShaderTexture(3, savedAuraTex3);
+         }
+      );
+
+      RenderType.CompositeState state = RenderType.CompositeState.builder()
+         .setShaderState(ITEM_AURA_SHADER)
+         .setTexturingState(auraBridge)
+         .setTransparencyState(PREMULTIPLIED_AURA_TRANSPARENCY)
+         .setCullState(NO_CULL)
+         .setWriteMaskState(COLOR_WRITE)
+         .setOutputState(isGui ? MAIN_TARGET : ITEM_ENTITY_TARGET)
+         .createCompositeState(false);
+
+      return RenderType.create(
+         "nightfall_item_aura_" + (isGui ? "gui" : "world") + "_f" + bucket,
+         DefaultVertexFormat.POSITION_COLOR_TEX,
+         VertexFormat.Mode.TRIANGLES,
+         256,
+         false,
+         false,
+         state
+      );
+   }
+
    private static RenderType createBladeType(BladeKey key) {
       BladeVariant v = key.variant;
       int bucket = key.formBucket;
@@ -169,6 +271,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
          () -> {
             savedTex3 = RenderSystem.getShaderTexture(3);
             savedTex4 = RenderSystem.getShaderTexture(4);
+            savedTex5 = RenderSystem.getShaderTexture(5);
             BucketDynamic dyn = BUCKET_DYNAMICS[v.ordinal()][bucket];
             float formVal = v.gui ? NightfallBladeStateTracker.bucketToForm01(bucket) : dyn.formProgress;
             float pulseVal = v.gui ? 0.0F : dyn.pulseEnergy;
@@ -202,6 +305,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
             restoreNoise3DStateSafe();
             RenderSystem.setShaderTexture(3, savedTex3);
             RenderSystem.setShaderTexture(4, savedTex4);
+            RenderSystem.setShaderTexture(5, savedTex5);
             if (v.firstPersonDepthSlice) {
                GL11.glDepthRange(0.0, 1.0);
             }
@@ -264,12 +368,17 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
 
       int nhrTex = NightfallBladeTextures.INSTANCE.nhrTexId();
       int emkTex = NightfallBladeTextures.INSTANCE.emkTexId();
+      int sealTex = NightfallBladeTextures.INSTANCE.iconDragonSealTexId();
       boolean hasPbr = nhrTex > 0 && emkTex > 0;
       if (passMode == 0 && hasPbr) {
          RenderSystem.setShaderTexture(3, nhrTex);
          RenderSystem.setShaderTexture(4, emkTex);
          shader.setSampler("Sampler3", nhrTex);
          shader.setSampler("Sampler4", emkTex);
+      }
+      if (passMode == 0 && sealTex > 0) {
+         RenderSystem.setShaderTexture(5, sealTex);
+         shader.setSampler("Sampler5", sealTex);
       }
 
       boolean hasNoise3D = ProceduralAssets.INSTANCE.ensureUploaded() && ProceduralAssets.INSTANCE.noise3dTexture() > 0;
@@ -305,7 +414,9 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
       );
       float lmU = (LightTexture.block(packedLight) + 0.5F) / 16.0F;
       float lmV = (LightTexture.sky(packedLight) + 0.5F) / 16.0F;
-      shader.safeGetUniform("BladeLight").set(lmU, lmV, useCustomLight ? 1.0F : 0.0F, worldExactDepth ? 1.0F : 0.0F);
+      // passMode=1(HDR) 将 BladeLight.w 用作世界共享深度开关；passMode=0/2(PBR) 复用其传递图标魔龙首封印纹理就绪状态
+      float lightAux = (passMode == 1) ? (worldExactDepth ? 1.0F : 0.0F) : (sealTex > 0 ? 1.0F : 0.0F);
+      shader.safeGetUniform("BladeLight").set(lmU, lmV, useCustomLight ? 1.0F : 0.0F, lightAux);
 
       if (spineLifts != null && spineLifts.length >= NightfallBladeAnchors.SPINE_COUNT) {
          shader.safeGetUniform("SpineLiftA").set(spineLifts[0], spineLifts[1], spineLifts[2], spineLifts[3]);

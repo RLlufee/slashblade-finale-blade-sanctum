@@ -196,6 +196,7 @@ public final class NightfallBladeRenderQueue {
       int lightmapTexId = resolveLightmapTextureId(mc);
       int nhrTex = NightfallBladeTextures.INSTANCE.nhrTexId();
       int emkTex = NightfallBladeTextures.INSTANCE.emkTexId();
+      int sealTex = NightfallBladeTextures.INSTANCE.iconDragonSealTexId();
       boolean hasGeoDepth = ctx.hasGeoDepth();
       boolean drewAny = false;
 
@@ -221,6 +222,7 @@ public final class NightfallBladeRenderQueue {
             bodyShader.setSampler("Sampler2", lightmapTexId > 0 ? lightmapTexId : albTex);
             bodyShader.setSampler("Sampler3", nhrTex > 0 ? nhrTex : albTex);
             bodyShader.setSampler("Sampler4", emkTex > 0 ? emkTex : albTex);
+            bodyShader.setSampler("Sampler5", sealTex > 0 ? sealTex : albTex);
             NightfallBladeRenderTypes.applyBladeUniforms(
                bodyShader, e.shaderMode, false, 2, false,
                e.formProgress, e.pulseEnergy, e.swingMomentum, e.spineLiftNorm,

@@ -4,12 +4,13 @@
 #moj_import <annihilationblade:st_optics.glsl>
 
 // 魔龙夜陨刀体 3.0 主体 PBR 片元着色器（passMode 0=常规实体与GUI / 2=光影包延迟线性预乘本体）
-// 纹理映射：Sampler0=2048 RGBA Albedo, Sampler1=Overlay或R32F深度, Sampler3=1024 NHR(RG法线XY/B高度/A粗糙), Sampler4=1024 EMK(R自发光/G燃脉/B龙晶寒锋/A金属)
+// 纹理映射：Sampler0=2048 RGBA Albedo, Sampler1=Overlay或R32F深度, Sampler3=1024 NHR, Sampler4=1024 EMK, Sampler5=512 图标封印魔龙首
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
+uniform sampler2D Sampler5;
 uniform sampler3D Noise3D; // GL_TEXTURE12 64^3 体积噪声
 
 uniform mat4 InvViewRot;
@@ -18,7 +19,7 @@ uniform float StTime;
 uniform vec4 BladeConfig; // x=mode(0刃身, 1逆鳞/锁链, 2刀鞘, 3物品图标), y=pomSteps, z=isGui(>0.5), w=passMode(0正常, 2延迟线性本体)
 uniform vec4 BladeMeta;   // x=energyScale, y=swingMomentum(0..1), z=hasPbrMaps(>0.5), w=firstPerson(>0.5)
 uniform vec4 BladePhase;  // x=formProgress(0一态, 0.5二态, 1三态), y=pulseEnergy(0..1), z=spineLiftNorm(0..1), w=hasNoise3D(>0.5)
-uniform vec4 BladeLight;  // xy=延迟光照UV, z=启用自定义光照, w=预留
+uniform vec4 BladeLight;  // xy=延迟光照UV, z=启用自定义光照, w=图标封印龙首纹理就绪(>0.5)
 uniform vec4 SpineLiftC;  // x=逆鳞8位移, y=chainBurst01, z=chainHeat01, w=gpuAnimEnable
 
 in vec4 vPartInfo; // x=partCode(0主体/鞘, 1逆鳞, 2锁链), y=segIndex, z=单节逆鳞抬升比或锁链序号, w=chainAlpha
@@ -37,6 +38,75 @@ float ggxD(float ndh, float a2) {
 
 float schlickG1(float ndx, float k) {
     return ndx / max(ndx * (1.0 - k) + k, 1.0e-4);
+}
+
+// 物品图标中心磨砂玻璃放射状裂纹（7 条非等距锯齿放射裂纹 + 2 圈不规则应力环裂）
+float nfIconGlassShatter(vec2 p, float fullBreak) {
+    float r = length(p);
+    float ang = stSafeAtan(p.y, p.x);
+    float jag = (stNoise3(vec3(p * 14.0, 2.3)) - 0.5) * 0.14 + (stNoise3(vec3(p * 32.0, 5.1)) - 0.5) * 0.05;
+    float rayMin = 10.0;
+    float rayAngles[7] = float[7](-2.62, -1.78, -0.94, -0.18, 0.72, 1.54, 2.36);
+    for (int i = 0; i < 7; i++) {
+        float da = abs(atan(sin(ang - rayAngles[i] + jag), cos(ang - rayAngles[i] + jag)));
+        float arcDist = da * max(r, 0.05);
+        rayMin = min(rayMin, arcDist);
+    }
+    float radialCrack = (1.0 - smoothstep(0.003, 0.011, rayMin)) * smoothstep(0.04, 0.14, r);
+
+    float polyWarp = (stNoise3(vec3(cos(ang) * 2.6, sin(ang) * 2.6, 4.1)) - 0.5) * 0.09;
+    float ring1 = 1.0 - smoothstep(0.003, 0.010, abs(r + polyWarp - 0.24));
+    float ring2 = 1.0 - smoothstep(0.003, 0.010, abs(r - polyWarp * 0.8 - 0.37));
+    float rings = max(ring1 * 0.85, ring2 * 0.70) * smoothstep(0.15, 0.85, fullBreak);
+
+    return stSaturate(max(radialCrack * (0.45 + 0.55 * fullBreak), rings));
+}
+
+// 物品图标玻璃表层重型锻铁扣环锁链（返回 vec4(mask, bevelLight, forgeHeat, glassShadow)）
+vec4 nfIconSealChain(vec2 p, vec2 a, vec2 b, float sag, float linkPitch, float linkW, float snapGap, float heatBoost) {
+    vec2 ab = b - a;
+    float len = length(ab);
+    vec2 dir = ab / max(len, 1.0e-4);
+    vec2 nrm = vec2(-dir.y, dir.x);
+    vec2 rel = p - a;
+    float s = dot(rel, dir);
+    float u = s / max(len, 1.0e-4);
+    if (u < -0.02 || u > 1.02) {
+        return vec4(0.0);
+    }
+    float curve = sag * 4.0 * u * (1.0 - u);
+    float dCenter = abs(u - 0.5);
+    float snapMask = smoothstep(snapGap * 0.5 - 0.022, snapGap * 0.5 + 0.022, dCenter);
+    float snapHeat = exp(-pow((dCenter - snapGap * 0.5) / 0.09, 2.0)) * step(0.01, snapGap) * heatBoost;
+
+    float t = dot(rel, nrm) - curve;
+    float shadowT = t + 0.026;
+    float shadow = exp(-pow(shadowT / (linkW * 1.45), 2.0)) * snapMask * 0.78;
+
+    float phase = s / linkPitch;
+    float cell = floor(phase);
+    float localX = (fract(phase) - 0.5) * linkPitch;
+    float isFlat = mod(cell, 2.0);
+
+    float distLink;
+    float bevelLight;
+    if (isFlat < 0.5) {
+        vec2 q = vec2(localX / (linkPitch * 0.64), t / linkW);
+        float e = abs(length(q) - 0.70) * linkW;
+        distLink = e - linkW * 0.34;
+        float tubeProfile = stSaturate(1.0 - e / max(linkW * 0.38, 1.0e-4));
+        bevelLight = stSafePow(tubeProfile, 1.35) * (0.55 + 0.45 * stSaturate(-t / max(linkW, 1.0e-4) * 0.6 + 0.5));
+    } else {
+        vec2 q = vec2(max(abs(localX) - linkPitch * 0.46, 0.0), t);
+        distLink = length(q) - linkW * 0.38;
+        float rodProfile = stSaturate(1.0 - abs(t) / max(linkW * 0.40, 1.0e-4));
+        bevelLight = stSafePow(rodProfile, 1.25) * 1.15;
+    }
+
+    float aa = 0.0045;
+    float mask = (1.0 - smoothstep(-aa, aa, distLink)) * snapMask;
+    float darkOutline = (1.0 - smoothstep(0.0, 0.014, distLink)) * (1.0 - mask) * snapMask;
+    return vec4(mask, bevelLight, snapHeat, max(shadow, darkOutline * 0.85));
 }
 
 vec3 fresnelSchlick(float vdh, vec3 f0) {
@@ -85,58 +155,155 @@ void main() {
         }
     }
 
-    // 物品栏与掉落物左下 45° 菱形魔龙首底板（OBJ 已居中对齐 (0.25, 0.75) +/- 0.232）
-    // 主次层级控制：压暗龙首为沉稳黑曜暗浮雕印章并在刀身对角线后留出暗色衬底，突出前方 3D 刀体为主角；保留四边对称细亮框与微芒双瞳
+    // 物品栏与掉落物 45° 内菱形手绘深渊星穹与暗刻古龙星仪底板（已合入 nightfall_dragon.png 左下象限 (0.25, 0.75) +/- 0.232）
+    // 保留手绘星云笔触、四方位破碎晶体裂隙与古龙星仪细线，按三态独立调色并施加细微呼吸扫光，直抵拔刀剑原生青紫边框内沿
     bool isItemIcon = (BladeConfig.x > 2.5);
     if (isItemIcon && uv.x < 0.505 && uv.y > 0.50) {
-        if (albedoSample.a < 0.48) {
-            discard;
-        }
-        vec2 dUv = (uv - vec2(0.25, 0.75)) * 4.0;
+        vec2 dUv = (uv - vec2(0.25, 0.75)) / 0.232;
         float diamondR = abs(dUv.x) + abs(dUv.y);
-        float isBorder = smoothstep(0.835, 0.868, diamondR);
+        // 仅在最外边缘柔和收暗以衔接地平青紫菱形框，不裁切四尖角手绘晶体裂隙
+        float edgeRecess = mix(1.0, 0.48, smoothstep(0.88, 1.03, diamondR));
 
-        vec3 iconLin = stSrgbToLinear(albedoSample.rgb);
-        float maxC = max(albedoSample.r, max(albedoSample.g, albedoSample.b));
-        float luma = dot(iconLin, vec3(0.2126, 0.7152, 0.0722));
+        // GUI 下轻度收紧偏导尺度保留 1024px 手绘星仪细线与微星尘清晰度
+        vec4 bgTex = textureGrad(Sampler0, uv, dUvDx * (isGui ? 0.55 : 1.0), dUvDy * (isGui ? 0.55 : 1.0));
+        vec3 iconLin = stSrgbToLinear(bgTex.rgb);
         float maxLinIcon = max(iconLin.r, max(iconLin.g, iconLin.b));
+        float lumaIcon = dot(iconLin, vec3(0.2126, 0.7152, 0.0722));
+        float satIcon = maxLinIcon - min(iconLin.r, min(iconLin.g, iconLin.b));
 
-        float warmGold = smoothstep(0.02, 0.14, albedoSample.r - albedoSample.b)
-                       * smoothstep(0.01, 0.10, albedoSample.g - albedoSample.b * 0.78)
-                       * smoothstep(0.06, 0.34, maxC) * (1.0 - isBorder);
-        float purpleAny = smoothstep(0.04, 0.16, albedoSample.b - albedoSample.g * 0.82)
-                        * smoothstep(0.12, 0.46, maxC) * (1.0 - warmGold) * (1.0 - isBorder);
-        // 仅聚焦高亮度双瞳核心，避免整个紫脸喧宾夺主
-        float eyeCore = purpleAny * smoothstep(0.56, 0.88, maxC);
-        float borderGlow = isBorder * smoothstep(0.14, 0.48, maxC);
+        // 依据手绘明度分层分离：深黑曜涡心 / 暗星云雾 / 细星仪圆弧与刻度 / 四角高光晶体裂隙核
+        float mistMask = smoothstep(0.008, 0.095, maxLinIcon) * (1.0 - smoothstep(0.14, 0.36, maxLinIcon));
+        float etchMask = smoothstep(0.050, 0.240, maxLinIcon);
+        float riftCore = smoothstep(0.220, 0.680, maxLinIcon);
+        float silverLine = etchMask * (1.0 - smoothstep(0.035, 0.14, satIcon));
 
-        // 沿 3D 交叉剑身主轴 (dUv.x + dUv.y ≈ 0) 施加柔和投射暗晕，托起前方刀剑主体层次
-        float swordAxisDist = abs(dUv.x + dUv.y);
-        float swordCushion = mix(0.52, 1.0, smoothstep(0.12, 0.68, swordAxisDist));
-        float bgRecess = 0.36 * swordCushion;
+        // 细微星仪呼吸流光与四方位晶体微脉动
+        float ang = stSafeAtan(dUv.y, dUv.x);
+        float riftPulse = 0.88 + 0.18 * sin(StTime * 1.9 - length(dUv) * 4.8 + cos(ang * 4.0) * 0.65);
+        float arcSweep = stSafePow(0.5 + 0.5 * sin((dUv.x - dUv.y) * 3.4 - StTime * 1.35), 7.0) * etchMask;
 
         float t12 = smoothstep(0.14, 0.46, form);
         float t23 = smoothstep(0.54, 0.86, form);
 
-        // 一态：暗黑曜冷紫龙首浮雕（去除暖金），深冷紫双瞳微光 + 四边对称细渊紫内框
-        vec3 f1Relief = mix(iconLin, vec3(0.46, 0.44, 0.72) * max(luma, maxLinIcon * 0.42), warmGold * 0.96) * bgRecess;
-        f1Relief += vec3(0.32, 0.05, 1.08) * eyeCore * 0.48;
-        vec3 f1Icon = mix(f1Relief, vec3(0.26, 0.05, 0.94) * (0.45 + 0.72 * maxLinIcon), borderGlow * 0.86);
+        // 一态（封龙·沉渊）：保留手绘寒夜黑曜靛紫星穹与冷银星仪细线，强化四方位渊紫晶裂呼吸（不含暖金）
+        vec3 f1Icon = iconLin * vec3(0.84, 0.82, 1.12) * 0.90
+                    + vec3(0.28, 0.05, 1.02) * (riftCore * 0.44 * riftPulse)
+                    + vec3(0.46, 0.56, 1.15) * (arcSweep * 0.24);
 
-        // 二态：深暗黑曜焦金龙首浮雕（压低底图亮度与一/三态一致，避免金龙抢走前景剑身焦点），熔金微芒双瞳 + 四边对称细熔金内框
-        vec3 f2Base = iconLin * mix(vec3(0.68, 0.62, 0.72), vec3(0.95, 0.64, 0.18), warmGold);
-        f2Base = mix(f2Base, vec3(0.82, 0.32, 0.02) * (0.24 + 0.68 * maxLinIcon), purpleAny * 0.94);
-        vec3 f2Relief = f2Base * (bgRecess * 0.72) + vec3(1.55, 0.64, 0.04) * eyeCore * 0.48;
-        vec3 f2Icon = mix(f2Relief, vec3(1.18, 0.54, 0.04) * (0.44 + 0.76 * maxLinIcon), borderGlow * 0.88);
+        // 二态（燃金·破封）：涡心保持冷炭黑曜，暗星云转暗绯炭烟，手绘星仪细线与四角破碎晶裂转为炽燃熔金
+        vec3 f2Void = vec3(0.004, 0.003, 0.006);
+        vec3 f2Smoke = vec3(0.16, 0.024, 0.012) * mistMask * (0.55 + 2.8 * lumaIcon);
+        vec3 f2Etch = vec3(1.08, 0.36, 0.014) * (etchMask * (0.28 + 1.35 * maxLinIcon));
+        vec3 f2Core = vec3(2.15, 0.84, 0.035) * (riftCore * 0.68 * riftPulse);
+        vec3 f2Icon = f2Void + f2Smoke + f2Etch + f2Core + vec3(1.85, 0.72, 0.04) * (arcSweep * 0.26);
 
-        // 三态：深帝紫暗浮雕配克制古金眉棱，帝紫电瞳微光 + 四边深帝紫主体内框配四个尖角古金点睛
-        vec3 f3Base = iconLin * mix(vec3(0.88, 0.84, 1.02), vec3(1.28, 0.88, 0.34), warmGold * 0.92);
-        vec3 f3Relief = f3Base * bgRecess + vec3(0.42, 0.05, 1.32) * eyeCore * 0.54;
-        float cornerApex = smoothstep(0.68, 0.86, abs(abs(dUv.x) - abs(dUv.y)));
-        vec3 f3BorderCol = mix(vec3(0.36, 0.04, 1.18), vec3(1.62, 0.78, 0.05), cornerApex);
-        vec3 f3Icon = mix(f3Relief, f3BorderCol * (0.46 + 0.82 * maxLinIcon), borderGlow * 0.88);
+        // 三态（万界永夜·终焉）：深帝王紫星穹为主，细银星仪圆弧镀上古金细纹，四角裂隙维持深紫晶核配古金尖锋
+        vec3 f3Base = iconLin * vec3(1.04, 0.62, 1.24) * 0.88;
+        vec3 f3GoldArc = vec3(1.22, 0.56, 0.025) * (silverLine * (0.34 + 1.10 * maxLinIcon));
+        vec3 f3Icon = mix(f3Base, f3GoldArc, silverLine * 0.72)
+                    + vec3(0.46, 0.06, 1.28) * (riftCore * 0.52 * riftPulse)
+                    + vec3(1.65, 0.86, 0.06) * (arcSweep * 0.28);
 
-        vec3 finalIcon = mix(mix(f1Icon, f2Icon, t12), f3Icon, t23);
+        vec3 finalIcon = mix(mix(f1Icon, f2Icon, t12), f3Icon, t23) * edgeRecess;
+
+        // 中心暗腔三层封印叠加：底层漆黑深渊 -> 中层 13 点磨砂模糊正向魔龙首 -> 表层烟熏琉璃玻璃反光/放射碎裂与重型锻铁锁链
+        float portalR = length(dUv);
+        float glassRadius = 0.485;
+        if (portalR < glassRadius + 0.025) {
+            float inGlass = 1.0 - smoothstep(glassRadius - 0.035, glassRadius + 0.005, portalR);
+            float frostNoiseA = stNoise3(vec3(dUv * 42.0, 1.7));
+            float frostNoiseB = stNoise3(vec3(dUv * 92.0 + vec2(4.1, -2.3), 3.3));
+            float frostGrain = frostNoiseA * 0.56 + frostNoiseB * 0.44;
+
+            float f1Cracks = nfIconGlassShatter(dUv, 0.22) * smoothstep(0.20, 0.45, portalR);
+            float f2Cracks = nfIconGlassShatter(dUv, 1.00) * (1.0 - smoothstep(0.42, 0.48, portalR));
+            float f3HoleField = portalR + (frostNoiseA - 0.5) * 0.16;
+            float f3GlassShard = smoothstep(0.23, 0.34, f3HoleField);
+            float glassCoverage = mix(1.0, f3GlassShard, t23);
+            float f3ShardEdge = smoothstep(0.014, 0.0, abs(f3HoleField - 0.28)) * t23;
+
+            // SlashBlade 贴图 V 轴向下递增，与 PNG 像素行一致，dUv.y 直接正向映射保持魔龙首正立
+            vec2 dragonUv = vec2(dUv.x, dUv.y - 0.015) / (2.0 * 0.535) + vec2(0.5);
+            float baseBlur = mix(mix(0.021, 0.013, t12), 0.005, t23);
+            float localBlur = mix(0.004, max(baseBlur, 0.016), glassCoverage);
+            vec2 frostRefract = (vec2(frostNoiseA, frostNoiseB) - vec2(0.5)) * (localBlur * 0.65);
+
+            vec4 dSum = vec4(0.0);
+            float wSum = 0.0;
+            vec2 taps[13] = vec2[13](
+                vec2(0.0, 0.0),
+                vec2( 0.48,  0.18), vec2(-0.48, -0.18), vec2(-0.18,  0.48), vec2( 0.18, -0.48),
+                vec2( 0.92,  0.34), vec2(-0.92, -0.34), vec2(-0.34,  0.92), vec2( 0.34, -0.92),
+                vec2( 0.68, -0.72), vec2(-0.68,  0.72), vec2( 0.72,  0.68), vec2(-0.72, -0.68)
+            );
+            float weights[13] = float[13](
+                1.8, 1.1, 1.1, 1.1, 1.1, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60
+            );
+            float hasSealTex = step(0.5, BladeLight.w);
+            for (int ti = 0; ti < 13; ti++) {
+                vec2 suv = dragonUv + frostRefract + taps[ti] * localBlur;
+                float inBox = step(0.01, suv.x) * step(suv.x, 0.99) * step(0.01, suv.y) * step(suv.y, 0.99);
+                vec4 ds = textureLod(Sampler5, clamp(suv, vec2(0.005), vec2(0.995)), 0.0) * (inBox * hasSealTex);
+                dSum += ds * weights[ti];
+                wSum += weights[ti];
+            }
+            vec4 dAvg = dSum / max(wSum, 1.0e-4);
+            float dAlpha = dAvg.a * (1.0 - smoothstep(0.36, 0.475, portalR));
+            vec3 dLin = stSrgbToLinear(dAvg.rgb);
+            float dMaxC = max(dAvg.r, max(dAvg.g, dAvg.b));
+            float dLuma = dot(dLin, vec3(0.2126, 0.7152, 0.0722));
+            float dMaxLin = max(dLin.r, max(dLin.g, dLin.b));
+            float dWarmGold = smoothstep(0.02, 0.14, dAvg.r - dAvg.b)
+                            * smoothstep(0.01, 0.10, dAvg.g - dAvg.b * 0.78)
+                            * smoothstep(0.06, 0.34, dMaxC);
+            float dEyePurple = smoothstep(0.05, 0.16, dAvg.b - dAvg.g * 0.80)
+                             * smoothstep(0.20, 0.72, dMaxC) * (1.0 - dWarmGold);
+
+            vec3 dF1 = mix(dLin, vec3(0.55, 0.54, 0.86) * max(dLuma, dMaxLin * 0.48), dWarmGold * 0.96) * 0.62
+                     + vec3(0.55, 0.08, 1.85) * (dEyePurple * 0.72);
+            vec3 dF2Base = mix(dLin * vec3(0.70, 0.62, 0.74), vec3(1.25, 0.58, 0.03) * (0.30 + 0.76 * dMaxLin), stSaturate(dWarmGold + dEyePurple));
+            vec3 dF2 = dF2Base * 0.60 + vec3(2.15, 0.84, 0.04) * (dEyePurple * 0.75);
+            vec3 dF3 = dLin * mix(vec3(0.86, 0.80, 1.10), vec3(1.38, 0.88, 0.24), dWarmGold * 0.88) * 0.68
+                     + vec3(0.68, 0.08, 1.95) * (dEyePurple * 0.78);
+            vec3 dragonCol = mix(mix(dF1, dF2, t12), dF3, t23);
+
+            finalIcon = mix(finalIcon, finalIcon * 0.22 + dragonCol, dAlpha * inGlass);
+
+            // 烟熏磨砂琉璃表层：双道斜切玻璃反光 + 微磨砂晶粒 + 圆形玻璃细倒角框 + 三态放射碎裂纹
+            float glassTintMask = inGlass * glassCoverage;
+            float frostSparkle = stSafePow(frostGrain, 3.2) * glassTintMask;
+            float sheenCoord = dUv.x * 0.72 + dUv.y * 0.69;
+            float mainSheen = smoothstep(0.06, 0.095, sheenCoord) * (1.0 - smoothstep(0.16, 0.24, sheenCoord));
+            float subSheen = smoothstep(-0.24, -0.215, sheenCoord) * (1.0 - smoothstep(-0.18, -0.14, sheenCoord)) * 0.65;
+            float glassSheen = (mainSheen + subSheen) * (0.48 + 0.85 * frostGrain) * glassTintMask;
+            vec3 glassSpecCol = mix(mix(vec3(0.42, 0.50, 0.88), vec3(0.75, 0.48, 0.20), t12), vec3(0.56, 0.36, 0.92), t23);
+            finalIcon += glassSpecCol * (glassSheen * 0.16 + frostSparkle * 0.06);
+
+            float subtleRim = exp(-pow((portalR - 0.468) / 0.006, 2.0)) * (0.28 + 0.72 * stSaturate((-dUv.x + dUv.y) * 1.4));
+            finalIcon += glassSpecCol * (subtleRim * 0.26 * glassCoverage);
+
+            vec3 f1CrackCol = vec3(0.46, 0.58, 1.05) * (f1Cracks * (1.0 - t12) * 0.32);
+            vec3 f2CrackCol = vec3(2.35, 0.92, 0.04) * (f2Cracks * t12 * (1.0 - t23) * 0.78);
+            vec3 f3ShardCol = vec3(0.95, 0.68, 1.55) * (f3ShardEdge * 0.65) + vec3(1.65, 0.84, 0.08) * (f2Cracks * glassCoverage * t23 * 0.36);
+            finalIcon += (f1CrackCol + f2CrackCol + f3ShardCol) * inGlass;
+
+            // 玻璃表层重型锻铁封龙锁链（一态紧锁 / 二态中段崩断发红 / 三态外缘断链残桩）
+            float chainGap = mix(mix(0.0, 0.36, t12), 0.68, t23);
+            float chainHeat = t12 * (1.0 - t23);
+            vec4 ch1 = nfIconSealChain(dUv, vec2(-0.46,  0.23), vec2( 0.46,  0.23), -0.065, 0.132, 0.044, chainGap, chainHeat);
+            vec4 ch2 = nfIconSealChain(dUv, vec2(-0.46, -0.23), vec2( 0.46, -0.23),  0.065, 0.132, 0.044, chainGap, chainHeat);
+            vec4 ch3 = nfIconSealChain(dUv, vec2(-0.07,  0.46), vec2( 0.07, -0.46),  0.025, 0.132, 0.042, chainGap * 1.05, chainHeat);
+
+            float chainShadow = stSaturate(max(ch1.w, max(ch2.w, ch3.w))) * inGlass;
+            float chainMask = stSaturate(max(ch1.x, max(ch2.x, ch3.x))) * inGlass;
+            float chainSpec = max(ch1.y * ch1.x, max(ch2.y * ch2.x, ch3.y * ch3.x));
+            float chainHot  = max(ch1.z * ch1.x, max(ch2.z * ch2.x, ch3.z * ch3.x));
+
+            finalIcon *= (1.0 - chainShadow * 0.72);
+            vec3 ironBase = vec3(0.042, 0.046, 0.072) + vec3(0.46, 0.52, 0.72) * stSafePow(chainSpec, 1.3);
+            ironBase += vec3(2.45, 0.68, 0.03) * (chainHot * 1.05);
+            finalIcon = mix(finalIcon, ironBase, chainMask * 0.96);
+        }
 
         if (isDeferredBody) {
             vec3 litIcon = finalIcon * max(vLight, vec3(0.24));
@@ -187,10 +354,11 @@ void main() {
         sampleUv = mix(uv, uv2, 0.65);
     }
 
-    // 识别 GUI 图标中的 3D 前景剑身/刀鞘（排除外圈 3D 菱形斜面框 uv≈(0.422,0.220)），用于保留小图标清晰度与主次层次
+    // 识别 GUI 图标中的 3D 刀鞘主体（排除外圈 3D 菱形斜面框 uv≈(0.422,0.220)），并按顶点传入的 iconFrontBlade 区分前景主刀与后景刀鞘
     bool isIconOuterFrame = isItemIcon && uv.x > 0.417 && uv.x < 0.427 && uv.y > 0.215 && uv.y < 0.226;
     bool isIconHeroSword = isGui && isItemIcon && !isIconOuterFrame;
-    float gradScale = isIconHeroSword ? 0.50 : 1.0;
+    float iconFrontBlade = isItemIcon ? stSaturate(vPartInfo.z) : 1.0;
+    float gradScale = isIconHeroSword ? 0.48 : 1.0;
 
     vec4 albTex = textureGrad(Sampler0, sampleUv, dUvDx * gradScale, dUvDy * gradScale);
     vec4 nhr = (BladeMeta.z > 0.5) ? textureGrad(Sampler3, sampleUv, dUvDx * gradScale, dUvDy * gradScale) : nhrBase;
@@ -258,8 +426,8 @@ void main() {
         albedoLin = mix(albedoLin, deepAmberBase, goldMix * 0.94);
     }
 
-    // Cook-Torrance GGX 物理金属光照 + 解析天空/地平线镜面 IBL（白昼下凸显冷黑曜锻钢切面与寒锋线）
-    vec3 keyDir = isGui ? normalize(vec3(-0.36, 0.64, 0.68)) : normalize(vec3(0.45, 0.72, 0.52));
+    // Cook-Torrance GGX 物理金属光照 + 解析天空/地平线镜面 IBL（GUI 正交模式改用斜侧主光与深暗棚拍环境，避免 horizonBand=1 导致黑曜刀身发白）
+    vec3 keyDir = isGui ? normalize(vec3(-0.58, 0.62, 0.52)) : normalize(vec3(0.45, 0.72, 0.52));
     vec3 rimDir = normalize(vec3(-0.68, -0.22, 0.69));
     vec3 H = normalize(keyDir + V);
     float ndl = stSaturate(dot(mappedN, keyDir));
@@ -273,8 +441,10 @@ void main() {
     float D = ggxD(ndh, a2);
     float G = schlickG1(ndv, k) * schlickG1(ndl, k);
 
-    vec3 f0Metal = mix(albedoLin, vec3(0.44, 0.42, 0.60), 0.44);
-    f0Metal = mix(f0Metal, vec3(0.84, 0.84, 0.96), bladeEdgeMask * 0.88);
+    // GUI 图标中黑曜钢基面保持低反射率深黑曜蓝紫（避免正交视角泛灰发白），仅 11% 刃口寒锋与龙晶保持高金属镜面反射
+    vec3 f0SteelBase = isIconHeroSword ? vec3(0.18, 0.15, 0.30) : vec3(0.44, 0.42, 0.60);
+    vec3 f0Metal = mix(albedoLin, f0SteelBase, isIconHeroSword ? 0.38 : 0.44);
+    f0Metal = mix(f0Metal, vec3(0.88, 0.90, 1.00), bladeEdgeMask * 0.90);
     f0Metal = mix(f0Metal, vec3(0.92, 0.66, 0.16), goldMix * crystalMask * 0.70);
     vec3 f0 = mix(vec3(0.04), f0Metal, metalness);
     vec3 F = fresnelSchlick(vdh, f0);
@@ -289,26 +459,49 @@ void main() {
     float horizonBand = exp(-reflUp * reflUp * 9.0);
     vec3 skyEnv = mix(vec3(0.055, 0.048, 0.105), vec3(0.42, 0.48, 0.72), smoothstep(-0.18, 0.68, reflUp));
     skyEnv += vec3(0.30, 0.32, 0.50) * horizonBand * (1.0 - roughness * 0.75);
+    if (isGui) {
+        // 正交视角下平面法线恒朝 +Z，改用斜向冷暗金属柔光带，仅在斜面折棱与大马士革浮雕处闪出冷钢折光，平面维持深黑曜质感
+        float studioBand = stSafePow(stSaturate(dot(viewRefl, normalize(vec3(-0.46, 0.68, 0.56)))), 6.0);
+        skyEnv = vec3(0.024, 0.019, 0.056) + vec3(0.34, 0.36, 0.62) * studioBand * (1.0 - roughness * 0.68);
+    }
 
-    vec3 ambientCol = mix(vec3(0.050, 0.042, 0.095), vec3(0.20, 0.21, 0.32), smoothstep(-0.4, 0.7, reflUp));
-    vec3 keyCol = vec3(1.26, 1.24, 1.40) * lightTint * (isIconHeroSword ? 1.50 : (isIconOuterFrame ? 0.68 : 1.0));
+    // GUI 图标保持深黑曜锻钢本色并微提前景主刀金属存在感，避免刀腹在暗涡心背景上隐没
+    float iconLayerScale = isIconHeroSword ? mix(0.76, 1.14, iconFrontBlade) : 1.0;
+    vec3 ambientCol = isGui
+        ? vec3(0.068, 0.052, 0.145)
+        : mix(vec3(0.050, 0.042, 0.095), vec3(0.20, 0.21, 0.32), smoothstep(-0.4, 0.7, reflUp));
+    vec3 keyCol = vec3(1.26, 1.24, 1.40) * lightTint * (isIconHeroSword ? (1.24 * iconLayerScale) : (isIconOuterFrame ? 0.68 : 1.0));
     // 黑曜壳面与龙鳞外缘保持冷暗钢紫反光，不混入泥黄/黄绿掠射污斑
     vec3 rimCol = vec3(0.28, 0.20, 0.58);
 
-    vec3 lit = (kD * albedoLin * (1.0 / 3.14159265) + spec * (isIconHeroSword ? 1.35 : 0.96)) * keyCol * (0.28 + 0.94 * ndl);
-    lit += albedoLin * ambientCol * (isIconHeroSword ? vec3(0.88) : (vec3(0.70) + 0.36 * lightTint));
+    vec3 iconAlbedo = isIconHeroSword ? (albedoLin * mix(vec3(0.84, 0.80, 1.04), vec3(1.0), bladeEdgeMask)) : albedoLin;
+    vec3 lit = (kD * iconAlbedo * (1.0 / 3.14159265) + spec * (isIconHeroSword ? 1.18 : 0.96)) * keyCol * (0.16 + 0.96 * ndl);
+    lit += iconAlbedo * ambientCol * (isIconHeroSword ? vec3(0.78 * iconLayerScale) : (vec3(0.70) + 0.36 * lightTint));
     vec3 fView = fresnelSchlick(ndv, f0);
     lit += fView * skyEnv * (metalness * (1.0 - roughness * 0.74) * (0.46 + 0.54 * bladeEdgeMask) * (1.0 - crystalMask * 0.5)) * lightTint;
 
     float fresnelRim = stSafePow(1.0 - ndv, 3.2);
-    // 11% 冷月寒锋线承接冷银钢刃高光；GUI 图标前景剑身保持深黑曜基底并增强冷银锋线与窄轮廓边光
-    lit += vec3(0.84, 0.88, 1.08) * (bladeEdgeMask * ((isIconHeroSword ? 1.15 : 0.16) + 0.62 * ndl + 0.46 * fresnelRim) * lightTint);
+    // 11% 冷月寒锋线承接冷银钢刃高光；GUI 图标仅在窄刃口与掠射外棱点亮冷银折光，不泛白冲淡黑曜刀身
     if (isIconHeroSword) {
-        vec3 heroRimCol = mix(vec3(0.82, 0.86, 1.22), vec3(1.28, 0.92, 0.36), f2Weight * 0.78);
-        heroRimCol = mix(heroRimCol, vec3(0.94, 0.68, 1.28), f3Weight * 0.68);
-        float contourRim = stSafePow(1.0 - ndv, 3.2);
-        lit += heroRimCol * (contourRim * (0.62 + 0.48 * metalness));
+        vec3 fillDir = normalize(vec3(0.62, -0.54, 0.56));
+        vec3 fillH = normalize(fillDir + V);
+        float fillSpec = stSafePow(stSaturate(dot(mappedN, fillH)), mix(28.0, 64.0, 1.0 - roughness));
+        vec3 steelFillTint = mix(vec3(0.36, 0.42, 0.82), vec3(0.66, 0.42, 0.16), f2Weight * 0.62);
+        lit += steelFillTint * (fillSpec * (0.22 + 0.44 * metalness) * (1.0 - crystalMask * 0.7) * iconLayerScale);
+
+        // 归一化 11% 刃口寒锋线并赋予冷银月华折光，在深黑曜钢身上形成鲜明刃线而不溢出至刀腹
+        float edgeNorm = smoothstep(0.06, 0.36, bladeEdgeMask);
+        vec3 edgeTint = mix(vec3(1.95, 2.20, 2.85), vec3(2.15, 1.72, 1.08), f2Weight * 0.42);
+        edgeTint = mix(edgeTint, vec3(2.10, 1.98, 2.85), f3Weight * 0.35);
+        lit += edgeTint * (edgeNorm * (0.88 + 0.52 * ndl + 0.36 * fresnelRim) * mix(0.45, 1.15, iconFrontBlade));
+
+        // 紧收的外轮廓掠射边光（仅作用于斜边折棱，不泛白内部刀面）
+        vec3 heroRimCol = mix(vec3(0.48, 0.58, 1.28), vec3(1.22, 0.68, 0.14), f2Weight * 0.82);
+        heroRimCol = mix(heroRimCol, vec3(0.84, 0.42, 1.48), f3Weight * 0.72);
+        float contourRim = stSafePow(1.0 - ndv, 3.6);
+        lit += heroRimCol * (contourRim * (0.42 + 0.46 * metalness) * mix(0.55, 1.05, iconFrontBlade));
     } else {
+        lit += vec3(0.84, 0.88, 1.08) * (bladeEdgeMask * (0.16 + 0.62 * ndl + 0.46 * fresnelRim) * lightTint);
         lit += rimCol * (fresnelRim * (0.16 + 0.22 * metalness) * (0.35 + 0.65 * stSaturate(dot(mappedN, rimDir) * 0.5 + 0.5)));
     }
 
@@ -331,22 +524,28 @@ void main() {
     float runeBody = stSaturate(veinCore * (0.64 + 0.46 * flowWave) + emitNonCrystal * runeSharp * 0.86);
     float crystalSpark = crystalMask * crystalFacet * (0.62 + 0.38 * stSafePow(volN.g, 1.6));
 
-    vec3 colAbyssPurple = vec3(0.36, 0.025, 1.66);
-    vec3 colRoyalPurple = vec3(0.46, 0.035, 1.72);
-    vec3 colMoltenGold = vec3(2.45, 0.74, 0.02);
-    vec3 colAntiqueGold = vec3(2.38, 0.88, 0.05);
+    // GUI 图标无 HandPostPass Bloom，将紫通道控制在 AgX 高饱和甜区（避免过推翻粉/发白），并使三态古金晶冠与深帝紫符文清晰分层
+    vec3 colAbyssPurple = isIconHeroSword ? vec3(0.44, 0.030, 2.35) : vec3(0.36, 0.025, 1.66);
+    vec3 colRoyalPurple = isIconHeroSword ? vec3(0.54, 0.032, 2.48) : vec3(0.46, 0.035, 1.72);
+    vec3 colMoltenGold = isIconHeroSword ? vec3(2.45, 0.78, 0.020) : vec3(2.45, 0.74, 0.02);
+    vec3 colAntiqueGold = isIconHeroSword ? vec3(2.55, 1.02, 0.030) : vec3(2.38, 0.88, 0.05);
     vec3 colEmberFront = vec3(2.30, 0.22, 0.02);
+
+    // 三态 GUI 图标采用陡峭切分：晶冠与护手主晶切换为饱和古金，周围符文维持深帝王紫，避免紫金半混偏桃粉
+    float f3GoldCrown = f3Weight * crystalMask * smoothstep(0.28, 0.44, maxLin);
+    float iconGoldMix = isIconHeroSword
+        ? stSaturate(f2Weight * goldCoreF2 + max(f3GoldCrown, f3Weight * f3Arc * 1.15))
+        : goldMix;
 
     vec3 purpleTone = mix(colAbyssPurple, colRoyalPurple, f3Weight);
     vec3 goldTone = mix(colMoltenGold, colAntiqueGold, f3Weight);
-    vec3 energyCol = mix(purpleTone, goldTone, goldMix);
+    vec3 energyCol = mix(purpleTone, goldTone, iconGoldMix);
     energyCol = mix(energyCol, colEmberFront, f12Front * stSaturate(crystalMask + runeBody) * 0.88);
 
-    // GUI 图标无 HandPostPass Bloom，补偿前景剑身 8 切面龙晶、古龙铭文与燃脉自发光，确保缩至 36px 快捷栏仍一眼锁定刀剑主体
-    float guiSwordBoost = isIconHeroSword ? 6.2 : 1.0;
+    float guiSwordBoost = isIconHeroSword ? mix(2.8, 3.9, iconFrontBlade) : 1.0;
     float energyGain = (0.34 + 0.14 * f2Weight + 0.12 * f3Weight + 0.20 * momentum + 0.26 * pulse) * max(BladeMeta.x, 0.2) * guiSwordBoost;
-    float runeTerm = runeBody * (isIconHeroSword ? 0.56 : 0.38);
-    float crysTerm = crystalSpark * (isIconHeroSword ? 0.66 : 0.44);
+    float runeTerm = runeBody * (isIconHeroSword ? 0.64 : 0.38);
+    float crysTerm = crystalSpark * (isIconHeroSword ? 0.72 : 0.44);
     lit += energyCol * ((runeTerm + crysTerm + spineRoot * 0.42 + f3Arc * 0.68) * energyGain);
 
     // 封龙锁链崩断锻铁热渐变：高热态边缘保留暗焦铁轮廓、内裂炽红橙金；冷却态迅速回落冷枪灰锻铁

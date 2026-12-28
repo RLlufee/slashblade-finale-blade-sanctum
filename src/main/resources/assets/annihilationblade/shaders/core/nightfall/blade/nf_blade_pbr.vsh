@@ -99,6 +99,11 @@ void main() {
     vec4 viewPos = ModelViewMat * vec4(localPos, 1.0);
     gl_Position = ProjMat * viewPos;
 
+    // 物品图标模式复用 partAux 传递前后层深度权重（0=后景刀鞘 Z<=12.8，1=前景主刀 Z>=14.5），不受外部缩放影响
+    if (BladeConfig.x > 2.5) {
+        partAux = smoothstep(12.9, 14.2, localPos.z);
+    }
+
     vPartInfo = vec4(partCode, float(segIdx), partAux, chainAlpha);
     texCoord0 = UV0;
     vViewPos = viewPos.xyz;

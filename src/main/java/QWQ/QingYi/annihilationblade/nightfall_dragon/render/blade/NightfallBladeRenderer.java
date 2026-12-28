@@ -223,6 +223,23 @@ public final class NightfallBladeRenderer {
             if (dynamicBatch && flushable != null) {
                flushable.endBatch(bladeRt);
             }
+
+            // 物品图标（GUI/Item Zoom/背包/掉落物）本体直挂贴身特效层：先落盘刀体深度再绘刀鞘封印环/裂纹与主刀龙炎雷弧
+            if (isItem && NightfallShaders.itemAuraReady()) {
+               if (flushable != null && !dynamicBatch) {
+                  flushable.endBatch(bladeRt);
+               }
+               RenderType auraRt = NightfallBladeRenderTypes.itemAura(formBucket, isGui);
+               NightfallBladeItemAuraRenderer.emitItemAura(
+                  bufferSource.getBuffer(auraRt),
+                  poseStack,
+                  "item_damaged".equals(lower),
+                  !"item_bladens".equals(lower)
+               );
+               if (flushable != null) {
+                  flushable.endBatch(auraRt);
+               }
+            }
          }
 
          // 2. 排入第一人称 HandPostPass 或 3D 世界延迟本体/HDR 队列（整刀固定 <= 4 槽）

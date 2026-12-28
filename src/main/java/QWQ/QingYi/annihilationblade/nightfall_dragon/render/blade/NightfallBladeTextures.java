@@ -36,6 +36,7 @@ public final class NightfallBladeTextures {
    public enum Asset {
       BLADE_NHR("/assets/annihilationblade/textures/nightfall/blade/nf_blade_nhr.png", true),
       BLADE_EMK("/assets/annihilationblade/textures/nightfall/blade/nf_blade_emk.png", true),
+      ICON_DRAGON_SEAL("/assets/annihilationblade/textures/nightfall/blade/nf_icon_dragon_seal.png", false),
       GUI_DRAGON_HALO("/assets/annihilationblade/textures/nightfall/gui/nf_gui_dragon_halo_mask.png", false);
 
       public final String classpathPath;
@@ -106,6 +107,10 @@ public final class NightfallBladeTextures {
 
    public int emkTexId() {
       return this.textureId(Asset.BLADE_EMK);
+   }
+
+   public int iconDragonSealTexId() {
+      return this.textureId(Asset.ICON_DRAGON_SEAL);
    }
 
    public int guiHaloMaskTexId() {
