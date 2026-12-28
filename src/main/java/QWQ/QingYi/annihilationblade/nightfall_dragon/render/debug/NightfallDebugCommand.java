@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.render.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallRenderModule;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallEngineSandboxFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
 import com.mojang.brigadier.CommandDispatcher;
@@ -65,12 +66,55 @@ public final class NightfallDebugCommand {
                   )
                   .then(
                      Commands.literal("test")
+                        .then(buildBladeBranch())
                         .then(buildSpineBranch())
                         .then(buildWingBranch())
                         .then(buildFractureBranch())
                   )
             )
       );
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildBladeBranch() {
+      return Commands.literal("blade")
+         .then(Commands.literal("sealed").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(0);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Blade form override -> sealed (0)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("awakened").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(1);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Blade form override -> awakened (1)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("final").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(2);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Blade form override -> final (2)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("burst").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(-1);
+            NightfallBladeStateTracker.INSTANCE.triggerDebugBurst(0, 1, false);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Triggered blade chain burst (sealed -> awakened)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("ascend").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(-1);
+            NightfallBladeStateTracker.INSTANCE.triggerDebugBurst(1, 2, false);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Triggered blade spine lift (awakened -> final)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("reseal").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(-1);
+            NightfallBladeStateTracker.INSTANCE.triggerDebugBurst(2, 0, false);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Triggered blade reseal (final -> sealed)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("auto").executes(ctx -> {
+            NightfallBladeStateTracker.INSTANCE.setDebugFormOverride(-1);
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Blade form override cleared (auto)."), false);
+            return 1;
+         }));
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildSpineBranch() {

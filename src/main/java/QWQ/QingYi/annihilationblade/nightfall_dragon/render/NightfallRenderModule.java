@@ -3,6 +3,12 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.render;
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeAnchors;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderQueue;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderTypes;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderer;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeTextures;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallAtmosphereEmitter;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallCraterParallaxPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
@@ -13,12 +19,18 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallImpa
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallTboShaders;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallWingStormVfx;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
+import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
+import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
+import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
+import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -43,6 +55,28 @@ public final class NightfallRenderModule implements RenderModule {
    private volatile long lastAscensionGameTime = -1L;
    private volatile String lastAscensionSummary = "none";
 
+   private final RenderModule.HandHdrCapability handHdrCapability = new RenderModule.HandHdrCapability() {
+      @Override
+      public boolean hasPendingHandHdr() {
+         return NightfallBladeRenderQueue.hasPending();
+      }
+
+      @Override
+      public boolean hasPendingDeferredBody() {
+         return NightfallBladeRenderQueue.hasPendingDeferredBody();
+      }
+
+      @Override
+      public boolean flushDeferredBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return NightfallBladeRenderQueue.flushDeferredBody(frame, ctx);
+      }
+
+      @Override
+      public boolean flushIntoHdrGeo(FxFrame frame, EnginePipeline.RenderContext ctx) {
+         return NightfallBladeRenderQueue.flushIntoHdrGeo(frame, ctx);
+      }
+   };
+
    private NightfallRenderModule() {
    }
 
@@ -59,6 +93,54 @@ public final class NightfallRenderModule implements RenderModule {
    public void onRegister() {
       this.registered = true;
       NightfallConfigSnapshot.refresh();
+      NightfallBladeTextures.INSTANCE.startBackgroundPreload();
+      HandPostPass.INSTANCE.registerEntryRenderer(HAND_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
+         @Override
+         public boolean allowDepthSlice() {
+            return NightfallBladeRenderTypes.allowFirstPersonDepthSlice();
+         }
+
+         @Override
+         public boolean isShaderReady() {
+            return NightfallShaders.bladeReady();
+         }
+
+         @Nullable
+         @Override
+         public ShaderInstance resolveBladeHdrShader() {
+            return NightfallShaders.bladeHdr;
+         }
+
+         @Override
+         public boolean resolveStreakTint(float[] outRgb) {
+            if (outRgb == null || outRgb.length < 3) {
+               return false;
+            }
+            float f = NightfallBladeRenderQueue.lastFirstPersonForm();
+            float t12 = Mth.clamp((f - 0.14F) / 0.32F, 0.0F, 1.0F);
+            float t23 = Mth.clamp((f - 0.54F) / 0.32F, 0.0F, 1.0F);
+            // 一态深渊紫 -> 二态熔金 -> 三态深紫古金
+            float r = Mth.lerp(t23, Mth.lerp(t12, 0.66F, 1.00F), 0.78F);
+            float g = Mth.lerp(t23, Mth.lerp(t12, 0.18F, 0.68F), 0.34F);
+            float b = Mth.lerp(t23, Mth.lerp(t12, 1.00F, 0.14F), 0.96F);
+            outRgb[0] = r;
+            outRgb[1] = g;
+            outRgb[2] = b;
+            return true;
+         }
+
+         @Override
+         public boolean drawHandEntry(
+            HandPostPass.HandEntry entry,
+            ShaderInstance bladeHdr,
+            int handDepthTex,
+            int blackbodyTex,
+            int blueNoiseTex,
+            int noise3dTex
+         ) {
+            return NightfallBladeRenderQueue.drawHandEntry(entry, bladeHdr, handDepthTex, noise3dTex);
+         }
+      });
       Annihilationblade.LOGGER.info("[Nightfall Engine] Module registered into render_engine.");
    }
 
@@ -82,6 +164,10 @@ public final class NightfallRenderModule implements RenderModule {
       this.lastAscensionGameTime = -1L;
       this.lastAscensionSummary = "none";
       NightfallEngineSandboxFx.HOST.clearAll();
+      NightfallBladeStateTracker.INSTANCE.clear();
+      NightfallBladeRenderer.clearRuntimeTrackers();
+      NightfallBladeRenderQueue.beginWorldFrame();
+      NightfallBladeRenderQueue.resetHandExtras();
       TooltipPinCoordinator.INSTANCE.notifyReleased(TOOLTIP_PIN_OWNER_ID);
    }
 
@@ -90,6 +176,22 @@ public final class NightfallRenderModule implements RenderModule {
       this.lastAscensionGameTime = -1L;
       this.lastAscensionSummary = "none";
       NightfallEngineSandboxFx.HOST.clearAll();
+      NightfallBladeStateTracker.INSTANCE.clear();
+      NightfallBladeRenderer.clearRuntimeTrackers();
+   }
+
+   @Override
+   public void onDestroyGpuResources() {
+      NightfallBladeAnchors.INSTANCE.clearVboCache();
+      NightfallBladeTextures.INSTANCE.destroyGpu();
+      NightfallBladeRenderTypes.clearCaches();
+   }
+
+   @Override
+   public void onBeginWorldFrame() {
+      NightfallBladeRenderQueue.beginWorldFrame();
+      NightfallBladeRenderQueue.resetHandExtras();
+      NightfallBladeRenderer.beginWorldFrame();
    }
 
    @Override
@@ -103,28 +205,38 @@ public final class NightfallRenderModule implements RenderModule {
 
    @Override
    public boolean hasWorkToRender(Vec3 cameraPos) {
-      return NightfallEngineSandboxFx.hasAnyActiveWork();
+      return NightfallEngineSandboxFx.hasAnyActiveWork() || NightfallBladeRenderQueue.hasPending();
    }
 
    @Override
    public float onBeginRenderFrame(FxFrame frame, int frameSeq, OpticsState optics) {
+      NightfallBladeRenderQueue.resetHandExtras();
       return 0.0F;
    }
 
    @Override
    public float activeBladePhase() {
-      return 0.0F;
+      return NightfallBladeRenderQueue.lastFirstPersonForm();
    }
 
    @Override
    public boolean needsDeferredIrisHand(LocalPlayer player) {
-      return false;
+      if (player == null || !EngineConfigSnapshot.current().rendererEnabled() || !NightfallShaders.bladeReady()) {
+         return false;
+      }
+      return NightfallDragonItemSupport.isHoldingNightfallDragon(player);
    }
 
-   /** 接收服务端广播的 Z 键形态切换演出包，供 Step N1d 接入实景龙蜕与 16 格日蚀/伏草演出。 */
+   @Override
+   public RenderModule.HandHdrCapability handHdrCapability() {
+      return this.handHdrCapability;
+   }
+
+   /** 接收服务端广播的 Z 键形态切换演出包，驱动刀体崩链与多米诺逆鳞变形并为后续形态切换场景演出预留入口。 */
    public void onAscensionPacket(int casterId, String fromForm, String toForm, boolean fastPace, double x, double y, double z) {
       this.lastAscensionGameTime = System.currentTimeMillis();
       this.lastAscensionSummary = fromForm + "->" + toForm + (fastPace ? "(fast)" : "(full)") + "@id=" + casterId;
+      NightfallBladeStateTracker.INSTANCE.onAscensionPacket(casterId, fromForm, toForm, fastPace);
    }
 
    /** 返回当前永夜引擎状态摘要（供 {@code /nightfall debug status} 输出）。 */
@@ -138,6 +250,9 @@ public final class NightfallRenderModule implements RenderModule {
          + ", shadersInit=" + NightfallShaders.isInitialized()
          + ", loadedShaders=" + NightfallShaders.loadedShaderCount()
          + "(fail=" + NightfallShaders.failureCount() + ")"
+         + ", bladePbr=" + (NightfallShaders.bladeReady() ? "OK" : "WAIT")
+         + "(" + NightfallBladeTextures.INSTANCE.statusText()
+         + ",vbos=" + NightfallBladeAnchors.INSTANCE.cachedVboCount() + ")"
          + ", tbo=" + NightfallTboShaders.INSTANCE.diagnostic()
          + ", blocks=" + NightfallFractureBlocks.INSTANCE.activeCount() + "/" + NightfallFractureBlocks.INSTANCE.currentCapacityLimit()
          + ", craters=" + NightfallCraterParallaxPass.INSTANCE.activeCount()

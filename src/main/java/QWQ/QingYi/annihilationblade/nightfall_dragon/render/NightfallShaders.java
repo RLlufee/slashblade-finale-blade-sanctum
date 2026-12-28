@@ -1,6 +1,9 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.render;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeAnchors;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderTypes;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeTextures;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallTboShaders;
@@ -54,6 +57,10 @@ public final class NightfallShaders {
    // Stage 2a Body + HDR 国风水墨龙气丝带、古龙气环与 3D 紫金雷电弧
    @Nullable public static ShaderInstance inkVfxBody;
    @Nullable public static ShaderInstance inkVfxHdr;
+
+   // 刀体 3.0 三态 PBR 与线性 HDR 高能泛光
+   @Nullable public static ShaderInstance bladePbr;
+   @Nullable public static ShaderInstance bladeHdr;
 
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
@@ -118,10 +125,16 @@ public final class NightfallShaders {
       registerNoise3d(event, "nightfall/engine/nf_dark_smoke", DefaultVertexFormat.POSITION_COLOR_TEX, s -> darkSmoke = s);
       registerNoise3d(event, "nightfall/engine/nf_ink_vfx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> inkVfxBody = s);
       registerNoise3d(event, "nightfall/engine/nf_ink_vfx_hdr", DefaultVertexFormat.POSITION_COLOR_TEX, s -> inkVfxHdr = s);
+      registerNoise3d(event, "nightfall/blade/nf_blade_pbr", DefaultVertexFormat.NEW_ENTITY, s -> bladePbr = s);
+      registerNoise3d(event, "nightfall/blade/nf_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeHdr = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
       NightfallDragonHeadMesh.INSTANCE.onResourceReload(event.getResourceProvider());
+      NightfallBladeAnchors.INSTANCE.onResourceReload(event.getResourceProvider());
+      NightfallBladeTextures.INSTANCE.destroyGpu();
+      NightfallBladeTextures.INSTANCE.startBackgroundPreload();
+      NightfallBladeRenderTypes.clearCaches();
 
       initialized = true;
       NightfallRenderModule.INSTANCE.onNightfallShadersReloaded();
@@ -196,6 +209,10 @@ public final class NightfallShaders {
 
    public static boolean inkVfxReady() {
       return inkVfxBody != null && inkVfxHdr != null;
+   }
+
+   public static boolean bladeReady() {
+      return bladePbr != null && bladeHdr != null;
    }
 
    public static int vfxInkSmokeTexId() {
