@@ -61,12 +61,13 @@ void main() {
     float t12 = smoothstep(0.14, 0.46, form);
     float t23 = smoothstep(0.54, 0.86, form);
 
-    vec3 cF1A = vec3(0.32, 0.14, 2.05);
-    vec3 cF1B = vec3(0.24, 1.48, 2.55); // 一态冰蓝青（0% 暖金）
-    vec3 cF2A = vec3(2.10, 0.48, 0.015);
-    vec3 cF2B = vec3(2.72, 1.65, 0.24);
-    vec3 cF3A = vec3(0.68, 0.06, 2.32);
-    vec3 cF3B = vec3(2.58, 1.38, 0.06);
+    // 三态统一对齐刀体色板：一态深渊冷紫罗兰 / 二态炽橙熔金 / 三态帝王紫主体配炽古金点缀
+    vec3 cF1A = vec3(0.34, 0.020, 1.85);
+    vec3 cF1B = vec3(0.76, 0.16, 2.38);
+    vec3 cF2A = vec3(1.88, 0.32, 0.008);
+    vec3 cF2B = vec3(2.38, 0.86, 0.042);
+    vec3 cF3A = vec3(0.70, 0.020, 2.06);
+    vec3 cF3B = vec3(2.26, 0.82, 0.022);
 
     vec3 colA = mix(mix(cF1A, cF2A, t12), cF3A, t23);
     vec3 colB = mix(mix(cF1B, cF2B, t12), cF3B, t23);
@@ -107,7 +108,7 @@ void main() {
             discard;
         }
         vec3 starCol = mix(colA, colB, step(0.45, fract(aux * 3.71)));
-        vec3 coreHi = mix(starCol, vec3(2.2, 2.3, 2.6), 0.35);
+        vec3 coreHi = mix(starCol, mix(mix(vec3(1.25, 0.62, 2.48), vec3(2.48, 1.25, 0.14), t12), vec3(2.42, 1.15, 0.12), t23), 0.36);
         hdr = (starCol * (mainC * 0.92 + diagC) + coreHi * (core * 1.15)) * ((1.0 - smoothstep(0.68, 1.0, r)) * tw * alphaIn * power * energy);
     }
     // ─── Mode 2 (0.50..0.75)：3D 绕刃翻滚修长尖锐能量碎晶/火花裂片 ───
@@ -125,8 +126,8 @@ void main() {
         if (vis <= 0.015) {
             discard;
         }
-        vec3 shCol = mix(colA, colB, step(0.46, fract(aux * 5.13)));
-        vec3 hiCol = mix(shCol, vec3(2.3, 2.35, 2.65), 0.38);
+        vec3 shCol = mix(colA, colB, step(0.44, fract(aux * 5.13)));
+        vec3 hiCol = mix(shCol, mix(mix(vec3(1.25, 0.58, 2.45), vec3(2.48, 1.18, 0.12), t12), vec3(2.40, 1.10, 0.10), t23), 0.36);
         hdr = (shCol * (body * 0.65 + halo) + hiCol * (core * 1.15)) * (pulseS * alphaIn * power * energy);
     }
     // ─── Mode 3 (>=0.75)：掉落物水平双龙古阵 (aux<0.5) 与升腾流焰光柱 (aux>=0.5) ───
@@ -160,7 +161,9 @@ void main() {
         if (sig <= 0.012) {
             discard;
         }
-        vec3 pCol = mix(colA, colB, smoothstep(0.15, 0.78, fl + coreBeam));
+        // 掉落物焰柱：三态以帝王紫为主体，仅在极尖核心脊线点缀炽古金
+        float pillarMix = mix(smoothstep(0.15, 0.78, fl + coreBeam), smoothstep(0.62, 0.92, fl * 0.7 + coreBeam * 1.15), t23);
+        vec3 pCol = mix(colA, colB, pillarMix);
         hdr = pCol * (sig * power * energy);
     }
 

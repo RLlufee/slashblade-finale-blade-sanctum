@@ -83,31 +83,31 @@ void main() {
             exp(-pow((rL1 - 56.2) / 1.05, 2.0)),
             exp(-pow((rL1 - 70.1) / 1.05, 2.0))
         );
-        vec3 baseObsidian = mix(mix(vec3(0.005, 0.003, 0.015), vec3(0.012, 0.004, 0.003), t12), vec3(0.007, 0.003, 0.015), t23);
-        vec3 steelHi = mix(mix(vec3(0.16, 0.20, 0.48), vec3(0.45, 0.22, 0.05), t12), vec3(0.36, 0.18, 0.52), t23);
+        vec3 baseObsidian = mix(mix(vec3(0.005, 0.003, 0.015), vec3(0.012, 0.004, 0.003), t12), vec3(0.008, 0.003, 0.016), t23);
+        vec3 steelHi = mix(mix(vec3(0.18, 0.14, 0.44), vec3(0.42, 0.18, 0.03), t12), vec3(0.32, 0.14, 0.48), t23);
 
         // 随受损比例浮现暗赤锻铁焦裂提示剩余耐久
-        vec3 dmgCrack = vec3(1.55, 0.10, 0.02) * (dmg * (0.30 + 0.85 * vein));
+        vec3 dmgCrack = vec3(1.45, 0.09, 0.015) * (dmg * (0.30 + 0.85 * vein));
 
-        // 框边三态灼光渗入
-        vec3 rimF1 = mix(vec3(0.24, 0.06, 1.25), vec3(0.12, 0.82, 1.52), cornerPeak);
-        vec3 rimF2 = vec3(1.55, 0.40, 0.010);
-        vec3 rimF3 = mix(vec3(0.38, 0.025, 1.32), vec3(1.65, 0.80, 0.022), stSaturate(cornerPeak * 0.9 + edgeBevel * 0.65));
+        // 框边三态暗芒（与三态刀体色板一致，收低亮度避免抢主刀焦点）
+        vec3 rimF1 = mix(vec3(0.24, 0.018, 1.15), vec3(0.46, 0.065, 1.48), cornerPeak);
+        vec3 rimF2 = vec3(1.38, 0.28, 0.008);
+        vec3 rimF3 = mix(vec3(0.42, 0.016, 1.32), vec3(1.48, 0.52, 0.015), stSaturate(cornerPeak * 0.82));
         vec3 rimTint = mix(mix(rimF1, rimF2, t12), rimF3, t23);
 
-        lin = baseObsidian * (0.42 + 0.64 * ndl)
-            + steelHi * (spec * 0.34)
-            + rimTint * (edgeBevel * (0.24 + 0.30 * flow) + cornerPeak * 0.20)
+        lin = baseObsidian * (0.42 + 0.60 * ndl)
+            + steelHi * (spec * 0.28)
+            + rimTint * (edgeBevel * (0.18 + 0.24 * flow) + cornerPeak * 0.16)
             + dmgCrack;
     } else if (partKind > 1.5) {
         // ─── color_r：断刀态暗赤熔岩裂框（保持破损辨识度） ───
         float flicker = 0.76 + 0.24 * sin(StTime * 7.5 + flow * 5.0);
-        vec3 brokenDark = vec3(0.18, 0.010, 0.008);
-        vec3 brokenGlow = vec3(1.75, 0.12, 0.025);
+        vec3 brokenDark = vec3(0.16, 0.008, 0.006);
+        vec3 brokenGlow = vec3(1.65, 0.10, 0.018);
         lin = mix(brokenDark, brokenGlow, smoothstep(0.22, 0.84, flow * 0.7 + vein * 0.6)) * flicker
-            + vec3(2.05, 0.36, 0.06) * (vein * 0.48 + spec * 0.28);
+            + vec3(1.95, 0.30, 0.04) * (vein * 0.45 + spec * 0.24);
     } else {
-        // ─── color：健康态 3D 耐久能量条（深饱和三态色板，避免过曝发白） ───
+        // ─── color：健康态 3D 耐久能量条（深饱和三态色板，与刀体对齐且不发白） ───
         float bandU = stSaturate((rL1 - 59.6) / 7.2);
         float centerRidge = exp(-pow((bandU - 0.50) / 0.22, 2.0));
         float trimLine = max(
@@ -115,29 +115,29 @@ void main() {
             exp(-pow((1.0 - bandU) / 0.14, 2.0))
         );
 
-        // 一态（封龙·沉渊）：深王室紫主腹 + 冰青细边线与高速绕框奔涌脉冲（0% 暖金）
-        vec3 f1Body = mix(vec3(0.16, 0.014, 1.20), vec3(0.34, 0.06, 1.62), smoothstep(0.24, 0.84, flow * 0.68 + centerRidge * 0.36));
-        vec3 f1Hi   = vec3(0.14, 0.90, 1.88);
-        vec3 cF1 = f1Body * (0.54 + 0.44 * travelWave) + f1Hi * (vein * 0.36 + trimLine * (0.24 + 0.24 * travelWave) + cornerPulse * 0.38);
+        // 一态（封龙·沉渊）：黑曜深渊紫主腹 + 亮电光紫罗兰中脊与细边线（不含暖金与冰青）
+        vec3 f1Body = mix(vec3(0.14, 0.008, 0.82), vec3(0.32, 0.022, 1.32), smoothstep(0.24, 0.84, flow * 0.68 + centerRidge * 0.36));
+        vec3 f1Hi   = vec3(0.56, 0.085, 1.72);
+        vec3 cF1 = f1Body * (0.50 + 0.42 * travelWave) + f1Hi * (vein * 0.34 + trimLine * (0.20 + 0.22 * travelWave) + cornerPulse * 0.34);
 
-        // 二态（燃金·破封）：火山深赤底 + 炽燃熔金主脉 + 高速奔涌锻金脊线
-        vec3 f2Body = mix(vec3(0.76, 0.05, 0.003), vec3(1.62, 0.42, 0.010), smoothstep(0.26, 0.86, flow * 0.65 + centerRidge * 0.42));
-        vec3 f2Hi   = vec3(2.10, 1.05, 0.06);
-        vec3 cF2 = f2Body * (0.56 + 0.42 * travelWave) + f2Hi * (vein * 0.44 + trimLine * (0.24 + 0.24 * travelWave) + cornerPulse * 0.36);
+        // 二态（燃金·破封）：火山暗赤底 + 炽燃赤橙熔金主脉 + 炽锻金脊线（压低绿通道防发淡黄）
+        vec3 f2Body = mix(vec3(0.68, 0.035, 0.002), vec3(1.48, 0.28, 0.006), smoothstep(0.26, 0.86, flow * 0.65 + centerRidge * 0.42));
+        vec3 f2Hi   = vec3(1.88, 0.58, 0.015);
+        vec3 cF2 = f2Body * (0.52 + 0.40 * travelWave) + f2Hi * (vein * 0.40 + trimLine * (0.20 + 0.22 * travelWave) + cornerPulse * 0.32);
 
-        // 三态（万界永夜·终焉）：帝王紫流体主腹 + 古金内外细镶边与四角脉冲金饰（分区隔离）
-        vec3 f3Purple = mix(vec3(0.18, 0.009, 1.18), vec3(0.46, 0.028, 1.72), smoothstep(0.24, 0.84, flow));
-        vec3 f3Gold   = vec3(1.80, 0.82, 0.020);
-        float goldTrimMask = stSaturate(trimLine * (0.82 + 0.24 * travelWave) + cornerPulse * 0.88 + vein * travelWave * 0.56);
-        vec3 cF3 = mix(f3Purple * (0.62 + 0.36 * centerRidge), f3Gold * (0.76 + 0.34 * travelWave + 0.24 * spec), goldTrimMask);
+        // 三态（万界永夜·终焉）：浓郁帝王紫流体主腹为主，仅在细尖脊与四角微芒点缀古金
+        vec3 f3Purple = mix(vec3(0.22, 0.008, 0.92), vec3(0.52, 0.020, 1.56), smoothstep(0.24, 0.84, flow * 0.65 + centerRidge * 0.35));
+        vec3 f3Gold   = vec3(1.62, 0.56, 0.015);
+        float goldTrimMask = stSaturate(trimLine * (0.36 + 0.22 * travelWave) + cornerPulse * 0.62 + vein * travelWave * 0.48);
+        vec3 cF3 = mix(f3Purple * (0.58 + 0.36 * centerRidge), f3Gold * (0.68 + 0.32 * travelWave + 0.20 * spec), goldTrimMask);
 
-        lin = mix(mix(cF1, cF2, t12), cF3, t23) * (0.78 + 0.24 * ndl)
-            + vec3(0.30, 0.34, 0.56) * (spec * 0.16);
+        lin = mix(mix(cF1, cF2, t12), cF3, t23) * (0.76 + 0.22 * ndl)
+            + vec3(0.24, 0.20, 0.42) * (spec * 0.14);
 
         // 受损接近破损时在内框边沿微微渗透警告赤芒
         if (dmg > 0.55) {
             float warn = smoothstep(0.55, 0.98, dmg) * (0.45 + 0.55 * sin(StTime * 6.5));
-            lin = mix(lin, vec3(2.10, 0.16, 0.04), warn * 0.42);
+            lin = mix(lin, vec3(1.95, 0.14, 0.025), warn * 0.42);
         }
     }
 

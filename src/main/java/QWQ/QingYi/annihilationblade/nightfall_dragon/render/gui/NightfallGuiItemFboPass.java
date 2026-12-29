@@ -160,6 +160,7 @@ public final class NightfallGuiItemFboPass {
       SAVED_PROJ.set(RenderSystem.getProjectionMatrix());
       VertexSorting savedSorting = RenderSystem.getVertexSorting();
 
+      boolean rendered = false;
       try {
          tier.ensure();
          this.ensureUnitQuadVbo();
@@ -323,7 +324,7 @@ public final class NightfallGuiItemFboPass {
             blitShader.clear();
             VertexBuffer.unbind();
          }
-         return true;
+         rendered = true;
       } catch (Throwable throwable) {
          this.fboFailed = true;
          if (!this.loggedFailure) {
@@ -333,7 +334,7 @@ public final class NightfallGuiItemFboPass {
                throwable
             );
          }
-         return false;
+         rendered = false;
       } finally {
          capturing = false;
          GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, savedDrawFbo);
@@ -369,6 +370,10 @@ public final class NightfallGuiItemFboPass {
             RenderSystem.disableDepthTest();
          }
       }
+      if (rendered) {
+         NightfallGuiHaloRenderer.renderOverlay(guiGraphics, stack, x, y, guiOffset);
+      }
+      return rendered;
    }
 
    private void runBlurPair(ShaderInstance fxShader, FxTarget a, FxTarget b, int size, float formProgress, float hoverBoost) {

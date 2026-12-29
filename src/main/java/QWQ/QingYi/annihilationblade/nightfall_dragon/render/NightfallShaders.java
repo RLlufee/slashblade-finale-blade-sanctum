@@ -64,6 +64,7 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance itemAura;
    @Nullable public static ShaderInstance durabilityFrame;
    @Nullable public static ShaderInstance guiHalo;
+   @Nullable public static ShaderInstance guiHaloOverlay;
    @Nullable public static ShaderInstance guiItemFx;
    @Nullable public static ShaderInstance guiItemBlit;
    @Nullable public static ShaderInstance handRimSdf;
@@ -136,7 +137,8 @@ public final class NightfallShaders {
       registerNoise3d(event, "nightfall/blade/nf_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeHdr = s);
       registerNoise3d(event, "nightfall/blade/nf_item_aura", DefaultVertexFormat.POSITION_COLOR_TEX, s -> itemAura = s);
       register(event, "nightfall/blade/nf_durability_frame", DefaultVertexFormat.NEW_ENTITY, s -> durabilityFrame = s);
-      registerNoise3d(event, "nightfall/gui/nf_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "nightfall/gui/nf_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "nightfall/gui/nf_gui_halo_overlay", DefaultVertexFormat.POSITION_TEX, s -> guiHaloOverlay = s);
       register(event, "nightfall/gui/nf_gui_item_fx", DefaultVertexFormat.POSITION, s -> guiItemFx = s);
       register(event, "nightfall/gui/nf_gui_item_blit", DefaultVertexFormat.POSITION_TEX, s -> guiItemBlit = s);
       register(event, "nightfall/blade/nf_hand_rim_sdf", DefaultVertexFormat.POSITION, s -> handRimSdf = s);
@@ -235,6 +237,10 @@ public final class NightfallShaders {
 
    public static boolean guiHaloReady() {
       return guiHalo != null;
+   }
+
+   public static boolean guiHaloOverlayReady() {
+      return guiHaloOverlay != null;
    }
 
    public static boolean durabilityFrameReady() {

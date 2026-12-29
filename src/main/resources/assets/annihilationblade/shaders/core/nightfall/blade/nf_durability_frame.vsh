@@ -10,6 +10,7 @@ in vec3 Normal;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+uniform mat4 FrameInvPose;
 
 out vec3 vLocalPos;
 out vec3 vViewNormal;
@@ -18,7 +19,8 @@ out vec4 vColor;
 void main() {
     vec4 viewPos = ModelViewMat * vec4(Position, 1.0);
     gl_Position = ProjMat * viewPos;
-    vLocalPos = Position;
+    // 反向消除 CPU 侧烘焙的 PoseStack 变换，还原 durability.obj 局部坐标区间 R_L1 in [55.7, 70.7]
+    vLocalPos = (FrameInvPose * vec4(Position, 1.0)).xyz;
     vColor = Color;
 
     mat3 mv3 = mat3(ModelViewMat);

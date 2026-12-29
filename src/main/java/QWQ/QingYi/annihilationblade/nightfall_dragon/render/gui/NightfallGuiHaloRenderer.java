@@ -5,10 +5,8 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallShaders;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeTextures;
 import QWQ.QingYi.annihilationblade.render.client.pipeline.FxPipeline;
-import QWQ.QingYi.annihilationblade.render_engine.capture.ProceduralAssets;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineClock;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
-import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -24,30 +22,29 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL33;
 
 /**
- * 魔龙夜陨快捷栏与背包 GUI 双龙圣环底层渲染器。
+ * 魔龙夜陨快捷栏与背包 GUI 不规则古龙棘冠圣物光环双层渲染器。
  * <p>
  * <ul>
- *   <li>仅在 {@code HEAD} Underlay（{@code z = 148 + guiOffset}）绘制 {@code 28x28} 逻辑像素的旋转双龙圣环、
- *       8 龙珠微芒与外溢星炎冠，不绘 Overlay 从而不遮挡拔刀剑 3D {@code durability.obj} 耐久条；</li>
- *   <li>按每个 {@link ItemStack} 独立采样三态进度，多形态魔龙刀同屏并排时互不串色；</li>
- *   <li>复用 4 顶点静态单位四边形 VBO，不改动 {@code GL_SCISSOR_TEST}，完整兼容 JEI、快捷栏与滚动容器。</li>
+ *   <li>Underlay（{@code z = 148 + guiOffset}，半宽 {@code 15.4} 逻辑像素，预乘混合）：绘制 7 芒弯曲不规则龙角棘冠、
+ *       三态逆旋古金副棘、破界裂空射线与破碎龙纹残弧，突破圆形与正菱形边界以区分同模组另两把武器；</li>
+ *   <li>Overlay（{@code z = 195 + guiOffset}，半宽 {@code 12.5} 逻辑像素，真加法混合）：位于堆叠数字与原版耐久条
+ *       {@code z = 200} 之下，在护手龙晶、刀尖与柄首叠加呼吸 8/4 芒星辉及沿刀斜向双轨锋光；</li>
+ *   <li>按每个 {@link ItemStack} 独立采样三态进度，复用 4 顶点静态单位四边形 VBO，不改动 {@code GL_SCISSOR_TEST}。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 public final class NightfallGuiHaloRenderer {
-   private static final float HALO_HALF_SIZE = 13.0F;
+   private static final float UNDERLAY_HALF_SIZE = 15.4F;
+   private static final float OVERLAY_HALF_SIZE = 12.5F;
    private static final Matrix4f MV_SCRATCH = new Matrix4f();
    @Nullable private static VertexBuffer unitQuadVbo;
 
    private NightfallGuiHaloRenderer() {
    }
 
-   public static boolean shouldRender() {
+   public static boolean shouldRenderUnderlay() {
       EngineConfigSnapshot engineCfg = EngineConfigSnapshot.current();
       NightfallConfigSnapshot nfCfg = NightfallConfigSnapshot.current();
       return engineCfg.rendererEnabled()
@@ -56,69 +53,86 @@ public final class NightfallGuiHaloRenderer {
          && NightfallShaders.guiHaloReady();
    }
 
-   /** 在刀体绘制之前刷出前序槽位并绘制双龙圣环底层。 */
+   public static boolean shouldRenderOverlay() {
+      EngineConfigSnapshot engineCfg = EngineConfigSnapshot.current();
+      NightfallConfigSnapshot nfCfg = NightfallConfigSnapshot.current();
+      return engineCfg.rendererEnabled()
+         && engineCfg.guiRelicHaloEnabled()
+         && nfCfg.rendererEnabled()
+         && NightfallShaders.guiHaloOverlayReady();
+   }
+
+   /** 在刀体与离屏流焰绘制前刷出前序槽位并绘制不规则古龙棘冠背衬层。 */
    public static void renderUnderlay(GuiGraphics guiGraphics, ItemStack stack, int x, int y, int guiOffset) {
-      if (!shouldRender() || stack == null || stack.isEmpty()) {
-         return;
-      }
-      ShaderInstance shader = NightfallShaders.guiHalo;
-      if (shader == null) {
+      if (!shouldRenderUnderlay() || stack == null || stack.isEmpty()) {
          return;
       }
       guiGraphics.flush();
+      drawHaloQuad(guiGraphics, NightfallShaders.guiHalo, stack, x, y, 148.0F + guiOffset, UNDERLAY_HALF_SIZE, false);
+   }
+
+   /** 在刀体与离屏流焰绘制完毕后叠加 8/4 芒龙晶星辉与斜向双轨锋光（位于 z=200 文本之下）。 */
+   public static void renderOverlay(GuiGraphics guiGraphics, ItemStack stack, int x, int y, int guiOffset) {
+      if (!shouldRenderOverlay() || stack == null || stack.isEmpty()) {
+         return;
+      }
+      guiGraphics.flush();
+      drawHaloQuad(guiGraphics, NightfallShaders.guiHaloOverlay, stack, x, y, 195.0F + guiOffset, OVERLAY_HALF_SIZE, true);
+   }
+
+   private static void drawHaloQuad(
+      GuiGraphics guiGraphics,
+      @Nullable ShaderInstance shader,
+      ItemStack stack,
+      int x,
+      int y,
+      float z,
+      float halfSize,
+      boolean overlay
+   ) {
+      if (shader == null) {
+         return;
+      }
       ensureUnitQuadVbo();
       if (unitQuadVbo == null) {
          return;
       }
 
       NightfallBladeStateTracker.RenderState state = NightfallBladeStateTracker.INSTANCE.sampleGuiStatic(stack);
-      int maskTex = NightfallBladeTextures.INSTANCE.guiHaloMaskTexId();
-      boolean hasNoise = ProceduralAssets.INSTANCE.ensureUploaded() && ProceduralAssets.INSTANCE.noise3dTexture() > 0;
+      int maskTex = overlay ? 0 : NightfallBladeTextures.INSTANCE.guiHaloMaskTexId();
 
       boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
       boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
       boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
       boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
       int savedTex0 = RenderSystem.getShaderTexture(0);
-      int savedNoiseTex = 0;
-      int savedNoiseSampler = 0;
-      boolean boundNoise = false;
 
       try {
          RenderSystem.disableDepthTest();
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          RenderSystem.enableBlend();
-         RenderSystem.blendFuncSeparate(
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
-         );
+         if (overlay) {
+            RenderSystem.blendFuncSeparate(
+               GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+               GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE
+            );
+         } else {
+            RenderSystem.blendFuncSeparate(
+               GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+               GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+            );
+         }
 
          if (maskTex > 0) {
             RenderSystem.setShaderTexture(0, maskTex);
             shader.setSampler("Sampler0", maskTex);
          }
 
-         if (hasNoise) {
-            int noiseTex = ProceduralAssets.INSTANCE.noise3dTexture();
-            int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT);
-            savedNoiseTex = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
-            if (GlGuard.supportsSamplerObjects()) {
-               savedNoiseSampler = GL33.glGetIntegeri(GL33.GL_SAMPLER_BINDING, GlGuard.NOISE3D_UNIT);
-               if (savedNoiseSampler != 0) {
-                  GL33.glBindSampler(GlGuard.NOISE3D_UNIT, 0);
-               }
-            }
-            GL11.glBindTexture(GL12.GL_TEXTURE_3D, noiseTex);
-            GlGuard.syncActiveTexture(prevActive);
-            boundNoise = true;
-         }
-
          MV_SCRATCH.set(RenderSystem.getModelViewMatrix())
             .mul(guiGraphics.pose().last().pose())
-            .translate(x + 8.0F, y + 8.0F, 148.0F + guiOffset)
-            .scale(HALO_HALF_SIZE, HALO_HALF_SIZE, 1.0F);
+            .translate(x + 8.0F, y + 8.0F, z)
+            .scale(halfSize, halfSize, 1.0F);
 
          if (shader.MODEL_VIEW_MATRIX != null) {
             shader.MODEL_VIEW_MATRIX.set(MV_SCRATCH);
@@ -131,7 +145,7 @@ public final class NightfallGuiHaloRenderer {
             state.formProgress,
             1.0F,
             maskTex > 0 ? 1.0F : 0.0F,
-            boundNoise ? 1.0F : 0.0F
+            overlay ? 1.0F : 0.0F
          );
 
          unitQuadVbo.bind();
@@ -143,15 +157,6 @@ public final class NightfallGuiHaloRenderer {
             VertexBuffer.unbind();
          }
       } finally {
-         if (boundNoise) {
-            int prevActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GlGuard.syncActiveTexture(GL13.GL_TEXTURE0 + GlGuard.NOISE3D_UNIT);
-            GL11.glBindTexture(GL12.GL_TEXTURE_3D, savedNoiseTex);
-            if (GlGuard.supportsSamplerObjects() && savedNoiseSampler != 0) {
-               GL33.glBindSampler(GlGuard.NOISE3D_UNIT, savedNoiseSampler);
-            }
-            GlGuard.syncActiveTexture(prevActive);
-         }
          RenderSystem.setShaderTexture(0, savedTex0);
          FxPipeline.syncBlendCache();
          RenderSystem.defaultBlendFunc();

@@ -250,21 +250,21 @@ void main() {
         float t12 = smoothstep(0.14, 0.46, form);
         float t23 = smoothstep(0.54, 0.86, form);
 
-        // 真实火焰温度色阶：贴边亮核 -> 中段高饱和主焰 -> 外梢深色半透明尾焰
-        vec3 f1Core  = vec3(1.38, 1.28, 2.55); // 贴边电光紫白核
-        vec3 f1MidA  = vec3(0.56, 0.08, 2.28); // 中段高饱和电光王室紫
-        vec3 f1MidB  = vec3(0.10, 0.96, 2.24); // 沿细丝缕显现的冰青电芒（0% 暖金）
-        vec3 f1Outer = vec3(0.20, 0.02, 1.22); // 外梢深渊靛紫尾
+        // 三态统一对齐刀体色板：贴边高饱和核 -> 中段主焰 -> 外梢深暗尾焰（压在 AgX 饱和甜区防发浅粉白）
+        vec3 f1Core  = vec3(0.56, 0.075, 1.96);// 贴边冷电靛紫核
+        vec3 f1MidA  = vec3(0.26, 0.012, 1.58);// 中段深渊冷靛紫
+        vec3 f1MidB  = vec3(0.46, 0.048, 1.95);// 丝缕亮脊冷紫电芒（不含暖金与冰青）
+        vec3 f1Outer = vec3(0.13, 0.005, 0.88);// 外梢黑曜暗紫尾
 
-        vec3 f2Core  = vec3(2.55, 1.82, 0.38); // 贴边炽白金核
-        vec3 f2MidA  = vec3(2.22, 0.58, 0.014);// 中段熔岩金橙
-        vec3 f2MidB  = vec3(2.48, 1.18, 0.042);
-        vec3 f2Outer = vec3(1.15, 0.07, 0.004);// 外梢深赤暗火尾
+        vec3 f2Core  = vec3(2.08, 0.70, 0.028);// 贴边炽锻金核（控制 G/R 防奶油淡黄）
+        vec3 f2MidA  = vec3(1.76, 0.28, 0.006);// 中段炽燃赤橙熔金
+        vec3 f2MidB  = vec3(2.08, 0.52, 0.012);// 亮脊熔岩锻金
+        vec3 f2Outer = vec3(0.98, 0.055, 0.002);// 外梢深赤火山暗火尾
 
-        vec3 f3Core  = vec3(2.42, 1.36, 0.06); // 三态贴边古金锋线
-        vec3 f3MidA  = vec3(0.64, 0.032, 2.20);// 中段帝王紫
-        vec3 f3MidB  = vec3(2.28, 1.14, 0.04); // 沿丝缕脊线分离显现的古金电丝
-        vec3 f3Outer = vec3(0.22, 0.010, 1.18);// 外梢虚空紫尾
+        vec3 f3Core  = vec3(0.84, 0.040, 2.02);// 三态贴边深艳帝王紫核（不泛粉白）
+        vec3 f3MidA  = vec3(0.54, 0.014, 1.78);// 中段王室深帝紫主体
+        vec3 f3MidB  = vec3(2.36, 0.84, 0.015);// 陡峭切分的尖锐古金丝缕亮脊
+        vec3 f3Outer = vec3(0.25, 0.006, 1.02);// 外梢永夜暗帝紫尾
 
         vec3 cCore  = mix(mix(f1Core,  f2Core,  t12), f3Core,  t23);
         vec3 cMidA  = mix(mix(f1MidA,  f2MidA,  t12), f3MidA,  t23);
@@ -287,17 +287,19 @@ void main() {
             float outerFade = 1.0 - smoothstep(Rn * 0.96, Rn * 1.32, dOn);
             float heat = stSaturate(tightJacket * 0.80 + wispBody * 1.10) * outerFade;
 
-            // 沿火焰温度与丝缕脊线连续上色（一态以电光王室紫为主体、仅在细亮脊线与尖梢点缀冰青）
-            float secondaryMix = (1.0 - t12) * smoothstep(0.46, 0.86, filament * 0.85 + wispTex * 0.35) * smoothstep(0.10, 0.68, heat)
-                               + t12 * (1.0 - t23) * smoothstep(0.36, 0.82, heat)
-                               + t23 * smoothstep(0.54, 0.86, filament * 1.08) * smoothstep(0.18, 0.72, heat);
+            // 一态为纯黑曜冷靛紫渐变；二态暗赤到炽橙锻金；三态深帝王紫主体配陡峭切分古金丝缕亮脊
+            float sharpRidge = smoothstep(0.62, 0.78, ridgeB * 0.72 + ridgeA * 0.46);
+            float f3GoldBand = sharpRidge * smoothstep(0.10, 0.36, heat) * (1.0 - smoothstep(0.78, 0.96, heat));
+            float secondaryMix = (1.0 - t12) * smoothstep(0.36, 0.84, filament * 0.80 + wispTex * 0.30) * smoothstep(0.12, 0.72, heat)
+                               + t12 * (1.0 - t23) * smoothstep(0.38, 0.84, heat)
+                               + t23 * f3GoldBand;
             vec3 midFlame = mix(cMidA, cMidB, stSaturate(secondaryMix));
             vec3 flameCol = mix(cOuter, midFlame, smoothstep(0.06, 0.50, heat));
-            flameCol = mix(flameCol, cCore, smoothstep(0.68, 0.97, heat));
+            flameCol = mix(flameCol, cCore, smoothstep(0.70, 0.97, heat) * (1.0 - t23 * f3GoldBand * 0.90));
 
-            // 极薄贴边底辉，保持锯齿火舌之间清晰空隙
+            // 极薄贴边底辉，保持火舌之间清晰空隙
             float nearGlow = exp(-dOn / 1.65) * (0.10 + 0.14 * wispTex) * outerFade;
-            hdr += flameCol * (stSafePow(heat, 1.06) * 1.15) + cMidA * nearGlow;
+            hdr += flameCol * (stSafePow(heat, 1.06) * (1.02 + t23 * f3GoldBand * 0.24)) + cMidA * nearGlow;
 
             // 暗底衬贴合火舌形状，压住浅灰背包底色避免发白
             darkBackdrop = stSaturate(stSafePow(heat, 1.02) * 0.88 + nearGlow * 0.36);
@@ -309,53 +311,54 @@ void main() {
                 vec2 spPos = P - vec2(sin(StTime * 1.6) * 1.8, StTime * 16.5);
                 vec2 cell = floor(spPos / G);
                 float h = hash21(cell + vec2(31.7, 11.3));
-                if (h < 0.38) {
+                float density = mix(0.38, 0.48, t23);
+                if (h < density) {
                     vec2 ctr = (cell + vec2(0.24) + vec2(0.52) * hash22(cell + vec2(7.1, 19.3))) * G;
-                    float tw = stSafePow(0.5 + 0.5 * sin(StTime * (6.2 + 7.5 * h) + h * 41.0), 2.2);
-                    float g = starGlint6(spPos - ctr, 2.2 + 1.8 * h) * tw * starBand;
+                    float tw = stSafePow(0.5 + 0.5 * sin(StTime * (6.2 + 7.5 * h) + h * 41.0), 2.0);
+                    float g = starGlint6(spPos - ctr, 2.2 + 1.9 * h) * tw * starBand;
                     float hSel = hash21(cell + vec2(59.1, 3.7));
-                    vec3 spF1 = mix(vec3(0.24, 1.32, 2.20), vec3(1.10, 0.72, 2.24), step(0.48, hSel));
-                    vec3 spF2 = mix(vec3(2.20, 0.96, 0.04), vec3(2.45, 1.66, 0.28), step(0.48, hSel));
-                    vec3 spF3 = mix(vec3(0.70, 0.14, 2.12), vec3(2.25, 1.22, 0.05), step(0.44, hSel));
-                    hdr += mix(mix(spF1, spF2, t12), spF3, t23) * (g * 0.96);
+                    vec3 spF1 = mix(vec3(0.36, 0.028, 1.92), vec3(0.76, 0.16, 2.28), step(0.48, hSel));
+                    vec3 spF2 = mix(vec3(2.05, 0.48, 0.015), vec3(2.38, 0.94, 0.055), step(0.48, hSel));
+                    vec3 spF3 = mix(vec3(0.76, 0.036, 2.18), vec3(2.45, 0.94, 0.022), step(0.32, hSel));
+                    hdr += mix(mix(spF1, spF2, t12), spF3, t23) * (g * (0.94 + t23 * 0.22));
                 }
             }
 
-            // 三态专属外缘高速翻滚上升的虚空碎晶微片
+            // 三态专属外缘高速翻滚上升的虚空碎晶微片（古金与帝王紫双色棱光）
             if (t23 > 0.05) {
-                float shardBand = smoothstep(1.4, 4.2, dOn) * (1.0 - smoothstep(Rn * 0.85, Rn * 1.42, dOn)) * t23;
+                float shardBand = smoothstep(1.2, 3.8, dOn) * (1.0 - smoothstep(Rn * 0.85, Rn * 1.44, dOn)) * t23;
                 if (shardBand > 0.01) {
-                    float SG = 9.8;
+                    float SG = 9.2;
                     vec2 dp = P - vec2(0.0, StTime * 13.5);
                     vec2 sc = floor(dp / SG);
                     float sh = hash21(sc + vec2(43.1, 21.7));
-                    if (sh < 0.38) {
+                    if (sh < 0.46) {
                         vec2 sCtr = (sc + vec2(0.24) + vec2(0.52) * hash22(sc + vec2(9.3, 27.1))) * SG;
-                        float sz = 1.2 + 1.3 * hash21(sc + vec2(2.7, 15.9));
-                        vec2 lp = rot2d(StTime * (2.4 + sh * 4.2) * (sh > 0.18 ? 1.0 : -1.0) + sh * 6.283) * (dp - sCtr);
+                        float sz = 1.3 + 1.4 * hash21(sc + vec2(2.7, 15.9));
+                        vec2 lp = rot2d(StTime * (2.4 + sh * 4.2) * (sh > 0.22 ? 1.0 : -1.0) + sh * 6.283) * (dp - sCtr);
                         float dm = (abs(lp.x) / (sz * 0.30) + abs(lp.y) / sz) - 1.0;
                         float body = (1.0 - smoothstep(-0.18, 0.08, dm)) * shardBand;
-                        float rim = (1.0 - smoothstep(0.0, 0.30, abs(dm + 0.04))) * shardBand;
+                        float rim = (1.0 - smoothstep(0.0, 0.32, abs(dm + 0.04))) * shardBand;
                         darkBackdrop = max(darkBackdrop, body * 0.82);
-                        vec3 shCol = mix(vec3(0.64, 0.08, 2.05), vec3(2.15, 1.12, 0.04), step(0.42, hash21(sc + vec2(61.3, 5.1))));
-                        hdr += shCol * (rim * 0.98);
+                        vec3 shCol = mix(vec3(0.70, 0.032, 2.15), vec3(2.45, 0.94, 0.022), step(0.30, hash21(sc + vec2(61.3, 5.1))));
+                        hdr += shCol * (rim * 1.15);
                     }
                 }
             }
         } else {
             // 廓内沿三态边缘灼光（温和渗入内侧并随轮廓脉动波流动）
             float inSear = exp(-dIn / 1.45) * (0.45 + 0.55 * wispTex) * surgeWave * searScale;
-            vec3 searF1 = mix(vec3(0.32, 0.09, 1.58), vec3(0.12, 0.92, 1.88), filament);
-            vec3 searF2 = vec3(1.68, 0.48, 0.015);
-            vec3 searF3 = mix(vec3(0.48, 0.032, 1.62), vec3(1.92, 0.92, 0.03), exp(-dIn / 0.95));
+            vec3 searF1 = mix(vec3(0.24, 0.012, 1.42), vec3(0.46, 0.052, 1.78), filament);
+            vec3 searF2 = vec3(1.52, 0.32, 0.008);
+            vec3 searF3 = mix(vec3(0.50, 0.014, 1.66), vec3(2.05, 0.72, 0.016), smoothstep(0.64, 0.84, filament) * 0.44);
             vec3 searCol = mix(mix(searF1, searF2, t12), searF3, t23);
-            hdr += searCol * (inSear * 0.38);
+            hdr += searCol * (inSear * 0.34);
         }
 
-        // 紧贴 0 距离的纤细高能轮廓线（随绕廓电涌波动）
+        // 紧贴 0 距离的纤细高能轮廓线（随绕廓电涌波动，收敛增益保护柄首与外框轮廓）
         float sdist = (own > 0.5) ? -dIn : dOn;
         float contour = exp(-pow(sdist / 0.68, 2.0)) * (0.76 + 0.28 * wispTex) * surgeWave;
-        hdr += cCore * (contour * 0.72);
+        hdr += cCore * (contour * 0.52);
         darkBackdrop = max(darkBackdrop, contour * 0.55 * (1.0 - own));
 
         hdr = clamp(stSanitize(hdr * energy * boxFade), vec3(0.0), vec3(2.4));

@@ -167,7 +167,7 @@ public final class NightfallRenderModule implements RenderModule {
          }
       });
 
-      // 注册快捷栏/背包双龙圣环底层钩子（仅走 HEAD Underlay，不绘 Overlay 以免遮挡 3D durability.obj 耐久条）
+      // 注册快捷栏/背包不规则古龙棘冠圣物光环双层钩子（供非 FBO 回退路径使用）
       EngineHookRegistry.registerGuiItemHalo(new EngineHookRegistry.GuiItemHaloHook() {
          @Override
          public String hookId() {
@@ -186,6 +186,7 @@ public final class NightfallRenderModule implements RenderModule {
 
          @Override
          public void renderOverlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            NightfallGuiHaloRenderer.renderOverlay(graphics, stack, x, y, guiOffset);
          }
       });
       Annihilationblade.LOGGER.info("[Nightfall Engine] Module registered into render_engine.");

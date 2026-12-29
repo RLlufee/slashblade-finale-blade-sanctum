@@ -237,24 +237,24 @@ void main() {
             shardRim *= t23;
         }
 
-        // 三态独立高饱和线性色板（一态冷紫+冰蓝青无暖金 / 二态暗赤+熔金白焰 / 三态帝王紫+古金锋线+碎晶）
-        vec3 f1Base   = vec3(0.24, 0.03, 1.65);
-        vec3 f1Mid    = vec3(0.58, 0.14, 2.35);
-        vec3 f1Outer  = vec3(0.26, 1.48, 2.55); // 冰蓝青卷焰舌
-        vec3 f1Core   = vec3(1.55, 1.45, 2.75); // 亮冰白紫轮廓核
-        vec3 f1Sear   = vec3(0.52, 0.32, 2.30);
+        // 三态独立高饱和线性色板（对齐刀体：一态黑曜冷靛紫 / 二态暗赤炽橙熔金 / 三态浓郁帝王紫主体配陡峭切分古金脊线与碎晶星芒）
+        vec3 f1Base   = vec3(0.14, 0.006, 0.92);
+        vec3 f1Mid    = vec3(0.28, 0.014, 1.66);
+        vec3 f1Outer  = vec3(0.48, 0.052, 2.02);
+        vec3 f1Core   = vec3(0.64, 0.095, 2.08);
+        vec3 f1Sear   = vec3(0.28, 0.014, 1.56);
 
-        vec3 f2Base   = vec3(1.18, 0.07, 0.006);
-        vec3 f2Mid    = vec3(2.25, 0.56, 0.014);
-        vec3 f2Outer  = vec3(2.65, 1.28, 0.06);
-        vec3 f2Core   = vec3(2.90, 2.18, 0.68);
-        vec3 f2Sear   = vec3(2.35, 0.72, 0.02);
+        vec3 f2Base   = vec3(1.02, 0.056, 0.003);
+        vec3 f2Mid    = vec3(1.84, 0.32, 0.007);
+        vec3 f2Outer  = vec3(2.14, 0.56, 0.013);
+        vec3 f2Core   = vec3(2.22, 0.78, 0.036);
+        vec3 f2Sear   = vec3(1.76, 0.34, 0.009);
 
-        vec3 f3Base   = vec3(0.30, 0.015, 1.72);
-        vec3 f3Mid    = vec3(0.72, 0.05, 2.42);
-        vec3 f3Outer  = vec3(0.45, 0.12, 2.25); // 紫电主焰，古金仅在分离区段与锋线显现
-        vec3 f3Core   = vec3(2.70, 1.56, 0.14); // 圣古金轮廓核
-        vec3 f3Sear   = vec3(0.68, 0.06, 2.20);
+        vec3 f3Base   = vec3(0.26, 0.006, 1.06);
+        vec3 f3Mid    = vec3(0.56, 0.014, 1.88);
+        vec3 f3Outer  = vec3(0.74, 0.032, 2.10);
+        vec3 f3Core   = vec3(0.92, 0.048, 2.12);
+        vec3 f3Sear   = vec3(0.54, 0.015, 1.76);
 
         vec3 cBase  = mix(mix(f1Base,  f2Base,  t12), f3Base,  t23);
         vec3 cMid   = mix(mix(f1Mid,   f2Mid,   t12), f3Mid,   t23);
@@ -262,22 +262,23 @@ void main() {
         vec3 cCore  = mix(mix(f1Core,  f2Core,  t12), f3Core,  t23);
         vec3 cSear  = mix(mix(f1Sear,  f2Sear,  t12), f3Sear,  t23);
 
-        // 一态外卷焰尖向冰蓝青过渡；三态在亮脊带切换为古金电芒（用 mix 分区避免紫+金相加泛粉）
-        float f1CyanSwitch = (1.0 - t12) * smoothstep(0.18, 0.78, u + ribbonCrest * 0.45);
-        float f3GoldCrest = t23 * smoothstep(0.54, 0.84, ribbonCrest * 0.9 + flameN * 0.42) * smoothstep(0.10, 0.65, u);
+        // 一态沿脊线过渡至冷电紫；三态仅在尖锐窄脊带陡峭切出炽古金丝缕（用 mix 分区隔离避免紫金互冲泛粉）
+        float f1VioletCrest = (1.0 - t12) * smoothstep(0.28, 0.82, ribbonCrest * 0.85 + hotBand * 0.45);
+        float f3GoldCrest = t23 * smoothstep(0.58, 0.76, ribbonCrest * 0.96 + flameN * 0.36)
+                          * smoothstep(0.08, 0.42, u) * (1.0 - smoothstep(0.78, 0.96, hotBand));
         vec3 flameTint = mix(cBase, cMid, smoothstep(0.15, 0.65, fieldF));
-        flameTint = mix(flameTint, cOuter, stSaturate(f1CyanSwitch * 0.92 + smoothstep(0.55, 0.95, hotBand) * t12 * (1.0 - t23)));
-        flameTint = mix(flameTint, vec3(2.60, 1.25, 0.04), f3GoldCrest * 0.82);
+        flameTint = mix(flameTint, cOuter, stSaturate(f1VioletCrest * 0.88 + smoothstep(0.55, 0.95, hotBand) * t12 * (1.0 - t23)));
+        flameTint = mix(flameTint, vec3(2.36, 0.84, 0.016), f3GoldCrest);
 
-        // 三态内沿灼光紧贴 0..3.5 单元为古金锋沿，3.5..11 单元转为深帝紫灼晕
-        vec3 searCol = mix(cSear, vec3(2.55, 1.18, 0.04), t23 * exp(-dI / 2.6));
+        // 三态内沿灼光以深帝王紫为主，仅极窄尖锐焰波处微现古金
+        vec3 searCol = mix(cSear, vec3(2.08, 0.74, 0.018), t23 * smoothstep(0.64, 0.86, flameN) * 0.44);
 
-        vec3 sparkColF1 = mix(vec3(0.55, 1.75, 2.70), vec3(1.75, 1.45, 2.85), step(0.5, starHueA));
-        vec3 sparkColF2 = mix(vec3(2.65, 1.35, 0.08), vec3(2.90, 2.25, 0.75), step(0.5, starHueA));
-        vec3 sparkColF3 = mix(vec3(0.85, 0.18, 2.60), vec3(2.75, 1.62, 0.10), step(0.45, starHueA));
+        vec3 sparkColF1 = mix(vec3(0.36, 0.028, 1.96), vec3(0.78, 0.18, 2.34), step(0.5, starHueA));
+        vec3 sparkColF2 = mix(vec3(2.08, 0.48, 0.015), vec3(2.44, 0.96, 0.055), step(0.5, starHueA));
+        vec3 sparkColF3 = mix(vec3(0.78, 0.038, 2.24), vec3(2.50, 0.96, 0.024), step(0.34, starHueA));
         vec3 sparkCol = mix(mix(sparkColF1, sparkColF2, t12), sparkColF3, t23);
 
-        vec3 shardRimCol = mix(vec3(0.75, 0.12, 2.48), vec3(2.68, 1.48, 0.08), step(0.42, shardTone));
+        vec3 shardRimCol = mix(vec3(0.72, 0.035, 2.22), vec3(2.50, 0.96, 0.024), step(0.30, shardTone));
 
         vec3 glowLin = flameTint * (flameVis * 0.92 + hotBand * 0.65 + ribbonCrest * 0.72)
                      + cMid * (outerHalo * 0.42)
@@ -316,8 +317,8 @@ void main() {
             discard;
         }
 
-        vec3 sheathCol = mix(mix(vec3(0.28, 0.30, 2.05), vec3(1.85, 0.42, 0.012), t12), vec3(1.98, 0.78, 0.02), t23);
-        vec3 coreCol   = mix(mix(vec3(1.15, 1.35, 2.45), vec3(2.35, 1.48, 0.22), t12), vec3(2.45, 1.62, 0.24), t23);
+        vec3 sheathCol = mix(mix(vec3(0.36, 0.022, 1.88), vec3(1.88, 0.34, 0.008), t12), vec3(0.68, 0.020, 2.04), t23);
+        vec3 coreCol   = mix(mix(vec3(0.92, 0.24, 2.45), vec3(2.38, 0.92, 0.045), t12), vec3(2.28, 0.84, 0.024), t23);
         float coreVal = stSafePow(stSaturate(bolt.r), 2.25);
         vec3 boltLin = (coreCol * (coreVal * 0.54) + sheathCol * (bolt.g * 0.40 + bolt.b * 0.18)) * (mask * power * energy);
         vec3 boltSrgb = stLinearToSrgb(stAgxToneMap(boltLin));
@@ -346,8 +347,8 @@ void main() {
             discard;
         }
 
-        vec3 glintMid = mix(mix(vec3(0.42, 0.55, 2.35), vec3(2.25, 0.72, 0.02), t12), vec3(2.35, 1.08, 0.04), t23);
-        vec3 glintHi  = mix(mix(vec3(1.35, 1.55, 2.65), vec3(2.65, 1.85, 0.36), t12), vec3(2.75, 2.00, 0.42), t23);
+        vec3 glintMid = mix(mix(vec3(0.46, 0.040, 2.06), vec3(2.05, 0.46, 0.012), t12), vec3(2.12, 0.74, 0.018), t23);
+        vec3 glintHi  = mix(mix(vec3(1.05, 0.32, 2.52), vec3(2.52, 1.06, 0.075), t12), vec3(2.48, 1.04, 0.048), t23);
         vec3 glintCol = mix(glintMid, glintHi, stSaturate(coreDot + crossRay * 0.48));
         vec3 glintSrgb = stLinearToSrgb(stAgxToneMap(glintCol * (glint * power * energy * 0.85)));
         fragColor = vec4(stSanitize(glintSrgb), 0.0) * ColorModulator;
@@ -375,8 +376,8 @@ void main() {
             discard;
         }
 
-        vec3 innerCol = mix(mix(vec3(0.50, 0.12, 2.25), vec3(2.35, 0.92, 0.025), t12), vec3(2.40, 0.98, 0.025), t23);
-        vec3 outerCol = mix(mix(vec3(0.24, 0.18, 1.95), vec3(1.58, 0.28, 0.010), t12), vec3(0.46, 0.03, 2.22), t23);
+        vec3 innerCol = mix(mix(vec3(0.64, 0.085, 2.24), vec3(2.22, 0.68, 0.018), t12), vec3(2.18, 0.78, 0.020), t23);
+        vec3 outerCol = mix(mix(vec3(0.32, 0.016, 1.78), vec3(1.52, 0.22, 0.006), t12), vec3(0.64, 0.018, 2.04), t23);
         vec3 ringCol = mix(outerCol, innerCol, innerZone);
         float ringGain = mix(0.82, 1.18, innerZone);
         vec3 ringLin = ringCol * (ringSignal * ringGain * breathe * alphaIn * power * energy * 0.82);
@@ -406,8 +407,8 @@ void main() {
         float lipEnergy = max(lipOuter, lipInner * 1.12);
         float innerSplit = smoothstep(0.26, 0.66, rift.b);
 
-        vec3 lipA = mix(mix(vec3(0.28, 0.12, 1.98), vec3(1.52, 0.24, 0.01), t12), vec3(0.48, 0.03, 2.15), t23);
-        vec3 lipB = mix(mix(vec3(0.68, 0.72, 2.45), vec3(2.35, 0.92, 0.025), t12), vec3(2.40, 1.02, 0.025), t23);
+        vec3 lipA = mix(mix(vec3(0.30, 0.016, 1.75), vec3(1.48, 0.20, 0.006), t12), vec3(0.62, 0.018, 1.98), t23);
+        vec3 lipB = mix(mix(vec3(0.76, 0.14, 2.34), vec3(2.22, 0.68, 0.018), t12), vec3(2.18, 0.76, 0.020), t23);
         vec3 riftLin = mix(lipA, lipB, innerSplit) * (lipEnergy * crackle * alphaIn * power * energy * 0.88);
 
         float voidAlpha = stSaturate(max(voidHole * 0.88, rift.a * 0.42) * alphaIn);
@@ -439,10 +440,10 @@ void main() {
     float own = smoothstep(0.45, -0.45, sdH);
     float flameN = sampleLiquidFlameField(objPos * 1.18, StTime * 1.15, hasNoise, 0.63);
 
-    vec3 hBase  = mix(mix(vec3(0.26, 0.04, 1.72), vec3(1.35, 0.12, 0.008), t12), vec3(0.36, 0.02, 1.85), t23);
-    vec3 hMid   = mix(mix(vec3(0.62, 0.22, 2.40), vec3(2.35, 0.68, 0.016), t12), vec3(0.82, 0.06, 2.48), t23);
-    vec3 hTip   = mix(mix(vec3(0.34, 1.65, 2.65), vec3(2.75, 1.55, 0.10),  t12), vec3(2.58, 1.24, 0.04), t23);
-    vec3 hCore  = mix(mix(vec3(1.65, 1.70, 2.80), vec3(2.90, 2.25, 0.72),  t12), vec3(2.78, 1.68, 0.16), t23);
+    vec3 hBase  = mix(mix(vec3(0.14, 0.006, 0.94), vec3(1.02, 0.058, 0.003), t12), vec3(0.28, 0.006, 1.10), t23);
+    vec3 hMid   = mix(mix(vec3(0.30, 0.014, 1.72), vec3(1.86, 0.32, 0.007), t12), vec3(0.58, 0.014, 1.90), t23);
+    vec3 hTip   = mix(mix(vec3(0.52, 0.060, 2.08), vec3(2.18, 0.58, 0.014), t12), vec3(2.36, 0.84, 0.016), t23);
+    vec3 hCore  = mix(mix(vec3(0.68, 0.11, 2.16),  vec3(2.26, 0.80, 0.038), t12), vec3(0.96, 0.052, 2.16), t23);
 
     if (auxParam < 0.5) {
         float R = 11.5 * rimScale;
@@ -452,9 +453,9 @@ void main() {
         float vis = smoothstep(0.14, 0.46, f) * (1.0 - smoothstep(9.5, 16.0, dO));
         float crest = exp(-pow((f - 0.50) / 0.14, 2.0)) * vis;
         float coreHug = exp(-dO / 2.2) * (0.62 + 0.32 * flameN);
-        float tipMix = (1.0 - t12) * smoothstep(0.22, 0.78, u + crest * 0.4)
-                     + t12 * (1.0 - t23) * smoothstep(0.35, 0.85, f)
-                     + t23 * smoothstep(0.50, 0.82, crest * 0.85 + flameN * 0.35);
+        float tipMix = (1.0 - t12) * smoothstep(0.30, 0.82, crest * 0.85 + f * 0.40)
+                     + t12 * (1.0 - t23) * smoothstep(0.38, 0.85, f)
+                     + t23 * smoothstep(0.58, 0.78, crest * 0.96 + flameN * 0.36) * smoothstep(0.08, 0.48, u);
 
         vec3 fCol = mix(mix(hBase, hMid, smoothstep(0.14, 0.62, f)), hTip, stSaturate(tipMix));
         vec3 glowLin = (fCol * (vis * 0.62 + crest * 0.48) + hCore * (coreHug * 0.42)) * (power * energy * alphaIn);
