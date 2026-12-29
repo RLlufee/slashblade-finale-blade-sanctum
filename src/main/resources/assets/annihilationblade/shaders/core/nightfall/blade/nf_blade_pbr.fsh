@@ -423,10 +423,11 @@ void main() {
         sampleUv = mix(uv, uv2, 0.65);
     }
 
-    // 识别 GUI 图标中的 3D 刀鞘主体（排除外圈 3D 菱形斜面框 uv≈(0.422,0.220)），并按顶点传入的 iconFrontBlade 区分前景主刀与后景刀鞘
+    // 识别 GUI 图标与 Tooltip 徽章中的 3D 刀鞘主体（排除外圈 3D 菱形斜面框 uv≈(0.422,0.220)），区分前景主刀与后景刀鞘
     bool isIconOuterFrame = isItemIcon && uv.x > 0.417 && uv.x < 0.427 && uv.y > 0.215 && uv.y < 0.226;
-    bool isIconHeroSword = isGui && isItemIcon && !isIconOuterFrame;
-    float iconFrontBlade = isItemIcon ? stSaturate(vPartInfo.z) : 1.0;
+    bool isIconHeroSword = isGui && !isIconOuterFrame;
+    bool isSheathMode = (BladeConfig.x > 1.5 && BladeConfig.x < 2.5);
+    float iconFrontBlade = isItemIcon ? stSaturate(vPartInfo.z) : (isSheathMode ? 0.0 : 1.0);
     float gradScale = isIconHeroSword ? 0.48 : 1.0;
 
     vec4 albTex = textureGrad(Sampler0, sampleUv, dUvDx * gradScale, dUvDy * gradScale);
