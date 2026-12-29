@@ -34,7 +34,9 @@
     "TerminusSkyOverrideMixin",
     "TerminusCutsceneInputLockMixin",
     "NightfallGuiItemMixin",
-    "NightfallDurabilityFrameMixin"
+    "NightfallDurabilityFrameMixin",
+    "NightfallTooltipInputMixin",
+    "NightfallGuiTooltipMixin"
   ],
   "server": []
 }

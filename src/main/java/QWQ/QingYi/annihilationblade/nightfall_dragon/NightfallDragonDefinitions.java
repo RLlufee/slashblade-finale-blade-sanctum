@@ -36,9 +36,9 @@ public final class NightfallDragonDefinitions {
    public static final ResourceLocation BLADE_TEXTURE = ResourceLocation.fromNamespaceAndPath("annihilationblade", "model/nightfall_dragon.png");
    public static final ResourceLocation HALO_TEXTURE = ResourceLocation.fromNamespaceAndPath("annihilationblade", "model/nightfall_dragon_halo.png");
    private static final ResourceLocation EMPTY_SLASH_ART = ResourceLocation.fromNamespaceAndPath("slashblade", "none");
-   private static final ResourceLocation SEALED_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "nightfall_judgement_cut");
-   private static final ResourceLocation AWAKENED_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "scale_guard");
-   private static final ResourceLocation FINAL_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "cosmic_nightfall_descent");
+   public static final ResourceLocation SEALED_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "nightfall_judgement_cut");
+   public static final ResourceLocation AWAKENED_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "scale_guard");
+   public static final ResourceLocation FINAL_SLASH_ART = ResourceLocation.fromNamespaceAndPath("annihilationblade", "cosmic_nightfall_descent");
    public static final float BASE_ATTACK_DAMAGE = 22.0F;
    public static final int SEALED_SUMMONED_SWORD_COLOR = 11158783;
    public static final int AWAKENED_SUMMONED_SWORD_COLOR = 16443135;

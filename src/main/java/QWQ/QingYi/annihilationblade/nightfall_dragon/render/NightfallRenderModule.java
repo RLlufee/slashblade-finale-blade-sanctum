@@ -2,6 +2,7 @@ package QWQ.QingYi.annihilationblade.nightfall_dragon.render;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.NightfallDragonDefinitions;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.client.NightfallTooltipEvents;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeAnchors;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderQueue;
@@ -14,6 +15,8 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallDurab
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallHandRimPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiHaloRenderer;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiItemFboPass;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipState;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipTextures;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallAtmosphereEmitter;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallCraterParallaxPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
@@ -33,6 +36,7 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
 import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
+import QWQ.QingYi.annihilationblade.render_engine.ui.sdf.AsyncSdfFontEngine;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -102,6 +106,24 @@ public final class NightfallRenderModule implements RenderModule {
       this.registered = true;
       NightfallConfigSnapshot.refresh();
       NightfallBladeTextures.INSTANCE.startBackgroundPreload();
+      NightfallTooltipTextures.INSTANCE.startBackgroundPreload();
+      AsyncSdfFontEngine.terminusDuskKai().startBackgroundPrewarm();
+      TooltipPinCoordinator.INSTANCE.registerOwner(new TooltipPinCoordinator.PinOwner() {
+         @Override
+         public String ownerId() {
+            return TOOLTIP_PIN_OWNER_ID;
+         }
+
+         @Override
+         public boolean isPinned() {
+            return NightfallTooltipState.INSTANCE.isPinned();
+         }
+
+         @Override
+         public void releasePin(boolean immediate) {
+            NightfallTooltipState.INSTANCE.unpin();
+         }
+      });
       HandPostPass.INSTANCE.registerEntryRenderer(HAND_RENDERER_KEY, new HandPostPass.HandEntryRenderer() {
          @Override
          public boolean allowDepthSlice() {
@@ -216,6 +238,8 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallBladeRenderer.clearRuntimeTrackers();
       NightfallBladeRenderQueue.beginWorldFrame();
       NightfallBladeRenderQueue.resetHandExtras();
+      NightfallTooltipEvents.setDebugPreviewMode(NightfallTooltipEvents.DebugPreviewMode.OFF);
+      NightfallTooltipState.INSTANCE.resetAll();
       TooltipPinCoordinator.INSTANCE.notifyReleased(TOOLTIP_PIN_OWNER_ID);
    }
 
@@ -226,6 +250,8 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallEngineSandboxFx.HOST.clearAll();
       NightfallBladeStateTracker.INSTANCE.clear();
       NightfallBladeRenderer.clearRuntimeTrackers();
+      NightfallTooltipEvents.setDebugPreviewMode(NightfallTooltipEvents.DebugPreviewMode.OFF);
+      NightfallTooltipState.INSTANCE.resetAll();
    }
 
    @Override
@@ -238,6 +264,8 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallGuiItemFboPass.INSTANCE.destroyGpu();
       NightfallHandRimPass.INSTANCE.destroyGpu();
       NightfallBladeWorldVfx.destroyGpu();
+      NightfallTooltipTextures.INSTANCE.destroyGpu();
+      AsyncSdfFontEngine.terminusDuskKai().destroyGpu();
    }
 
    @Override
@@ -258,6 +286,10 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallConfigSnapshot.refresh();
       NightfallGuiItemFboPass.INSTANCE.onShadersReloaded();
       NightfallDurabilityFrameRenderer.clearCache();
+      NightfallTooltipTextures.INSTANCE.destroyGpu();
+      NightfallTooltipTextures.INSTANCE.startBackgroundPreload();
+      AsyncSdfFontEngine.terminusDuskKai().destroyGpu();
+      AsyncSdfFontEngine.terminusDuskKai().startBackgroundPrewarm();
    }
 
    @Override
@@ -328,6 +360,9 @@ public final class NightfallRenderModule implements RenderModule {
          + ", heatWarp=" + NightfallShaders.heatWarpReady()
          + ", headV4=" + NightfallDragonHeadMesh.INSTANCE.statusText()
          + ", sandbox=" + NightfallEngineSandboxFx.HOST.sandboxSummary()
+         + ", tooltip=(" + (NightfallShaders.tooltipSteleReady() && NightfallShaders.tooltipDragonHeadReady() ? "OK" : "WAIT")
+         + ",tex=" + NightfallTooltipTextures.INSTANCE.statusText() + ")"
+         + ", sdfFont=(" + AsyncSdfFontEngine.terminusDuskKai().diagnosticSummary() + ")"
          + ", heldForm=" + heldForm
          + ", lastAscension=" + this.lastAscensionSummary;
    }

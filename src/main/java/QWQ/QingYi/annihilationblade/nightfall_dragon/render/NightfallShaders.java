@@ -70,6 +70,14 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance handRimSdf;
    @Nullable public static ShaderInstance bladeWorldVfx;
 
+   // Tooltip 3.0 异步 R8 SDF 文本与立体封诏着色器
+   @Nullable public static ShaderInstance sdfText;
+   @Nullable public static ShaderInstance tooltipStele;
+   @Nullable public static ShaderInstance tooltipDragonHead;
+   @Nullable public static ShaderInstance tooltipHalo;
+   @Nullable public static ShaderInstance tooltipDragon;
+   @Nullable public static ShaderInstance tooltipWing;
+
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
    );
@@ -143,6 +151,12 @@ public final class NightfallShaders {
       register(event, "nightfall/gui/nf_gui_item_blit", DefaultVertexFormat.POSITION_TEX, s -> guiItemBlit = s);
       register(event, "nightfall/blade/nf_hand_rim_sdf", DefaultVertexFormat.POSITION, s -> handRimSdf = s);
       register(event, "nightfall/blade/nf_blade_world_vfx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> bladeWorldVfx = s);
+      register(event, "nightfall/tooltip/nf_sdf_text", DefaultVertexFormat.POSITION_COLOR_TEX, s -> sdfText = s);
+      register(event, "nightfall/tooltip/nf_tooltip_stele", DefaultVertexFormat.POSITION_TEX, s -> tooltipStele = s);
+      register(event, "nightfall/tooltip/nf_tooltip_dragon_head", DefaultVertexFormat.POSITION_TEX, s -> tooltipDragonHead = s);
+      register(event, "nightfall/tooltip/nf_tooltip_halo", DefaultVertexFormat.POSITION_TEX, s -> tooltipHalo = s);
+      register(event, "nightfall/tooltip/nf_tooltip_dragon", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipDragon = s);
+      register(event, "nightfall/tooltip/nf_tooltip_wing", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipWing = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
@@ -257,6 +271,30 @@ public final class NightfallShaders {
 
    public static boolean bladeWorldVfxReady() {
       return bladeWorldVfx != null;
+   }
+
+   public static boolean sdfTextReady() {
+      return sdfText != null;
+   }
+
+   public static boolean tooltipSteleReady() {
+      return tooltipStele != null;
+   }
+
+   public static boolean tooltipDragonHeadReady() {
+      return tooltipDragonHead != null;
+   }
+
+   public static boolean tooltipHaloReady() {
+      return tooltipHalo != null;
+   }
+
+   public static boolean tooltipDragonReady() {
+      return tooltipDragon != null;
+   }
+
+   public static boolean tooltipWingReady() {
+      return tooltipWing != null;
    }
 
    public static int vfxInkSmokeTexId() {

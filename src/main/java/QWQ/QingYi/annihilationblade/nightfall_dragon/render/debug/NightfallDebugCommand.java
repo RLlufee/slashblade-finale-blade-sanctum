@@ -1,6 +1,7 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.render.debug;
 
 import QWQ.QingYi.annihilationblade.Annihilationblade;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.client.NightfallTooltipEvents;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallRenderModule;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallEngineSandboxFx;
@@ -67,12 +68,38 @@ public final class NightfallDebugCommand {
                   .then(
                      Commands.literal("test")
                         .then(buildBladeBranch())
+                        .then(buildTooltipBranch())
                         .then(buildSpineBranch())
                         .then(buildWingBranch())
                         .then(buildFractureBranch())
                   )
             )
       );
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildTooltipBranch() {
+      return Commands.literal("tooltip")
+         .then(Commands.literal("sealed").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.SEALED)))
+         .then(Commands.literal("awakened").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.AWAKENED)))
+         .then(Commands.literal("final").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.FINAL)))
+         .then(Commands.literal("detail").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.DETAIL)))
+         .then(Commands.literal("narrow").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.NARROW)))
+         .then(Commands.literal("break").executes(ctx -> {
+            NightfallTooltipEvents.setDebugPreviewMode(NightfallTooltipEvents.DebugPreviewMode.AWAKENED);
+            QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipState.INSTANCE.triggerDebugBreakChain();
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Triggered tooltip chain-break burst (sealed -> awakened)."), false);
+            return 1;
+         }))
+         .then(Commands.literal("off").executes(ctx -> setTooltipDebug(ctx.getSource(), NightfallTooltipEvents.DebugPreviewMode.OFF)));
+   }
+
+   private static int setTooltipDebug(CommandSourceStack source, NightfallTooltipEvents.DebugPreviewMode mode) {
+      NightfallTooltipEvents.setDebugPreviewMode(mode);
+      if (mode == NightfallTooltipEvents.DebugPreviewMode.OFF) {
+         QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipState.INSTANCE.resetAll();
+      }
+      source.sendSuccess(() -> Component.literal("[Nightfall Debug] Tooltip preview mode -> " + mode.name().toLowerCase() + "."), false);
+      return 1;
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildBladeBranch() {

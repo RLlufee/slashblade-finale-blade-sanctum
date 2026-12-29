@@ -1,0 +1,23 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:nightfall/tooltip/nf_tooltip_dragon",
+  "fragment": "annihilationblade:nightfall/tooltip/nf_tooltip_dragon",
+  "attributes": [
+    "Position",
+    "Color",
+    "UV0"
+  ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "DragonState", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 1.0] },
+    { "name": "DragonLight", "type": "float", "count": 4, "values": [0.3, 0.3, 1.0, 1.0] }
+  ]
+}

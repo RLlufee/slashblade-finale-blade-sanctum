@@ -176,6 +176,22 @@ public final class ModConfig {
       }
    }
 
+   /** 魔龙夜陨 Tooltip 3.0 字体模式枚举（默认终焉暮楷异步 R8 SDF，可切原版字体）。 */
+   public enum NightfallTooltipFontMode {
+      KAI("config.annihilationblade.nightfall_tooltip_font_mode.kai"),
+      VANILLA("config.annihilationblade.nightfall_tooltip_font_mode.vanilla");
+
+      private final String translationKey;
+
+      NightfallTooltipFontMode(String translationKey) {
+         this.translationKey = translationKey;
+      }
+
+      public String translationKey() {
+         return this.translationKey;
+      }
+   }
+
    /**
     * 无尽星空专属「星穹渲染引擎（Stellaris Engine）」客户端配置。
     * 仅控制客户端视觉、画质降级、光敏安全档与音效演出，不影响服务端玩法判定。
@@ -455,6 +471,12 @@ public final class ModConfig {
    public static final class ClientTooltips extends AutoInitConfigContainer.AutoInitConfigCategoryBase {
       public final BooleanEntry enableAnnihilationBladeRenderer = boolValue("enable_annihilation_blade_renderer", true, "config.annihilationblade.client_tooltips.enable_annihilation_blade_renderer.tooltip");
       public final BooleanEntry enableInfinityStellarisRenderer = boolValue("enable_infinity_stellaris_renderer", true, "config.annihilationblade.client_tooltips.enable_infinity_stellaris_renderer.tooltip");
+      public final BooleanEntry enableNightfallDragonRenderer = boolValue("enable_nightfall_dragon_renderer", true, "config.annihilationblade.client_tooltips.enable_nightfall_dragon_renderer.tooltip");
+      public final BooleanEntry nightfallTooltipWingsEnabled = boolValue("nightfall_tooltip_wings_enabled", true, "config.annihilationblade.client_tooltips.nightfall_tooltip_wings_enabled.tooltip");
+      public final BooleanEntry nightfallTooltipShimmerEnabled = boolValue("nightfall_tooltip_shimmer_enabled", true, "config.annihilationblade.client_tooltips.nightfall_tooltip_shimmer_enabled.tooltip");
+      public final EnumEntry<NightfallTooltipFontMode> nightfallTooltipFontMode = enumKey(
+         "nightfall_tooltip_font_mode", NightfallTooltipFontMode.KAI, NightfallTooltipFontMode::translationKey
+      );
 
       private ClientTooltips() {
          super("client_tooltips", "config.annihilationblade.client_tooltips.title");

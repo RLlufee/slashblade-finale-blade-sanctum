@@ -1,0 +1,28 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:nightfall/tooltip/nf_sdf_text",
+  "fragment": "annihilationblade:nightfall/tooltip/nf_sdf_text",
+  "attributes": [
+    "Position",
+    "Color",
+    "UV0"
+  ],
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "SdfMetrics", "type": "float", "count": 4, "values": [0.70588, 0.015, 0.0, 0.78] },
+    { "name": "OutlineColor", "type": "float", "count": 4, "values": [0.016, 0.004, 0.039, 0.84] },
+    { "name": "ShimmerBox", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 42.0] },
+    { "name": "ShimmerParams", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.60] },
+    { "name": "ShimmerEdge", "type": "float", "count": 4, "values": [0.57, 0.27, 0.93, 0.24] },
+    { "name": "ShimmerMid", "type": "float", "count": 4, "values": [0.79, 0.55, 1.0, 0.72] },
+    { "name": "ShimmerCore", "type": "float", "count": 4, "values": [0.98, 0.96, 1.0, 0.96] }
+  ]
+}

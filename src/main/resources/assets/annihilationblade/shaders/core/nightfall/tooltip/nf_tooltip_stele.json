@@ -1,0 +1,28 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "annihilationblade:nightfall/tooltip/nf_tooltip_stele",
+  "fragment": "annihilationblade:nightfall/tooltip/nf_tooltip_stele",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "SteleBox", "type": "float", "count": 4, "values": [0.0, 0.0, 272.0, 324.0] },
+    { "name": "SteleMeta", "type": "float", "count": 4, "values": [1.0, 1.0, 1.0, 0.0] },
+    { "name": "FormBlend", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "LightPara", "type": "float", "count": 4, "values": [0.0, 0.25, 0.0, 0.0] },
+    { "name": "ShimmerCfg", "type": "float", "count": 4, "values": [1.0, 162.0, 560.0, 0.0] },
+    { "name": "ShimmerMeta", "type": "float", "count": 4, "values": [0.0, 0.0, 1.0, 1.0] },
+    { "name": "TexDims", "type": "float", "count": 4, "values": [512.0, 688.0, 512.0, 730.0] }
+  ]
+}

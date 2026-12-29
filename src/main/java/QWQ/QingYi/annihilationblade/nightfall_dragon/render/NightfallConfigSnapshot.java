@@ -17,7 +17,11 @@ public record NightfallConfigSnapshot(
    boolean firstPersonHandHdrBloom,
    float screenFlashScale,
    float bloomStrength,
-   boolean tooltipStickyPinEnabled
+   boolean tooltipStickyPinEnabled,
+   boolean tooltipEnabled,
+   boolean tooltipWingsEnabled,
+   boolean tooltipShimmerEnabled,
+   ModConfig.NightfallTooltipFontMode tooltipFontMode
 ) {
    private static volatile NightfallConfigSnapshot current = createDefault();
 
@@ -28,7 +32,11 @@ public record NightfallConfigSnapshot(
          true,
          1.0F,
          1.0F,
-         true
+         true,
+         true,
+         true,
+         true,
+         ModConfig.NightfallTooltipFontMode.KAI
       );
    }
 
@@ -38,13 +46,19 @@ public record NightfallConfigSnapshot(
 
    public static void refresh() {
       EngineConfigSnapshot base = EngineConfigSnapshot.current();
+      ModConfig.ClientTooltips tips = ModConfig.CLIENT.clientTooltips;
+      ModConfig.NightfallTooltipFontMode fontMode = tips.nightfallTooltipFontMode.getValue();
       current = new NightfallConfigSnapshot(
          base.rendererEnabled(),
          base.qualityPreset(),
          base.firstPersonHandHdrBloom(),
          base.screenFlash(),
          base.bloomStrength(),
-         base.tooltipStickyPinEnabled()
+         base.tooltipStickyPinEnabled(),
+         Boolean.TRUE.equals(tips.enableNightfallDragonRenderer.getValue()),
+         Boolean.TRUE.equals(tips.nightfallTooltipWingsEnabled.getValue()),
+         Boolean.TRUE.equals(tips.nightfallTooltipShimmerEnabled.getValue()),
+         fontMode != null ? fontMode : ModConfig.NightfallTooltipFontMode.KAI
       );
    }
 }
