@@ -17,7 +17,7 @@
 uniform sampler2D Sampler0; // R32F 场景原始深度
 uniform sampler2D Sampler1; // 线性 HDR 当前场景图（局部微弱折射）
 uniform sampler2D Sampler2; // WorldCapture 3x2 实时环境立方图集（暗曜碎面掠射微映）
-uniform sampler2D Sampler3; // 1024² 预烘焙无缝冷靛哈勃深空星云图（terminus_causality_nebula.png）
+uniform sampler2D Sampler3; // 1024² 预烘焙无缝冷靛哈勃深空星云图（terminus_causality_nebula.jpg）
 uniform sampler3D Noise3D;  // GL_TEXTURE12 64³ 体积噪声
 
 uniform mat4 InvProj;
