@@ -4,6 +4,7 @@ import QWQ.QingYi.annihilationblade.Annihilationblade;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.item.NightfallDragonItemSupport;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallRenderModule;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallShaders;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiItemFboPass;
 import QWQ.QingYi.annihilationblade.render.client.core.FxManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
@@ -24,6 +25,8 @@ import mods.flammpfeil.slashblade.client.renderer.util.BladeRenderState;
 import mods.flammpfeil.slashblade.entity.BladeStandEntity;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
+import mods.flammpfeil.slashblade.item.SwordType;
+import java.util.EnumSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -131,6 +134,49 @@ public final class NightfallBladeRenderer {
       boolean isFirstPerson = !isGui && (HandCompat.renderingLateHand || irisHandActive || !FxManager.isInLevelRender());
       boolean shaderOverrideActive = !isGui && !HandCompat.renderingLateHand && FxCompat.isOverridingShaders();
 
+      // 仅当第三方界面直接调用 ItemRenderer 绕过离屏 FBO 管线时，在 durability.obj 后以静态 SDF 贴片回退补绘外焰
+      if (isGui && !NightfallGuiItemFboPass.isCapturing() && ("color".equals(lower) || "color_r".equals(lower))
+         && texture.getPath().contains("durability") && NightfallShaders.itemAuraReady()) {
+         REENTRY_GUARD.set(true);
+         try {
+            event.setCanceled(true);
+            PoseStack poseStack = event.getPoseStack();
+            MultiBufferSource bufferSource = event.getBuffer();
+            MultiBufferSource.BufferSource flushable = (bufferSource instanceof MultiBufferSource.BufferSource bs) ? bs : null;
+            int packedLight = resolveBladeLight(poseStack.last().pose(), true);
+            BladeRenderState.renderOverrided(stack, model, target, texture, poseStack, bufferSource, packedLight);
+            if (flushable != null) {
+               flushable.endBatch();
+            }
+
+            NightfallBladeStateTracker.RenderState guiState = NightfallBladeStateTracker.INSTANCE.sampleGuiStatic(stack);
+            EnumSet<SwordType> swordTypes = SwordType.from(stack);
+            boolean itemDamaged = swordTypes.contains(SwordType.BROKEN);
+            boolean itemHasSheath = !swordTypes.contains(SwordType.NOSCABBARD);
+            int variantCode = NightfallBladeItemAuraRenderer.resolveVariantCode(itemDamaged, itemHasSheath);
+
+            float damageRatio = stack.getMaxDamage() > 0
+               ? (float)stack.getDamageValue() / (float)stack.getMaxDamage()
+               : 0.0F;
+            poseStack.pushPose();
+            try {
+               // 抵消 SlashBladeTEISR 在绘制 durability.obj 前施加的 (0, 0, +0.1 - 2.0 * damageRatio) 位移，恢复 item_blade 局部坐标系
+               poseStack.translate(0.0F, 0.0F, -0.1F + 2.0F * damageRatio);
+               RenderType auraRt = NightfallBladeRenderTypes.itemAura(guiState.formBucket, true, variantCode);
+               NightfallBladeItemAuraRenderer.emitOuterSilhouetteRim(bufferSource.getBuffer(auraRt), poseStack);
+               if (flushable != null) {
+                  flushable.endBatch(auraRt);
+               }
+            } finally {
+               poseStack.popPose();
+            }
+         } finally {
+            REENTRY_GUARD.set(false);
+            SlashBladeRenderCompat.resetBladeStaticState();
+         }
+         return;
+      }
+
       NightfallBladeRenderTypes.BladeVariant variant = resolveVariant(lower, isGui, isFirstPerson);
       if (variant == null) {
          return;
@@ -224,17 +270,21 @@ public final class NightfallBladeRenderer {
                flushable.endBatch(bladeRt);
             }
 
-            // 物品图标（GUI/Item Zoom/背包/掉落物）本体直挂贴身特效层：先落盘刀体深度再绘刀鞘封印环/裂纹与主刀龙炎雷弧
+            // 物品图标（GUI/Item Zoom/背包/掉落物）本体直挂贴身特效层：先落盘刀体深度再绘刀鞘封印环/裂纹、主刀独立轮廓流焰与雷弧
             if (isItem && NightfallShaders.itemAuraReady()) {
                if (flushable != null && !dynamicBatch) {
                   flushable.endBatch(bladeRt);
                }
-               RenderType auraRt = NightfallBladeRenderTypes.itemAura(formBucket, isGui);
+               boolean itemDamaged = "item_damaged".equals(lower);
+               boolean itemHasSheath = !"item_bladens".equals(lower);
+               int variantCode = NightfallBladeItemAuraRenderer.resolveVariantCode(itemDamaged, itemHasSheath);
+               RenderType auraRt = NightfallBladeRenderTypes.itemAura(formBucket, isGui, variantCode);
                NightfallBladeItemAuraRenderer.emitItemAura(
                   bufferSource.getBuffer(auraRt),
                   poseStack,
-                  "item_damaged".equals(lower),
-                  !"item_bladens".equals(lower)
+                  itemDamaged,
+                  itemHasSheath,
+                  !isGui
                );
                if (flushable != null) {
                   flushable.endBatch(auraRt);

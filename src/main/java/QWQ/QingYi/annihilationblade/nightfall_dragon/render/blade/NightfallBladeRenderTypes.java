@@ -62,7 +62,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
    private record BladeKey(ResourceLocation texture, BladeVariant variant, int formBucket) {
    }
 
-   private record AuraKey(int formBucket, boolean gui) {
+   private record AuraKey(int formBucket, boolean gui, int variantCode) {
    }
 
    private static final class BucketDynamic {
@@ -96,6 +96,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
    private static int savedAuraTex1;
    private static int savedAuraTex2;
    private static int savedAuraTex3;
+   private static int savedAuraTex4;
    private static int savedNoise3dTex;
    private static int savedNoise3dSampler;
    private static boolean noise3dBoundInState;
@@ -185,28 +186,32 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
       return BLADE_CACHE.computeIfAbsent(new BladeKey(texture, variant, b), NightfallBladeRenderTypes::createBladeType);
    }
 
-   /** 获取物品图标贴身龙炎与雷弧特效 {@link RenderType}（按形态桶与 GUI/世界上下文缓存）。 */
-   public static RenderType itemAura(int formBucket, boolean isGui) {
+   /** 获取物品图标贴身龙炎、轮廓 SDF 与雷弧特效 {@link RenderType}（按形态桶、上下文与图标变体缓存）。 */
+   public static RenderType itemAura(int formBucket, boolean isGui, int variantCode) {
       int b = Math.max(0, Math.min(2, formBucket));
-      return ITEM_AURA_CACHE.computeIfAbsent(new AuraKey(b, isGui), NightfallBladeRenderTypes::createItemAuraType);
+      int v = Math.max(0, Math.min(2, variantCode));
+      return ITEM_AURA_CACHE.computeIfAbsent(new AuraKey(b, isGui, v), NightfallBladeRenderTypes::createItemAuraType);
    }
 
    private static RenderType createItemAuraType(AuraKey key) {
       int bucket = key.formBucket;
       boolean isGui = key.gui;
+      int variantCode = key.variantCode;
       RenderStateShard.TexturingStateShard auraBridge = new RenderStateShard.TexturingStateShard(
-         "nightfall_item_aura_uniforms_" + (isGui ? "gui" : "world") + "_f" + bucket,
+         "nightfall_item_aura_uniforms_" + (isGui ? "gui" : "world") + "_f" + bucket + "_v" + variantCode,
          () -> {
             savedAuraTex0 = RenderSystem.getShaderTexture(0);
             savedAuraTex1 = RenderSystem.getShaderTexture(1);
             savedAuraTex2 = RenderSystem.getShaderTexture(2);
             savedAuraTex3 = RenderSystem.getShaderTexture(3);
+            savedAuraTex4 = RenderSystem.getShaderTexture(4);
             ShaderInstance shader = NightfallShaders.itemAura;
             if (shader != null) {
                int flameTex = NightfallShaders.vfxInkFlameTexId();
                int boltTex = NightfallShaders.vfxLightningTexId();
                int ringTex = NightfallShaders.vfxRuneRingTexId();
                int riftTex = NightfallShaders.vfxVoidClawRiftTexId();
+               int sdfTex = NightfallBladeTextures.INSTANCE.iconSdfTexId();
                if (flameTex > 0) {
                   RenderSystem.setShaderTexture(0, flameTex);
                   shader.setSampler("Sampler0", flameTex);
@@ -223,6 +228,13 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
                   RenderSystem.setShaderTexture(3, riftTex);
                   shader.setSampler("Sampler3", riftTex);
                }
+               if (sdfTex > 0) {
+                  RenderSystem.setShaderTexture(4, sdfTex);
+                  shader.setSampler("Sampler4", sdfTex);
+               } else if (flameTex > 0) {
+                  RenderSystem.setShaderTexture(4, flameTex);
+                  shader.setSampler("Sampler4", flameTex);
+               }
                boolean hasNoise = ProceduralAssets.INSTANCE.ensureUploaded() && ProceduralAssets.INSTANCE.noise3dTexture() > 0;
                shader.safeGetUniform("StTime").set(EngineClock.renderTimeSeconds());
                shader.safeGetUniform("AuraPhase").set(
@@ -230,6 +242,12 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
                   isGui ? 1.0F : 0.0F,
                   1.0F,
                   hasNoise ? 1.0F : 0.0F
+               );
+               shader.safeGetUniform("AuraSdf").set(
+                  sdfTex > 0 ? 1.0F : 0.0F,
+                  (float)variantCode,
+                  1.0F,
+                  1.0F
                );
             }
             bindNoise3DStateSafe();
@@ -240,6 +258,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
             RenderSystem.setShaderTexture(1, savedAuraTex1);
             RenderSystem.setShaderTexture(2, savedAuraTex2);
             RenderSystem.setShaderTexture(3, savedAuraTex3);
+            RenderSystem.setShaderTexture(4, savedAuraTex4);
          }
       );
 
@@ -253,7 +272,7 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
          .createCompositeState(false);
 
       return RenderType.create(
-         "nightfall_item_aura_" + (isGui ? "gui" : "world") + "_f" + bucket,
+         "nightfall_item_aura_" + (isGui ? "gui" : "world") + "_f" + bucket + "_v" + variantCode,
          DefaultVertexFormat.POSITION_COLOR_TEX,
          VertexFormat.Mode.TRIANGLES,
          256,
@@ -383,9 +402,9 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
 
       boolean hasNoise3D = ProceduralAssets.INSTANCE.ensureUploaded() && ProceduralAssets.INSTANCE.noise3dTexture() > 0;
 
-      if (passMode != 1) {
+      if (passMode != 1 && passMode != 3) {
          if (isGui) {
-            GUI_ROT_SCRATCH.identity().rotateY(timeSec * 0.20F).rotateX(0.28F);
+            GUI_ROT_SCRATCH.identity().rotateY(timeSec * 0.68F).rotateX(0.28F);
             shader.safeGetUniform("InvViewRot").set(GUI_ROT_SCRATCH);
          } else {
             Matrix4f view = FxManager.capturedView();
@@ -414,8 +433,8 @@ public final class NightfallBladeRenderTypes extends RenderStateShard {
       );
       float lmU = (LightTexture.block(packedLight) + 0.5F) / 16.0F;
       float lmV = (LightTexture.sky(packedLight) + 0.5F) / 16.0F;
-      // passMode=1(HDR) 将 BladeLight.w 用作世界共享深度开关；passMode=0/2(PBR) 复用其传递图标魔龙首封印纹理就绪状态
-      float lightAux = (passMode == 1) ? (worldExactDepth ? 1.0F : 0.0F) : (sealTex > 0 ? 1.0F : 0.0F);
+      // passMode=1/3(HDR/剪影掩码) 将 BladeLight.w 用作世界共享深度开关；passMode=0/2(PBR) 传递图标封印龙首纹理就绪状态
+      float lightAux = (passMode == 1 || passMode == 3) ? (worldExactDepth ? 1.0F : 0.0F) : (sealTex > 0 ? 1.0F : 0.0F);
       shader.safeGetUniform("BladeLight").set(lmU, lmV, useCustomLight ? 1.0F : 0.0F, lightAux);
 
       if (spineLifts != null && spineLifts.length >= NightfallBladeAnchors.SPINE_COUNT) {

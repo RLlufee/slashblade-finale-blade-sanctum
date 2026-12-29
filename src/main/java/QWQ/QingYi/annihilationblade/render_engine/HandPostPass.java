@@ -31,16 +31,16 @@ import QWQ.QingYi.annihilationblade.render_engine.gl.RenderFence;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineShaders;
 import QWQ.QingYi.annihilationblade.render_engine.target.HandTarget;
 /**
- * 第一人称独立真 HDR 手持刀光与 4 级局部 Bloom 管线。
+ * 第一人称独立 HDR 手持刀光与 4 级局部 Bloom 管线。
  * <p>
  * 挂载于 {@code GameRenderer#renderItemInHand} 内部 {@code ItemInHandRenderer#renderHandsWithItems} 之后：
  * <ol>
- *   <li>先将含手部本体的 {@code mainRenderTarget} 线性摄入至 {@code backdrop (RGBA16F)}（杜绝 FBO 自采样）；</li>
+ *   <li>先将含手部本体的 {@code mainRenderTarget} 线性摄入至 {@code backdrop (RGBA16F)}，避免对活动 FBO 自采样；</li>
  *   <li>带 {@code GL_TEXTURE_COMPARE_MODE=GL_NONE} 保护将主深度拷贝至 {@code handDepth (R32F)}；</li>
- *   <li>在 {@code handEmit (RGBA16F)} 中以 {@code glDepthRange(0.0, 0.05)} + {@code st_blade_hdr} 仅重绘 {@code >0.65} 高能星芒/窄刃脊/护手星金；</li>
- *   <li>零新增着色器复用 {@code st_bloom_down/up} 执行 4 级局部 Bloom，并按配置可选执行 1/4 分辨率高阈值微变形水平星芒；</li>
- *   <li>通过 {@code st_hand_composite} 以 AgX 局部恒等保真回写 {@code mainRenderTarget}；</li>
- *   <li>Iris/Oculus 光影包开启或配置关闭时自动安全退让，异常局部隔离（{@code handFailed}）绝不拖垮主引擎或原版渲染。</li>
+ *   <li>在 {@code handEmit (RGBA16F)} 中以 {@code glDepthRange(0.0, 0.05)} 重绘高能发射与轮廓流焰；</li>
+ *   <li>复用 {@code st_bloom_down/up} 执行 4 级局部 Bloom，并按配置可选执行 1/4 分辨率水平星芒；</li>
+ *   <li>通过 {@code st_hand_composite} 以 AgX 色调映射回写 {@code mainRenderTarget}；</li>
+ *   <li>Iris/Oculus 延迟手部阶段自动跟随执行，异常通过 {@code handFailed} 局部隔离并回退。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
@@ -80,6 +80,10 @@ public final class HandPostPass {
       /** 写入该武器第一人称微变形水平星芒 RGB 色调（outRgb 长度 3）；返回 true 表示已定制。 */
       default boolean resolveStreakTint(float[] outRgb) {
          return false;
+      }
+
+      /** 可选钩子：在 handEmit 几何绘制完成、4 级 Bloom 之前对 handEmit 执行额外屏幕空间后处理（如 2-Pass 轮廓流焰）。 */
+      default void onHandEmitComplete(FxTarget handEmit, int handDepthTex, int noise3dTex, int width, int height) {
       }
    }
 
@@ -125,13 +129,13 @@ public final class HandPostPass {
    private HandPostPass() {
    }
 
-   /** 判定当前帧是否满足 5 重激活条件。 */
+   /** 判定当前帧是否满足 5 重激活条件（Iris 延迟重绘阶段已脱离 GBuffer，允许正常激活）。 */
    public boolean shouldActivate() {
       EngineConfigSnapshot snap = EngineConfigSnapshot.current();
       if (this.handFailed || !snap.rendererEnabled() || !snap.firstPersonHandHdrBloom()) {
          return false;
       }
-      if (FxCompat.shaderPackActive()) {
+      if (FxCompat.shaderPackActive() && !QWQ.QingYi.annihilationblade.render_engine.gl.HandCompat.renderingLateHand) {
          return false;
       }
       if (!EngineShaders.handPostReady() || !this.anyEntryRendererReady() || EnginePipeline.depthCopyShader() == null) {
@@ -290,7 +294,26 @@ public final class HandPostPass {
             return;
          }
 
-         // 4. 4 级局部手部 Bloom（零新增着色器，直接复用 st_bloom_down / st_bloom_up）
+         // 3b. 允许各武器在 4 级 Bloom 前对 handEmit 追加轮廓流焰等屏幕空间后处理（按 rendererKey 去重调用一次）
+         HandEntryRenderer lastNotified = null;
+         for (int i = 0; i < processed; i++) {
+            HandEntryRenderer r = this.entryRenderers.get(this.pool.get(i).rendererKey);
+            if (r != null && r != lastNotified && r.isShaderReady()) {
+               boolean seenEarlier = false;
+               for (int j = 0; j < i; j++) {
+                  if (this.entryRenderers.get(this.pool.get(j).rendererKey) == r) {
+                     seenEarlier = true;
+                     break;
+                  }
+               }
+               if (!seenEarlier) {
+                  r.onHandEmitComplete(this.targets.handEmit, this.targets.handDepth.texture(), noise3dTex, width, height);
+                  lastNotified = r;
+               }
+            }
+         }
+
+         // 4. 4 级局部手部 Bloom（复用 st_bloom_down / st_bloom_up）
          int handBloomTex = this.runHandBloom(width, height);
          if (handBloomTex == 0) {
             handBloomTex = this.targets.handEmit.texture();

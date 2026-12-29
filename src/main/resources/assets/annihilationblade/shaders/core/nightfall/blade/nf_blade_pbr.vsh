@@ -120,9 +120,9 @@ void main() {
     float nLen2 = dot(vn, vn);
     vViewNormal = (nLen2 > 1.0e-20) ? (vn * inversesqrt(nLen2)) : vec3(0.0, 0.0, 1.0);
 
-    bool isHdrPass = (BladeConfig.w > 0.5 && BladeConfig.w < 1.5);
-    bool isDeferredBody = (BladeConfig.w > 1.5);
-    if (BladeConfig.z > 0.5 || isHdrPass) {
+    bool isHdrOrMaskPass = (BladeConfig.w > 0.5 && BladeConfig.w < 1.5) || (BladeConfig.w > 2.5);
+    bool isDeferredBody = (BladeConfig.w > 1.5 && BladeConfig.w < 2.5);
+    if (BladeConfig.z > 0.5 || isHdrOrMaskPass) {
         vLight = vec3(1.0);
     } else if (isDeferredBody && BladeLight.z > 0.5) {
         vec2 lmUv = clamp(BladeLight.xy, vec2(0.03125), vec2(0.96875));

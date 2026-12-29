@@ -40,6 +40,75 @@ float schlickG1(float ndx, float k) {
     return ndx / max(ndx * (1.0 - k) + k, 1.0e-4);
 }
 
+float nfBladeHash21(vec2 p) {
+    p = mod(p, 4096.0);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+vec2 nfBladeHash22(vec2 p) {
+    return vec2(nfBladeHash21(p), nfBladeHash21(p + vec2(19.31, 43.17)));
+}
+
+float nfBladeVnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = nfBladeHash21(i);
+    float b = nfBladeHash21(i + vec2(1.0, 0.0));
+    float c = nfBladeHash21(i + vec2(0.0, 1.0));
+    float d = nfBladeHash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float nfBladeFbm(vec2 p) {
+    float v = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 3; i++) {
+        v += amp * nfBladeVnoise(p);
+        p = p * 2.03 + vec2(7.13, 3.71);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// 刀身内部 8 芒棱光十字星芒（含主十字针锋、45° 副芒与每格色相分离）
+vec3 nfBladeStarburstLayer(vec2 p, float cellSize, float density, float t, float seed, vec3 colA, vec3 colB) {
+    vec2 scaled = p / cellSize;
+    vec2 baseCell = floor(scaled);
+    vec3 acc = vec3(0.0);
+    for (int yy = -1; yy <= 1; yy++) {
+        for (int xx = -1; xx <= 1; xx++) {
+            vec2 c = baseCell + vec2(float(xx), float(yy));
+            float h = nfBladeHash21(c + vec2(seed * 13.7, 9.1));
+            if (h > density) {
+                continue;
+            }
+            vec2 rnd = nfBladeHash22(c + vec2(seed * 5.3, 21.7));
+            vec2 dv = (scaled - (c + vec2(0.20) + vec2(0.60) * rnd)) * cellSize;
+            float sz = cellSize * (0.34 + 0.34 * nfBladeHash21(c + vec2(4.1, 17.3)));
+            float ang = t * (0.35 + 0.45 * h) * (h > density * 0.5 ? 1.0 : -1.0) + h * 6.28318;
+            float ca = cos(ang);
+            float sa = sin(ang);
+            vec2 rp = vec2(ca * dv.x - sa * dv.y, sa * dv.x + ca * dv.y);
+
+            float core = exp(-dot(dv, dv) / max(sz * sz * 0.038, 1.0e-5));
+            float mainCross = exp(-abs(rp.x) / max(sz * 0.055, 1.0e-4)) * exp(-abs(rp.y) / max(sz * 0.72, 1.0e-4))
+                            + exp(-abs(rp.y) / max(sz * 0.055, 1.0e-4)) * exp(-abs(rp.x) / max(sz * 0.72, 1.0e-4));
+            vec2 dp = vec2(rp.x + rp.y, rp.x - rp.y) * 0.70710678;
+            float diagCross = (exp(-abs(dp.x) / max(sz * 0.065, 1.0e-4)) * exp(-abs(dp.y) / max(sz * 0.46, 1.0e-4))
+                            +  exp(-abs(dp.y) / max(sz * 0.065, 1.0e-4)) * exp(-abs(dp.x) / max(sz * 0.46, 1.0e-4))) * 0.55;
+            float tw = stSafePow(0.5 + 0.5 * sin(t * (2.6 + 4.0 * h) + h * 53.0), 2.2);
+            float hueSel = nfBladeHash21(c + vec2(37.1, seed * 7.9));
+            vec3 starTint = mix(colA, colB, step(0.48, hueSel));
+            vec3 hiCore = mix(starTint, vec3(1.65, 1.85, 2.20), 0.42);
+            acc += (starTint * (mainCross * 0.92 + diagCross) + hiCore * (core * 1.15)) * tw;
+        }
+    }
+    return acc;
+}
+
 // 物品图标中心磨砂玻璃放射状裂纹（7 条非等距锯齿放射裂纹 + 2 圈不规则应力环裂）
 float nfIconGlassShatter(vec2 p, float fullBreak) {
     float r = length(p);
@@ -177,10 +246,10 @@ void main() {
         float riftCore = smoothstep(0.220, 0.680, maxLinIcon);
         float silverLine = etchMask * (1.0 - smoothstep(0.035, 0.14, satIcon));
 
-        // 细微星仪呼吸流光与四方位晶体微脉动
+        // 星仪高速扫光与四方位晶体脉动
         float ang = stSafeAtan(dUv.y, dUv.x);
-        float riftPulse = 0.88 + 0.18 * sin(StTime * 1.9 - length(dUv) * 4.8 + cos(ang * 4.0) * 0.65);
-        float arcSweep = stSafePow(0.5 + 0.5 * sin((dUv.x - dUv.y) * 3.4 - StTime * 1.35), 7.0) * etchMask;
+        float riftPulse = 0.80 + 0.28 * sin(StTime * 3.8 - length(dUv) * 5.2 + cos(ang * 4.0) * 0.75);
+        float arcSweep = stSafePow(0.5 + 0.5 * sin((dUv.x - dUv.y) * 3.4 - StTime * 3.4), 6.0) * etchMask;
 
         float t12 = smoothstep(0.14, 0.46, form);
         float t23 = smoothstep(0.54, 0.86, form);
@@ -506,7 +575,7 @@ void main() {
     }
 
     // 31° UV 空间物理门控金属掠光（仅作用于刀剑本体，不扫过图标静态外框）
-    float sweepCycle = fract(StTime * 0.37);
+    float sweepCycle = fract(StTime * 0.62);
     float sweepActive = smoothstep(0.0, 0.08, sweepCycle) * (1.0 - smoothstep(0.62, 0.74, sweepCycle));
     float diagUv = uv.x * 0.857 + uv.y * 0.515;
     float sweepPos = -0.25 + sweepCycle * 1.90;
@@ -519,7 +588,7 @@ void main() {
     lit += sweepTint * (sweepBand * sweepSpec * (0.30 + 0.54 * metalness + 0.58 * bladeEdgeMask));
 
     // 三态能量发光：隔离龙晶暗面并按 2K 符文轮廓门控（一态深紫 / 二态熔岩锻金 / 三态深帝紫配古金棱锋）
-    float flowWave = 0.72 + 0.28 * sin(StTime * (2.6 + momentum * 3.6) + (uv.x * 16.0 + uv.y * 22.0) + volN.r * 3.2);
+    float flowWave = 0.66 + 0.36 * sin(StTime * (4.8 + momentum * 5.2) + (uv.x * 16.0 + uv.y * 22.0) + volN.r * 3.2);
     float veinCore = stSafePow(stSaturate(veinNonCrystal), 1.40) * runeSharp;
     float runeBody = stSaturate(veinCore * (0.64 + 0.46 * flowWave) + emitNonCrystal * runeSharp * 0.86);
     float crystalSpark = crystalMask * crystalFacet * (0.62 + 0.38 * stSafePow(volN.g, 1.6));
@@ -547,6 +616,55 @@ void main() {
     float runeTerm = runeBody * (isIconHeroSword ? 0.64 : 0.38);
     float crysTerm = crystalSpark * (isIconHeroSword ? 0.72 : 0.44);
     lit += energyCol * ((runeTerm + crysTerm + spineRoot * 0.42 + f3Arc * 0.68) * energyGain);
+
+    // 刀身内部深渊星海视差与 8 芒棱光星闪（作用于龙晶、符文血槽与刀锋折光带，不掩盖黑曜大马士革钢主体）
+    if (!isIconOuterFrame && !isChain) {
+        vec2 parShift = isGui
+            ? vec2(StTime * 0.14, -StTime * 0.10)
+            : (viewRefl.xy * 0.16 + vec2(StTime * 0.11, -StTime * 0.08));
+        vec2 nebUv = sampleUv * 8.5 + parShift * 2.4;
+        float nw = nfBladeFbm(nebUv * 0.75 + vec2(StTime * 0.36, -StTime * 0.28));
+        float nebA = nfBladeFbm(nebUv + vec2(nw * 1.35, -nw * 0.95));
+        float nebB = nfBladeFbm(nebUv * 1.85 - vec2(nw * 0.85, StTime * 0.48));
+        float nebCloud = smoothstep(0.32, 0.82, nebA * 0.62 + nebB * 0.38);
+        float nebRidge = stSafePow(1.0 - abs(nebB * 2.0 - 1.0), 3.6);
+
+        vec3 nebF1A = vec3(0.24, 0.03, 1.48);
+        vec3 nebF1B = vec3(0.18, 0.95, 1.95);
+        vec3 nebF2A = vec3(1.15, 0.14, 0.01);
+        vec3 nebF2B = vec3(2.35, 0.88, 0.03);
+        vec3 nebF3A = vec3(0.36, 0.02, 1.65);
+        vec3 nebF3B = vec3(1.95, 0.92, 0.05);
+        vec3 nebColA = mix(mix(nebF1A, nebF2A, f2Weight), nebF3A, f3Weight);
+        vec3 nebColB = mix(mix(nebF1B, nebF2B, f2Weight), nebF3B, f3Weight);
+
+        vec3 starF1A = vec3(0.42, 1.55, 2.45);
+        vec3 starF1B = vec3(1.18, 0.72, 2.55);
+        vec3 starF2A = vec3(2.45, 1.08, 0.06);
+        vec3 starF2B = vec3(2.65, 1.92, 0.45);
+        vec3 starF3A = vec3(0.88, 0.24, 2.45);
+        vec3 starF3B = vec3(2.55, 1.38, 0.08);
+        vec3 sColA = mix(mix(starF1A, starF2A, f2Weight), starF3A, f3Weight);
+        vec3 sColB = mix(mix(starF1B, starF2B, f2Weight), starF3B, f3Weight);
+
+        vec2 starCoord = sampleUv + parShift * 0.28;
+        vec3 bigStars = nfBladeStarburstLayer(starCoord, 0.072, 0.34, StTime * 2.4, 1.7, sColA, sColB);
+        vec3 fineStars = nfBladeStarburstLayer(starCoord + vec2(0.031, -0.019), 0.036, 0.28, StTime * 2.9, 4.3, sColB, sColA) * 0.62;
+
+        float cosmicChannel = stSaturate(
+            crystalMask * 0.95
+            + veinNonCrystal * 0.72
+            + emitNonCrystal * 0.55
+            + bladeEdgeMask * 0.48
+            + (1.0 - roughness) * metalness * 0.22
+        );
+        float starWeight = stSaturate(cosmicChannel * 1.25 + (isIconHeroSword ? 0.38 : 0.24));
+        float cosmicGain = (isIconHeroSword ? mix(0.42, 0.78, iconFrontBlade) : (0.48 + 0.26 * momentum + 0.28 * pulse)) * max(BladeMeta.x, 0.2);
+
+        vec3 nebCol = mix(nebColA, nebColB, smoothstep(0.28, 0.78, nebB)) * (nebCloud * 0.34 + nebRidge * 0.46) * cosmicChannel;
+        vec3 starCol = (bigStars * 0.68 + fineStars * 0.55) * starWeight;
+        lit += (nebCol + starCol) * cosmicGain;
+    }
 
     // 封龙锁链崩断锻铁热渐变：高热态边缘保留暗焦铁轮廓、内裂炽红橙金；冷却态迅速回落冷枪灰锻铁
     float chainHeat = isChain ? stSaturate(SpineLiftC.z) : 0.0;

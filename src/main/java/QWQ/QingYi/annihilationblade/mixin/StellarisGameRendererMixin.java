@@ -26,8 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Iris / Oculus 光影包开启且星穹特效活跃时的第一人称手部延迟重绘钩子。
  * <p>
  * 配合 {@link StellarisIrisHandMixin} / {@link StellarisLegacyIrisHandMixin}：
- * 仅在光影包生效且星穹渲染器活跃时，将手部绘制从 {@code renderLevel} 内部延后至 {@code AFTER_LEVEL} 之后，
- * 使手持无尽星空刀体始终锐利清澈，不被全屏冲击帧、黑洞扭曲与色差糊脏。
+ * 仅在光影包生效且特效渲染器活跃时，将手部绘制从 {@code renderLevel} 内部延后至 {@code AFTER_LEVEL} 之后，
+ * 使手持刀体保持清晰，不被全屏后处理扭曲与色差覆盖。
  */
 @Mixin(GameRenderer.class)
 public abstract class StellarisGameRendererMixin {
@@ -83,6 +83,7 @@ public abstract class StellarisGameRendererMixin {
             this.lightTexture.turnOnLightLayer();
             HandCompat.renderingLateHand = true;
             try {
+               HandPostPass.INSTANCE.beginHandCapture();
                this.itemInHandRenderer.renderHandsWithItems(
                   partialTick,
                   pose,
@@ -91,6 +92,9 @@ public abstract class StellarisGameRendererMixin {
                   this.minecraft.getEntityRenderDispatcher().getPackedLightCoords(this.minecraft.player, partialTick)
                );
                this.renderBuffers.bufferSource().endBatch();
+               if (HandPostPass.INSTANCE.isCapturing()) {
+                  HandPostPass.INSTANCE.finishAndComposite(this.minecraft);
+               }
             } finally {
                HandCompat.renderingLateHand = false;
                this.lightTexture.turnOffLightLayer();

@@ -32,7 +32,9 @@
     "TerminusSoundEngineMixin",
     "TerminusEchoEntityMixin",
     "TerminusSkyOverrideMixin",
-    "TerminusCutsceneInputLockMixin"
+    "TerminusCutsceneInputLockMixin",
+    "NightfallGuiItemMixin",
+    "NightfallDurabilityFrameMixin"
   ],
   "server": []
 }

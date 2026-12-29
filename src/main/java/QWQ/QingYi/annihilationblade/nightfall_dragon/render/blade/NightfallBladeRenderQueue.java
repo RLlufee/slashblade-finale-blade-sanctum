@@ -5,6 +5,7 @@ import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
 import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.gl.GlGuard;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -21,6 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
 
 /**
  * 魔龙夜陨 3D 世界延迟本体（Iris 光影兼容）、Stage 2a {@code hdrGeo} 泛光队列与第一人称 {@code HandPostPass} 桥接器。
@@ -75,6 +77,11 @@ public final class NightfallBladeRenderQueue {
    private static int handExtraWriteIdx;
    private static int handExtraReadIdx;
    private static float lastFirstPersonForm = 0.0F;
+   private static float lastFirstPersonMomentum = 0.0F;
+   private static float lastFirstPersonPulse = 0.0F;
+   private static final Matrix4f LAST_HAND_BLADE_MV = new Matrix4f();
+   private static final Matrix4f LAST_HAND_BLADE_PROJ = new Matrix4f();
+   private static boolean hasLastHandBladePose;
 
    private NightfallBladeRenderQueue() {
    }
@@ -87,6 +94,19 @@ public final class NightfallBladeRenderQueue {
    public static void resetHandExtras() {
       handExtraWriteIdx = 0;
       handExtraReadIdx = 0;
+      hasLastHandBladePose = false;
+   }
+
+   public static boolean hasLastHandBladePose() {
+      return hasLastHandBladePose;
+   }
+
+   public static Matrix4f lastHandBladeModelView() {
+      return LAST_HAND_BLADE_MV;
+   }
+
+   public static Matrix4f lastHandBladeProjection() {
+      return LAST_HAND_BLADE_PROJ;
    }
 
    public static boolean hasPending() {
@@ -107,6 +127,14 @@ public final class NightfallBladeRenderQueue {
 
    public static float lastFirstPersonForm() {
       return lastFirstPersonForm;
+   }
+
+   public static float lastFirstPersonMomentum() {
+      return lastFirstPersonMomentum;
+   }
+
+   public static float lastFirstPersonPulse() {
+      return lastFirstPersonPulse;
    }
 
    /** 独立记录第一人称手持刀体形态进度（不受 HandPostPass 开关或光影包影响）。 */
@@ -132,6 +160,8 @@ public final class NightfallBladeRenderQueue {
       ex.chainBurst01 = state.chainBurst01;
       ex.chainHeat01 = state.chainHeat01;
       lastFirstPersonForm = state.formProgress;
+      lastFirstPersonMomentum = state.swingMomentum;
+      lastFirstPersonPulse = state.pulseEnergy;
       return true;
    }
 
@@ -301,6 +331,12 @@ public final class NightfallBladeRenderQueue {
       );
 
       try {
+         int savedHdrGeoFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+         float nearestDist = 96.0F;
+         float nearestForm = 0.0F;
+         float maxMomentum = 0.0F;
+         float maxPulse = 0.0F;
+
          for (int i = 0; i < count; i++) {
             Entry e = POOL.get(i);
             if (isBeyondCullDist(e, 96.0F)) {
@@ -309,6 +345,21 @@ public final class NightfallBladeRenderQueue {
             VertexBuffer vbo = NightfallBladeAnchors.INSTANCE.getOrBakeVbo(e.model, e.target, e.partCode);
             if (vbo == null) {
                continue;
+            }
+            float dist = (float)Math.sqrt(
+               e.viewSpaceModel.m30() * e.viewSpaceModel.m30()
+               + e.viewSpaceModel.m31() * e.viewSpaceModel.m31()
+               + e.viewSpaceModel.m32() * e.viewSpaceModel.m32()
+            );
+            if (dist < nearestDist) {
+               nearestDist = dist;
+               nearestForm = e.formProgress;
+            }
+            if (e.swingMomentum > maxMomentum) {
+               maxMomentum = e.swingMomentum;
+            }
+            if (e.pulseEnergy > maxPulse) {
+               maxPulse = e.pulseEnergy;
             }
             int albTex = mc.getTextureManager().getTexture(e.texture).getId();
             boolean useSharedGeoDepth = e.deferredBody && hasGeoDepth;
@@ -360,6 +411,102 @@ public final class NightfallBladeRenderQueue {
                VertexBuffer.unbind();
             }
          }
+
+         // 3D 世界持刀/刀挂台环绕特效群与地面掉落物水平双龙古阵/焰柱（按视距平滑衰减防远距聚团发白）
+         if (drewAny && NightfallShaders.bladeWorldVfxReady()) {
+            for (int i = 0; i < count; i++) {
+               Entry e = POOL.get(i);
+               if (e.partCode != NightfallBladeAnchors.PART_BODY || isBeyondCullDist(e, 36.0F)) {
+                  continue;
+               }
+               float dist = (float)Math.sqrt(
+                  e.viewSpaceModel.m30() * e.viewSpaceModel.m30()
+                  + e.viewSpaceModel.m31() * e.viewSpaceModel.m31()
+                  + e.viewSpaceModel.m32() * e.viewSpaceModel.m32()
+               );
+               Matrix4f proj = resolveProjection(e, frame);
+               if (e.shaderMode == 0) {
+                  float vfxFade = Math.max(0.0F, Math.min(1.0F, (13.0F - dist) / 9.0F));
+                  if (vfxFade > 0.03F) {
+                     NightfallBladeWorldVfx.renderAroundBlade(
+                        e.viewSpaceModel, proj, ctx.depthTex(),
+                        e.formProgress, e.swingMomentum, e.pulseEnergy, 2, false, vfxFade * 0.48F
+                     );
+                  }
+               } else if (e.shaderMode == 3) {
+                  float dropFade = Math.max(0.25F, Math.min(1.0F, (36.0F - dist) / 24.0F));
+                  NightfallBladeWorldVfx.renderDroppedItemAura(
+                     e.viewSpaceModel, frame.view, proj, ctx.depthTex(), e.formProgress, dropFade * 0.62F
+                  );
+               }
+            }
+         }
+
+         // 3D 世界全视角实时 2-Pass 屏幕空间轮廓 SDF 丝缕流焰（仅 13.5m 内渲染，远距由刀体自身 HDR 保持清晰轮廓）
+         if (drewAny && nearestDist < 13.5F && NightfallShaders.handRimSdfReady() && savedHdrGeoFbo > 0 && ctx.width() >= 4 && ctx.height() >= 4) {
+            FxTarget maskTarget = NightfallHandRimPass.INSTANCE.prepareWorldMaskTarget(ctx.width(), ctx.height());
+            maskTarget.bindWrite();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+               GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+               GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+            );
+
+            boolean drewWorldMask = false;
+            for (int i = 0; i < count; i++) {
+               Entry e = POOL.get(i);
+               if (isBeyondCullDist(e, 13.5F)) {
+                  continue;
+               }
+               VertexBuffer vbo = NightfallBladeAnchors.INSTANCE.getOrBakeVbo(e.model, e.target, e.partCode);
+               if (vbo == null) {
+                  continue;
+               }
+               int albTex = mc.getTextureManager().getTexture(e.texture).getId();
+               hdrShader.setSampler("Sampler0", albTex);
+               hdrShader.setSampler("Sampler1", ctx.depthTex());
+               hdrShader.setSampler("Sampler4", emkTex > 0 ? emkTex : albTex);
+               NightfallBladeRenderTypes.applyBladeUniforms(
+                  hdrShader, e.shaderMode, false, 3, false,
+                  e.formProgress, e.pulseEnergy, e.swingMomentum, e.spineLiftNorm,
+                  e.spineLifts, e.chainBurst01, e.chainHeat01, true,
+                  LightTexture.FULL_BRIGHT, false, e.deferredBody
+               );
+               if (hdrShader.MODEL_VIEW_MATRIX != null) {
+                  hdrShader.MODEL_VIEW_MATRIX.set(e.viewSpaceModel);
+               }
+               if (hdrShader.PROJECTION_MATRIX != null) {
+                  hdrShader.PROJECTION_MATRIX.set(resolveProjection(e, frame));
+               }
+               vbo.bind();
+               hdrShader.apply();
+               try {
+                  EnginePipeline.bindNoise3D(hdrShader.getId(), ctx.noise3dTex());
+                  uploadChainArraysIfNeeded(hdrShader.getId(), e.partCode, e.chainBurst01);
+                  vbo.draw();
+                  drewWorldMask = true;
+               } finally {
+                  GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+                  hdrShader.clear();
+                  VertexBuffer.unbind();
+               }
+            }
+
+            if (drewWorldMask) {
+               float fade = Math.max(0.0F, Math.min(1.0F, (13.5F - nearestDist) / 10.3F));
+               float distScale = fade * Math.min(1.0F, 3.6F / Math.max(nearestDist, 1.0F));
+               NightfallHandRimPass.INSTANCE.applyWorldRim(
+                  savedHdrGeoFbo, ctx.width(), ctx.height(), distScale, nearestForm, maxMomentum, maxPulse
+               );
+            } else {
+               GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, savedHdrGeoFbo);
+               GL11.glViewport(0, 0, ctx.width(), ctx.height());
+            }
+         }
       } finally {
          count = 0;
          deferredBodyCount = 0;
@@ -379,6 +526,11 @@ public final class NightfallBladeRenderQueue {
       }
       HandExtra ex = (handExtraReadIdx < handExtraWriteIdx) ? HAND_EXTRAS[handExtraReadIdx++] : null;
       int partCode = ex != null ? ex.partCode : inferPartCode(entry.target);
+      if (partCode == NightfallBladeAnchors.PART_BODY && entry.shaderMode == 0) {
+         LAST_HAND_BLADE_MV.set(entry.modelView);
+         LAST_HAND_BLADE_PROJ.set(entry.projection);
+         hasLastHandBladePose = true;
+      }
       VertexBuffer vbo = NightfallBladeAnchors.INSTANCE.getOrBakeVbo(entry.model, entry.target, partCode);
       if (vbo == null) {
          return false;

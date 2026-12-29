@@ -1,5 +1,6 @@
 package QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade;
 
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiItemFboPass;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -9,23 +10,28 @@ import org.joml.Matrix4f;
 /**
  * 魔龙夜陨物品图标（{@code item_blade}/{@code item_bladens}/{@code item_damaged}）本体直挂特效网格构建器。
  * <p>
- * 直接在 {@code item_blade} 局部 OBJ 坐标系中同步构建前景主刀与后景刀鞘的分层特效：
+ * 直接在 {@code item_blade} 局部 OBJ 坐标系中同步构建分层特效：
  * <ol>
- *   <li><b>后景刀鞘暗芯空间裂纹（{@code Z = +4.46}）</b>：贴刀鞘左下尾翼与右上鞘口外缘的暗芯空间裂口，位于底板前、刀鞘后；</li>
- *   <li><b>后景刀鞘束带 3D 斜套古龙封印环（后半弧 {@code Z = +4.48} / 前半弧 {@code Z = +11.20}）</b>：
- *       环绕右上束带宝石微旋的椭圆透视封印环，后半弧隐于鞘后、前半弧掠过鞘前且压于前景主刀之下；</li>
- *   <li><b>前景主刀贴刃外焰（{@code Z = +13.70}）</b>：位于后景刀鞘与前景主刀之间，受主刀深度自然遮挡；</li>
- *   <li><b>前景主刀分叉雷弧（{@code Z = +27.75}）与护手/刀锋四芒星闪（{@code Z = +27.85}）</b>。</li>
+ *   <li><b>后景刀鞘暗芯空间裂纹（{@code Z = +4.46}）与束带 3D 斜套古龙封印环（{@code Z = +4.48 / +11.20}）</b>；</li>
+ *   <li><b>前景主刀独立轮廓 SDF 全轮廓液态流焰（{@code Z = +13.78} 刀背衬底 + {@code Z = +27.88} 贴刃核线与轻度内灼）</b>，
+ *       完整包覆柄首冠角、握柄、龙牙护手双翼、脊棘与刀尖；</li>
+ *   <li><b>前景主刀分叉雷弧（{@code Z = +27.75}）与护手/刀锋四芒星闪（{@code Z = +27.85}）</b>；</li>
+ *   <li><b>全图标联合轮廓 SDF 外围液态流焰、星尘/碎晶与 45° 外框内沿三态灼光</b>
+ *       （GUI 下于 {@code durability.obj} 之后绘于 {@code Z = +5.35}，掉落物无耐久框时直绘于 {@code Z = +4.35}）。</li>
  * </ol>
  */
 @OnlyIn(Dist.CLIENT)
 public final class NightfallBladeItemAuraRenderer {
+   private static final float SDF_QUAD_HALF = 116.0F;
+   private static final float Z_OUTER_SDF_WORLD = 4.35F;
+   private static final float Z_OUTER_SDF_GUI = 5.35F;
    private static final float Z_SHEATH_RIFT = 4.46F;
    private static final float Z_RING_BACK = 4.48F;
    private static final float Z_RING_FRONT = 11.20F;
-   private static final float Z_FLAME = 13.70F;
+   private static final float Z_HERO_SDF_BACK = 13.78F;
    private static final float Z_LIGHTNING = 27.75F;
    private static final float Z_GLINT = 27.85F;
+   private static final float Z_HERO_SDF_RIM = 27.88F;
 
    // 前景主刀轴向 (-46°) 与法向（+N 指向右上逆鳞侧，-N 指向左下 11% 寒锋刃口侧）
    private static final float NX = 0.71934F;
@@ -39,70 +45,119 @@ public final class NightfallBladeItemAuraRenderer {
    private static final float SNX = -0.69466F;
    private static final float SNY = 0.71934F;
 
-   // 沿主刀真实弧线平滑采样（护手处贴主轴根部外展，龙牙护手自然破焰而出）
-   // {t, edgeX, edgeY, spineX, spineY, edgeFlare, spineFlare}
+   // 沿主刀真实弧线采样（供前景分叉雷弧路径使用）
    private static final float[][] STATIONS = {
-      { 0.00F, -73.0F,  71.8F, -67.6F,  76.9F,  3.2F,  3.0F },
-      { 0.08F, -61.5F,  59.7F, -55.9F,  65.1F,  4.0F,  3.6F },
-      { 0.17F, -50.2F,  47.5F, -44.8F,  52.6F,  5.2F,  4.8F },
-      { 0.25F, -40.5F,  33.6F, -31.8F,  42.2F,  9.2F,  8.6F },
-      { 0.33F, -29.0F,  21.8F, -20.5F,  30.0F, 11.5F, 10.2F },
-      { 0.42F, -17.3F,   9.9F, -10.2F,  16.7F, 13.8F, 11.4F },
-      { 0.50F,  -5.7F,  -2.1F,   2.2F,   5.6F, 15.0F, 12.2F },
-      { 0.58F,   5.8F, -14.1F,  13.3F,  -6.8F, 15.6F, 12.6F },
-      { 0.67F,  17.4F, -26.0F,  24.3F, -19.3F, 15.2F, 12.2F },
-      { 0.75F,  29.6F, -37.3F,  36.1F, -31.1F, 14.4F, 11.6F },
-      { 0.83F,  41.9F, -48.6F,  48.6F, -42.2F, 13.2F, 10.8F },
-      { 0.92F,  55.9F, -58.2F,  60.9F, -53.4F, 11.2F,  9.2F },
-      { 1.00F,  69.3F, -68.4F,  73.9F, -64.0F,  8.4F,  7.0F },
-      { 1.05F,  76.2F, -74.4F,  78.8F, -71.6F,  4.2F,  3.5F }
+      { 0.00F, -73.0F,  71.8F, -67.6F,  76.9F },
+      { 0.08F, -61.5F,  59.7F, -55.9F,  65.1F },
+      { 0.17F, -50.2F,  47.5F, -44.8F,  52.6F },
+      { 0.25F, -40.5F,  33.6F, -31.8F,  42.2F },
+      { 0.33F, -29.0F,  21.8F, -20.5F,  30.0F },
+      { 0.42F, -17.3F,   9.9F, -10.2F,  16.7F },
+      { 0.50F,  -5.7F,  -2.1F,   2.2F,   5.6F },
+      { 0.58F,   5.8F, -14.1F,  13.3F,  -6.8F },
+      { 0.67F,  17.4F, -26.0F,  24.3F, -19.3F },
+      { 0.75F,  29.6F, -37.3F,  36.1F, -31.1F },
+      { 0.83F,  41.9F, -48.6F,  48.6F, -42.2F },
+      { 0.92F,  55.9F, -58.2F,  60.9F, -53.4F },
+      { 1.00F,  69.3F, -68.4F,  73.9F, -64.0F },
+      { 1.05F,  76.2F, -74.4F,  78.8F, -71.6F }
    };
 
    private NightfallBladeItemAuraRenderer() {
    }
 
    /**
-    * 将刀鞘封印环/空间裂纹与前景主刀龙炎/雷弧/星芒写入当前 {@code item_blade} 矩阵栈。
+    * 将刀鞘封印环/裂纹、前景主刀独立轮廓 SDF 流焰、雷弧与星芒写入当前 {@code item_blade} 矩阵栈。
     *
-    * @param damaged   {@code true} 时在断刀断裂口（{@code t <= 0.50}）处截断并改为断口放电火花
-    * @param hasSheath {@code true} 时绘制后景刀鞘束带微旋封印环与暗芯空间裂纹（{@code item_bladens} 跳过）
+    * @param damaged         {@code true} 时在断刀断裂口处截断主刀特效
+    * @param hasSheath       {@code true} 时绘制后景刀鞘封印环与空间裂纹
+    * @param includeOuterRim {@code true} 时同步绘制全图标联合轮廓外焰（用于无耐久框的掉落物与展示框）
     */
-   public static void emitItemAura(VertexConsumer consumer, PoseStack poseStack, boolean damaged, boolean hasSheath) {
+   public static void emitItemAura(
+      VertexConsumer consumer,
+      PoseStack poseStack,
+      boolean damaged,
+      boolean hasSheath,
+      boolean includeOuterRim
+   ) {
       Matrix4f pose = poseStack.last().pose();
-      int maxStation = damaged ? 6 : (STATIONS.length - 1);
 
-      // 0. 后景刀鞘特效（仅 item_blade / item_damaged）：暗芯空间裂纹 + 束带 3D 斜套古龙封印环
-      if (hasSheath) {
-         // 左下鞘身侧翼暗芯空间撕裂细纹（2x2 左上格 0,0，沿 +44° 鞘身延展，位于鞘后不盖铭文）
-         emitSheathSpatialRift(consumer, pose, -38.0F, -37.0F, 30.0F, 15.0F, 0, 0, 0.23F, 0.88F, 0.92F);
-         // 右上鞘口暗芯空间残裂（2x2 右下格 1,1，紧贴出鞘口微启空间裂缝）
-         emitSheathSpatialRift(consumer, pose, 52.5F, 45.5F, 21.5F, 12.5F, 1, 1, 0.71F, 0.82F, 0.88F);
-         // 右上束带宝石处（精确对齐束带中心 27.0, 23.8）3D 透视斜套旋转封印环（前半弧 Z=+11.20 绕过鞘前，后半弧 Z=+4.48 隐入鞘后）
-         emitSheathSealRing(consumer, pose, 27.0F, 23.8F, 23.5F, 9.4F, 0.31F, 0.90F, 0.92F);
+      // 0. 无耐久框上下文（掉落物/展示框）直接绘制全图标外轮廓液态流焰
+      if (includeOuterRim) {
+         emitFullSdfQuad(consumer, pose, Z_OUTER_SDF_WORLD, 0.08F, 0.17F, 1.02F, 1.0F);
       }
 
-      // 1. 前景主刀左下刃口侧贴刃外焰（从护手根部起势，沿 11% 寒锋紧致外卷）
-      emitFlameRibbon(consumer, pose, maxStation, true, 0.14F, 0.94F, 1.0F);
-      // 2. 前景主刀右上逆鳞侧贴刃外焰（与刃口侧异相滚动）
-      emitFlameRibbon(consumer, pose, maxStation, false, 0.61F, 0.84F, 0.94F);
+      // 1. 后景刀鞘特效（仅 item_blade / item_damaged）：束带 3D 斜套古龙封印环；GUI 离屏捕获跳过外溢裂纹以保持轮廓整洁
+      if (hasSheath) {
+         if (!NightfallGuiItemFboPass.isCapturing()) {
+            emitSheathSpatialRift(consumer, pose, -38.0F, -37.0F, 30.0F, 15.0F, 0, 0, 0.23F, 0.86F, 0.90F);
+            emitSheathSpatialRift(consumer, pose, 52.5F, 45.5F, 21.5F, 12.5F, 1, 1, 0.71F, 0.80F, 0.86F);
+         }
+         emitSheathSealRing(consumer, pose, 27.0F, 23.8F, 23.5F, 9.4F, 0.31F, 0.88F, 0.90F);
+      }
 
-      // 3. 前置分叉龙雷弧
+      // 2. 前景主刀独立轮廓 SDF 液态龙炎（在 GUI 离屏 FBO 捕获期跳过带透明烟底的外壳以保持轮廓掩码清晰）
+      if (!NightfallGuiItemFboPass.isCapturing()) {
+         emitFullSdfQuad(consumer, pose, Z_HERO_SDF_BACK, 0.94F, 0.20F, 0.96F, 0.95F);
+      }
+
+      // 3. 前置纤细游走龙雷弧（保留黑曜刀腹与铭文暗面反差）
       int boltStart = 3;
       int boltEnd = damaged ? 6 : 12;
-      emitLightningStrip(consumer, pose, boltStart, boltEnd, -1.6F, 5.2F, 0.17F, 0.86F, 0.84F);
-      emitLightningStrip(consumer, pose, boltStart + 1, boltEnd, 1.2F, 4.1F, 0.68F, 0.68F, 0.64F);
+      emitLightningStrip(consumer, pose, boltStart, boltEnd, -1.3F, 2.5F, 0.17F, 0.48F, 0.68F);
+      emitLightningStrip(consumer, pose, boltStart + 1, boltEnd, 1.0F, 1.9F, 0.68F, 0.36F, 0.52F);
 
       // 4. 前置护手主晶与刃锋寒芒四芒星闪
-      emitStarGlint(consumer, pose, -31.5F, 33.0F, 15.5F, 0.12F, 0.90F, 0.88F);
+      emitStarGlint(consumer, pose, -31.5F, 33.0F, 12.0F, 0.12F, 0.62F, 0.74F);
       if (damaged) {
-         emitStarGlint(consumer, pose, -1.5F, 2.0F, 15.0F, 0.54F, 0.95F, 0.92F);
+         emitStarGlint(consumer, pose, -1.5F, 2.0F, 11.5F, 0.54F, 0.66F, 0.76F);
       } else {
-         emitStarGlint(consumer, pose, 16.5F, -24.5F, 13.0F, 0.42F, 0.82F, 0.80F);
-         emitStarGlint(consumer, pose, 68.5F, -67.2F, 11.0F, 0.79F, 0.76F, 0.76F);
+         emitStarGlint(consumer, pose, 16.5F, -24.5F, 9.8F, 0.42F, 0.56F, 0.68F);
+         emitStarGlint(consumer, pose, 68.5F, -67.2F, 8.6F, 0.79F, 0.52F, 0.64F);
       }
+
+      // 5. 前置主刀窄轮廓高能核线与刃沿内灼（Z=+27.88，仅沿主刀轮廓勾亮不盖铭文）
+      emitFullSdfQuad(consumer, pose, Z_HERO_SDF_RIM, 0.94F, 0.82F, 0.72F, 0.80F);
    }
 
-   /** 在刀鞘束带处构建分前后半弧的 3D 斜套椭圆封印环，视觉上实现环体真实穿绕鞘身。 */
+   /**
+    * 在 GUI 耐久外框（{@code durability.obj}）绘制完毕后调用：于 {@code Z = +5.35} 绘制全图标联合轮廓
+    * SDF 液态流焰、悬浮星尘/碎晶与 45° 外框内沿三态灼光（受前景主刀与刀鞘深度遮挡，自然融化外框边沿）。
+    */
+   public static void emitOuterSilhouetteRim(VertexConsumer consumer, PoseStack poseStack) {
+      Matrix4f pose = poseStack.last().pose();
+      emitFullSdfQuad(consumer, pose, Z_OUTER_SDF_GUI, 0.08F, 0.17F, 1.06F, 1.0F);
+   }
+
+   /** 根据图标变体返回对应 SDF 通道编码（0=item_blade, 1=item_bladens, 2=item_damaged）。 */
+   public static int resolveVariantCode(boolean damaged, boolean hasSheath) {
+      if (damaged) {
+         return 2;
+      }
+      return hasSheath ? 0 : 1;
+   }
+
+   private static void emitFullSdfQuad(
+      VertexConsumer vc,
+      Matrix4f pose,
+      float z,
+      float mode,
+      float aux,
+      float power,
+      float alpha
+   ) {
+      float h = SDF_QUAD_HALF;
+      // UV 与 nf_icon_sdf.png 像素坐标一致：u 随 +X 递增，v 随 -Y 递增（顶部 v=0 对应 y=+116）
+      putQuad(
+         vc, pose,
+         -h,  h, z, 0.0F, 0.0F,
+          h,  h, z, 1.0F, 0.0F,
+          h, -h, z, 1.0F, 1.0F,
+         -h, -h, z, 0.0F, 1.0F,
+         mode, aux, power, alpha
+      );
+   }
+
    private static void emitSheathSealRing(
       VertexConsumer vc,
       Matrix4f pose,
@@ -114,33 +169,29 @@ public final class NightfallBladeItemAuraRenderer {
       float power,
       float alpha
    ) {
-      // 长轴垂直于刀鞘 (SNX, SNY)，短轴沿刀鞘纵轴 (STX, STY) 压缩成透视椭圆
       float mx = SNX * majorRadius;
       float my = SNY * majorRadius;
       float ax = STX * minorRadius;
       float ay = STY * minorRadius;
 
-      // 后半弧 (v: 0.0 -> 0.5，靠近鞘口上侧)：Z = +4.48 隐于刀鞘背后
       putQuad(
          vc, pose,
          cx - mx + ax, cy - my + ay, Z_RING_BACK, 0.0F, 0.0F,
          cx + mx + ax, cy + my + ay, Z_RING_BACK, 1.0F, 0.0F,
          cx + mx,      cy + my,      Z_RING_BACK, 1.0F, 0.5F,
          cx - mx,      cy - my,      Z_RING_BACK, 0.0F, 0.5F,
-         0.72F, seed, power * 0.82F, alpha * 0.88F
+         0.65F, seed, power * 0.82F, alpha * 0.88F
       );
-      // 前半弧 (v: 0.5 -> 1.0，掠过束带正前方)：Z = +11.20 绕过刀鞘正面且压于前景主刀之下
       putQuad(
          vc, pose,
          cx - mx,      cy - my,      Z_RING_FRONT, 0.0F, 0.5F,
          cx + mx,      cy + my,      Z_RING_FRONT, 1.0F, 0.5F,
          cx + mx - ax, cy + my - ay, Z_RING_FRONT, 1.0F, 1.0F,
          cx - mx - ax, cy - my - ay, Z_RING_FRONT, 0.0F, 1.0F,
-         0.72F, seed, power, alpha
+         0.65F, seed, power, alpha
       );
    }
 
-   /** 沿后景刀鞘纵轴摆放 2x2 图集单格暗芯空间裂纹面片（位于底板前、刀鞘背后）。 */
    private static void emitSheathSpatialRift(
       VertexConsumer vc,
       Matrix4f pose,
@@ -170,52 +221,8 @@ public final class NightfallBladeItemAuraRenderer {
          cx + lx - wx, cy + ly - wy, Z_SHEATH_RIFT, u1, v0,
          cx + lx + wx, cy + ly + wy, Z_SHEATH_RIFT, u1, v1,
          cx - lx + wx, cy - ly + wy, Z_SHEATH_RIFT, u0, v1,
-         0.92F, seed, power, alpha
+         0.81F, seed, power, alpha
       );
-   }
-
-   private static void emitFlameRibbon(
-      VertexConsumer vc,
-      Matrix4f pose,
-      int maxStation,
-      boolean cuttingEdgeSide,
-      float seed,
-      float power,
-      float alpha
-   ) {
-      float dirX = cuttingEdgeSide ? -NX : NX;
-      float dirY = cuttingEdgeSide ? -NY : NY;
-      float tEnd = STATIONS[maxStation][0];
-      float invT = tEnd > 1.0E-4F ? (1.0F / tEnd) : 1.0F;
-
-      for (int i = 0; i < maxStation; i++) {
-         float[] a = STATIONS[i];
-         float[] b = STATIONS[i + 1];
-
-         float ax0 = (cuttingEdgeSide ? a[1] : a[3]) - dirX * 1.8F;
-         float ay0 = (cuttingEdgeSide ? a[2] : a[4]) - dirY * 1.8F;
-         float aFlare = cuttingEdgeSide ? a[5] : a[6];
-         float ax1 = ax0 + dirX * (aFlare + 1.8F);
-         float ay1 = ay0 + dirY * (aFlare + 1.8F);
-
-         float bx0 = (cuttingEdgeSide ? b[1] : b[3]) - dirX * 1.8F;
-         float by0 = (cuttingEdgeSide ? b[2] : b[4]) - dirY * 1.8F;
-         float bFlare = cuttingEdgeSide ? b[5] : b[6];
-         float bx1 = bx0 + dirX * (bFlare + 1.8F);
-         float by1 = by0 + dirY * (bFlare + 1.8F);
-
-         float uA = a[0] * invT;
-         float uB = b[0] * invT;
-
-         putQuad(
-            vc, pose,
-            ax0, ay0, Z_FLAME, uA, 0.0F,
-            ax1, ay1, Z_FLAME, uA, 1.0F,
-            bx1, by1, Z_FLAME, uB, 1.0F,
-            bx0, by0, Z_FLAME, uB, 0.0F,
-            0.12F, seed, power, alpha
-         );
-      }
    }
 
    private static void emitLightningStrip(
@@ -252,7 +259,7 @@ public final class NightfallBladeItemAuraRenderer {
             amx + NX * halfWidth, amy + NY * halfWidth, Z_LIGHTNING, uA, 1.0F,
             bmx + NX * halfWidth, bmy + NY * halfWidth, Z_LIGHTNING, uB, 1.0F,
             bmx - NX * halfWidth, bmy - NY * halfWidth, Z_LIGHTNING, uB, 0.0F,
-            0.32F, seed, power, alpha
+            0.28F, seed, power, alpha
          );
       }
    }
@@ -278,7 +285,7 @@ public final class NightfallBladeItemAuraRenderer {
          cx + rx - ux, cy + ry - uy, Z_GLINT, 1.0F, 0.0F,
          cx + rx + ux, cy + ry + uy, Z_GLINT, 1.0F, 1.0F,
          cx - rx + ux, cy - ry + uy, Z_GLINT, 0.0F, 1.0F,
-         0.52F, seed, power, alpha
+         0.47F, seed, power, alpha
       );
    }
 

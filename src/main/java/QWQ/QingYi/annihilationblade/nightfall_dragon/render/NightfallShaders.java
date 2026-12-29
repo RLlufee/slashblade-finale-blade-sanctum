@@ -58,10 +58,16 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance inkVfxBody;
    @Nullable public static ShaderInstance inkVfxHdr;
 
-   // 刀体 3.0 三态 PBR、线性 HDR 高能泛光与物品图标贴身龙炎/雷弧特效
+   // 刀体 3.0 三态 PBR、线性 HDR 高能泛光、重构耐久外框、GUI 离屏 FBO 流焰/Bloom、双龙圣环与 3D 轮廓流焰/环绕特效
    @Nullable public static ShaderInstance bladePbr;
    @Nullable public static ShaderInstance bladeHdr;
    @Nullable public static ShaderInstance itemAura;
+   @Nullable public static ShaderInstance durabilityFrame;
+   @Nullable public static ShaderInstance guiHalo;
+   @Nullable public static ShaderInstance guiItemFx;
+   @Nullable public static ShaderInstance guiItemBlit;
+   @Nullable public static ShaderInstance handRimSdf;
+   @Nullable public static ShaderInstance bladeWorldVfx;
 
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
@@ -129,6 +135,12 @@ public final class NightfallShaders {
       registerNoise3d(event, "nightfall/blade/nf_blade_pbr", DefaultVertexFormat.NEW_ENTITY, s -> bladePbr = s);
       registerNoise3d(event, "nightfall/blade/nf_blade_hdr", DefaultVertexFormat.NEW_ENTITY, s -> bladeHdr = s);
       registerNoise3d(event, "nightfall/blade/nf_item_aura", DefaultVertexFormat.POSITION_COLOR_TEX, s -> itemAura = s);
+      register(event, "nightfall/blade/nf_durability_frame", DefaultVertexFormat.NEW_ENTITY, s -> durabilityFrame = s);
+      registerNoise3d(event, "nightfall/gui/nf_gui_halo", DefaultVertexFormat.POSITION_TEX, s -> guiHalo = s);
+      register(event, "nightfall/gui/nf_gui_item_fx", DefaultVertexFormat.POSITION, s -> guiItemFx = s);
+      register(event, "nightfall/gui/nf_gui_item_blit", DefaultVertexFormat.POSITION_TEX, s -> guiItemBlit = s);
+      register(event, "nightfall/blade/nf_hand_rim_sdf", DefaultVertexFormat.POSITION, s -> handRimSdf = s);
+      register(event, "nightfall/blade/nf_blade_world_vfx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> bladeWorldVfx = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
@@ -219,6 +231,26 @@ public final class NightfallShaders {
 
    public static boolean itemAuraReady() {
       return itemAura != null;
+   }
+
+   public static boolean guiHaloReady() {
+      return guiHalo != null;
+   }
+
+   public static boolean durabilityFrameReady() {
+      return durabilityFrame != null;
+   }
+
+   public static boolean guiItemFxReady() {
+      return guiItemFx != null && guiItemBlit != null;
+   }
+
+   public static boolean handRimSdfReady() {
+      return handRimSdf != null;
+   }
+
+   public static boolean bladeWorldVfxReady() {
+      return bladeWorldVfx != null;
    }
 
    public static int vfxInkSmokeTexId() {

@@ -9,6 +9,11 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBlade
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeRenderer;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeTextures;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeWorldVfx;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallDurabilityFrameRenderer;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallHandRimPass;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiHaloRenderer;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiItemFboPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallAtmosphereEmitter;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallCraterParallaxPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallDragonHeadMesh;
@@ -18,6 +23,7 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFrac
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallImpactWaves;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallTboShaders;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallWingStormVfx;
+import QWQ.QingYi.annihilationblade.render_engine.EngineHookRegistry;
 import QWQ.QingYi.annihilationblade.render_engine.EngineManager;
 import QWQ.QingYi.annihilationblade.render_engine.EnginePipeline;
 import QWQ.QingYi.annihilationblade.render_engine.FxFrame;
@@ -25,8 +31,10 @@ import QWQ.QingYi.annihilationblade.render_engine.HandPostPass;
 import QWQ.QingYi.annihilationblade.render_engine.RenderModule;
 import QWQ.QingYi.annihilationblade.render_engine.gl.EngineConfigSnapshot;
 import QWQ.QingYi.annihilationblade.render_engine.optics.OpticsState;
+import QWQ.QingYi.annihilationblade.render_engine.target.FxTarget;
 import QWQ.QingYi.annihilationblade.render_engine.ui.TooltipPinCoordinator;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -140,6 +148,45 @@ public final class NightfallRenderModule implements RenderModule {
          ) {
             return NightfallBladeRenderQueue.drawHandEntry(entry, bladeHdr, handDepthTex, noise3dTex);
          }
+
+         @Override
+         public void onHandEmitComplete(FxTarget handEmit, int handDepthTex, int noise3dTex, int width, int height) {
+            if (NightfallBladeRenderQueue.hasLastHandBladePose() && NightfallShaders.bladeWorldVfxReady()) {
+               NightfallBladeWorldVfx.renderAroundBlade(
+                  NightfallBladeRenderQueue.lastHandBladeModelView(),
+                  NightfallBladeRenderQueue.lastHandBladeProjection(),
+                  handDepthTex,
+                  NightfallBladeRenderQueue.lastFirstPersonForm(),
+                  NightfallBladeRenderQueue.lastFirstPersonMomentum(),
+                  NightfallBladeRenderQueue.lastFirstPersonPulse(),
+                  1,
+                  NightfallBladeRenderTypes.allowFirstPersonDepthSlice()
+               );
+            }
+            NightfallHandRimPass.INSTANCE.apply(handEmit, noise3dTex, width, height);
+         }
+      });
+
+      // 注册快捷栏/背包双龙圣环底层钩子（仅走 HEAD Underlay，不绘 Overlay 以免遮挡 3D durability.obj 耐久条）
+      EngineHookRegistry.registerGuiItemHalo(new EngineHookRegistry.GuiItemHaloHook() {
+         @Override
+         public String hookId() {
+            return HAND_RENDERER_KEY;
+         }
+
+         @Override
+         public boolean matches(ItemStack stack) {
+            return NightfallDragonItemSupport.isNightfallDragon(stack);
+         }
+
+         @Override
+         public void renderUnderlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+            NightfallGuiHaloRenderer.renderUnderlay(graphics, stack, x, y, guiOffset);
+         }
+
+         @Override
+         public void renderOverlay(GuiGraphics graphics, ItemStack stack, int x, int y, int guiOffset) {
+         }
       });
       Annihilationblade.LOGGER.info("[Nightfall Engine] Module registered into render_engine.");
    }
@@ -185,6 +232,11 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallBladeAnchors.INSTANCE.clearVboCache();
       NightfallBladeTextures.INSTANCE.destroyGpu();
       NightfallBladeRenderTypes.clearCaches();
+      NightfallDurabilityFrameRenderer.clearCache();
+      NightfallGuiHaloRenderer.destroyGpu();
+      NightfallGuiItemFboPass.INSTANCE.destroyGpu();
+      NightfallHandRimPass.INSTANCE.destroyGpu();
+      NightfallBladeWorldVfx.destroyGpu();
    }
 
    @Override
@@ -197,10 +249,14 @@ public final class NightfallRenderModule implements RenderModule {
    @Override
    public void onShadersReloaded() {
       NightfallConfigSnapshot.refresh();
+      NightfallGuiItemFboPass.INSTANCE.onShadersReloaded();
+      NightfallDurabilityFrameRenderer.clearCache();
    }
 
    void onNightfallShadersReloaded() {
       NightfallConfigSnapshot.refresh();
+      NightfallGuiItemFboPass.INSTANCE.onShadersReloaded();
+      NightfallDurabilityFrameRenderer.clearCache();
    }
 
    @Override
@@ -252,7 +308,12 @@ public final class NightfallRenderModule implements RenderModule {
          + "(fail=" + NightfallShaders.failureCount() + ")"
          + ", bladePbr=" + (NightfallShaders.bladeReady() ? "OK" : "WAIT")
          + "(" + NightfallBladeTextures.INSTANCE.statusText()
-         + ",vbos=" + NightfallBladeAnchors.INSTANCE.cachedVboCount() + ")"
+         + ",vbos=" + NightfallBladeAnchors.INSTANCE.cachedVboCount()
+         + ",guiHalo=" + (NightfallShaders.guiHaloReady() ? "OK" : "WAIT")
+         + ",guiFbo=" + (NightfallShaders.guiItemFxReady() ? "OK" : "WAIT")
+         + ",durFrame=" + (NightfallShaders.durabilityFrameReady() ? "OK" : "WAIT")
+         + ",handRim=" + (NightfallShaders.handRimSdfReady() ? "OK" : "WAIT")
+         + ",worldVfx=" + (NightfallShaders.bladeWorldVfxReady() ? "OK" : "WAIT") + ")"
          + ", tbo=" + NightfallTboShaders.INSTANCE.diagnostic()
          + ", blocks=" + NightfallFractureBlocks.INSTANCE.activeCount() + "/" + NightfallFractureBlocks.INSTANCE.currentCapacityLimit()
          + ", craters=" + NightfallCraterParallaxPass.INSTANCE.activeCount()

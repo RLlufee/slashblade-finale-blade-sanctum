@@ -34,17 +34,20 @@ import org.lwjgl.opengl.GLCapabilities;
 @OnlyIn(Dist.CLIENT)
 public final class NightfallBladeTextures {
    public enum Asset {
-      BLADE_NHR("/assets/annihilationblade/textures/nightfall/blade/nf_blade_nhr.png", true),
-      BLADE_EMK("/assets/annihilationblade/textures/nightfall/blade/nf_blade_emk.png", true),
-      ICON_DRAGON_SEAL("/assets/annihilationblade/textures/nightfall/blade/nf_icon_dragon_seal.png", false),
-      GUI_DRAGON_HALO("/assets/annihilationblade/textures/nightfall/gui/nf_gui_dragon_halo_mask.png", false);
+      BLADE_NHR("/assets/annihilationblade/textures/nightfall/blade/nf_blade_nhr.png", true, true),
+      BLADE_EMK("/assets/annihilationblade/textures/nightfall/blade/nf_blade_emk.png", true, true),
+      ICON_DRAGON_SEAL("/assets/annihilationblade/textures/nightfall/blade/nf_icon_dragon_seal.png", false, true),
+      ICON_SDF("/assets/annihilationblade/textures/nightfall/blade/nf_icon_sdf.png", false, false),
+      GUI_DRAGON_HALO("/assets/annihilationblade/textures/nightfall/gui/nf_gui_dragon_halo_mask.png", false, true);
 
       public final String classpathPath;
       public final boolean anisotropic;
+      public final boolean generateMipmap;
 
-      Asset(String classpathPath, boolean anisotropic) {
+      Asset(String classpathPath, boolean anisotropic, boolean generateMipmap) {
          this.classpathPath = classpathPath;
          this.anisotropic = anisotropic;
+         this.generateMipmap = generateMipmap;
       }
    }
 
@@ -111,6 +114,10 @@ public final class NightfallBladeTextures {
 
    public int iconDragonSealTexId() {
       return this.textureId(Asset.ICON_DRAGON_SEAL);
+   }
+
+   public int iconSdfTexId() {
+      return this.textureId(Asset.ICON_SDF);
    }
 
    public int guiHaloMaskTexId() {
@@ -222,8 +229,12 @@ public final class NightfallBladeTextures {
             decoded.width(), decoded.height(), 0,
             GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, decoded.rgba()
          );
-         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+         if (asset.generateMipmap) {
+            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+         } else {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+         }
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
