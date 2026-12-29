@@ -154,19 +154,31 @@ public final class NightfallTooltipRenderer {
          float detailAlpha = state.detailAnim();
          boolean narrowShowDetail = layout.narrow() && state.isDetailOpen();
 
-         // Layer 0：碑后三态有机魔龙翼 + 180 度对称双东方盘龙碑后段（z < 0）
+         // Layer 0a-b：碑后三态有机魔龙翼 + 碑后破框星轨/光刃 + 框外宽幅魔焰（均绘于双东方盘龙碑后段之前）
          if (cfg.tooltipWingsEnabled()) {
             NightfallTooltipWingsRenderer.render(graphics, layout, state);
          }
+         if (narrowShowDetail) {
+            NightfallTooltipFrameFxRenderer.renderBack(graphics, layout.detail(), false, 1.0F, layout, state);
+            this.renderSteleQuad(graphics, layout.detail(), false, 1.0F, layout, state, pal, shimmerOn, 1.0F);
+         } else {
+            NightfallTooltipFrameFxRenderer.renderBack(graphics, layout.main(), true, 1.0F, layout, state);
+            this.renderSteleQuad(graphics, layout.main(), true, 1.0F, layout, state, pal, shimmerOn, 1.0F);
+            if (!layout.narrow() && detailAlpha > 0.02F) {
+               NightfallTooltipFrameFxRenderer.renderBack(graphics, layout.detail(), false, detailAlpha, layout, state);
+               this.renderSteleQuad(graphics, layout.detail(), false, detailAlpha, layout, state, pal, shimmerOn, 1.0F);
+            }
+         }
+         // Layer 0c：180 度对称双东方盘龙碑后段（z < 0，浮于外焰与背饰之上、潜于石碑实体之下）
          this.twinDragons.renderPass(graphics, layout, data.formId(), state, false);
 
-         // Layer 1：双碑碎裂黑曜底片 + 精雕金属框实时 PBR
+         // Layer 1：双碑碎裂黑曜实体底片与精雕金属框本体实时 PBR（构成真实遮挡边界）
          if (narrowShowDetail) {
-            this.renderSteleQuad(graphics, layout.detail(), false, 1.0F, layout, state, pal, shimmerOn);
+            this.renderSteleQuad(graphics, layout.detail(), false, 1.0F, layout, state, pal, shimmerOn, 2.0F);
          } else {
-            this.renderSteleQuad(graphics, layout.main(), true, 1.0F, layout, state, pal, shimmerOn);
+            this.renderSteleQuad(graphics, layout.main(), true, 1.0F, layout, state, pal, shimmerOn, 2.0F);
             if (!layout.narrow() && detailAlpha > 0.02F) {
-               this.renderSteleQuad(graphics, layout.detail(), false, detailAlpha, layout, state, pal, shimmerOn);
+               this.renderSteleQuad(graphics, layout.detail(), false, detailAlpha, layout, state, pal, shimmerOn, 2.0F);
             }
          }
 
@@ -175,6 +187,16 @@ public final class NightfallTooltipRenderer {
             this.renderDragonHeadQuad(graphics, layout.main(), layout.scale(), 1.0F, state);
             // Layer 2b：碑内 X 形多层囚龙重链（内窗 Scissor 裁切）+ 一态碑外两角压龙短斜链
             NightfallTooltipChainsRenderer.renderSteleChains(graphics, layout, data.formId(), state, shakePxX, shakePxY);
+         }
+
+         // Layer 2c：框前高能宝石八芒星芒、绕框跳动龙雷与悬浮黑曜碎晶（位于文字层之下，避免遮挡阅读）
+         if (narrowShowDetail) {
+            NightfallTooltipFrameFxRenderer.renderFront(graphics, layout.detail(), false, 1.0F, layout, state);
+         } else {
+            NightfallTooltipFrameFxRenderer.renderFront(graphics, layout.main(), true, 1.0F, layout, state);
+            if (!layout.narrow() && detailAlpha > 0.02F) {
+               NightfallTooltipFrameFxRenderer.renderFront(graphics, layout.detail(), false, detailAlpha, layout, state);
+            }
          }
 
          // Layer 3：悬浮碑文（暗渊承托雾 + 正向视差 + 楷体 SDF 合批流光 / 原版回退）
@@ -228,7 +250,8 @@ public final class NightfallTooltipRenderer {
       NightfallTooltipLayout.ComputedLayout layout,
       NightfallTooltipState state,
       FormPalette pal,
-      boolean shimmerOn
+      boolean shimmerOn,
+      float passMode
    ) {
       ShaderInstance shader = NightfallShaders.tooltipStele;
       if (shader == null) {
@@ -241,10 +264,12 @@ public final class NightfallTooltipRenderer {
       int frmTex = texPool.textureId(frmAsset);
 
       float sc = layout.scale();
-      float padL = 18.0F * sc;
-      float padR = 18.0F * sc;
-      float padT = 26.0F * sc;
-      float padB = 20.0F * sc;
+      boolean flameOnly = passMode > 0.5F && passMode < 1.5F;
+      float padMul = isMain ? 1.0F : 0.72F;
+      float padL = (flameOnly ? 52.0F * padMul : 10.0F) * sc;
+      float padR = (flameOnly ? 52.0F * padMul : 10.0F) * sc;
+      float padT = (flameOnly ? 58.0F * padMul : 22.0F) * sc;
+      float padB = (flameOnly ? 56.0F * padMul : 14.0F) * sc;
 
       // 预乘 Alpha 混合：GL_ONE, GL_ONE_MINUS_SRC_ALPHA
       RenderSystem.enableBlend();
@@ -266,12 +291,13 @@ public final class NightfallTooltipRenderer {
       GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
 
       float frameSpan = 560.0F + state.detailAnim() * 290.0F;
+      float seamCode = NightfallTooltipFrameFxRenderer.computeSeamCode(isMain, layout, state);
       setVec4(shader, "SteleBox", box.x(), box.y(), box.w(), box.h());
       setVec4(shader, "SteleMeta", isMain ? 1.0F : 0.0F, alphaMul, sc, state.elapsedSec());
-      setVec4(shader, "FormBlend", state.kGold(), state.fPurple(), state.transitionPulse(), 0.0F);
+      setVec4(shader, "FormBlend", state.kGold(), state.fPurple(), state.transitionPulse(), seamCode);
       setVec4(shader, "LightPara", state.lightDirX(), state.lightDirY(), state.paraX(), state.paraY());
       setVec4(shader, "ShimmerCfg", shimmerOn ? 1.0F : 0.0F, pal.shimmerSpeed(), frameSpan, layout.shimmerOriginX(state.detailAnim()));
-      setVec4(shader, "ShimmerMeta", layout.shimmerOriginY(), state.detailAnim(), bgTex > 0 ? 1.0F : 0.0F, frmTex > 0 ? 1.0F : 0.0F);
+      setVec4(shader, "ShimmerMeta", layout.shimmerOriginY(), passMode, bgTex > 0 ? 1.0F : 0.0F, frmTex > 0 ? 1.0F : 0.0F);
       setVec4(shader, "TexDims",
          (float)texPool.textureWidth(bgAsset), (float)texPool.textureHeight(bgAsset),
          (float)texPool.textureWidth(frmAsset), (float)texPool.textureHeight(frmAsset)

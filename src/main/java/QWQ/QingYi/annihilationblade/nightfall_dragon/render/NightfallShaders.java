@@ -77,6 +77,7 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance tooltipHalo;
    @Nullable public static ShaderInstance tooltipDragon;
    @Nullable public static ShaderInstance tooltipWing;
+   @Nullable public static ShaderInstance tooltipFrameFx;
 
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
@@ -157,6 +158,7 @@ public final class NightfallShaders {
       register(event, "nightfall/tooltip/nf_tooltip_halo", DefaultVertexFormat.POSITION_TEX, s -> tooltipHalo = s);
       register(event, "nightfall/tooltip/nf_tooltip_dragon", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipDragon = s);
       register(event, "nightfall/tooltip/nf_tooltip_wing", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipWing = s);
+      register(event, "nightfall/tooltip/nf_tooltip_frame_fx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipFrameFx = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
@@ -295,6 +297,10 @@ public final class NightfallShaders {
 
    public static boolean tooltipWingReady() {
       return tooltipWing != null;
+   }
+
+   public static boolean tooltipFrameFxReady() {
+      return tooltipFrameFx != null;
    }
 
    public static int vfxInkSmokeTexId() {

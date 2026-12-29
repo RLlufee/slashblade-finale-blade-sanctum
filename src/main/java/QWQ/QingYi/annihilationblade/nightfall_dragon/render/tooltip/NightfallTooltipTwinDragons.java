@@ -82,18 +82,18 @@ public final class NightfallTooltipTwinDragons {
          }
       }
 
-      // 基准轨道贴近精雕金属框外缘（5*sc），使前后穿插过零点由石碑边框自然承接
-      float ox = bx0 - 5.0F * sc;
-      float oy = by0 - 5.0F * sc;
-      float ow = (bx1 - bx0) + 10.0F * sc;
-      float oh = (by1 - by0) + 10.0F * sc;
+      // 基准轨道对齐石碑外沿，由 sampleOrbit 按 3D 螺旋相位使 z=0 过零点位于框外透明空间
+      float ox = bx0;
+      float oy = by0;
+      float ow = bx1 - bx0;
+      float oh = by1 - by0;
 
       float baseHead = (formId == 0)
-         ? (0.242F + Mth.sin(time * 0.72F) * 0.015F)
+         ? (0.260F + Mth.sin(time * 0.72F) * 0.015F)
          : state.dragonPhase();
 
       // 双碑展开时按周长缩放弧长占比，使龙身实际长度维持一致
-      float perimScale = (main.w() + 10.0F * sc + main.h() + 10.0F * sc) / Math.max(1.0F, ow + oh);
+      float perimScale = (main.w() + main.h()) / Math.max(1.0F, ow + oh);
       float effArcSpan = ARC_SPAN * Mth.clamp(perimScale, 0.54F, 1.0F);
 
       for (int role = 0; role < 2; role++) {
@@ -248,13 +248,18 @@ public final class NightfallTooltipTwinDragons {
 
       float nx = ty;
       float ny = -tx;
-      float zWave = Mth.cos((u - 0.24F) * Mth.PI * 4.0F);
-      // 过零点贴近金属外框（+2.0*sc），碑前段舒展腾跃，碑后段平滑潜入石碑外框后方
-      float depthOffset = (zWave >= 0.0F)
-         ? (2.0F + 5.2F * zWave)
-         : (2.0F + 9.2F * zWave);
-      float slitherAmp = (zWave >= 0.0F) ? 3.8F : 5.2F;
-      float slither = Mth.sin(u * Mth.PI * 16.0F - time * 3.0F + phaseSalt) * slitherAmp;
+      // 3D 螺旋环绕相位：相位中心 0.268 使四个 z=0 过零点避开魔龙首双角与左上圣环，
+      // 稳定落在框外透明空间（+13.5*sc）；外扩魔焰与框外破框特效均已前置至 Layer 0b，换层无遮挡断口。
+      //   z=+1（碑前 Layer 4）：-2.5*sc，跨行于精雕金属框正面外侧，不侵入文字区；
+      //   z= 0（框外过零切换）：+13.5*sc，于框外空中绕转换层；
+      //   z=-1（碑后 Layer 0c）：-14.5*sc，经金属框真实外边沿潜入石碑黑曜实体背后。
+      float phi = (u - 0.268F) * Mth.PI * 4.0F;
+      float zWave = Mth.cos(phi);
+      float sinSq = 1.0F - zWave * zWave;
+      float depthOffset = -8.5F + 6.0F * zWave + 22.0F * sinSq;
+      // 在框外拐弯段抑制朝内剧烈摆动，防止龙躯在 z=0 过零瞬间意外触碰金属框实边
+      float slitherAmp = (zWave >= 0.0F) ? 3.4F : 2.8F;
+      float slither = Mth.sin(u * Mth.PI * 16.0F - time * 3.0F + phaseSalt) * slitherAmp * (1.0F - 0.55F * sinSq);
 
       this.spines.x[role][idx] = px + nx * (depthOffset + slither) * sc;
       this.spines.y[role][idx] = py + ny * (depthOffset + slither) * sc;
@@ -266,8 +271,9 @@ public final class NightfallTooltipTwinDragons {
    ) {
       boolean isSealed = (formId == 0);
       int goldFlag = (formId == 1 && role == 1) ? 255 : 0;
-      int depthLight = frontPass ? 255 : 196;
-      int baseAlpha = frontPass ? 250 : 230;
+      // 过零点位于框外透明空间，碑前后明暗与透明度保持接近，避免深度切换处产生亮暗台阶
+      int depthLight = frontPass ? 255 : 238;
+      int baseAlpha = 250;
 
       float[] xs = this.spines.x[role];
       float[] ys = this.spines.y[role];
