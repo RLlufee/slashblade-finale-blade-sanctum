@@ -360,7 +360,12 @@ public final class NightfallRenderModule implements RenderModule {
          + ", heatWarp=" + NightfallShaders.heatWarpReady()
          + ", headV4=" + NightfallDragonHeadMesh.INSTANCE.statusText()
          + ", sandbox=" + NightfallEngineSandboxFx.HOST.sandboxSummary()
-         + ", tooltip=(" + (NightfallShaders.tooltipSteleReady() && NightfallShaders.tooltipDragonHeadReady() ? "OK" : "WAIT")
+         + ", tooltip=(core=" + (NightfallShaders.tooltipSteleReady() && NightfallShaders.tooltipDragonHeadReady() ? "OK" : "WAIT")
+         + ",wing=" + (NightfallShaders.tooltipWingReady() ? "OK" : "WAIT")
+         + ",frameFx=" + (NightfallShaders.tooltipFrameFxReady() ? "OK" : "WAIT")
+         + ",halo=" + (NightfallShaders.tooltipHaloReady() ? "OK" : "WAIT")
+         + ",dragon=" + (NightfallShaders.tooltipDragonReady() ? "OK" : "WAIT")
+         + ",sdf=" + (NightfallShaders.sdfTextReady() ? "OK" : "WAIT")
          + ",tex=" + NightfallTooltipTextures.INSTANCE.statusText() + ")"
          + ", sdfFont=(" + AsyncSdfFontEngine.terminusDuskKai().diagnosticSummary() + ")"
          + ", heldForm=" + heldForm

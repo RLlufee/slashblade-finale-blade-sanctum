@@ -32,12 +32,12 @@ import org.lwjgl.opengl.GL13;
  * <p>
  * 按层顺序合成：
  * <ul>
- *   <li>Layer 0：碑后三态有机动态魔龙翼与 180 度对称双东方盘龙碑后段（{@code z < 0}）及同层龙烬；</li>
- *   <li>Layer 1：双碑碎裂黑曜底片视差与精雕空心金属框实时 3x3 Sobel PBR 浮雕光照、31 度跨碑掠光与绕框双弧符文；</li>
- *   <li>Layer 2a：破框魔龙首（GPU 实时三态调色、内腔背光、解析圆星烬、偏移柔影与双瞳/龙口呼吸微芒）；</li>
- *   <li>Layer 2b：内窗硬裁切 X 形多层囚龙重链、四壁承力锚环、龙吻菱形锁扣与碑外两角压龙短斜链；</li>
+ *   <li>Layer 0a-b：碑后三态有机动态魔龙翼、破框结界背饰（星环、剑尾、棱翼、悬浮晶块、框外电弧）与框外宽幅魔焰；</li>
+ *   <li>Layer 0c：180 度对称双东方盘龙碑后段（{@code z < 0}）及同层龙烬；</li>
+ *   <li>Layer 1：双碑碎裂黑曜实体底片视差与精雕空心金属框实时 3x3 Sobel PBR 浮雕光照、31 度跨碑掠光与绕框双弧符文；</li>
+ *   <li>Layer 2a-c：破框魔龙首、内窗硬裁切 X 形多层囚龙重链与框前节点星芒/贴框龙雷；</li>
  *   <li>Layer 3：暗渊承托渐变雾与正向视差悬浮碑文（终焉暮楷异步 R8 SDF 合批流光或原版字体回退）；</li>
- *   <li>Layer 4：左上角破框慢旋双龙圣环与实时 3D 整刀、双东方盘龙碑前段（{@code z >= 0}）及破链抛物线崩飞铁环。</li>
+ *   <li>Layer 4：左上角破框慢旋双龙圣环与 84 度交叉 3D 整刀/龙鞘、双东方盘龙碑前段（{@code z >= 0}）及破链抛物线崩飞铁环。</li>
  * </ul>
  */
 @OnlyIn(Dist.CLIENT)
@@ -393,19 +393,19 @@ public final class NightfallTooltipRenderer {
 
       float y = box.y() + 141.0F * sc + floatY;
 
-      // 2. 碑额主名 + 右侧形态印鉴
+      // 2. 碑额主名 + 右侧形态印鉴（左右保留约 3% 宽度间隔防止英文文案重叠）
       SdfTextRenderer.ShimmerSpec titleShimmer = makeShimmer(
          shimmerOn, pal, layout, state, refY, 46.0F * sc, 0.96F, 0.0F, 0.0F, sc
       );
       this.drawText(graphics, sdfEngine, vanillaFont, data.titleMain(), x, y,
-         new SdfTextRenderer.TextSpec(19.0F * sc, SdfTextRenderer.Align.LEFT, 2.0F * sc, w * 0.56F,
+         new SdfTextRenderer.TextSpec(19.0F * sc, SdfTextRenderer.Align.LEFT, 2.0F * sc, w * 0.55F,
             pal.titleTopArgb(), pal.titleBotArgb(), Float.NaN, 0.14F, OUTLINE_INK_ARGB, 0.90F, shOx, shOy, titleShimmer));
 
       SdfTextRenderer.ShimmerSpec badgeShimmer = makeShimmer(
          shimmerOn, pal, layout, state, refY, 36.0F * sc, 0.72F, 0.0F, 0.0F, sc
       );
       this.drawText(graphics, sdfEngine, vanillaFont, data.formBadge(), x + w, y + 0.5F * sc,
-         new SdfTextRenderer.TextSpec(11.0F * sc, SdfTextRenderer.Align.RIGHT, 0.5F * sc, w * 0.46F,
+         new SdfTextRenderer.TextSpec(11.0F * sc, SdfTextRenderer.Align.RIGHT, 0.5F * sc, w * 0.42F,
             pal.accentArgb(), pal.accentArgb(), Float.NaN, 0.08F, OUTLINE_INK_ARGB, 0.88F, shOx, shOy, badgeShimmer));
 
       // 3. 英文副标与菱形分割线
@@ -498,7 +498,7 @@ public final class NightfallTooltipRenderer {
          : tr("item.annihilationblade.nightfall_dragon.tooltip.foot_z", "[Z] 切态  [Alt] 钉选");
       float footFontSz = Math.max(7.6F, 8.6F * sc);
       this.drawText(graphics, sdfEngine, vanillaFont, leftHint, x, footY,
-         new SdfTextRenderer.TextSpec(footFontSz, SdfTextRenderer.Align.LEFT, 0.1F * sc, w * 0.44F,
+         new SdfTextRenderer.TextSpec(footFontSz, SdfTextRenderer.Align.LEFT, 0.1F * sc, w * 0.43F,
             pal.accentArgb(), pal.accentArgb(), Float.NaN, 0.0F, OUTLINE_INK_ARGB, 0.85F, shOx, shOy, SdfTextRenderer.ShimmerSpec.NONE));
 
       boolean detailOpen = state.isDetailOpen();
@@ -511,7 +511,7 @@ public final class NightfallTooltipRenderer {
          );
       int rCol = detailOpen ? pal.highlightArgb() : 0xE2E4DAF6;
       this.drawText(graphics, sdfEngine, vanillaFont, rightHint, x + w, footY,
-         new SdfTextRenderer.TextSpec(footFontSz, SdfTextRenderer.Align.RIGHT, 0.1F * sc, w * 0.55F,
+         new SdfTextRenderer.TextSpec(footFontSz, SdfTextRenderer.Align.RIGHT, 0.1F * sc, w * 0.54F,
             rCol, rCol, Float.NaN, 0.0F, OUTLINE_INK_ARGB, 0.85F, shOx, shOy, SdfTextRenderer.ShimmerSpec.NONE));
    }
 
@@ -552,7 +552,7 @@ public final class NightfallTooltipRenderer {
          shimmerOn, pal, layout, state, refY, 42.0F * sc, 0.88F * alpha, 80.0F, 45.0F, sc
       );
       this.drawText(graphics, sdfEngine, vanillaFont, headerTitle, x, y,
-         new SdfTextRenderer.TextSpec(12.0F * sc, SdfTextRenderer.Align.LEFT, 0.5F * sc, w - 76.0F * sc,
+         new SdfTextRenderer.TextSpec(12.0F * sc, SdfTextRenderer.Align.LEFT, 0.5F * sc, w - 80.0F * sc,
             mulAlpha(pal.titleTopArgb(), alpha), mulAlpha(pal.titleBotArgb(), alpha),
             Float.NaN, 0.09F, mulAlpha(OUTLINE_INK_ARGB, alpha), 0.86F * alpha, shOx, shOy, detShimmer));
 
@@ -611,7 +611,7 @@ public final class NightfallTooltipRenderer {
 
          int tagCol = pw.active() ? barCol : 0x709A90AE;
          this.drawText(graphics, sdfEngine, vanillaFont, "[" + pw.tag() + "]", x + 5.0F * sc, y,
-            new SdfTextRenderer.TextSpec(8.6F * sc, SdfTextRenderer.Align.LEFT, 0.05F * sc, 30.0F * sc,
+            new SdfTextRenderer.TextSpec(8.6F * sc, SdfTextRenderer.Align.LEFT, 0.05F * sc, 28.5F * sc,
                mulAlpha(tagCol, alpha), mulAlpha(tagCol, alpha),
                Float.NaN, 0.0F, OUTLINE_INK_ARGB, (pw.active() ? 0.78F : 0.35F) * alpha, shOx, shOy, SdfTextRenderer.ShimmerSpec.NONE));
 
@@ -621,8 +621,8 @@ public final class NightfallTooltipRenderer {
          int nameTop = pw.active() ? 0xFFF7F1FF : 0x6BAAA2BC;
          int nameBot = pw.active() ? 0xFFCFBEE8 : 0x6B9A92AC;
          float nameSz = (pw.active() ? 10.6F : 9.6F) * sc;
-         this.drawText(graphics, sdfEngine, vanillaFont, pw.name(), x + 36.0F * sc, y,
-            new SdfTextRenderer.TextSpec(nameSz, SdfTextRenderer.Align.LEFT, (pw.active() ? 0.35F : 0.1F) * sc, w - 36.0F * sc,
+         this.drawText(graphics, sdfEngine, vanillaFont, pw.name(), x + 37.5F * sc, y,
+            new SdfTextRenderer.TextSpec(nameSz, SdfTextRenderer.Align.LEFT, (pw.active() ? 0.35F : 0.1F) * sc, w - 37.5F * sc,
                mulAlpha(nameTop, alpha), mulAlpha(nameBot, alpha),
                Float.NaN, 0.0F, OUTLINE_INK_ARGB, (pw.active() ? 0.85F : 0.32F) * alpha, shOx, shOy, rowShimmer));
 
