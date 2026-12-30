@@ -33,7 +33,7 @@ public record NightfallConfigSnapshot(
          1.0F,
          1.0F,
          true,
-         true,
+         false,
          true,
          true,
          ModConfig.NightfallTooltipFontMode.KAI

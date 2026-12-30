@@ -471,7 +471,7 @@ public final class ModConfig {
    public static final class ClientTooltips extends AutoInitConfigContainer.AutoInitConfigCategoryBase {
       public final BooleanEntry enableAnnihilationBladeRenderer = boolValue("enable_annihilation_blade_renderer", true, "config.annihilationblade.client_tooltips.enable_annihilation_blade_renderer.tooltip");
       public final BooleanEntry enableInfinityStellarisRenderer = boolValue("enable_infinity_stellaris_renderer", true, "config.annihilationblade.client_tooltips.enable_infinity_stellaris_renderer.tooltip");
-      public final BooleanEntry enableNightfallDragonRenderer = boolValue("enable_nightfall_dragon_renderer", true, "config.annihilationblade.client_tooltips.enable_nightfall_dragon_renderer.tooltip");
+      public final BooleanEntry enableNightfallDragonRenderer = boolValue("enable_nightfall_dragon_renderer", false, "config.annihilationblade.client_tooltips.enable_nightfall_dragon_renderer.tooltip");
       public final BooleanEntry nightfallTooltipWingsEnabled = boolValue("nightfall_tooltip_wings_enabled", true, "config.annihilationblade.client_tooltips.nightfall_tooltip_wings_enabled.tooltip");
       public final BooleanEntry nightfallTooltipShimmerEnabled = boolValue("nightfall_tooltip_shimmer_enabled", true, "config.annihilationblade.client_tooltips.nightfall_tooltip_shimmer_enabled.tooltip");
       public final EnumEntry<NightfallTooltipFontMode> nightfallTooltipFontMode = enumKey(

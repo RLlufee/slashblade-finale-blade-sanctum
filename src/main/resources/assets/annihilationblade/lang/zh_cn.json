@@ -632,7 +632,7 @@
   "message.annihilationblade.tesseract.not_in": "你当前不在四维超立方体空间内。",
   "message.annihilationblade.tesseract.unavailable": "四维超立方体维度尚未加载（若为旧存档，请重启世界以同步新维度注册）。",
   "config.annihilationblade.enable_nightfall_dragon_renderer": "魔龙夜陨 Tooltip 渲染器",
-  "config.annihilationblade.client_tooltips.enable_nightfall_dragon_renderer.tooltip": "启用魔龙夜陨专属立体黑曜囚龙封诏 Tooltip 渲染器。",
+  "config.annihilationblade.client_tooltips.enable_nightfall_dragon_renderer.tooltip": "是否启用魔龙夜陨专属 Tooltip 渲染器。为何要关掉呢？ 一方面是有些不喜欢特殊Tooltip，一方面是由于作者的美术不行，这个Tooltip很大一部分美术都是来自AI，考虑到AI味严重的问题，于是我在此手动将其关闭，喜欢的玩家可以自主把它打开，谢谢。",
   "config.annihilationblade.nightfall_tooltip_wings_enabled": "魔龙 Tooltip 碑后龙翼",
   "config.annihilationblade.client_tooltips.nightfall_tooltip_wings_enabled.tooltip": "在魔龙夜陨 Tooltip 背后显示三态动态魔龙翼。",
   "config.annihilationblade.nightfall_tooltip_shimmer_enabled": "魔龙 Tooltip 金属与楷体流光",
