@@ -114,6 +114,7 @@ final class NightfallPresenceSacredPass {
       int haloTex = NightfallShaders.presenceDragonHaloTexId();
       int runeTex = NightfallShaders.vfxRuneRingTexId();
       int flameTex = NightfallShaders.vfxInkFlameTexId();
+      int coronaTex = NightfallShaders.presenceForm3CoronaTexId();
       if (haloTex <= 0 || runeTex <= 0 || flameTex <= 0) {
          return false;
       }
@@ -126,7 +127,7 @@ final class NightfallPresenceSacredPass {
       try {
          if (this.normalVerts > 0 && this.normalVbo != null) {
             drawVbo(
-               shader, this.normalVbo, frame, ctx, haloTex, runeTex, flameTex,
+               shader, this.normalVbo, frame, ctx, haloTex, runeTex, flameTex, coronaTex,
                mode, 1.0F, hasNoise, gain, this.normalFloorLight, this.normalCombat, hdrPass
             );
             drew = true;
@@ -135,7 +136,7 @@ final class NightfallPresenceSacredPass {
             FadedSlot slot = this.fadedSlots[i];
             if (slot.verts > 0 && slot.vbo != null) {
                drawVbo(
-                  shader, slot.vbo, frame, ctx, haloTex, runeTex, flameTex,
+                  shader, slot.vbo, frame, ctx, haloTex, runeTex, flameTex, coronaTex,
                   mode, slot.f5Vis, hasNoise, gain, slot.floorLight, slot.combat, hdrPass
                );
                drew = true;
@@ -158,6 +159,7 @@ final class NightfallPresenceSacredPass {
       int haloTex,
       int runeTex,
       int flameTex,
+      int coronaTex,
       float passMode,
       float f5Vis,
       boolean hasNoise,
@@ -190,6 +192,10 @@ final class NightfallPresenceSacredPass {
       shader.setSampler("Sampler1", haloTex);
       shader.setSampler("Sampler2", runeTex);
       shader.setSampler("Sampler3", flameTex);
+      if (coronaTex > 0) {
+         RenderSystem.setShaderTexture(4, coronaTex);
+         shader.setSampler("Sampler4", coronaTex);
+      }
       if (shader.MODEL_VIEW_MATRIX != null) {
          shader.MODEL_VIEW_MATRIX.set(frame.view);
       }

@@ -26,6 +26,7 @@ public final class NightfallPresencePrimitives {
    public static final int MAT_ROYAL_GOLD_ARMOR = 10;
    public static final int MAT_VOID_BLOOD_CRYSTAL = 11;
    public static final int MAT_DUAL_PRISM_CORE = 12;
+   public static final int MAT_ECLIPSE_OBSIDIAN = 13;
    // 龙珠与悬浮三爪座按大尺度比例缩放，维持爪球间距与座圈包覆。
    private static final float ORB_ASSEMBLY_SCALE = 2.40F;
    static final float ORB_RADIUS = 0.044F * ORB_ASSEMBLY_SCALE;

@@ -107,7 +107,7 @@ vec3 evalDragonAccent(float form, float goldSelect) {
     vec3 cMoltenGold = vec3(2.35, 1.38, 0.14);
     vec3 cAntiqueGold = vec3(2.14, 1.24, 0.14);
     vec3 f2 = mix(cRoyalPurple * 0.82, cMoltenGold, smoothstep(0.18, 0.52, goldSelect));
-    vec3 f3 = mix(cRoyalPurple, cAntiqueGold, smoothstep(0.54, 0.78, goldSelect));
+    vec3 f3 = mix(cRoyalPurple, cAntiqueGold, smoothstep(0.38, 0.68, goldSelect));
 
     float t12 = smoothstep(0.22, 0.46, form);
     float t23 = smoothstep(0.58, 0.88, form);
@@ -297,7 +297,8 @@ void main() {
             float isHorn = (vMatClass == 2) ? 1.0 : 0.0;
             float isGold = (vMatClass == 3) ? 1.0 : 0.0;
             float isTooth = (vMatClass == 4) ? 1.0 : 0.0;
-            float goldActive = smoothstep(0.24, 0.46, form) * headGold;
+            float isForm3Head = smoothstep(0.65, 0.92, form);
+            float goldActive = mix(smoothstep(0.24, 0.46, form) * headGold, clamp(headGold * 2.25, 0.0, 0.84), isForm3Head);
 
             float ridgeWeight = stSaturate(vMeta.z);
             vec3 royalTint = mix(vec3(0.92, 0.80, 1.24), vec3(1.18, 0.96, 0.68), goldHead * 0.78);
@@ -347,7 +348,8 @@ void main() {
             float goldBreath = isGold * (0.12 + 0.34 * headWave);
 
             float headGoldBase = mix(0.20, 0.78, goldHead);
-            vec3 accent = evalDragonAccent(form, stSaturate(headGoldBase + 0.76 * hornTip + 0.60 * isGold) * headGold);
+            float f3HornBoost = isForm3Head * max(hornTip * 0.74, isGold * 0.82) * smoothstep(0.16, 0.30, headGold);
+            vec3 accent = evalDragonAccent(form, max(stSaturate(headGoldBase + 0.76 * hornTip + 0.60 * isGold) * headGold, f3HornBoost));
             vec3 throatBounce = evalDragonAccent(form, mix(0.34, 0.82, goldHead) * headGold) * (ndlU * mix(0.022, 0.095, isTooth) * (1.0 - isCavity));
 
             color = albedo * (0.42 + 1.18 * ndlK + 0.48 * ndlF + 0.30 * ndlT + 0.42 * ndlR)
@@ -498,7 +500,8 @@ void main() {
         float ridgeLine = stSafePow(1.0 - ndv, 3.0);
         float bladeSheen = (0.28 + 0.72 * vUv.y) * (0.35 + 0.65 * stSafePow(1.0 - ndv, 2.3));
         vec3 sweepCol = evalSweepSatinColor(form, vUv.y, goldMask);
-        vec3 accent = evalDragonAccent(form, stSaturate(mix(tipMask * 0.96, 0.95, goldDragon)) * goldMask);
+        float isForm3Tip = smoothstep(0.65, 0.92, form) * tipMask * smoothstep(0.16, 0.30, goldMask) * 0.72;
+        vec3 accent = evalDragonAccent(form, max(stSaturate(mix(tipMask * 0.96, 0.95, goldDragon)) * goldMask, isForm3Tip));
 
         color = baseMetal * (0.36 + 1.10 * ndlK + 0.42 * ndlF + 0.26 * ndlT + 0.38 * ndlR)
               + ibl * F * 1.38

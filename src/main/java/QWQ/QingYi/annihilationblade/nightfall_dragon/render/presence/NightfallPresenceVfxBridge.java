@@ -161,6 +161,7 @@ final class NightfallPresenceVfxBridge {
       for (PlayerAnchorSlot slot : PLAYER_SLOTS) {
          slot.reset(Integer.MIN_VALUE);
       }
+      NightfallPresenceForm3Vfx.clear();
       NightfallPresenceAuraChoreographer.clearStaticState();
    }
 
@@ -355,6 +356,7 @@ final class NightfallPresenceVfxBridge {
          return;
       }
       tickSeq++;
+      NightfallPresenceForm3Vfx.advanceTick();
       NightfallPresenceAuraChoreographer.tickStaticState();
 
       NightfallConfigSnapshot cfg = NightfallConfigSnapshot.current();
@@ -378,7 +380,9 @@ final class NightfallPresenceVfxBridge {
          if (p.effectiveAlpha() * cfgAlpha <= 0.12F) {
             continue;
          }
-         if (p.awakenedFormWeight() > 0.20F) {
+         if (p.finalFormWeight() > 0.20F) {
+            maxForm = 1.0F;
+         } else if (p.awakenedFormWeight() > 0.20F) {
             maxForm = Math.max(maxForm, 0.50F);
          } else if (p.sealedFormWeight() > 0.20F && maxForm < 0.0F) {
             maxForm = 0.0F;
@@ -417,7 +421,11 @@ final class NightfallPresenceVfxBridge {
          float f5Vis = p.f5NearFadeVis();
          float w0 = p.sealedFormWeight();
          float w1 = p.awakenedFormWeight();
-         if (w0 > 0.20F) {
+         float w2 = p.finalFormWeight();
+         if (w2 > 0.20F) {
+            NightfallPresenceForm3Vfx.emitForm3Atmosphere(entry, p, eff * w2, f5Vis, particles);
+            processed++;
+         } else if (w0 > 0.20F) {
             emitForm1Atmosphere(entry, slot, p, eff * w0, f5Vis, particles);
             processed++;
          } else if (w1 > 0.20F) {

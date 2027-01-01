@@ -18,6 +18,7 @@ in vec3 Normal;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+uniform mat4 LocalMat;
 
 out vec4 vColor;
 out vec2 vUv;
@@ -28,14 +29,16 @@ out vec3 vWingMeta; // x=seed01, y=flapPulse01, z=sssWeight01
 flat out int vPartType;
 
 void main() {
-    vec4 viewPos = ModelViewMat * vec4(Position, 1.0);
+    vec4 worldRel = LocalMat * vec4(Position, 1.0);
+    vec4 viewPos = ModelViewMat * worldRel;
     gl_Position = ProjMat * viewPos;
 
     vColor = Color;
     vUv = UV0;
-    vWorldRel = Position;
-    float nLen2 = dot(Normal, Normal);
-    vWorldNorm = (nLen2 > 1.0e-8) ? (Normal * inversesqrt(nLen2)) : vec3(0.0, 1.0, 0.0);
+    vWorldRel = worldRel.xyz;
+    vec3 wn = mat3(LocalMat) * Normal;
+    float nLen2 = dot(wn, wn);
+    vWorldNorm = (nLen2 > 1.0e-8) ? (wn * inversesqrt(nLen2)) : vec3(0.0, 1.0, 0.0);
     vViewDist = max(-viewPos.z, 0.01);
     vPartType = UV1.x;
     vWingMeta = vec3(

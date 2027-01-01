@@ -8,13 +8,16 @@
 //   FloorMeta.y : 全局透明度倍率
 //   FloorMeta.z : 是否有 Noise3D (>0.5)
 //   FloorMeta.w : HDR 增益或暗影深度倍率
+//   FloorExtra.x: 三态黑蚀崩裂神域贴图开关 (>0.5 且 form>0.62 时采样 Sampler2)
 uniform sampler2D Sampler0;   // R32F 场景深度图
 uniform sampler2D Sampler1;   // model/nightfall_dragon_halo.png（双龙圣环原画）
+uniform sampler2D Sampler2;   // nf_form3_eclipse_floor.png（R=黑曜暗底, G=帝紫主阵, B=古金星芒焦点, A=裂渊与雷脉遮罩）
 uniform sampler3D Noise3D;    // GL_TEXTURE12 64^3 噪声
 uniform mat4 InvProj;
 uniform vec2 OutSize;
 uniform float StTime;
 uniform vec4 FloorMeta;
+uniform vec4 FloorExtra;
 
 in vec4 vColor;
 in vec2 vLocal;
@@ -182,6 +185,83 @@ vec4 nfFloorUnified(
     return vec4(emit, 0.0);
 }
 
+// 三态专属黑蚀崩裂神域（仅 form > 0.62 且 FloorExtra.x > 0.5 时调用，一/二态走上方路径不变）
+vec4 nfFloorEclipseForm3(
+    int mode, float r, float alpha, float pulse, float lightRaw,
+    vec2 majorAxis, float footprint, float baseLod, float pixel
+) {
+    float light = smoothstep(0.04, 0.90, lightRaw);
+    float lightGain = mix(0.84, 1.18, light);
+    float cycle = StTime * (6.28318530718 / 3600.0);
+    float rotMain = -cycle * 84.0;
+
+    vec2 uvMain = rot2(vLocal, rotMain) * 0.5 + 0.5;
+    float bounds = step(0.002, uvMain.x) * step(uvMain.x, 0.998) * step(0.002, uvMain.y) * step(uvMain.y, 0.998);
+    vec2 span = rot2(majorAxis, rotMain) * 0.125;
+    float safeLod = clamp(baseLod, 0.0, 3.4);
+    vec4 texA = textureLod(Sampler2, clamp(uvMain - span, vec2(0.002), vec2(0.998)), safeLod);
+    vec4 texB = textureLod(Sampler2, clamp(uvMain + span, vec2(0.002), vec2(0.998)), safeLod);
+    vec4 floorTex = 0.5 * (texA + texB) * bounds;
+
+    float distant = smoothstep(0.085, 0.270, footprint);
+    float fade = 1.0 - smoothstep(0.38, 0.96, footprint);
+    float centerMask = smoothstep(0.11, 0.17, r);
+    float outerMask = 1.0 - smoothstep(0.925, 0.990, r);
+    float env = centerMask * outerMask * fade;
+
+    float ang = stSafeAtan(vLocal.y, vLocal.x);
+    float nSurge = sampleNoiseVal(vec3(cos(ang) * 2.8, sin(ang) * 2.8, StTime * 1.15 - r * 2.2));
+    float nArc = sampleNoiseVal(vec3(cos(ang) * 3.6, sin(ang) * 3.6, StTime * 1.65));
+
+    float darkBase = floorTex.r * outerMask * fade;
+    float purpleInk = smoothstep(0.05, 0.72, floorTex.g);
+    float goldSpark = smoothstep(0.08, 0.76, floorTex.b);
+    float riftMask = floorTex.a;
+
+    float riftWave = 0.45 + 0.55 * stSafePow(0.5 + 0.5 * sin(r * 14.0 - StTime * 4.8 + nSurge * 4.5), 2.8);
+    float riftLightning = riftMask * (0.58 + 0.84 * riftWave) * (0.72 + 0.36 * nSurge);
+    float outerRim = nfFloorBand(r - 0.905, 0.0085, pixel) * (0.55 + 0.45 * sin(ang * 6.0 + rotMain * 3.0));
+    float innerRim = nfFloorBand(r - 0.620, 0.0065, pixel);
+    float thunderRing = nfFloorBand(r - (0.935 + (nArc - 0.5) * 0.042), 0.0075, pixel)
+        * smoothstep(0.24, 0.84, sin(ang * 9.0 - StTime * 6.4 + nArc * 5.0) * 0.5 + 0.5) * (1.0 - distant);
+
+    float purpleTotal = clamp(
+        purpleInk * 1.12 + riftLightning * 0.86 + outerRim * 0.64 + innerRim * 0.42 + thunderRing * 0.96,
+        0.0, 1.28
+    );
+    float goldTotal = clamp(goldSpark * 1.32 + outerRim * goldSpark * 0.42, 0.0, 1.24);
+
+    float distBand = nfFloorBand(r - 0.72, 0.16, pixel);
+    purpleTotal = mix(purpleTotal, 0.48 * distBand, distant);
+    goldTotal = mix(goldTotal, 0.12 * distBand, distant);
+
+    float lineMask = min(1.0, max(purpleTotal, goldTotal) + 0.20 * min(purpleTotal, goldTotal)) * env;
+    float goldWeight = clamp(goldTotal / max(purpleTotal * 0.65 + goldTotal, 0.001), 0.0, 0.94) * smoothstep(0.05, 0.20, goldTotal);
+
+    vec3 purpleCol = mix(vec3(0.36, 0.018, 1.42), vec3(0.76, 0.095, 2.22), smoothstep(0.25, 0.92, purpleTotal));
+    vec3 goldCol = mix(vec3(1.88, 1.08, 0.10), vec3(2.34, 1.35, 0.13), smoothstep(0.25, 0.92, goldTotal));
+    vec3 hue = mix(purpleCol, goldCol, goldWeight);
+
+    float breath = 0.90 + 0.10 * sin(cycle * 1375.0 + 4.0 * r) + 0.24 * pulse;
+    float energy = breath * lightGain * 1.06;
+
+    if (mode == 0) {
+        float obsidianPad = clamp(max(darkBase * mix(0.58, 0.82, light), smoothstep(0.05, 0.32, lineMask) * 0.86), 0.0, 0.92);
+        float outAlpha = clamp(max(obsidianPad, lineMask * 0.96), 0.0, 0.97);
+        vec3 rgb = vec3(0.0035, 0.0012, 0.011) * obsidianPad + hue * (lineMask * energy);
+        return vec4(clamp(stSanitize(rgb * alpha), vec3(0.0), vec3(2.8)), stSanitize1(outAlpha * alpha));
+    }
+
+    float hiLine = smoothstep(0.26, 0.92, lineMask) * lineMask;
+    float surgeFocus = (riftLightning * 0.52 + thunderRing * 0.78 + goldSpark * 0.56) * env;
+    float power = (hiLine * 0.74 + surgeFocus) * energy * alpha * FloorMeta.w;
+    vec3 emit = clamp(stSanitize(hue * power), vec3(0.0), vec3(2.8));
+    if (max(emit.r, max(emit.g, emit.b)) < 0.004) {
+        discard;
+    }
+    return vec4(emit, 0.0);
+}
+
 void main() {
     vec2 screenUv = gl_FragCoord.xy / max(OutSize, vec2(1.0));
     float sceneDist = evalSceneDist(screenUv);
@@ -190,6 +270,11 @@ void main() {
     vec2 dx = dFdx(vLocal);
     vec2 dy = dFdy(vLocal);
     float pixel = fwidth(r);
+    vec2 f3SizePx = max(vec2(textureSize(Sampler2, 0)), vec2(64.0)) * 0.5;
+    vec2 f3Major = dot(dx, dx) >= dot(dy, dy) ? dx : dy;
+    vec2 f3Minor = dot(dx, dx) >= dot(dy, dy) ? dy : dx;
+    float f3Footprint = length(f3Major);
+    float f3Lod = nfMip(f3Major * 0.5, f3Minor, f3SizePx);
     float baseAlpha = vColor.a * FloorMeta.y;
     if (r > 1.02 || baseAlpha < 0.004) {
         discard;
@@ -227,6 +312,11 @@ void main() {
         float shadowDensity = clamp((coreDisk * 0.44 + wingShape * 0.56) * (0.88 + 0.20 * nSmoke) * edgeMask * softFade * FloorMeta.w, 0.0, 0.66);
         vec3 coldTint = vec3(0.020, 0.004, 0.056) * shadowDensity;
         fragColor = stSanitize4(vec4(coldTint, 1.0 - shadowDensity));
+        return;
+    }
+
+    if (form > 0.62 && FloorExtra.x > 0.5) {
+        fragColor = nfFloorEclipseForm3(mode, r, baseAlpha * depthVis, pulse, auxFactor, f3Major, f3Footprint, f3Lod, pixel);
         return;
     }
 

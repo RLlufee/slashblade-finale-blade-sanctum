@@ -96,7 +96,7 @@ void main() {
     float form = stSaturate(vColor.b);
     bool sealedForm = (form < 0.22);
     int effMat = vMatId;
-    if (sealedForm && (effMat == 7 || effMat == 10)) {
+    if (sealedForm && (effMat == 7 || effMat == 10 || effMat == 13)) {
         effMat = 1;
     } else if (sealedForm && (effMat == 3 || effMat == 9)) {
         effMat = 2;
@@ -135,6 +135,9 @@ void main() {
         float edgeGlow = (isArmor ? 0.10 : 0.20) + 0.46 * stSafePow(1.0 - ndv, 2.4) + 0.30 * vMeta.z;
         float ridgeGate = isArmor ? (0.24 + 0.76 * smoothstep(0.72, 0.96, vMeta.w)) : 1.0;
         emit = vec3(2.04, 1.18, 0.12) * (emissiveMask * edgeGlow * flowRun * ridgeGate * (isArmor ? 0.52 : 0.74)) * pulse;
+        if (!isArmor) {
+            emit *= mix(1.0, 0.56, smoothstep(0.65, 0.90, form));
+        }
     } else if (effMat == 2) {
         float core = 0.42 + 0.68 * pow(ndv, 1.45);
         float rim = stSafePow(1.0 - ndv, 2.5) * 0.72;
@@ -157,6 +160,20 @@ void main() {
             ? mix(vec3(0.66, 0.08, 2.18), vec3(0.96, 1.06, 1.98), stSaturate(rim * 0.85 + helix * 0.28))
             : mix(vec3(0.72, 0.10, 2.24), vec3(2.28, 1.38, 0.18), stSaturate(rim * 1.05 + helix * 0.36));
         emit = col * (0.34 + 0.78 * max(core, rim * 0.90)) * (0.64 + 0.36 * emissiveMask) * pulse;
+    } else if (effMat == 13) {
+        // 三态黑蚀吸光曜石 HDR：暗面不发光，以帝王魔紫奔流雷脉为主、古金仅沿掠射锋脊微勾边
+        float vein = evalObsidianVein(vWorldRel, vUv, vMeta.y, vMeta.w, PresenceMeta.w);
+        float tipSharp = smoothstep(0.56, 0.96, emissiveMask) * smoothstep(0.76, 0.98, vMeta.w);
+        float goldRidge = smoothstep(0.88, 0.99, vMeta.w) * smoothstep(0.66, 0.98, vUv.y)
+                        * (0.22 + 0.78 * stSafePow(1.0 - ndv, 2.2));
+        vec3 violetEmit = mix(vec3(0.54, 0.022, 1.92), vec3(0.84, 0.088, 2.38), smoothstep(0.45, 0.95, n3.g * 0.5 + vUv.y * 0.5));
+        vec3 antiqueGoldEmit = vec3(2.22, 1.28, 0.13);
+        emit = (violetEmit * (vein * (0.46 + 0.44 * emissiveMask) * 0.90 + tipSharp * 0.46)
+              + antiqueGoldEmit * (goldRidge * (0.24 + 0.18 * emissiveMask))) * pulse;
+        if (heat > 0.02) {
+            float hotMask = heat * smoothstep(0.28, 0.88, vein + n3.r * 0.45);
+            emit += vec3(2.15, 0.78, 0.09) * (hotMask * 1.12);
+        }
     } else {
         vec3 materialPos = (effMat == 1 && sealedForm)
             ? vec3(vUv * vec2(0.22, 0.108), vMeta.y) : vWorldRel;

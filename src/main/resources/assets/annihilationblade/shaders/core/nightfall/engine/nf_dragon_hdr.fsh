@@ -57,7 +57,7 @@ vec3 evalDragonHdrColor(float form, float goldSelect) {
     vec3 cMoltenGold = vec3(2.55, 1.50, 0.15);
     vec3 cAntiqueGold = vec3(2.26, 1.32, 0.15);
     vec3 f2 = mix(cPurple * 0.82, cMoltenGold, smoothstep(0.18, 0.52, goldSelect));
-    vec3 f3 = mix(cPurple, cAntiqueGold, smoothstep(0.52, 0.76, goldSelect));
+    vec3 f3 = mix(cPurple, cAntiqueGold, smoothstep(0.38, 0.68, goldSelect));
 
     float t12 = smoothstep(0.22, 0.46, form);
     float t23 = smoothstep(0.58, 0.88, form);
@@ -186,12 +186,14 @@ void main() {
         } else if (vMatClass == 2) {
             float tip = smoothstep(0.40, 0.96, vMeta.z);
             float tipCore = smoothstep(0.68, 0.99, vMeta.z);
-            vec3 tipCol = evalDragonHdrColor(form, stSaturate(mix(0.24, 0.85, goldHead) + 0.72 * tipCore) * headGold);
+            float f3HornSel = smoothstep(0.65, 0.92, form) * tip * smoothstep(0.16, 0.30, headGold) * 0.74;
+            vec3 tipCol = evalDragonHdrColor(form, max(stSaturate(mix(0.24, 0.85, goldHead) + 0.72 * tipCore) * headGold, f3HornSel));
             float baseGlow = (tip * tip * (1.28 + 0.30 * goldHead) + tipCore * tipCore * 1.55) * headWave;
             float rimPart = fresnel * (0.18 + 0.28 * headSurge) * (0.30 + 0.70 * tip) * (0.42 + 0.78 * breathLevel);
             hdr = tipCol * (baseGlow + rimPart) * headBoost;
         } else if (vMatClass == 3) {
-            float goldActive = smoothstep(0.24, 0.46, form) * headGold;
+            float isForm3Head = smoothstep(0.65, 0.92, form);
+            float goldActive = mix(smoothstep(0.24, 0.46, form) * headGold, clamp(headGold * 2.25, 0.0, 0.84), isForm3Head);
             vec3 goldRich = mix(vec3(0.52, 0.025, 2.05), vec3(2.48, 1.46, 0.16), goldActive);
             float ridgeTone = 0.58 + 0.42 * vMeta.z;
             float breathPulse = 0.26 + 0.92 * clamp(breathLevel * 0.55 + headWaveBand * 0.55, 0.0, 1.0);
@@ -256,7 +258,8 @@ void main() {
         float tip = smoothstep(0.52, 0.99, vUv.y) * smoothstep(0.42, 0.84, vMeta.z);
         float tipCore = smoothstep(0.72, 0.99, vUv.y) * smoothstep(0.50, 0.86, vMeta.z);
         vec2 sw = evalDragonSweep31(vUv.x, 0.5 + (1.0 - vUv.y) * 0.45, vMeta.x);
-        vec3 tipCol = evalDragonHdrColor(form, stSaturate(mix(0.36 + 0.64 * tipCore, 0.95, goldDragon)) * goldMask);
+        float isForm3Tip = smoothstep(0.65, 0.92, form) * tip * smoothstep(0.16, 0.30, goldMask) * 0.72;
+        vec3 tipCol = evalDragonHdrColor(form, max(stSaturate(mix(0.36 + 0.64 * tipCore, 0.95, goldDragon)) * goldMask, isForm3Tip));
         vec3 swCol = evalSweepHdrColor(form, vUv.y, goldMask);
         float bladeFlash = sw.y * (0.30 + 0.70 * vUv.y) * (0.42 + 0.58 * fresnel);
         float steadyBlade = goldDragon * (0.06 + 0.16 * vUv.y * vUv.y) * tip * steadyGoldWave;

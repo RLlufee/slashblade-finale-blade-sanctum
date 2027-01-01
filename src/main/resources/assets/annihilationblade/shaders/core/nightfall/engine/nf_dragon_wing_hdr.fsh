@@ -1,16 +1,20 @@
 #version 150
 
 #moj_import <annihilationblade:st_common.glsl>
+#moj_import <annihilationblade:nf_presence_math.glsl>
 
-// D1 三段龙翼线性 HDR 自发光层
-// 翼膜中段压深，仅在纤细域扭曲分叉龙脉、弯月焦锋、暗焰曳尾侵蚀边、腕爪与指尖骨刃锋尖输出 HDR
+// D1 三段龙翼与三态常驻黑曜巨翼线性 HDR 自发光层
+// 翼膜中段压深，在紫霄雷脉、弯月焦锋、暗焰曳尾侵蚀边、腕爪与指尖骨刃锋尖输出 HDR
 uniform sampler2D Sampler0;   // 场景深度图 (R32F)
 uniform sampler2D Sampler1;   // nf_vfx_ink_flame.png (水墨飞白魔焰贴图)
+uniform sampler2D Sampler2;   // nf_form3_wing_membrane.png (R=鳞革高度, G=紫霄雷脉, B=后缘古金与星尘, A=厚度/边缘微蚀)
 uniform sampler3D Noise3D;    // GL_TEXTURE12 64^3 体积噪声
 uniform mat4 InvProj;
 uniform vec2 OutSize;
 uniform float StTime;
+uniform float NearVisibility; // F5 近距批次可见度，常规与沙盒绘制为 1.0
 uniform vec4 WingMeta;        // x=全局透明度, y=形态覆盖(<0用顶点), z=HDR增益, w=是否有Noise3D
+uniform vec4 WingExtra;       // x=保留, y=环境光亮度(0.42..1.0), z=启用三态翼膜贴图(>0.5), w=战斗增强(0..1)
 
 in vec4 vColor;
 in vec2 vUv;
@@ -45,11 +49,14 @@ vec3 evalWingHdrColor(float form, float goldSelect) {
     vec3 cPurple = vec3(0.36, 0.012, 1.85);
     vec3 cCrimson = vec3(0.84, 0.032, 0.88);
     vec3 cMoltenGold = vec3(2.45, 0.98, 0.03);
-    vec3 cAntiqueGold = vec3(2.22, 0.88, 0.04);
+    vec3 cAntiqueGold = vec3(2.28, 1.32, 0.15);
 
     vec3 f1 = mix(cPurple, cCrimson, smoothstep(0.64, 0.94, goldSelect) * 0.36);
+    if (form < 0.22) {
+        return f1;
+    }
     vec3 f2 = mix(cPurple * 0.78, cMoltenGold, smoothstep(0.20, 0.54, goldSelect));
-    vec3 f3 = mix(cPurple, cAntiqueGold, smoothstep(0.52, 0.76, goldSelect));
+    vec3 f3 = mix(vec3(0.56, 0.036, 2.24), cAntiqueGold, smoothstep(0.66, 0.88, goldSelect));
 
     float t12 = smoothstep(0.18, 0.46, form);
     float t23 = smoothstep(0.56, 0.88, form);
@@ -57,11 +64,16 @@ vec3 evalWingHdrColor(float form, float goldSelect) {
 }
 
 void main() {
-    vec2 dUv = fwidth(vUv);
+    // 顶层一致控制流求导与显式 Mip 层级计算
+    vec2 duvDx = dFdx(vUv);
+    vec2 duvDy = dFdy(vUv);
+    vec2 dUv = abs(duvDx) + abs(duvDy);
     float uvFootprint = max(dUv.x, dUv.y);
     float worldStep = length(fwidth(vWorldRel));
     float aaFade = (1.0 - smoothstep(0.045, 0.20, uvFootprint))
                  * (1.0 - smoothstep(0.022, 0.11, worldStep));
+    vec2 memTexSize = max(vec2(textureSize(Sampler2, 0)), vec2(64.0));
+    float memLod = nfMip(duvDx, duvDy, memTexSize);
 
     vec2 screenUv = gl_FragCoord.xy / max(OutSize, vec2(1.0));
     float sceneLinZ = evalLinearDepth(screenUv);
@@ -79,20 +91,24 @@ void main() {
         discard;
     }
 
-    float alpha = stSaturate(vColor.a * WingMeta.x);
-    if (alpha <= 0.004) {
+    float alpha = stSaturate(stSanitize1(vColor.a * WingMeta.x));
+    float guard = nfReticleVisibility(gl_FragCoord.xy, OutSize, vViewDist, NearVisibility);
+    if (guard == 0.0 || alpha <= 0.004) {
         discard;
     }
+    alpha *= guard;
 
     float form = (WingMeta.y >= 0.0) ? stSaturate(WingMeta.y) : stSaturate(vColor.g);
-    vec3 n = normalize(vWorldNorm);
+    float combat = stSaturate(WingExtra.w);
+    bool useForm3Tex = (WingExtra.z > 0.5 && form > 0.65);
+    vec3 n = nfUnit(vWorldNorm, vec3(0.0, 1.0, 0.0));
     if (!gl_FrontFacing) {
         n = -n;
     }
-    vec3 viewDir = normalize(-vWorldRel);
+    vec3 viewDir = nfUnit(-vWorldRel, vec3(0.0, 0.0, 1.0));
     float fresnel = stSafePow(1.0 - abs(dot(n, viewDir)), 3.8);
 
-    float surge = smoothstep(0.86, 0.99, vColor.r);
+    float surge = max(smoothstep(0.86, 0.99, vColor.r), combat * 0.85);
     float goldMask = stSaturate(vColor.b);
     float waveSin = 0.5 + 0.5 * sin(StTime * (2.8 + surge * 2.4) - vUv.y * 6.4 + vWingMeta.y * 2.4);
     float waveBand = stSafePow(waveSin, 3.2);
@@ -142,15 +158,39 @@ void main() {
             ? evalWingHdrColor(form, 0.96 * goldMask)
             : evalWingHdrColor(0.0, 0.85);
 
-        hdr = veinCol * (veinMask * (0.62 + 0.48 * waveBand)) * pulse
-            + (trimPurple * (edgeTrim * 0.84 + edgeTrim * veinMask * 0.48) + coreGold * (edgeCore * 1.62)) * pulse * surgeGain;
+        if (useForm3Tex) {
+            // 三态紫霄分叉雷脉主导（G 通道）+ 后缘克制古金焦锋/星尘点睛（B 通道）
+            vec2 memUv = clamp(vUv, vec2(0.002), vec2(0.998));
+            vec4 memTex = textureLod(Sampler2, memUv, clamp(memLod, 0.0, 4.0));
+            float edgeFray = mix(1.0, smoothstep(0.08, 0.65, memTex.a), smoothstep(0.90, 0.99, vUv.y));
+            if (edgeFray <= 0.035) {
+                discard;
+            }
+            float texVein = smoothstep(0.08, 0.78, memTex.g);
+            float texGold = smoothstep(0.08, 0.65, memTex.b);
+            float hasGoldTint = smoothstep(0.12, 0.24, goldMask);
+            float veinFlow = 0.62 + 0.56 * stSafePow(0.5 + 0.5 * sin(StTime * (3.0 + combat * 2.4) - vUv.y * 7.2 + vWingMeta.y * 2.6 + memTex.r * 2.4), 2.8);
+            vec3 violetCore = vec3(0.46, 0.022, 2.02);
+            vec3 violetElectric = vec3(0.72, 0.075, 2.38);
+            vec3 antiqueGoldHdr = vec3(2.28, 1.32, 0.13);
+            float combinedVein = stSaturate(texVein * 1.04 + veinMask * 0.30);
+            hdr = (mix(violetCore, violetElectric, smoothstep(0.45, 0.95, texVein) * waveBand)
+                   * (combinedVein * veinFlow * 0.82 + edgeTrim * 0.56)
+                 + antiqueGoldHdr * ((texGold * 1.55 + edgeCore * 0.94) * hasGoldTint))
+                * pulse * surgeGain * edgeFray;
+        } else {
+            hdr = veinCol * (veinMask * (0.62 + 0.48 * waveBand)) * pulse
+                + (trimPurple * (edgeTrim * 0.84 + edgeTrim * veinMask * 0.48) + coreGold * (edgeCore * 1.62)) * pulse * surgeGain;
+        }
     } else if (vPartType == 2 || vPartType == 3) {
         // 腕部弯勾巨爪与 5 根指尖黑曜逆鳞骨刃：刀尖古金点睛
         float edgeSlot = smoothstep(0.60, 0.86, vWingMeta.z);
         float tip = smoothstep(0.58, 0.99, vUv.x);
         float tipSharp = tip * tip;
         vec3 bladeCol = evalWingHdrColor(form, (0.55 + 0.45 * tip) * goldMask);
-        hdr = bladeCol * (edgeSlot * 0.95 + tipSharp * 1.52 + fresnel * (0.14 + 0.24 * surge)) * pulse * surgeGain;
+        float f3BladeGold = useForm3Tex ? smoothstep(0.44, 0.92, vUv.x) * smoothstep(0.12, 0.24, goldMask) : 0.0;
+        hdr = (bladeCol * (edgeSlot * 0.95 + tipSharp * 1.52 + fresnel * (0.14 + 0.24 * surge))
+             + vec3(2.28, 1.32, 0.13) * (f3BladeGold * 1.38)) * pulse * surgeGain;
     } else {
         // 六棱黑曜龙骨：主面不自发光，仅底槽与背棘细微能量脉
         float seamSlot = smoothstep(0.64, 0.86, vWingMeta.z);

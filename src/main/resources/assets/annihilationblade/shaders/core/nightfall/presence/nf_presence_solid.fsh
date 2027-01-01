@@ -6,7 +6,8 @@
 
 // 魔龙夜陨常驻奇观立体雕塑 Body 本体着色器（支持常规写入 D24 与两步 Depth Pre-Pass 表层平滑预乘透化）
 // 材质类别 vMatId：0=精锻黑曜石, 1=冷铁锁链/尖棘, 2=魔紫龙晶, 3=熔金晶, 4=炽红热链, 5=虹膜, 6=竖瞳,
-//                  7=帝王真金, 8=龙核紫晶, 9=琉璃龙珠, 10=帝王锻金主甲, 11=一态镇狱渊血晶核, 12=双色琉璃神核
+//                  7=帝王真金, 8=龙核紫晶, 9=琉璃龙珠, 10=帝王锻金主甲, 11=一态镇狱渊血晶核, 12=双色琉璃神核,
+//                  13=三态黑蚀吸光曜石
 uniform sampler2D Sampler0;   // R32F 场景深度图
 uniform sampler2D Sampler1;   // nf_dragon_scale.png (R=雕刻高度, GB=切线法线, A=凹缝掩码)
 uniform sampler3D Noise3D;    // GL_TEXTURE12 64^3 可平铺 3D 噪声
@@ -160,9 +161,9 @@ void main() {
 
     float form = stSaturate(vColor.b);
     bool sealedForm = (form < 0.22);
-    // 一态屏蔽所有暖金材质编号，自动降级为寒铁或魔紫龙晶。
+    // 一态屏蔽暖金与三态黑蚀材质编号，自动降级为寒铁或魔紫龙晶。
     int effMat = vMatId;
-    if (sealedForm && (effMat == 7 || effMat == 10)) {
+    if (sealedForm && (effMat == 7 || effMat == 10 || effMat == 13)) {
         effMat = 1;
     } else if (sealedForm && (effMat == 3 || effMat == 9)) {
         effMat = 2;
@@ -192,8 +193,8 @@ void main() {
     float combatBoost = stSaturate(LightMeta.w);
     float pulse = 0.90 + 0.10 * sin(StTime * 2.8 + vMeta.y * 6.28318) + vMeta.z * 0.24 + combatBoost * 0.22;
 
-    float bumpAmp = (effMat == 0 || effMat == 1 || effMat == 4 || effMat == 10)
-        ? (effMat == 0 ? 0.15 : (effMat == 10 ? 0.12 : 0.16)) : 0.04;
+    float bumpAmp = (effMat == 0 || effMat == 1 || effMat == 4 || effMat == 10 || effMat == 13)
+        ? (effMat == 0 ? 0.15 : (effMat == 10 ? 0.12 : (effMat == 13 ? 0.14 : 0.16))) : 0.04;
     vec2 tn = (scaleTex.gb * 2.0 - 1.0) * bumpAmp;
     vec3 n = nfUnit(nGeom + tAxis * tn.x + bAxis * tn.y, nGeom);
 
@@ -349,6 +350,56 @@ void main() {
             + vec3(1.48, 0.98, 0.22) * (grazeBand * grazeGate * 0.48)
             + vec3(1.12, 0.66, 0.10) * (edgeFres * 0.40)
             + vec3(1.38, 0.82, 0.11) * (emissiveMask * flowRun * (isArmor ? 0.24 : 0.36) * pulse * LightMeta.y);
+        if (!isArmor) {
+            colorLin *= mix(1.0, 0.58, smoothstep(0.65, 0.90, form));
+        }
+    } else if (effMat == 13) {
+        // 三态黑蚀吸光曜石 (MAT_ECLIPSE_OBSIDIAN)：低反射暗黑曜底 + 帝王魔紫奔流雷脉 + 少量古金锋脊
+        vec3 albedo = vec3(0.0028, 0.0018, 0.0085);
+        float rough = 0.11 + 0.10 * (1.0 - scaleTex.r);
+        vec3 f0 = vec3(0.14, 0.12, 0.26);
+
+        float ndlKey = max(dot(n, keyDir), 0.0);
+        float ndlRim = max(dot(n, rimLightDir), 0.0);
+        float ndhKey = max(dot(n, halfKey), 0.0);
+        float ndhRim = max(dot(n, halfRim), 0.0);
+
+        vec3 fresKey = fresnelSchlick(max(dot(halfKey, vDir), 0.0), f0);
+        vec3 fresView = fresnelSchlick(ndv, f0);
+        float specKey = ggxDistribution(ndhKey, rough) * (0.24 + 0.76 * ndlKey) * 0.42;
+        float specRim = ggxDistribution(ndhRim, rough * 1.12) * (0.22 + 0.78 * ndlRim) * 0.30;
+        vec3 ibl = evalObsidianIbl(reflDir, rough, form, dayMix * 0.45);
+
+        float underFill = max(-n.y, 0.0) * 0.22;
+        vec3 lit = albedo * (0.26 + 0.68 * ndlKey) * mix(0.76, 0.94, dayMix)
+            + vec3(0.026, 0.004, 0.074) * underFill
+            + fresKey * vec3(0.76, 0.72, 1.12) * specKey
+            + fresView * vec3(0.56, 0.42, 1.08) * specRim
+            + ibl * fresView * 0.72;
+
+        float vein = evalObsidianVein(materialPos, vUv, vMeta.y, vMeta.w, PresenceMeta.w);
+        float tipSharp = smoothstep(0.56, 0.96, emissiveMask) * smoothstep(0.76, 0.98, vMeta.w);
+        float violetStrength = clamp(vein * (0.44 + 0.48 * emissiveMask) + tipSharp * 0.36, 0.0, 1.04);
+        vec3 violetCol = mix(vec3(0.46, 0.020, 1.72), vec3(0.74, 0.080, 2.22), smoothstep(0.45, 0.95, nFine.r * 0.5 + vUv.y * 0.5));
+        lit += violetCol * (violetStrength * 0.62 * pulse * LightMeta.y);
+
+        // 古金由棱角与掠射角门控，大面维持黑曜与魔紫雷脉、仅棱边与尖峰勾暗金
+        float goldRidge = smoothstep(0.88, 0.99, vMeta.w) * smoothstep(0.66, 0.98, vUv.y)
+                        * (0.22 + 0.78 * stSafePow(1.0 - ndv, 2.2));
+        vec3 antiqueGold = vec3(2.08, 1.20, 0.12);
+        vec3 grazeTint = mix(vec3(0.58, 0.18, 1.48), antiqueGold, goldRidge * 0.72);
+        lit += grazeTint * (grazeBand * grazeGate * 0.34)
+            + antiqueGold * (goldRidge * (0.22 + 0.12 * emissiveMask) * pulse * LightMeta.y);
+
+        if (heat > 0.01) {
+            vec3 hotIron = mix(vec3(1.25, 0.26, 0.02), vec3(1.85, 0.92, 0.10), stSaturate(heat * 0.85 + nFine.r * 0.35));
+            float heatMask = heat * (0.42 + 0.58 * smoothstep(0.28, 0.84, vein + n3.g * 0.48));
+            lit = mix(lit, hotIron, clamp(heatMask * 0.78, 0.0, 0.88));
+        }
+
+        float edgeFres = stSafePow(1.0 - ndv, 3.2) * (0.32 + 0.68 * vMeta.w);
+        lit += vec3(0.56, 0.10, 1.68) * (edgeFres * 0.46);
+        colorLin = lit;
     } else {
         // matId 0: 精锻镜面黑曜 | matId 1: 深渊玄黑寒铁 | matId 4: 炽红热链
         bool isColdIron = (effMat == 1 || effMat == 4);

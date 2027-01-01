@@ -80,11 +80,12 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance tooltipWing;
    @Nullable public static ShaderInstance tooltipFrameFx;
 
-   // 三态常驻奇观、神性半透明层与脚下双龙法阵着色器
+   // 三态常驻奇观、神性半透明层、吞光黑蚀日核与脚下双龙法阵着色器
    @Nullable public static ShaderInstance presenceSolid;
    @Nullable public static ShaderInstance presenceHdr;
    @Nullable public static ShaderInstance presenceFloor;
    @Nullable public static ShaderInstance presenceSacred;
+   @Nullable public static ShaderInstance eclipseCore;
 
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
@@ -113,6 +114,15 @@ public final class NightfallShaders {
    public static final ResourceLocation TEX_DRAGON_HALO = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "model/nightfall_dragon_halo.png"
    );
+   public static final ResourceLocation TEX_FORM3_ECLIPSE_FLOOR = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/nightfall/presence/nf_form3_eclipse_floor.png"
+   );
+   public static final ResourceLocation TEX_FORM3_ECLIPSE_CORONA = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/nightfall/presence/nf_form3_eclipse_corona.png"
+   );
+   public static final ResourceLocation TEX_FORM3_WING_MEMBRANE = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "textures/nightfall/presence/nf_form3_wing_membrane.png"
+   );
 
    private static int configuredSmokeTexId = -1;
    private static int configuredFlameTexId = -1;
@@ -123,6 +133,9 @@ public final class NightfallShaders {
    private static int configuredWingShardsTexId = -1;
    private static int configuredDragonScaleTexId = -1;
    private static int configuredDragonHaloTexId = -1;
+   private static int configuredForm3FloorTexId = -1;
+   private static int configuredForm3CoronaTexId = -1;
+   private static int configuredForm3WingMembraneTexId = -1;
 
    private static volatile boolean initialized;
    private static volatile int loadedShaderCount;
@@ -144,6 +157,9 @@ public final class NightfallShaders {
       configuredWingShardsTexId = -1;
       configuredDragonScaleTexId = -1;
       configuredDragonHaloTexId = -1;
+      configuredForm3FloorTexId = -1;
+      configuredForm3CoronaTexId = -1;
+      configuredForm3WingMembraneTexId = -1;
 
       registerNoise3d(event, "nightfall/engine/nf_dragon_body", DefaultVertexFormat.NEW_ENTITY, s -> dragonBody = s);
       registerNoise3d(event, "nightfall/engine/nf_dragon_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dragonHdr = s);
@@ -175,6 +191,7 @@ public final class NightfallShaders {
       registerNoise3d(event, "nightfall/presence/nf_presence_hdr", DefaultVertexFormat.NEW_ENTITY, s -> presenceHdr = s);
       registerNoise3d(event, "nightfall/presence/nf_presence_floor", DefaultVertexFormat.POSITION_COLOR_TEX, s -> presenceFloor = s);
       registerNoise3d(event, "nightfall/presence/nf_presence_sacred", DefaultVertexFormat.POSITION_COLOR_TEX, s -> presenceSacred = s);
+      registerNoise3d(event, "nightfall/presence/nf_eclipse_core", DefaultVertexFormat.NEW_ENTITY, s -> eclipseCore = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
@@ -320,17 +337,49 @@ public final class NightfallShaders {
    }
 
    public static boolean presenceReady() {
-      return presenceSolid != null && presenceHdr != null && presenceFloor != null && presenceSacred != null;
+      return presenceSolid != null
+         && presenceHdr != null
+         && presenceFloor != null
+         && presenceSacred != null
+         && eclipseCore != null;
    }
 
    public static boolean presenceSacredReady() {
       return presenceSacred != null;
    }
 
+   public static boolean eclipseCoreReady() {
+      return eclipseCore != null;
+   }
+
    public static int presenceDragonHaloTexId() {
       int id = resolveVfxTexId(TEX_DRAGON_HALO, configuredDragonHaloTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE, true);
       if (id > 0) {
          configuredDragonHaloTexId = id;
+      }
+      return id;
+   }
+
+   public static int presenceForm3FloorTexId() {
+      int id = resolveVfxTexId(TEX_FORM3_ECLIPSE_FLOOR, configuredForm3FloorTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE, true);
+      if (id > 0) {
+         configuredForm3FloorTexId = id;
+      }
+      return id;
+   }
+
+   public static int presenceForm3CoronaTexId() {
+      int id = resolveVfxTexId(TEX_FORM3_ECLIPSE_CORONA, configuredForm3CoronaTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE, true);
+      if (id > 0) {
+         configuredForm3CoronaTexId = id;
+      }
+      return id;
+   }
+
+   public static int presenceForm3WingMembraneTexId() {
+      int id = resolveVfxTexId(TEX_FORM3_WING_MEMBRANE, configuredForm3WingMembraneTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE, true);
+      if (id > 0) {
+         configuredForm3WingMembraneTexId = id;
       }
       return id;
    }
@@ -413,7 +462,11 @@ public final class NightfallShaders {
          return 0;
       }
       AbstractTexture tex = mc.getTextureManager().getTexture(loc);
-      if (tex == null || (loc == TEX_DRAGON_HALO && tex == mc.getTextureManager().getTexture(MissingTextureAtlasSprite.getLocation(), null))) {
+      boolean guardMissing = (loc == TEX_DRAGON_HALO
+         || loc == TEX_FORM3_ECLIPSE_FLOOR
+         || loc == TEX_FORM3_ECLIPSE_CORONA
+         || loc == TEX_FORM3_WING_MEMBRANE);
+      if (tex == null || (guardMissing && tex == mc.getTextureManager().getTexture(MissingTextureAtlasSprite.getLocation(), null))) {
          return 0;
       }
       int id = tex.getId();

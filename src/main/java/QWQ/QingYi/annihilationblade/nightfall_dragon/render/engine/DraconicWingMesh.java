@@ -43,10 +43,12 @@ public final class DraconicWingMesh {
    private static final float[] FINGER_DZ = new float[]{-0.18F, -0.24F, -0.22F, -0.18F, -0.12F};
    private static final float[] FINGER_THICK = new float[]{0.052F, 0.044F, 0.038F, 0.034F, 0.030F};
 
-   // 变截面六棱龙骨 5 个轴向断面（两端关节膨大、中段收腰）
+   // 变截面六棱龙骨 5 个轴向断面（臂骨两端关节膨大；指骨自腕节向指尖平滑收细）
    private static final float[] BONE_ST_Z = new float[]{0.00F, 0.14F, 0.50F, 0.86F, 1.00F};
    private static final float[] BONE_ST_SX = new float[]{1.24F, 0.88F, 0.78F, 0.86F, 1.18F};
    private static final float[] BONE_ST_SY = new float[]{1.28F, 0.96F, 0.88F, 0.94F, 1.22F};
+   private static final float[] FINGER_ST_SX = new float[]{1.16F, 0.82F, 0.62F, 0.44F, 0.24F};
+   private static final float[] FINGER_ST_SY = new float[]{1.20F, 0.88F, 0.66F, 0.46F, 0.26F};
 
    // 弯勾重甲龙爪 5 段截面（原点在关节，沿 +Y 上扬并向 +Z 前弯）
    private static final float[] CLAW_Y = new float[]{0.00F, 0.28F, 0.62F, 0.92F, 1.06F};
@@ -125,6 +127,7 @@ public final class DraconicWingMesh {
 
    private float solvedWeight = 1.0F;
    private float solvedSide = 1.0F;
+   private int activeMemGrid = MEM_GRID;
 
    public DraconicWingMesh() {
       for (int f = 0; f < FINGER_COUNT; f++) {
@@ -162,7 +165,8 @@ public final class DraconicWingMesh {
    /** 求解单侧龙翼在相机相对空间中的三段骨骼与 5 根指骨节点。 */
    public void solveSkeleton(WingSpec spec, Vec3 cameraPos) {
       float cl = Mth.clamp(spec.clearance01(), 0.35F, 1.0F);
-      float w = Math.max(0.35F, spec.halfSpanMeters()) / BASE_HALF_SPAN;
+      float w = Math.max(0.18F, spec.halfSpanMeters()) / BASE_HALF_SPAN;
+      float anchorW = Math.min(w, 1.10F);
       this.solvedWeight = w;
 
       float rx = (float)(spec.rootWorldPos().x - cameraPos.x);
@@ -190,12 +194,13 @@ public final class DraconicWingMesh {
          rx, ry, rz, 1.0F
       );
 
-      // 根据悬停/疾跑/净空系数求解展幅、后掠与拍动幅度
+      // 根据悬停/疾跑/净空系数求解展幅、后掠与拍动幅度；大尺度巨翼（w>1.35）附加开阔上扬拱势
+      float grandArch01 = Mth.clamp((w - 1.35F) / 0.85F, 0.0F, 1.0F) * (cl * cl);
       float hover = Mth.clamp(spec.hover01(), 0.0F, 1.0F);
       float sprint = Mth.clamp(spec.sprint01(), 0.0F, 1.0F);
       float spread = Mth.lerp(hover, 0.82F, 0.98F) * Mth.lerp(sprint, 1.0F, 0.72F);
       float sweepBack = Mth.lerp(hover, 0.26F, 0.16F) + sprint * 0.60F;
-      float droop = Mth.lerp(hover, -0.06F, 0.16F) - sprint * 0.16F;
+      float droop = Mth.lerp(hover, -0.06F, 0.16F) - sprint * 0.16F + 0.06F * grandArch01;
       float amp = Mth.clamp(spec.flapAmplitude(), 0.0F, 1.5F);
       float flap = Mth.sin(spec.flapPhaseRad()) * amp * 0.36F;
 
@@ -204,9 +209,9 @@ public final class DraconicWingMesh {
       droop -= (1.0F - cl) * 0.56F;
       flap *= (0.35F + 0.65F * cl);
 
-      // 肩关节局部坐标系：匹配原型 T * rotY * rotX * rotZ
+      // 肩关节局部坐标系：匹配原型 T * rotY * rotX * rotZ；大尺度展翼时肩根锚定在背心核心附近
       this.shoulderMat.set(this.anchorMat)
-         .translate(s * 0.15F * w, -0.02F * w, -0.23F * w)
+         .translate(s * 0.15F * anchorW, -0.02F * anchorW, -0.23F * anchorW)
          .rotateY(s * (-sweepBack))
          .rotateX(0.08F)
          .rotateZ(s * (droop + flap * 0.46F));
@@ -214,20 +219,20 @@ public final class DraconicWingMesh {
       // 上臂（肩 -> 低蓄肘节，构成 M 形龙翼折角）
       this.localElbow.set(
          s * 0.48F * spread * w,
-         (0.24F * (0.65F + 0.35F * cl) + flap * 0.18F) * w,
+         (0.24F * (0.65F + 0.35F * cl) + 0.05F * grandArch01 + flap * 0.18F) * w,
          (-0.26F - sweepBack * 0.18F) * w
       );
 
       // 前臂（肘 -> 高耸腕峰）
       this.localWristOff.set(
          s * 0.56F * spread * w,
-         (0.50F * cl - flap * 0.24F) * w,
+         (0.50F * cl + 0.09F * grandArch01 - flap * 0.24F) * w,
          (-0.10F - sweepBack * 0.22F) * w
       );
       this.localWrist.set(this.localElbow).add(this.localWristOff);
 
       // 侧腹收尾锚点（收拢至肩下肋侧）
-      this.localFlank.set(s * 0.10F * w, -0.24F * w, -0.14F * w);
+      this.localFlank.set(s * 0.10F * anchorW, -0.24F * Math.min(w, 1.50F), -0.14F * anchorW);
 
       // 5 根长短错落辐射指骨（展向相位滞后累计至 1.0 rad）
       for (int f = 0; f < FINGER_COUNT; f++) {
@@ -286,11 +291,17 @@ public final class DraconicWingMesh {
       return this.worldScallopMids[Mth.clamp(panelIndex, 0, FINGER_COUNT - 1)];
    }
 
-   /** 输出单侧龙翼几何（变截面六棱龙骨 + 肩/肘/腕弯爪 + 指尖骨刃 + 5 扇弯月曲面暗革翼膜）。 */
+   /** 输出单侧龙翼几何（默认高细分网格，供 D1 沙盒与近距三态共用）。 */
    public int emitWingMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos) {
+      return this.emitWingMesh(builder, spec, cameraPos, false);
+   }
+
+   /** 输出单侧龙翼几何（变截面六棱龙骨 + 肩/肘/腕弯爪 + 指尖骨刃 + 5 扇弯月曲面暗革翼膜，可选简化细分）。 */
+   public int emitWingMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos, boolean simplified) {
       if (spec.alpha() <= 0.004F) {
          return 0;
       }
+      this.activeMemGrid = simplified ? 4 : MEM_GRID;
       this.solveSkeleton(spec, cameraPos);
 
       float w = this.solvedWeight;
@@ -307,7 +318,7 @@ public final class DraconicWingMesh {
       float arm1Len = this.localElbow.length();
       setBasis(this.localMat, 0.0F, 0.0F, 0.0F, this.localElbow.x, this.localElbow.y, this.localElbow.z, 0.086F * w, 0.098F * w, arm1Len);
       this.workMat.set(this.shoulderMat).mul(this.localMat);
-      verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01);
+      verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01, false);
 
       // 3. 肘节护甲倒刺
       setTrs(this.localMat, this.localElbow.x, this.localElbow.y - 0.02F * w, this.localElbow.z - 0.02F * w,
@@ -320,7 +331,7 @@ public final class DraconicWingMesh {
       setBasis(this.localMat, this.localElbow.x, this.localElbow.y, this.localElbow.z,
          this.localWristOff.x, this.localWristOff.y, this.localWristOff.z, 0.072F * w, 0.082F * w, arm2Len);
       this.workMat.set(this.shoulderMat).mul(this.localMat);
-      verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01);
+      verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01, false);
 
       // 5. 翼腕高耸前探弯勾巨爪
       setTrs(this.localMat, this.localWrist.x, this.localWrist.y + 0.02F * w, this.localWrist.z + 0.02F * w,
@@ -328,7 +339,7 @@ public final class DraconicWingMesh {
       this.workMat.set(this.shoulderMat).mul(this.localMat);
       verts += emitWingClawSpur(builder, this.workMat, spec, pulse01);
 
-      // 6. 5 根流线变截面指骨 + 指尖黑曜骨刃锋尖
+      // 6. 5 根末段收尖变截面指骨 + 嵌合指尖黑曜骨刃锋尖
       for (int f = 0; f < FINGER_COUNT; f++) {
          Vector3f fVec = this.localFingerVecs[f];
          Vector3f fTip = this.localFingerTips[f];
@@ -338,11 +349,14 @@ public final class DraconicWingMesh {
          setBasis(this.localMat, this.localWrist.x, this.localWrist.y, this.localWrist.z,
             fVec.x, fVec.y, fVec.z, thick, thick, len);
          this.workMat.set(this.shoulderMat).mul(this.localMat);
-         verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01);
+         verts += emitDragonBoneSeg(builder, this.workMat, spec, pulse01, true);
 
-         // 指尖骨刃沿指骨方向前伸（将局部 +Y 绕 X 轴转 90° 对齐 +Z）
-         setBasis(this.localMat, fTip.x, fTip.y, fTip.z,
-            fVec.x, fVec.y, fVec.z, thick * 0.85F, thick * 0.85F, 0.19F * w);
+         // 指尖骨刃自指骨 94% 处嵌套延出（局部 +Y 绕 X 轴转 90° 对齐指骨方向，截面按刃长比例缩放）
+         float bladeLen = (0.30F - f * 0.025F) * w;
+         float bladeCross = bladeLen * 0.68F;
+         setBasis(this.localMat,
+            fTip.x - fVec.x * 0.06F, fTip.y - fVec.y * 0.06F, fTip.z - fVec.z * 0.06F,
+            fVec.x, fVec.y, fVec.z, bladeCross, bladeCross, bladeLen);
          this.localMat.rotateX((float)(Math.PI * 0.5));
          this.workMat.set(this.shoulderMat).mul(this.localMat);
          verts += emitTipBlade(builder, this.workMat, spec, pulse01);
@@ -357,14 +371,20 @@ public final class DraconicWingMesh {
       return verts;
    }
 
+   /** 输出单侧龙翼弯月后缘的半透明流动暗焰曳尾裙（{@link #PART_WING_FLAME}）。 */
+   public int emitWingFlameMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos) {
+      return this.emitWingFlameMesh(builder, spec, cameraPos, false);
+   }
+
    /**
-    * 输出单侧龙翼弯月后缘的半透明流动暗焰曳尾裙（{@link #PART_WING_FLAME}）。
+    * 输出单侧龙翼弯月后缘的半透明流动暗焰曳尾裙（{@link #PART_WING_FLAME}），可选简化细分。
     * 须在 {@link #emitWingMesh} 写完 D24 深度后以 {@code depthMask(false)} 独立绘制，防止遮挡翼骨或后方几何。
     */
-   public int emitWingFlameMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos) {
+   public int emitWingFlameMesh(BufferBuilder builder, WingSpec spec, Vec3 cameraPos, boolean simplified) {
       if (spec.alpha() <= 0.004F) {
          return 0;
       }
+      this.activeMemGrid = simplified ? 4 : MEM_GRID;
       this.solveSkeleton(spec, cameraPos);
       float w = this.solvedWeight;
       float pulse01 = 0.5F + 0.5F * Mth.sin(spec.flapPhaseRad());
@@ -381,6 +401,7 @@ public final class DraconicWingMesh {
       if (spec.alpha() <= 0.004F || FxCompat.shadowPass()) {
          return;
       }
+      this.activeMemGrid = MEM_GRID;
       this.solveSkeleton(spec, cameraPos);
       Matrix4f pose = poseStack.last().pose();
       Matrix3f normMat = poseStack.last().normal();
@@ -427,11 +448,13 @@ public final class DraconicWingMesh {
       }
    }
 
-   /** 输出 5 断面六棱变截面黑曜龙骨（两端关节膨大、中段收腰带背脊骨棘，仅底棱槽带微弱脉络标记）。 */
-   private int emitDragonBoneSeg(BufferBuilder builder, Matrix4f m, WingSpec spec, float pulse01) {
+   /** 输出 5 断面六棱变截面黑曜龙骨（臂骨两端关节膨大、指骨向末梢平滑收尖，仅底棱槽带微弱脉络标记）。 */
+   private int emitDragonBoneSeg(BufferBuilder builder, Matrix4f m, WingSpec spec, float pulse01, boolean taperTip) {
+      float[] sxArr = taperTip ? FINGER_ST_SX : BONE_ST_SX;
+      float[] syArr = taperTip ? FINGER_ST_SY : BONE_ST_SY;
       for (int i = 0; i < BONE_ST_Z.length; i++) {
-         float rx = 0.52F * BONE_ST_SX[i];
-         float ry = 0.52F * BONE_ST_SY[i];
+         float rx = 0.52F * sxArr[i];
+         float ry = 0.52F * syArr[i];
          float z = BONE_ST_Z[i];
          m.transformPosition(0.0F, ry * 1.28F, z, this.boneRings[i][0]);
          m.transformPosition(rx, ry * 0.36F, z, this.boneRings[i][1]);
@@ -575,12 +598,13 @@ public final class DraconicWingMesh {
       safeNormalize(this.tmpW, 0.0F, 0.0F, -1.0F);
       this.tmpW.mul(camberAmp);
 
-      for (int i = 0; i <= MEM_GRID; i++) {
-         float sParam = (float)i / (float)MEM_GRID;
+      int grid = this.activeMemGrid;
+      for (int i = 0; i <= grid; i++) {
+         float sParam = (float)i / (float)grid;
          float sinS = Mth.sin(sParam * (float)Math.PI);
          float scallop = 1.0F - scallopDepth * sinS - (scallopDepth * 0.14F) * Mth.sin(sParam * (float)Math.PI * 3.0F);
-         for (int j = 0; j <= MEM_GRID; j++) {
-            float tParam = (float)j / (float)MEM_GRID;
+         for (int j = 0; j <= grid; j++) {
+            float tParam = (float)j / (float)grid;
             float rScale = 1.0F + (scallop - 1.0F) * (tParam * tParam);
             float uW = (1.0F - sParam) * tParam * rScale;
             float vW = sParam * tParam * rScale;
@@ -593,12 +617,12 @@ public final class DraconicWingMesh {
          }
       }
 
-      for (int i = 0; i <= MEM_GRID; i++) {
+      for (int i = 0; i <= grid; i++) {
          int i0 = Math.max(0, i - 1);
-         int i1 = Math.min(MEM_GRID, i + 1);
-         for (int j = 0; j <= MEM_GRID; j++) {
+         int i1 = Math.min(grid, i + 1);
+         for (int j = 0; j <= grid; j++) {
             int j0 = Math.max(0, j - 1);
-            int j1 = Math.min(MEM_GRID, j + 1);
+            int j1 = Math.min(grid, j + 1);
             this.tmpA.set(this.memGrid[i1][j]).sub(this.memGrid[i0][j]);
             this.tmpB.set(this.memGrid[i][j1]).sub(this.memGrid[i][j0]);
             this.memNorm[i][j].set(this.tmpA).cross(this.tmpB);
@@ -612,14 +636,15 @@ public final class DraconicWingMesh {
       WingSpec spec, int panelIdx, float pulse01
    ) {
       buildMembraneSurface(pRoot, pA, pB, camberAmp, scallopDepth);
+      int grid = this.activeMemGrid;
       float sssWeight = 0.55F + 0.45F * ((panelIdx + 1.0F) / 5.0F);
       int verts = 0;
-      for (int i = 0; i < MEM_GRID; i++) {
-         float s0 = (float)i / (float)MEM_GRID;
-         float s1 = (float)(i + 1) / (float)MEM_GRID;
-         for (int j = 0; j < MEM_GRID; j++) {
-            float t0 = (float)j / (float)MEM_GRID;
-            float t1 = (float)(j + 1) / (float)MEM_GRID;
+      for (int i = 0; i < grid; i++) {
+         float s0 = (float)i / (float)grid;
+         float s1 = (float)(i + 1) / (float)grid;
+         for (int j = 0; j < grid; j++) {
+            float t0 = (float)j / (float)grid;
+            float t1 = (float)(j + 1) / (float)grid;
             emitTri(
                builder,
                this.memGrid[i][j], this.memNorm[i][j], s0, t0,
@@ -645,36 +670,37 @@ public final class DraconicWingMesh {
       WingSpec spec, int panelIdx, float pulse01
    ) {
       buildMembraneSurface(pRoot, pA, pB, camberAmp, scallopDepth);
+      int grid = this.activeMemGrid;
       float sssWeight = 0.55F + 0.45F * ((panelIdx + 1.0F) / 5.0F);
       float panelReach = 0.46F + 0.14F * (1.0F - panelIdx / 5.0F);
       float skirtLen = panelReach * this.solvedWeight;
       float wavePhase = spec.flapPhaseRad() * 1.4F + panelIdx * 1.35F;
-      for (int i = 0; i <= MEM_GRID; i++) {
-         float sParam = (float)i / (float)MEM_GRID;
+      for (int i = 0; i <= grid; i++) {
+         float sParam = (float)i / (float)grid;
          float env = 0.38F + 0.62F * Mth.sin(sParam * (float)Math.PI);
          float wave = Mth.sin(sParam * 6.283185F + wavePhase) * 0.10F * this.solvedWeight;
-         this.tmpA.set(this.memGrid[i][MEM_GRID]).sub(this.memGrid[i][MEM_GRID - 1]);
+         this.tmpA.set(this.memGrid[i][grid]).sub(this.memGrid[i][grid - 1]);
          safeNormalize(this.tmpA, 0.0F, -1.0F, 0.0F);
-         this.flameOuter[i].set(this.memGrid[i][MEM_GRID])
+         this.flameOuter[i].set(this.memGrid[i][grid])
             .fma(skirtLen * env, this.tmpA)
             .fma(-skirtLen * 0.28F * env + wave, this.axisZ);
       }
       int verts = 0;
-      for (int i = 0; i < MEM_GRID; i++) {
-         float s0 = (float)i / (float)MEM_GRID;
-         float s1 = (float)(i + 1) / (float)MEM_GRID;
+      for (int i = 0; i < grid; i++) {
+         float s0 = (float)i / (float)grid;
+         float s1 = (float)(i + 1) / (float)grid;
          emitTri(
             builder,
-            this.memGrid[i][MEM_GRID], this.memNorm[i][MEM_GRID], s0, 0.0F,
-            this.memGrid[i + 1][MEM_GRID], this.memNorm[i + 1][MEM_GRID], s1, 0.0F,
-            this.flameOuter[i + 1], this.memNorm[i + 1][MEM_GRID], s1, 1.0F,
+            this.memGrid[i][grid], this.memNorm[i][grid], s0, 0.0F,
+            this.memGrid[i + 1][grid], this.memNorm[i + 1][grid], s1, 0.0F,
+            this.flameOuter[i + 1], this.memNorm[i + 1][grid], s1, 1.0F,
             spec, PART_WING_FLAME, pulse01, sssWeight
          );
          emitTri(
             builder,
-            this.memGrid[i][MEM_GRID], this.memNorm[i][MEM_GRID], s0, 0.0F,
-            this.flameOuter[i + 1], this.memNorm[i + 1][MEM_GRID], s1, 1.0F,
-            this.flameOuter[i], this.memNorm[i][MEM_GRID], s0, 1.0F,
+            this.memGrid[i][grid], this.memNorm[i][grid], s0, 0.0F,
+            this.flameOuter[i + 1], this.memNorm[i + 1][grid], s1, 1.0F,
+            this.flameOuter[i], this.memNorm[i][grid], s0, 1.0F,
             spec, PART_WING_FLAME, pulse01, sssWeight
          );
          verts += 6;

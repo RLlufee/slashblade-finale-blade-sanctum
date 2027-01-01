@@ -81,6 +81,9 @@ public final class NightfallPresenceFx extends EngineEffect {
    private final NightfallPresenceForm1Builder form1Builder = new NightfallPresenceForm1Builder();
    private final NightfallPresenceForm2Builder form2Builder = new NightfallPresenceForm2Builder();
    private final NightfallPresenceForm2Builder.BuildCounts form2Counts = new NightfallPresenceForm2Builder.BuildCounts();
+   private final NightfallPresenceForm3Builder form3Builder = new NightfallPresenceForm3Builder();
+   private final NightfallPresenceForm3Builder.Form3BuildCounts form3Counts = new NightfallPresenceForm3Builder.Form3BuildCounts();
+   private final NightfallPresenceForm3Pass form3Pass = new NightfallPresenceForm3Pass();
    private final NightfallPresenceSacredPass sacredPass = new NightfallPresenceSacredPass();
    private final NightfallPresenceAuraChoreographer auraChoreographer = new NightfallPresenceAuraChoreographer();
    private final BufferBuilder solidBuilder = new BufferBuilder(262144);
@@ -105,6 +108,7 @@ public final class NightfallPresenceFx extends EngineEffect {
 
    @Nullable private VertexBuffer floorDiscVbo;
    private int floorDiscVerts;
+   private boolean hasForm3FloorDisc;
 
    @Nullable private VertexBuffer shadowVbo;
    private int shadowVerts;
@@ -155,6 +159,7 @@ public final class NightfallPresenceFx extends EngineEffect {
    @Override
    public void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       this.auraChoreographer.collectRibbons(frame, ribbons);
+      NightfallPresenceForm3Vfx.collectRibbons(frame, ribbons);
    }
 
    @Override
@@ -170,7 +175,22 @@ public final class NightfallPresenceFx extends EngineEffect {
    @Override
    public boolean renderWarpMask(FxFrame frame, EnginePipeline.RenderContext ctx) {
       this.ensureFrameBuilt(frame);
-      return this.auraChoreographer.renderWarpMask(frame, ctx);
+      boolean drew = this.auraChoreographer.renderWarpMask(frame, ctx);
+      if (this.form3Pass.renderForm3WarpMask(frame, ctx)) {
+         drew = true;
+      }
+      return drew;
+   }
+
+   @Override
+   public boolean hasAbsorption() {
+      return this.form3Pass.hasEclipse();
+   }
+
+   @Override
+   public boolean renderAbsorption(FxFrame frame, EnginePipeline.RenderContext ctx) {
+      this.ensureFrameBuilt(frame);
+      return this.form3Pass.renderAbsorption(frame, ctx);
    }
 
    @Override
@@ -184,6 +204,7 @@ public final class NightfallPresenceFx extends EngineEffect {
    public boolean hasCustomGeometry() {
       return NightfallShaders.presenceReady()
          && (NightfallPresenceController.INSTANCE.hasVisibleGeometry()
+             || this.form3Pass.hasAnyDraw()
              || this.sacredPass.hasAnyDraw()
              || NightfallDragonVfxOverlay.INSTANCE.hasActiveWork()
              || NightfallWingStormVfx.INSTANCE.hasActiveWork()
@@ -210,7 +231,9 @@ public final class NightfallPresenceFx extends EngineEffect {
       this.activeNormalHeadCount = 0;
       this.activeFadedCount = 0;
       this.floorDiscVerts = 0;
+      this.hasForm3FloorDisc = false;
       this.shadowVerts = 0;
+      this.form3Pass.resetFrame();
       this.sacredPass.resetFrame();
       this.frameHasAnyDraw = false;
       for (int i = 0; i < MAX_NORMAL_HEADS; i++) {
@@ -243,11 +266,15 @@ public final class NightfallPresenceFx extends EngineEffect {
          ShadowProxy.INSTANCE.beginRecordFrame();
       }
 
-      // 1. 常规不透明立体件与活体龙躯合批（f5Vis >= 0.99F）
+      // 1. 常规不透明立体件、活体龙躯与三态双翼/蚀日合批（f5Vis >= 0.99F）
       this.solidBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       this.dragonBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+      this.form3Pass.beginBatch();
       int nVerts = 0;
       int nDragonVerts = 0;
+      int nWingBodyVerts = 0;
+      int nWingFlameVerts = 0;
+      int nEclipseVerts = 0;
       for (NightfallPresenceController.TrackedEntry entry : entries) {
          if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
             continue;
@@ -256,6 +283,7 @@ public final class NightfallPresenceFx extends EngineEffect {
             this.floorRenderer.recordShadowProxySkeleton(entry);
             this.form1Builder.recordShadowProxy(entry);
             this.form2Builder.recordShadowProxy(entry);
+            this.form3Builder.recordShadowProxy(entry);
          }
          if (entry.physics.effectiveAlpha() * cfgAlpha <= 0.005F) {
             continue;
@@ -280,50 +308,48 @@ public final class NightfallPresenceFx extends EngineEffect {
             nVerts += this.form2Counts.solidVerts;
             nDragonVerts += this.form2Counts.dragonVerts;
             this.activeNormalHeadCount += this.form2Counts.headsAdded;
+            this.form3Builder.appendForm3Back(
+               this.solidBuilder, this.dragonBuilder,
+               this.form3Pass.wingBodyBuilder(), this.form3Pass.wingFlameBuilder(), this.form3Pass.eclipseBuilder(),
+               frame, entry, cfgAlpha, this.normalHeadSlots, this.activeNormalHeadCount, MAX_NORMAL_HEADS, this.form3Counts
+            );
+            nVerts += this.form3Counts.solidVerts;
+            nDragonVerts += this.form3Counts.dragonVerts;
+            nWingBodyVerts += this.form3Counts.wingBodyVerts;
+            nWingFlameVerts += this.form3Counts.wingFlameVerts;
+            nEclipseVerts += this.form3Counts.eclipseVerts;
+            this.activeNormalHeadCount += this.form3Counts.headsAdded;
          }
       }
-      this.normalSolidVerts = uploadOrDiscard(this.solidBuilder, nVerts, nVerts > 0 ? this.ensureNormalSolidVbo() : null);
-      this.normalDragonVerts = uploadOrDiscard(this.dragonBuilder, nDragonVerts, nDragonVerts > 0 ? this.ensureNormalDragonVbo() : null);
+      this.normalSolidVerts = uploadOrDiscard(this.solidBuilder, nVerts, nVerts > 0 ? (this.normalSolidVbo = ensureVbo(this.normalSolidVbo)) : null);
+      this.normalDragonVerts = uploadOrDiscard(this.dragonBuilder, nDragonVerts, nDragonVerts > 0 ? (this.normalDragonVbo = ensureVbo(this.normalDragonVbo)) : null);
+      this.form3Pass.finishNormalBatch(nWingBodyVerts, nWingFlameVerts, nEclipseVerts, this.normalFloorLight, this.normalCombat);
 
-      // 1b. 常规半透明神性光学层合批（立式神光轮、灵光羽膜、龙珠光幕、诏纹飘带）
+      // 1b. 常规半透明神性光学层合批
       if (NightfallShaders.presenceSacredReady()) {
          BufferBuilder sacredBb = this.sacredPass.beginBatch();
          int nSacredVerts = 0;
          for (NightfallPresenceController.TrackedEntry entry : entries) {
-            if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
-               continue;
+            if (isAliveRenderable(entry, cfgAlpha) && !entry.physics.needsNearDepthPrePass()) {
+               nSacredVerts += appendAllSacred(sacredBb, frame, entry, cfgAlpha);
             }
-            if (entry.physics.effectiveAlpha() * cfgAlpha <= 0.005F || entry.physics.needsNearDepthPrePass()) {
-               continue;
-            }
-            nSacredVerts += this.floorRenderer.appendFloorSacred(sacredBb, frame, entry, cfgAlpha);
-            nSacredVerts += this.form1Builder.appendForm1Sacred(sacredBb, frame, entry, cfgAlpha);
-            nSacredVerts += this.form2Builder.appendForm2Sacred(sacredBb, frame, entry, cfgAlpha);
          }
          this.sacredPass.finishNormalBatch(nSacredVerts, this.normalFloorLight, this.normalCombat);
       }
 
-      // 2. F5 近距透化玩家独立分批（雕塑、活体龙躯与 V4 龙首合入同一两步 Depth Pre-Pass）
+      // 2. F5 近距透化玩家独立分批（雕塑、活体龙躯、三态双翼/蚀日与 V4 龙首合入同一两步 Depth Pre-Pass）
       for (NightfallPresenceController.TrackedEntry entry : entries) {
-         if (this.activeFadedCount >= MAX_FADED_BATCHES) {
-            break;
-         }
-         if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
-            continue;
-         }
-         if (entry.physics.effectiveAlpha() * cfgAlpha <= 0.005F || !entry.physics.needsNearDepthPrePass()) {
-            continue;
-         }
+         if (this.activeFadedCount >= MAX_FADED_BATCHES) break;
+         if (!isAliveRenderable(entry, cfgAlpha) || !entry.physics.needsNearDepthPrePass()) continue;
          FadedSolidBatch batch = this.fadedBatches[this.activeFadedCount];
          batch.resetHeads();
          this.solidBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
          this.dragonBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+         this.form3Pass.beginBatch();
          int fVerts = this.floorRenderer.appendFloorSolids(this.solidBuilder, frame, entry, cfgAlpha);
          NightfallPresenceSpecs.HeadRenderSlot f1Head = batch.headSlots[0];
          fVerts += this.form1Builder.appendForm1Back(this.solidBuilder, frame, entry, cfgAlpha, f1Head);
-         if (f1Head.active) {
-            batch.headCount++;
-         }
+         if (f1Head.active) batch.headCount++;
          this.form2Builder.appendForm2Back(
             this.solidBuilder, this.dragonBuilder, frame, entry, cfgAlpha,
             batch.headSlots, batch.headCount, MAX_HEADS_PER_PLAYER, this.form2Counts
@@ -331,21 +357,30 @@ public final class NightfallPresenceFx extends EngineEffect {
          fVerts += this.form2Counts.solidVerts;
          int fDragonVerts = this.form2Counts.dragonVerts;
          batch.headCount += this.form2Counts.headsAdded;
+         this.form3Builder.appendForm3Back(
+            this.solidBuilder, this.dragonBuilder,
+            this.form3Pass.wingBodyBuilder(), this.form3Pass.wingFlameBuilder(), this.form3Pass.eclipseBuilder(),
+            frame, entry, cfgAlpha, batch.headSlots, batch.headCount, MAX_HEADS_PER_PLAYER, this.form3Counts
+         );
+         fVerts += this.form3Counts.solidVerts;
+         fDragonVerts += this.form3Counts.dragonVerts;
+         batch.headCount += this.form3Counts.headsAdded;
 
          float pLight = entry.physics.floorLight();
          float pCombat = Mth.clamp(entry.physics.combatSpring.value, 0.0F, 1.0F);
          float pF5Vis = entry.physics.f5NearFadeVis();
          if (NightfallShaders.presenceSacredReady()) {
             BufferBuilder sacredBb = this.sacredPass.beginBatch();
-            int fSacredVerts = this.floorRenderer.appendFloorSacred(sacredBb, frame, entry, cfgAlpha);
-            fSacredVerts += this.form1Builder.appendForm1Sacred(sacredBb, frame, entry, cfgAlpha);
-            fSacredVerts += this.form2Builder.appendForm2Sacred(sacredBb, frame, entry, cfgAlpha);
-            this.sacredPass.finishFadedBatch(fSacredVerts, pF5Vis, pLight, pCombat);
+            this.sacredPass.finishFadedBatch(appendAllSacred(sacredBb, frame, entry, cfgAlpha), pF5Vis, pLight, pCombat);
          }
 
-         int uploadedSolid = uploadOrDiscard(this.solidBuilder, fVerts, fVerts > 0 ? ensureFadedBatchVbo(batch) : null);
-         int uploadedDragon = uploadOrDiscard(this.dragonBuilder, fDragonVerts, fDragonVerts > 0 ? ensureFadedDragonVbo(batch) : null);
-         if (uploadedSolid > 0 || uploadedDragon > 0 || batch.headCount > 0) {
+         int uploadedSolid = uploadOrDiscard(this.solidBuilder, fVerts, fVerts > 0 ? (batch.vbo = ensureVbo(batch.vbo)) : null);
+         int uploadedDragon = uploadOrDiscard(this.dragonBuilder, fDragonVerts, fDragonVerts > 0 ? (batch.dragonVbo = ensureVbo(batch.dragonVbo)) : null);
+         boolean hasForm3Faded = this.form3Pass.finishFadedBatch(
+            this.activeFadedCount, this.form3Counts.wingBodyVerts, this.form3Counts.wingFlameVerts, this.form3Counts.eclipseVerts,
+            pF5Vis, pLight, pCombat
+         );
+         if (uploadedSolid > 0 || uploadedDragon > 0 || batch.headCount > 0 || hasForm3Faded) {
             batch.vertexCount = uploadedSolid;
             batch.dragonVerts = uploadedDragon;
             batch.f5Vis = pF5Vis;
@@ -356,37 +391,30 @@ public final class NightfallPresenceFx extends EngineEffect {
          }
       }
 
-      // 2b. 向水墨绸带覆盖层提交环身盘旋水墨龙云带
+      // 2b. 向水墨绸带覆盖层提交环身盘旋水墨龙云带与三态背侧墨云天帛/翼尖顺风长尾迹
       this.auraChoreographer.submitFrameHelices(frame, entries, cfgAlpha);
+      NightfallPresenceForm3Vfx.submitFrameHelices(frame, entries, cfgAlpha);
 
       // 3. 脚下三态双龙原画盘面合批
       this.floorDiscBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
       int dVerts = 0;
       for (NightfallPresenceController.TrackedEntry entry : entries) {
-         if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
-            continue;
-         }
-         if (entry.physics.effectiveAlpha() * cfgAlpha <= 0.005F) {
-            continue;
-         }
+         if (!isAliveRenderable(entry, cfgAlpha)) continue;
+         if (entry.physics.finalFormWeight() > 0.02F) this.hasForm3FloorDisc = true;
          dVerts += this.floorRenderer.appendFloorHaloDiscs(this.floorDiscBuilder, frame, entry, cfgAlpha);
       }
-      this.floorDiscVerts = uploadOrDiscard(this.floorDiscBuilder, dVerts, dVerts > 0 ? this.ensureFloorDiscVbo() : null);
+      this.floorDiscVerts = uploadOrDiscard(this.floorDiscBuilder, dVerts, dVerts > 0 ? (this.floorDiscVbo = ensureVbo(this.floorDiscVbo)) : null);
 
       // 4. 无光影 Stage 1b 贴地动态暗影合批
       if (!writeShadowProxy) {
          this.shadowBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
          int sVerts = 0;
          for (NightfallPresenceController.TrackedEntry entry : entries) {
-            if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
-               continue;
+            if (isAliveRenderable(entry, cfgAlpha)) {
+               sVerts += this.floorRenderer.appendGroundShadowQuad(this.shadowBuilder, frame, entry, cfgAlpha);
             }
-            if (entry.physics.effectiveAlpha() * cfgAlpha <= 0.005F) {
-               continue;
-            }
-            sVerts += this.floorRenderer.appendGroundShadowQuad(this.shadowBuilder, frame, entry, cfgAlpha);
          }
-         this.shadowVerts = uploadOrDiscard(this.shadowBuilder, sVerts, sVerts > 0 ? this.ensureShadowVbo() : null);
+         this.shadowVerts = uploadOrDiscard(this.shadowBuilder, sVerts, sVerts > 0 ? (this.shadowVbo = ensureVbo(this.shadowVbo)) : null);
       } else {
          ShadowProxy.INSTANCE.commitAndSwap();
       }
@@ -397,6 +425,7 @@ public final class NightfallPresenceFx extends EngineEffect {
          || this.activeFadedCount > 0
          || this.floorDiscVerts > 0
          || this.shadowVerts > 0
+         || this.form3Pass.hasAnyDraw()
          || this.sacredPass.hasAnyDraw()
          || NightfallDragonVfxOverlay.INSTANCE.hasActiveWork()
          || NightfallWingStormVfx.INSTANCE.hasActiveWork()
@@ -417,12 +446,21 @@ public final class NightfallPresenceFx extends EngineEffect {
       RenderSystem.disableDepthTest();
       RenderSystem.depthMask(false);
       RenderSystem.disableCull();
+      int haloTex = NightfallShaders.presenceDragonHaloTexId();
+      int form3FloorTex = NightfallShaders.presenceForm3FloorTexId();
       RenderSystem.setShaderTexture(0, ctx.depthTex());
-      RenderSystem.setShaderTexture(1, NightfallShaders.presenceDragonHaloTexId());
+      RenderSystem.setShaderTexture(1, haloTex);
       floorShd.setSampler("Sampler0", ctx.depthTex());
-      floorShd.setSampler("Sampler1", NightfallShaders.presenceDragonHaloTexId());
+      floorShd.setSampler("Sampler1", haloTex);
+      if (form3FloorTex > 0) {
+         RenderSystem.setShaderTexture(2, form3FloorTex);
+         floorShd.setSampler("Sampler2", form3FloorTex);
+      } else {
+         floorShd.setSampler("Sampler2", haloTex);
+      }
       bindFrameUniforms(floorShd, frame, ctx);
       floorShd.safeGetUniform("FloorMeta").set(2.0F, 1.0F, ctx.noise3dTex() > 0 ? 1.0F : 0.0F, 1.0F);
+      floorShd.safeGetUniform("FloorExtra").set(0.0F, 0.0F, 0.0F, 0.0F);
 
       this.shadowVbo.bind();
       floorShd.apply();
@@ -468,22 +506,13 @@ public final class NightfallPresenceFx extends EngineEffect {
             GlGuard.syncBlendCache();
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-
-            drawFloorDiscPass(floorShd, this.floorDiscVbo, frame, ctx, haloTex, 0.0F, 1.0F, hasNoise);
+            drawFloorDiscPass(floorShd, this.floorDiscVbo, frame, ctx, haloTex, 0.0F, 1.0F, hasNoise, this.hasForm3FloorDisc);
             drew = true;
          }
 
          // 2. 常规不透明 3D 雕塑件（单趟写共享 D24 + Body）
          if (this.normalSolidVerts > 0 && this.normalSolidVbo != null) {
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(ctx.hasGeoDepth());
-            RenderSystem.enableCull();
-            GlGuard.syncBlendCache();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-
+            applySolidGlState(false, true, ctx.hasGeoDepth());
             drawSolidPass(
                solidShd, this.normalSolidVbo, frame, ctx, scaleTex,
                1.0F, this.normalHeatFactor, this.normalFloorLight, this.normalCombat, hasNoise, false
@@ -500,35 +529,33 @@ public final class NightfallPresenceFx extends EngineEffect {
          // 2c. 常态不透明 V4 雕塑魔龙首（静态 VBO，与常规雕塑共写 D24）
          for (int i = 0; i < this.activeNormalHeadCount; i++) {
             NightfallPresenceSpecs.HeadRenderSlot hs = this.normalHeadSlots[i];
-            if (!hs.active) {
-               continue;
-            }
-            if (NightfallDragonHeadMesh.INSTANCE.renderPresenceBody(
+            if (hs.active && NightfallDragonHeadMesh.INSTANCE.renderPresenceBody(
                hs.skullMat, hs.jawMat, hs.toSpineStyle(1.0F), false, true, frame, ctx
             )) {
                drew = true;
             }
          }
 
-         // 3. F5 近距透化玩家：雕塑、活体龙躯与 V4 龙首合并在同一两步 Depth Pre-Pass 中，避免跨件双层自透
+         // 2d. 常态不透明三态巨翼实体与死黑蚀日扁球（写入共享 D24 与极暗底）
+         if (this.form3Pass.renderNormalOpaqueBody(frame, ctx)) {
+            drew = true;
+         }
+
+         // 3. F5 近距透化玩家：雕塑、活体龙躯、三态双翼/蚀日与 V4 龙首合并在同一两步 Depth Pre-Pass 中
          for (int i = 0; i < this.activeFadedCount; i++) {
             FadedSolidBatch batch = this.fadedBatches[i];
             setNearVisibility(dragonBodyShd, batch.f5Vis);
             boolean hasSolid = batch.vertexCount > 0 && batch.vbo != null;
             boolean hasDragon = batch.dragonVerts > 0 && batch.dragonVbo != null && dragonBodyShd != null;
             boolean hasHeads = batch.headCount > 0;
-            if (!hasSolid && !hasDragon && !hasHeads) {
+            boolean hasForm3 = this.form3Pass.hasFadedSlot(i);
+            if (!hasSolid && !hasDragon && !hasHeads && !hasForm3) {
                continue;
             }
             if (ctx.hasGeoDepth()) {
-               // Pass A：将同玩家的动态雕塑、活体龙躯与静态龙首最前表层一并写入共享 D24
+               // Pass A：将同玩家的动态雕塑、活体龙躯、三态双翼/蚀日与静态龙首最前表层一并写入共享 D24
                if (hasSolid) {
-                  RenderSystem.colorMask(false, false, false, false);
-                  RenderSystem.enableDepthTest();
-                  RenderSystem.depthFunc(GL11.GL_LESS);
-                  RenderSystem.depthMask(true);
-                  RenderSystem.enableCull();
-                  RenderSystem.disableBlend();
+                  applySolidGlState(true, true, true);
                   drawSolidPass(
                      solidShd, batch.vbo, frame, ctx, scaleTex,
                      batch.f5Vis, batch.heatFactor, batch.floorLight, batch.combat, hasNoise, true
@@ -545,18 +572,14 @@ public final class NightfallPresenceFx extends EngineEffect {
                      );
                   }
                }
+               if (hasForm3) {
+                  this.form3Pass.renderFadedDepthPrePass(i, frame, ctx);
+               }
             }
 
             // Pass B：按 GL_LEQUAL 仅对最前可见表层输出平滑预乘透化
             if (hasSolid) {
-               RenderSystem.colorMask(true, true, true, true);
-               RenderSystem.enableDepthTest();
-               RenderSystem.depthFunc(GL11.GL_LEQUAL);
-               RenderSystem.depthMask(false);
-               RenderSystem.enableCull();
-               GlGuard.syncBlendCache();
-               RenderSystem.enableBlend();
-               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+               applySolidGlState(false, true, false);
                drawSolidPass(
                   solidShd, batch.vbo, frame, ctx, scaleTex,
                   batch.f5Vis, batch.heatFactor, batch.floorLight, batch.combat, hasNoise, false
@@ -575,6 +598,14 @@ public final class NightfallPresenceFx extends EngineEffect {
                   drew = true;
                }
             }
+            if (hasForm3 && this.form3Pass.renderFadedOpaqueBody(i, frame, ctx)) {
+               drew = true;
+            }
+         }
+
+         // 3a. 三态巨翼弯月暗焰拖裙（只读共享 D24，位于全部不透明件之后）
+         if (this.form3Pass.renderWingFlamesBody(frame, ctx)) {
+            drew = true;
          }
 
          // 3b. 半透明神性光学层 Body 预乘压底（位于 3D 雕塑与双龙写完共享 D24 之后，只读深度双面绘制）
@@ -583,17 +614,12 @@ public final class NightfallPresenceFx extends EngineEffect {
          }
 
          // 4. 挂载永夜引擎水墨暗烟、龙气绸带与风暴层 Body 预乘通道（按帧序号去重避免与沙盒重复绘制）
-         if (NightfallAtmosphereEmitter.INSTANCE.renderDarkSmokeCustom(frame, ctx)) {
-            drew = true;
-         }
-         if (NightfallDragonVfxOverlay.INSTANCE.renderBody(frame, ctx)) {
-            drew = true;
-         }
-         if (NightfallWingStormVfx.INSTANCE.renderBody(frame, ctx)) {
-            drew = true;
-         }
+         if (NightfallAtmosphereEmitter.INSTANCE.renderDarkSmokeCustom(frame, ctx)) drew = true;
+         if (NightfallDragonVfxOverlay.INSTANCE.renderBody(frame, ctx)) drew = true;
+         if (NightfallWingStormVfx.INSTANCE.renderBody(frame, ctx)) drew = true;
       } finally {
          setNearVisibility(dragonBodyShd, 1.0F);
+         NightfallPresenceForm3Pass.resetWingUniformDefaults(NightfallShaders.dragonWing);
          RenderSystem.colorMask(true, true, true, true);
          RenderSystem.depthMask(false);
          RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -634,21 +660,13 @@ public final class NightfallPresenceFx extends EngineEffect {
             GlGuard.syncBlendCache();
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
-
-            drawFloorDiscPass(floorShd, this.floorDiscVbo, frame, ctx, haloTex, 1.0F, 1.05F, hasNoise);
+            drawFloorDiscPass(floorShd, this.floorDiscVbo, frame, ctx, haloTex, 1.0F, 1.05F, hasNoise, this.hasForm3FloorDisc);
             drew = true;
          }
 
          // 2. 立体雕塑 HDR 焦点高光（读共享 D24 自遮挡，F5 近距批次自动按 vis^2 压制）
          if (this.normalSolidVerts > 0 && this.normalSolidVbo != null) {
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(false);
-            RenderSystem.enableCull();
-            GlGuard.syncBlendCache();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
-
+            applySolidGlState(false, false, false);
             drawSolidPass(
                hdrShd, this.normalSolidVbo, frame, ctx, 0,
                1.0F, this.normalHeatFactor, this.normalFloorLight, this.normalCombat, hasNoise, false
@@ -665,14 +683,7 @@ public final class NightfallPresenceFx extends EngineEffect {
             FadedSolidBatch batch = this.fadedBatches[i];
             setNearVisibility(dragonHdrShd, batch.f5Vis);
             if (batch.vertexCount > 0 && batch.vbo != null) {
-               RenderSystem.enableDepthTest();
-               RenderSystem.depthFunc(GL11.GL_LEQUAL);
-               RenderSystem.depthMask(false);
-               RenderSystem.enableCull();
-               GlGuard.syncBlendCache();
-               RenderSystem.enableBlend();
-               RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
-
+               applySolidGlState(false, false, false);
                drawSolidPass(
                   hdrShd, batch.vbo, frame, ctx, 0,
                   batch.f5Vis, batch.heatFactor, batch.floorLight, batch.combat, hasNoise, false
@@ -696,14 +707,16 @@ public final class NightfallPresenceFx extends EngineEffect {
          setNearVisibility(dragonHdrShd, 1.0F);
          for (int i = 0; i < this.activeNormalHeadCount; i++) {
             NightfallPresenceSpecs.HeadRenderSlot hs = this.normalHeadSlots[i];
-            if (!hs.active) {
-               continue;
-            }
-            if (NightfallDragonHeadMesh.INSTANCE.renderHdr(
+            if (hs.active && NightfallDragonHeadMesh.INSTANCE.renderHdr(
                hs.skullMat, hs.jawMat, hs.toSpineStyle(1.0F), 0.92F, frame, ctx
             )) {
                drew = true;
             }
+         }
+
+         // 2a. 三态巨翼主体与弯月暗焰裙 HDR 通道（离开恢复 NearVisibility=1.0F）
+         if (this.form3Pass.renderHdr(frame, ctx)) {
+            drew = true;
          }
 
          // 2b. 半透明神性光学层 HDR 加法辉光（只读共享 D24，F5 近距透化由着色器按 vis^2 衰减）
@@ -712,20 +725,62 @@ public final class NightfallPresenceFx extends EngineEffect {
          }
 
          // 3. 挂载永夜引擎水墨流光绸带、古龙气环、3D 雷电弧与风暴层 HDR 通道（按帧序号去重）
-         if (NightfallDragonVfxOverlay.INSTANCE.renderHdr(frame, ctx)) {
-            drew = true;
-         }
-         if (NightfallWingStormVfx.INSTANCE.renderHdr(frame, ctx)) {
-            drew = true;
-         }
+         if (NightfallDragonVfxOverlay.INSTANCE.renderHdr(frame, ctx)) drew = true;
+         if (NightfallWingStormVfx.INSTANCE.renderHdr(frame, ctx)) drew = true;
       } finally {
          setNearVisibility(dragonHdrShd, 1.0F);
+         NightfallPresenceForm3Pass.resetWingUniformDefaults(NightfallShaders.dragonWingHdr);
          RenderSystem.depthMask(false);
          RenderSystem.depthFunc(GL11.GL_LEQUAL);
          RenderSystem.disableDepthTest();
          RenderSystem.disableCull();
       }
       return drew;
+   }
+
+   private static boolean isAliveRenderable(NightfallPresenceController.TrackedEntry entry, float cfgAlpha) {
+      return entry.player != null && !entry.player.isRemoved() && entry.player.isAlive()
+         && entry.physics.effectiveAlpha() * cfgAlpha > 0.005F;
+   }
+
+   private int appendAllSacred(BufferBuilder bb, FxFrame frame, NightfallPresenceController.TrackedEntry entry, float cfgAlpha) {
+      return this.floorRenderer.appendFloorSacred(bb, frame, entry, cfgAlpha)
+         + this.form1Builder.appendForm1Sacred(bb, frame, entry, cfgAlpha)
+         + this.form2Builder.appendForm2Sacred(bb, frame, entry, cfgAlpha)
+         + this.form3Builder.appendForm3Sacred(bb, frame, entry, cfgAlpha);
+   }
+
+   private static void applySolidGlState(boolean depthPrePass, boolean bodyPass, boolean writeDepth) {
+      applyMeshGlState(depthPrePass, bodyPass, writeDepth, true, true);
+   }
+
+   private static void applyMeshGlState(boolean depthPrePass, boolean bodyPass, boolean writeDepth, boolean cull, boolean hasDepth) {
+      if (depthPrePass) {
+         RenderSystem.colorMask(false, false, false, false);
+         RenderSystem.enableDepthTest();
+         RenderSystem.depthFunc(GL11.GL_LESS);
+         RenderSystem.depthMask(true);
+         if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
+         RenderSystem.disableBlend();
+         return;
+      }
+      RenderSystem.colorMask(true, true, true, bodyPass);
+      if (hasDepth) {
+         RenderSystem.enableDepthTest();
+         RenderSystem.depthFunc(GL11.GL_LEQUAL);
+         RenderSystem.depthMask(bodyPass && writeDepth);
+      } else {
+         RenderSystem.disableDepthTest();
+         RenderSystem.depthMask(false);
+      }
+      if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
+      GlGuard.syncBlendCache();
+      RenderSystem.enableBlend();
+      if (bodyPass) {
+         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+      } else {
+         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
+      }
    }
 
    // 龙首和脊线共用 D1 着色器，离开近距批次时恢复常规可见度。
@@ -745,14 +800,20 @@ public final class NightfallPresenceFx extends EngineEffect {
 
    private static void drawFloorDiscPass(
       ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx,
-      int haloTex, float mode, float hdrGain, boolean hasNoise
+      int haloTex, float mode, float hdrGain, boolean hasNoise, boolean hasForm3Floor
    ) {
       RenderSystem.setShaderTexture(0, ctx.depthTex());
       RenderSystem.setShaderTexture(1, haloTex);
       shader.setSampler("Sampler0", ctx.depthTex());
       shader.setSampler("Sampler1", haloTex);
+      int form3FloorTex = NightfallShaders.presenceForm3FloorTexId();
+      if (form3FloorTex > 0) {
+         RenderSystem.setShaderTexture(2, form3FloorTex);
+         shader.setSampler("Sampler2", form3FloorTex);
+      }
       bindFrameUniforms(shader, frame, ctx);
       shader.safeGetUniform("FloorMeta").set(mode, 1.0F, hasNoise ? 1.0F : 0.0F, hdrGain);
+      shader.safeGetUniform("FloorExtra").set((hasForm3Floor && form3FloorTex > 0) ? 1.0F : 0.0F, 0.0F, 0.0F, 0.0F);
 
       vbo.bind();
       shader.apply();
@@ -802,43 +863,10 @@ public final class NightfallPresenceFx extends EngineEffect {
    }
 
    private static void drawDragonSpinePass(
-      ShaderInstance shader,
-      VertexBuffer vbo,
-      FxFrame frame,
-      EnginePipeline.RenderContext ctx,
-      float alphaScale,
-      float gain,
-      boolean bodyPass,
-      boolean depthPrePass,
-      boolean writeDepth
+      ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx,
+      float alphaScale, float gain, boolean bodyPass, boolean depthPrePass, boolean writeDepth
    ) {
-      if (depthPrePass) {
-         RenderSystem.colorMask(false, false, false, false);
-         RenderSystem.enableDepthTest();
-         RenderSystem.depthFunc(GL11.GL_LESS);
-         RenderSystem.depthMask(true);
-         RenderSystem.disableCull();
-         RenderSystem.disableBlend();
-      } else {
-         RenderSystem.colorMask(true, true, true, true);
-         if (ctx.hasGeoDepth()) {
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(bodyPass && writeDepth);
-         } else {
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-         }
-         RenderSystem.disableCull();
-         GlGuard.syncBlendCache();
-         RenderSystem.enableBlend();
-         if (bodyPass) {
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-         } else {
-            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
-         }
-      }
-
+      applyMeshGlState(depthPrePass, bodyPass, writeDepth, false, ctx.hasGeoDepth());
       bindFrameUniforms(shader, frame, ctx);
       shader.safeGetUniform("LocalMat").set(IDENTITY);
       // DragonMeta.y = -1.0 使着色器读取每顶点 vColor.g，实现同批次双龙一紫一古金分离
@@ -846,37 +874,27 @@ public final class NightfallPresenceFx extends EngineEffect {
       shader.safeGetUniform("HeadState").set(0.0F, 0.0F, 0.0F, depthPrePass ? 1.0F : 0.0F);
       shader.setSampler("Sampler0", ctx.depthTex());
       int flameTexId = NightfallShaders.vfxInkFlameTexId();
-      if (flameTexId > 0) {
-         shader.setSampler("Sampler1", flameTexId);
-      }
+      if (flameTexId > 0) shader.setSampler("Sampler1", flameTexId);
       int scaleTexId = NightfallShaders.vfxDragonScaleTexId();
-      if (scaleTexId > 0) {
-         shader.setSampler("Sampler2", scaleTexId);
-      }
+      if (scaleTexId > 0) shader.setSampler("Sampler2", scaleTexId);
 
       vbo.bind();
       shader.apply();
       try {
-         if (depthPrePass) {
-            RenderSystem.disableBlend();
-         }
+         if (depthPrePass) RenderSystem.disableBlend();
          EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
          vbo.draw();
       } finally {
-         RenderSystem.colorMask(true, true, true, true);
+         RenderSystem.colorMask(true, true, true, bodyPass);
          GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          shader.clear();
          VertexBuffer.unbind();
       }
    }
 
-   private static int uploadOrDiscard(
-      BufferBuilder builder, int vertexCount, VertexBuffer vbo
-   ) {
+   private static int uploadOrDiscard(BufferBuilder builder, int vertexCount, @Nullable VertexBuffer vbo) {
       BufferBuilder.RenderedBuffer rendered = builder.endOrDiscardIfEmpty();
-      if (rendered == null) {
-         return 0;
-      }
+      if (rendered == null) return 0;
       if (vbo == null || vertexCount != rendered.drawState().vertexCount()) {
          rendered.release();
          throw new IllegalStateException("常驻奇观顶点计数与批次不一致");
@@ -890,49 +908,24 @@ public final class NightfallPresenceFx extends EngineEffect {
       return vertexCount;
    }
 
-   private VertexBuffer ensureNormalSolidVbo() {
-      if (this.normalSolidVbo == null) this.normalSolidVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.normalSolidVbo;
-   }
-
-   private VertexBuffer ensureNormalDragonVbo() {
-      if (this.normalDragonVbo == null) this.normalDragonVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.normalDragonVbo;
-   }
-
-   private static VertexBuffer ensureFadedBatchVbo(FadedSolidBatch batch) {
-      if (batch.vbo == null) batch.vbo = new VertexBuffer(Usage.DYNAMIC);
-      return batch.vbo;
-   }
-
-   private static VertexBuffer ensureFadedDragonVbo(FadedSolidBatch batch) {
-      if (batch.dragonVbo == null) batch.dragonVbo = new VertexBuffer(Usage.DYNAMIC);
-      return batch.dragonVbo;
-   }
-
-   private VertexBuffer ensureFloorDiscVbo() {
-      if (this.floorDiscVbo == null) this.floorDiscVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.floorDiscVbo;
-   }
-
-   private VertexBuffer ensureShadowVbo() {
-      if (this.shadowVbo == null) this.shadowVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.shadowVbo;
+   private static VertexBuffer ensureVbo(@Nullable VertexBuffer existing) {
+      return existing != null ? existing : new VertexBuffer(Usage.DYNAMIC);
    }
 
    /** 释放全部动态 VBO 资源（资源重载、退出世界或销毁引擎时调用）。 */
    public void destroyGpu() {
-      if (this.normalSolidVbo != null) { this.normalSolidVbo.close(); this.normalSolidVbo = null; }
-      if (this.normalDragonVbo != null) { this.normalDragonVbo.close(); this.normalDragonVbo = null; }
+      this.normalSolidVbo = closeVbo(this.normalSolidVbo);
+      this.normalDragonVbo = closeVbo(this.normalDragonVbo);
       for (FadedSolidBatch batch : this.fadedBatches) {
-         if (batch.vbo != null) { batch.vbo.close(); batch.vbo = null; }
-         if (batch.dragonVbo != null) { batch.dragonVbo.close(); batch.dragonVbo = null; }
+         batch.vbo = closeVbo(batch.vbo);
+         batch.dragonVbo = closeVbo(batch.dragonVbo);
          batch.vertexCount = 0;
          batch.dragonVerts = 0;
          batch.resetHeads();
       }
-      if (this.floorDiscVbo != null) { this.floorDiscVbo.close(); this.floorDiscVbo = null; }
-      if (this.shadowVbo != null) { this.shadowVbo.close(); this.shadowVbo = null; }
+      this.floorDiscVbo = closeVbo(this.floorDiscVbo);
+      this.shadowVbo = closeVbo(this.shadowVbo);
+      this.form3Pass.destroyGpu();
       this.sacredPass.destroyGpu();
       this.auraChoreographer.destroyGpu();
       this.normalSolidVerts = 0;
@@ -940,9 +933,16 @@ public final class NightfallPresenceFx extends EngineEffect {
       this.activeNormalHeadCount = 0;
       this.activeFadedCount = 0;
       this.floorDiscVerts = 0;
+      this.hasForm3FloorDisc = false;
       this.shadowVerts = 0;
       this.frameHasAnyDraw = false;
       this.lastBuiltFrameSeq = Integer.MIN_VALUE;
+   }
+
+   @Nullable
+   private static VertexBuffer closeVbo(@Nullable VertexBuffer vbo) {
+      if (vbo != null) vbo.close();
+      return null;
    }
 
    @Override

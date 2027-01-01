@@ -96,6 +96,9 @@ public final class NightfallPresencePhysics {
    private float f5NearFadeVis = 1.0F;
    private float wingFlapPhaseRad;
    private float currentWingFlap;
+   private float leftWingDownImpulse;
+   private float rightWingDownImpulse;
+   private int orbChargeMask = 0xFF;
    private String poseTag = "stand";
 
    // Z 键实景龙蜕状态机
@@ -150,6 +153,9 @@ public final class NightfallPresencePhysics {
       this.probeTickCooldown = 0;
       this.lastForcedCave = false;
       this.f5NearFadeVis = 1.0F;
+      this.leftWingDownImpulse = 0.0F;
+      this.rightWingDownImpulse = 0.0F;
+      this.orbChargeMask = 0xFF;
       this.ascensionActive = false;
       this.fpEdgeSweepAge = -1.0F;
       this.eclipseCooldownRemainSec = 0.0F;
@@ -556,6 +562,12 @@ public final class NightfallPresencePhysics {
       float cl = this.clearance();
       float flapAmp = Mth.lerp(this.hoverSpring.value, 0.10F, 0.30F) * (0.35F + 0.65F * cl);
       this.currentWingFlap = Mth.sin(this.wingFlapPhaseRad) * flapAmp;
+      // 下拍阶段（cos < 0）触发双翼风压冲量，供三态弯月墨风与空间爪痕同步拍翼节拍。
+      float downRateL = Math.max(0.0F, -Mth.cos(this.wingFlapPhaseRad));
+      float downRateR = Math.max(0.0F, -Mth.cos(this.wingFlapPhaseRad - 0.18F));
+      float boost = (0.55F + 0.45F * Math.max(this.hoverSpring.value, this.combatSpring.value)) * (0.35F + 0.65F * cl);
+      this.leftWingDownImpulse = Mth.clamp(downRateL * downRateL * boost, 0.0F, 1.0F);
+      this.rightWingDownImpulse = Mth.clamp(downRateR * downRateR * boost, 0.0F, 1.0F);
    }
 
    /** 计算当前帧玩家全姿态脊背正交基（站立/潜行/游泳/鞘翅/骑乘/穿重甲）。 */
@@ -825,6 +837,23 @@ public final class NightfallPresencePhysics {
 
    public float currentWingFlap() {
       return this.currentWingFlap;
+   }
+
+   public float leftWingDownImpulse() {
+      return this.leftWingDownImpulse;
+   }
+
+   public float rightWingDownImpulse() {
+      return this.rightWingDownImpulse;
+   }
+
+   /** 返回三态上半 228 度 8 龙珠充能掩码（低 8 位对应 0..7 号龙珠，供龙祭联动）。 */
+   public int orbChargeMask() {
+      return this.orbChargeMask;
+   }
+
+   public void setOrbChargeMask(int mask) {
+      this.orbChargeMask = mask & 0xFF;
    }
 
    public String poseTag() {

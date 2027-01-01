@@ -20,6 +20,7 @@ final class NightfallPresenceSovereignParts {
    static final int SACRED_PILLAR = 2;
    static final int SACRED_RUNE_RIBBON = 3;
    static final int SACRED_LIGHTNING_ARC = 4;
+   static final int SACRED_ECLIPSE_CORONA = 5;
 
    private static final float TAU = (float)(Math.PI * 2.0D);
 
@@ -416,6 +417,19 @@ final class NightfallPresenceSovereignParts {
    int emitSacredHaloDisc(
       BufferBuilder bb, Matrix4f xform, float radius, int formByte, int accentByte, float alpha01
    ) {
+      return emitSacredDiscWithMode(bb, xform, radius, SACRED_HALO, formByte, accentByte, alpha01);
+   }
+
+   /** 发射三态黑蚀日外溢日冕光盘（{@code vSacredMode = 5}，局部 XY 平面，UV ∈ [-1,1]^2）。 */
+   int emitSacredEclipseCoronaDisc(
+      BufferBuilder bb, Matrix4f xform, float radius, int accentByte, float alpha01
+   ) {
+      return emitSacredDiscWithMode(bb, xform, radius, SACRED_ECLIPSE_CORONA, 255, accentByte, alpha01);
+   }
+
+   private int emitSacredDiscWithMode(
+      BufferBuilder bb, Matrix4f xform, float radius, int mode, int formByte, int accentByte, float alpha01
+   ) {
       xform.transformPosition(-radius, -radius, 0.0F, this.tmpA);
       xform.transformPosition(radius, -radius, 0.0F, this.tmpB);
       xform.transformPosition(radius, radius, 0.0F, this.tmpC);
@@ -423,7 +437,7 @@ final class NightfallPresenceSovereignParts {
       return emitSacredQuad(
          bb, this.tmpA, this.tmpB, this.tmpC, this.tmpD,
          -1.0F, -1.0F, 1.0F, 1.0F,
-         SACRED_HALO, formByte, accentByte, NightfallPresencePrimitives.toByte(alpha01)
+         mode, formByte, accentByte, NightfallPresencePrimitives.toByte(alpha01)
       );
    }
 
