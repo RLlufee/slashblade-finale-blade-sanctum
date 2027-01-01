@@ -132,6 +132,7 @@ public final class NightfallAtmosphereEmitter {
    private final Vector3f tmpAxisU = new Vector3f();
    private final Vector3f tmpAxisV = new Vector3f();
    private int tickCounter;
+   private int renderedSmokeSeq = -1;
    private float lastSmokeForm = 1.0F;
    private int rngState = 0x5EED1234;
 
@@ -149,8 +150,14 @@ public final class NightfallAtmosphereEmitter {
       return this.smokeCount > 0;
    }
 
+   /** 显式同步暗烟着色器形态参数（0.0 时不含暖金滚边）。 */
+   public void setLastSmokeForm(float form01) {
+      this.lastSmokeForm = Mth.clamp(form01, 0.0F, 1.0F);
+   }
+
    public void clear() {
       this.smokeCount = 0;
+      this.renderedSmokeSeq = -1;
       for (TrailSlot slot : this.trails) {
          slot.key = Integer.MIN_VALUE;
          slot.filled = 0;
@@ -249,6 +256,11 @@ public final class NightfallAtmosphereEmitter {
       if (this.smokeCount <= 0 || shader == null || smokeTexId <= 0) {
          return false;
       }
+      int seq = ctx.frameCounter();
+      if (this.renderedSmokeSeq == seq) {
+         return false;
+      }
+      this.renderedSmokeSeq = seq;
       float pt = frame.partialTick;
       double camX = frame.camera.x;
       double camY = frame.camera.y;
@@ -356,15 +368,18 @@ public final class NightfallAtmosphereEmitter {
       return true;
    }
 
-   /** 三态调色板：一态不含金色（0% 金），二态紫底熔金，三态紫为主仅热点点缀古金。 */
+   /** 三态调色板：一态不含暖金（0% 金），二态紫底真金，三态紫为主仅热点点缀古金。 */
    public static int pickAccentRgb(float formState01, boolean goldFocus, float rng01) {
       if (formState01 < 0.28F) {
-         return rng01 > 0.76F ? 0xC420A6 : 0x942AF2;
+         return rng01 > 0.78F ? 0xC9186A : (rng01 > 0.36F ? 0x9E36FF : 0x7B1CFA);
       }
       if (formState01 < 0.72F) {
-         return (goldFocus || rng01 > 0.36F) ? 0xF8A61C : 0x9228EE;
+         if (goldFocus || rng01 > 0.38F) {
+            return rng01 > 0.62F ? 0xFFD866 : 0xFFAE29;
+         }
+         return rng01 > 0.18F ? 0xB052FF : 0x7B1CFA;
       }
-      return (goldFocus && rng01 > 0.35F) ? 0xE69A20 : 0x8E24F2;
+      return (goldFocus && rng01 > 0.35F) ? 0xF5C242 : 0x9632FA;
    }
 
    /** D1 活体龙躯每 tick 多尺度粒子风暴与水墨翻卷魔气发射。 */

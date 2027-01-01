@@ -89,6 +89,8 @@ public final class NightfallWingStormVfx {
    private int riftVerts;
    private int shardVerts;
    private int builtFrameSeq = -1;
+   private int renderedBodySeq = -1;
+   private int renderedHdrSeq = -1;
 
    private int tickCounter;
    private int lastGustTickL = -100;
@@ -166,6 +168,8 @@ public final class NightfallWingStormVfx {
       this.riftVerts = 0;
       this.shardVerts = 0;
       this.builtFrameSeq = -1;
+      this.renderedBodySeq = -1;
+      this.renderedHdrSeq = -1;
       if (this.gustVbo != null) {
          this.gustVbo.close();
          this.gustVbo = null;
@@ -542,7 +546,12 @@ public final class NightfallWingStormVfx {
       if (shader == null || !hasActiveWork()) {
          return false;
       }
-      rebuildVbosIfNeeded(frame, ctx.frameCounter());
+      int seq = ctx.frameCounter();
+      if (this.renderedBodySeq == seq) {
+         return false;
+      }
+      this.renderedBodySeq = seq;
+      rebuildVbosIfNeeded(frame, seq);
       boolean drew = false;
       if (this.gustVerts > 0 && this.gustVbo != null) {
          NightfallInkVfxRenderer.drawOverlayVbo(this.gustVbo, shader, frame, ctx, true, 3.0F, this.dominantForm01, 1.04F, NightfallShaders.vfxWingGustTexId());
@@ -564,7 +573,12 @@ public final class NightfallWingStormVfx {
       if (shader == null || !hasActiveWork()) {
          return false;
       }
-      rebuildVbosIfNeeded(frame, ctx.frameCounter());
+      int seq = ctx.frameCounter();
+      if (this.renderedHdrSeq == seq) {
+         return false;
+      }
+      this.renderedHdrSeq = seq;
+      rebuildVbosIfNeeded(frame, seq);
       boolean drew = false;
       float hdrBoost = this.dominantSurge ? 1.24F : 1.08F;
       if (this.gustVerts > 0 && this.gustVbo != null) {
@@ -747,6 +761,43 @@ public final class NightfallWingStormVfx {
    void setDominantContext(float form01, boolean surge) {
       this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
       this.dominantSurge = surge;
+   }
+
+   /** 供常驻奇观同步风暴层形态与爆发上下文。 */
+   public void setPresenceDominantContext(float form01, boolean surge) {
+      setDominantContext(form01, surge);
+   }
+
+   /** 供常驻奇观提交弯月墨风弧（自动应用形态金色缩放，一态不含暖金）。 */
+   public void spawnPresenceCrescentGust(
+      double cx, double cy, double cz,
+      float vx, float vy, float vz,
+      Vector3f outAxis, Vector3f sweepAxis,
+      float rStart, float rEnd, float form01, float goldBias, float alpha, int maxAge
+   ) {
+      spawnCrescentGust(cx, cy, cz, vx, vy, vz, outAxis, sweepAxis, rStart, rEnd,
+         goldBias * formGoldScale(form01), alpha, maxAge);
+   }
+
+   /** 供常驻奇观提交深渊空间撕裂爪痕（一态关闭暖金通道）。 */
+   public void spawnPresenceVoidRift(
+      double cx, double cy, double cz,
+      float vx, float vy, float vz,
+      Vector3f axis, float halfW, float halfH, int cellIndex, boolean mirrorU,
+      float form01, float goldBias, float alpha, int maxAge
+   ) {
+      spawnVoidRift(cx, cy, cz, vx, vy, vz, axis, halfW, halfH, cellIndex, mirrorU,
+         goldBias * formGoldScale(form01), alpha, maxAge);
+   }
+
+   /** 供常驻奇观提交翻滚暗曜龙鳞碎屑（一态关闭暖金通道）。 */
+   public void spawnPresenceObsidianShard(
+      double x, double y, double z,
+      float vx, float vy, float vz,
+      float gravity, float size, int cellIndex, float form01, float goldBias, float alpha, int maxAge
+   ) {
+      spawnObsidianShard(x, y, z, vx, vy, vz, gravity, size, cellIndex,
+         goldBias * formGoldScale(form01), alpha, maxAge);
    }
 
    void spawnCrescentGust(

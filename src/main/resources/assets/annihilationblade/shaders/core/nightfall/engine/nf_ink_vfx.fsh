@@ -39,14 +39,20 @@ vec4 sampleNoise3(vec3 p, float hasTex) {
 }
 
 vec3 evalVfxTint(float form, float goldSelect) {
-    vec3 cPurple = vec3(0.32, 0.012, 1.56);
-    vec3 cCrimson = vec3(0.76, 0.035, 0.80);
-    vec3 cMolten = vec3(2.20, 0.92, 0.03);
-    vec3 cAntique = vec3(1.98, 0.84, 0.04);
-    vec3 f1 = mix(cPurple, cCrimson, smoothstep(0.65, 0.95, goldSelect) * 0.35);
-    vec3 f2 = mix(cPurple * 0.78, cMolten, smoothstep(0.22, 0.56, goldSelect));
-    vec3 f3 = mix(cPurple, cAntique, smoothstep(0.52, 0.78, goldSelect));
-    float t12 = smoothstep(0.18, 0.46, form);
+    vec3 cPurple = vec3(0.40, 0.036, 1.72);
+    vec3 cCrimson = vec3(0.84, 0.028, 0.62);
+    vec3 cMolten = vec3(2.22, 1.34, 0.14);
+    vec3 cAntique = vec3(2.04, 1.22, 0.14);
+    vec3 f1 = mix(cPurple, cCrimson, smoothstep(0.65, 0.95, goldSelect) * 0.32);
+    if (form < 0.22) {
+        return f1;
+    }
+    if (goldSelect < 0.015) {
+        return cPurple;
+    }
+    vec3 f2 = mix(cPurple * 0.84, cMolten, smoothstep(0.20, 0.56, goldSelect));
+    vec3 f3 = mix(cPurple, cAntique, smoothstep(0.50, 0.78, goldSelect));
+    float t12 = smoothstep(0.22, 0.46, form);
     float t23 = smoothstep(0.56, 0.88, form);
     return mix(mix(f1, f2, t12), f3, t23);
 }
@@ -68,22 +74,24 @@ void main() {
     }
 
     if (mode < 0.5) {
-        // Mode 0: 黑芯国风水墨魔焰龙气绸带（按长宽比平铺，避免平行拉丝条纹）
+        // Mode 0: 黑芯国风水墨魔焰龙气绸带（低频平滑笔触主体，避免高频噪点颗粒感）
         float crossDist = abs(vUv.y * 2.0 - 1.0);
-        float scrollU = fract(vUv.x * 5.2 - StTime * (1.15 + 0.55 * vColor.g) + vColor.b * 3.1 + (n0.r - 0.5) * 0.10);
-        float flameV = clamp(1.0 - crossDist * (0.84 + 0.18 * n0.g) + (n0.b - 0.5) * 0.14, 0.02, 0.99);
-        vec4 tex = textureLod(Sampler1, vec2(scrollU, flameV), 0.0);
+        float scrollU = fract(vUv.x * 3.0 - StTime * (1.15 + 0.50 * vColor.g) + vColor.b * 3.1 + (n0.r - 0.5) * 0.045);
+        float flameV = clamp(1.0 - crossDist * (0.86 + 0.07 * n0.g) + (n0.b - 0.5) * 0.055, 0.02, 0.99);
+        vec4 tex = textureLod(Sampler1, vec2(scrollU, flameV), 0.75);
 
-        float endEnv = smoothstep(0.0, 0.10, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
-        float crossEnv = 1.0 - smoothstep(0.58, 1.0, crossDist);
-        float inkMask = max(tex.r * 0.95, tex.a * 0.85) * endEnv * (0.35 + 0.65 * crossEnv);
+        float endEnv = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
+        float coreEnv = 1.0 - smoothstep(0.32, 0.92, crossDist);
+        float inkSolid = smoothstep(0.18, 0.62, max(tex.r * 1.12, tex.a * 0.96));
+        float inkMask = mix(coreEnv * coreEnv, inkSolid * coreEnv, 0.62) * endEnv;
         float outAlpha = stSaturate(inkMask * vColor.a * gain * 0.94 * depthFade);
-        if (outAlpha <= 0.015) {
+        if (outAlpha <= 0.018) {
             discard;
         }
-        vec3 rimTint = evalVfxTint(form, stSaturate(vColor.r * (0.35 + 0.65 * tex.b)));
-        vec3 inkCol = vec3(0.0007, 0.0003, 0.0022) * (0.78 + 0.30 * tex.r)
-                    + rimTint * (stSafePow(tex.g, 2.0) * 0.11);
+        vec3 rimTint = evalVfxTint(form, stSaturate(vColor.r * (0.30 + 0.70 * tex.b)));
+        float edgeMask = smoothstep(0.38, 0.88, crossDist) * stSafePow(tex.g, 2.15);
+        vec3 inkCol = vec3(0.0005, 0.0002, 0.0018) * (0.82 + 0.25 * tex.r)
+                    + rimTint * (edgeMask * 0.16);
         fragColor = vec4(stSanitize(inkCol * outAlpha), outAlpha);
         return;
     }

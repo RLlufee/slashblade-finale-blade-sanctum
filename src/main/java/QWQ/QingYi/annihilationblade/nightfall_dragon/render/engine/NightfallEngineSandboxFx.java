@@ -401,7 +401,7 @@ public final class NightfallEngineSandboxFx extends EngineEffect {
       this.spineFlameVerts = 0;
       this.wingVerts = 0;
       this.wingFlameVerts = 0;
-      NightfallDragonVfxOverlay.INSTANCE.beginFrameSubmissions();
+      NightfallDragonVfxOverlay.INSTANCE.beginFrameSubmissions(frameSeq);
 
       if (this.spineDemoActive) {
          buildSpineDemoPoints(frame.time);

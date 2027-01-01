@@ -11,6 +11,10 @@ import org.joml.Vector3f;
  * 护腕前臂甲、宽厚掌甲与五根内扣弯勾镰刃龙爪（四前抓爪 + 一对生后距爪）构成。
  */
 final class DraconicClawBuilder {
+   private static final float[] SPUR_LENGTH = {1.05F, 0.76F, 0.54F};
+   private static final float[] SPUR_UP = {0.22F, -0.02F, -0.24F};
+   private static final float[] SPUR_OUT = {0.24F, 0.30F, 0.20F};
+   private static final float[] SECTION_U = {0.0F, 0.34F, 0.68F, 1.0F};
    private static final int BONE_SIDES = 6;
    private static final float[] COS6 = new float[BONE_SIDES];
    private static final float[] SIN6 = new float[BONE_SIDES];
@@ -18,6 +22,7 @@ final class DraconicClawBuilder {
    // 四前爪与一对生后距爪的扇形偏角（弧度）、长度系数与猛禽内扣弯度
    private static final float[] TALON_YAW = new float[]{-0.52F, -0.18F, 0.18F, 0.52F, 2.74F};
    private static final float[] TALON_LEN = new float[]{0.86F, 1.10F, 1.06F, 0.84F, 0.66F};
+   private static final float[] ORBIT_SPREAD = {-0.36F, -0.12F, 0.12F, 0.36F, 0.22F};
    private static final float[] TALON_CURL = new float[]{0.86F, 0.96F, 0.94F, 0.84F, 0.72F};
 
    static {
@@ -31,6 +36,7 @@ final class DraconicClawBuilder {
    private final Vector3f[][] ring4 = new Vector3f[4][BONE_SIDES];
    private final Vector3f[] quadR0 = new Vector3f[4];
    private final Vector3f[] quadR1 = new Vector3f[4];
+   private final Vector3f limbAxis = new Vector3f();
    private final Vector3f tmpFwd = new Vector3f();
    private final Vector3f tmpSh = new Vector3f();
    private final Vector3f tmpEl = new Vector3f();
@@ -72,16 +78,17 @@ final class DraconicClawBuilder {
       DraconicSpineBuilder.RadiusProfile profile,
       DraconicSpineBuilder.SpineStyle style,
       float timeSec,
-      DraconicSpineBuilder.HeadAnchors anchorsOut
+      boolean compact,
+      DraconicSpineBuilder.HeadAnchors anchorsOut, float attackTime, float action, boolean orbit
    ) {
       anchorsOut.clawCount = 0;
       if (frameCount < 10) {
          return 0;
       }
-      boolean surge = style.pulseByte() >= 180;
+      float phase = orbit ? timeSec * 1.9F + attackTime * 0.9F : timeSec * (action > 0.5F ? 2.8F : 1.9F);
       int verts = 0;
-      verts += emitClawPairAt(builder, points, normals, binormals, tangents, uCoords, frameCount, profile, style, 0.21F, 1.00F, 0, timeSec, surge, anchorsOut);
-      verts += emitClawPairAt(builder, points, normals, binormals, tangents, uCoords, frameCount, profile, style, 0.58F, 0.88F, 1, timeSec, surge, anchorsOut);
+      verts += emitClawPairAt(builder, points, normals, binormals, tangents, uCoords, frameCount, profile, style, 0.21F, 1.00F, 0, phase, action, compact, anchorsOut, orbit);
+      verts += emitClawPairAt(builder, points, normals, binormals, tangents, uCoords, frameCount, profile, style, 0.58F, 0.88F, 1, phase, action, compact, anchorsOut, orbit);
       return verts;
    }
 
@@ -98,14 +105,15 @@ final class DraconicClawBuilder {
       float targetU,
       float limbScale,
       int pairIdx,
-      float timeSec,
-      boolean surge,
-      DraconicSpineBuilder.HeadAnchors anchorsOut
+      float stepPhase,
+      float action,
+      boolean compact,
+      DraconicSpineBuilder.HeadAnchors anchorsOut, boolean orbit
    ) {
       int seg = findClosestSegment(uCoords, frameCount, targetU);
       float u = uCoords[seg];
       float rad = profile.radiusAt(u);
-      if (rad < 0.085F) {
+      if (rad < 0.018F) {
          return 0;
       }
 
@@ -114,17 +122,19 @@ final class DraconicClawBuilder {
       Vector3f up = normals[seg];
       Vector3f back = tangents[seg];
       this.tmpFwd.set(back).negate();
+      // 游龙肢段始终含有腹向分量，以脊线的侧轴确定截面方向，避免抬臂时换轴。
+      this.limbAxis.set(right);
+      if (!orbit) this.limbAxis.zero();
 
       int verts = 0;
       for (int side = -1; side <= 1; side += 2) {
          float s = (float)side;
-         float animSpeed = surge ? 2.8F : 1.9F;
-         float phase = timeSec * animSpeed + (side < 0 ? 0.0F : 1.35F) + pairIdx * 2.15F;
-         float swingFwd = Mth.sin(phase) * (surge ? 0.16F : 0.09F);
-         float liftWave = Mth.cos(phase) * (surge ? 0.11F : 0.06F);
+         float phase = stepPhase + (side < 0 ? 0.0F : 1.35F) + pairIdx * 2.15F;
+         float swingFwd = Mth.sin(phase) * Mth.lerp(action, 0.09F, 0.16F);
+         float liftWave = Mth.cos(phase) * Mth.lerp(action, 0.06F, 0.11F);
          float gripCurl = 0.5F + 0.5F * Mth.sin(phase * 1.4F + 0.6F);
 
-         // 紧凑强壮的东方龙前肢比例，紧贴胸肋有力前扣
+         // 肩根位于躯干截面内侧。
          float L = rad * 1.98F * limbScale;
          this.tmpSh.set(center)
             .fma(s * rad * 0.64F, right)
@@ -152,6 +162,14 @@ final class DraconicClawBuilder {
          }
 
          // 上臂末端与前臂起端在肘部双向重叠嵌入，消除 90° 硬接缝
+         if (compact) {
+            verts += emitSculptedLimbSegment(builder, this.tmpSh, this.tmpEl, rad * 0.57F, rad * 0.50F,
+               rad * 0.45F, rad * 0.38F, u, u + 0.036F, DraconicSpineBuilder.PART_HEAD_ARMOR, 148, style);
+            verts += emitSculptedLimbSegment(builder, this.tmpEl, this.tmpPalm, rad * 0.43F, rad * 0.40F,
+               rad * 0.35F, rad * 0.14F, u + 0.036F, u + 0.088F, DraconicSpineBuilder.PART_HORN_SPIKE, 196, style);
+            continue;
+         }
+
          this.tmpElOverA.set(this.tmpEl).sub(this.tmpSh).mul(1.12F).add(this.tmpSh);
          this.tmpElOverB.set(this.tmpEl).sub(this.tmpWr).mul(1.14F).add(this.tmpWr);
 
@@ -175,15 +193,18 @@ final class DraconicClawBuilder {
             u + 0.036F, u + 0.068F, DraconicSpineBuilder.PART_HEAD_ARMOR, 162, style
          );
 
-         // 9. 宽厚腕甲与掌骨块
-         verts += emitSculptedLimbSegment(
-            builder, this.tmpWr, this.tmpPalm,
-            rad * 0.35F * limbScale, rad * 0.40F * limbScale, rad * 0.38F * limbScale, rad * 0.28F * limbScale,
-            u + 0.068F, u + 0.088F, DraconicSpineBuilder.PART_HEAD_ARMOR, 174, style
-         );
+         if (orbit) {
+            verts += emitOrbitPalm(builder, this.tmpPalm, right, up, this.tmpFwd, L * 0.56F, u + 0.068F, style);
+         } else {
+            verts += emitSculptedLimbSegment(
+               builder, this.tmpWr, this.tmpPalm,
+               rad * 0.35F * limbScale, rad * 0.40F * limbScale, rad * 0.38F * limbScale, rad * 0.28F * limbScale,
+               u + 0.068F, u + 0.088F, DraconicSpineBuilder.PART_HEAD_ARMOR, 174, style
+            );
+         }
 
          // 10. 五指粗根内扣弯勾镰刃龙爪（4 前抓爪 + 1 对生后距爪）
-         verts += emitFiveTalons(builder, this.tmpPalm, right, up, this.tmpFwd, s, L * 0.56F, gripCurl, u + 0.088F, style);
+         verts += emitFiveTalons(builder, this.tmpPalm, right, up, this.tmpFwd, s, L * 0.56F, gripCurl, u + 0.088F, style, orbit);
       }
       return verts;
    }
@@ -214,19 +235,16 @@ final class DraconicClawBuilder {
       float s, float bladeLen, float u, DraconicSpineBuilder.SpineStyle style
    ) {
       int verts = 0;
-      final float[] lenMul = new float[]{1.05F, 0.76F, 0.54F};
-      final float[] upBias = new float[]{0.22F, -0.02F, -0.24F};
-      final float[] outBias = new float[]{0.24F, 0.30F, 0.20F};
       for (int b = 0; b < 3; b++) {
-         float l = bladeLen * lenMul[b];
+         float l = bladeLen * SPUR_LENGTH[b];
          float w = l * 0.14F;
          this.tmpA.set(el).fma(w, up).fma(-w * 0.5F, back);
          this.tmpB.set(el).fma(-w, up).fma(-w * 0.5F, back);
-         this.tmpC.set(el).fma(s * w * 1.05F, right).fma(l * 0.42F, back).fma(l * upBias[b] * 0.36F, up);
-         this.tmpD.set(el).fma(-s * w * 0.52F, right).fma(l * 0.42F, back).fma(l * upBias[b] * 0.36F, up);
+         this.tmpC.set(el).fma(s * w * 1.05F, right).fma(l * 0.42F, back).fma(l * SPUR_UP[b] * 0.36F, up);
+         this.tmpD.set(el).fma(-s * w * 0.52F, right).fma(l * 0.42F, back).fma(l * SPUR_UP[b] * 0.36F, up);
          this.tmpE.set(el)
-            .fma(s * l * outBias[b], right)
-            .fma(l * upBias[b], up)
+            .fma(s * l * SPUR_OUT[b], right)
+            .fma(l * SPUR_UP[b], up)
             .fma(l * 1.02F, back);
          verts += emitFlatTri(builder, this.tmpA, this.tmpC, this.tmpE, u, 0.08F, u, 0.48F, u, 0.96F, style, DraconicSpineBuilder.PART_HORN_SPIKE, 224);
          verts += emitFlatTri(builder, this.tmpB, this.tmpE, this.tmpC, u, 0.08F, u, 0.96F, u, 0.48F, style, DraconicSpineBuilder.PART_HORN_SPIKE, 224);
@@ -236,10 +254,47 @@ final class DraconicClawBuilder {
       return verts;
    }
 
+   // 游龙的掌骨采用横向扩张的截面，指根分别从掌前缘和腕侧伸出。
+   private int emitOrbitPalm(
+      BufferBuilder b, Vector3f palm, Vector3f side, Vector3f up, Vector3f fwd,
+      float length, float u, DraconicSpineBuilder.SpineStyle style
+   ) {
+      for (int i = 0; i < 3; i++) {
+         float width = i == 0 ? 0.28F : i == 1 ? 0.54F : 0.48F;
+         float height = i == 0 ? 0.19F : i == 1 ? 0.26F : 0.18F;
+         this.tmpA.set(palm).fma(length * (i == 0 ? -0.39F : i == 1 ? -0.06F : 0.20F), fwd)
+            .fma(length * (i == 0 ? 0.21F : i == 1 ? 0.045F : -0.07F), up);
+         for (int k = 0; k < BONE_SIDES; k++) {
+            this.ring4[i][k].set(this.tmpA).fma(length * width * COS6[k], side)
+               .fma(-length * height * SIN6[k], up);
+         }
+      }
+      this.tmpB.set(palm).fma(-0.47F * length, fwd).fma(0.25F * length, up);
+      this.tmpC.set(palm).fma(0.26F * length, fwd).fma(-0.08F * length, up);
+      int verts = 0;
+      for (int k = 0; k < BONE_SIDES; k++) {
+         int j = (k + 1) % BONE_SIDES;
+         float v0 = k / 6.0F, v1 = (k + 1) / 6.0F;
+         for (int i = 0; i < 2; i++) {
+            Vector3f[] a = this.ring4[i], c = this.ring4[i + 1];
+            float t = u + i * 0.01F;
+            verts += emitFlatTri(b, a[k], c[k], c[j], t, v0, t + 0.01F, v0, t + 0.01F, v1,
+               style, DraconicSpineBuilder.PART_HEAD_ARMOR, 164);
+            verts += emitFlatTri(b, a[k], c[j], a[j], t, v0, t + 0.01F, v1, t, v1,
+               style, DraconicSpineBuilder.PART_HEAD_ARMOR, 164);
+         }
+         verts += emitFlatTri(b, this.tmpB, this.ring4[0][k], this.ring4[0][j],
+            u, 0.5F, u, v0, u, v1, style, DraconicSpineBuilder.PART_HEAD_ARMOR, 134);
+         verts += emitFlatTri(b, this.tmpC, this.ring4[2][j], this.ring4[2][k],
+            u + 0.024F, 0.5F, u + 0.02F, v1, u + 0.02F, v0, style, DraconicSpineBuilder.PART_HEAD_ARMOR, 178);
+      }
+      return verts;
+   }
+
    private int emitFiveTalons(
       BufferBuilder builder, Vector3f palm,
       Vector3f right, Vector3f up, Vector3f fwd,
-      float s, float baseLen, float gripCurl, float u, DraconicSpineBuilder.SpineStyle style
+      float s, float baseLen, float gripCurl, float u, DraconicSpineBuilder.SpineStyle style, boolean orbit
    ) {
       int verts = 0;
       for (int f = 0; f < 5; f++) {
@@ -253,12 +308,19 @@ final class DraconicClawBuilder {
 
          float len = baseLen * TALON_LEN[f];
          float curl = TALON_CURL[f] + gripCurl * 0.20F;
-         float rRoot = len * 0.205F;
-         float rMid = len * 0.132F;
+         float rRoot = len * (orbit ? 0.107F : 0.205F);
+         float rMid = len * (orbit ? 0.084F : 0.132F);
 
          // 指节先微拱再向掌心下方急弯回钩，呈现掠空抓握的立体弧度
          float cupIn = (f < 4) ? -s * len * 0.14F : s * len * 0.10F;
-         this.tmpA.set(palm).fma(rRoot * 0.95F, this.tmpU);
+         if (orbit) {
+            this.tmpV.negate();
+            this.tmpA.set(palm).fma(baseLen * s * ORBIT_SPREAD[f], right)
+               .fma(baseLen * (f < 4 ? 0.070F : -0.12F), fwd)
+               .fma(baseLen * (f < 4 ? -0.026F : -0.045F), up);
+         } else {
+            this.tmpA.set(palm).fma(rRoot * 0.95F, this.tmpU);
+         }
          this.tmpB.set(this.tmpA)
             .fma(len * 0.44F, this.tmpU)
             .fma(-len * (0.14F + curl * 0.16F), up)
@@ -269,7 +331,11 @@ final class DraconicClawBuilder {
             .fma(cupIn, right);
 
          buildQuadRing(this.tmpA, this.tmpV, up, rRoot, rRoot * 1.24F, this.quadR0);
-         buildQuadRing(this.tmpB, this.tmpV, up, rMid, rMid * 1.28F, this.quadR1);
+         // 爪尖向下回钩，指节截面沿两段骨轴的角平分线转向。
+         if (orbit) {
+            this.tmpW.set(up).mul(0.6428F).fma(0.7660F, this.tmpU);
+         }
+         buildQuadRing(this.tmpB, this.tmpV, orbit ? this.tmpW : up, rMid, rMid * 1.28F, this.quadR1);
 
          for (int k = 0; k < 4; k++) {
             int kn = (k + 1) % 4;
@@ -301,7 +367,9 @@ final class DraconicClawBuilder {
          return 0;
       }
       this.tmpW.normalize();
-      if (Math.abs(this.tmpW.y) < 0.92F) {
+      if (this.limbAxis.lengthSquared() > 0.5F) {
+         this.tmpU.set(this.limbAxis).cross(this.tmpW);
+      } else if (Math.abs(this.tmpW.y) < 0.92F) {
          this.tmpU.set(0.0F, 1.0F, 0.0F).cross(this.tmpW);
       } else {
          this.tmpU.set(1.0F, 0.0F, 0.0F).cross(this.tmpW);
@@ -310,17 +378,15 @@ final class DraconicClawBuilder {
       this.tmpV.set(this.tmpW).cross(this.tmpU);
       DraconicSpineBuilder.safeNormalize(this.tmpV, 0.0F, 1.0F, 0.0F);
 
-      final float[] tFrac = new float[]{0.0F, 0.34F, 0.68F, 1.0F};
-      final float[] rArr = new float[]{r0, r1, r2, r3};
       for (int s = 0; s < 4; s++) {
-         this.tmpA.set(a).lerp(b, tFrac[s]);
-         fillHexRing(this.tmpA, this.tmpU, this.tmpV, rArr[s], this.ring4[s]);
+         this.tmpA.set(a).lerp(b, SECTION_U[s]);
+         fillHexRing(this.tmpA, this.tmpU, this.tmpV, (s == 0 ? r0 : s == 1 ? r1 : s == 2 ? r2 : r3), this.ring4[s]);
       }
 
       int verts = 0;
       for (int s = 0; s < 3; s++) {
-         float ua = Mth.lerp(tFrac[s], uStart, uEnd);
-         float ub = Mth.lerp(tFrac[s + 1], uStart, uEnd);
+         float ua = Mth.lerp(SECTION_U[s], uStart, uEnd);
+         float ub = Mth.lerp(SECTION_U[s + 1], uStart, uEnd);
          for (int k = 0; k < BONE_SIDES; k++) {
             int kn = (k + 1) % BONE_SIDES;
             float v0 = (float)k / (float)BONE_SIDES;

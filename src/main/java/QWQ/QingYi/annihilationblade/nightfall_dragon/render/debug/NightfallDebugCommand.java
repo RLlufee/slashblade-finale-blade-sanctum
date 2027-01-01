@@ -6,6 +6,7 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.NightfallRenderModul
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallBladeStateTracker;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallEngineSandboxFx;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallFractureBlocks;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.presence.NightfallPresenceController;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.client.Minecraft;
@@ -61,7 +62,8 @@ public final class NightfallDebugCommand {
                      Commands.literal("clear")
                         .executes(ctx -> {
                            NightfallEngineSandboxFx.HOST.clearAll();
-                           ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Engine] Cleared all D1/D3 sandbox instances."), false);
+                           NightfallPresenceController.INSTANCE.clearDebugOverrides();
+                           ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Engine] Cleared all D1/D3 sandbox instances and presence debug override."), false);
                            return 1;
                         })
                   )
@@ -69,12 +71,68 @@ public final class NightfallDebugCommand {
                      Commands.literal("test")
                         .then(buildBladeBranch())
                         .then(buildTooltipBranch())
+                        .then(buildPresenceBranch())
                         .then(buildSpineBranch())
                         .then(buildWingBranch())
                         .then(buildFractureBranch())
                   )
             )
       );
+   }
+
+   private static LiteralArgumentBuilder<CommandSourceStack> buildPresenceBranch() {
+      return Commands.literal("presence")
+         .then(Commands.literal("form1").executes(ctx -> setPresenceForm(ctx.getSource(), 0)))
+         .then(Commands.literal("form2").executes(ctx -> setPresenceForm(ctx.getSource(), 1)))
+         .then(Commands.literal("form3").executes(ctx -> setPresenceForm(ctx.getSource(), 2)))
+         .then(Commands.literal("auto").executes(ctx -> setPresenceForm(ctx.getSource(), -1)))
+         .then(Commands.literal("cave").executes(ctx -> {
+            boolean enabled = NightfallPresenceController.INSTANCE.toggleDebugCaveOverride();
+            ctx.getSource().sendSuccess(() -> Component.literal(
+               "[Nightfall Debug] Presence cave override -> " + (enabled ? "ON (clearance=0.42)" : "OFF")
+                  + " [active=" + NightfallPresenceController.INSTANCE.debugSummary() + "]."
+            ), false);
+            return 1;
+         }))
+         .then(Commands.literal("f5").executes(ctx -> {
+            boolean enabled = NightfallPresenceController.INSTANCE.toggleDebugF5Override();
+            ctx.getSource().sendSuccess(() -> Component.literal(
+               "[Nightfall Debug] Presence F5 near-fade override -> " + (enabled ? "ON (vis=0.42)" : "OFF")
+                  + " [active=" + NightfallPresenceController.INSTANCE.debugSummary() + "]."
+            ), false);
+            return 1;
+         }))
+         .then(
+            Commands.literal("ascend")
+               .then(Commands.literal("1to2").executes(ctx -> runPresenceAscend(ctx.getSource(), 0, 1)))
+               .then(Commands.literal("2to3").executes(ctx -> runPresenceAscend(ctx.getSource(), 1, 2)))
+               .then(Commands.literal("3to1").executes(ctx -> runPresenceAscend(ctx.getSource(), 2, 0)))
+         )
+         .then(Commands.literal("off").executes(ctx -> {
+            NightfallPresenceController.INSTANCE.clearDebugOverrides();
+            ctx.getSource().sendSuccess(() -> Component.literal("[Nightfall Debug] Presence debug overrides cleared (off)."), false);
+            return 1;
+         }));
+   }
+
+   private static int setPresenceForm(CommandSourceStack source, int formBucketOrAuto) {
+      NightfallPresenceController.INSTANCE.setDebugFormOverride(formBucketOrAuto);
+      String label = formBucketOrAuto < 0 ? "auto" : ("form" + (formBucketOrAuto + 1));
+      source.sendSuccess(() -> Component.literal(
+         "[Nightfall Debug] Presence form override -> " + label
+            + " [active=" + NightfallPresenceController.INSTANCE.debugSummary() + "]."
+      ), false);
+      return 1;
+   }
+
+   private static int runPresenceAscend(CommandSourceStack source, int fromForm, int toForm) {
+      boolean ok = NightfallPresenceController.INSTANCE.triggerDebugAscension(fromForm, toForm, false);
+      source.sendSuccess(() -> Component.literal(
+         ok
+            ? ("[Nightfall Debug] Triggered presence ascension " + (fromForm + 1) + " -> " + (toForm + 1) + ".")
+            : "[Nightfall Debug] Cannot trigger presence ascension without an active local player."
+      ), false);
+      return ok ? 1 : 0;
    }
 
    private static LiteralArgumentBuilder<CommandSourceStack> buildTooltipBranch() {

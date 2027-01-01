@@ -40,6 +40,9 @@ public final class DraconicSpineBuilder {
    public static final int PART_EYE_WHISKER = 4;
    public static final int PART_AURA_FLAME = 5;
    public static final int PART_HEAD_ARMOR = 6;
+   // 编号 7 由 V4 颅骨的静态顶点使用。
+   static final int PART_SIDE_FIN = 8;
+   static final int PART_BELLY_PLATE = 9;
 
    private static final ResourceLocation FALLBACK_TEX = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
 
@@ -137,6 +140,7 @@ public final class DraconicSpineBuilder {
    }
 
    private final DraconicSpineHeadAndTail headAndTail = new DraconicSpineHeadAndTail();
+   private final DraconicOrbitArmor orbitArmor = new DraconicOrbitArmor();
    private final DraconicClawBuilder clawBuilder = new DraconicClawBuilder();
    private final HeadAnchors headAnchors = new HeadAnchors();
    private final Matrix4f headSkullMat = new Matrix4f();
@@ -260,6 +264,19 @@ public final class DraconicSpineBuilder {
       return this.sculptedHeadActive && this.sculptedHeadStyle != null;
    }
 
+   public Matrix4f headSkullMat() {
+      return this.headSkullMat;
+   }
+
+   public Matrix4f headJawMat() {
+      return this.headJawMat;
+   }
+
+   @Nullable
+   public SpineStyle sculptedHeadStyle() {
+      return this.sculptedHeadStyle;
+   }
+
    public boolean renderSculptedHeadBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (!this.sculptedHeadActive || this.sculptedHeadStyle == null) {
          return false;
@@ -307,6 +324,40 @@ public final class DraconicSpineBuilder {
             this.uCoords[i] = totalLen;
          }
       }
+      return solveRmfFrames(n, totalLen, initialUpHint, rollOffsetsRad);
+   }
+
+   /**
+    * 直接基于相机相对 {@link Vector3f} 点列求解 RMF 脊椎正交标架，避免逐帧构造临时 {@link Vec3}。
+    */
+   public boolean computeFramesRelative(
+      Vector3f[] camRelPoints,
+      int count,
+      Vector3f initialUpHint,
+      @Nullable float[] rollOffsetsRad
+   ) {
+      this.headAnchors.valid = false;
+      int n = Math.min(count, MAX_SEGMENTS);
+      if (camRelPoints == null || n < 2) {
+         this.frameCount = 0;
+         return false;
+      }
+      float totalLen = 0.0F;
+      for (int i = 0; i < n; i++) {
+         this.rawPoints[i].set(camRelPoints[i]);
+         if (i == 0) {
+            this.uCoords[0] = 0.0F;
+         } else {
+            totalLen += this.rawPoints[i].distance(this.rawPoints[i - 1]);
+            this.uCoords[i] = totalLen;
+         }
+      }
+      return solveRmfFrames(n, totalLen, initialUpHint, rollOffsetsRad);
+   }
+
+   private boolean solveRmfFrames(
+      int n, float totalLen, Vector3f initialUpHint, @Nullable float[] rollOffsetsRad
+   ) {
       if (totalLen < 1.0E-4F) {
          this.frameCount = 0;
          return false;
@@ -425,6 +476,23 @@ public final class DraconicSpineBuilder {
     * 双段倒掠背棘与五刃尾鳍。返回提交到动态缓冲区的顶点数。
     */
    public int emitSweptMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style, float timeSec) {
+      return emitSweptMesh(builder, profile, style, timeSec, false);
+   }
+
+   /** 远距形态将低面数头颅直接写入躯干缓冲，省去分件绘制。 */
+   public int emitSweptMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style, float timeSec, boolean compact) {
+      float action = style.pulseByte() >= 180 ? 1.0F : 0.0F;
+      return emitMesh(builder, profile, style, timeSec, compact, timeSec * action, action, false);
+   }
+
+   /** 二态游龙使用物理子步累计的战斗时间推进四肢、龙须和下颌相位。 */
+   public int emitOrbitMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style,
+      float timeSec, boolean compact, float attackTime, float action) {
+      return emitMesh(builder, profile, style, timeSec, compact, attackTime, action, true);
+   }
+
+   private int emitMesh(BufferBuilder builder, RadiusProfile profile, SpineStyle style,
+      float timeSec, boolean compact, float attackTime, float action, boolean orbit) {
       this.sculptedHeadActive = false;
       this.sculptedHeadStyle = null;
       if (this.frameCount < 2 || style.alpha() <= 0.004F) {
@@ -450,18 +518,19 @@ public final class DraconicSpineBuilder {
                int kn = (k + 1) % DEFAULT_SIDES;
                float v0 = (float)k / (float)DEFAULT_SIDES;
                float v1 = (float)(k + 1) / (float)DEFAULT_SIDES;
+               // 截面从背脊向副法线方向排列，横向边叉乘纵向边指向体外。
                emitTriStatic(
                   builder,
                   this.ringPrev[k], this.normPrev[k], uPrev, v0,
-                  this.ringCurr[k], this.normCurr[k], u, v0,
                   this.ringCurr[kn], this.normCurr[kn], u, v1,
+                  this.ringCurr[k], this.normCurr[k], u, v0,
                   style, PART_SCALE_BODY, style.rimAccentByte()
                );
                emitTriStatic(
                   builder,
                   this.ringPrev[k], this.normPrev[k], uPrev, v0,
-                  this.ringCurr[kn], this.normCurr[kn], u, v1,
                   this.ringPrev[kn], this.normPrev[kn], uPrev, v1,
+                  this.ringCurr[kn], this.normCurr[kn], u, v1,
                   style, PART_SCALE_BODY, style.rimAccentByte()
                );
                verts += 6;
@@ -491,8 +560,12 @@ public final class DraconicSpineBuilder {
                this.rawPoints[i], this.rawPoints[i + 1],
                this.binormals[i], this.normals[i], this.tangents[i],
                this.binormals[i + 1], this.normals[i + 1], this.tangents[i + 1],
-               uMid, rad0, rad1, segLen, style
+               uMid, rad0, rad1, segLen, style, !orbit
             );
+            if (orbit) {
+               verts += this.orbitArmor.emitSegment(builder, style, this.rawPoints[i], this.rawPoints[i + 1],
+                  this.binormals[i], this.normals[i], this.tangents[i], uMid, (rad0 + rad1) * 0.5F, segLen, compact);
+            }
          }
 
          if (style.emitDorsalSpines() && uMid > 0.04F && uMid < 0.90F) {
@@ -510,7 +583,7 @@ public final class DraconicSpineBuilder {
          verts += this.clawBuilder.emitAllDragonClaws(
             builder,
             this.rawPoints, this.normals, this.binormals, this.tangents, this.uCoords,
-            this.frameCount, profile, style, timeSec, this.headAnchors
+            this.frameCount, profile, style, timeSec, compact, this.headAnchors, attackTime, action, orbit
          );
       }
 
@@ -528,14 +601,17 @@ public final class DraconicSpineBuilder {
          }
       } else {
          float refRad = Math.max(profile.radiusAt(0.0F), profile.radiusAt(0.12F));
-         if (NightfallDragonHeadMesh.INSTANCE.isAvailable()) {
-            boolean surge = style.pulseByte() >= 180;
+         if (compact) {
+            verts += this.headAndTail.emitCompactHead(builder, this.rawPoints[0], this.binormals[0],
+               this.normals[0], this.tangents[0], refRad, style, this.headAnchors);
+         } else if (NightfallDragonHeadMesh.INSTANCE.isAvailable()) {
+            float jawPhase = orbit ? 1.75F * timeSec + 2.05F * attackTime : timeSec * (action > 0.5F ? 3.8F : 1.75F);
             NightfallDragonHeadMesh.INSTANCE.computeHeadTransforms(
                this.rawPoints[0], this.binormals[0], this.normals[0], this.tangents[0],
-               refRad, timeSec, surge, this.headSkullMat, this.headJawMat, this.headAnchors
+               refRad, jawPhase, action, this.headSkullMat, this.headJawMat, this.headAnchors
             );
             verts += NightfallDragonHeadMesh.INSTANCE.emitAnimatedWhiskers(
-               builder, this.headSkullMat, timeSec, style, this.headAnchors
+               builder, this.headSkullMat, 2.8F * timeSec + 2.4F * attackTime, style, this.headAnchors
             );
             this.sculptedHeadActive = true;
             this.sculptedHeadStyle = style;
@@ -562,7 +638,10 @@ public final class DraconicSpineBuilder {
       }
       this.headAnchors.tailTipRel.set(this.tmpA);
 
-      if (style.emitTailFin() && style.tailFinLength() > 0.05F) {
+      if (orbit && style.emitTailFin() && style.tailFinLength() > 0.05F) {
+         verts += this.orbitArmor.emitTail(builder, style, this.rawPoints[last], this.binormals[last],
+            this.normals[last], this.tangents[last], this.headAnchors.tailTipRel);
+      } else if (style.emitTailFin() && style.tailFinLength() > 0.05F) {
          verts += this.headAndTail.emitTailFin(
             builder, this.rawPoints[last], this.binormals[last], this.normals[last], this.tangents[last],
             profile.radiusAt(0.84F), style.tailFinLength(), style, this.headAnchors.tailTipRel
@@ -609,9 +688,9 @@ public final class DraconicSpineBuilder {
                emitVanillaQuad(
                   mainVc, pose, normMat,
                   this.ringPrev[s], this.normPrev[s],
-                  this.ringCurr[s], this.normCurr[s],
-                  this.ringCurr[sn], this.normCurr[sn],
                   this.ringPrev[sn], this.normPrev[sn],
+                  this.ringCurr[sn], this.normCurr[sn],
+                  this.ringCurr[s], this.normCurr[s],
                   14, 10, 26, alphaByte, LightTexture.FULL_BRIGHT
                );
             }
@@ -662,17 +741,16 @@ public final class DraconicSpineBuilder {
       Vector3f p2, Vector3f n2, float u2, float v2,
       SpineStyle st, int partType, int rimByte
    ) {
-      int r = Mth.clamp(Math.round(st.energy01() * 255.0F), 0, 255);
-      int g = Mth.clamp(Math.round(st.formState01() * 255.0F), 0, 255);
-      int bl = Mth.clamp(Math.round(st.goldMask01() * 255.0F), 0, 255);
-      int a = Mth.clamp(Math.round(st.alpha() * 255.0F), 0, 255);
-      int seed = Mth.clamp(st.seedByte(), 0, 255);
-      int pulse = Mth.clamp(st.pulseByte(), 0, 255);
-      int rim = Mth.clamp(rimByte, 0, 255);
-
-      b.vertex(p0.x, p0.y, p0.z).color(r, g, bl, a).uv(u0, v0).overlayCoords(partType, seed).uv2(pulse, rim).normal(n0.x, n0.y, n0.z).endVertex();
-      b.vertex(p1.x, p1.y, p1.z).color(r, g, bl, a).uv(u1, v1).overlayCoords(partType, seed).uv2(pulse, rim).normal(n1.x, n1.y, n1.z).endVertex();
-      b.vertex(p2.x, p2.y, p2.z).color(r, g, bl, a).uv(u2, v2).overlayCoords(partType, seed).uv2(pulse, rim).normal(n2.x, n2.y, n2.z).endVertex();
+      float r = Mth.clamp(Math.round(st.energy01() * 255.0F), 0, 255) / 255.0F;
+      float g = Mth.clamp(Math.round(st.formState01() * 255.0F), 0, 255) / 255.0F;
+      float bl = Mth.clamp(Math.round(st.goldMask01() * 255.0F), 0, 255) / 255.0F;
+      float a = Mth.clamp(Math.round(st.alpha() * 255.0F), 0, 255) / 255.0F;
+      // NEW_ENTITY 的两组短整型属性分别携带部件与种子、脉冲与边缘权重。
+      int overlay = partType | (Mth.clamp(st.seedByte(), 0, 255) << 16);
+      int light = Mth.clamp(st.pulseByte(), 0, 255) | (Mth.clamp(rimByte, 0, 255) << 16);
+      b.vertex(p0.x, p0.y, p0.z, r, g, bl, a, u0, v0, overlay, light, n0.x, n0.y, n0.z);
+      b.vertex(p1.x, p1.y, p1.z, r, g, bl, a, u1, v1, overlay, light, n1.x, n1.y, n1.z);
+      b.vertex(p2.x, p2.y, p2.z, r, g, bl, a, u2, v2, overlay, light, n2.x, n2.y, n2.z);
    }
 
    private static void emitVanillaQuad(
@@ -690,7 +768,13 @@ public final class DraconicSpineBuilder {
       float abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
       float acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
       out.set(aby * acz - abz * acy, abz * acx - abx * acz, abx * acy - aby * acx);
-      safeNormalize(out, 0.0F, 1.0F, 0.0F);
+      // 铠片和爪尖的面积远小于单位方向向量，单独处理叉积的长度阈值。
+      float areaSq = out.lengthSquared();
+      if (areaSq > 1.0E-22F) {
+         out.mul(1.0F / Mth.sqrt(areaSq));
+      } else {
+         out.set(0.0F, 1.0F, 0.0F);
+      }
    }
 
    static void safeNormalize(Vector3f v, float fx, float fy, float fz) {

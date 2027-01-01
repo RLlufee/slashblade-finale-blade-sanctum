@@ -22,13 +22,13 @@ import org.joml.Vector3f;
 public final class NightfallDragonVfxOverlay {
    public static final NightfallDragonVfxOverlay INSTANCE = new NightfallDragonVfxOverlay();
 
-   static final int MAX_TRAIL_SLOTS = 32;
+   static final int MAX_TRAIL_SLOTS = 36;
    static final int TRAIL_HISTORY = 24;
-   static final int MAX_QI_RINGS = 24;
-   static final int MAX_BOLTS = 48;
+   static final int MAX_QI_RINGS = 32;
+   static final int MAX_BOLTS = 96;
    static final int BOLT_NODES = 7;
    static final int BRANCH_NODES = 4;
-   static final int MAX_HELIX_STRANDS = 9;
+   static final int MAX_HELIX_STRANDS = 32;
    static final int MAX_HELIX_PTS = 100;
 
    static final class InkTrailSlot {
@@ -149,6 +149,7 @@ public final class NightfallDragonVfxOverlay {
    private final NightfallInkVfxRenderer renderer = new NightfallInkVfxRenderer();
 
    int helixCount;
+   private int submissionFrameSeq = Integer.MIN_VALUE;
    private int tickCounter;
    float dominantForm01 = 1.0F;
    boolean dominantSurge;
@@ -159,98 +160,51 @@ public final class NightfallDragonVfxOverlay {
    private final Vector3f tmpV = new Vector3f();
 
    private NightfallDragonVfxOverlay() {
-      for (int i = 0; i < MAX_TRAIL_SLOTS; i++) {
-         this.trails[i] = new InkTrailSlot();
-      }
-      for (int i = 0; i < MAX_QI_RINGS; i++) {
-         this.rings[i] = new QiRingSlot();
-      }
-      for (int i = 0; i < MAX_BOLTS; i++) {
-         this.bolts[i] = new BoltSlot();
-      }
-      for (int i = 0; i < MAX_HELIX_STRANDS; i++) {
-         this.helices[i] = new HelixStrand();
-      }
+      for (int i = 0; i < MAX_TRAIL_SLOTS; i++) this.trails[i] = new InkTrailSlot();
+      for (int i = 0; i < MAX_QI_RINGS; i++) this.rings[i] = new QiRingSlot();
+      for (int i = 0; i < MAX_BOLTS; i++) this.bolts[i] = new BoltSlot();
+      for (int i = 0; i < MAX_HELIX_STRANDS; i++) this.helices[i] = new HelixStrand();
    }
 
    public boolean hasActiveWork() {
-      if (this.helixCount > 0) {
-         return true;
-      }
-      for (QiRingSlot r : this.rings) {
-         if (r.active) {
-            return true;
-         }
-      }
-      for (BoltSlot b : this.bolts) {
-         if (b.active) {
-            return true;
-         }
-      }
-      for (InkTrailSlot t : this.trails) {
-         if (t.key != Integer.MIN_VALUE && t.filled >= 2) {
-            return true;
-         }
-      }
+      if (this.helixCount > 0) return true;
+      for (QiRingSlot r : this.rings) { if (r.active) return true; }
+      for (BoltSlot b : this.bolts) { if (b.active) return true; }
+      for (InkTrailSlot t : this.trails) { if (t.key != Integer.MIN_VALUE && t.filled >= 2) return true; }
       return false;
    }
 
    public int activeRingCount() {
       int c = 0;
-      for (QiRingSlot r : this.rings) {
-         if (r.active) {
-            c++;
-         }
-      }
+      for (QiRingSlot r : this.rings) { if (r.active) c++; }
       return c;
    }
 
    public int activeBoltCount() {
       int c = 0;
-      for (BoltSlot b : this.bolts) {
-         if (b.active) {
-            c++;
-         }
-      }
+      for (BoltSlot b : this.bolts) { if (b.active) c++; }
       return c;
    }
 
+   /** 清理全部龙气、气环、雷弧与尾迹槽位。 */
    public void clear() {
       this.helixCount = 0;
-      for (InkTrailSlot t : this.trails) {
-         t.key = Integer.MIN_VALUE;
-         t.filled = 0;
-      }
-      for (QiRingSlot r : this.rings) {
-         r.active = false;
-      }
-      for (BoltSlot b : this.bolts) {
-         b.active = false;
-      }
+      this.submissionFrameSeq = Integer.MIN_VALUE;
+      for (InkTrailSlot t : this.trails) { t.key = Integer.MIN_VALUE; t.filled = 0; }
+      for (QiRingSlot r : this.rings) { r.active = false; }
+      for (BoltSlot b : this.bolts) { b.active = false; }
       this.renderer.clear();
    }
 
    /** 每客户端 tick 推进气环扩散、雷电弧寿命与水墨尾迹超时回收。 */
    public void tick() {
       this.tickCounter++;
-      for (QiRingSlot r : this.rings) {
-         if (r.active && ++r.age >= r.maxAge) {
-            r.active = false;
-         }
-      }
-      for (BoltSlot b : this.bolts) {
-         if (b.active && ++b.age >= b.maxAge) {
-            b.active = false;
-         }
-      }
+      for (QiRingSlot r : this.rings) { if (r.active && ++r.age >= r.maxAge) r.active = false; }
+      for (BoltSlot b : this.bolts) { if (b.active && ++b.age >= b.maxAge) b.active = false; }
       for (InkTrailSlot t : this.trails) {
          if (t.key != Integer.MIN_VALUE) {
-            if (this.tickCounter - t.lastTouchedTick > 10) {
-               t.key = Integer.MIN_VALUE;
-               t.filled = 0;
-            } else {
-               t.advectHistory();
-            }
+            if (this.tickCounter - t.lastTouchedTick > 10) { t.key = Integer.MIN_VALUE; t.filled = 0; }
+            else { t.advectHistory(); }
          }
       }
    }
@@ -260,73 +214,117 @@ public final class NightfallDragonVfxOverlay {
       this.helixCount = 0;
    }
 
-   /** 为一条活跃龙躯生成 3 股环绕盘旋的国风水墨魔焰龙气绸带（96 段圆滑插值，相机相对坐标）。 */
+   /** 按渲染帧序号去重重置螺旋龙气提交缓冲，支持沙盒与常驻奇观同帧并发提交。 */
+   public void beginFrameSubmissions(int frameSeq) {
+      if (this.submissionFrameSeq != frameSeq) {
+         this.submissionFrameSeq = frameSeq;
+         this.helixCount = 0;
+      }
+   }
+
+   // 每行依次为 {turns, phaseOff, radMul, width, gold, alpha, seed}
+   private static final float[][] D1_HELIX_CFG = {
+      {2.85F, 0.0F, 2.25F, 0.16F, 0.92F, 0.92F, 0.14F},
+      {-2.25F, 2.094395F, 1.85F, 0.13F, 0.24F, 0.84F, 0.53F},
+      {3.55F, 4.188790F, 2.85F, 0.095F, 0.84F, 0.78F, 0.81F}
+   };
+   private static final float[][] PRESENCE_HELIX_CFG = {
+      {2.65F, 0.0F, 2.35F, 0.165F, 0.96F, 0.90F, 0.19F},
+      {-2.20F, 3.1415927F, 1.92F, 0.118F, 0.78F, 0.80F, 0.67F}
+   };
+
+   /** 为一条活跃龙躯生成 3 股环绕盘旋的水墨魔焰龙气绸带（相机相对坐标）。 */
    public void submitDragonSpineHelices(
-      DraconicSpineBuilder builder,
-      DraconicSpineBuilder.RadiusProfile profile,
-      float form01,
-      boolean surge,
-      float timeSec
+      DraconicSpineBuilder builder, DraconicSpineBuilder.RadiusProfile profile, float form01, boolean surge, float timeSec
+   ) {
+      submitHelixStrands(builder, profile, form01, formGoldScale(form01), surge, timeSec, 96, 1.0F,
+         D1_HELIX_CFG, surge ? 0.10F : 0.05F, surge ? 1.24F : 1.0F, surge ? 0.95F : 0.48F, 0.03F);
+   }
+
+   /** 为常驻奇观游龙提交 2 股水墨龙气绸带，紫龙与熔金龙按 goldMask 独立分色。 */
+   public void submitPresenceDragonHelices(
+      DraconicSpineBuilder builder, DraconicSpineBuilder.RadiusProfile profile,
+      float form01, float goldMask, boolean surge, float timeSec, float alphaScale
+   ) {
+      if (alphaScale <= 0.04F) return;
+      submitHelixStrands(builder, profile, form01, Mth.clamp(goldMask, 0.0F, 1.0F) * formGoldScale(form01), surge, timeSec,
+         72, alphaScale, PRESENCE_HELIX_CFG, 0.085F, surge ? 1.26F : 1.0F, surge ? 0.95F : 0.60F, 0.050F);
+   }
+
+   /** 提交一条自定义相机相对坐标水墨龙云丝带（复用 Mode 0 双通道绸带池）。 */
+   public void submitCustomRibbonRel(
+      float[] rx, float[] ry, float[] rz, int count,
+      float halfWidth, float form01, float goldBias, float speedFactor, float alpha, float seed01
+   ) {
+      if (count < 2 || alpha <= 0.02F || this.helixCount >= MAX_HELIX_STRANDS) return;
+      int n = Math.min(count, MAX_HELIX_PTS);
+      HelixStrand strand = this.helices[this.helixCount++];
+      strand.count = n;
+      strand.halfWidth = Mth.clamp(halfWidth, 0.020F, 0.68F);
+      strand.goldBias = Mth.clamp(goldBias, 0.0F, 1.0F) * formGoldScale(form01);
+      strand.speedFactor = Mth.clamp(speedFactor, 0.0F, 1.0F);
+      strand.alpha = Mth.clamp(alpha, 0.02F, 0.95F);
+      strand.seed01 = seed01;
+      System.arraycopy(rx, 0, strand.rx, 0, n);
+      System.arraycopy(ry, 0, strand.ry, 0, n);
+      System.arraycopy(rz, 0, strand.rz, 0, n);
+   }
+
+   private void submitHelixStrands(
+      DraconicSpineBuilder builder, DraconicSpineBuilder.RadiusProfile profile,
+      float form01, float goldMul, boolean surge, float timeSec, int minOutN, float alphaScale,
+      float[][] cfg, float orbitPad, float widthBoost, float speedBoost, float minBaseR
    ) {
       int srcN = builder.frameCount();
-      if (srcN < 3) {
-         return;
-      }
-      int outN = Math.min(MAX_HELIX_PTS, Math.max(srcN, 96));
+      if (srcN < 3) return;
+      int outN = Math.min(MAX_HELIX_PTS, Math.max(srcN, minOutN));
       this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
       this.dominantSurge = surge;
-
-      // 3 股错位螺旋：主紫金龙气大带 + 反旋浓墨气带 + 外绕高燃飞白焰丝（略外展让黑曜龙躯清晰透出）
-      final float[] turns = new float[]{2.85F, -2.25F, 3.55F};
-      final float[] phaseOff = new float[]{0.0F, 2.094395F, 4.188790F};
-      final float[] radMul = new float[]{2.25F, 1.85F, 2.85F};
-      final float[] widths = new float[]{0.16F, 0.13F, 0.095F};
-      final float[] golds = new float[]{0.92F, 0.24F, 0.84F};
-      final float[] alphas = new float[]{0.92F, 0.84F, 0.78F};
-      final float[] seeds = new float[]{0.14F, 0.53F, 0.81F};
-      float widthBoost = surge ? 1.24F : 1.0F;
-      float speedBoost = surge ? 0.95F : 0.48F;
-      float goldScale = formGoldScale(form01);
-
-      for (int s = 0; s < 3; s++) {
-         if (this.helixCount >= MAX_HELIX_STRANDS) {
-            break;
-         }
+      for (int s = 0; s < cfg.length && this.helixCount < MAX_HELIX_STRANDS; s++) {
+         float[] row = cfg[s];
          HelixStrand strand = this.helices[this.helixCount++];
          strand.count = outN;
-         strand.halfWidth = widths[s] * widthBoost;
-         strand.goldBias = golds[s] * goldScale;
+         strand.halfWidth = row[3] * widthBoost;
+         strand.goldBias = row[4] * goldMul;
          strand.speedFactor = speedBoost;
-         strand.alpha = alphas[s];
-         strand.seed01 = seeds[s];
-
-         float spinSpeed = (s == 1 ? -2.3F : 2.9F) * (surge ? 1.38F : 1.0F);
+         strand.alpha = Mth.clamp(row[5] * alphaScale, 0.04F, 0.95F);
+         strand.seed01 = row[6];
+         float spinSpeed = (s == 1 ? -2.35F : 2.95F) * (surge ? 1.35F : 1.0F);
          for (int i = 0; i < outN; i++) {
             float fIdx = (float)i / (float)(outN - 1) * (float)(srcN - 1);
-            int i0 = Math.min(srcN - 2, (int)fIdx);
-            int i1 = i0 + 1;
+            int i0 = Math.min(srcN - 2, (int)fIdx), i1 = i0 + 1;
             float frac = fIdx - i0;
             float u = Mth.lerp(frac, builder.uCoordAt(i0), builder.uCoordAt(i1));
-            float baseR = Math.max(0.03F, profile.radiusAt(u));
-            float env = 0.55F + 0.65F * Mth.sin(Mth.clamp(u, 0.02F, 0.98F) * (float)Math.PI);
-            float orbitR = baseR * radMul[s] * env + (surge ? 0.10F : 0.05F);
-            float ang = u * turns[s] * 6.283185F - timeSec * spinSpeed + phaseOff[s];
-            float c = Mth.cos(ang);
-            float sn = Mth.sin(ang);
-
+            float baseR = Math.max(minBaseR, profile.radiusAt(u));
+            float env = 0.55F + 0.62F * Mth.sin(Mth.clamp(u, 0.02F, 0.98F) * (float)Math.PI);
+            float orbitR = baseR * row[2] * env + orbitPad;
+            float ang = u * row[0] * 6.283185F - timeSec * spinSpeed + row[1];
+            float c = Mth.cos(ang), sn = Mth.sin(ang);
             Vector3f p0 = builder.pointAt(i0), p1 = builder.pointAt(i1);
             Vector3f u0 = builder.normalAt(i0), u1 = builder.normalAt(i1);
             Vector3f r0 = builder.binormalAt(i0), r1 = builder.binormalAt(i1);
-            float px = Mth.lerp(frac, p0.x, p1.x);
-            float py = Mth.lerp(frac, p0.y, p1.y);
-            float pz = Mth.lerp(frac, p0.z, p1.z);
             float ux = Mth.lerp(frac, u0.x, u1.x), uy = Mth.lerp(frac, u0.y, u1.y), uz = Mth.lerp(frac, u0.z, u1.z);
             float rx = Mth.lerp(frac, r0.x, r1.x), ry = Mth.lerp(frac, r0.y, r1.y), rz = Mth.lerp(frac, r0.z, r1.z);
-            strand.rx[i] = px + (rx * c + ux * sn) * orbitR;
-            strand.ry[i] = py + (ry * c + uy * sn) * orbitR;
-            strand.rz[i] = pz + (rz * c + uz * sn) * orbitR;
+            strand.rx[i] = Mth.lerp(frac, p0.x, p1.x) + (rx * c + ux * sn) * orbitR;
+            strand.ry[i] = Mth.lerp(frac, p0.y, p1.y) + (ry * c + uy * sn) * orbitR;
+            strand.rz[i] = Mth.lerp(frac, p0.z, p1.z) + (rz * c + uz * sn) * orbitR;
          }
       }
+   }
+
+   /** 同步当前活跃常驻形态，确保一态电弧使用 0% 暖金色板。 */
+   public void setPresenceDominantForm(float form01, boolean surge) {
+      this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
+      this.dominantSurge = surge;
+   }
+
+   /** 供常驻奇观写入游龙角尖、尾尖等水墨长尾迹点。 */
+   public void recordPresenceTrail(
+      int key, double wx, double wy, double wz,
+      float headWidth, float tailWidth, float form01, float goldBias, float speedFactor, float alpha, float seed01
+   ) {
+      this.dominantForm01 = Mth.clamp(form01, 0.0F, 1.0F);
+      recordTrail(key, wx, wy, wz, headWidth, tailWidth, goldBias * formGoldScale(form01), speedFactor, alpha, seed01);
    }
 
    /** 每 tick 采集 D1 活体龙躯的眼尾/角尖/龙须/尾尖水墨长尾迹、周期古龙气环与 10-12fps 雷电弧。 */
@@ -863,7 +861,7 @@ public final class NightfallDragonVfxOverlay {
       target.age = 0;
       target.maxAge = Mth.clamp(maxAge, 2, 12);
       target.rowIndex = (int)(nextFloat() * 3.999F);
-      target.width = Mth.clamp(halfWidth, 0.03F, 0.36F);
+      target.width = Mth.clamp(halfWidth, 0.03F, 0.42F);
       target.goldBias = Mth.clamp(goldBias, 0.0F, 1.0F);
       target.alpha = Mth.clamp(alpha, 0.10F, 1.0F);
       target.seed01 = nextFloat();

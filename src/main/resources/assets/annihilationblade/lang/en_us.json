@@ -677,5 +677,22 @@
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.dragon_god_body": "Grants survival safeguard and flight while carried in inventory.",
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.absolute_annihilation_domain": "Expands annihilation domain suppressing hostile targets.",
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.myriad_dragon_blade_storm": "Calls a storm of myriad dragon blades during combat.",
-  "item.annihilationblade.nightfall_dragon.tooltip.se_brief.world_cleaving_slash": "Launches piercing world-cleaving draconic crescent waves."
+  "item.annihilationblade.nightfall_dragon.tooltip.se_brief.world_cleaving_slash": "Launches piercing world-cleaving draconic crescent waves.",
+  "config.annihilationblade.nightfall_engine.title": "Nightfall Dragon Engine Visual Settings",
+  "config.annihilationblade.nightfall_presence_enabled": "Presence: Three-Form Draconic Spectacle",
+  "config.annihilationblade.nightfall_presence_enabled.tooltip": "Displays form-specific ground seals and back spectacles while holding Nightfall Dragon (Sealed chain ring, Awakened twin dragons & 8 blades, Final eclipse crown & draconic wings).",
+  "config.annihilationblade.nightfall_presence_alpha": "Draconic Presence Opacity",
+  "config.annihilationblade.nightfall_presence_alpha.tooltip": "Adjusts overall opacity of Nightfall Dragon ground seals and back spectacles (0.0 - 1.0).",
+  "config.annihilationblade.nightfall_cave_auto_fold_enabled": "Auto-Fold Wings in Tight Spaces",
+  "config.annihilationblade.nightfall_cave_auto_fold_enabled.tooltip": "Uses 5-ray clearance detection in 3-block indoor or cave spaces to smoothly fold wings, lower the eclipse crown, and tighten dragon orbits.",
+  "config.annihilationblade.nightfall_hide_cape_in_final_form": "Hide Vanilla Cape in Final Form",
+  "config.annihilationblade.nightfall_hide_cape_in_final_form.tooltip": "Hides the vanilla player cape while Final Form wings are deployed to prevent clipping (does not affect Elytra).",
+  "config.annihilationblade.nightfall_other_players_simplified": "Simplified LOD for Distant Players",
+  "config.annihilationblade.nightfall_other_players_simplified.tooltip": "Automatically simplifies spine segments and detail for other wielders beyond 16 blocks to preserve multiplayer framerate.",
+  "config.annihilationblade.nightfall_first_person_edge_strength": "First-Person Edge Aura Intensity",
+  "config.annihilationblade.nightfall_first_person_edge_strength.tooltip": "Controls outer screen edge dark-smoke breathing, hover wing downdraft shadow, and Z-key radial sweep in first person (0.0 off, 1.5 boosted; never changes FOV).",
+  "config.annihilationblade.nightfall_ascension_ritual_enabled": "Z-Key Live Ascension Ritual",
+  "config.annihilationblade.nightfall_ascension_ritual_enabled.tooltip": "Enables live chain-shattering, wing-unfurling, and resealing transitions when switching forms with Z (full pace out of combat, brisk in combat).",
+  "config.annihilationblade.nightfall_local_eclipse_enabled": "Final Form Local Eclipse & Grass Wave",
+  "config.annihilationblade.nightfall_local_eclipse_enabled.tooltip": "Triggers a 16-block 1.0s local eclipse dimming (light-source protected with anti-flicker cooldown) and outward grass bow wave when ascending to Final Form."
 }

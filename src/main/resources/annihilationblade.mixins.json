@@ -36,7 +36,8 @@
     "NightfallGuiItemMixin",
     "NightfallDurabilityFrameMixin",
     "NightfallTooltipInputMixin",
-    "NightfallGuiTooltipMixin"
+    "NightfallGuiTooltipMixin",
+    "NightfallCapeHideMixin"
   ],
   "server": []
 }

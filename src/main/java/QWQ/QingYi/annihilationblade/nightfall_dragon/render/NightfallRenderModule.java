@@ -15,6 +15,7 @@ import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallDurab
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.blade.NightfallHandRimPass;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiHaloRenderer;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.gui.NightfallGuiItemFboPass;
+import QWQ.QingYi.annihilationblade.nightfall_dragon.render.presence.NightfallPresenceController;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipState;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.tooltip.NightfallTooltipTextures;
 import QWQ.QingYi.annihilationblade.nightfall_dragon.render.engine.NightfallAtmosphereEmitter;
@@ -226,6 +227,7 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallAtmosphereEmitter.INSTANCE.tick();
       NightfallDragonVfxOverlay.INSTANCE.tick();
       NightfallWingStormVfx.INSTANCE.tick();
+      NightfallPresenceController.INSTANCE.tick(level);
       NightfallEngineSandboxFx.ensureMountedIfActive();
    }
 
@@ -234,6 +236,7 @@ public final class NightfallRenderModule implements RenderModule {
       this.lastAscensionGameTime = -1L;
       this.lastAscensionSummary = "none";
       NightfallEngineSandboxFx.HOST.clearAll();
+      NightfallPresenceController.INSTANCE.clear();
       NightfallBladeStateTracker.INSTANCE.clear();
       NightfallBladeRenderer.clearRuntimeTrackers();
       NightfallBladeRenderQueue.beginWorldFrame();
@@ -248,6 +251,7 @@ public final class NightfallRenderModule implements RenderModule {
       this.lastAscensionGameTime = -1L;
       this.lastAscensionSummary = "none";
       NightfallEngineSandboxFx.HOST.clearAll();
+      NightfallPresenceController.INSTANCE.clearDebugOverrides();
       NightfallBladeStateTracker.INSTANCE.clear();
       NightfallBladeRenderer.clearRuntimeTrackers();
       NightfallTooltipEvents.setDebugPreviewMode(NightfallTooltipEvents.DebugPreviewMode.OFF);
@@ -264,6 +268,7 @@ public final class NightfallRenderModule implements RenderModule {
       NightfallGuiItemFboPass.INSTANCE.destroyGpu();
       NightfallHandRimPass.INSTANCE.destroyGpu();
       NightfallBladeWorldVfx.destroyGpu();
+      NightfallPresenceController.INSTANCE.destroyGpu();
       NightfallTooltipTextures.INSTANCE.destroyGpu();
       AsyncSdfFontEngine.terminusDuskKai().destroyGpu();
    }
@@ -300,6 +305,8 @@ public final class NightfallRenderModule implements RenderModule {
    @Override
    public float onBeginRenderFrame(FxFrame frame, int frameSeq, OpticsState optics) {
       NightfallBladeRenderQueue.resetHandExtras();
+      NightfallDragonVfxOverlay.INSTANCE.beginFrameSubmissions(frameSeq);
+      NightfallPresenceController.INSTANCE.updateRenderFrame(frame, frameSeq);
       return 0.0F;
    }
 
@@ -326,6 +333,7 @@ public final class NightfallRenderModule implements RenderModule {
       this.lastAscensionGameTime = System.currentTimeMillis();
       this.lastAscensionSummary = fromForm + "->" + toForm + (fastPace ? "(fast)" : "(full)") + "@id=" + casterId;
       NightfallBladeStateTracker.INSTANCE.onAscensionPacket(casterId, fromForm, toForm, fastPace);
+      NightfallPresenceController.INSTANCE.onAscensionPacket(casterId, fromForm, toForm, fastPace, x, y, z);
    }
 
    /** 返回当前永夜引擎状态摘要（供 {@code /nightfall debug status} 输出）。 */
@@ -360,6 +368,8 @@ public final class NightfallRenderModule implements RenderModule {
          + ", heatWarp=" + NightfallShaders.heatWarpReady()
          + ", headV4=" + NightfallDragonHeadMesh.INSTANCE.statusText()
          + ", sandbox=" + NightfallEngineSandboxFx.HOST.sandboxSummary()
+         + ", presence=(shd=" + (NightfallShaders.presenceReady() ? "OK" : "WAIT")
+         + "," + NightfallPresenceController.INSTANCE.diagnosticSummary(player) + ")"
          + ", tooltip=(core=" + (NightfallShaders.tooltipSteleReady() && NightfallShaders.tooltipDragonHeadReady() ? "OK" : "WAIT")
          + ",wing=" + (NightfallShaders.tooltipWingReady() ? "OK" : "WAIT")
          + ",frameFx=" + (NightfallShaders.tooltipFrameFxReady() ? "OK" : "WAIT")

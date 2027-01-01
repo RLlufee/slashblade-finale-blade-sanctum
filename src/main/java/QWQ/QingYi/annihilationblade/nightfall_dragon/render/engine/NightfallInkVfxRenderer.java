@@ -39,6 +39,8 @@ final class NightfallInkVfxRenderer {
    private int ringVerts;
    private int boltVerts;
    private int builtFrameSeq = -1;
+   private int renderedBodySeq = -1;
+   private int renderedHdrSeq = -1;
 
    private final Vector3f tmpTang = new Vector3f();
    private final Vector3f tmpSide = new Vector3f();
@@ -52,6 +54,8 @@ final class NightfallInkVfxRenderer {
       this.ringVerts = 0;
       this.boltVerts = 0;
       this.builtFrameSeq = -1;
+      this.renderedBodySeq = -1;
+      this.renderedHdrSeq = -1;
       if (this.ribbonVbo != null) {
          this.ribbonVbo.close();
          this.ribbonVbo = null;
@@ -71,7 +75,12 @@ final class NightfallInkVfxRenderer {
       if (shader == null || !overlay.hasActiveWork()) {
          return false;
       }
-      rebuildVbosIfNeeded(overlay, frame, ctx.frameCounter());
+      int seq = ctx.frameCounter();
+      if (this.renderedBodySeq == seq) {
+         return false;
+      }
+      this.renderedBodySeq = seq;
+      rebuildVbosIfNeeded(overlay, frame, seq);
       boolean drew = false;
       if (this.ribbonVerts > 0 && this.ribbonVbo != null) {
          drawOverlayVbo(this.ribbonVbo, shader, frame, ctx, true, 0.0F, overlay.dominantForm01, 1.05F, NightfallShaders.vfxInkFlameTexId());
@@ -89,7 +98,12 @@ final class NightfallInkVfxRenderer {
       if (shader == null || !overlay.hasActiveWork()) {
          return false;
       }
-      rebuildVbosIfNeeded(overlay, frame, ctx.frameCounter());
+      int seq = ctx.frameCounter();
+      if (this.renderedHdrSeq == seq) {
+         return false;
+      }
+      this.renderedHdrSeq = seq;
+      rebuildVbosIfNeeded(overlay, frame, seq);
       boolean drew = false;
       float hdrBoost = overlay.dominantSurge ? 1.38F : 1.12F;
       if (this.ribbonVerts > 0 && this.ribbonVbo != null) {

@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -79,6 +80,12 @@ public final class NightfallShaders {
    @Nullable public static ShaderInstance tooltipWing;
    @Nullable public static ShaderInstance tooltipFrameFx;
 
+   // 三态常驻奇观、神性半透明层与脚下双龙法阵着色器
+   @Nullable public static ShaderInstance presenceSolid;
+   @Nullable public static ShaderInstance presenceHdr;
+   @Nullable public static ShaderInstance presenceFloor;
+   @Nullable public static ShaderInstance presenceSacred;
+
    public static final ResourceLocation TEX_VFX_INK_SMOKE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_vfx_ink_smoke.png"
    );
@@ -103,6 +110,9 @@ public final class NightfallShaders {
    public static final ResourceLocation TEX_DRAGON_SCALE = ResourceLocation.fromNamespaceAndPath(
       Annihilationblade.MODID, "textures/effect/nightfall/nf_dragon_scale.png"
    );
+   public static final ResourceLocation TEX_DRAGON_HALO = ResourceLocation.fromNamespaceAndPath(
+      Annihilationblade.MODID, "model/nightfall_dragon_halo.png"
+   );
 
    private static int configuredSmokeTexId = -1;
    private static int configuredFlameTexId = -1;
@@ -112,6 +122,7 @@ public final class NightfallShaders {
    private static int configuredVoidClawRiftTexId = -1;
    private static int configuredWingShardsTexId = -1;
    private static int configuredDragonScaleTexId = -1;
+   private static int configuredDragonHaloTexId = -1;
 
    private static volatile boolean initialized;
    private static volatile int loadedShaderCount;
@@ -132,6 +143,7 @@ public final class NightfallShaders {
       configuredVoidClawRiftTexId = -1;
       configuredWingShardsTexId = -1;
       configuredDragonScaleTexId = -1;
+      configuredDragonHaloTexId = -1;
 
       registerNoise3d(event, "nightfall/engine/nf_dragon_body", DefaultVertexFormat.NEW_ENTITY, s -> dragonBody = s);
       registerNoise3d(event, "nightfall/engine/nf_dragon_hdr", DefaultVertexFormat.NEW_ENTITY, s -> dragonHdr = s);
@@ -159,6 +171,10 @@ public final class NightfallShaders {
       register(event, "nightfall/tooltip/nf_tooltip_dragon", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipDragon = s);
       register(event, "nightfall/tooltip/nf_tooltip_wing", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipWing = s);
       register(event, "nightfall/tooltip/nf_tooltip_frame_fx", DefaultVertexFormat.POSITION_COLOR_TEX, s -> tooltipFrameFx = s);
+      registerNoise3d(event, "nightfall/presence/nf_presence_solid", DefaultVertexFormat.NEW_ENTITY, s -> presenceSolid = s);
+      registerNoise3d(event, "nightfall/presence/nf_presence_hdr", DefaultVertexFormat.NEW_ENTITY, s -> presenceHdr = s);
+      registerNoise3d(event, "nightfall/presence/nf_presence_floor", DefaultVertexFormat.POSITION_COLOR_TEX, s -> presenceFloor = s);
+      registerNoise3d(event, "nightfall/presence/nf_presence_sacred", DefaultVertexFormat.POSITION_COLOR_TEX, s -> presenceSacred = s);
 
       NightfallTboShaders.INSTANCE.onResourceReload(event.getResourceProvider());
       NightfallFractureBlocks.INSTANCE.onResourceReload();
@@ -303,6 +319,22 @@ public final class NightfallShaders {
       return tooltipFrameFx != null;
    }
 
+   public static boolean presenceReady() {
+      return presenceSolid != null && presenceHdr != null && presenceFloor != null && presenceSacred != null;
+   }
+
+   public static boolean presenceSacredReady() {
+      return presenceSacred != null;
+   }
+
+   public static int presenceDragonHaloTexId() {
+      int id = resolveVfxTexId(TEX_DRAGON_HALO, configuredDragonHaloTexId, GL12.GL_CLAMP_TO_EDGE, GL12.GL_CLAMP_TO_EDGE, true);
+      if (id > 0) {
+         configuredDragonHaloTexId = id;
+      }
+      return id;
+   }
+
    public static int vfxInkSmokeTexId() {
       int id = resolveVfxTexId(TEX_VFX_INK_SMOKE, configuredSmokeTexId, GL12.GL_CLAMP_TO_EDGE);
       if (id > 0) {
@@ -381,7 +413,7 @@ public final class NightfallShaders {
          return 0;
       }
       AbstractTexture tex = mc.getTextureManager().getTexture(loc);
-      if (tex == null) {
+      if (tex == null || (loc == TEX_DRAGON_HALO && tex == mc.getTextureManager().getTexture(MissingTextureAtlasSprite.getLocation(), null))) {
          return 0;
       }
       int id = tex.getId();
@@ -390,6 +422,9 @@ public final class NightfallShaders {
          GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          RenderSystem.bindTexture(id);
          if (mipmap) {
+            // 解除 Mojang SimpleTexture 默认锁定的 MAX_LEVEL=0，使 glGenerateMipmap 生效
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 8);
             GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);

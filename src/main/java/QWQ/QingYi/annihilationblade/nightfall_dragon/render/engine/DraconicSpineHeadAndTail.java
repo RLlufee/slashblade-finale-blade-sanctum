@@ -187,7 +187,7 @@ final class DraconicSpineHeadAndTail {
       Vector3f b0, Vector3f n0, Vector3f t0,
       Vector3f b1, Vector3f n1, Vector3f t1,
       float uMid, float rad0, float rad1, float segLen,
-      DraconicSpineBuilder.SpineStyle style
+      DraconicSpineBuilder.SpineStyle style, boolean emitRibs
    ) {
       int verts = 0;
       float rad = 0.5F * (rad0 + rad1);
@@ -211,7 +211,7 @@ final class DraconicSpineHeadAndTail {
          }
       }
 
-      if (uMid > 0.05F && uMid < 0.85F && rad > 0.048F) {
+      if (emitRibs && uMid > 0.05F && uMid < 0.85F && rad > 0.048F) {
          for (int side = -1; side <= 1; side += 2) {
             float s = (float)side;
             this.tmpA.set(p0).fma(s * rad0 * 0.88F, b0).fma(rad0 * 0.30F, n0).fma(segLen * 0.06F, t0);
@@ -227,6 +227,31 @@ final class DraconicSpineHeadAndTail {
             }
          }
       }
+      return verts;
+   }
+
+   /** 远距沿用颅骨和下颌截面，仅保留冠角与眼裂。 */
+   int emitCompactHead(BufferBuilder builder, Vector3f origin, Vector3f right, Vector3f up, Vector3f tangent,
+      float radius, DraconicSpineBuilder.SpineStyle style, DraconicSpineBuilder.HeadAnchors anchors) {
+      float scale = radius * 1.84F;
+      this.partMat.set(
+         right.x * scale, right.y * scale, right.z * scale, 0.0F,
+         up.x * scale, up.y * scale, up.z * scale, 0.0F,
+         -tangent.x * scale * 1.24F, -tangent.y * scale * 1.24F, -tangent.z * scale * 1.24F, 0.0F,
+         origin.x, origin.y, origin.z, 1.0F
+      );
+      int verts = emitLoftedCranium(builder, this.partMat, style) + emitLoftedLowerJaw(builder, this.partMat, style);
+      for (int side = -1; side <= 1; side += 2) {
+         verts += emitSlitDragonEye(builder, this.partMat, side, style);
+         verts += emitLocalSpk(builder, this.partMat, side * 0.29F, 0.31F, -0.18F,
+            side * 0.78F, 1.22F, -1.48F, 0.17F, 0.19F, 0.0F, 1.0F, style, DraconicSpineBuilder.PART_HORN_SPIKE, 218);
+         this.partMat.transformPosition(side * 0.39F, 0.24F, 0.27F, side < 0 ? anchors.leftEyeRel : anchors.rightEyeRel);
+         this.partMat.transformPosition(side * 0.78F, 1.22F, -1.48F, side < 0 ? anchors.leftHornTipRel : anchors.rightHornTipRel);
+         this.partMat.transformPosition(side * 0.24F, 0.08F, 0.74F, side < 0 ? anchors.leftWhiskerTipRel : anchors.rightWhiskerTipRel);
+      }
+      this.partMat.transformPosition(0.0F, 0.08F, 0.24F, anchors.headCenterRel);
+      this.partMat.transformPosition(0.0F, -0.14F, 0.52F, anchors.mouthCoreRel);
+      anchors.valid = true;
       return verts;
    }
 

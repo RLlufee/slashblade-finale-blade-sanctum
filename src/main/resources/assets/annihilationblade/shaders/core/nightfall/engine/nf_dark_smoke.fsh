@@ -79,9 +79,9 @@ void main() {
     float tint = stSaturate(vColor.r);
     float form = stSaturate(SmokeMeta.w);
     vec3 inkCore = mix(vec3(0.0012, 0.0007, 0.0032), vec3(0.0048, 0.0012, 0.0145), tint);
-    vec3 rimPurple = vec3(0.078, 0.008, 0.245);
-    vec3 rimGold = vec3(0.240, 0.095, 0.006);
-    float goldMix = smoothstep(0.32, 0.62, form) * (1.0 - smoothstep(0.70, 0.94, form) * 0.72);
+    vec3 rimPurple = vec3(0.095, 0.014, 0.268);
+    vec3 rimGold = vec3(0.265, 0.160, 0.020);
+    float goldMix = step(0.22, form) * smoothstep(0.28, 0.58, form) * (1.0 - smoothstep(0.70, 0.94, form) * 0.72);
     vec3 rimCol = mix(rimPurple, rimGold, goldMix * smoothstep(0.45, 0.95, ink.g));
 
     // 亮脊笔触保留鲜明手绘卷纹层次，同时外缘溶解线泛出微弱暗紫余烬

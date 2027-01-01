@@ -677,5 +677,22 @@
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.dragon_god_body": "於背包即獲創世神體生存兜底與御空飛行",
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.absolute_annihilation_domain": "展開終焉結界持續壓制並瓦解域內敵軍",
   "item.annihilationblade.nightfall_dragon.tooltip.se_brief.myriad_dragon_blade_storm": "喚出萬刃龍魂風暴協同傾瀉滅世劍雨",
-  "item.annihilationblade.nightfall_dragon.tooltip.se_brief.world_cleaving_slash": "揮斬釋放貫穿蒼穹的滅界龍威刀波"
+  "item.annihilationblade.nightfall_dragon.tooltip.se_brief.world_cleaving_slash": "揮斬釋放貫穿蒼穹的滅界龍威刀波",
+  "config.annihilationblade.nightfall_engine.title": "魔龍夜隕永夜引擎視覺設定",
+  "config.annihilationblade.nightfall_presence_enabled": "常駐奇觀：三態背環與龍皇翼",
+  "config.annihilationblade.nightfall_presence_enabled.tooltip": "手持魔龍夜隕時於腳下與背後展開三態專屬活體奇觀（一態銜鏈背環、二態雙神弧八鱗雙龍、三態黑蝕碎冕與龍皇巨翼）。",
+  "config.annihilationblade.nightfall_presence_alpha": "常駐奇觀整體不透明度",
+  "config.annihilationblade.nightfall_presence_alpha.tooltip": "調節魔龍夜隕腳下雙龍法陣與背後常駐奇觀的整體不透明度（0.0 ~ 1.0）。",
+  "config.annihilationblade.nightfall_cave_auto_fold_enabled": "狹小空間自動收翼壓冕",
+  "config.annihilationblade.nightfall_cave_auto_fold_enabled.tooltip": "進入 3 格室內或礦洞時透過 5 射線探測周圍淨空，平滑折收巨翼並壓低黑蝕碎冕與巡航小龍皇以防穿牆。",
+  "config.annihilationblade.nightfall_hide_cape_in_final_form": "三態展翼期隱藏原版披風",
+  "config.annihilationblade.nightfall_hide_cape_in_final_form.tooltip": "處於終焉三態展翼期間自動隱藏原版披風，避免披風與背心龍核及黑曜巨翼穿插（不影響鞘翅）。",
+  "config.annihilationblade.nightfall_other_players_simplified": "遠距他人奇觀簡化檔",
+  "config.annihilationblade.nightfall_other_players_simplified.tooltip": "多人同屏時，對距離超過 16 格的其他持刀玩家自動降低龍軀節數與細節開銷以維持幀率穩定。",
+  "config.annihilationblade.nightfall_first_person_edge_strength": "第一人稱外緣暗示強度",
+  "config.annihilationblade.nightfall_first_person_edge_strength.tooltip": "調節第一人稱螢幕極外緣暗煙呼吸、滯空拍翼底邊風壓影與 Z 鍵徑向掃緣強度（0.0 關閉，1.5 增強，不改動視野 FOV）。",
+  "config.annihilationblade.nightfall_ascension_ritual_enabled": "Z 鍵實景破封龍蛻演出",
+  "config.annihilationblade.nightfall_ascension_ritual_enabled.tooltip": "啟用按 Z 切換魔龍形態時的崩鎖、展翼與鎮獄合攏實景過渡演出（脫戰完整、激戰提速）。",
+  "config.annihilationblade.nightfall_local_eclipse_enabled": "登極三態局部日蝕與伏草波紋",
+  "config.annihilationblade.nightfall_local_eclipse_enabled.tooltip": "二態升入三態時觸發 16 格 1.0 秒局部日蝕壓暗（保護亮源並帶冷卻防閃爍）與周圍草木向外伏拜波紋。"
 }

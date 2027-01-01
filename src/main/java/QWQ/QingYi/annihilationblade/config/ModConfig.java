@@ -6,15 +6,15 @@ import com.iafenvoy.jupiter.config.entry.BooleanEntry;
 import com.iafenvoy.jupiter.config.entry.DoubleEntry;
 import com.iafenvoy.jupiter.config.entry.EnumEntry;
 import com.iafenvoy.jupiter.config.entry.IntegerEntry;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+
+import static QWQ.QingYi.annihilationblade.config.ConfigEntries.*;
 
 public final class ModConfig {
    public static final Common COMMON = new Common();
    public static final Client CLIENT = new Client();
 
-   private ModConfig() {
-   }
+   private ModConfig() {}
 
    public static final class Common extends AutoInitConfigContainer {
       public final AnnihilationBlade annihilationBlade;
@@ -59,7 +59,6 @@ public final class ModConfig {
          this.curvatureRupture = this.infinityStellaris.curvatureRupture;
          this.vacuumDecay = this.infinityStellaris.vacuumDecay;
       }
-
    }
 
    public static final class Client extends AutoInitConfigContainer {
@@ -67,11 +66,11 @@ public final class ModConfig {
       public final ClientRenderer clientRenderer = new ClientRenderer();
       public final StellarisEngine stellarisEngine = new StellarisEngine();
       public final TerminusEngine terminusEngine = new TerminusEngine();
+      public final NightfallEngineConfig nightfallEngine = new NightfallEngineConfig();
 
       private Client() {
          super(ResourceLocation.fromNamespaceAndPath(Annihilationblade.MODID, "client"), "config.annihilationblade.client.title", "./config/annihilationblade/client.json");
       }
-
    }
 
    /** 星穹渲染引擎画质预设枚举。 */
@@ -996,78 +995,5 @@ public final class ModConfig {
          this.bladeStormSwords = intValue("blade_storm_swords", 16, 10, 300, "万刃龙魂挥刀生成的灭世龙刃总数量。", "Myriad Dragon Blade Storm summoned sword count.");
          this.worldCleavingRange = doubleValue("world_cleaving_range", 72.0, 10.0, 300.0, "灭界龙威剑气撕裂苍穹最大射程。", "World Cleaving Slash beam max range.");
       }
-   }
-
-   private static DoubleEntry visualScale(double defaultValue) {
-      return doubleValue("visual_scale", defaultValue, 0.25, 2.0, "视觉倍率，只影响低风险视觉半径/粒子密度，建议 0.5-1.25。", "Visual scale; only affects low-risk visual radius/particle density. Suggested: 0.5-1.25.");
-   }
-
-   private static IntegerEntry intValue(
-      String name, int defaultValue, int min, int max, String chineseComment, String englishComment
-   ) {
-      return IntegerEntry.builder("config.annihilationblade." + name, defaultValue)
-         .range(min, max)
-         .key(name)
-         .tooltip(Component.literal(chineseComment + " 推荐最小/最大值: " + min + "-" + max + ".\n" + englishComment + " Suggested min/max: " + min + "-" + max + "."))
-         .build();
-   }
-
-   private static DoubleEntry doubleValue(
-      String name, double defaultValue, double min, double max, String chineseComment, String englishComment
-   ) {
-      return DoubleEntry.builder("config.annihilationblade." + name, defaultValue)
-         .range(min, max)
-         .key(name)
-         .tooltip(Component.literal(chineseComment + " 推荐最小/最大值: " + min + "-" + max + ".\n" + englishComment + " Suggested min/max: " + min + "-" + max + "."))
-         .build();
-   }
-
-   /** 名称与提示均使用本地化键：config.annihilationblade.{name} / config.annihilationblade.{name}.tooltip。 */
-   private static IntegerEntry intKey(String name, int defaultValue, int min, int max) {
-      return IntegerEntry.builder("config.annihilationblade." + name, defaultValue)
-         .range(min, max)
-         .key(name)
-         .tooltip("config.annihilationblade." + name + ".tooltip")
-         .build();
-   }
-
-   /** 名称与提示均使用本地化键：config.annihilationblade.{name} / config.annihilationblade.{name}.tooltip。 */
-   private static DoubleEntry doubleKey(String name, double defaultValue, double min, double max) {
-      return DoubleEntry.builder("config.annihilationblade." + name, defaultValue)
-         .range(min, max)
-         .key(name)
-         .tooltip("config.annihilationblade." + name + ".tooltip")
-         .build();
-   }
-
-   private static BooleanEntry seEnabled(String seId) {
-      return BooleanEntry.builder("config.annihilationblade.se_enabled", true)
-         .key("enabled")
-         .tooltip("config.annihilationblade.annihilation_blade." + seId + ".enabled.tooltip")
-         .build();
-   }
-
-   private static BooleanEntry infinitySeEnabled(String seId) {
-      return BooleanEntry.builder("config.annihilationblade.se_enabled", true)
-         .key("enabled")
-         .tooltip("config.annihilationblade.infinity_stellaris." + seId + ".enabled.tooltip")
-         .build();
-   }
-
-   private static <T extends Enum<T>> EnumEntry<T> enumKey(
-      String name, T defaultValue, java.util.function.Function<T, String> keyProvider
-   ) {
-      return EnumEntry.builder("config.annihilationblade." + name, defaultValue)
-         .key(name)
-         .tooltip("config.annihilationblade." + name + ".tooltip")
-         .nameProvider(value -> Component.translatable(keyProvider.apply(value)))
-         .build();
-   }
-
-   private static BooleanEntry boolValue(String name, boolean defaultValue, String tooltipKey) {
-      return BooleanEntry.builder("config.annihilationblade." + name, defaultValue)
-         .key(name)
-         .tooltip(tooltipKey)
-         .build();
    }
 }

@@ -187,14 +187,14 @@ public final class NightfallDragonHeadMesh {
       Vector3f up,
       Vector3f tangent,
       float refRad,
-      float timeSec,
-      boolean surge,
+      float jawPhase,
+      float action,
       Matrix4f outSkullMat,
       Matrix4f outJawMat,
       @Nullable DraconicSpineBuilder.HeadAnchors anchorsOut
    ) {
-      // 将 V4 颈口缩放至贴合增粗后的肌肉龙颈第 0 节外围，保持霸气头身比例与护颈领甲包覆
-      float hs = Math.max(0.22F, refRad * 1.66F);
+      // 按颈部参考半径等比缩放 V4 龙首，下限放宽至 0.08 兼顾 2.3m 游龙与大型龙躯头身比例
+      float hs = Math.max(0.08F, refRad * 1.66F);
       this.tmpFwd.set(tangent).negate();
       // 颈口原点向后回嵌 0.30*refRad，使龙颈第 0 节紧密嵌入护颈领甲内部
       this.tmpOrigin.set(p0).fma(-refRad * 0.30F, this.tmpFwd);
@@ -207,10 +207,8 @@ public final class NightfallDragonHeadMesh {
       );
 
       // 实时下颌微张合呼吸动画：V4 几何本身自带咆哮开口，旋转范围收束在 [-2°, +3.8°] 防止口腔扯缝
-      float breath = Mth.sin(timeSec * (surge ? 3.8F : 1.75F));
-      float jawPitchRad = surge
-         ? (0.032F + 0.030F * breath)
-         : (-0.006F + 0.024F * breath);
+      float breath = Mth.sin(jawPhase);
+      float jawPitchRad = Mth.lerp(action, -0.006F + 0.024F * breath, 0.032F + 0.030F * breath);
 
       this.tmpJawRot.identity()
          .translate(this.jawPivotLocal.x, this.jawPivotLocal.y, this.jawPivotLocal.z)
@@ -236,12 +234,17 @@ public final class NightfallDragonHeadMesh {
    public int emitAnimatedWhiskers(
       BufferBuilder builder,
       Matrix4f skullMat,
-      float timeSec,
+      float wavePhase,
       DraconicSpineBuilder.SpineStyle style,
       @Nullable DraconicSpineBuilder.HeadAnchors anchorsOut
    ) {
       int verts = 0;
-      float waveSpeed = (style.pulseByte() >= 180) ? 5.2F : 2.8F;
+      float headScale = Mth.sqrt(
+         skullMat.m00() * skullMat.m00()
+            + skullMat.m01() * skullMat.m01()
+            + skullMat.m02() * skullMat.m02()
+      );
+      float radScale = Mth.clamp(headScale / 0.56F, 0.24F, 1.35F);
       for (int side = -1; side <= 1; side += 2) {
          // V4 局部坐标系中 +X 为左翼侧、-X 为右翼侧
          boolean isLeft = (side > 0);
@@ -249,8 +252,8 @@ public final class NightfallDragonHeadMesh {
          float s = isLeft ? 1.0F : -1.0F;
          for (int r = 0; r < WHISKER_RINGS; r++) {
             float t = (float)r / (float)(WHISKER_RINGS - 1);
-            float sway = t * t * Mth.sin(timeSec * waveSpeed - t * 4.8F + (isLeft ? 0.0F : 1.35F));
-            float lift = t * t * Mth.cos(timeSec * (waveSpeed * 0.78F) - t * 4.1F + (isLeft ? 0.6F : 2.1F));
+            float sway = t * t * Mth.sin(wavePhase - t * 4.8F + (isLeft ? 0.0F : 1.35F));
+            float lift = t * t * Mth.cos(wavePhase * 0.78F - t * 4.1F + (isLeft ? 0.6F : 2.1F));
             float lx = root.x + s * (1.16F * (float)Math.pow(t, 0.78D) + 0.24F * sway);
             float ly = root.y - 0.22F * Mth.sin(t * (float)Math.PI * 1.35F) + 0.22F * lift;
             float lz = root.z - 2.55F * t;
@@ -265,10 +268,9 @@ public final class NightfallDragonHeadMesh {
                this.tmpTan.set(this.whiskerPts[r + 1]).sub(this.whiskerPts[r - 1]);
             }
             DraconicSpineBuilder.safeNormalize(this.tmpTan, 0.0F, 0.0F, -1.0F);
-            if (Math.abs(this.tmpTan.y) < 0.90F) {
-               this.tmpUp.set(0.0F, 1.0F, 0.0F);
-            } else {
-               this.tmpUp.set(1.0F, 0.0F, 0.0F);
+            // 首环沿颅骨上轴定向，后续各环将上一环的上轴投影到新截面。
+            if (r == 0) {
+               skullMat.transformDirection(0.0F, 1.0F, 0.0F, this.tmpUp);
             }
             this.tmpRight.set(this.tmpTan).cross(this.tmpUp);
             DraconicSpineBuilder.safeNormalize(this.tmpRight, 1.0F, 0.0F, 0.0F);
@@ -276,7 +278,7 @@ public final class NightfallDragonHeadMesh {
             DraconicSpineBuilder.safeNormalize(this.tmpUp, 0.0F, 1.0F, 0.0F);
 
             float t = (float)r / (float)(WHISKER_RINGS - 1);
-            float rad = (r == WHISKER_RINGS - 1) ? 0.004F : (0.024F * (1.0F - 0.80F * t));
+            float rad = ((r == WHISKER_RINGS - 1) ? 0.004F : (0.024F * (1.0F - 0.80F * t))) * radScale;
             for (int k = 0; k < WHISKER_SIDES; k++) {
                float ang = (float)(k * Math.PI * 2.0D / WHISKER_SIDES);
                this.whiskerRings[r][k].set(this.whiskerPts[r])
@@ -298,6 +300,7 @@ public final class NightfallDragonHeadMesh {
                Vector3f d = this.whiskerRings[r][kn];
                DraconicSpineBuilder.computeTriNormal(a, b, c, this.tmpNorm);
                DraconicSpineBuilder.emitTriStatic(builder, a, this.tmpNorm, u0, v0, b, this.tmpNorm, u0, v1, c, this.tmpNorm, u1, v1, style, DraconicSpineBuilder.PART_EYE_WHISKER, rim);
+               DraconicSpineBuilder.computeTriNormal(a, c, d, this.tmpNorm);
                DraconicSpineBuilder.emitTriStatic(builder, a, this.tmpNorm, u0, v0, c, this.tmpNorm, u1, v1, d, this.tmpNorm, u1, v0, style, DraconicSpineBuilder.PART_EYE_WHISKER, rim);
                verts += 6;
             }
@@ -331,7 +334,26 @@ public final class NightfallDragonHeadMesh {
       if (NightfallShaders.dragonBody == null || style.alpha() <= 0.004F || !ensureUploaded()) {
          return false;
       }
-      drawHeadVbos(NightfallShaders.dragonBody, skullMat, jawMat, style, frame, ctx, true, 1.0F);
+      drawHeadVbos(NightfallShaders.dragonBody, skullMat, jawMat, style, frame, ctx, true, 1.0F, false, true);
+      return true;
+   }
+
+   /**
+    * 供常驻奇观调用：支持常态写入 D24 以及 F5 近距两步 Depth Pre-Pass（Pass A 仅写深度 / Pass B 表层平滑预乘）。
+    */
+   public boolean renderPresenceBody(
+      Matrix4f skullMat,
+      Matrix4f jawMat,
+      DraconicSpineBuilder.SpineStyle style,
+      boolean depthPrePass,
+      boolean writeDepth,
+      FxFrame frame,
+      EnginePipeline.RenderContext ctx
+   ) {
+      if (NightfallShaders.dragonBody == null || style.alpha() <= 0.004F || !ensureUploaded()) {
+         return false;
+      }
+      drawHeadVbos(NightfallShaders.dragonBody, skullMat, jawMat, style, frame, ctx, true, 1.0F, depthPrePass, writeDepth);
       return true;
    }
 
@@ -347,8 +369,17 @@ public final class NightfallDragonHeadMesh {
       if (NightfallShaders.dragonHdr == null || style.alpha() <= 0.004F || !ensureUploaded()) {
          return false;
       }
-      drawHeadVbos(NightfallShaders.dragonHdr, skullMat, jawMat, style, frame, ctx, false, hdrGain);
+      drawHeadVbos(NightfallShaders.dragonHdr, skullMat, jawMat, style, frame, ctx, false, hdrGain, false, false);
       return true;
+   }
+
+   /** 基于给定上颅矩阵与下颌张角，计算 V4 雕塑龙首的可动下颌相机相对矩阵。 */
+   public void computeJawMatrix(Matrix4f skullMat, float jawPitchRad, Matrix4f outJawMat) {
+      this.tmpJawRot.identity()
+         .translate(this.jawPivotLocal.x, this.jawPivotLocal.y, this.jawPivotLocal.z)
+         .rotateX(jawPitchRad)
+         .translate(-this.jawPivotLocal.x, -this.jawPivotLocal.y, -this.jawPivotLocal.z);
+      skullMat.mul(this.tmpJawRot, outJawMat);
    }
 
    private void drawHeadVbos(
@@ -359,24 +390,36 @@ public final class NightfallDragonHeadMesh {
       FxFrame frame,
       EnginePipeline.RenderContext ctx,
       boolean bodyPass,
-      float gain
+      float gain,
+      boolean depthPrePass,
+      boolean writeDepth
    ) {
-      if (ctx.hasGeoDepth()) {
+      if (depthPrePass) {
+         RenderSystem.colorMask(false, false, false, false);
          RenderSystem.enableDepthTest();
-         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-         RenderSystem.depthMask(bodyPass);
+         RenderSystem.depthFunc(GL11.GL_LESS);
+         RenderSystem.depthMask(true);
+         RenderSystem.enableCull();
+         RenderSystem.disableBlend();
       } else {
-         RenderSystem.disableDepthTest();
-         RenderSystem.depthMask(false);
-      }
-      // V4 全部 189 个子网格均为封闭正体积外法线网格，启用背面剔除减少填充开销与内壁重叠
-      RenderSystem.enableCull();
-      GlGuard.syncBlendCache();
-      RenderSystem.enableBlend();
-      if (bodyPass) {
-         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
-      } else {
-         RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
+         RenderSystem.colorMask(true, true, true, true);
+         if (ctx.hasGeoDepth()) {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(bodyPass && writeDepth);
+         } else {
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+         }
+         // V4 全部 189 个子网格均为封闭正体积外法线网格，启用背面剔除减少填充开销与内壁重叠
+         RenderSystem.enableCull();
+         GlGuard.syncBlendCache();
+         RenderSystem.enableBlend();
+         if (bodyPass) {
+            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+         } else {
+            RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
+         }
       }
 
       float surge01 = Mth.clamp(style.pulseByte() / 255.0F, 0.0F, 1.0F);
@@ -387,7 +430,7 @@ public final class NightfallDragonHeadMesh {
       shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
       shader.safeGetUniform("StTime").set(frame.time);
       shader.safeGetUniform("DragonMeta").set(style.alpha(), style.formState01(), gain, ctx.noise3dTex() > 0 ? 1.0F : 0.0F);
-      shader.safeGetUniform("HeadState").set(surge01, seed01, style.goldMask01(), 0.0F);
+      shader.safeGetUniform("HeadState").set(surge01, seed01, style.goldMask01(), depthPrePass ? 1.0F : 0.0F);
       shader.setSampler("Sampler0", ctx.depthTex());
       int flameTexId = NightfallShaders.vfxInkFlameTexId();
       if (flameTexId > 0) {
@@ -403,6 +446,9 @@ public final class NightfallDragonHeadMesh {
             shader.safeGetUniform("LocalMat").set(skullMat);
             this.skullVbo.bind();
             shader.apply();
+            if (depthPrePass) {
+               RenderSystem.disableBlend();
+            }
             EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             this.skullVbo.draw();
             shader.clear();
@@ -412,6 +458,9 @@ public final class NightfallDragonHeadMesh {
             shader.safeGetUniform("LocalMat").set(jawMat);
             this.jawVbo.bind();
             shader.apply();
+            if (depthPrePass) {
+               RenderSystem.disableBlend();
+            }
             EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
             this.jawVbo.draw();
             shader.clear();
@@ -419,8 +468,10 @@ public final class NightfallDragonHeadMesh {
          }
       } finally {
          shader.safeGetUniform("LocalMat").set(IDENTITY);
+         RenderSystem.colorMask(true, true, true, true);
          GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
          RenderSystem.depthMask(false);
+         RenderSystem.depthFunc(GL11.GL_LEQUAL);
          RenderSystem.disableDepthTest();
          RenderSystem.disableCull();
       }
