@@ -15,152 +15,128 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 三态终焉神陨「太古黑蚀龙皇」实时锚点缓存、紫霄天劫雷暴与巨翼风暴特效调度器。
+ * 三态终焉神陨「太古黑蚀龙皇」实时锚点缓存与秩序天劫宏景 VFX 调度器。
  * <p>
- * 接收 {@link NightfallPresenceForm3Builder} 每帧上报的蚀日、上半 228 度 8 龙珠、9.8m 双巨翼与
- * 6.8m 太古小龙皇锚点，按 tick 驱动紫霄天劫雷暴网、天穹灭世雷柱、巨翼弯月墨风弧/空间爪痕/黑曜碎鳞、
- * 10 条顺风下洗漂移指尖浓墨长尾迹、小龙皇疾掠破空音爆环，以及背侧泼墨龙云天帛与引力虹吸丝带。
+ * 接收三态构建器上报的死黑蚀日、拱穹碎冕 5 棘、倾斜吸积星环局部基、上半 228 度 8 龙珠、
+ * 11m 巨翼双侧骨骼、8 座悬浮黑曜神柱顶峰与 7.4m 太古小龙皇锚点，按 tick 驱动：
+ * <ul>
+ *   <li>贴合 34 度倾斜星环外缘滑行的深靛紫/古金 {@link RibbonParticles} 引力流光弧；</li>
+ *   <li>同屏 4~6 条外周秩序雷链（碎冕↔同侧龙珠、巨翼腕峰/指尖↔高耸断柱顶峰）；</li>
+ *   <li>节奏型 10~13m 擎天灭世主雷柱（落点浓黑焦烟、深黑紫裂地波、空间爪痕与碎块）；</li>
+ *   <li>外域贴地浓黑压境墨岚（{@code nf_dark_smoke}）、重墨骨巨翼弯月大弧（Mode 3）与外旋长拖尾星穹流线粒子；</li>
+ *   <li>所有粒子、丝带与雷电均遵守以死黑蚀日为圆心、半径 {@code >= 1.55 * R} 的球心排斥禁区。</li>
+ * </ul>
  */
 @OnlyIn(Dist.CLIENT)
 final class NightfallPresenceForm3Vfx {
    static final int MAX_PLAYERS = NightfallPresenceVfxBridge.MAX_VFX_PLAYERS;
+   private static final int CROWN_COUNT = 5;
    private static final int ORB_COUNT = 8;
+   private static final int PILLAR_COUNT = 8;
    private static final int FINGER_COUNT = 5;
-   private static final int WING_TRAILS_PER_SIDE = 5;
-   private static final int WING_TRAIL_TOTAL = WING_TRAILS_PER_SIDE * 2;
-   private static final int WING_TRAIL_LEN = 14;
-   private static final int ARCH_PTS = 40;
    private static final int ANCHOR_STALE_TICKS = 4;
    private static final float TAU = (float)(Math.PI * 2.0D);
+   private static final float ECLIPSE_EXCLUDE_MUL = 1.55F;
 
    // 翅膀节点打包索引（每侧 14 点 * 3 坐标）：0肩, 1肘, 2腕, 3侧腹, 4..8五指尖, 9..13五弯月后缘中点
    private static final int W_SH = 0, W_EL = 1, W_WR = 2, W_FL = 3, W_TIP0 = 4, W_SC0 = 9, W_PT_COUNT = 14;
-   // 小龙皇节点打包索引（12 点 * 3 坐标）：0头, 1口, 2左角, 3右角, 4左须, 5右须, 6中脊, 7尾尖, 8前爪0, 9前爪1, 10左微翼尖, 11右微翼尖
-   private static final int M_HEAD = 0, M_LH = 2, M_RH = 3, M_LW = 4, M_RW = 5, M_MID = 6, M_TAIL = 7, M_WL = 10, M_WR = 11, M_PT_COUNT = 12;
+   // 小龙皇节点打包索引（7 点 * 3 坐标）：0头, 1左角, 2右角, 3中脊, 4尾尖, 5左微翼尖, 6右微翼尖
+   private static final int M_HEAD = 0, M_LH = 1, M_RH = 2, M_MID = 3, M_TAIL = 4, M_WL = 5, M_WR = 6, M_PT_COUNT = 7;
 
-   private static final float[] CROWN_PEAK_RADII = {2.26F, 2.52F, 2.90F, 2.52F, 2.26F};
-   private static final int[] TRAIL_NODE_IDX = {W_WR, W_TIP0, W_TIP0 + 1, W_TIP0 + 2, W_TIP0 + 4};
+   private static final float[] CROWN_PEAK_RADII = {2.35F, 2.68F, 3.05F, 2.68F, 2.35F};
 
    static final class Form3Slot {
       int entityId = Integer.MIN_VALUE;
       int touchedSeq = -100;
 
+      // 死黑蚀日球体世界坐标与缩放
       int eclipseUpdatedSeq = -100;
       double eclipseCx, eclipseCy, eclipseCz;
-      float eclipseRadius = 1.52F;
+      float eclipseRadius = 1.62F;
       float crownScale = 1.0F;
 
+      // 5 段三维拱穹碎冕真实棘尖世界坐标（索引 0..4 与构建器一致）
+      int crownPeaksUpdatedSeq = -100;
+      int crownPeakCount;
+      final double[] crownPeakPts = new double[CROWN_COUNT * 3];
+
+      // 34 度倾斜三维吸积星环世界基（原点 + 正交平面右/前两轴 + 内外径）
+      int accretionUpdatedSeq = -100;
+      double ringCx, ringCy, ringCz;
+      final Vector3f ringAxisX = new Vector3f(1.0F, 0.0F, 0.0F);
+      final Vector3f ringAxisY = new Vector3f(0.0F, 0.0F, 1.0F);
+      float ringInnerR = 1.88F;
+      float ringOuterR = 3.70F;
+
+      // 上半 228 度 8 龙珠世界坐标（索引 0..7）
       final int[] orbUpdatedSeq = new int[ORB_COUNT];
       final double[] orbPts = new double[ORB_COUNT * 3];
 
+      // 地面 8 座悬浮黑曜神柱顶峰世界坐标（索引 0..7）
+      final int[] pillarUpdatedSeq = new int[PILLAR_COUNT];
+      final double[] pillarPts = new double[PILLAR_COUNT * 3];
+
+      // 双侧 11m 黑曜巨翼实时骨骼快照（0=左翼, 1=右翼）
       int wingUpdatedSeq = -100;
       final float[] downImpulse = new float[2];
       final double[][] wingPts = new double[2][W_PT_COUNT * 3];
 
-      final int[] trailHead = new int[WING_TRAIL_TOTAL];
-      final int[] trailFilled = new int[WING_TRAIL_TOTAL];
-      final int[] trailLastTick = new int[WING_TRAIL_TOTAL];
-      final double[][] trailX = new double[WING_TRAIL_TOTAL][WING_TRAIL_LEN];
-      final double[][] trailY = new double[WING_TRAIL_TOTAL][WING_TRAIL_LEN];
-      final double[][] trailZ = new double[WING_TRAIL_TOTAL][WING_TRAIL_LEN];
-      final float[] trailDrift = new float[WING_TRAIL_TOTAL * 3];
-
+      // 7.4m 太古小龙皇实时骨骼快照与疾掠速度系数
       int miniUpdatedSeq = -100;
       float miniSpeedFactor01;
       boolean miniHasHead;
       final double[] miniPts = new double[M_PT_COUNT * 3];
       float miniFwdX, miniFwdY, miniFwdZ;
 
+      // 大开大合呼吸节拍冷却
       int lastSkyStrikeTick = -100;
       final int[] lastGustTick = {-100, -100};
       final int[] lastRiftTick = {-100, -100};
       int lastSonicRingTick = -100;
       int lastMiniRiftTick = -100;
+      int lastMiniBoltTick = -100;
 
       Form3Slot() { reset(Integer.MIN_VALUE); }
 
       void reset(int newEntityId) {
          this.entityId = newEntityId;
          this.touchedSeq = tickSeq;
-         this.eclipseUpdatedSeq = -100;
-         this.wingUpdatedSeq = -100;
-         this.miniUpdatedSeq = -100;
+         this.eclipseUpdatedSeq = this.crownPeaksUpdatedSeq = this.accretionUpdatedSeq = -100;
+         this.wingUpdatedSeq = this.miniUpdatedSeq = -100;
+         this.crownPeakCount = 0;
          this.miniSpeedFactor01 = 0.0F;
          this.miniHasHead = false;
          for (int i = 0; i < ORB_COUNT; i++) this.orbUpdatedSeq[i] = -100;
-         for (int i = 0; i < WING_TRAIL_TOTAL; i++) {
-            this.trailHead[i] = 0;
-            this.trailFilled[i] = 0;
-            this.trailLastTick[i] = -100;
-            this.trailDrift[i * 3] = 0.0F;
-            this.trailDrift[i * 3 + 1] = 0.0F;
-            this.trailDrift[i * 3 + 2] = 0.0F;
-         }
-         this.lastSkyStrikeTick = -100;
-         this.lastGustTick[0] = this.lastGustTick[1] = -100;
-         this.lastRiftTick[0] = this.lastRiftTick[1] = -100;
-         this.lastSonicRingTick = -100;
-         this.lastMiniRiftTick = -100;
+         for (int i = 0; i < PILLAR_COUNT; i++) this.pillarUpdatedSeq[i] = -100;
+         this.lastSkyStrikeTick = this.lastSonicRingTick = this.lastMiniRiftTick = this.lastMiniBoltTick = -100;
+         this.lastGustTick[0] = this.lastGustTick[1] = this.lastRiftTick[0] = this.lastRiftTick[1] = -100;
       }
 
       boolean hasRecentEclipse() { return (tickSeq - this.eclipseUpdatedSeq) <= ANCHOR_STALE_TICKS; }
+      boolean hasRecentCrownPeaks() { return this.crownPeakCount >= 2 && (tickSeq - this.crownPeaksUpdatedSeq) <= ANCHOR_STALE_TICKS; }
+      boolean hasRecentAccretion() { return (tickSeq - this.accretionUpdatedSeq) <= ANCHOR_STALE_TICKS; }
       boolean hasRecentOrb(int idx) { return idx >= 0 && idx < ORB_COUNT && (tickSeq - this.orbUpdatedSeq[idx]) <= ANCHOR_STALE_TICKS; }
+      boolean hasRecentPillar(int idx) { return idx >= 0 && idx < PILLAR_COUNT && (tickSeq - this.pillarUpdatedSeq[idx]) <= ANCHOR_STALE_TICKS; }
       boolean hasRecentWings() { return (tickSeq - this.wingUpdatedSeq) <= ANCHOR_STALE_TICKS; }
       boolean hasRecentMini() { return (tickSeq - this.miniUpdatedSeq) <= ANCHOR_STALE_TICKS; }
-
-      void advectWingTrails() {
-         for (int t = 0; t < WING_TRAIL_TOTAL; t++) {
-            int filled = this.trailFilled[t];
-            if (filled <= 0) continue;
-            if ((tickSeq - this.trailLastTick[t]) > 10) {
-               this.trailHead[t] = 0;
-               this.trailFilled[t] = 0;
-               continue;
-            }
-            float dx = this.trailDrift[t * 3], dy = this.trailDrift[t * 3 + 1], dz = this.trailDrift[t * 3 + 2];
-            int oldest = (this.trailHead[t] - filled + WING_TRAIL_LEN) % WING_TRAIL_LEN;
-            for (int k = 0; k < filled; k++) {
-               int idx = (oldest + k) % WING_TRAIL_LEN;
-               this.trailX[t][idx] += dx;
-               this.trailY[t][idx] += dy;
-               this.trailZ[t][idx] += dz;
-            }
-         }
-      }
-
-      void pushWingTrail(int t, double wx, double wy, double wz, float dx, float dy, float dz) {
-         if (this.trailFilled[t] > 0) {
-            int prev = (this.trailHead[t] - 1 + WING_TRAIL_LEN) % WING_TRAIL_LEN;
-            double ex = wx - this.trailX[t][prev], ey = wy - this.trailY[t][prev], ez = wz - this.trailZ[t][prev];
-            if ((ex * ex + ey * ey + ez * ez) > 25.0D) {
-               this.trailHead[t] = 0;
-               this.trailFilled[t] = 0;
-            }
-         }
-         int h = this.trailHead[t];
-         this.trailX[t][h] = wx; this.trailY[t][h] = wy; this.trailZ[t][h] = wz;
-         this.trailHead[t] = (h + 1) % WING_TRAIL_LEN;
-         if (this.trailFilled[t] < WING_TRAIL_LEN) this.trailFilled[t]++;
-         this.trailLastTick[t] = tickSeq;
-         this.trailDrift[t * 3] = dx; this.trailDrift[t * 3 + 1] = dy; this.trailDrift[t * 3 + 2] = dz;
-      }
    }
 
    private static final Form3Slot[] SLOTS = new Form3Slot[MAX_PLAYERS];
-   private static final float[] SCRATCH_X = new float[ARCH_PTS];
-   private static final float[] SCRATCH_Y = new float[ARCH_PTS];
-   private static final float[] SCRATCH_Z = new float[ARCH_PTS];
    private static final double[] TMP_P0 = new double[3];
    private static final double[] TMP_P1 = new double[3];
-   private static final double[] TMP_EC = new double[5]; // ecx, ecy, ecz, eclipseR, crownSc
+   private static final double[] TMP_EC = new double[5];
+   private static final Vector3f TMP_V0 = new Vector3f();
    private static final Vector3f TMP_OUT = new Vector3f();
    private static final Vector3f TMP_DOWN = new Vector3f();
    private static final Vector3f TMP_BACK = new Vector3f();
    private static final Vector3f TMP_AXIS = new Vector3f();
    private static final Vector3f TMP_SWEEP = new Vector3f();
+   private static final Vector3f TMP_RING_X = new Vector3f();
+   private static final Vector3f TMP_RING_Y = new Vector3f();
    private static final Vector3f UP_AXIS = new Vector3f(0.0F, 1.0F, 0.0F);
    private static int tickSeq;
    private static int rngState = 0x3B91E4D7;
@@ -177,14 +153,11 @@ final class NightfallPresenceForm3Vfx {
 
    static void advanceTick() {
       tickSeq++;
-      for (Form3Slot slot : SLOTS) {
-         if (slot.entityId != Integer.MIN_VALUE) slot.advectWingTrails();
-      }
    }
 
-   // ─── 构建器上报的 4 个无分配三态实时锚点方法 ───
+   // ─── 构建器与地阵上报的 7 个无分配三态实时锚点方法 ───
 
-   /** 记录三态高悬死黑蚀日球心、半径与碎冕缩放系数（输入为相机相对坐标）。 */
+   /** 记录三态高悬死黑蚀日球心、半径与碎冕缩放系数（相机相对坐标）。 */
    static void recordForm3Eclipse(int entityId, float cx, float cy, float cz, float radius, float crownScale, Vec3 cam) {
       if (cam == null) return;
       Form3Slot slot = acquireSlot(entityId);
@@ -196,7 +169,38 @@ final class NightfallPresenceForm3Vfx {
       slot.crownScale = Mth.clamp(crownScale, 0.14F, 1.50F);
    }
 
-   /** 记录三态上半 228 度广弧单枚龙珠坐标（索引 0..7，输入为相机相对坐标）。 */
+   /** 记录三态三维拱穹碎冕真实 3D 棘尖坐标（相机相对坐标，消除双侧手算角度反转）。 */
+   static void recordForm3CrownPeaks(int entityId, Vector3f[] peaksRel, int count, Vec3 cam) {
+      if (cam == null || peaksRel == null || count <= 0) return;
+      Form3Slot slot = acquireSlot(entityId);
+      int n = Math.min(Math.min(count, peaksRel.length), CROWN_COUNT);
+      for (int i = 0; i < n; i++) {
+         Vector3f p = peaksRel[i];
+         if (p != null) putPt3(slot.crownPeakPts, i, p, cam);
+      }
+      slot.crownPeakCount = n;
+      slot.crownPeaksUpdatedSeq = tickSeq;
+   }
+
+   /** 记录三态倾斜 34 度三维吸积星环的相机相对局部矩阵与内外径（局部 XZ 平面或 XY 平面自动兼容）。 */
+   static void recordForm3AccretionFrame(int entityId, Matrix4f ringMatRel, float innerR, float outerR, Vec3 cam) {
+      if (cam == null || ringMatRel == null) return;
+      Form3Slot slot = acquireSlot(entityId);
+      ringMatRel.transformPosition(0.0F, 0.0F, 0.0F, TMP_V0);
+      slot.ringCx = cam.x + TMP_V0.x;
+      slot.ringCy = cam.y + TMP_V0.y;
+      slot.ringCz = cam.z + TMP_V0.z;
+      ringMatRel.transformDirection(1.0F, 0.0F, 0.0F, slot.ringAxisX);
+      safeNormalize(slot.ringAxisX, 1.0F, 0.0F, 0.0F);
+      // 倾斜盘面在局部 XZ 平面展开（旋转后 Y 为法向、X/Z 为盘面双正交基）
+      ringMatRel.transformDirection(0.0F, 0.0F, 1.0F, slot.ringAxisY);
+      orthoAgainst(slot.ringAxisY, slot.ringAxisX);
+      slot.ringInnerR = Math.max(0.30F, innerR);
+      slot.ringOuterR = Math.max(slot.ringInnerR + 0.15F, outerR);
+      slot.accretionUpdatedSeq = tickSeq;
+   }
+
+   /** 记录三态上半 228 度广弧单枚龙珠坐标（索引 0..7，相机相对坐标）。 */
    static void recordForm3Orb(int entityId, int idx0to7, float rx, float ry, float rz, Vec3 cam) {
       if (cam == null || idx0to7 < 0 || idx0to7 >= ORB_COUNT) return;
       Form3Slot slot = acquireSlot(entityId);
@@ -205,7 +209,16 @@ final class NightfallPresenceForm3Vfx {
       slot.orbPts[o] = cam.x + rx; slot.orbPts[o + 1] = cam.y + ry; slot.orbPts[o + 2] = cam.z + rz;
    }
 
-   /** 拷贝三态双侧 9.8m 黑曜巨翼实时骨骼节点（肩、肘、腕、侧腹、5 指尖与 5 弯月后缘中点）至世界坐标槽位。 */
+   /** 记录三态地面 8 座悬浮黑曜神柱单座顶峰坐标（索引 0..7，相机相对坐标）。 */
+   static void recordForm3PillarTip(int entityId, int idx0to7, float rx, float ry, float rz, Vec3 cam) {
+      if (cam == null || idx0to7 < 0 || idx0to7 >= PILLAR_COUNT) return;
+      Form3Slot slot = acquireSlot(entityId);
+      slot.pillarUpdatedSeq[idx0to7] = tickSeq;
+      int o = idx0to7 * 3;
+      slot.pillarPts[o] = cam.x + rx; slot.pillarPts[o + 1] = cam.y + ry; slot.pillarPts[o + 2] = cam.z + rz;
+   }
+
+   /** 拷贝三态双侧 11m 黑曜巨翼实时骨骼节点至世界坐标槽位。 */
    static void recordForm3WingPair(
       int entityId, DraconicWingMesh leftWing, DraconicWingMesh rightWing,
       float downImpulseL, float downImpulseR, Vec3 cam
@@ -219,7 +232,7 @@ final class NightfallPresenceForm3Vfx {
       copyWingSide(slot.wingPts[1], rightWing, cam);
    }
 
-   /** 拷贝三态 6.8m 太古小龙皇实时骨骼节点与疾掠速度系数（输入为相机相对坐标）。 */
+   /** 拷贝三态 7.4m 太古小龙皇实时骨骼节点与疾掠速度系数（相机相对坐标）。 */
    static void recordForm3MiniEmperor(int entityId, DraconicSpineBuilder spine, float speedFactor01, Vec3 cam) {
       if (cam == null || spine == null || spine.frameCount() < 3) return;
       Form3Slot slot = acquireSlot(entityId);
@@ -235,34 +248,27 @@ final class NightfallPresenceForm3Vfx {
 
       int shIdx = Math.min(n - 2, Math.max(1, n / 6));
       Vector3f sh = spine.pointAt(shIdx), bi = spine.binormalAt(shIdx), up = spine.normalAt(shIdx);
-      pts[M_WL * 3] = cam.x + sh.x - bi.x * 0.72F + up.x * 0.16F;
-      pts[M_WL * 3 + 1] = cam.y + sh.y - bi.y * 0.72F + up.y * 0.16F;
-      pts[M_WL * 3 + 2] = cam.z + sh.z - bi.z * 0.72F + up.z * 0.16F;
-      pts[M_WR * 3] = cam.x + sh.x + bi.x * 0.72F + up.x * 0.16F;
-      pts[M_WR * 3 + 1] = cam.y + sh.y + bi.y * 0.72F + up.y * 0.16F;
-      pts[M_WR * 3 + 2] = cam.z + sh.z + bi.z * 0.72F + up.z * 0.16F;
+      pts[M_WL * 3] = cam.x + sh.x - bi.x * 0.85F + up.x * 0.20F;
+      pts[M_WL * 3 + 1] = cam.y + sh.y - bi.y * 0.85F + up.y * 0.20F;
+      pts[M_WL * 3 + 2] = cam.z + sh.z - bi.z * 0.85F + up.z * 0.20F;
+      pts[M_WR * 3] = cam.x + sh.x + bi.x * 0.85F + up.x * 0.20F;
+      pts[M_WR * 3 + 1] = cam.y + sh.y + bi.y * 0.85F + up.y * 0.20F;
+      pts[M_WR * 3 + 2] = cam.z + sh.z + bi.z * 0.85F + up.z * 0.20F;
 
       slot.miniHasHead = spine.hasHeadAnchors();
       if (slot.miniHasHead) {
          putPt3(pts, M_HEAD, spine.headCenterRel(), cam);
-         putPt3(pts, 1, spine.mouthCoreRel(), cam);
          putPt3(pts, M_LH, spine.leftHornTipRel(), cam);
          putPt3(pts, M_RH, spine.rightHornTipRel(), cam);
-         putPt3(pts, M_LW, spine.leftWhiskerTipRel(), cam);
-         putPt3(pts, M_RW, spine.rightWhiskerTipRel(), cam);
-      }
-      if (spine.clawCount() >= 2) {
-         putPt3(pts, 8, spine.clawRel(0), cam);
-         putPt3(pts, 9, spine.clawRel(1), cam);
       }
    }
 
-   /** 供 {@link NightfallPresenceForm3Pass} 读取指定玩家三态蚀日中心、半径与碎冕缩放（输出写入 5 元素数组）。 */
+   /** 供 {@link NightfallPresenceForm3Pass} 读取指定玩家三态蚀日中心、半径与碎冕缩放（输出 5 元素数组）。 */
    static void resolveEclipseParams(int entityId, NightfallPresencePhysics p, double[] out5) {
       resolveEclipse(findSlot(entityId), p.basis, p.clearance(), 1.0F - 0.14F * p.mountFactor(), out5);
    }
 
-   // ─── 每 tick：三态紫霄天劫雷暴网、灭世天劫神雷柱、巨翼风暴与小龙皇疾掠音爆 ───
+   // ─── 每 tick：秩序天劫雷链、10~13m 节奏型灭世雷柱、外域压境浓墨岚、重墨骨弯月大弧与外旋星穹流线粒子 ───
 
    static void emitForm3Atmosphere(
       NightfallPresenceController.TrackedEntry entry, NightfallPresencePhysics p,
@@ -276,89 +282,72 @@ final class NightfallPresenceForm3Vfx {
       float hover = Mth.clamp(p.hoverSpring.value, 0.0F, 1.0F);
       float mountScale = 1.0F - 0.14F * p.mountFactor();
       resolveEclipse(slot, b, cl, mountScale, TMP_EC);
-      float crownSc = (float)TMP_EC[4];
-      float floorScale = (0.21F + 0.79F * cl * cl) * mountScale;
+      double ecx = TMP_EC[0], ecy = TMP_EC[1], ecz = TMP_EC[2];
+      float eclipseR = (float)TMP_EC[3], crownSc = (float)TMP_EC[4];
+      float safeR = eclipseR * ECLIPSE_EXCLUDE_MUL;
+      float floorScale = form3FloorScale(cl, mountScale);
       float hScale = (0.24F + 0.76F * cl * cl) * mountScale;
 
-      // 1. 双巨翼 10 条顺风下洗漂移长尾迹与四层风暴（弯月墨风弧 / 虚空紫焰爪痕 / 黑曜碎鳞）
+      // 1. 巨翼重墨骨弯月大弧（Mode 3）、漆黑虚空爪痕（Mode 4）与稀疏黑曜碎鳞（Mode 5）
       if (slot.hasRecentWings()) {
-         emitWingTrailsAndStorm(slot, b, cl, caveFolded, combat, hover, strength, f5Vis);
+         emitWingStorm(slot, b, ecx, ecy, ecz, safeR, cl, caveFolded, combat, hover, strength, f5Vis);
       }
-      // 2. 6.8m 太古小龙皇修长流丝 + speedFactor01 > 0.55 疾掠音爆气环/缠身狂雷/空间裂隙
+
+      // 2. 7.4m 太古小龙皇双角/尾尖流丝 + 疾掠瞬间（speedFactor01 > 0.60）音爆环/龙脊主雷/狭长空间裂痕
       if (slot.hasRecentMini()) {
-         emitMiniEmperorVfx(entry.entityId, slot, cl, caveFolded, combat, strength, f5Vis, particles);
+         emitMiniEmperorVfx(entry.entityId, slot, b, ecx, ecy, ecz, eclipseR, safeR, cl, caveFolded, combat, strength, f5Vis);
       }
-      // 3. 常驻紫霄天劫雷暴网（碎冕 5 棘 <-> 上半 228° 8 龙珠 <-> 巨翼腕峰/指尖 <-> 小龙皇）
-      if (f5Vis > 0.36F) {
-         emitForm3LightningWeb(slot, b, TMP_EC[0], TMP_EC[1], TMP_EC[2], crownSc, floorScale, caveFolded, combat, strength, f5Vis);
+
+      // 3. 秩序外周天劫雷链（同屏控在 4~6 条，避开死黑蚀日球心禁区与 F5 背面视线走廊）
+      if (f5Vis > 0.38F && ((tickSeq + entry.entityId) & 1) == 0) {
+         emitOrderlyLightningChain(
+            slot, b, ecx, ecy, ecz, eclipseR, safeR, crownSc, floorScale, caveFolded, combat, strength, f5Vis
+         );
       }
-      // 4. 自 y+7.5~9.5m 高空直劈 7.1m 崩裂神域外缘的灭世天劫神雷柱（矿洞自动收束防穿墙穿顶）
-      int strikeCd = caveFolded ? 18 : (combat > 0.35F ? 5 : 8);
-      if (f5Vis > 0.40F && (tickSeq - slot.lastSkyStrikeTick) >= strikeCd) {
+
+      // 4. 节奏型 10~13m 擎天灭世主雷柱（常态 18~22t / 战斗 10~12t，拉开大开大合呼吸节拍）
+      int strikeCd = caveFolded ? 28 : (combat > 0.35F ? 11 : 20);
+      if (f5Vis > 0.42F && (tickSeq - slot.lastSkyStrikeTick) >= strikeCd) {
          slot.lastSkyStrikeTick = tickSeq;
-         int strikes = (!caveFolded && combat > 0.45F) ? 2 : 1;
-         for (int s = 0; s < strikes; s++) {
-            float goldBias = ((tickSeq + s) % 5 == 0) ? 0.84F : 0.08F;
-            spawnApocalypseSkyStrike(b, floorScale, hScale, caveFolded, goldBias, strength * f5Vis, particles);
-         }
-      }
-      // 5. 帝王魔紫为主的旋升雷晶与火星流线（古金占比 <= 18%）
-      int pCount = caveFolded ? 5 : (combat > 0.35F ? 11 : 8);
-      for (int i = 0; i < pCount; i++) {
-         float r = nextFloat();
-         double wx, wy, wz;
-         boolean goldFocus = false;
-         if (i < 2 && slot.hasRecentWings()) {
-            double[] wp = slot.wingPts[i & 1];
-            int idx = (W_TIP0 + ((tickSeq + i * 2) % FINGER_COUNT)) * 3;
-            wx = wp[idx] + (nextFloat() - 0.5F) * 0.34D;
-            wy = wp[idx + 1] + (nextFloat() - 0.5F) * 0.30D;
-            wz = wp[idx + 2] + (nextFloat() - 0.5F) * 0.34D;
-            goldFocus = (r > 0.84F);
-         } else if (i < 4) {
-            resolveOrb(slot, b, TMP_EC[0], TMP_EC[1], TMP_EC[2], crownSc, (tickSeq + i * 3) & 7, TMP_P0);
-            wx = TMP_P0[0] + (nextFloat() - 0.5F) * 0.28D;
-            wy = TMP_P0[1] + (nextFloat() - 0.5F) * 0.28D;
-            wz = TMP_P0[2] + (nextFloat() - 0.5F) * 0.28D;
-            goldFocus = (r > 0.72F);
-         } else {
-            float ang = pickNonFrontAngle(b);
-            float rad = (2.10F + nextFloat() * 1.75F) * floorScale;
-            wx = b.feetX + Mth.cos(ang) * rad;
-            wy = b.feetY + (0.35D + nextFloat() * 5.20D) * hScale;
-            wz = b.feetZ + Mth.sin(ang) * rad;
-            goldFocus = (r > 0.86F);
-         }
-         int rgb = NightfallAtmosphereEmitter.pickAccentRgb(1.0F, goldFocus, r);
-         GpuParticles.Shape shape = ((combat > 0.35F || i == pCount - 1) && r > 0.62F)
-            ? GpuParticles.Shape.VELOCITY_STREAK
-            : (r < 0.52F ? GpuParticles.Shape.DIAMOND_CRYSTAL : GpuParticles.Shape.STAR_CORE);
-         particles.spawn(
-            wx, wy, wz, (nextFloat() - 0.5F) * 0.048F, 0.062F + nextFloat() * 0.082F, (nextFloat() - 0.5F) * 0.048F,
-            b.feetX, b.feetY + 4.10D * hScale, b.feetZ, 0.0F, 1.0F, 0.0F,
-            0.090F, 0.036F + nextFloat() * 0.028F, shape == GpuParticles.Shape.VELOCITY_STREAK ? 2.25F : 0.38F,
-            rgb, (3.2F + combat * 1.1F) * strength, 22 + (int)(nextFloat() * 18.0F),
-            GpuParticles.Operator.KEPLER_VORTEX, shape
+         spawnApocalypseSkyStrike(
+            b, ecx, ecy, ecz, eclipseR, safeR, floorScale, hScale, caveFolded, combat, strength * f5Vis, particles
          );
       }
-      // 6. 神域外缘与巨翼下外侧浓黑深紫压场暗云（远离玩家正前胸腹）
-      if (f5Vis > 0.38F && ((tickSeq + entry.entityId * 3) & 1) == 0) {
+
+      // 5. 外域长拖尾粒子流（VELOCITY_STREAK，绕神域外缘与翼尖运动，避开蚀日球心禁区）
+      emitOuterStreamParticles(
+         slot, b, ecx, ecy, ecz, safeR, floorScale, hScale, caveFolded, combat, strength, particles
+      );
+
+      // 6. 外域贴地浓黑压境墨岚（r=4.0~6.2m，高黑芯深靛紫暗边；矿洞态按 0.55x 缩尺降频保持视野清晰）
+      int smokePeriod = caveFolded ? 4 : 2;
+      if (f5Vis > 0.38F && ((tickSeq + entry.entityId * 3) % smokePeriod) == 0) {
          float ang = pickNonFrontAngle(b);
-         float rad = (2.85F + nextFloat() * 1.25F) * floorScale;
-         NightfallAtmosphereEmitter.INSTANCE.spawnDarkSmoke(
-            b.feetX + Mth.cos(ang) * rad, b.feetY + 0.28D + nextFloat() * 0.85D, b.feetZ + Mth.sin(ang) * rad,
-            (nextFloat() - 0.5F) * 0.030F, 0.022F + nextFloat() * 0.026F, (nextFloat() - 0.5F) * 0.030F,
-            (1.05F + nextFloat() * 0.52F) * Math.max(0.45F, floorScale), 0.026F, 0.46F * strength * f5Vis, 28, 0.94F
-         );
+         float rad = (caveFolded ? (0.86F + nextFloat() * 0.22F) : ((4.00F + nextFloat() * 2.20F) * floorScale));
+         double sx = b.feetX + Mth.cos(ang) * rad;
+         double sy = b.feetY + (caveFolded ? (0.18D + nextFloat() * 0.22D) : (0.32D + nextFloat() * 0.95D));
+         double sz = b.feetZ + Mth.sin(ang) * rad;
+         if (!insideSphere(sx, sy, sz, ecx, ecy, ecz, safeR)) {
+            float size = caveFolded ? (0.40F + nextFloat() * 0.16F) : ((1.40F + nextFloat() * 0.80F) * Math.max(0.55F, floorScale));
+            float smokeAlpha = caveFolded
+               ? (0.36F + nextFloat() * 0.08F) * strength * f5Vis
+               : (0.72F + nextFloat() * 0.10F) * strength * f5Vis;
+            NightfallAtmosphereEmitter.INSTANCE.spawnDarkSmoke(
+               sx, sy, sz,
+               (nextFloat() - 0.5F) * 0.022F, (caveFolded ? 0.008F : 0.015F) + nextFloat() * 0.012F, (nextFloat() - 0.5F) * 0.022F,
+               size, caveFolded ? 0.012F : 0.022F, smokeAlpha, caveFolded ? 22 : 34, 0.98F
+            );
+         }
       }
    }
 
-   private static void emitWingTrailsAndStorm(
+   private static void emitWingStorm(
       Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
+      double ecx, double ecy, double ecz, float safeR,
       float cl, boolean caveFolded, float combat, float hover, float strength, float f5Vis
    ) {
+      if (f5Vis <= 0.42F) return;
       float wScale = Mth.clamp(0.32F + 0.68F * cl * cl, 0.32F, 1.0F);
-      float spd = (combat > 0.35F || hover > 0.45F) ? 0.96F : 0.66F;
 
       for (int side = 0; side < 2; side++) {
          double[] wp = slot.wingPts[side];
@@ -370,7 +359,7 @@ final class NightfallPresenceForm3Vfx {
             (float)(wp[W_TIP0 * 3 + 1] - wp[W_SH * 3 + 1]),
             (float)(wp[W_TIP0 * 3 + 2] - wp[W_SH * 3 + 2])
          );
-         safeNormalize(TMP_OUT, b.right.x * sideSign, 0.14F, b.back.z * 0.25F);
+         safeNormalize(TMP_OUT, b.right.x * sideSign, 0.16F, b.back.z * 0.25F);
          TMP_DOWN.set(
             (float)(wp[W_FL * 3] - wp[W_WR * 3]),
             (float)(wp[W_FL * 3 + 1] - wp[W_WR * 3 + 1]),
@@ -382,401 +371,330 @@ final class NightfallPresenceForm3Vfx {
          TMP_DOWN.set(TMP_BACK).cross(TMP_OUT).mul(-sideSign);
          safeNormalize(TMP_DOWN, 0.0F, -1.0F, 0.0F);
 
-         // 顺风下洗漂移向量，确保原地展翼时 10 条腕峰与指尖浓墨尾迹也向翼外后下方飘逸延展
-         float windPow = (caveFolded ? 0.048F : (0.115F + 0.055F * combat + 0.035F * hover)) * (0.76F + 0.48F * imp);
-         float dx = TMP_OUT.x * (windPow * 0.56F) + TMP_BACK.x * (windPow * 0.92F);
-         float dy = -windPow * (0.52F + 0.36F * imp);
-         float dz = TMP_OUT.z * (windPow * 0.56F) + TMP_BACK.z * (windPow * 0.92F);
-
-         for (int t = 0; t < WING_TRAILS_PER_SIDE; t++) {
-            int o = TRAIL_NODE_IDX[t] * 3;
-            float reach = (t == 0) ? 0.85F : (1.16F - t * 0.07F);
-            slot.pushWingTrail(side * WING_TRAILS_PER_SIDE + t, wp[o], wp[o + 1], wp[o + 2], dx * reach, dy * reach, dz * reach);
-         }
-
-         if (f5Vis <= 0.42F) continue;
-
-         // 1. 巨翼对称弯月裂空墨风弧（Mode 3）与漆黑虚空紫焰爪痕（Mode 4），矿洞 cl <= 0.55 自动抑制防穿墙
          if (!caveFolded) {
-            int gustCd = (combat > 0.35F || hover > 0.45F) ? 7 : 11;
-            if ((imp > 0.40F || combat > 0.42F || hover > 0.55F) && (tickSeq - slot.lastGustTick[side]) >= gustCd) {
+            // 1. 降频增幅的重墨骨弯月大弧（Mode 3，rEnd 4.5~5.2m，仅在最外翼尖顺风劈出，左右错拍保持画面疏朗）
+            int gustCd = (combat > 0.35F || hover > 0.45F) ? 14 : 22;
+            boolean sideOffsetReady = (slot.lastGustTick[side] > -50) || (((tickSeq + side * 6) % 12) == 0);
+            if ((imp > 0.45F || combat > 0.45F || hover > 0.58F) && sideOffsetReady && (tickSeq - slot.lastGustTick[side]) >= gustCd) {
                slot.lastGustTick[side] = tickSeq;
-               double gx = Mth.lerp(0.62D, wp[W_WR * 3], wp[W_TIP0 * 3]) + TMP_OUT.x * 0.42D;
-               double gy = Mth.lerp(0.62D, wp[W_WR * 3 + 1], wp[W_TIP0 * 3 + 1]) - 0.14D;
-               double gz = Mth.lerp(0.62D, wp[W_WR * 3 + 2], wp[W_TIP0 * 3 + 2]) + TMP_BACK.z * 0.24D;
-               TMP_AXIS.set(TMP_OUT).mul(0.84F).fma(0.36F, TMP_DOWN).fma(0.40F, TMP_BACK);
-               safeNormalize(TMP_AXIS, b.right.x * sideSign, -0.35F, b.back.z * 0.35F);
-               TMP_SWEEP.set(TMP_DOWN).mul(-0.88F).fma(0.46F, TMP_BACK);
-               orthoAgainst(TMP_SWEEP, TMP_AXIS);
-               float gustGold = ((tickSeq + side) % 4 == 0) ? 0.78F : 0.14F;
-               float vMul = 0.14F + 0.08F * combat;
-               NightfallWingStormVfx.INSTANCE.spawnPresenceCrescentGust(
-                  gx, gy, gz, TMP_AXIS.x * vMul, TMP_AXIS.y * 0.12F - 0.03F, TMP_AXIS.z * vMul,
-                  TMP_AXIS, TMP_SWEEP, 1.25F * wScale, (3.45F + 0.85F * combat) * wScale,
-                  1.0F, gustGold, (0.80F + 0.12F * combat) * strength * f5Vis, 16
-               );
-               if (combat > 0.40F || imp > 0.68F) {
-                  int t1 = (W_TIP0 + 1) * 3;
-                  TMP_AXIS.set(TMP_OUT).mul(0.80F).fma(0.48F, TMP_DOWN).fma(0.34F, TMP_BACK);
-                  safeNormalize(TMP_AXIS, b.right.x * sideSign, -0.45F, b.back.z * 0.30F);
-                  TMP_SWEEP.set(TMP_BACK).mul(0.84F).fma(-0.54F, TMP_DOWN);
+               double gx = wp[W_TIP0 * 3] + TMP_OUT.x * 0.65D;
+               double gy = wp[W_TIP0 * 3 + 1] - 0.18D;
+               double gz = wp[W_TIP0 * 3 + 2] + TMP_BACK.z * 0.30D;
+               if (!insideSphere(gx, gy, gz, ecx, ecy, ecz, safeR)) {
+                  TMP_AXIS.set(TMP_OUT).mul(0.86F).fma(0.32F, TMP_DOWN).fma(0.38F, TMP_BACK);
+                  safeNormalize(TMP_AXIS, b.right.x * sideSign, -0.32F, b.back.z * 0.35F);
+                  TMP_SWEEP.set(TMP_DOWN).mul(-0.88F).fma(0.46F, TMP_BACK);
                   orthoAgainst(TMP_SWEEP, TMP_AXIS);
+                  float vMul = 0.16F + 0.07F * combat;
                   NightfallWingStormVfx.INSTANCE.spawnPresenceCrescentGust(
-                     wp[t1] + TMP_OUT.x * 0.85D, wp[t1 + 1] - 0.48D, wp[t1 + 2] + TMP_OUT.z * 0.85D + TMP_BACK.z * 0.35D,
-                     TMP_AXIS.x * 0.19F, TMP_AXIS.y * 0.15F - 0.04F, TMP_AXIS.z * 0.19F,
-                     TMP_AXIS, TMP_SWEEP, 1.55F * wScale, 4.45F * wScale, 1.0F, 0.12F, 0.72F * strength * f5Vis, 18
+                     gx, gy, gz, TMP_AXIS.x * vMul, TMP_AXIS.y * 0.11F - 0.025F, TMP_AXIS.z * vMul,
+                     TMP_AXIS, TMP_SWEEP, 1.65F * wScale, (4.50F + 0.70F * combat) * wScale,
+                     1.0F, ((tickSeq + side) % 4 == 0) ? 0.68F : 0.10F, (0.86F + 0.08F * combat) * strength * f5Vis, 18
                   );
                }
             }
 
-            int riftCd = (combat > 0.35F) ? 8 : 14;
-            if ((imp > 0.38F || combat > 0.35F) && (tickSeq - slot.lastRiftTick[side]) >= riftCd) {
+            // 2. 翼尖克制利落的漆黑虚空紫焰空间爪痕（Mode 4）
+            int riftCd = (combat > 0.35F) ? 14 : 22;
+            if ((imp > 0.42F || combat > 0.40F) && (tickSeq - slot.lastRiftTick[side]) >= riftCd) {
                slot.lastRiftTick[side] = tickSeq;
                int pickO = (W_TIP0 + (((tickSeq + side) & 1) == 0 ? 0 : 2)) * 3;
-               double off = 0.48D + nextFloat() * 0.42D;
-               TMP_AXIS.set(TMP_OUT).mul(0.22F).fma(0.94F, TMP_DOWN).fma((nextFloat() - 0.5F) * 0.24F, TMP_BACK);
-               safeNormalize(TMP_AXIS, sideSign * 0.20F, -0.96F, 0.08F);
-               NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
-                  wp[pickO] + TMP_OUT.x * off + TMP_BACK.x * 0.22D, wp[pickO + 1] + (nextFloat() - 0.42F) * 0.65D,
-                  wp[pickO + 2] + TMP_OUT.z * off + TMP_BACK.z * 0.22D,
-                  TMP_OUT.x * 0.025F, -0.010F, TMP_OUT.z * 0.025F, TMP_AXIS,
-                  (0.76F + 0.28F * combat) * wScale, (1.18F + 0.38F * combat) * wScale,
-                  (tickSeq + side) & 3, side == 1, 1.0F, ((tickSeq + side) % 5 == 0) ? 0.72F : 0.12F,
-                  0.94F * strength * f5Vis, 16 + side * 2
-               );
+               double off = 0.62D + nextFloat() * 0.48D;
+               double rx = wp[pickO] + TMP_OUT.x * off + TMP_BACK.x * 0.25D;
+               double ry = wp[pickO + 1] + (nextFloat() - 0.45F) * 0.55D;
+               double rz = wp[pickO + 2] + TMP_OUT.z * off + TMP_BACK.z * 0.25D;
+               if (!insideSphere(rx, ry, rz, ecx, ecy, ecz, safeR)) {
+                  TMP_AXIS.set(TMP_OUT).mul(0.20F).fma(0.95F, TMP_DOWN).fma((nextFloat() - 0.5F) * 0.22F, TMP_BACK);
+                  safeNormalize(TMP_AXIS, sideSign * 0.20F, -0.96F, 0.08F);
+                  NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
+                     rx, ry, rz, TMP_OUT.x * 0.022F, -0.008F, TMP_OUT.z * 0.022F, TMP_AXIS,
+                     (0.84F + 0.24F * combat) * wScale, (1.35F + 0.32F * combat) * wScale,
+                     (tickSeq + side) & 3, side == 1, 1.0F, 0.12F, 0.94F * strength * f5Vis, 17
+                  );
+               }
             }
          }
 
-         // 2. 2x2 黑曜碎鳞与残膜碎屑（Mode 5）
-         int shardN = caveFolded ? 1 : (combat > 0.35F ? 4 : (imp > 0.45F ? 3 : 2));
-         for (int i = 0; i < shardN; i++) {
-            int fIdx = (tickSeq + i + side * 2) % FINGER_COUNT;
-            int o = (((i & 1) == 1 ? W_SC0 : W_TIP0) + fIdx) * 3;
-            float outSpd = (caveFolded ? 0.04F : (0.10F + 0.10F * combat)) + nextFloat() * (caveFolded ? 0.04F : 0.12F);
-            float downSpd = 0.03F + imp * 0.09F + nextFloat() * 0.05F;
-            float fb = (nextFloat() - 0.35F) * 0.14F;
-            NightfallWingStormVfx.INSTANCE.spawnPresenceObsidianShard(
-               wp[o] + (nextFloat() - 0.5F) * 0.34D, wp[o + 1] + (nextFloat() - 0.5F) * 0.28D, wp[o + 2] + (nextFloat() - 0.5F) * 0.34D,
-               TMP_OUT.x * outSpd + TMP_BACK.x * fb, TMP_OUT.y * outSpd - downSpd, TMP_OUT.z * outSpd + TMP_BACK.z * fb,
-               0.006F, (0.15F + nextFloat() * 0.16F) * Math.max(0.50F, wScale), (tickSeq + i) & 3,
-               1.0F, (nextFloat() > 0.82F) ? 0.78F : 0.14F, (0.86F + 0.10F * spd) * strength * f5Vis, 20 + i * 3
-            );
+         // 3. 稀疏黑曜碎鳞（Mode 5，减量避免画面碎渣）
+         if (((tickSeq + side) % 3) == 0) {
+            int fIdx = (tickSeq + side * 2) % FINGER_COUNT;
+            int o = (W_SC0 + fIdx) * 3;
+            double sx = wp[o] + (nextFloat() - 0.5F) * 0.28D;
+            double sy = wp[o + 1] + (nextFloat() - 0.5F) * 0.24D;
+            double sz = wp[o + 2] + (nextFloat() - 0.5F) * 0.28D;
+            if (!insideSphere(sx, sy, sz, ecx, ecy, ecz, safeR)) {
+               float outSpd = caveFolded ? 0.04F : (0.11F + 0.09F * combat);
+               NightfallWingStormVfx.INSTANCE.spawnPresenceObsidianShard(
+                  sx, sy, sz, TMP_OUT.x * outSpd, TMP_OUT.y * outSpd - 0.05F - imp * 0.06F, TMP_OUT.z * outSpd,
+                  0.006F, (0.17F + nextFloat() * 0.14F) * Math.max(0.50F, wScale), (tickSeq + side) & 3,
+                  1.0F, (nextFloat() > 0.86F) ? 0.72F : 0.10F, 0.88F * strength * f5Vis, 20
+               );
+            }
          }
       }
    }
 
    private static void emitMiniEmperorVfx(
-      int entityId, Form3Slot slot, float cl, boolean caveFolded,
-      float combat, float strength, float f5Vis, GpuParticles particles
+      int entityId, Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
+      double ecx, double ecy, double ecz, float eclipseR, float safeR,
+      float cl, boolean caveFolded, float combat, float strength, float f5Vis
    ) {
       double[] mp = slot.miniPts;
       float surge01 = slot.miniSpeedFactor01;
-      boolean dashing = surge01 > 0.55F;
+      boolean dashing = surge01 > 0.60F;
       float wScale = Mth.clamp(0.36F + 0.64F * cl * cl, 0.36F, 1.0F);
-      float spd = dashing ? 0.98F : (0.58F + 0.25F * combat);
-      float tAlpha = (0.86F + 0.10F * surge01) * strength * Mth.clamp(f5Vis, 0.25F, 1.0F);
+      float spd = dashing ? 0.96F : (0.54F + 0.22F * combat);
+      float tAlpha = (0.76F + 0.14F * surge01) * strength * Mth.clamp(f5Vis, 0.25F, 1.0F);
       int keyBase = 6000 + (entityId & 0xFF) * 16;
 
+      // 仅保留双角与尾尖 3 条墨紫流丝，保持东方太古龙皇剪影清晰
       NightfallDragonVfxOverlay ov = NightfallDragonVfxOverlay.INSTANCE;
-      ov.recordPresenceTrail(keyBase, mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2], 0.21F * wScale, 0.026F * wScale, 1.0F, 0.16F, spd, tAlpha, 0.19F);
-      ov.recordPresenceTrail(keyBase + 5, mp[M_WL * 3], mp[M_WL * 3 + 1], mp[M_WL * 3 + 2], 0.092F * wScale, 0.014F * wScale, 1.0F, 0.12F, spd, tAlpha * 0.88F, 0.51F);
-      ov.recordPresenceTrail(keyBase + 6, mp[M_WR * 3], mp[M_WR * 3 + 1], mp[M_WR * 3 + 2], 0.092F * wScale, 0.014F * wScale, 1.0F, 0.18F, spd, tAlpha * 0.88F, 0.83F);
+      ov.recordPresenceTrail(keyBase, mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
+         0.16F * wScale, 0.020F * wScale, 1.0F, 0.12F, spd, tAlpha, 0.19F);
       if (slot.miniHasHead) {
-         ov.recordPresenceTrail(keyBase + 1, mp[M_LH * 3], mp[M_LH * 3 + 1], mp[M_LH * 3 + 2], 0.096F * wScale, 0.015F * wScale, 1.0F, 0.22F, spd, tAlpha * 0.92F, 0.31F);
-         ov.recordPresenceTrail(keyBase + 2, mp[M_RH * 3], mp[M_RH * 3 + 1], mp[M_RH * 3 + 2], 0.096F * wScale, 0.015F * wScale, 1.0F, 0.22F, spd, tAlpha * 0.92F, 0.67F);
-         ov.recordPresenceTrail(keyBase + 3, mp[M_LW * 3], mp[M_LW * 3 + 1], mp[M_LW * 3 + 2], 0.064F * wScale, 0.011F * wScale, 1.0F, 0.10F, spd, tAlpha * 0.84F, 0.41F);
-         ov.recordPresenceTrail(keyBase + 4, mp[M_RW * 3], mp[M_RW * 3 + 1], mp[M_RW * 3 + 2], 0.064F * wScale, 0.011F * wScale, 1.0F, 0.10F, spd, tAlpha * 0.84F, 0.77F);
-         if (f5Vis > 0.40F && (tickSeq % 3) == 0) {
-            ov.spawnLightningBolt(
-               mp[M_LH * 3], mp[M_LH * 3 + 1], mp[M_LH * 3 + 2], mp[M_RH * 3], mp[M_RH * 3 + 1], mp[M_RH * 3 + 2],
-               0.18F * wScale, 0.092F * wScale, 0.22F, 0.94F * strength * f5Vis, 5, true
-            );
-         }
+         ov.recordPresenceTrail(keyBase + 1, mp[M_LH * 3], mp[M_LH * 3 + 1], mp[M_LH * 3 + 2],
+            0.068F * wScale, 0.010F * wScale, 1.0F, 0.28F, spd, tAlpha * 0.88F, 0.31F);
+         ov.recordPresenceTrail(keyBase + 2, mp[M_RH * 3], mp[M_RH * 3 + 1], mp[M_RH * 3 + 2],
+            0.068F * wScale, 0.010F * wScale, 1.0F, 0.28F, spd, tAlpha * 0.88F, 0.67F);
       }
 
-      // 疾掠瞬间（speedFactor01 > 0.55）：沿飞行切向脉冲破空音爆古龙气环 + 缠身狂雷 + 尾后狭长空间裂痕
+      // 仅在 speedFactor01 > 0.60 疾掠瞬间触发：1 道切向音爆环 + 1 束龙脊主雷锋 + 尾后狭长空间裂痕
       if (dashing && f5Vis > 0.42F) {
-         if ((tickSeq - slot.lastSonicRingTick) >= 6) {
+         if ((tickSeq - slot.lastSonicRingTick) >= 10) {
             slot.lastSonicRingTick = tickSeq;
-            TMP_AXIS.set(slot.miniFwdX, slot.miniFwdY, slot.miniFwdZ);
-            safeNormalize(TMP_AXIS, 0.0F, 0.0F, 1.0F);
             int o = (slot.miniHasHead ? M_HEAD : M_MID) * 3;
-            ov.spawnQiRing(new Vec3(mp[o], mp[o + 1], mp[o + 2]), TMP_AXIS,
-               0.42F * wScale, (caveFolded ? 1.15F : 2.15F) * wScale, 1.0F, 13, 0.72F * strength * f5Vis, 0.34F);
+            if (!insideSphere(mp[o], mp[o + 1], mp[o + 2], ecx, ecy, ecz, safeR)) {
+               TMP_AXIS.set(slot.miniFwdX, slot.miniFwdY, slot.miniFwdZ);
+               safeNormalize(TMP_AXIS, 0.0F, 0.0F, 1.0F);
+               ov.spawnQiRing(new Vec3(mp[o], mp[o + 1], mp[o + 2]), TMP_AXIS,
+                  0.44F * wScale, (caveFolded ? 1.05F : 2.10F) * wScale, 1.0F, 13, 0.72F * strength * f5Vis, 0.14F);
+            }
          }
-         if ((tickSeq & 1) == 0) {
-            int o0 = (slot.miniHasHead ? M_LH : M_MID) * 3;
-            ov.spawnLightningBolt(mp[o0], mp[o0 + 1], mp[o0 + 2], mp[M_MID * 3], mp[M_MID * 3 + 1], mp[M_MID * 3 + 2],
-               0.30F * wScale, 0.115F * wScale, 0.12F, 0.96F * strength * f5Vis, 4, true);
-            ov.spawnLightningBolt(mp[M_MID * 3], mp[M_MID * 3 + 1], mp[M_MID * 3 + 2], mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
-               0.34F * wScale, 0.105F * wScale, 0.76F, 0.92F * strength * f5Vis, 4, true);
+         if ((tickSeq - slot.lastMiniBoltTick) >= 4) {
+            slot.lastMiniBoltTick = tickSeq;
+            int o0 = (slot.miniHasHead ? M_HEAD : M_MID) * 3;
+            if (!segmentBlocksEclipseView(
+               b, mp[o0], mp[o0 + 1], mp[o0 + 2], mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
+               ecx, ecy, ecz, eclipseR, safeR
+            )) {
+               ov.spawnLightningBolt(
+                  mp[o0], mp[o0 + 1], mp[o0 + 2], mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
+                  0.28F * wScale, 0.095F * wScale, 0.14F, 0.90F * strength * f5Vis, 4, false
+               );
+            }
          }
-         if ((tickSeq - slot.lastMiniRiftTick) >= 10) {
+         if ((tickSeq - slot.lastMiniRiftTick) >= 14) {
             slot.lastMiniRiftTick = tickSeq;
-            TMP_AXIS.set(slot.miniFwdX, slot.miniFwdY, slot.miniFwdZ);
-            safeNormalize(TMP_AXIS, 0.0F, 1.0F, 0.0F);
-            float sMul = caveFolded ? 0.50F : 1.0F;
-            NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
-               mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
-               -TMP_AXIS.x * 0.03F, -TMP_AXIS.y * 0.03F, -TMP_AXIS.z * 0.03F,
-               TMP_AXIS, 0.42F * wScale * sMul, 1.42F * wScale * sMul, (tickSeq / 10) & 3, (tickSeq & 1) == 0,
-               1.0F, 0.18F, 0.92F * strength * f5Vis, 14
-            );
-         }
-         for (int k = 0; k < 3; k++) {
-            int rgb = NightfallAtmosphereEmitter.pickAccentRgb(1.0F, k == 0, nextFloat());
-            particles.spawn(
-               mp[M_MID * 3] + (nextFloat() - 0.5F) * 0.45D, mp[M_MID * 3 + 1] + (nextFloat() - 0.5F) * 0.45D, mp[M_MID * 3 + 2] + (nextFloat() - 0.5F) * 0.45D,
-               -slot.miniFwdX * 0.22F + (nextFloat() - 0.5F) * 0.06F, -slot.miniFwdY * 0.22F + (nextFloat() - 0.5F) * 0.06F, -slot.miniFwdZ * 0.22F + (nextFloat() - 0.5F) * 0.06F,
-               mp[M_MID * 3], mp[M_MID * 3 + 1] + 1.0D, mp[M_MID * 3 + 2], 0.0F, 1.0F, 0.0F,
-               0.0F, 0.034F, 2.35F, rgb, 3.8F * strength, 10,
-               GpuParticles.Operator.ZERO_G_DRIFT, GpuParticles.Shape.VELOCITY_STREAK
-            );
+            if (!insideSphere(mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2], ecx, ecy, ecz, safeR)) {
+               TMP_AXIS.set(slot.miniFwdX, slot.miniFwdY, slot.miniFwdZ);
+               safeNormalize(TMP_AXIS, 0.0F, 1.0F, 0.0F);
+               float sMul = caveFolded ? 0.48F : 1.0F;
+               NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
+                  mp[M_TAIL * 3], mp[M_TAIL * 3 + 1], mp[M_TAIL * 3 + 2],
+                  -TMP_AXIS.x * 0.03F, -TMP_AXIS.y * 0.03F, -TMP_AXIS.z * 0.03F,
+                  TMP_AXIS, 0.40F * wScale * sMul, 1.45F * wScale * sMul, (tickSeq / 14) & 3, (tickSeq & 1) == 0,
+                  1.0F, 0.12F, 0.90F * strength * f5Vis, 14
+               );
+            }
          }
       }
    }
 
-   private static void emitForm3LightningWeb(
+   /**
+    * 秩序外周天劫雷链（每 2 tick 发射 1~2 条、寿命 5 tick，同屏常驻控在 4~6 条）：
+    * 路线 A：拱穹碎冕真实棘尖 <-> 同侧对应龙珠（消除索引反向，避免横穿死黑球心）；
+    * 路线 B：11m 巨翼腕峰/主指尖 <-> 同侧高耸黑曜神柱顶峰大跨度天劫落差主雷。
+    */
+   private static void emitOrderlyLightningChain(
       Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
-      double ecx, double ecy, double ecz, float crownSc, float floorScale,
+      double ecx, double ecy, double ecz, float eclipseR, float safeR, float crownSc, float floorScale,
       boolean caveFolded, float combat, float strength, float f5Vis
    ) {
-      int boltN = caveFolded ? 2 : (combat > 0.35F ? 4 : 3);
-      float wScale = Mth.clamp(0.42F + 0.58F * crownSc, 0.42F, 1.15F);
-      for (int k = 0; k < boltN; k++) {
-         int route = (tickSeq * 3 + k) % 4;
-         float boltGold = ((tickSeq + k * 2) % 6 == 0) ? 0.86F : (0.04F + 0.12F * nextFloat());
+      int boltN = (!caveFolded && combat > 0.40F) ? 2 : 1;
+      float wScale = Mth.clamp(0.42F + 0.58F * crownSc, 0.42F, 1.10F);
 
-         if (route == 0) {
-            // 碎裂皇冠 5 棘尖 <-> 上半 228° 8 龙珠（绕开死黑蚀日球心）
-            int peakIdx = (tickSeq + k) % NightfallPresenceForm3Parts.CROWN_ANGLES.length;
-            resolveCrownPeak(b, ecx, ecy, ecz, crownSc, peakIdx, TMP_P0);
-            int orbIdx = Mth.clamp((peakIdx * 7) / 4 + ((k & 1) == 0 ? 0 : 1), 0, ORB_COUNT - 1);
-            resolveOrb(slot, b, ecx, ecy, ecz, crownSc, orbIdx, TMP_P1);
-         } else if (route == 1 && slot.hasRecentWings()) {
-            // 9.8m 巨翼腕峰/指尖 <-> 同侧龙珠或碎冕外棘
-            int side = (tickSeq + k) & 1;
-            int node = (k == 0) ? W_WR : (W_TIP0 + ((tickSeq + k * 2) % FINGER_COUNT));
-            copyPt3(slot.wingPts[side], node, TMP_P0);
-            int orbIdx = (side == 0) ? (5 + ((tickSeq + k) % 3)) : ((tickSeq + k) % 3);
-            if (slot.hasRecentOrb(orbIdx)) {
-               resolveOrb(slot, b, ecx, ecy, ecz, crownSc, orbIdx, TMP_P1);
+      for (int k = 0; k < boltN; k++) {
+         boolean wingToPillar = ((tickSeq / 2 + k) & 1) == 1 && slot.hasRecentWings();
+         boolean valid = false;
+         float boltGold = ((tickSeq + k * 3) % 7 == 0) ? 0.78F : 0.06F;
+
+         if (wingToPillar) {
+            // 巨翼高耸腕峰或主指尖 <-> 同侧外围高耸黑曜神柱顶峰（仅同侧相连，不跨左右翼）
+            int side = ((tickSeq / 4) + k) & 1;
+            int wNode = ((tickSeq & 4) == 0) ? W_WR : W_TIP0;
+            copyPt3(slot.wingPts[side], wNode, TMP_P0);
+            if (pickSameSidePillar(slot, b, side == 1, TMP_P1)) {
+               valid = true;
             } else {
-               resolveCrownPeak(b, ecx, ecy, ecz, crownSc, side == 0 ? 0 : 4, TMP_P1);
-            }
-         } else if (route == 2 && slot.hasRecentWings()) {
-            // 双巨翼内部：肘 -> 主指尖 或 跨指骨跃雷
-            int side = (tickSeq + k) & 1;
-            if ((tickSeq & 2) == 0) {
                copyPt3(slot.wingPts[side], W_EL, TMP_P0);
                copyPt3(slot.wingPts[side], W_TIP0, TMP_P1);
-            } else {
-               int fA = (tickSeq + k) % 3;
-               copyPt3(slot.wingPts[side], W_TIP0 + fA, TMP_P0);
-               copyPt3(slot.wingPts[side], W_TIP0 + Math.min(4, fA + 2), TMP_P1);
-            }
-         } else if (slot.hasRecentMini()) {
-            // 6.8m 太古小龙皇 <-> 同侧巨翼指尖或自身尾尖
-            copyPt3(slot.miniPts, slot.miniHasHead ? M_LH : M_MID, TMP_P0);
-            if (slot.hasRecentWings()) {
-               int side = ((TMP_P0[0] - ecx) * b.right.x + (TMP_P0[2] - ecz) * b.right.z) >= 0.0D ? 1 : 0;
-               copyPt3(slot.wingPts[side], W_TIP0 + ((tickSeq + k) % FINGER_COUNT), TMP_P1);
-            } else {
-               copyPt3(slot.miniPts, M_TAIL, TMP_P1);
+               valid = true;
             }
          } else {
-            int p0 = (tickSeq + k) % 4;
-            resolveCrownPeak(b, ecx, ecy, ecz, crownSc, p0, TMP_P0);
-            resolveCrownPeak(b, ecx, ecy, ecz, crownSc, p0 + 1, TMP_P1);
+            // 碎冕真实 3D 棘尖 <-> 与其空间距离最近的同侧龙珠（不跨中轴连线）
+            int peakIdx = (tickSeq / 2 + k) % CROWN_COUNT;
+            resolveCrownPeak(slot, b, ecx, ecy, ecz, crownSc, peakIdx, TMP_P0);
+            if (pickNearestOrb(slot, b, ecx, ecy, ecz, crownSc, TMP_P0, TMP_P1)) {
+               valid = true;
+            }
          }
 
-         float boltW = (0.135F + 0.058F * combat) * wScale * (caveFolded ? 0.65F : 1.0F);
-         float jitter = (0.40F + 0.20F * combat) * Math.max(0.45F, floorScale);
-         NightfallDragonVfxOverlay.INSTANCE.spawnLightningBolt(
-            TMP_P0[0], TMP_P0[1], TMP_P0[2], TMP_P1[0], TMP_P1[1], TMP_P1[2],
-            jitter, boltW, boltGold, 0.96F * strength * f5Vis, 5 + (k & 1), true
-         );
+         if (valid && !segmentBlocksEclipseView(
+            b, TMP_P0[0], TMP_P0[1], TMP_P0[2], TMP_P1[0], TMP_P1[1], TMP_P1[2],
+            ecx, ecy, ecz, eclipseR, safeR
+         )) {
+            float boltW = (0.095F + 0.038F * combat) * wScale * (caveFolded ? 0.65F : 1.0F);
+            float jitter = (0.34F + 0.16F * combat) * Math.max(0.45F, floorScale);
+            NightfallDragonVfxOverlay.INSTANCE.spawnLightningBolt(
+               TMP_P0[0], TMP_P0[1], TMP_P0[2], TMP_P1[0], TMP_P1[1], TMP_P1[2],
+               jitter, boltW, boltGold, 0.90F * strength * f5Vis, 5, true
+            );
+         }
       }
    }
 
-   /** 从 y+7.5~9.5m 高空向 7.1m 黑蚀崩裂神域外缘直劈灭世天劫主副雷柱 + 贴地雷环 + 空间裂痕 + 暗曜飞屑。 */
+   /** 节奏型 10~13m 擎天灭世主雷柱 + 落点浓黑焦烟环 + 深黑紫裂地波（goldBias<=0.08）+ 漆黑空间爪痕 + 碎块。 */
    private static void spawnApocalypseSkyStrike(
-      NightfallPresenceSpecs.BackBasis b, float floorScale, float hScale,
-      boolean caveFolded, float goldBias, float alpha, GpuParticles particles
+      NightfallPresenceSpecs.BackBasis b, double ecx, double ecy, double ecz, float eclipseR, float safeR,
+      float floorScale, float hScale, boolean caveFolded, float combat, float alpha, GpuParticles particles
    ) {
       float ang = pickNonFrontAngle(b);
       float ca = Mth.cos(ang), sa = Mth.sin(ang);
-      float strikeR = (3.35F * (0.88F + nextFloat() * 0.20F)) * floorScale;
+      float strikeR = caveFolded
+         ? (0.92F + nextFloat() * 0.24F)
+         : ((4.25F + nextFloat() * 0.65F) * floorScale);
       double gx = b.feetX + ca * strikeR, gy = b.feetY + 0.12D, gz = b.feetZ + sa * strikeR;
 
-      float skyH = caveFolded ? (2.25F + nextFloat() * 0.30F) : ((7.50F + nextFloat() * 2.00F) * hScale);
-      double spread = caveFolded ? 0.40D : (1.55D * floorScale);
+      float skyH = caveFolded ? (2.00F + nextFloat() * 0.20F) : ((10.2F + nextFloat() * 2.8F) * hScale);
+      double spread = caveFolded ? 0.30D : (1.20D * floorScale);
       double sx = gx + (nextFloat() - 0.5F) * spread, sy = b.feetY + skyH, sz = gz + (nextFloat() - 0.5F) * spread;
-      float wScale = Mth.clamp(0.46F + 0.54F * floorScale, 0.46F, 1.10F);
+      if (segmentBlocksEclipseView(b, sx, sy, sz, gx, gy, gz, ecx, ecy, ecz, eclipseR, safeR)) {
+         return;
+      }
 
-      NightfallDragonVfxOverlay.INSTANCE.spawnLightningBolt(sx, sy, sz, gx, gy, gz, 0.62F * wScale, 0.26F * wScale, goldBias, 0.98F * alpha, 7, true);
+      float wScale = Mth.clamp(0.46F + 0.54F * floorScale, 0.46F, 1.15F);
+      float mainGold = (nextFloat() > 0.84F) ? 0.72F : 0.06F;
+
+      // 单道宏伟擎天主雷柱（带自然分叉，不再乱叠双柱）
       NightfallDragonVfxOverlay.INSTANCE.spawnLightningBolt(
-         sx + (nextFloat() - 0.5F) * 1.05D * floorScale, sy - 0.65D * hScale, sz + (nextFloat() - 0.5F) * 1.05D * floorScale,
-         gx + (nextFloat() - 0.5F) * 0.55D * floorScale, gy + 0.20D, gz + (nextFloat() - 0.5F) * 0.55D * floorScale,
-         0.52F * wScale, 0.15F * wScale, (goldBias > 0.5F) ? 0.08F : 0.80F, 0.90F * alpha, 6, true
+         sx, sy, sz, gx, gy, gz, 0.58F * wScale, (0.21F + 0.04F * combat) * wScale, mainGold, 0.96F * alpha, 7, true
       );
+
+      // 落点深黑紫裂地冲击波（goldBias <= 0.08，避免草地上出现泥黄色环）
       NightfallDragonVfxOverlay.INSTANCE.spawnQiRing(
-         new Vec3(gx, gy + 0.06D, gz), UP_AXIS, 0.42F * floorScale, (caveFolded ? 1.10F : 2.35F) * floorScale, 1.0F, 14, 0.66F * alpha, goldBias
+         new Vec3(gx, gy + 0.06D, gz), UP_AXIS,
+         0.48F * floorScale, (caveFolded ? 1.05F : 2.65F) * floorScale, 1.0F, 15, 0.78F * alpha, 0.06F
       );
-      if (!caveFolded) {
-         TMP_AXIS.set(ca * 0.26F, 0.95F, sa * 0.26F).normalize();
-         NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
-            gx, gy + 1.35D * hScale, gz, ca * 0.015F, 0.020F, sa * 0.015F,
-            TMP_AXIS, 0.78F * floorScale, 1.55F * hScale, (int)(nextFloat() * 3.999F), nextFloat() < 0.5F,
-            1.0F, goldBias, 0.92F * alpha, 17
+
+      // 落点浓黑裂地焦烟（压暗亮绿草地衬托裂地紫波；矿洞态按 0.55x 缩尺降浓）
+      int smokeN = caveFolded ? 1 : 4;
+      for (int i = 0; i < smokeN; i++) {
+         float fa = (i / (float)smokeN) * TAU + nextFloat() * 0.6F;
+         NightfallAtmosphereEmitter.INSTANCE.spawnDarkSmoke(
+            gx + Mth.cos(fa) * 0.55D, gy + 0.28D, gz + Mth.sin(fa) * 0.55D,
+            Mth.cos(fa) * 0.045F, 0.025F + nextFloat() * 0.022F, Mth.sin(fa) * 0.045F,
+            (caveFolded ? 0.40F : 1.35F) * Math.max(0.50F, floorScale), 0.028F,
+            (caveFolded ? 0.42F : 0.78F) * alpha, caveFolded ? 20 : 28, 0.96F
          );
       }
 
-      int count = caveFolded ? 5 : 10;
+      if (!caveFolded) {
+         TMP_AXIS.set(ca * 0.24F, 0.96F, sa * 0.24F).normalize();
+         NightfallWingStormVfx.INSTANCE.spawnPresenceVoidRift(
+            gx, gy + 1.45D * hScale, gz, ca * 0.014F, 0.018F, sa * 0.014F,
+            TMP_AXIS, 0.82F * floorScale, 1.65F * hScale, (int)(nextFloat() * 3.999F), nextFloat() < 0.5F,
+            1.0F, 0.08F, 0.94F * alpha, 18
+         );
+      }
+
+      // 落点黑曜碎块与少量长拖尾深紫流线
+      int count = caveFolded ? 3 : 6;
       for (int i = 0; i < count; i++) {
          float fa = (i / (float)count) * TAU + nextFloat() * 0.35F;
          float fc = Mth.cos(fa), fs = Mth.sin(fa);
-         float spd = (caveFolded ? 0.07F : 0.13F) + nextFloat() * 0.12F;
+         float spd = (caveFolded ? 0.06F : 0.14F) + nextFloat() * 0.10F;
          NightfallWingStormVfx.INSTANCE.spawnPresenceObsidianShard(
-            gx, gy + 0.22D, gz, fc * spd, 0.16F + nextFloat() * 0.16F, fs * spd,
-            0.012F, (0.15F + nextFloat() * 0.10F) * wScale, i & 3, 1.0F, (i == 0 ? 0.80F : 0.12F), 0.92F * alpha, 19 + (i % 7)
+            gx, gy + 0.24D, gz, fc * spd, 0.18F + nextFloat() * 0.14F, fs * spd,
+            0.012F, (0.17F + nextFloat() * 0.10F) * wScale, i & 3, 1.0F, (i == 0 ? 0.72F : 0.08F), 0.92F * alpha, 20 + (i % 6)
          );
-         int rgb = NightfallAtmosphereEmitter.pickAccentRgb(1.0F, i < 2, nextFloat());
+         int rgb = (i == 0) ? 0xD99824 : 0x7A24F0;
          particles.spawn(
-            gx, gy + 0.22D, gz, fc * (0.22F + nextFloat() * 0.16F), 0.16F + nextFloat() * 0.20F, fs * (0.22F + nextFloat() * 0.16F),
-            gx, gy + 1.0D, gz, 0.0F, 1.0F, 0.0F, 0.0F, 0.044F, 2.35F, rgb, 3.8F * alpha, 10 + (i % 6),
+            gx, gy + 0.22D, gz, fc * (0.24F + nextFloat() * 0.14F), 0.18F + nextFloat() * 0.18F, fs * (0.24F + nextFloat() * 0.14F),
+            gx, gy + 1.0D, gz, 0.0F, 1.0F, 0.0F, 0.0F, 0.036F, 2.65F, rgb, 2.8F * alpha, 11 + (i % 5),
             GpuParticles.Operator.ZERO_G_DRIFT, GpuParticles.Shape.VELOCITY_STREAK
          );
       }
    }
 
-   // ─── 每渲染帧：背侧浓黑深紫泼墨龙云天帛（Z < -1.2m）+ 10 条巨翼顺风漂移长尾迹 ───
+   /** 外域长拖尾流线粒子：深靛紫与少量暗金，避开死黑蚀日球心禁区。 */
+   private static void emitOuterStreamParticles(
+      Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
+      double ecx, double ecy, double ecz, float safeR,
+      float floorScale, float hScale, boolean caveFolded, float combat, float strength, GpuParticles particles
+   ) {
+      int pCount = caveFolded ? 2 : (combat > 0.35F ? 5 : 4);
+      for (int i = 0; i < pCount; i++) {
+         double wx, wy, wz;
+         float vx, vy, vz;
+         boolean fromWing = (i == 0 && slot.hasRecentWings() && !caveFolded);
+         if (fromWing) {
+            int side = (tickSeq + i) & 1;
+            double[] wp = slot.wingPts[side];
+            int fIdx = (tickSeq + i) % 3;
+            int o = (W_TIP0 + fIdx) * 3;
+            wx = wp[o] + (nextFloat() - 0.5F) * 0.30D;
+            wy = wp[o + 1] + (nextFloat() - 0.5F) * 0.24D;
+            wz = wp[o + 2] + (nextFloat() - 0.5F) * 0.30D;
+            float sideSign = (side == 0) ? -1.0F : 1.0F;
+            vx = b.right.x * (sideSign * 0.14F) + b.back.x * 0.08F;
+            vy = 0.04F + nextFloat() * 0.05F;
+            vz = b.right.z * (sideSign * 0.14F) + b.back.z * 0.08F;
+         } else {
+            // 沿 r=4.0~5.8m 外域避正前螺旋缓升，避开蚀日前景
+            float ang = pickNonFrontAngle(b);
+            float rad = caveFolded ? (0.95F + nextFloat() * 0.25F) : ((4.00F + nextFloat() * 1.80F) * floorScale);
+            float ca = Mth.cos(ang), sa = Mth.sin(ang);
+            wx = b.feetX + ca * rad;
+            wy = b.feetY + (0.25D + nextFloat() * 3.10D) * hScale;
+            wz = b.feetZ + sa * rad;
+            vx = -sa * 0.085F;
+            vy = 0.095F + nextFloat() * 0.065F;
+            vz = ca * 0.085F;
+         }
 
+         if (insideSphere(wx, wy, wz, ecx, ecy, ecz, safeR)) {
+            continue;
+         }
+         boolean goldAccent = (nextFloat() > 0.86F);
+         int rgb = goldAccent ? 0xD69422 : (nextFloat() > 0.45F ? 0x6D1EE8 : 0x8F34FA);
+         particles.spawn(
+            wx, wy, wz, vx, vy, vz,
+            b.feetX, b.feetY + 1.80D * hScale, b.feetZ, 0.0F, 1.0F, 0.0F,
+            0.0F, 0.028F + nextFloat() * 0.016F, 2.75F,
+            rgb, (2.25F + combat * 0.75F) * strength, 18 + (int)(nextFloat() * 14.0F),
+            GpuParticles.Operator.ZERO_G_DRIFT, GpuParticles.Shape.VELOCITY_STREAK
+         );
+      }
+   }
+
+   /** 每渲染帧同步三态主导形态（已砍除全部白昼发灰橡胶丝带与堆叠翼尖拖带）。 */
    static void submitFrameHelices(FxFrame frame, Collection<NightfallPresenceController.TrackedEntry> entries, float cfgAlpha) {
       if (frame == null || entries == null || entries.isEmpty() || cfgAlpha <= 0.05F) return;
-      int processed = 0;
       boolean anyForm3 = false, anyCombat = false;
       for (NightfallPresenceController.TrackedEntry entry : entries) {
-         if (processed >= MAX_PLAYERS) break;
          if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive() || entry.simplifiedLod) continue;
          NightfallPresencePhysics p = entry.physics;
-         float w2 = p.finalFormWeight(), eff = p.effectiveAlpha() * cfgAlpha;
-         if (w2 <= 0.18F || eff <= 0.10F) continue;
-         anyForm3 = true;
-         anyCombat |= p.combatSpring.value > 0.35F;
-         submitForm3BackCloudCanopy(frame, entry, p, eff * w2);
-         submitWingDriftTrails(frame, entry, p, eff * w2);
-         processed++;
+         if (p.finalFormWeight() > 0.18F && p.effectiveAlpha() * cfgAlpha > 0.10F) {
+            anyForm3 = true;
+            anyCombat |= p.combatSpring.value > 0.35F;
+         }
       }
       if (anyForm3) {
          NightfallDragonVfxOverlay.INSTANCE.setPresenceDominantForm(1.0F, anyCombat);
       }
    }
 
-   private static void submitForm3BackCloudCanopy(
-      FxFrame frame, NightfallPresenceController.TrackedEntry entry, NightfallPresencePhysics p, float strength
-   ) {
-      NightfallPresenceSpecs.BackBasis b = p.basis;
-      float cl = p.clearance(), mountScale = 1.0F - 0.14F * p.mountFactor();
-      float caveShrink = Mth.clamp((cl - 0.35F) / 0.30F, 0.72F, 1.0F);
-      float crownSc = (0.14F + 0.86F * cl * cl) * mountScale * caveShrink;
-      float combat = Mth.clamp(p.combatSpring.value, 0.0F, 1.0F);
-      float f5Vis = p.f5NearFadeVis(), f5Alpha = f5Vis * f5Vis;
-      float widthScale = (0.56F + 0.44F * f5Vis) * (0.44F + 0.56F * crownSc);
-      float t = p.periodicTimeSec(), spd = combat > 0.35F ? 0.95F : 0.64F;
-
-      double ax = b.anchorX - frame.camera.x, ay = b.anchorY - frame.camera.y, az = b.anchorZ - frame.camera.z;
-      float canopyY = (0.18F + 2.75F * cl * cl) * mountScale;
-
-      // 1. 双层错位交错、非对称斜掠泼墨龙云流带（左高右低与右高左低反弧大波浪蛇行，局部 Z <= -1.26m）
-      for (int layer = 0; layer < 2; layer++) {
-         float dir = (layer == 0) ? 1.0F : -1.0F;
-         float spanHalf = (layer == 0 ? 4.35F : 4.05F) * crownSc;
-         float baseBackZ = (layer == 0 ? -1.48F : -1.88F) - 0.24F * crownSc;
-         float phase = t * (layer == 0 ? 2.55F : -2.15F) + layer * 2.35F + (entry.entityId & 7) * 0.41F;
-         float ampGain = (1.0F + 0.34F * combat) * crownSc;
-         for (int i = 0; i < ARCH_PTS; i++) {
-            float u = i / (float)(ARCH_PTS - 1);
-            float s = (u - 0.5F) * 2.0F;
-            float env = Mth.sin(u * Mth.PI);
-            float endTail = Mth.clamp((Math.abs(s) - 0.55F) / 0.45F, 0.0F, 1.0F);
-            // 斜向主轴 + 复合双频大振幅蛇行波 + 尾梢顺风回挑
-            float xMeander = (0.36F * Mth.sin(u * 5.2F - phase) + 0.14F * Mth.cos(u * 10.6F - phase * 1.3F)) * env * crownSc;
-            float lx = dir * (s * spanHalf - (layer == 0 ? 0.32F : -0.40F) * crownSc) + xMeander;
-            float slantY = (layer == 0 ? (0.48F - 1.38F * s) : (0.76F - 1.24F * s)) * crownSc;
-            float asymLift = (layer == 0 ? 0.92F : 1.08F) * Mth.sin(Mth.clamp(u * 0.92F + (layer == 0 ? 0.08F : 0.0F), 0.0F, 1.0F) * Mth.PI) * crownSc;
-            float waveY = (0.56F * Mth.sin(u * 8.2F - phase) + 0.22F * Mth.sin(u * 14.0F - phase * 1.45F + layer * 1.4F))
-               * (0.38F + 0.62F * env) * ampGain;
-            float tailFlick = endTail * endTail * (s > 0.0F ? 0.42F : -0.26F) * crownSc;
-            float ly = canopyY + slantY + asymLift + waveY + tailFlick;
-            float waveZ = (0.40F * Mth.cos(u * 6.8F - phase) + 0.28F * endTail) * crownSc;
-            float lz = Math.min(-1.26F, baseBackZ - (0.36F + 0.52F * Math.abs(s)) * crownSc - Math.abs(waveZ));
-            SCRATCH_X[i] = (float)(ax + b.left.x * lx + b.up.x * ly + b.forward.x * lz);
-            SCRATCH_Y[i] = (float)(ay + b.left.y * lx + b.up.y * ly + b.forward.y * lz);
-            SCRATCH_Z[i] = (float)(az + b.left.z * lx + b.up.z * ly + b.forward.z * lz);
-         }
-         float halfW = (layer == 0 ? 0.156F : 0.142F) * widthScale;
-         NightfallDragonVfxOverlay.INSTANCE.submitCustomRibbonRel(
-            SCRATCH_X, SCRATCH_Y, SCRATCH_Z, ARCH_PTS, halfW,
-            1.0F, layer == 0 ? 0.22F : 0.10F, spd * (layer == 0 ? 1.05F : 0.94F),
-            (layer == 0 ? 0.72F : 0.64F) * strength * f5Alpha, layer == 0 ? 0.17F : 0.63F
-         );
-      }
-
-      // 2. 左右错位外掠黑蚀龙云流带（高低错相与大波浪尾挑，恒在背侧局部 Z <= -1.26m）
-      for (int sideIdx = 0; sideIdx < 2; sideIdx++) {
-         float side = (sideIdx == 0) ? 1.0F : -1.0F;
-         float yBase = (sideIdx == 0 ? 0.28F : 0.94F) * crownSc;
-         float yDrop = (sideIdx == 0 ? 1.95F : 2.30F) * crownSc;
-         float phase = t * (sideIdx == 0 ? 2.85F : 2.35F) + sideIdx * 2.4F;
-         for (int i = 0; i < ARCH_PTS; i++) {
-            float u = i / (float)(ARCH_PTS - 1), bell = Mth.sin(u * Mth.PI);
-            float lx = side * (1.42F + u * (sideIdx == 0 ? 3.25F : 3.55F) + 0.28F * Mth.sin(u * 5.8F - phase) * bell) * crownSc;
-            float flick = u * u * u * (sideIdx == 0 ? 0.52F : -0.34F) * crownSc;
-            float ly = canopyY + yBase - u * yDrop + flick
-               + (0.42F * Mth.sin(u * 6.8F - phase) + 0.16F * Mth.cos(u * 12.2F - phase * 1.3F)) * (0.30F + 0.70F * bell) * crownSc;
-            float lz = Math.min(-1.26F, -1.32F - (0.34F + u * 0.98F + 0.34F * Math.abs(Mth.sin(u * 5.0F - phase))) * crownSc);
-            SCRATCH_X[i] = (float)(ax + b.left.x * lx + b.up.x * ly + b.forward.x * lz);
-            SCRATCH_Y[i] = (float)(ay + b.left.y * lx + b.up.y * ly + b.forward.y * lz);
-            SCRATCH_Z[i] = (float)(az + b.left.z * lx + b.up.z * ly + b.forward.z * lz);
-         }
-         NightfallDragonVfxOverlay.INSTANCE.submitCustomRibbonRel(
-            SCRATCH_X, SCRATCH_Y, SCRATCH_Z, ARCH_PTS, (sideIdx == 0 ? 0.146F : 0.138F) * widthScale,
-            1.0F, sideIdx == 0 ? 0.12F : 0.24F, spd * 1.08F, 0.66F * strength * f5Alpha, sideIdx == 0 ? 0.29F : 0.81F
-         );
-      }
-   }
-
-   private static void submitWingDriftTrails(
-      FxFrame frame, NightfallPresenceController.TrackedEntry entry, NightfallPresencePhysics p, float strength
-   ) {
-      Form3Slot slot = findSlot(entry.entityId);
-      if (slot == null) return;
-      float cl = p.clearance(), combat = Mth.clamp(p.combatSpring.value, 0.0F, 1.0F);
-      float f5Vis = p.f5NearFadeVis(), f5Alpha = f5Vis * f5Vis;
-      float wScale = (0.45F + 0.55F * cl * cl) * (0.55F + 0.45F * f5Vis);
-      float spd = combat > 0.35F ? 0.95F : 0.62F;
-
-      for (int idx = 0; idx < WING_TRAIL_TOTAL; idx++) {
-         int filled = slot.trailFilled[idx];
-         if (filled < 2) continue;
-         int oldest = (slot.trailHead[idx] - filled + WING_TRAIL_LEN) % WING_TRAIL_LEN;
-         for (int k = 0; k < filled; k++) {
-            int pIdx = (oldest + k) % WING_TRAIL_LEN;
-            SCRATCH_X[k] = (float)(slot.trailX[idx][pIdx] - frame.camera.x);
-            SCRATCH_Y[k] = (float)(slot.trailY[idx][pIdx] - frame.camera.y);
-            SCRATCH_Z[k] = (float)(slot.trailZ[idx][pIdx] - frame.camera.z);
-         }
-         int sub = idx % WING_TRAILS_PER_SIDE;
-         float halfW = ((sub == 1) ? 0.145F : (sub == 0 ? 0.120F : 0.095F)) * wScale;
-         NightfallDragonVfxOverlay.INSTANCE.submitCustomRibbonRel(
-            SCRATCH_X, SCRATCH_Y, SCRATCH_Z, filled, halfW,
-            1.0F, (sub == 1) ? 0.24F : 0.10F, spd, ((sub <= 1) ? 0.80F : 0.68F) * strength * f5Alpha, (idx * 0.113F) % 1.0F
-         );
-      }
-   }
-
-   // ─── RibbonParticles：上半 228 度八龙珠 <-> 碎冕 5 棘引力虹吸丝线 ───
+   // ─── RibbonParticles：3~4 条贴合 34 度倾斜吸积星环外缘切向滑行的引力流光弧 ───
 
    static void collectRibbons(FxFrame frame, RibbonParticles ribbons) {
       if (frame == null || ribbons == null) return;
@@ -793,56 +711,159 @@ final class NightfallPresenceForm3Vfx {
          NightfallPresencePhysics p = entry.physics;
          float w2 = p.finalFormWeight(), eff = p.effectiveAlpha() * cfgAlpha;
          if (w2 <= 0.20F || eff <= 0.12F) continue;
-         collectForm3SiphonRibbons(frame, ribbons, entry, p, eff * w2 * p.f5NearFadeVis());
+         collectAccretionOrbitRibbons(frame, ribbons, entry, p, eff * w2 * p.f5NearFadeVis());
          processed++;
       }
    }
 
-   private static void collectForm3SiphonRibbons(
+   private static void collectAccretionOrbitRibbons(
       FxFrame frame, RibbonParticles ribbons, NightfallPresenceController.TrackedEntry entry,
       NightfallPresencePhysics p, float alpha
    ) {
       if (alpha <= 0.04F) return;
       Form3Slot slot = findSlot(entry.entityId);
       NightfallPresenceSpecs.BackBasis b = p.basis;
-      resolveEclipse(slot, b, p.clearance(), 1.0F - 0.14F * p.mountFactor(), TMP_EC);
-      double ecx = TMP_EC[0], ecy = TMP_EC[1], ecz = TMP_EC[2];
-      float crownSc = (float)TMP_EC[4];
-      float combat = Mth.clamp(p.combatSpring.value, 0.0F, 1.0F), t = p.periodicTimeSec();
+      float cl = p.clearance(), mountScale = 1.0F - 0.14F * p.mountFactor();
+      resolveEclipse(slot, b, cl, mountScale, TMP_EC);
+      double rcx, rcy, rcz;
+      float innerR, outerR;
+      if (slot != null && slot.hasRecentAccretion()) {
+         rcx = slot.ringCx; rcy = slot.ringCy; rcz = slot.ringCz;
+         TMP_RING_X.set(slot.ringAxisX);
+         TMP_RING_Y.set(slot.ringAxisY);
+         innerR = slot.ringInnerR;
+         outerR = slot.ringOuterR;
+      } else {
+         // 兜底：与建筑师约定的 pitch=+34°, roll=-12° 倾斜星环平面保持一致
+         float crownSc = (float)TMP_EC[4];
+         rcx = TMP_EC[0]; rcy = TMP_EC[1]; rcz = TMP_EC[2];
+         float pSin = Mth.sin(34.0F * Mth.DEG_TO_RAD), pCos = Mth.cos(34.0F * Mth.DEG_TO_RAD);
+         float rSin = Mth.sin(-12.0F * Mth.DEG_TO_RAD), rCos = Mth.cos(-12.0F * Mth.DEG_TO_RAD);
+         TMP_RING_X.set(b.left).mul(rCos).fma(rSin, b.up).normalize();
+         TMP_RING_Y.set(b.forward).mul(pCos).fma(-pSin, b.up).normalize();
+         orthoAgainst(TMP_RING_Y, TMP_RING_X);
+         innerR = 1.88F * crownSc;
+         outerR = 3.70F * crownSc;
+      }
 
-      for (int i = 0; i < ORB_COUNT; i++) {
-         resolveOrb(slot, b, ecx, ecy, ecz, crownSc, i, TMP_P0);
-         int peakIdx = Mth.clamp((i * 4 + 3) / 7, 0, NightfallPresenceForm3Parts.CROWN_ANGLES.length - 1);
-         resolveCrownPeak(b, ecx, ecy, ecz, crownSc, peakIdx, TMP_P1);
+      float minArcR = Math.max(innerR * 1.12F, (float)TMP_EC[3] * ECLIPSE_EXCLUDE_MUL);
+      float maxArcR = Math.max(minArcR + 0.18F, outerR * 1.02F);
+      float combat = Mth.clamp(p.combatSpring.value, 0.0F, 1.0F);
+      float t = p.periodicTimeSec();
 
-         float mx = (float)((TMP_P0[0] + TMP_P1[0]) * 0.5D - ecx);
-         float my = (float)((TMP_P0[1] + TMP_P1[1]) * 0.5D - ecy);
-         float mz = (float)((TMP_P0[2] + TMP_P1[2]) * 0.5D - ecz);
-         float mLen = Mth.sqrt(mx * mx + my * my + mz * mz);
-         float invM = mLen > 1.0E-4F ? (0.42F * crownSc / mLen) : 0.0F;
+      // 4 条长幅切向引力弧沿倾斜星环外域公转（3 条深靛帝紫 + 1 条细古暗金）
+      int strands = (cl <= 0.55F) ? 2 : 4;
+      int segs = 14;
+      for (int s = 0; s < strands; s++) {
+         float frac = (s + 0.5F) / strands;
+         float orbitR = Mth.lerp(frac, minArcR, maxArcR);
+         float speed = (s == 0 ? 0.52F : (0.42F - s * 0.04F)) * (1.0F + 0.28F * combat);
+         float startAng = t * speed + s * (TAU / strands) + (entry.entityId & 7) * 0.43F;
+         float arcSpan = (s == 0) ? 1.55F : 1.85F;
+         boolean goldStrand = (s == 0);
+         int rgb = goldStrand ? 0xD89824 : ((s & 1) == 1 ? 0x7420EE : 0x9238FF);
+         float emit = (goldStrand ? 2.15F : 2.25F) + combat * 0.70F;
+         float halfW = (goldStrand ? 0.018F : 0.025F) * (0.55F + 0.45F * cl);
+         float lineAlpha = alpha * (goldStrand ? 0.56F : 0.52F);
 
-         boolean goldAccent = (i == 3 || i == 4);
-         int rgb = goldAccent ? 0xF0AC2C : ((i & 1) == 0 ? 0x9B32FF : 0xBD5CFF);
-         float emit = (goldAccent ? 2.55F : 2.65F) + combat * 1.05F;
-         float lineAlpha = alpha * (0.52F + 0.18F * Mth.sin(t * 3.1F + i * 0.95F));
-
-         emitCurvedRibbonRel(
-            ribbons,
-            (float)(TMP_P0[0] - frame.camera.x), (float)(TMP_P0[1] - frame.camera.y), (float)(TMP_P0[2] - frame.camera.z),
-            (float)(TMP_P1[0] - frame.camera.x), (float)(TMP_P1[1] - frame.camera.y), (float)(TMP_P1[2] - frame.camera.z),
-            mx * invM, my * invM, mz * invM, 9, 0.026F + combat * 0.008F, rgb, emit, lineAlpha,
-            RibbonParticles.Style.CELESTIAL_SIPHON, 0.11F + i * 0.11F
-         );
+         float prevX = 0.0F, prevY = 0.0F, prevZ = 0.0F;
+         for (int k = 0; k <= segs; k++) {
+            float u = k / (float)segs;
+            float a = startAng + u * arcSpan;
+            float rMod = orbitR * (1.0F + 0.035F * Mth.sin(u * Mth.PI * 2.0F - t * 2.0F));
+            float ca = Mth.cos(a) * rMod, sa = Mth.sin(a) * rMod;
+            float px = (float)(rcx - frame.camera.x) + TMP_RING_X.x * ca + TMP_RING_Y.x * sa;
+            float py = (float)(rcy - frame.camera.y) + TMP_RING_X.y * ca + TMP_RING_Y.y * sa;
+            float pz = (float)(rcz - frame.camera.z) + TMP_RING_X.z * ca + TMP_RING_Y.z * sa;
+            if (k > 0) {
+               float u0 = (k - 1) / (float)segs;
+               float e0 = Mth.sin(Mth.PI * u0), e1 = Mth.sin(Mth.PI * u);
+               ribbons.addSegmentRel(
+                  prevX, prevY, prevZ, halfW * (0.28F + 0.72F * e0), lineAlpha * e0, u0,
+                  px, py, pz, halfW * (0.28F + 0.72F * e1), lineAlpha * e1, u,
+                  rgb, emit, RibbonParticles.Style.CELESTIAL_SIPHON, 0.17F + s * 0.21F
+               );
+            }
+            prevX = px; prevY = py; prevZ = pz;
+         }
       }
    }
 
-   // ─── 内部几何与槽位辅助 ───
+   // ─── 内部几何、球心禁区判定与槽位辅助 ───
+
+   private static boolean insideSphere(double x, double y, double z, double cx, double cy, double cz, float r) {
+      double dx = x - cx, dy = y - cy, dz = z - cz;
+      return (dx * dx + dy * dy + dz * dz) < (double)r * (double)r;
+   }
+
+   /** 判定线段 AB 是否侵入蚀日球心禁区、跨左右中轴或穿过 F5 背面蚀日走廊（|x| < 1.85*R）。 */
+   private static boolean segmentBlocksEclipseView(
+      NightfallPresenceSpecs.BackBasis b, double ax, double ay, double az, double bx, double by, double bz,
+      double ecx, double ecy, double ecz, float eclipseR, float safeR
+   ) {
+      if (segmentHitsSphere(ax, ay, az, bx, by, bz, ecx, ecy, ecz, safeR)) return true;
+      double lax = ax - ecx, laz = az - ecz, lbx = bx - ecx, lbz = bz - ecz;
+      double xa = lax * b.right.x + laz * b.right.z, xb = lbx * b.right.x + lbz * b.right.z;
+      double ya = ay - ecy, yb = by - ecy;
+      double ba = lax * b.back.x + laz * b.back.z, bb = lbx * b.back.x + lbz * b.back.z;
+      double bandX = eclipseR * 1.85D, bandY = eclipseR * 1.35D;
+      if (xa * xb < -0.04D && Math.min(ya, yb) < bandY && Math.max(ya, yb) > -bandY) return true;
+      for (int s = 0; s <= 4; s++) {
+         double u = s * 0.25D;
+         if ((ba + (bb - ba) * u) > 0.10D && Math.abs(xa + (xb - xa) * u) < bandX && Math.abs(ya + (yb - ya) * u) < bandY) return true;
+      }
+      return false;
+   }
+
+   /** 判定线段 AB 是否侵入死黑蚀日球心禁区（半径 r）。 */
+   private static boolean segmentHitsSphere(
+      double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, float r
+   ) {
+      double abx = bx - ax, aby = by - ay, abz = bz - az, len2 = abx * abx + aby * aby + abz * abz;
+      double t = len2 > 1.0E-8D ? Math.max(0.0D, Math.min(1.0D, ((cx - ax) * abx + (cy - ay) * aby + (cz - az) * abz) / len2)) : 0.0D;
+      double px = ax + abx * t - cx, py = ay + aby * t - cy, pz = az + abz * t - cz;
+      return (px * px + py * py + pz * pz) < (double)r * (double)r;
+   }
+
+   private static boolean pickSameSidePillar(Form3Slot slot, NightfallPresenceSpecs.BackBasis b, boolean rightSide, double[] out3) {
+      int chosen = -1;
+      double bestY = -Double.MAX_VALUE;
+      for (int i = 0; i < PILLAR_COUNT; i++) {
+         if (!slot.hasRecentPillar(i)) continue;
+         int o = i * 3;
+         double sideDot = (slot.pillarPts[o] - b.feetX) * b.right.x + (slot.pillarPts[o + 2] - b.feetZ) * b.right.z;
+         if (rightSide ? (sideDot < 0.35D) : (sideDot > -0.35D)) continue;
+         double py = slot.pillarPts[o + 1];
+         if ((py - b.feetY) > 1.25D && (chosen < 0 || py > bestY && ((tickSeq + i) & 1) == 0)) {
+            chosen = i;
+            bestY = py;
+         }
+      }
+      if (chosen < 0) return false;
+      copyPt3(slot.pillarPts, chosen, out3);
+      return true;
+   }
+
+   private static boolean pickNearestOrb(
+      Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
+      double ecx, double ecy, double ecz, float crownSc, double[] from3, double[] out3
+   ) {
+      int bestIdx = -1;
+      double bestD2 = Double.MAX_VALUE;
+      for (int i = 0; i < ORB_COUNT; i++) {
+         resolveOrb(slot, b, ecx, ecy, ecz, crownSc, i, TMP_P1);
+         double dx = TMP_P1[0] - from3[0], dy = TMP_P1[1] - from3[1], dz = TMP_P1[2] - from3[2];
+         double d2 = dx * dx + dy * dy + dz * dz;
+         if (d2 > 0.08D && d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+      }
+      if (bestIdx < 0) return false;
+      resolveOrb(slot, b, ecx, ecy, ecz, crownSc, bestIdx, out3);
+      return true;
+   }
 
    private static void copyWingSide(double[] dst, DraconicWingMesh mesh, Vec3 cam) {
-      putPt3(dst, W_SH, mesh.shoulderRel(), cam);
-      putPt3(dst, W_EL, mesh.elbowRel(), cam);
-      putPt3(dst, W_WR, mesh.wristRel(), cam);
-      putPt3(dst, W_FL, mesh.flankRel(), cam);
+      putPt3(dst, W_SH, mesh.shoulderRel(), cam); putPt3(dst, W_EL, mesh.elbowRel(), cam);
+      putPt3(dst, W_WR, mesh.wristRel(), cam); putPt3(dst, W_FL, mesh.flankRel(), cam);
       for (int f = 0; f < FINGER_COUNT; f++) {
          putPt3(dst, W_TIP0 + f, mesh.fingerTipRel(f), cam);
          putPt3(dst, W_SC0 + f, mesh.scallopMidRel(f), cam);
@@ -859,6 +880,8 @@ final class NightfallPresenceForm3Vfx {
       out3[0] = src[o]; out3[1] = src[o + 1]; out3[2] = src[o + 2];
    }
 
+   private static float form3FloorScale(float cl, float mountScale) { return (0.12F + 0.88F * cl * cl) * mountScale; }
+
    private static void resolveEclipse(
       @Nullable Form3Slot slot, NightfallPresenceSpecs.BackBasis b, float cl, float mountScale, double[] out5
    ) {
@@ -867,20 +890,19 @@ final class NightfallPresenceForm3Vfx {
          out5[3] = slot.eclipseRadius; out5[4] = slot.crownScale;
          return;
       }
-      float crownSc = (0.14F + 0.86F * cl * cl) * mountScale;
-      float back = 0.48F + 0.70F * crownSc;
+      float crownSc = (0.068F + 0.932F * cl * cl) * mountScale, back = 0.34F + 1.01F * crownSc;
       out5[0] = b.anchorX - b.forward.x * back;
-      out5[1] = b.anchorY + (0.12F + 2.64F * cl * cl) * mountScale;
+      out5[1] = b.anchorY + (0.04F + 3.02F * cl * cl) * mountScale;
       out5[2] = b.anchorZ - b.forward.z * back;
-      out5[3] = 1.52F * crownSc;
-      out5[4] = crownSc;
+      out5[3] = 1.62F * crownSc; out5[4] = crownSc;
    }
 
    private static void resolveCrownPeak(
-      NightfallPresenceSpecs.BackBasis b, double ecx, double ecy, double ecz, float crownSc, int peakIdx, double[] out3
+      @Nullable Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
+      double ecx, double ecy, double ecz, float crownSc, int peakIdx, double[] out3
    ) {
-      float pAng = NightfallPresenceForm3Parts.CROWN_ANGLES[peakIdx];
-      float pRad = CROWN_PEAK_RADII[peakIdx] * crownSc;
+      if (slot != null && slot.hasRecentCrownPeaks() && peakIdx < slot.crownPeakCount) { copyPt3(slot.crownPeakPts, peakIdx, out3); return; }
+      float pAng = NightfallPresenceForm3Parts.CROWN_ANGLES[peakIdx], pRad = CROWN_PEAK_RADII[peakIdx] * crownSc;
       float px = Mth.sin(pAng) * pRad, py = Mth.cos(pAng) * pRad;
       out3[0] = ecx + b.left.x * px + b.up.x * py;
       out3[1] = ecy + b.left.y * px + b.up.y * py;
@@ -891,12 +913,9 @@ final class NightfallPresenceForm3Vfx {
       @Nullable Form3Slot slot, NightfallPresenceSpecs.BackBasis b,
       double ecx, double ecy, double ecz, float crownSc, int orbIdx, double[] out3
    ) {
-      if (slot != null && slot.hasRecentOrb(orbIdx)) {
-         copyPt3(slot.orbPts, orbIdx, out3);
-         return;
-      }
+      if (slot != null && slot.hasRecentOrb(orbIdx)) { copyPt3(slot.orbPts, orbIdx, out3); return; }
       float oAng = (-24.0F + (orbIdx / 7.0F) * 228.0F) * Mth.DEG_TO_RAD;
-      float oRad = 2.45F * crownSc, c = Mth.cos(oAng) * oRad, s = Mth.sin(oAng) * oRad;
+      float oRad = 2.70F * crownSc, c = Mth.cos(oAng) * oRad, s = Mth.sin(oAng) * oRad;
       out3[0] = ecx + b.left.x * c + b.up.x * s;
       out3[1] = ecy + b.left.y * c + b.up.y * s;
       out3[2] = ecz + b.left.z * c + b.up.z * s;
@@ -904,9 +923,7 @@ final class NightfallPresenceForm3Vfx {
 
    @Nullable
    private static Form3Slot findSlot(int entityId) {
-      for (Form3Slot slot : SLOTS) {
-         if (slot.entityId == entityId) return slot;
-      }
+      for (Form3Slot slot : SLOTS) if (slot.entityId == entityId) return slot;
       return null;
    }
 
@@ -920,29 +937,6 @@ final class NightfallPresenceForm3Vfx {
       Form3Slot chosen = (free != null) ? free : oldest;
       chosen.reset(entityId);
       return chosen;
-   }
-
-   private static void emitCurvedRibbonRel(
-      RibbonParticles ribbons, float sx, float sy, float sz, float ex, float ey, float ez,
-      float ctrlX, float ctrlY, float ctrlZ, int steps, float halfWidth, int rgb, float hdrEmission,
-      float alpha, RibbonParticles.Style style, float seed01
-   ) {
-      if (steps < 1 || alpha <= 0.005F) return;
-      float mx = (sx + ex) * 0.5F + ctrlX, my = (sy + ey) * 0.5F + ctrlY, mz = (sz + ez) * 0.5F + ctrlZ;
-      float prevX = sx, prevY = sy, prevZ = sz;
-      for (int i = 1; i <= steps; i++) {
-         float t0 = (i - 1) / (float)steps, t1 = i / (float)steps, omt = 1.0F - t1;
-         float nx = omt * omt * sx + 2.0F * omt * t1 * mx + t1 * t1 * ex;
-         float ny = omt * omt * sy + 2.0F * omt * t1 * my + t1 * t1 * ey;
-         float nz = omt * omt * sz + 2.0F * omt * t1 * mz + t1 * t1 * ez;
-         float env0 = Mth.sin(Mth.PI * t0), env1 = Mth.sin(Mth.PI * t1);
-         ribbons.addSegmentRel(
-            prevX, prevY, prevZ, halfWidth * (0.32F + 0.68F * env0), alpha * (0.20F + 0.80F * env0), t0,
-            nx, ny, nz, halfWidth * (0.32F + 0.68F * env1), alpha * (0.20F + 0.80F * env1), t1,
-            rgb, hdrEmission, style, seed01
-         );
-         prevX = nx; prevY = ny; prevZ = nz;
-      }
    }
 
    private static void safeNormalize(Vector3f v, float fx, float fy, float fz) {
@@ -963,7 +957,7 @@ final class NightfallPresenceForm3Vfx {
 
    private static float pickNonFrontAngle(NightfallPresenceSpecs.BackBasis b) {
       float fwdAng = (float)Math.atan2(b.forward.z, b.forward.x);
-      return fwdAng + 0.78F + nextFloat() * (TAU - 1.56F);
+      return fwdAng + 0.82F + nextFloat() * (TAU - 1.64F);
    }
 
    private static float nextFloat() {

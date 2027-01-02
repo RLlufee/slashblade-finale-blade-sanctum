@@ -4,18 +4,19 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * 三态「太古小龙皇」非周期变速 360 度巡航轨道求解器。
+ * 三态「太古小龙皇」非周期变速 360 度外域分层巡航轨道求解器。
  * <p>
  * 使用解析原函数 {@code ∫(0.5 + 0.5*sin(a))^4 da} 叠加非公度双频率 {@code f1 = 0.57, f2 = 0.371}
- * 驱动「悠然舒翼滑翔 ↔ 不定时 3x~4.8x 振翅疾掠」，并在脊背正交基空间中通过等弦长迭代维持体长恒定。
- * 过正前方自动拉升越顶，过正后方越过黑蚀日高空避让 F5 准星，3 格矿洞下随净空深收拢压回安全界内。
+ * 驱动「悠然舒翼滑翔 ↔ 不定时 3x~4.8x 振翅疾掠」，并在脊背正交基空间中通过等弦长迭代维持 7.40m 体长恒定。
+ * 外巡航道绕开主巨翼中腹与黑蚀吸积星环：过正前越顶不挡面容，过两翼低掠神柱外缘，过正后高越吸积环后上方，
+ * 3 格矿洞下随净空深收拢压回 3x3x3m 界内。
  */
 final class NightfallMiniEmperorOrbit {
-   private static final float BASE_LENGTH = 6.80F;
+   private static final float BASE_LENGTH = 7.40F;
    private static final float F1 = 0.57F;
    private static final float F2 = 0.371F;
    private static final float PHASE_STEP = 0.032F;
-   private static final int MAX_STEPS = 260;
+   private static final int MAX_STEPS = 280;
 
    private final Vector3f current = new Vector3f();
    private final Vector3f next = new Vector3f();
@@ -76,18 +77,18 @@ final class NightfallMiniEmperorOrbit {
       this.lastHeadTheta = headTheta;
       this.lastSurge01 = surge;
 
-      // 矿洞深收拢曲线：cl=1.0 时释放 6.80m 外环巡航，cl=0.42 时收至 r<=1.21m、y<=2.39m。
+      // 矿洞深收拢曲线：cl=1.0 释放 7.40m 外域分层航道，cl=0.42 收至 r<=1.16m、y<=2.43m。
       float cl2 = clearance * clearance;
-      float spX = (0.08F + 0.92F * cl2) * weight;
-      float spY = (0.06F + 0.94F * cl2) * weight;
-      float spZ = (0.08F + 0.92F * cl2) * weight;
-      float lenScale = (0.24F + 0.76F * cl2) * weight;
+      float spX = (0.020F + 0.980F * cl2) * weight;
+      float spY = (0.012F + 0.988F * cl2) * weight;
+      float spZ = (0.020F + 0.980F * cl2) * weight;
+      float lenScale = (0.20F + 0.80F * cl2) * weight;
 
       float precessA = t * 0.17F;
       float precessB = t * 0.23F;
       float combatWave = combat * (0.5F + 0.5F * Mth.sin(t * 3.0F));
-      float diveTight = 0.45F + 0.55F * cl2;
-      float step = (BASE_LENGTH * Math.max(0.28F, lenScale)) / segments;
+      float diveTight = 0.18F + 0.82F * cl2;
+      float step = (BASE_LENGTH * Math.max(0.24F, lenScale)) / segments;
       float lengthSq = step * step;
 
       evalOrbitPoint(this.current, headTheta, headTheta, 0.0F, surge, precessA, precessB, spX, spY, spZ, combatWave * diveTight);
@@ -128,33 +129,33 @@ final class NightfallMiniEmperorOrbit {
    ) {
       float ca = Mth.cos(ang);
       float sa = Mth.sin(ang);
-      float rBreath = 1.0F + 0.075F * Mth.sin(ang * 2.0F - precessA) + 0.065F * surge;
-      // 脊背正交基 +X 为左，+Z 为前；后方外扩绕开黑蚀碎冕与蔽天巨翼。
-      float rx = 3.72F * rBreath;
-      float rz = (sa >= 0.0F ? 2.55F : 3.25F) * rBreath;
+      float rBreath = 1.0F + 0.055F * Mth.sin(ang * 2.0F - precessA) + 0.045F * surge;
+      // 脊背正交基 +X 为左，+Z 为前；外扩航道绕开 11m 巨翼中腹与 Ø7.4m 倾斜吸积星环后缘。
+      float rx = 4.95F * rBreath;
+      float rz = (sa >= 0.0F ? 3.65F : 5.05F) * rBreath;
 
       float bodyEnv = Mth.sin(u * Mth.PI);
-      float swimLat = Mth.sin(headTheta * 3.0F - u * 6.6F) * (0.18F + 0.14F * surge) * bodyEnv;
-      float swimVer = Mth.cos(headTheta * 2.6F - u * 5.8F) * (0.15F + 0.11F * surge) * bodyEnv;
+      float swimLat = Mth.sin(headTheta * 3.0F - u * 6.6F) * (0.16F + 0.12F * surge) * bodyEnv;
+      float swimVer = Mth.cos(headTheta * 2.6F - u * 5.8F) * (0.14F + 0.10F * surge) * bodyEnv;
 
-      float tiltWave = 0.72F * Mth.sin(ang - precessA) + 0.34F * Mth.cos(ang * 2.0F + precessB);
+      float tiltWave = 0.32F * Mth.sin(ang - precessA) + 0.16F * Mth.cos(ang * 2.0F + precessB);
       float frontForward = Math.max(0.0F, sa);
-      float frontClear = (float)Math.pow(frontForward, 1.5D) * 1.45F;
-      float backAxis = (float)Math.exp(-(double)(ca * ca * 5.5225F));
-      float backClear = backAxis * Math.max(0.0F, -sa) * 2.20F;
-      float sideDip = -(float)Math.pow(Math.abs(ca), 2.2D) * 0.42F;
+      float frontClear = (float)Math.pow(frontForward, 1.35D) * 2.45F;
+      float backAxis = (float)Math.exp(-(double)(ca * ca * 3.40F));
+      float backClear = backAxis * Math.max(0.0F, -sa) * 4.05F;
+      float sideDip = -(float)Math.pow(Math.abs(ca), 1.8D) * 0.48F;
 
       float mx = (-ca * rx + sa * swimLat) * spX;
       float mz = (sa * rz + ca * swimLat) * spZ;
-      float my = (1.52F + tiltWave + frontClear + backClear + sideDip + swimVer + surge * 0.32F * frontForward) * spY;
+      float my = (1.42F + tiltWave + frontClear + backClear + sideDip + swimVer + surge * 0.22F * frontForward) * spY;
 
       // 挥刀或锁敌时前段顺势切出，向正前上方俯冲逼近。
       if (combatWave > 0.01F) {
          float pull = Math.max(0.0F, 1.0F - u * 2.0F) * combatWave;
          float sideSign = Mth.cos(headTheta) >= 0.0F ? -1.0F : 1.0F;
-         mx = mx * (1.0F - pull * 0.42F) + sideSign * 1.75F * pull * spX;
-         my = my * (1.0F - pull * 0.32F) + 1.45F * pull * spY;
-         mz = mz * (1.0F - pull * 0.42F) + 3.20F * pull * spZ;
+         mx = mx * (1.0F - pull * 0.35F) + sideSign * 2.20F * pull * spX;
+         my = my * (1.0F - pull * 0.28F) + 1.85F * pull * spY;
+         mz = mz * (1.0F - pull * 0.35F) + 3.50F * pull * spZ;
       }
       out.set(mx, my, mz);
    }

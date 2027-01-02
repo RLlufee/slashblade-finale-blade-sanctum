@@ -275,6 +275,7 @@ public final class NightfallPresenceFx extends EngineEffect {
       int nWingBodyVerts = 0;
       int nWingFlameVerts = 0;
       int nEclipseVerts = 0;
+      int nAccretionVerts = 0;
       for (NightfallPresenceController.TrackedEntry entry : entries) {
          if (entry.player == null || entry.player.isRemoved() || !entry.player.isAlive()) {
             continue;
@@ -318,12 +319,17 @@ public final class NightfallPresenceFx extends EngineEffect {
             nWingBodyVerts += this.form3Counts.wingBodyVerts;
             nWingFlameVerts += this.form3Counts.wingFlameVerts;
             nEclipseVerts += this.form3Counts.eclipseVerts;
+            nAccretionVerts += this.form3Builder.appendForm3Accretion(
+               this.form3Pass.accretionBuilder(), frame, entry, cfgAlpha
+            );
             this.activeNormalHeadCount += this.form3Counts.headsAdded;
          }
       }
       this.normalSolidVerts = uploadOrDiscard(this.solidBuilder, nVerts, nVerts > 0 ? (this.normalSolidVbo = ensureVbo(this.normalSolidVbo)) : null);
       this.normalDragonVerts = uploadOrDiscard(this.dragonBuilder, nDragonVerts, nDragonVerts > 0 ? (this.normalDragonVbo = ensureVbo(this.normalDragonVbo)) : null);
-      this.form3Pass.finishNormalBatch(nWingBodyVerts, nWingFlameVerts, nEclipseVerts, this.normalFloorLight, this.normalCombat);
+      this.form3Pass.finishNormalBatch(
+         nWingBodyVerts, nWingFlameVerts, nEclipseVerts, nAccretionVerts, this.normalFloorLight, this.normalCombat
+      );
 
       // 1b. 常规半透明神性光学层合批
       if (NightfallShaders.presenceSacredReady()) {
@@ -364,6 +370,9 @@ public final class NightfallPresenceFx extends EngineEffect {
          );
          fVerts += this.form3Counts.solidVerts;
          fDragonVerts += this.form3Counts.dragonVerts;
+         int fAccretionVerts = this.form3Builder.appendForm3Accretion(
+            this.form3Pass.accretionBuilder(), frame, entry, cfgAlpha
+         );
          batch.headCount += this.form3Counts.headsAdded;
 
          float pLight = entry.physics.floorLight();
@@ -377,8 +386,8 @@ public final class NightfallPresenceFx extends EngineEffect {
          int uploadedSolid = uploadOrDiscard(this.solidBuilder, fVerts, fVerts > 0 ? (batch.vbo = ensureVbo(batch.vbo)) : null);
          int uploadedDragon = uploadOrDiscard(this.dragonBuilder, fDragonVerts, fDragonVerts > 0 ? (batch.dragonVbo = ensureVbo(batch.dragonVbo)) : null);
          boolean hasForm3Faded = this.form3Pass.finishFadedBatch(
-            this.activeFadedCount, this.form3Counts.wingBodyVerts, this.form3Counts.wingFlameVerts, this.form3Counts.eclipseVerts,
-            pF5Vis, pLight, pCombat
+            this.activeFadedCount, this.form3Counts.wingBodyVerts, this.form3Counts.wingFlameVerts,
+            this.form3Counts.eclipseVerts, fAccretionVerts, pF5Vis, pLight, pCombat
          );
          if (uploadedSolid > 0 || uploadedDragon > 0 || batch.headCount > 0 || hasForm3Faded) {
             batch.vertexCount = uploadedSolid;
@@ -391,7 +400,7 @@ public final class NightfallPresenceFx extends EngineEffect {
          }
       }
 
-      // 2b. 向水墨绸带覆盖层提交环身盘旋水墨龙云带与三态背侧墨云天帛/翼尖顺风长尾迹
+      // 2b. 向水墨绸带覆盖层提交环身盘旋水墨龙云带与三态主导形态同步
       this.auraChoreographer.submitFrameHelices(frame, entries, cfgAlpha);
       NightfallPresenceForm3Vfx.submitFrameHelices(frame, entries, cfgAlpha);
 

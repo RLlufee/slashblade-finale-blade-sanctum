@@ -105,6 +105,11 @@ void main() {
     if (effMat == 9) {
         float visibility = guard * clamp(PresenceMeta.y, 0.18, 1.0);
         vec3 amber = nfAmber(n, vDir, vMeta.y, max(vMeta.z, LightMeta.w), StTime, orbPixel, true);
+        float f3Orb = smoothstep(0.65, 0.90, form);
+        if (f3Orb > 0.001) {
+            float orbNdv = clamp(dot(n, vDir), 0.0, 1.0);
+            amber = mix(amber, amber * mix(0.22, 0.78, pow(orbNdv, 1.8)) * vec3(0.96, 0.82, 0.68), f3Orb);
+        }
         vec3 radiance = amber * (baseAlpha * visibility * visibility * LightMeta.y);
         fragColor = vec4(clamp(stSanitize(radiance), vec3(0.0), vec3(3.2)), 0.0);
         return;
@@ -136,7 +141,7 @@ void main() {
         float ridgeGate = isArmor ? (0.24 + 0.76 * smoothstep(0.72, 0.96, vMeta.w)) : 1.0;
         emit = vec3(2.04, 1.18, 0.12) * (emissiveMask * edgeGlow * flowRun * ridgeGate * (isArmor ? 0.52 : 0.74)) * pulse;
         if (!isArmor) {
-            emit *= mix(1.0, 0.56, smoothstep(0.65, 0.90, form));
+            emit *= mix(vec3(1.0), vec3(0.42, 0.34, 0.22), smoothstep(0.65, 0.90, form));
         }
     } else if (effMat == 2) {
         float core = 0.42 + 0.68 * pow(ndv, 1.45);
@@ -161,14 +166,15 @@ void main() {
             : mix(vec3(0.72, 0.10, 2.24), vec3(2.28, 1.38, 0.18), stSaturate(rim * 1.05 + helix * 0.36));
         emit = col * (0.34 + 0.78 * max(core, rim * 0.90)) * (0.64 + 0.36 * emissiveMask) * pulse;
     } else if (effMat == 13) {
-        // 三态黑蚀吸光曜石 HDR：暗面不发光，以帝王魔紫奔流雷脉为主、古金仅沿掠射锋脊微勾边
+        // 三态黑蚀吸光曜石 HDR：暗面不发光，仅窄裂隙燃冷靛紫脉、掠射锋尖微勾暗金
         float vein = evalObsidianVein(vWorldRel, vUv, vMeta.y, vMeta.w, PresenceMeta.w);
-        float tipSharp = smoothstep(0.56, 0.96, emissiveMask) * smoothstep(0.76, 0.98, vMeta.w);
+        float narrowVein = smoothstep(0.36, 0.94, vein);
+        float tipSharp = smoothstep(0.64, 0.97, emissiveMask) * smoothstep(0.80, 0.98, vMeta.w);
         float goldRidge = smoothstep(0.88, 0.99, vMeta.w) * smoothstep(0.66, 0.98, vUv.y)
                         * (0.22 + 0.78 * stSafePow(1.0 - ndv, 2.2));
-        vec3 violetEmit = mix(vec3(0.54, 0.022, 1.92), vec3(0.84, 0.088, 2.38), smoothstep(0.45, 0.95, n3.g * 0.5 + vUv.y * 0.5));
-        vec3 antiqueGoldEmit = vec3(2.22, 1.28, 0.13);
-        emit = (violetEmit * (vein * (0.46 + 0.44 * emissiveMask) * 0.90 + tipSharp * 0.46)
+        vec3 violetEmit = mix(vec3(0.42, 0.015, 1.82), vec3(0.68, 0.052, 2.30), smoothstep(0.45, 0.95, n3.g * 0.5 + vUv.y * 0.5));
+        vec3 antiqueGoldEmit = vec3(2.22, 1.26, 0.12);
+        emit = (violetEmit * (narrowVein * (0.42 + 0.44 * emissiveMask) * 0.82 + tipSharp * 0.36)
               + antiqueGoldEmit * (goldRidge * (0.24 + 0.18 * emissiveMask))) * pulse;
         if (heat > 0.02) {
             float hotMask = heat * smoothstep(0.28, 0.88, vein + n3.r * 0.45);

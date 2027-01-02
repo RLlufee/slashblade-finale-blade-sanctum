@@ -97,7 +97,7 @@ void main() {
     }
 
     if (mode < 1.5) {
-        // Mode 1: 古龙水墨破环龙威气环（Body 墨环基底 + 飞墨雾气）
+        // Mode 1: 古龙水墨破环龙威气环（Body 墨环基底 + 飞墨雾气；三态加重浓黑焦墨边）
         float rad = length(vUv);
         if (rad >= 1.02) {
             discard;
@@ -110,32 +110,37 @@ void main() {
 
         float life01 = stSaturate(vColor.g);
         float diss = smoothstep((1.0 - life01) * 0.65 - 0.15, (1.0 - life01) * 0.65 + 0.25, ring.a + n0.b * 0.25);
-        float outAlpha = stSaturate(max(ring.r, ring.a * 0.84) * diss * vColor.a * gain * 0.92 * depthFade);
+        float f3Ring = smoothstep(0.65, 0.90, form);
+        float rawRingMask = max(ring.r * mix(1.0, 1.38, f3Ring), ring.a * mix(0.84, 1.05, f3Ring));
+        float outAlpha = stSaturate(rawRingMask * diss * vColor.a * gain * mix(0.92, 0.99, f3Ring) * depthFade);
         if (outAlpha <= 0.015) {
             discard;
         }
         vec3 rimTint = evalVfxTint(form, vColor.r * 0.55);
-        vec3 inkCol = vec3(0.0008, 0.0004, 0.0026) + rimTint * (stSafePow(ring.g, 1.8) * 0.12);
+        vec3 inkCol = mix(vec3(0.0008, 0.0004, 0.0026), vec3(0.0002, 0.0001, 0.0009), f3Ring)
+                    + rimTint * (stSafePow(ring.g, 1.8) * mix(0.12, 0.10, f3Ring));
         fragColor = vec4(stSanitize(inkCol * outAlpha), outAlpha);
         return;
     }
 
     if (mode < 3.5) {
-        // Mode 3: 拍翼弯月裂空墨风弧（浓黑水墨飞白弧主体压暗背景 + 末段撕裂溶解）
+        // Mode 3: 拍翼弯月裂空墨风弧（浓黑水墨飞白弧主体压暗背景；三态强化纯黑墨骨底对标虚空爪痕）
         vec2 sampleUv = clamp(vUv + (n0.rg - 0.5) * 0.018, vec2(0.006), vec2(0.994));
         vec4 tex = textureLod(Sampler1, sampleUv, 0.0);
         float life01 = stSaturate(vColor.g);
         float diss = smoothstep((1.0 - life01) * 0.72 - 0.16, (1.0 - life01) * 0.72 + 0.24, tex.a + n0.b * 0.28);
-        float inkMask = max(tex.r * 1.05, tex.a * 0.78) * diss;
-        float outAlpha = stSaturate(inkMask * vColor.a * gain * 0.95 * depthFade);
+        float f3Arc = smoothstep(0.65, 0.90, form);
+        float inkBase = max(tex.r * mix(1.05, 1.48, f3Arc), tex.a * mix(0.78, 1.10, f3Arc));
+        float inkMask = mix(inkBase, smoothstep(0.12, 0.62, inkBase), f3Arc) * diss;
+        float outAlpha = stSaturate(inkMask * vColor.a * gain * mix(0.95, 0.99, f3Arc) * depthFade);
         if (outAlpha <= 0.015) {
             discard;
         }
         vec3 purpleTint = evalVfxTint(form, 0.22 * vColor.r);
         vec3 goldTint = evalVfxTint(form, 0.94 * vColor.r);
-        vec3 inkCol = vec3(0.0007, 0.0003, 0.0024) * (0.72 + 0.35 * tex.r)
-                    + purpleTint * (stSafePow(tex.g, 1.8) * 0.10)
-                    + goldTint * (stSafePow(tex.b, 1.9) * 0.09);
+        vec3 inkCol = mix(vec3(0.0007, 0.0003, 0.0024), vec3(0.00018, 0.00008, 0.00075), f3Arc) * (0.72 + 0.35 * tex.r)
+                    + purpleTint * (stSafePow(tex.g, mix(1.8, 2.3, f3Arc)) * mix(0.10, 0.07, f3Arc))
+                    + goldTint * (stSafePow(tex.b, mix(1.9, 2.4, f3Arc)) * mix(0.09, 0.07, f3Arc));
         fragColor = vec4(stSanitize(inkCol * outAlpha), outAlpha);
         return;
     }

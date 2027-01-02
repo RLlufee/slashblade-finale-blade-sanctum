@@ -24,6 +24,7 @@ public final class NightfallPresenceFloorRenderer {
 
    private final NightfallPresencePrimitives primitives = new NightfallPresencePrimitives();
    private final NightfallPresenceSovereignParts sovereignParts = new NightfallPresenceSovereignParts();
+   private final NightfallPresenceForm3Parts form3Parts = new NightfallPresenceForm3Parts();
    private final Matrix4f workMat = new Matrix4f();
    private final Vector3f q0 = new Vector3f();
    private final Vector3f q1 = new Vector3f();
@@ -31,6 +32,7 @@ public final class NightfallPresenceFloorRenderer {
    private final Vector3f q3 = new Vector3f();
    private final Vector3f vArcA = new Vector3f();
    private final Vector3f vArcB = new Vector3f();
+   private final Vector3f vPillarTip = new Vector3f();
 
    /**
     * 向立体雕塑缓冲追加该玩家三态脚下的 3D 黑曜石弧、镇域巨碑、悬浮三爪托架与升腾巨龙珠。
@@ -209,60 +211,48 @@ public final class NightfallPresenceFloorRenderer {
          }
       }
 
-      // 三态：r=3.45m 6 块微倾深黑曜崩裂地脉石弧 + 6 座断刃黑曜碎碑（矿洞深收拢至 r<=1.22m）
+      // 三态：r=4.22m 8 块深黑曜崩裂地脉石弧 + 8 座高低错落悬浮断裂黑曜神柱（前低 0.85m / 侧 2.15~2.95m / 后 3.45~3.75m）
       float w2 = p.finalFormWeight();
       if (w2 > 0.02F) {
          float radScale = form3FloorScale(cl, w2, mountScale);
          float heightScale = form3MonumentHeightScale(cl, w2, mountScale);
-         float floorR = 3.42F * radScale;
-         float baseRot = -t * 0.14F + 0.26F;
-         int segs = entry.simplifiedLod ? 3 : 4;
-         int alphaByte = NightfallPresencePrimitives.toByte(floorFade * w2);
-         for (int i = 0; i < 6; i++) {
-            float ang = baseRot + (i / 6.0F) * TAU;
-            float heave = 0.085F * radScale + Mth.sin(t * 1.45F + i * 1.1F) * 0.026F * radScale;
-            float tilt = (i % 2 == 0) ? 0.12F : -0.09F;
+         float floorR = 4.22F * radScale;
+         float mDist = 4.25F * radScale;
+         float backAngle = p.basis.bodyYawDeg * Mth.DEG_TO_RAD - Mth.HALF_PI;
+         float arcRot = -t * 0.12F + 0.20F;
+         int segs = entry.simplifiedLod ? 2 : 3;
+         for (int i = 0; i < 8; i++) {
+            // 8 块加厚黑曜崩裂地脉石弧缓慢反旋
+            float arcAng = arcRot + (i / 8.0F) * TAU;
+            float heave = 0.095F * radScale + Mth.sin(t * 1.40F + i * 0.95F) * 0.028F * radScale;
+            float tilt = ((i & 1) == 0) ? 0.11F : -0.09F;
             this.workMat.identity()
                .translate(rx, ry + heave, rz)
-               .rotateX(tilt * Mth.sin(ang))
-               .rotateZ(tilt * Mth.cos(ang));
+               .rotateX(tilt * Mth.sin(arcAng))
+               .rotateZ(tilt * Mth.cos(arcAng));
             verts += this.primitives.emitBeveledArc(
                solidBb, this.workMat,
-               floorR, 0.185F * radScale, 0.072F * radScale,
-               ang - 0.34F, 0.68F, segs,
+               floorR, 0.205F * radScale, 0.082F * radScale,
+               arcAng - 0.26F, 0.52F, segs,
                NightfallPresencePrimitives.MAT_ECLIPSE_OBSIDIAN,
-               0.56F, 1.0F, floorFade * w2,
-               0, (seedByte + i * 41) & 0xFF, pulseByte
+               0.52F, 1.0F, floorFade * w2,
+               0, (seedByte + i * 37) & 0xFF, pulseByte
             );
 
-            // 外圈 6 座微倾断刃黑曜碎碑（错位立于石弧间隙，底座配黑曜束甲与帝紫晶核）
-            float mAng = ang + 0.5235988F;
-            float mDist = 3.50F * radScale;
+            // 8 座相对玩家朝向固定方位的高低错落悬浮黑曜神柱（0,7 正前低矮不挡面容；1,6 前翼；2,5 后翼；3,4 正后擎天）
+            float relAng = ((i + 0.5F) / 8.0F) * TAU;
+            float mAng = backAngle + Mth.PI + relAng;
+            float baseH = form3PillarBaseHeight(i);
+            boolean frontLow = (i == 0 || i == 7);
             float mx = rx + Mth.cos(mAng) * mDist;
             float mz = rz + Mth.sin(mAng) * mDist;
-            float mH = ((i & 1) == 0 ? 1.65F : 1.28F) * heightScale;
-            float mFloat = 0.14F * heightScale + Mth.sin(t * 1.65F + i * 1.3F) * 0.055F * heightScale;
-            this.workMat.identity()
-               .translate(mx, ry + mFloat, mz)
-               .rotateY(-mAng + Mth.HALF_PI)
-               .rotateX(0.20F);
-            verts += this.primitives.emitBox(
-               solidBb, this.workMat, 0.0F, 0.06F * heightScale, 0.0F,
-               0.19F * radScale, 0.08F * heightScale, 0.14F * radScale,
-               NightfallPresencePrimitives.MAT_ECLIPSE_OBSIDIAN, 76, 255, alphaByte,
-               0, (seedByte + 157 + i * 17) & 0xFF, pulseByte, 212
+            verts += this.form3Parts.emitFloatingObsidianPillar(
+               solidBb, mx, ry, mz, mAng, radScale, baseH * heightScale, frontLow,
+               t, floorFade * w2, i, seedByte, pulseByte, entry.simplifiedLod, this.vPillarTip
             );
-            verts += this.primitives.emitBeveledBlade(
-               solidBb, this.workMat, 0.155F * radScale, mH, 0.105F * radScale,
-               NightfallPresencePrimitives.MAT_ECLIPSE_OBSIDIAN, 0.46F, 1.0F, floorFade * w2,
-               0, (seedByte + 193 + i * 23) & 0xFF, pulseByte
-            );
-            if (!entry.simplifiedLod) {
-               this.workMat.translate(0.0F, mH * 0.44F, 0.0F);
-               verts += this.primitives.emitFacetedCrystal(
-                  solidBb, this.workMat, 0.072F * radScale, 0.22F * heightScale, 0.092F * radScale,
-                  (i % 3 == 0) ? NightfallPresencePrimitives.MAT_DUAL_PRISM_CORE : NightfallPresencePrimitives.MAT_PURPLE_CRYSTAL,
-                  0.94F, 1.0F, floorFade * w2, (seedByte + 221 + i * 19) & 0xFF, pulseByte
+            if (!entry.simplifiedLod && floorFade * w2 > 0.10F) {
+               NightfallPresenceForm3Vfx.recordForm3PillarTip(
+                  entry.entityId, i, this.vPillarTip.x, this.vPillarTip.y, this.vPillarTip.z, cam
                );
             }
          }
@@ -381,35 +371,37 @@ public final class NightfallPresenceFloorRenderer {
          }
       }
 
-      // 三态：6 座断刃黑曜碎碑地脉紫霄光柱与碑间雷电结界弧（正前走廊淡出防挡面容）
+      // 三态：左右与后方 6 座高耸悬浮黑曜神柱地脉光柱与外圈结界雷弧（正前 2 柱不发柱弧以免遮挡正面视野）
       float w2 = p.finalFormWeight();
       if (w2 > 0.02F) {
          float radScale = form3FloorScale(cl, w2, mountScale);
          float heightScale = form3MonumentHeightScale(cl, w2, mountScale);
-         float mDist = 3.50F * radScale;
-         float baseRot = -t * 0.14F + 0.26F;
+         float mDist = 4.25F * radScale;
          int stride = entry.simplifiedLod ? 2 : 1;
-         for (int i = 0; i < 6; i += stride) {
-            float mAng = baseRot + (i / 6.0F) * TAU + 0.5235988F;
-            float corridorMask = frontBackCorridorMask(mAng, backAngle);
+         for (int i = 1; i <= 6; i += stride) {
+            float mAng = backAngle + Mth.PI + ((i + 0.5F) / 8.0F) * TAU;
+            float baseH = form3PillarBaseHeight(i);
             float mx = rx + Mth.cos(mAng) * mDist;
             float mz = rz + Mth.sin(mAng) * mDist;
-            float pAlpha = floorFade * w2 * 0.44F * (1.0F - corridorMask * 0.75F);
+            float pAlpha = floorFade * w2 * ((i == 3 || i == 4) ? 0.36F : 0.28F);
             if (pAlpha > 0.015F) {
                verts += this.sovereignParts.emitSacredPillar(
-                  sacredBb, mx, ry + 0.08F, ry + 3.30F * heightScale, mz,
-                  0.30F * radScale, mAng, 255, (i % 3 == 0) ? 148 : 54, pAlpha
+                  sacredBb, mx, ry + 0.12F, ry + (baseH + 1.10F) * heightScale, mz,
+                  0.26F * radScale, mAng, 255, (i == 3 || i == 4) ? 136 : 46, pAlpha
                );
             }
-            if (!entry.simplifiedLod) {
-               float nextAng = baseRot + (((i + 1) % 6) / 6.0F) * TAU + 0.5235988F;
-               float arcMask = 1.0F - Math.max(corridorMask, frontBackCorridorMask(nextAng, backAngle)) * 0.70F;
-               this.vArcA.set(mx, ry + 1.25F * heightScale, mz);
-               this.vArcB.set(rx + Mth.cos(nextAng) * mDist, ry + 1.25F * heightScale, rz + Mth.sin(nextAng) * mDist);
+            // 仅在左右翼同侧相邻高柱（1->2、5->6）架设外圈结界弧，正前与正后中轴敞开以避开 F5 背面视线走廊
+            if (!entry.simplifiedLod && (i == 1 || i == 5)) {
+               int j = i + 1;
+               float nextAng = backAngle + Mth.PI + ((j + 0.5F) / 8.0F) * TAU;
+               float hA = baseH * heightScale * 0.78F;
+               float hB = form3PillarBaseHeight(j) * heightScale * 0.78F;
+               this.vArcA.set(mx, ry + hA, mz);
+               this.vArcB.set(rx + Mth.cos(nextAng) * mDist, ry + hB, rz + Mth.sin(nextAng) * mDist);
                verts += this.sovereignParts.emitSacredLightningArc(
                   sacredBb, this.vArcA, this.vArcB,
-                  0.14F * radScale, 0.28F * radScale, t, 211 + i * 29, 6, 255,
-                  (i % 3 == 0) ? 156 : 48, floorFade * w2 * 0.80F * arcMask
+                  0.105F * radScale, 0.20F * radScale, t, 211 + i * 29, 6, 255,
+                  42, floorFade * w2 * 0.62F
                );
             }
          }
@@ -456,10 +448,10 @@ public final class NightfallPresenceFloorRenderer {
          float rad = 3.05F * form2FloorScale(cl, 1.0F, mountScale);
          verts += emitHorizontalDisc(discBb, rx, ry + 0.036F, rz, rad, 0.0F, 0.50F, pulse, p.floorLight(), floorFade * w1);
       }
-      // 三态黑蚀崩裂神域盘面（r=3.55m，矿洞深收拢至 <=1.25m）
+      // 三态黑蚀崩裂神域盘面（r=4.30m 直径 8.6m，矿洞深收拢至 r<=1.07m）
       float w2 = p.finalFormWeight();
       if (w2 > 0.02F) {
-         float rad = 3.55F * form3FloorScale(cl, 1.0F, mountScale);
+         float rad = 4.30F * form3FloorScale(cl, 1.0F, mountScale);
          verts += emitHorizontalDisc(discBb, rx, ry + 0.030F, rz, rad, 0.0F, 1.0F, pulse, p.floorLight(), floorFade * w2);
       }
       return verts;
@@ -496,7 +488,7 @@ public final class NightfallPresenceFloorRenderer {
       float t23 = Mth.clamp((form01 - 0.56F) / 0.32F, 0.0F, 1.0F);
       float radius = Mth.lerp(t23,
          Mth.lerp(t12, 2.65F * form1FloorScale(cl, 1.0F, 1.0F), 3.60F * form2FloorScale(cl, 1.0F, 1.0F)),
-         4.30F * form3FloorScale(cl, 1.0F, 1.0F) * flapMod) * mountScale;
+         5.40F * form3FloorScale(cl, 1.0F, 1.0F) * flapMod) * mountScale;
 
       float yawRad = p.basis.bodyYawDeg * Mth.DEG_TO_RAD;
       float wingExpand = Mth.clamp((0.45F + 0.55F * cl) * flapMod, 0.35F, 1.0F);
@@ -525,7 +517,7 @@ public final class NightfallPresenceFloorRenderer {
       float t23 = Mth.clamp((form01 - 0.56F) / 0.32F, 0.0F, 1.0F);
       float r = Mth.lerp(t23,
          Mth.lerp(t12, 2.28F * form1FloorScale(cl, 1.0F, 1.0F), 3.00F * form2FloorScale(cl, 1.0F, 1.0F)),
-         3.42F * form3FloorScale(cl, 1.0F, 1.0F)) * p.deployAlpha();
+         4.22F * form3FloorScale(cl, 1.0F, 1.0F)) * p.deployAlpha();
       float upFromFeet = 0.08F;
       float band = 0.13F;
       int segs = 8;
@@ -560,12 +552,22 @@ public final class NightfallPresenceFloorRenderer {
    }
 
    private static float form3FloorScale(float cl, float w2, float mountScale) {
-      // 开阔空地 cl=1.0 释放 r=3.55m（直径 7.1m）神域，矿洞 cl=0.42 收紧至 r<=1.24m（含外倾碎碑）。
-      return (0.175F + 0.825F * cl * cl) * w2 * mountScale;
+      // 开阔空地 cl=1.0 释放 r=4.30m（直径 8.6m）神域，矿洞 cl=0.42 收紧至 r<=1.22m（含外倾神柱）。
+      return (0.088F + 0.912F * cl * cl) * w2 * mountScale;
    }
 
    private static float form3MonumentHeightScale(float cl, float w2, float mountScale) {
-      return (0.21F + 0.79F * cl * cl) * w2 * mountScale;
+      return (0.12F + 0.88F * cl * cl) * w2 * mountScale;
+   }
+
+   /** 三态 8 座悬浮神柱基准高度（米）：0/7 正前 0.85m 保视线，1/6 前翼 2.20m，2/5 后翼 2.95m，3/4 正后 3.70m。 */
+   private static float form3PillarBaseHeight(int index) {
+      return switch (index) {
+         case 0, 7 -> 0.85F;
+         case 1, 6 -> 2.20F;
+         case 2, 5 -> 2.95F;
+         default -> 3.70F;
+      };
    }
 
    private static float computeForm2OrbRadius(int index, float radScale) {

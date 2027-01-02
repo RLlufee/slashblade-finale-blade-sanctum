@@ -25,10 +25,12 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /**
- * 三态终焉神陨「太古黑蚀龙皇」专属几何合批、真吞光吸收与 Stage 2b 蚀日外环热浪绘制器。
+ * 三态终焉神陨「太古黑蚀龙皇」专属几何合批、吞光吸收、三维倾斜吸积环与 Stage 2b 热浪绘制器。
  * <p>
  * 维护常态与 F5 近距透化双批次动态 VBO：巨翼与小龙皇微缩翼（{@code nf_dragon_wing / nf_dragon_wing_hdr}）、
- * 弯月暗焰拖裙（只读深度）以及吞光死黑蚀日扁球（Body 写共享 D24 深度与暗底，Absorption 通道写 {@code hdrGeo.a}）。
+ * 弯月暗焰拖裙（只读深度）、死黑蚀日球体（Body 写共享 D24，Absorption 写 {@code hdrGeo.a}），
+ * 以及独立倾斜吸积星环（{@code Mode 6}，在 Body 写薄墨尘纱，在 Absorption 阶段紧随蚀日球以
+ * {@code (ONE, ONE, ZERO, ONE_MINUS_SRC_ALPHA)} 绘制，使前半环清除前景 {@code hdrGeo.a}、后半环受 D24 硬件遮挡）。
  */
 @OnlyIn(Dist.CLIENT)
 final class NightfallPresenceForm3Pass {
@@ -42,6 +44,8 @@ final class NightfallPresenceForm3Pass {
       int wingFlameVerts;
       @Nullable VertexBuffer eclipseVbo;
       int eclipseVerts;
+      @Nullable VertexBuffer accretionVbo;
+      int accretionVerts;
       float f5Vis = 1.0F;
       float floorLight = 0.72F;
       float combat;
@@ -50,6 +54,7 @@ final class NightfallPresenceForm3Pass {
          this.wingBodyVerts = 0;
          this.wingFlameVerts = 0;
          this.eclipseVerts = 0;
+         this.accretionVerts = 0;
          this.f5Vis = 1.0F;
          this.floorLight = 0.72F;
          this.combat = 0.0F;
@@ -61,13 +66,14 @@ final class NightfallPresenceForm3Pass {
       }
 
       boolean hasAny() {
-         return this.wingBodyVerts > 0 || this.wingFlameVerts > 0 || this.eclipseVerts > 0;
+         return this.wingBodyVerts > 0 || this.wingFlameVerts > 0 || this.eclipseVerts > 0 || this.accretionVerts > 0;
       }
    }
 
-   private final BufferBuilder wingBodyBuilder = new BufferBuilder(524288);
+   private final BufferBuilder wingBodyBuilder = new BufferBuilder(786432);
    private final BufferBuilder wingFlameBuilder = new BufferBuilder(131072);
    private final BufferBuilder eclipseBuilder = new BufferBuilder(65536);
+   private final BufferBuilder accretionBuilder = new BufferBuilder(16384);
    private final BufferBuilder warpBuilder = new BufferBuilder(8192);
 
    @Nullable private VertexBuffer normalWingBodyVbo;
@@ -76,6 +82,8 @@ final class NightfallPresenceForm3Pass {
    private int normalWingFlameVerts;
    @Nullable private VertexBuffer normalEclipseVbo;
    private int normalEclipseVerts;
+   @Nullable private VertexBuffer normalAccretionVbo;
+   private int normalAccretionVerts;
    private float normalFloorLight = 0.72F;
    private float normalCombat;
 
@@ -97,6 +105,7 @@ final class NightfallPresenceForm3Pass {
       this.normalWingBodyVerts = 0;
       this.normalWingFlameVerts = 0;
       this.normalEclipseVerts = 0;
+      this.normalAccretionVerts = 0;
       this.normalFloorLight = 0.72F;
       this.normalCombat = 0.0F;
       this.activeFadedCount = 0;
@@ -110,6 +119,7 @@ final class NightfallPresenceForm3Pass {
       this.wingBodyBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       this.wingFlameBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
       this.eclipseBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+      this.accretionBuilder.begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
    }
 
    BufferBuilder wingBodyBuilder() {
@@ -124,54 +134,62 @@ final class NightfallPresenceForm3Pass {
       return this.eclipseBuilder;
    }
 
-   void finishNormalBatch(int wingBodyVerts, int wingFlameVerts, int eclipseVerts, float floorLight, float combat) {
+   BufferBuilder accretionBuilder() {
+      return this.accretionBuilder;
+   }
+
+   void finishNormalBatch(
+      int wingBodyVerts, int wingFlameVerts, int eclipseVerts, int accretionVerts, float floorLight, float combat
+   ) {
       this.normalFloorLight = Mth.clamp(floorLight, 0.0F, 1.0F);
       this.normalCombat = Mth.clamp(combat, 0.0F, 1.0F);
       this.normalWingBodyVerts = uploadOrDiscard(
-         this.wingBodyBuilder, wingBodyVerts, wingBodyVerts > 0 ? ensureNormalWingBodyVbo() : null
+         this.wingBodyBuilder, wingBodyVerts, wingBodyVerts > 0 ? (this.normalWingBodyVbo = ensureVbo(this.normalWingBodyVbo)) : null
       );
       this.normalWingFlameVerts = uploadOrDiscard(
-         this.wingFlameBuilder, wingFlameVerts, wingFlameVerts > 0 ? ensureNormalWingFlameVbo() : null
+         this.wingFlameBuilder, wingFlameVerts, wingFlameVerts > 0 ? (this.normalWingFlameVbo = ensureVbo(this.normalWingFlameVbo)) : null
       );
       this.normalEclipseVerts = uploadOrDiscard(
-         this.eclipseBuilder, eclipseVerts, eclipseVerts > 0 ? ensureNormalEclipseVbo() : null
+         this.eclipseBuilder, eclipseVerts, eclipseVerts > 0 ? (this.normalEclipseVbo = ensureVbo(this.normalEclipseVbo)) : null
+      );
+      this.normalAccretionVerts = uploadOrDiscard(
+         this.accretionBuilder, accretionVerts, accretionVerts > 0 ? (this.normalAccretionVbo = ensureVbo(this.normalAccretionVbo)) : null
       );
       if (this.normalEclipseVerts > 0) {
          this.hasEclipseDraw = true;
       }
    }
 
-   /**
-    * 上传指定槽位的 F5 近距透化三态批次（槽位索引与 {@code NightfallPresenceFx.fadedBatches} 一一对应）。
-    */
+   /** 上传指定槽位的 F5 近距透化三态批次（槽位索引与 {@code NightfallPresenceFx.fadedBatches} 对齐）。 */
    boolean finishFadedBatch(
-      int slotIdx, int wingBodyVerts, int wingFlameVerts, int eclipseVerts,
+      int slotIdx, int wingBodyVerts, int wingFlameVerts, int eclipseVerts, int accretionVerts,
       float f5Vis, float floorLight, float combat
    ) {
       if (slotIdx < 0 || slotIdx >= MAX_FADED_SLOTS) {
          uploadOrDiscard(this.wingBodyBuilder, 0, null);
          uploadOrDiscard(this.wingFlameBuilder, 0, null);
          uploadOrDiscard(this.eclipseBuilder, 0, null);
+         uploadOrDiscard(this.accretionBuilder, 0, null);
          return false;
       }
       FadedSlot slot = this.fadedSlots[slotIdx];
       slot.resetCounts();
-      int upBody = uploadOrDiscard(
-         this.wingBodyBuilder, wingBodyVerts, wingBodyVerts > 0 ? ensureFadedWingBodyVbo(slot) : null
+      slot.wingBodyVerts = uploadOrDiscard(
+         this.wingBodyBuilder, wingBodyVerts, wingBodyVerts > 0 ? (slot.wingBodyVbo = ensureVbo(slot.wingBodyVbo)) : null
       );
-      int upFlame = uploadOrDiscard(
-         this.wingFlameBuilder, wingFlameVerts, wingFlameVerts > 0 ? ensureFadedWingFlameVbo(slot) : null
+      slot.wingFlameVerts = uploadOrDiscard(
+         this.wingFlameBuilder, wingFlameVerts, wingFlameVerts > 0 ? (slot.wingFlameVbo = ensureVbo(slot.wingFlameVbo)) : null
       );
-      int upEclipse = uploadOrDiscard(
-         this.eclipseBuilder, eclipseVerts, eclipseVerts > 0 ? ensureFadedEclipseVbo(slot) : null
+      slot.eclipseVerts = uploadOrDiscard(
+         this.eclipseBuilder, eclipseVerts, eclipseVerts > 0 ? (slot.eclipseVbo = ensureVbo(slot.eclipseVbo)) : null
       );
-      slot.wingBodyVerts = upBody;
-      slot.wingFlameVerts = upFlame;
-      slot.eclipseVerts = upEclipse;
+      slot.accretionVerts = uploadOrDiscard(
+         this.accretionBuilder, accretionVerts, accretionVerts > 0 ? (slot.accretionVbo = ensureVbo(slot.accretionVbo)) : null
+      );
       slot.f5Vis = Mth.clamp(f5Vis, 0.0F, 1.0F);
       slot.floorLight = Mth.clamp(floorLight, 0.0F, 1.0F);
       slot.combat = Mth.clamp(combat, 0.0F, 1.0F);
-      if (upEclipse > 0) {
+      if (slot.eclipseVerts > 0) {
          this.hasEclipseDraw = true;
       }
       if (slot.hasAny()) {
@@ -184,7 +202,8 @@ final class NightfallPresenceForm3Pass {
    }
 
    boolean hasAnyDraw() {
-      if (this.normalWingBodyVerts > 0 || this.normalWingFlameVerts > 0 || this.normalEclipseVerts > 0) {
+      if (this.normalWingBodyVerts > 0 || this.normalWingFlameVerts > 0
+         || this.normalEclipseVerts > 0 || this.normalAccretionVerts > 0) {
          return true;
       }
       for (int i = 0; i < this.activeFadedCount; i++) {
@@ -204,7 +223,7 @@ final class NightfallPresenceForm3Pass {
       return slotIdx >= 0 && slotIdx < this.activeFadedCount && this.fadedSlots[slotIdx].hasOpaque();
    }
 
-   /** Body 阶段常规不透明批：写入巨翼实体与死黑蚀日扁球至共享 D24 深度与本体缓冲。 */
+   /** Body 阶段常规不透明批：写入巨翼实体与死黑蚀日球体至共享 D24 深度与本体缓冲。 */
    boolean renderNormalOpaqueBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
       boolean drew = false;
       ShaderInstance wingShd = NightfallShaders.dragonWing;
@@ -228,7 +247,7 @@ final class NightfallPresenceForm3Pass {
       return drew;
    }
 
-   /** F5 近距透化 Pass A：将同玩家的巨翼实体与死黑蚀日扁球合入共享 D24 深度预写，防止双层自透。 */
+   /** F5 近距透化 Pass A：将同玩家的巨翼实体与死黑蚀日球体合入共享 D24 深度预写，防止双层自透。 */
    void renderFadedDepthPrePass(int slotIdx, FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (!ctx.hasGeoDepth() || slotIdx < 0 || slotIdx >= this.activeFadedCount) {
          return;
@@ -280,35 +299,37 @@ final class NightfallPresenceForm3Pass {
       return drew;
    }
 
-   /** Body 阶段半透明弯月暗焰拖裙（只读共享 D24，须在全部不透明件之后绘制）。 */
+   /** Body 阶段半透明弯月暗焰拖裙与倾斜吸积星环薄暗尘纱（只读共享 D24，位于全部不透明件之后）。 */
    boolean renderWingFlamesBody(FxFrame frame, EnginePipeline.RenderContext ctx) {
-      ShaderInstance wingShd = NightfallShaders.dragonWing;
-      if (wingShd == null) {
-         return false;
-      }
       boolean drew = false;
-      try {
-         if (this.normalWingFlameVerts > 0 && this.normalWingFlameVbo != null) {
-            drawWingPass(
-               wingShd, this.normalWingFlameVbo, frame, ctx,
-               1.0F, 1.0F, 1.0F, this.normalFloorLight, this.normalCombat,
-               true, false, false
-            );
-            drew = true;
-         }
-         for (int i = 0; i < this.activeFadedCount; i++) {
-            FadedSlot slot = this.fadedSlots[i];
-            if (slot.wingFlameVerts > 0 && slot.wingFlameVbo != null) {
+      ShaderInstance wingShd = NightfallShaders.dragonWing;
+      if (wingShd != null) {
+         try {
+            if (this.normalWingFlameVerts > 0 && this.normalWingFlameVbo != null) {
                drawWingPass(
-                  wingShd, slot.wingFlameVbo, frame, ctx,
-                  slot.f5Vis, slot.f5Vis, 1.0F, slot.floorLight, slot.combat,
+                  wingShd, this.normalWingFlameVbo, frame, ctx,
+                  1.0F, 1.0F, 1.0F, this.normalFloorLight, this.normalCombat,
                   true, false, false
                );
                drew = true;
             }
+            for (int i = 0; i < this.activeFadedCount; i++) {
+               FadedSlot slot = this.fadedSlots[i];
+               if (slot.wingFlameVerts > 0 && slot.wingFlameVbo != null) {
+                  drawWingPass(
+                     wingShd, slot.wingFlameVbo, frame, ctx,
+                     slot.f5Vis, slot.f5Vis, 1.0F, slot.floorLight, slot.combat,
+                     true, false, false
+                  );
+                  drew = true;
+               }
+            }
+         } finally {
+            resetWingUniformDefaults(wingShd);
          }
-      } finally {
-         resetWingUniformDefaults(wingShd);
+      }
+      if (renderAccretionPass(frame, ctx, false)) {
+         drew = true;
       }
       return drew;
    }
@@ -363,8 +384,13 @@ final class NightfallPresenceForm3Pass {
    }
 
    /**
-    * 吞光吸收子通道：以 {@code nf_eclipse_core (EclipseMeta.x=1.0)} 绘制蚀日球体，
-    * 向 {@code hdrGeo.a} 写入吸收掩码并同时叠加切线紫金日冕与双贝利珠。
+    * 吞光吸收子通道两步法：
+    * <ol>
+    *   <li>以 {@code nf_eclipse_core (EclipseMeta.x=1.0)} 绘制蚀日球体，写死黑核 {@code hdrGeo.a} 与切线日冕；</li>
+    *   <li>紧随其后以 {@code nf_presence_sacred (SacredMeta.x=1.0)} 与
+    *       {@code blendFuncSeparate(ONE, ONE, ZERO, ONE_MINUS_SRC_ALPHA)} 绘制 {@code accretionVbo}（Mode 6），
+    *       后半环受共享 D24 硬件深度剔除，前半环叠加紫金旋流并按 {@code clearAlpha} 清除该处 {@code hdrGeo.a}。</li>
+    * </ol>
     */
    boolean renderAbsorption(FxFrame frame, EnginePipeline.RenderContext ctx) {
       if (!this.hasEclipse()) {
@@ -376,6 +402,7 @@ final class NightfallPresenceForm3Pass {
       }
       boolean drew = false;
       try {
+         // Step 1：死黑蚀日球心写 hdrGeo.a 吞光掩码与切线古金火环/双贝利珠
          if (this.normalEclipseVerts > 0 && this.normalEclipseVbo != null) {
             drawEclipsePass(
                eclipseShd, this.normalEclipseVbo, frame, ctx,
@@ -395,6 +422,11 @@ final class NightfallPresenceForm3Pass {
                drew = true;
             }
          }
+
+         // Step 2：倾斜吸积星环（Mode 6）前半段叠加紫金旋流并清除该处 hdrGeo.a，后半段由共享 D24 剔除
+         if (renderAccretionPass(frame, ctx, true)) {
+            drew = true;
+         }
       } finally {
          RenderSystem.colorMask(true, true, true, true);
          RenderSystem.depthMask(false);
@@ -403,6 +435,114 @@ final class NightfallPresenceForm3Pass {
          RenderSystem.disableCull();
       }
       return drew;
+   }
+
+   private boolean renderAccretionPass(FxFrame frame, EnginePipeline.RenderContext ctx, boolean absorptionHdrPass) {
+      if (!NightfallShaders.presenceSacredReady()) {
+         return false;
+      }
+      ShaderInstance sacredShd = NightfallShaders.presenceSacred;
+      if (sacredShd == null) {
+         return false;
+      }
+      boolean anyNormal = this.normalAccretionVerts > 0 && this.normalAccretionVbo != null;
+      boolean anyFaded = false;
+      for (int i = 0; i < this.activeFadedCount; i++) {
+         if (this.fadedSlots[i].accretionVerts > 0 && this.fadedSlots[i].accretionVbo != null) {
+            anyFaded = true;
+            break;
+         }
+      }
+      if (!anyNormal && !anyFaded) {
+         return false;
+      }
+
+      int haloTex = NightfallShaders.presenceDragonHaloTexId();
+      int runeTex = NightfallShaders.vfxRuneRingTexId();
+      int flameTex = NightfallShaders.vfxInkFlameTexId();
+      int coronaTex = NightfallShaders.presenceForm3CoronaTexId();
+      if (haloTex <= 0 || runeTex <= 0 || flameTex <= 0) {
+         return false;
+      }
+
+      boolean drew = false;
+      if (anyNormal) {
+         drawAccretionVbo(
+            sacredShd, this.normalAccretionVbo, frame, ctx, haloTex, runeTex, flameTex, coronaTex,
+            1.0F, this.normalFloorLight, this.normalCombat, absorptionHdrPass
+         );
+         drew = true;
+      }
+      for (int i = 0; i < this.activeFadedCount; i++) {
+         FadedSlot slot = this.fadedSlots[i];
+         if (slot.accretionVerts > 0 && slot.accretionVbo != null) {
+            drawAccretionVbo(
+               sacredShd, slot.accretionVbo, frame, ctx, haloTex, runeTex, flameTex, coronaTex,
+               slot.f5Vis, slot.floorLight, slot.combat, absorptionHdrPass
+            );
+            drew = true;
+         }
+      }
+      return drew;
+   }
+
+   private static void drawAccretionVbo(
+      ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx,
+      int haloTex, int runeTex, int flameTex, int coronaTex,
+      float f5Vis, float floorLight, float combat, boolean absorptionHdrPass
+   ) {
+      bindCommonFrameUniforms(shader, frame, ctx);
+      shader.safeGetUniform("SacredMeta").set(
+         absorptionHdrPass ? 1.0F : 0.0F, f5Vis, ctx.noise3dTex() > 0 ? 1.0F : 0.0F, absorptionHdrPass ? 1.06F : 1.0F
+      );
+      shader.safeGetUniform("LightMeta").set(Mth.lerp(floorLight, 0.42F, 1.0F), 1.0F, 0.0F, combat);
+
+      RenderSystem.setShaderTexture(0, ctx.depthTex());
+      RenderSystem.setShaderTexture(1, haloTex);
+      RenderSystem.setShaderTexture(2, runeTex);
+      RenderSystem.setShaderTexture(3, flameTex);
+      shader.setSampler("Sampler0", ctx.depthTex());
+      shader.setSampler("Sampler1", haloTex);
+      shader.setSampler("Sampler2", runeTex);
+      shader.setSampler("Sampler3", flameTex);
+      int sampler4Tex = coronaTex > 0 ? coronaTex : haloTex;
+      RenderSystem.setShaderTexture(4, sampler4Tex);
+      shader.setSampler("Sampler4", sampler4Tex);
+
+      vbo.bind();
+      shader.apply();
+      try {
+         // shader.apply 会按 nf_presence_sacred.json 恢复混合，在此按阶段锁定双面只读 D24 与 Alpha 清除混合
+         if (ctx.hasGeoDepth()) {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+         } else {
+            RenderSystem.disableDepthTest();
+         }
+         RenderSystem.depthMask(false);
+         RenderSystem.disableCull();
+         RenderSystem.colorMask(true, true, true, true);
+         GlGuard.syncBlendCache();
+         RenderSystem.enableBlend();
+         if (absorptionHdrPass) {
+            RenderSystem.blendFuncSeparate(
+               SourceFactor.ONE, DestFactor.ONE,
+               SourceFactor.ZERO, DestFactor.ONE_MINUS_SRC_ALPHA
+            );
+         } else {
+            RenderSystem.blendFuncSeparate(
+               SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA,
+               SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA
+            );
+         }
+         EnginePipeline.bindNoise3D(shader.getId(), ctx.noise3dTex());
+         vbo.draw();
+      } finally {
+         RenderSystem.colorMask(true, true, true, true);
+         GlGuard.syncActiveTexture(GL13.GL_TEXTURE0);
+         shader.clear();
+         VertexBuffer.unbind();
+      }
    }
 
    /** Stage 2b 三态黑蚀日外环克制引力热浪折射绘制（仅覆盖外圈日冕，避开死黑球心）。 */
@@ -418,17 +558,13 @@ final class NightfallPresenceForm3Pass {
       } finally {
          BufferBuilder.RenderedBuffer rendered = this.warpBuilder.endOrDiscardIfEmpty();
          if (rendered != null && verts > 0) {
-            if (this.warpVbo == null) {
-               this.warpVbo = new VertexBuffer(Usage.DYNAMIC);
-            }
+            this.warpVbo = ensureVbo(this.warpVbo);
             this.warpVbo.bind();
             this.warpVbo.upload(rendered);
             VertexBuffer.unbind();
             this.lastWarpVerts = verts;
          } else {
-            if (rendered != null) {
-               rendered.release();
-            }
+            if (rendered != null) rendered.release();
             this.lastWarpVerts = 0;
          }
       }
@@ -436,11 +572,7 @@ final class NightfallPresenceForm3Pass {
       if (this.lastWarpVerts <= 0 || this.warpVbo == null) {
          return false;
       }
-      shader.safeGetUniform("ModelViewMat").set(frame.view);
-      shader.safeGetUniform("ProjMat").set(frame.projection);
-      shader.safeGetUniform("InvProj").set(frame.inverseProjection);
-      shader.safeGetUniform("OutSize").set((float)ctx.width(), (float)ctx.height());
-      shader.safeGetUniform("StTime").set(frame.time);
+      bindCommonFrameUniforms(shader, frame, ctx);
       shader.safeGetUniform("WarpMeta").set(1.0F, ctx.noise3dTex() > 0 ? 1.0F : 0.0F, 0.0F, 0.0F);
       shader.setSampler("Sampler0", ctx.depthTex());
 
@@ -477,18 +609,18 @@ final class NightfallPresenceForm3Pass {
          double ecx = tmpEc[0], ecy = tmpEc[1], ecz = tmpEc[2];
          float eclipseR = (float)tmpEc[3], crownSc = (float)tmpEc[4];
          float combat = Mth.clamp(p.combatSpring.value, 0.0F, 1.0F);
-         float baseStr = Mth.clamp((0.24F + 0.22F * combat) * eff * w2 * f5Atten, 0.0F, 0.56F);
-         float ringR = eclipseR * 1.64F, diskHalf = eclipseR * 0.44F;
-         float spin = p.periodicTimeSec() * 0.26F;
+         float baseStr = Mth.clamp((0.20F + 0.18F * combat) * eff * w2 * f5Atten, 0.0F, 0.48F);
+         float ringR = eclipseR * 1.78F, diskHalf = eclipseR * 0.42F;
+         float spin = p.periodicTimeSec() * 0.24F;
          NightfallPresenceSpecs.BackBasis b = p.basis;
 
-         // 沿蚀日外环布置 6 个软盘，内缘距死黑球面保留 >= 0.20*R 间距以维持视界边缘锐度
+         // 沿蚀日外环布置 6 个软盘，内缘与死黑视界保持 >= 0.36*R 间距以维持球缘边界
          for (int k = 0; k < 6; k++) {
             float ang = spin + (k / 6.0F) * Mth.TWO_PI;
             float ca = Mth.cos(ang), sa = Mth.sin(ang);
-            double wx = ecx + (b.left.x * ca + b.up.x * sa) * ringR - b.forward.x * (0.10F * crownSc);
-            double wy = ecy + (b.left.y * ca + b.up.y * sa) * ringR - b.forward.y * (0.10F * crownSc);
-            double wz = ecz + (b.left.z * ca + b.up.z * sa) * ringR - b.forward.z * (0.10F * crownSc);
+            double wx = ecx + (b.left.x * ca + b.up.x * sa) * ringR - b.forward.x * (0.12F * crownSc);
+            double wy = ecy + (b.left.y * ca + b.up.y * sa) * ringR - b.forward.y * (0.12F * crownSc);
+            double wz = ecz + (b.left.z * ca + b.up.z * sa) * ringR - b.forward.z * (0.12F * crownSc);
             verts += emitWarpBillboard(bb, frame, wx, wy, wz, diskHalf, baseStr, (entry.entityId * 43 + k * 37) & 255);
          }
          processed++;
@@ -504,7 +636,7 @@ final class NightfallPresenceForm3Pass {
       float lx = frame.left.x * halfSize, ly = frame.left.y * halfSize, lz = frame.left.z * halfSize;
       float ux = frame.up.x * halfSize, uy = frame.up.y * halfSize, uz = frame.up.z * halfSize;
       int rByte = Mth.clamp(Math.round(strength * 255.0F), 0, 255);
-      int aByte = Mth.clamp(Math.round(strength * 205.0F), 0, 255);
+      int aByte = Mth.clamp(Math.round(strength * 195.0F), 0, 255);
       putWarpVert(b, cx - lx - ux, cy - ly - uy, cz - lz - uz, rByte, aByte, 0.0F, 0.0F, seedByte);
       putWarpVert(b, cx + lx - ux, cy + ly - uy, cz + lz - uz, rByte, aByte, 1.0F, 0.0F, seedByte);
       putWarpVert(b, cx + lx + ux, cy + ly + uy, cz + lz + uz, rByte, aByte, 1.0F, 1.0F, seedByte);
@@ -528,18 +660,9 @@ final class NightfallPresenceForm3Pass {
    }
 
    private static void drawWingPass(
-      ShaderInstance shader,
-      VertexBuffer vbo,
-      FxFrame frame,
-      EnginePipeline.RenderContext ctx,
-      float alphaScale,
-      float f5Vis,
-      float gain,
-      float floorLight,
-      float combat,
-      boolean bodyPass,
-      boolean depthPrePass,
-      boolean writeDepth
+      ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx,
+      float alphaScale, float f5Vis, float gain, float floorLight, float combat,
+      boolean bodyPass, boolean depthPrePass, boolean writeDepth
    ) {
       if (depthPrePass) {
          RenderSystem.colorMask(false, false, false, false);
@@ -592,7 +715,6 @@ final class NightfallPresenceForm3Pass {
       vbo.bind();
       shader.apply();
       try {
-         // shader.apply 会按 JSON 恢复混合状态，深度预写与 HDR 通道在此显式重锁
          if (depthPrePass) {
             RenderSystem.disableBlend();
             RenderSystem.colorMask(false, false, false, false);
@@ -611,17 +733,9 @@ final class NightfallPresenceForm3Pass {
    }
 
    private static void drawEclipsePass(
-      ShaderInstance shader,
-      VertexBuffer vbo,
-      FxFrame frame,
-      EnginePipeline.RenderContext ctx,
-      float passMode,
-      float f5Vis,
-      float hdrGain,
-      float floorLight,
-      float combat,
-      boolean depthPrePass,
-      boolean writeDepth
+      ShaderInstance shader, VertexBuffer vbo, FxFrame frame, EnginePipeline.RenderContext ctx,
+      float passMode, float f5Vis, float hdrGain, float floorLight, float combat,
+      boolean depthPrePass, boolean writeDepth
    ) {
       boolean absorptionPass = passMode > 0.5F;
       bindCommonFrameUniforms(shader, frame, ctx);
@@ -639,7 +753,6 @@ final class NightfallPresenceForm3Pass {
       vbo.bind();
       shader.apply();
       try {
-         // shader.apply 会按 nf_eclipse_core.json 改写混合参数，按当前阶段在 apply 之后显式锁定全部 GL 状态
          if (absorptionPass) {
             GlGuard.syncBlendCache();
             RenderSystem.enableBlend();
@@ -701,9 +814,7 @@ final class NightfallPresenceForm3Pass {
 
    private static int uploadOrDiscard(BufferBuilder builder, int vertexCount, @Nullable VertexBuffer vbo) {
       BufferBuilder.RenderedBuffer rendered = builder.endOrDiscardIfEmpty();
-      if (rendered == null) {
-         return 0;
-      }
+      if (rendered == null) return 0;
       if (vbo == null || vertexCount <= 0 || vertexCount != rendered.drawState().vertexCount()) {
          rendered.release();
          if (vertexCount > 0 && vbo != null) {
@@ -720,50 +831,33 @@ final class NightfallPresenceForm3Pass {
       return vertexCount;
    }
 
-   private VertexBuffer ensureNormalWingBodyVbo() {
-      if (this.normalWingBodyVbo == null) this.normalWingBodyVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.normalWingBodyVbo;
+   private static VertexBuffer ensureVbo(@Nullable VertexBuffer existing) {
+      return existing != null ? existing : new VertexBuffer(Usage.DYNAMIC);
    }
 
-   private VertexBuffer ensureNormalWingFlameVbo() {
-      if (this.normalWingFlameVbo == null) this.normalWingFlameVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.normalWingFlameVbo;
-   }
-
-   private VertexBuffer ensureNormalEclipseVbo() {
-      if (this.normalEclipseVbo == null) this.normalEclipseVbo = new VertexBuffer(Usage.DYNAMIC);
-      return this.normalEclipseVbo;
-   }
-
-   private static VertexBuffer ensureFadedWingBodyVbo(FadedSlot slot) {
-      if (slot.wingBodyVbo == null) slot.wingBodyVbo = new VertexBuffer(Usage.DYNAMIC);
-      return slot.wingBodyVbo;
-   }
-
-   private static VertexBuffer ensureFadedWingFlameVbo(FadedSlot slot) {
-      if (slot.wingFlameVbo == null) slot.wingFlameVbo = new VertexBuffer(Usage.DYNAMIC);
-      return slot.wingFlameVbo;
-   }
-
-   private static VertexBuffer ensureFadedEclipseVbo(FadedSlot slot) {
-      if (slot.eclipseVbo == null) slot.eclipseVbo = new VertexBuffer(Usage.DYNAMIC);
-      return slot.eclipseVbo;
+   @Nullable
+   private static VertexBuffer closeVbo(@Nullable VertexBuffer vbo) {
+      if (vbo != null) vbo.close();
+      return null;
    }
 
    void destroyGpu() {
-      if (this.normalWingBodyVbo != null) { this.normalWingBodyVbo.close(); this.normalWingBodyVbo = null; }
-      if (this.normalWingFlameVbo != null) { this.normalWingFlameVbo.close(); this.normalWingFlameVbo = null; }
-      if (this.normalEclipseVbo != null) { this.normalEclipseVbo.close(); this.normalEclipseVbo = null; }
+      this.normalWingBodyVbo = closeVbo(this.normalWingBodyVbo);
+      this.normalWingFlameVbo = closeVbo(this.normalWingFlameVbo);
+      this.normalEclipseVbo = closeVbo(this.normalEclipseVbo);
+      this.normalAccretionVbo = closeVbo(this.normalAccretionVbo);
       for (FadedSlot slot : this.fadedSlots) {
-         if (slot.wingBodyVbo != null) { slot.wingBodyVbo.close(); slot.wingBodyVbo = null; }
-         if (slot.wingFlameVbo != null) { slot.wingFlameVbo.close(); slot.wingFlameVbo = null; }
-         if (slot.eclipseVbo != null) { slot.eclipseVbo.close(); slot.eclipseVbo = null; }
+         slot.wingBodyVbo = closeVbo(slot.wingBodyVbo);
+         slot.wingFlameVbo = closeVbo(slot.wingFlameVbo);
+         slot.eclipseVbo = closeVbo(slot.eclipseVbo);
+         slot.accretionVbo = closeVbo(slot.accretionVbo);
          slot.resetCounts();
       }
-      if (this.warpVbo != null) { this.warpVbo.close(); this.warpVbo = null; }
+      this.warpVbo = closeVbo(this.warpVbo);
       this.normalWingBodyVerts = 0;
       this.normalWingFlameVerts = 0;
       this.normalEclipseVerts = 0;
+      this.normalAccretionVerts = 0;
       this.activeFadedCount = 0;
       this.hasEclipseDraw = false;
       this.lastWarpVerts = 0;

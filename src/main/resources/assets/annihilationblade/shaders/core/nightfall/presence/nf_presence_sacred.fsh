@@ -4,7 +4,7 @@
 #moj_import <annihilationblade:nf_presence_math.glsl>
 
 // 魔龙夜陨半透明神性层着色器（Body 预乘与 HDR 加法双通道共用，在 D24 深度写入后绘制）
-// vSacredMode: 0=立式神光轮, 1=神刃灵光羽幕, 2=升腾灵光柱/雷柱, 3=浮空古篆飘带, 4=常驻交叉雷电结界弧, 5=三态黑蚀日冕光盘
+// vSacredMode: 0=立式神光轮, 1=神刃灵光羽幕, 2=升腾灵光柱/雷柱, 3=浮空古篆飘带, 4=常驻交叉雷电结界弧, 5=三态黑蚀日冕光盘, 6=三态倾斜黑曜吸积星环
 // SacredMeta : x=Pass模式(0 Body, 1 HDR), y=F5近距可见度(0.18..1.0), z=是否有Noise3D, w=通道增益
 // LightMeta  : x=环境光亮度(0.42..1.0), y=全局透明度倍率, z=保留, w=战斗脉冲(0..1)
 uniform sampler2D Sampler0;   // R32F 场景深度图
@@ -304,9 +304,12 @@ void main() {
         float subGate = smoothstep(0.28, 0.66, sin(uLen * 11.0 + flickerStep * 1.9) * 0.5 + 0.5);
 
         float aaCore = max(pxY * 0.65, 0.045);
-        float coreMain = exp(-nfSquare(distMain / max(0.085, aaCore)));
+        float isForm3Arc = smoothstep(0.65, 0.90, form);
+        float coreW = mix(0.085, 0.056, isForm3Arc);
+        float subW = mix(0.060, 0.042, isForm3Arc);
+        float coreMain = exp(-nfSquare(distMain / max(coreW, aaCore)));
         float sheathMain = exp(-nfSquare(distMain / 0.24));
-        float coreSub = exp(-nfSquare(distSub / max(0.060, aaCore))) * subGate;
+        float coreSub = exp(-nfSquare(distSub / max(subW, aaCore))) * subGate;
         float sheathSub = exp(-nfSquare(distSub / 0.17)) * subGate;
 
         float surgeTravel = 0.76 + 0.34 * sin(uLen * 14.0 - StTime * 12.0 + accent * 6.28318);
@@ -317,27 +320,35 @@ void main() {
         }
 
         vec3 sheathHue = evalSacredHue(form, sealed ? stSaturate(accent * 0.55 + coreMain * 0.45) : stSaturate(accent), smoothstep(0.20, 0.90, sheathTotal), hdrPass);
+        vec3 f3SheathIndigo = mix(
+            hdrPass ? vec3(0.32, 0.012, 1.78) : vec3(0.26, 0.012, 1.36),
+            hdrPass ? vec3(2.14, 1.24, 0.12) : vec3(1.64, 0.94, 0.10),
+            smoothstep(0.42, 0.88, accent) * 0.55
+        );
+        sheathHue = mix(sheathHue, f3SheathIndigo, isForm3Arc);
         vec3 coreWhite = sealed
             ? vec3(1.18, 0.96, 2.55)
             : mix(vec3(1.26, 0.98, 2.65), vec3(2.85, 2.18, 0.72), smoothstep(0.35, 0.82, accent));
+        vec3 f3CoreCol = mix(vec3(0.84, 0.44, 2.45), vec3(2.42, 1.54, 0.30), smoothstep(0.40, 0.85, accent));
+        coreWhite = mix(coreWhite, f3CoreCol, isForm3Arc);
 
         if (!hdrPass) {
             // 仅在电鞘外沿铺窄暗紫衬边保证白昼天空清晰度，无宽灰雾。
-            float darkRim = smoothstep(0.06, 0.34, sheathTotal) * 0.36;
+            float darkRim = smoothstep(0.06, 0.34, sheathTotal) * mix(0.36, 0.56, isForm3Arc);
             outAlpha = clamp(max(darkRim, max(coreTotal * 0.96, sheathTotal * 0.76)), 0.0, 0.96);
-            outRgb = vec3(0.008, 0.002, 0.026) * darkRim
-                + (sheathHue * (sheathTotal * 0.92) + coreWhite * (coreTotal * 0.95)) * surgeTravel * dayContrast;
+            outRgb = vec3(0.006, 0.0015, 0.022) * darkRim
+                + (sheathHue * (sheathTotal * 0.92) + coreWhite * (coreTotal * mix(0.95, 0.74, isForm3Arc))) * surgeTravel * dayContrast;
         } else {
-            outRgb = (sheathHue * (sheathTotal * 1.15) + coreWhite * (coreTotal * 1.65)) * surgeTravel * breath * passGain;
+            outRgb = (sheathHue * (sheathTotal * 1.15) + coreWhite * (coreTotal * mix(1.65, 1.12, isForm3Arc))) * surgeTravel * breath * passGain;
             outAlpha = 1.0;
         }
     } else if (vSacredMode == 5) {
         // Mode 5: 三态吞光黑蚀日外溢日冕光盘（内孔 r<0.38 清零，火环/贝利珠在 r in [0.40,0.50]，外羽至 0.96）
-        if (rad < 0.38 || rad > 0.985) {
+        if (rad < 0.38 || rad > 0.995) {
             discard;
         }
         float innerEdge = smoothstep(0.38, 0.415, rad);
-        float outerEdge = 1.0 - smoothstep(0.86, 0.965, rad);
+        float outerEdge = 1.0 - smoothstep(0.84, 0.985, rad);
         float radEnv = innerEdge * outerEdge;
         if (radEnv <= 0.003) {
             discard;
@@ -357,49 +368,108 @@ void main() {
         float nArc = sampleNoiseVal(vec3(dir2 * 6.5, -StTime * 1.28 + rad * 3.2), hasNoise);
         float radialStream = 0.68 + 0.44 * stSafePow(0.5 + 0.5 * sin(rad * 18.0 - StTime * 4.2 + nPlume * 4.6), 2.2);
 
-        // R=暗蚀外羽, G=帝王魔紫日珥纤维, B=切线古金内环与贝利珠焦点, A=径向包络与碎星环
-        float outerPurpleMask = smoothstep(0.445, 0.54, rad);
-        float darkFeather = clamp((texA.r * 0.86 + texB.r * 0.42) * (0.48 + 0.52 * texA.a), 0.0, 1.0) * radEnv;
-        float purpleTex = clamp(texA.g * 0.72 + texB.g * 0.30 * radialStream, 0.0, 1.05);
-        float purpleLimbBand = evalBand(rad - 0.485, 0.024, pxRad) * (0.68 + 0.36 * nPlume);
-        float purpleArc = evalBand(rad - (0.64 + (nArc - 0.5) * 0.065), 0.014, pxRad)
-                        * smoothstep(0.32, 0.86, sin(ang * 7.0 - StTime * 5.2 + nArc * 4.8) * 0.5 + 0.5)
+        // R=暗蚀外羽, G=深靛紫日珥纤维, B=切线古金内环与贝利珠焦点, A=径向包络与碎星环
+        float outerPurpleMask = smoothstep(0.450, 0.55, rad);
+        float darkFeather = clamp((texA.r * 0.92 + texB.r * 0.46) * (0.48 + 0.52 * texA.a), 0.0, 1.0) * radEnv;
+        // 外圈柔和深墨暗蚀羽晕：在白昼高天光下压暗蚀日周围蓝天，衬托死黑神眼与灼金火环
+        float eclipseUmbra = smoothstep(0.39, 0.46, rad) * (1.0 - smoothstep(0.58, 0.97, rad)) * (0.76 + 0.24 * nPlume);
+        float purpleTex = clamp(texA.g * 0.68 + texB.g * 0.28 * radialStream, 0.0, 1.02);
+        float purpleLimbBand = evalBand(rad - 0.492, 0.024, pxRad) * (0.64 + 0.36 * nPlume);
+        float purpleArc = evalBand(rad - (0.65 + (nArc - 0.5) * 0.060), 0.013, pxRad)
+                        * smoothstep(0.34, 0.86, sin(ang * 7.0 - StTime * 5.2 + nArc * 4.8) * 0.5 + 0.5)
                         * (0.35 + 0.65 * texA.a);
-        float purpleProm = (purpleTex * (0.28 + 0.72 * outerPurpleMask) * (0.76 + 0.24 * nPlume)
-                          + purpleLimbBand * 0.34 + purpleArc * 0.64) * radEnv;
+        float purpleProm = (purpleTex * (0.24 + 0.76 * outerPurpleMask) * (0.74 + 0.26 * nPlume)
+                          + purpleLimbBand * 0.30 + purpleArc * 0.58) * radEnv;
 
-        float innerRingMask = smoothstep(0.395, 0.422, rad) * (1.0 - smoothstep(0.465, 0.525, rad));
-        float limbGoldRing = evalBand(rad - 0.440, 0.0085, pxRad) * innerRingMask;
+        float innerRingMask = smoothstep(0.402, 0.426, rad) * (1.0 - smoothstep(0.458, 0.505, rad));
+        float limbGoldRing = evalBand(rad - 0.438, 0.0062, pxRad) * innerRingMask;
         float beadAng = ang - 0.74 - sin(StTime * 0.35) * 0.14;
-        float beadA = exp(-nfSquare(sin(beadAng) * 6.8)) * step(0.0, cos(beadAng));
-        float beadB = exp(-nfSquare(sin(beadAng - 2.95) * 7.2)) * step(0.0, cos(beadAng - 2.95));
-        float bailyFlare = (beadA * 1.10 + beadB * 0.78) * evalBand(rad - 0.446, 0.018, pxRad);
-        float goldProm = (texA.b * (0.55 + 0.65 * innerRingMask) + limbGoldRing * 0.96 + bailyFlare * 0.92) * radEnv;
+        float beadA = exp(-nfSquare(sin(beadAng) * 7.4)) * step(0.0, cos(beadAng));
+        float beadB = exp(-nfSquare(sin(beadAng - 2.95) * 7.8)) * step(0.0, cos(beadAng - 2.95));
+        float bailyFlare = (beadA * 1.12 + beadB * 0.80) * evalBand(rad - 0.443, 0.015, pxRad);
+        float goldProm = (texA.b * (0.50 + 0.65 * innerRingMask) + limbGoldRing * 0.98 + bailyFlare * 0.94) * radEnv;
 
-        vec3 purpleMid = hdrPass ? vec3(0.36, 0.014, 1.56) : vec3(0.30, 0.015, 1.22);
-        vec3 purpleHi = hdrPass ? vec3(0.64, 0.050, 2.14) : vec3(0.52, 0.044, 1.66);
-        vec3 goldCol = hdrPass ? vec3(2.24, 1.28, 0.12) : vec3(1.82, 1.04, 0.10);
-        vec3 beadCol = hdrPass ? vec3(2.65, 1.64, 0.24) : vec3(2.10, 1.28, 0.18);
+        vec3 purpleMid = hdrPass ? vec3(0.28, 0.010, 1.48) : vec3(0.24, 0.010, 1.18);
+        vec3 purpleHi = hdrPass ? vec3(0.54, 0.038, 2.08) : vec3(0.44, 0.032, 1.62);
+        vec3 goldCol = hdrPass ? vec3(2.24, 1.26, 0.10) : vec3(1.80, 1.02, 0.09);
+        vec3 beadCol = hdrPass ? vec3(2.68, 1.64, 0.22) : vec3(2.12, 1.28, 0.16);
         vec3 violetTone = mix(purpleMid, purpleHi, smoothstep(0.28, 0.96, purpleProm));
         float combatGain = 1.0 + 0.22 * combat;
 
         if (!hdrPass) {
+            float daySky = smoothstep(0.42, 0.96, lightLv);
+            float umbraPad = eclipseUmbra * mix(0.32, 0.56, daySky);
             float darkMask = clamp(
-                max(darkFeather * mix(0.68, 0.90, smoothstep(0.42, 0.96, lightLv)), smoothstep(0.10, 0.44, purpleProm + goldProm) * 0.64),
-                0.0, 0.90
+                max(max(darkFeather * mix(0.72, 0.92, daySky), umbraPad), smoothstep(0.10, 0.44, purpleProm + goldProm) * 0.66),
+                0.0, 0.92
             );
-            float glowSum = clamp(purpleProm * 0.64 + goldProm * 0.96, 0.0, 1.20);
+            float glowSum = clamp(purpleProm * 0.58 + goldProm * 0.94, 0.0, 1.18);
             outAlpha = clamp(max(darkMask, glowSum * 0.86), 0.0, 0.95);
-            outRgb = vec3(0.003, 0.001, 0.011) * darkMask
-                + (violetTone * (purpleProm * 0.48) + goldCol * (goldProm * 0.86) + beadCol * (bailyFlare * 0.56 * radEnv))
+            outRgb = vec3(0.0022, 0.0008, 0.0090) * darkMask
+                + (violetTone * (purpleProm * 0.46) + goldCol * (goldProm * 0.84) + beadCol * (bailyFlare * 0.56 * radEnv))
                 * breath * dayContrast * combatGain;
         } else {
-            float pEmit = smoothstep(0.18, 0.96, purpleProm) * purpleProm * 0.48
-                + (purpleLimbBand * 0.28 + purpleArc * 0.52) * radEnv;
-            float gEmit = (smoothstep(0.16, 0.85, texA.b) * 0.76 + limbGoldRing * 0.94) * radEnv;
-            outRgb = (violetTone * pEmit + goldCol * gEmit + beadCol * (bailyFlare * 0.95 * radEnv))
+            float pEmit = smoothstep(0.18, 0.96, purpleProm) * purpleProm * 0.44
+                + (purpleLimbBand * 0.24 + purpleArc * 0.48) * radEnv;
+            float gEmit = (smoothstep(0.18, 0.86, texA.b) * 0.72 + limbGoldRing * 0.96) * radEnv;
+            outRgb = (violetTone * pEmit + goldCol * gEmit + beadCol * (bailyFlare * 0.94 * radEnv))
                 * breath * combatGain * passGain;
             outAlpha = 1.0;
+        }
+    } else if (vSacredMode == 6) {
+        // Mode 6: 三态 34 度倾斜黑曜引力吸积星环（极薄宇宙尘纱 + 冷靛紫对数旋流 + 灼金视界内丝）
+        // Body 阶段铺薄暗宇宙尘纱（alpha<=0.55），Absorption HDR 阶段在 Alpha 通道输出 clearAlpha 清除前景重叠处 hdrGeo.a
+        if (rad < 0.485 || rad > 0.992) {
+            discard;
+        }
+        float innerCut = smoothstep(0.490, 0.525, rad);
+        float outerCut = 1.0 - smoothstep(0.84, 0.985, rad);
+        float diskEnv = innerCut * outerCut;
+        if (diskEnv <= 0.003) {
+            discard;
+        }
+
+        float ang = stSafeAtan(vLocal.y, vLocal.x);
+        float spinFast = -cycle * 240.0;
+        float spinSlow = -cycle * 108.0;
+        float logR = log(max(rad, 0.48));
+        // 极坐标双频对数螺线，模拟角动量守恒的引力吸积流丝
+        float spiralA = sin(ang * 3.0 - logR * 18.0 + spinFast);
+        float spiralB = sin(ang * 5.0 - logR * 28.0 + spinSlow * 1.4 + 1.7);
+        vec2 rotU = rot2(vLocal, spinSlow) * 0.5 + 0.5;
+        vec4 cTex = textureLod(Sampler4, clamp(rotU, vec2(0.003), vec2(0.997)), clamp(coronaLod + 0.35, 0.0, 3.2));
+        float nWarp = sampleNoiseVal(vec3(cos(ang - logR * 3.2) * 2.6, sin(ang - logR * 3.2) * 2.6, StTime * 0.38 + rad * 2.4), hasNoise);
+
+        float ridgeA = stSafePow(0.5 + 0.5 * sin(ang * 3.0 - logR * 20.0 + spinFast + (nWarp - 0.5) * 2.6), 4.6);
+        float ridgeB = stSafePow(0.5 + 0.5 * sin(ang * 6.0 - logR * 34.0 + spinSlow * 1.8 - (nWarp - 0.5) * 2.2), 5.2);
+        float streakVal = clamp((ridgeA * 0.78 + ridgeB * 0.46) * (0.52 + 0.48 * cTex.g + 0.25 * nWarp), 0.0, 1.15);
+
+        float innerGoldFil = evalBand(rad - 0.522, 0.0075, pxRad) * (0.68 + 0.32 * sin(ang * 4.0 + spinFast * 0.6 + nWarp * 3.0));
+        float midRingFil = evalBand(rad - 0.735, 0.0095, pxRad) * (0.45 + 0.55 * smoothstep(0.2, 0.9, spiralA * 0.5 + 0.5));
+        float outerDust = smoothstep(0.52, 0.66, rad) * (1.0 - smoothstep(0.82, 0.97, rad)) * (0.45 + 0.55 * (0.5 + 0.5 * spiralB));
+
+        float purpleBand = (streakVal * 0.88 + midRingFil * 0.56) * diskEnv;
+        float goldBand = (innerGoldFil * 1.05 + smoothstep(0.74, 0.98, ridgeA) * smoothstep(0.50, 0.60, rad) * (1.0 - smoothstep(0.62, 0.76, rad)) * 0.36) * diskEnv;
+
+        vec3 indigoMid = hdrPass ? vec3(0.28, 0.012, 1.54) : vec3(0.22, 0.010, 1.14);
+        vec3 indigoHi = hdrPass ? vec3(0.58, 0.044, 2.24) : vec3(0.46, 0.036, 1.66);
+        vec3 goldFilCol = hdrPass ? vec3(2.26, 1.28, 0.11) : vec3(1.80, 1.02, 0.09);
+        vec3 violetCol = mix(indigoMid, indigoHi, smoothstep(0.25, 0.95, purpleBand));
+        float combatGain = 1.0 + 0.24 * combat;
+
+        if (!hdrPass) {
+            // 薄宇宙尘纱暗底（alpha <= 0.52），横跨黑日下沿时不产生厚重灰带
+            float dustAlpha = clamp((outerDust * 0.42 + cTex.r * 0.24 * diskEnv) * mix(0.78, 1.0, smoothstep(0.42, 0.96, lightLv)), 0.0, 0.52);
+            float lineAlpha = clamp(purpleBand * 0.68 + goldBand * 0.88, 0.0, 0.82);
+            outAlpha = clamp(max(dustAlpha, lineAlpha), 0.0, 0.84);
+            outRgb = vec3(0.0020, 0.0007, 0.0085) * dustAlpha
+                + (violetCol * (purpleBand * 0.56) + goldFilCol * (goldBand * 0.84)) * breath * dayContrast * combatGain;
+        } else {
+            float pEmit = (smoothstep(0.14, 0.95, purpleBand) * purpleBand * 0.74 + midRingFil * 0.36 * diskEnv);
+            float gEmit = goldBand * 0.98;
+            outRgb = (violetCol * pEmit + goldFilCol * gEmit) * breath * combatGain * passGain;
+            // 仅在明亮流丝与内缘灼金丝处输出高 clearAlpha，流丝暗隙保持 0.0 露出死黑核心
+            outAlpha = clamp(max(smoothstep(0.22, 0.78, purpleBand) * 0.74, smoothstep(0.16, 0.72, goldBand) * 0.86), 0.0, 0.86);
         }
     } else {
         // Mode 3: 浮空古龙诏纹飘带 / 一态冷紫镇狱封条（vLocal.x 沿全长 [0,1]，vLocal.y 沿带宽 [-1,1]）
@@ -440,11 +510,12 @@ void main() {
         fragColor = vec4(rgb, a);
     } else {
         float hdrScale = baseAlpha * finalVis * finalVis;
-        float hdrCap = (vSacredMode == 5) ? 2.3 : ((vSacredMode == 4) ? 3.4 : 2.9);
+        float hdrCap = (vSacredMode == 5 || vSacredMode == 6) ? 2.3 : ((vSacredMode == 4) ? 3.4 : 2.9);
         vec3 emit = clamp(stSanitize(outRgb * hdrScale), vec3(0.0), vec3(hdrCap));
-        if (max(emit.r, max(emit.g, emit.b)) < 0.004) {
+        float outA = (vSacredMode == 6) ? clamp(outAlpha * baseAlpha * finalVis, 0.0, 0.88) : 0.0;
+        if (max(emit.r, max(emit.g, emit.b)) < 0.004 && outA < 0.004) {
             discard;
         }
-        fragColor = vec4(emit, 0.0);
+        fragColor = vec4(emit, outA);
     }
 }

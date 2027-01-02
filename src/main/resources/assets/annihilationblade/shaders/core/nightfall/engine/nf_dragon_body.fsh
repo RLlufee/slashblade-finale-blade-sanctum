@@ -149,9 +149,14 @@ void main() {
     float aaFade = (1.0 - smoothstep(0.024, 0.115, uvFootprint))
                  * (1.0 - smoothstep(0.026, 0.125, worldStep));
 
-    // 常驻 6m 级巨龙沿脊加密龙鳞平铺密度，防止大尺度放大后鳞片变粗块。
+    // 常驻巨龙沿脊平铺龙鳞密度；三态小龙皇适度放宽至 14.5 消除白昼高频马赛克噪点，一/二态保持 22.0 不变
     bool orbit = DragonMeta.y < -0.5;
-    vec2 scaleUv = vec2(vUv.y * (orbit ? 3.2 : 2.5), vUv.x * (orbit ? 22.0 : 13.5));
+    float preForm = (DragonMeta.y >= 0.0) ? stSaturate(DragonMeta.y) : stSaturate(vColor.g);
+    float f3OrbitScale = orbit ? smoothstep(0.65, 0.92, preForm) : 0.0;
+    vec2 scaleUv = vec2(
+        vUv.y * (orbit ? mix(3.2, 2.6, f3OrbitScale) : 2.5),
+        vUv.x * (orbit ? mix(22.0, 14.5, f3OrbitScale) : 13.5)
+    );
     vec3 dp1 = dFdx(vWorldRel);
     vec3 dp2 = dFdy(vWorldRel);
     vec2 dScale1 = dFdx(scaleUv);
@@ -230,6 +235,7 @@ void main() {
     float surge = smoothstep(0.45, 0.95, vMeta.y);
     float goldMask = (form < 0.22) ? 0.0 : stSaturate(vColor.b);
     float isForm2 = smoothstep(0.24, 0.46, form) * (1.0 - smoothstep(0.62, 0.86, form));
+    float isForm3 = smoothstep(0.65, 0.92, form);
     // 常驻二态右侧熔金龙开关（左紫龙与一态/三态为 0）
     float goldDragon = (orbit ? 1.0 : 0.0) * isForm2 * smoothstep(0.45, 0.85, goldMask);
     float steadyGoldWave = 0.60 + 0.40 * sin(vUv.x * 6.5 - StTime * 1.95 + vMeta.x * 6.28318);
@@ -282,7 +288,8 @@ void main() {
             float em = stSaturate(vMeta.y);
             vec3 eyePurple = mix(vec3(0.62, 0.045, 1.98), vec3(1.88, 1.08, 2.72), smoothstep(0.30, 0.94, em));
             vec3 eyeGold = mix(vec3(1.96, 1.14, 0.12), vec3(2.85, 2.18, 0.56), smoothstep(0.30, 0.94, em));
-            vec3 eyeCol = mix(eyePurple, eyeGold, isForm2 * headGold);
+            float eyeGoldMix = max(isForm2 * headGold, isForm3 * smoothstep(0.16, 0.30, headGold) * 0.92);
+            vec3 eyeCol = mix(eyePurple, eyeGold, eyeGoldMix);
             color = eyeCol * (0.68 + 0.52 * breathLevel) * headBoost;
         } else if (vMatClass == 6) {
             vec3 trailCol = evalDragonAccent(form, mix(0.34, 0.85, goldHead) * headGold);
@@ -605,7 +612,7 @@ void main() {
 
         float bevelCatch = finalBevel * (0.24 + 0.76 * ndlK + 0.36 * ndlT + 0.32 * ndlR) * (1.0 - finalTrough) * mix(1.0, 0.36, bellyMask);
         vec3 bevelCol = mix(
-            orbit ? vec3(0.086, 0.078, 0.175) : vec3(0.048, 0.042, 0.095),
+            orbit ? mix(vec3(0.086, 0.078, 0.175), vec3(0.118, 0.124, 0.215), isForm3) : vec3(0.048, 0.042, 0.095),
             vec3(0.30, 0.178, 0.024) * (0.55 + 0.45 * steadyGoldWave),
             goldDragon
         );
@@ -617,21 +624,24 @@ void main() {
         float rimGlow = stSafePow(1.0 - ndv, 3.4);
         float bodyGoldSel = max(isForm2 * mix(0.46, 0.88, goldDragon), max(wavePulse, sw.x) * 0.78 + branchVein * 0.62);
         vec3 accent = evalDragonAccent(form, stSaturate(bodyGoldSel) * goldMask);
+        float f3DarkSide = mix(1.0, mix(0.54, 1.15, ndlK), isForm3);
 
-        color = obsAlbedo * (0.30 + 1.18 * ndlK + 0.42 * ndlF + 0.26 * ndlT + 0.38 * ndlR)
-              + ibl * F * (1.36 * finalAo)
-              + specTint * F * (specK * (0.34 + ndlK) + specF * (0.22 + ndlF) + specR * (0.26 + ndlR)) * finalAo
+        color = obsAlbedo * (0.30 + 1.18 * ndlK + 0.42 * ndlF + 0.26 * ndlT + 0.38 * ndlR) * f3DarkSide
+              + ibl * F * (mix(1.36, 1.56, isForm3) * finalAo)
+              + specTint * F * (specK * (0.34 + ndlK) + specF * (0.22 + ndlF) + specR * (0.26 + ndlR)) * finalAo * mix(1.0, 1.24, isForm3)
               + bevelCol * bevelCatch
-              + sweepCol * (satinSweep * 0.50)
+              + sweepCol * (satinSweep * mix(0.50, 0.36, isForm3))
               + evalDragonAccent(form, mix(0.14, 0.75, goldDragon) * goldMask) * (ndlU * 0.022)
-              + accent * (activeFissure * 0.24 * pulseBoost + rimGlow * (0.11 + 0.06 * goldDragon));
+              + accent * (activeFissure * mix(0.24, 0.14, isForm3) * pulseBoost + rimGlow * (mix(0.11, 0.055, isForm3) + 0.06 * goldDragon));
     }
 
     if (orbit && vPartType != 4 && vPartType != 9) {
         float bevel = stSafePow(1.0 - ndv0, 2.8);
         float lightFacing = 0.28 + 0.72 * max(dot(N0, keyDir), 0.0);
+        // 三态小龙皇取消均匀紫雾提亮，改用窄冷钢背脊受光轮廓以突出黑曜雕塑体积（一/二态保持不变）
         vec3 rimLift = mix(vec3(0.048, 0.032, 0.125), vec3(0.165, 0.096, 0.014), goldDragon);
-        color += rimLift * (0.18 + 1.18 * bevel) * lightFacing;
+        vec3 f3SteelRim = vec3(0.088, 0.096, 0.168) * (stSafePow(1.0 - ndv0, 3.8) * max(dot(N0, keyDir), 0.0) * 1.15);
+        color += mix(rimLift * (0.18 + 1.18 * bevel) * lightFacing, f3SteelRim, isForm3);
     }
     color *= max(DragonMeta.z, 0.25);
     vec3 premul = clamp(stSanitize(color), vec3(0.0), vec3(4.2)) * alpha;

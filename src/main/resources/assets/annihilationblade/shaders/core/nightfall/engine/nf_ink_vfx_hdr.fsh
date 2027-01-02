@@ -51,7 +51,8 @@ vec3 evalHdrPalette(float form, float goldSelect) {
         return cPurple;
     }
     vec3 f2 = mix(cPurple * 0.84, cMolten, smoothstep(0.18, 0.52, goldSelect));
-    vec3 f3 = mix(cPurple, cAntique, smoothstep(0.48, 0.76, goldSelect));
+    vec3 f3Purple = vec3(0.34, 0.015, 1.88);
+    vec3 f3 = mix(f3Purple, cAntique, smoothstep(0.48, 0.76, goldSelect));
     float t12 = smoothstep(0.22, 0.46, form);
     float t23 = smoothstep(0.56, 0.88, form);
     return mix(mix(f1, f2, t12), f3, t23);
@@ -105,27 +106,33 @@ void main() {
         float runeBand = smoothstep(0.32, 0.40, rad) * (1.0 - smoothstep(0.50, 0.58, rad));
         float life01 = stSaturate(vColor.g);
         float diss = smoothstep((1.0 - life01) * 0.60 - 0.15, (1.0 - life01) * 0.60 + 0.25, ring.a + n0.b * 0.22);
+        float f3Ring = smoothstep(0.65, 0.90, form);
         vec3 runeCol = evalHdrPalette(form, stSaturate(vColor.r * (0.84 + 0.16 * runeBand)));
         vec3 slashCol = evalHdrPalette(form, stSaturate(0.28 * vColor.r));
-        float runeSharp = stSafePow(stSaturate(ring.g), 1.45);
-        float slashSharp = stSafePow(stSaturate(ring.b), 1.55);
-        hdr = (runeCol * (runeSharp * (0.46 + 0.92 * runeBand)) + slashCol * (slashSharp * 0.62)) * diss;
+        float runeSharp = stSafePow(stSaturate(ring.g), mix(1.45, 2.05, f3Ring));
+        float slashSharp = stSafePow(stSaturate(ring.b), mix(1.55, 2.10, f3Ring));
+        hdr = (runeCol * (runeSharp * (mix(0.46, 0.34, f3Ring) + mix(0.92, 0.84, f3Ring) * runeBand)) + slashCol * (slashSharp * mix(0.62, 0.54, f3Ring))) * diss;
     } else if (mode < 2.5) {
-        // Mode 2: 3D 高频分叉锯齿紫金雷电弧（高对比电芯 + 高饱和紫金电鞘 + 分叉枝电）
+        // Mode 2: 3D 高频分叉锯齿紫金雷电弧（三态收窄白芯并加深冷靛帝紫电鞘）
         vec2 boltUv = clamp(vUv, vec2(0.004), vec2(0.996));
         vec4 bolt = textureLod(Sampler1, boltUv, 0.0);
         if (bolt.a <= 0.015) {
             discard;
         }
         float flicker = 0.86 + 0.34 * sin(StTime * 42.0 + vColor.b * 19.0);
-        vec3 boltHue = evalHdrPalette(form, vColor.r);
+        float f3Bolt = smoothstep(0.65, 0.90, form);
+        vec3 boltHueBase = evalHdrPalette(form, vColor.r);
         float coreGoldMask = step(0.015, vColor.r) * smoothstep(0.45, 0.88, vColor.r) * smoothstep(0.24, 0.52, form);
-        vec3 coreTint = mix(vec3(1.58, 1.04, 2.85), vec3(2.85, 2.24, 0.88), coreGoldMask);
-        float coreSharp = stSafePow(stSaturate(bolt.r), 1.32);
-        float sheathVal = stSafePow(stSaturate(bolt.g), 1.05);
-        hdr = (coreTint * (coreSharp * 2.15) + boltHue * (sheathVal * 2.25 + bolt.b * 0.62)) * flicker;
+        vec3 f3SheathHue = mix(vec3(0.30, 0.008, 2.08), vec3(2.14, 1.22, 0.11), coreGoldMask);
+        vec3 boltHue = mix(boltHueBase, f3SheathHue, f3Bolt);
+        vec3 coreTintBase = mix(vec3(1.58, 1.04, 2.85), vec3(2.85, 2.24, 0.88), coreGoldMask);
+        vec3 coreTintF3 = mix(vec3(0.76, 0.24, 2.55), vec3(2.38, 1.42, 0.18), coreGoldMask);
+        vec3 coreTint = mix(coreTintBase, coreTintF3, f3Bolt);
+        float coreSharp = stSafePow(stSaturate(bolt.r), mix(1.32, 2.35, f3Bolt));
+        float sheathVal = stSafePow(stSaturate(bolt.g), mix(1.05, 1.15, f3Bolt));
+        hdr = (coreTint * (coreSharp * mix(2.15, 1.22, f3Bolt)) + boltHue * (sheathVal * mix(2.25, 2.32, f3Bolt) + bolt.b * 0.56)) * flicker;
     } else if (mode < 3.5) {
-        // Mode 3: 拍翼弯月裂空墨风弧 HDR（保留黑墨骨底与饱和紫金层次，控制多层叠加不泛白）
+        // Mode 3: 拍翼弯月裂空墨风弧 HDR（三态压低中腹保持黑墨骨底，仅在最外刀锋燃出深紫暗金）
         vec2 sampleUv = clamp(vUv + (n0.rg - 0.5) * 0.018, vec2(0.006), vec2(0.994));
         vec4 tex = textureLod(Sampler1, sampleUv, 0.0);
         if (tex.a <= 0.015) {
@@ -134,14 +141,16 @@ void main() {
         float life01 = stSaturate(vColor.g);
         float diss = smoothstep((1.0 - life01) * 0.72 - 0.16, (1.0 - life01) * 0.72 + 0.24, tex.a + n0.b * 0.28);
         float pulse = 0.88 + 0.20 * sin(StTime * 18.0 + vColor.b * 23.0);
+        float f3Arc = smoothstep(0.65, 0.90, form);
         float goldMask = step(0.015, vColor.r) * smoothstep(0.24, 0.50, form) * vColor.r;
         vec3 purpleCol = evalHdrPalette(form, 0.16 * vColor.r);
         vec3 edgeCol = evalHdrPalette(form, 0.96 * vColor.r);
-        vec3 hotCore = mix(vec3(0.82, 0.14, 2.38), vec3(2.48, 1.52, 0.22), goldMask);
-        float pVal = stSafePow(stSaturate(tex.g), 1.40);
-        float gVal = stSafePow(stSaturate(tex.b), 1.32);
-        float hVal = stSafePow(stSaturate(tex.b), 2.80);
-        hdr = (purpleCol * (pVal * 0.96) + edgeCol * (gVal * 1.06) + hotCore * (hVal * 0.44)) * diss * pulse;
+        vec3 hotCore = mix(vec3(0.72, 0.09, 2.30), vec3(2.40, 1.44, 0.18), goldMask);
+        float pVal = stSafePow(stSaturate(tex.g), mix(1.40, 2.35, f3Arc));
+        float gVal = stSafePow(stSaturate(tex.b), mix(1.32, 2.15, f3Arc));
+        float hVal = stSafePow(stSaturate(tex.b), mix(2.80, 3.60, f3Arc));
+        float boneSuppress = mix(1.0, 1.0 - smoothstep(0.55, 0.92, tex.r) * (1.0 - smoothstep(0.32, 0.72, max(tex.g, tex.b))), f3Arc);
+        hdr = (purpleCol * (pVal * mix(0.96, 0.74, f3Arc)) + edgeCol * (gVal * mix(1.06, 0.94, f3Arc)) + hotCore * (hVal * 0.40)) * boneSuppress * diss * pulse;
     } else if (mode < 4.5) {
         // Mode 4: 2x2 深渊空间撕裂爪痕 HDR（裂口内腔压零保持漆黑虚空洞，外唇燃出高饱和紫金裂焰）
         vec2 cellBase = floor(clamp(vUv, vec2(0.001), vec2(0.999)) * 2.0) * 0.5;

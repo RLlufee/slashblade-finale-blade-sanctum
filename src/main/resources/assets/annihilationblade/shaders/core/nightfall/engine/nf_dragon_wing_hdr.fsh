@@ -119,23 +119,35 @@ void main() {
         fract(vUv.x * 2.2 - StTime * 0.58 + vWingMeta.x * 1.9 + (nfA.r - 0.5) * 0.08),
         clamp(1.0 - vUv.y + (nfB.g - 0.5) * 0.07, 0.01, 0.99)
     );
-    vec4 wingFlameTex = textureLod(Sampler1, wingFlameUv, 0.0);
+    vec4 wingFlameTex = textureLod(Sampler1, wingFlameUv, useForm3Tex ? 1.2 : 0.0);
 
     vec3 hdr = vec3(0.0);
 
     if (vPartType == 4) {
-        // 弯月后缘水墨拖焰裙：主体压黑，仅中后段燃出高饱和深紫与古金飞白火锋
+        // 弯月后缘水墨拖焰裙：三态大幅压低 HDR 防粉紫碎噪，仅贴翼缘保留微弱深靛紫丝
         float edgeSide = smoothstep(0.0, 0.10, vUv.x) * (1.0 - smoothstep(0.90, 1.0, vUv.x));
-        float tipZone = smoothstep(0.12, 0.48, vUv.y) * (1.0 - smoothstep(0.45, 0.96, vUv.y));
-        float mask = wingFlameTex.a * (0.45 + 0.55 * edgeSide) * tipZone;
-        if (mask <= 0.015) {
-            discard;
+        if (useForm3Tex) {
+            float rootZone = smoothstep(0.02, 0.14, vUv.y) * (1.0 - smoothstep(0.18, 0.58, vUv.y));
+            float mask3 = wingFlameTex.a * (0.42 + 0.58 * edgeSide) * rootZone;
+            if (mask3 <= 0.018) {
+                discard;
+            }
+            float crest3 = stSafePow(stSaturate(wingFlameTex.g), 2.85) * (0.42 + 0.58 * edgeSide) * rootZone;
+            float sparks3 = stSafePow(stSaturate(wingFlameTex.b), 3.60) * (0.42 + 0.58 * edgeSide) * rootZone;
+            float hasGold = smoothstep(0.12, 0.24, goldMask);
+            hdr = (vec3(0.30, 0.010, 1.52) * (crest3 * 0.22) + vec3(2.14, 1.22, 0.11) * (sparks3 * 0.24 * hasGold)) * pulse;
+        } else {
+            float tipZone = smoothstep(0.12, 0.48, vUv.y) * (1.0 - smoothstep(0.45, 0.96, vUv.y));
+            float mask = wingFlameTex.a * (0.45 + 0.55 * edgeSide) * tipZone;
+            if (mask <= 0.015) {
+                discard;
+            }
+            float crest = stSafePow(stSaturate(wingFlameTex.g), 2.10) * (0.45 + 0.55 * edgeSide) * tipZone;
+            float sparks = stSafePow(stSaturate(wingFlameTex.b), 2.60) * (0.45 + 0.55 * edgeSide) * smoothstep(0.24, 0.85, vUv.y);
+            vec3 flameCol = evalWingHdrColor(form, (0.28 + 0.54 * waveBand) * goldMask);
+            vec3 sparkCol = evalWingHdrColor(form, 0.92 * goldMask);
+            hdr = (flameCol * (crest * 0.62) + sparkCol * (sparks * 0.88)) * pulse * surgeGain;
         }
-        float crest = stSafePow(stSaturate(wingFlameTex.g), 2.10) * (0.45 + 0.55 * edgeSide) * tipZone;
-        float sparks = stSafePow(stSaturate(wingFlameTex.b), 2.60) * (0.45 + 0.55 * edgeSide) * smoothstep(0.24, 0.85, vUv.y);
-        vec3 flameCol = evalWingHdrColor(form, (0.28 + 0.54 * waveBand) * goldMask);
-        vec3 sparkCol = evalWingHdrColor(form, 0.92 * goldMask);
-        hdr = (flameCol * (crest * 0.62) + sparkCol * (sparks * 0.88)) * pulse * surgeGain;
     } else if (vPartType == 0) {
         // 纤细高饱和王室紫分叉龙脉 + 弯月外缘古金细线收锋
         vec2 warpUv = vec2(
@@ -166,17 +178,17 @@ void main() {
             if (edgeFray <= 0.035) {
                 discard;
             }
-            float texVein = smoothstep(0.08, 0.78, memTex.g);
-            float texGold = smoothstep(0.08, 0.65, memTex.b);
+            float texVein = smoothstep(0.12, 0.80, memTex.g);
+            float texGold = smoothstep(0.10, 0.68, memTex.b);
             float hasGoldTint = smoothstep(0.12, 0.24, goldMask);
             float veinFlow = 0.62 + 0.56 * stSafePow(0.5 + 0.5 * sin(StTime * (3.0 + combat * 2.4) - vUv.y * 7.2 + vWingMeta.y * 2.6 + memTex.r * 2.4), 2.8);
-            vec3 violetCore = vec3(0.46, 0.022, 2.02);
-            vec3 violetElectric = vec3(0.72, 0.075, 2.38);
-            vec3 antiqueGoldHdr = vec3(2.28, 1.32, 0.13);
-            float combinedVein = stSaturate(texVein * 1.04 + veinMask * 0.30);
+            vec3 violetCore = vec3(0.34, 0.012, 1.82);
+            vec3 violetElectric = vec3(0.58, 0.044, 2.28);
+            vec3 antiqueGoldHdr = vec3(2.26, 1.30, 0.12);
+            float combinedVein = stSaturate(texVein * 1.02 + veinMask * 0.24);
             hdr = (mix(violetCore, violetElectric, smoothstep(0.45, 0.95, texVein) * waveBand)
-                   * (combinedVein * veinFlow * 0.82 + edgeTrim * 0.56)
-                 + antiqueGoldHdr * ((texGold * 1.55 + edgeCore * 0.94) * hasGoldTint))
+                   * (combinedVein * veinFlow * 0.78 + edgeTrim * 0.50)
+                 + antiqueGoldHdr * ((texGold * 1.48 + edgeCore * 0.92) * hasGoldTint))
                 * pulse * surgeGain * edgeFray;
         } else {
             hdr = veinCol * (veinMask * (0.62 + 0.48 * waveBand)) * pulse

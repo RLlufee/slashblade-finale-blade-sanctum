@@ -99,7 +99,12 @@ void main() {
                  * (1.0 - smoothstep(0.026, 0.125, worldStep));
 
     bool orbit = DragonMeta.y < -0.5;
-    vec2 scaleUv = vec2(vUv.y * (orbit ? 3.2 : 2.5), vUv.x * (orbit ? 22.0 : 13.5));
+    float preForm = (DragonMeta.y >= 0.0) ? stSaturate(DragonMeta.y) : stSaturate(vColor.g);
+    float f3OrbitScale = orbit ? smoothstep(0.65, 0.92, preForm) : 0.0;
+    vec2 scaleUv = vec2(
+        vUv.y * (orbit ? mix(3.2, 2.6, f3OrbitScale) : 2.5),
+        vUv.x * (orbit ? mix(22.0, 14.5, f3OrbitScale) : 13.5)
+    );
     vec2 dScale1 = dFdx(scaleUv);
     vec2 dScale2 = dFdy(scaleUv);
 
@@ -147,6 +152,7 @@ void main() {
     float surge = smoothstep(0.45, 0.95, vMeta.y);
     float goldMask = (form < 0.22) ? 0.0 : stSaturate(vColor.b);
     float isForm2 = smoothstep(0.24, 0.46, form) * (1.0 - smoothstep(0.62, 0.86, form));
+    float isForm3 = smoothstep(0.65, 0.92, form);
     float goldDragon = (orbit ? 1.0 : 0.0) * isForm2 * smoothstep(0.45, 0.85, goldMask);
     float steadyGoldWave = 0.58 + 0.42 * sin(vUv.x * 6.5 - StTime * 1.95 + vMeta.x * 6.28318);
 
@@ -172,8 +178,9 @@ void main() {
         float em = stSaturate(vMeta.y);
 
         if (vMatClass == 5) {
-            vec3 eyeOuter = mix(vec3(1.12, 0.065, 3.20), vec3(2.65, 1.56, 0.16), isForm2 * headGold);
-            vec3 eyeCore = mix(vec3(2.28, 0.64, 4.10), vec3(3.85, 2.72, 0.58), isForm2 * headGold);
+            float eyeGoldMix = max(isForm2 * headGold, isForm3 * smoothstep(0.16, 0.30, headGold) * 0.92);
+            vec3 eyeOuter = mix(vec3(1.12, 0.065, 3.20), vec3(2.65, 1.56, 0.16), eyeGoldMix);
+            vec3 eyeCore = mix(vec3(2.28, 0.64, 4.10), vec3(3.85, 2.72, 0.58), eyeGoldMix);
             float coreMix = smoothstep(0.36, 0.92, em);
             hdr = mix(eyeOuter, eyeCore, coreMix) * (0.52 + 0.82 * em) * (0.66 + 0.64 * breathLevel) * headBoost;
         } else if (vMatClass == 6) {
@@ -307,20 +314,21 @@ void main() {
             ? stSafePow(0.5 + 0.5 * sin(vUv.x * 16.0 - StTime * 5.8 + n0.r * 4.2), 6.0) * dorsalLine * finalBevel * (1.0 - finalTrough * 0.94)
             : 0.0;
         float surgeEdge = fresnel * (0.24 + 0.34 * surge + 0.18 * goldDragon) * (0.46 + 0.54 * max(waveBand, max(sw.x, goldDragon * steadyGoldWave))) * aaFade;
-        // 常驻熔金龙仅在凸起鳞脊高点保留克制金芒，避免泛平黄雾。
+        // 常驻熔金龙仅在凸起鳞脊高点保留克制金芒；三态小龙皇取消满身均匀紫光，保留冷暗黑曜主躯反差
         float crestOnly = smoothstep(0.54, 0.92, finalBevel) * (1.0 - finalTrough * 0.94);
         float steadyRidgeGold = goldDragon * crestOnly * (0.06 + 0.15 * fresnelSoft) * steadyGoldWave * mix(1.0, 0.38, bellyMask);
-        float steadyRidgePurple = (orbit ? (1.0 - goldDragon) : 0.0) * crestOnly * (0.10 + 0.18 * fresnelSoft) * dorsalLine;
+        float steadyRidgePurple = (orbit ? (1.0 - goldDragon) : 0.0) * (1.0 - isForm3 * 0.85) * crestOnly * (0.10 + 0.18 * fresnelSoft) * dorsalLine;
 
         vec3 seamCol = evalDragonHdrColor(form, stSaturate(max(isForm2 * mix(0.52, 0.92, goldDragon), max(waveBand, sw.x) * 0.80 + branchMagma * 0.72)) * goldMask);
         vec3 edgeCol = evalDragonHdrColor(form, mix(0.24, 0.88, goldDragon) * goldMask);
         vec3 sweepHdrCol = evalSweepHdrColor(form, finalHeight, goldMask);
 
-        hdr = (seamCol * (seamGlow * 0.86 + thunderScale * 0.95)
-             + sweepHdrCol * (razorBevel * 1.22)
+        float f3BodyCalm = mix(1.0, 0.44, isForm3);
+        hdr = (seamCol * (seamGlow * 0.86 * f3BodyCalm + thunderScale * 0.95 * mix(1.0, 0.55, isForm3))
+             + sweepHdrCol * (razorBevel * 1.22 * mix(1.0, 0.65, isForm3))
              + vec3(2.18, 1.26, 0.13) * steadyRidgeGold
-             + vec3(0.58, 0.065, 2.24) * steadyRidgePurple
-             + edgeCol * (surgeEdge * 0.52)) * pulseBoost;
+             + vec3(0.46, 0.028, 2.08) * steadyRidgePurple
+             + edgeCol * (surgeEdge * 0.52 * mix(1.0, 0.42, isForm3))) * pulseBoost;
     }
 
     if (orbit) {

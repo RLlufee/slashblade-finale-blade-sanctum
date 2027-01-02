@@ -260,6 +260,9 @@ vec3 evaluatePrimaryComposite(vec2 uv) {
 
     if (absorb > 0.001) {
         world *= (1.0 - absorb * 0.985);
+        // 高吸收死黑核心区同步衰减直接自发光，吞没穿透其后的远景粒子、丝带与雷电
+        float coreKill = smoothstep(0.68, 0.94, absorb);
+        directEmit *= (1.0 - coreKill * 0.985);
     }
     emitLin = directEmit + scatteredEmit * (1.0 - absorb * 0.94);
 

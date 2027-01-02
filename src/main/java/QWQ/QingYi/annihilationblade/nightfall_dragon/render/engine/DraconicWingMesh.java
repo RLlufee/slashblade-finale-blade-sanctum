@@ -42,6 +42,10 @@ public final class DraconicWingMesh {
    private static final float[] FINGER_DY = new float[]{0.22F, -0.22F, -0.60F, -0.82F, -0.80F};
    private static final float[] FINGER_DZ = new float[]{-0.18F, -0.24F, -0.22F, -0.18F, -0.12F};
    private static final float[] FINGER_THICK = new float[]{0.052F, 0.044F, 0.038F, 0.034F, 0.030F};
+   // 大尺度巨翼（w > 1.35）附加的 3D 穹顶展向扭转与 Z 轴扇面梯差，兼顾正面宽展与 60° 俯视阔帆投影
+   private static final float[] GRAND_DX_ADD = new float[]{0.16F, 0.12F, 0.08F, 0.02F, 0.00F};
+   private static final float[] GRAND_DY_ADD = new float[]{0.10F, 0.10F, 0.12F, 0.12F, 0.10F};
+   private static final float[] GRAND_DZ_ADD = new float[]{-0.24F, -0.04F, 0.16F, 0.30F, 0.36F};
 
    // 变截面六棱龙骨 5 个轴向断面（臂骨两端关节膨大；指骨自腕节向指尖平滑收细）
    private static final float[] BONE_ST_Z = new float[]{0.00F, 0.14F, 0.50F, 0.86F, 1.00F};
@@ -127,6 +131,7 @@ public final class DraconicWingMesh {
 
    private float solvedWeight = 1.0F;
    private float solvedSide = 1.0F;
+   private float solvedGrandArch01 = 0.0F;
    private int activeMemGrid = MEM_GRID;
 
    public DraconicWingMesh() {
@@ -194,13 +199,14 @@ public final class DraconicWingMesh {
          rx, ry, rz, 1.0F
       );
 
-      // 根据悬停/疾跑/净空系数求解展幅、后掠与拍动幅度；大尺度巨翼（w>1.35）附加开阔上扬拱势
+      // 根据悬停/疾跑/净空系数求解展幅、后掠与拍动幅度；大尺度巨翼（w>1.35）附加开阔 3D 穹顶拱势与展向扭转
       float grandArch01 = Mth.clamp((w - 1.35F) / 0.85F, 0.0F, 1.0F) * (cl * cl);
+      this.solvedGrandArch01 = grandArch01;
       float hover = Mth.clamp(spec.hover01(), 0.0F, 1.0F);
       float sprint = Mth.clamp(spec.sprint01(), 0.0F, 1.0F);
-      float spread = Mth.lerp(hover, 0.82F, 0.98F) * Mth.lerp(sprint, 1.0F, 0.72F);
+      float spread = Mth.lerp(hover, 0.82F, 0.98F) * Mth.lerp(sprint, 1.0F, 0.72F) * (1.0F + 0.16F * grandArch01);
       float sweepBack = Mth.lerp(hover, 0.26F, 0.16F) + sprint * 0.60F;
-      float droop = Mth.lerp(hover, -0.06F, 0.16F) - sprint * 0.16F + 0.06F * grandArch01;
+      float droop = Mth.lerp(hover, -0.06F, 0.16F) - sprint * 0.16F + 0.14F * grandArch01;
       float amp = Mth.clamp(spec.flapAmplitude(), 0.0F, 1.5F);
       float flap = Mth.sin(spec.flapPhaseRad()) * amp * 0.36F;
 
@@ -209,38 +215,38 @@ public final class DraconicWingMesh {
       droop -= (1.0F - cl) * 0.56F;
       flap *= (0.35F + 0.65F * cl);
 
-      // 肩关节局部坐标系：匹配原型 T * rotY * rotX * rotZ；大尺度展翼时肩根锚定在背心核心附近
+      // 肩关节局部坐标系：大尺度巨翼向两侧大开大合外展并适度后仰倾，使正面与 60° 俯视均呈现宽阔苍穹帆面
       this.shoulderMat.set(this.anchorMat)
          .translate(s * 0.15F * anchorW, -0.02F * anchorW, -0.23F * anchorW)
-         .rotateY(s * (-sweepBack))
-         .rotateX(0.08F)
+         .rotateY(s * (-sweepBack + 0.08F * grandArch01))
+         .rotateX(0.08F - 0.38F * grandArch01)
          .rotateZ(s * (droop + flap * 0.46F));
 
       // 上臂（肩 -> 低蓄肘节，构成 M 形龙翼折角）
       this.localElbow.set(
          s * 0.48F * spread * w,
-         (0.24F * (0.65F + 0.35F * cl) + 0.05F * grandArch01 + flap * 0.18F) * w,
+         (0.24F * (0.65F + 0.35F * cl) + 0.12F * grandArch01 + flap * 0.18F) * w,
          (-0.26F - sweepBack * 0.18F) * w
       );
 
       // 前臂（肘 -> 高耸腕峰）
       this.localWristOff.set(
          s * 0.56F * spread * w,
-         (0.50F * cl + 0.09F * grandArch01 - flap * 0.24F) * w,
-         (-0.10F - sweepBack * 0.22F) * w
+         (0.50F * cl + 0.22F * grandArch01 - flap * 0.24F) * w,
+         (-0.10F - sweepBack * 0.22F - 0.12F * grandArch01) * w
       );
       this.localWrist.set(this.localElbow).add(this.localWristOff);
 
       // 侧腹收尾锚点（收拢至肩下肋侧）
       this.localFlank.set(s * 0.10F * anchorW, -0.24F * Math.min(w, 1.50F), -0.14F * anchorW);
 
-      // 5 根长短错落辐射指骨（展向相位滞后累计至 1.0 rad）
+      // 5 根长短错落辐射指骨（展向相位滞后累计至 1.0 rad，大尺度翼施加宽展前抱扇面）
       for (int f = 0; f < FINGER_COUNT; f++) {
          float lagRad = 0.44F + f * 0.14F;
          float lagFlap = Mth.sin(spec.flapPhaseRad() - lagRad) * amp * 0.24F * cl;
-         float vx = s * FINGER_DX[f] * spread * w;
-         float vy = (FINGER_DY[f] + lagFlap) * w * (0.76F + 0.24F * cl);
-         float vz = (FINGER_DZ[f] - sweepBack * 0.18F) * w;
+         float vx = s * (FINGER_DX[f] + GRAND_DX_ADD[f] * grandArch01) * spread * w;
+         float vy = (FINGER_DY[f] + GRAND_DY_ADD[f] * grandArch01 + lagFlap) * w * (0.76F + 0.24F * cl);
+         float vz = (FINGER_DZ[f] + GRAND_DZ_ADD[f] * grandArch01 - sweepBack * 0.18F) * w;
          this.localFingerVecs[f].set(vx, vy, vz);
          this.localFingerTips[f].set(this.localWrist).add(vx, vy, vz);
       }
@@ -362,12 +368,13 @@ public final class DraconicWingMesh {
          verts += emitTipBlade(builder, this.workMat, spec, pulse01);
       }
 
-      // 7. 4 扇指间曲面弯月暗革翼膜 + 第 5 指至侧腹翼膜 + 前臂内侧连膜（不透明实心部分写 D24）
+      // 7. 4 扇指间曲面弯月暗革翼膜 + 第 5 指至侧腹翼膜 + 前臂内侧连膜（大尺度巨翼增强 3D 弧拱）
+      float camberBoost = 1.0F + 0.85F * this.solvedGrandArch01;
       for (int f = 0; f < FINGER_COUNT - 1; f++) {
-         verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w, 0.31F, spec, f, pulse01);
+         verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w * camberBoost, 0.31F, spec, f, pulse01);
       }
-      verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w, 0.25F, spec, 4, pulse01);
-      verts += emitWingMembranePanel(builder, this.localElbow, this.localWrist, this.localFlank, 0.040F * w, 0.14F, spec, 4, pulse01);
+      verts += emitWingMembranePanel(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w * camberBoost, 0.25F, spec, 4, pulse01);
+      verts += emitWingMembranePanel(builder, this.localElbow, this.localWrist, this.localFlank, 0.040F * w * camberBoost, 0.14F, spec, 4, pulse01);
       return verts;
    }
 
@@ -389,10 +396,11 @@ public final class DraconicWingMesh {
       float w = this.solvedWeight;
       float pulse01 = 0.5F + 0.5F * Mth.sin(spec.flapPhaseRad());
       int verts = 0;
+      float camberBoost = 1.0F + 0.85F * this.solvedGrandArch01;
       for (int f = 0; f < FINGER_COUNT - 1; f++) {
-         verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w, 0.31F, spec, f, pulse01);
+         verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[f], this.localFingerTips[f + 1], 0.068F * w * camberBoost, 0.31F, spec, f, pulse01);
       }
-      verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w, 0.25F, spec, 4, pulse01);
+      verts += emitWingFlameSkirt(builder, this.localWrist, this.localFingerTips[FINGER_COUNT - 1], this.localFlank, 0.054F * w * camberBoost, 0.25F, spec, 4, pulse01);
       return verts;
    }
 

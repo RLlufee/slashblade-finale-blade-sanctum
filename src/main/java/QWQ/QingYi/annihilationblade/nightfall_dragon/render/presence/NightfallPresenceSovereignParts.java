@@ -21,6 +21,7 @@ final class NightfallPresenceSovereignParts {
    static final int SACRED_RUNE_RIBBON = 3;
    static final int SACRED_LIGHTNING_ARC = 4;
    static final int SACRED_ECLIPSE_CORONA = 5;
+   static final int SACRED_ACCRETION_RING = 6;
 
    private static final float TAU = (float)(Math.PI * 2.0D);
 
@@ -425,6 +426,21 @@ final class NightfallPresenceSovereignParts {
       BufferBuilder bb, Matrix4f xform, float radius, int accentByte, float alpha01
    ) {
       return emitSacredDiscWithMode(bb, xform, radius, SACRED_ECLIPSE_CORONA, 255, accentByte, alpha01);
+   }
+
+   /** 发射三态大倾角三维引力吸积星环光盘（{@code vSacredMode = 6}，局部 XZ 平面，UV ∈ [-1,1]^2）。 */
+   int emitSacredAccretionRingDisc(
+      BufferBuilder bb, Matrix4f xform, float radius, int accentByte, float alpha01
+   ) {
+      xform.transformPosition(-radius, 0.0F, -radius, this.tmpA);
+      xform.transformPosition(radius, 0.0F, -radius, this.tmpB);
+      xform.transformPosition(radius, 0.0F, radius, this.tmpC);
+      xform.transformPosition(-radius, 0.0F, radius, this.tmpD);
+      return emitSacredQuad(
+         bb, this.tmpA, this.tmpB, this.tmpC, this.tmpD,
+         -1.0F, -1.0F, 1.0F, 1.0F,
+         SACRED_ACCRETION_RING, 255, accentByte, NightfallPresencePrimitives.toByte(alpha01)
+      );
    }
 
    private int emitSacredDiscWithMode(

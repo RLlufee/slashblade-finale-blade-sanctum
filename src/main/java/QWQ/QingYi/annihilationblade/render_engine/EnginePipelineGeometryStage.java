@@ -695,7 +695,13 @@ final class EnginePipelineGeometryStage {
          modelView.mulPoseMatrix(frame.view);
          RenderSystem.applyModelViewMatrix();
          RenderSystem.colorMask(true, true, true, false);
-         RenderSystem.disableDepthTest();
+         boolean useGeoDepth = st.hasAbsorption && st.renderCtx != null && st.renderCtx.hasGeoDepth();
+         if (useGeoDepth) {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+         } else {
+            RenderSystem.disableDepthTest();
+         }
          RenderSystem.depthMask(false);
          RenderSystem.disableCull();
          GlGuard.syncBlendCache();
@@ -723,11 +729,14 @@ final class EnginePipelineGeometryStage {
                st.hasEffectHdr = true;
             }
          }
+         RenderSystem.disableDepthTest();
          RenderSystem.colorMask(true, true, true, true);
          GlGuard.syncBlendCache();
          RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
          RenderSystem.disableBlend();
       } finally {
+         RenderSystem.disableDepthTest();
+         RenderSystem.depthMask(false);
          RenderSystem.colorMask(true, true, true, true);
          gpuTimer.end(GpuTimer.Stage.TBO);
       }

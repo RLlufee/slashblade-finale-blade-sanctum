@@ -83,8 +83,8 @@ void main() {
     float goldRatio = stSaturate(vColor.b);
     float pulse = 0.90 + 0.10 * sin(StTime * 2.6 + vMeta.x * 6.28318) + 0.24 * combat + 0.16 * vMeta.y;
 
-    // 球心区域（ndv > 0.34）输出纯黑 RGB=0 与满额吸收率，防止泛光与环境光渗入死黑核。
-    float coreAbsorb = smoothstep(0.16, 0.34, ndv);
+    // 球心区域（ndv > 0.34）输出纯黑 RGB=0 与满额吸收率，切线火环区（ndv < 0.22）保持低吸收供金环与贝利珠透出。
+    float coreAbsorb = smoothstep(0.18, 0.38, ndv);
     float hardZeroCore = 1.0 - smoothstep(0.28, 0.34, ndv);
 
     // 将视线正交投影映射到切线极角，用于驱动切线日冕流纹与双贝利珠高亮点。
@@ -106,34 +106,34 @@ void main() {
     vec4 nFlow = sampleNoise3(vec3(limbDir * 3.2, StTime * 0.48 + vMeta.x * 2.7), hasNoise);
     vec4 nArc = sampleNoise3(vec3(limbDir * 6.8, -StTime * 1.15 + vMeta.x * 4.3), hasNoise);
 
-    // 内层帝王魔紫电冕（ndv 约 0.16..0.34）+ 外层切线古帝真金日珥（ndv 约 0.0..0.16）
-    float purpleBand = exp(-nfSquare((ndv - 0.22) / 0.078)) * hardZeroCore;
-    float goldLimb = exp(-nfSquare((ndv - 0.075) / 0.048)) * hardZeroCore;
+    // 内层深靛魔紫引力视界边（ndv 约 0.16..0.32）+ 外缘细锐古帝真金丝与对角双贝利珠（ndv 约 0.0..0.14）
+    float purpleBand = exp(-nfSquare((ndv - 0.22) / 0.070)) * hardZeroCore;
+    float goldLimb = exp(-nfSquare((ndv - 0.068) / 0.036)) * hardZeroCore;
     float arcFilament = stSafePow(stSaturate(0.5 + 0.5 * sin(limbAng * 12.0 - StTime * 4.2 + nArc.r * 5.2)), 4.5);
-    float texPurple = 0.48 + 0.58 * coronaTex.g;
-    float texGold = 0.65 + 0.85 * coronaTex.b;
+    float texPurple = 0.46 + 0.56 * coronaTex.g;
+    float texGold = 0.58 + 0.88 * coronaTex.b;
 
-    // 对角双贝利珠亮点（随时间缓慢进动，保持高锐度小面积）
+    // 对角双贝利珠亮点（随时间缓慢进动，保持高反差小面积）
     float beadAng = limbAng - 0.74 - sin(StTime * 0.35 + vMeta.x * 6.28318) * 0.14;
-    float beadA = exp(-nfSquare(sin(beadAng) * 6.2)) * step(0.0, cos(beadAng));
-    float beadB = exp(-nfSquare(sin(beadAng - 2.95) * 6.6)) * step(0.0, cos(beadAng - 2.95));
-    float bailyBeads = (beadA * 1.12 + beadB * 0.80) * exp(-nfSquare((ndv - 0.09) / 0.060)) * hardZeroCore;
+    float beadA = exp(-nfSquare(sin(beadAng) * 7.2)) * step(0.0, cos(beadAng));
+    float beadB = exp(-nfSquare(sin(beadAng - 2.95) * 7.6)) * step(0.0, cos(beadAng - 2.95));
+    float bailyBeads = (beadA * 1.12 + beadB * 0.82) * exp(-nfSquare((ndv - 0.082) / 0.048)) * hardZeroCore;
 
-    vec3 violetCol = vec3(0.36, 0.014, 1.56);
-    vec3 electricViolet = vec3(0.64, 0.052, 2.08);
-    vec3 antiqueGoldCol = vec3(2.26, 1.30, 0.12);
-    vec3 beadCol = vec3(2.70, 1.66, 0.24);
+    vec3 violetCol = vec3(0.28, 0.010, 1.48);
+    vec3 electricViolet = vec3(0.52, 0.036, 2.02);
+    vec3 antiqueGoldCol = vec3(2.24, 1.26, 0.10);
+    vec3 beadCol = vec3(2.72, 1.66, 0.22);
 
     float dayBoost = mix(0.92, 1.12, smoothstep(0.42, 0.96, clamp(LightMeta.x, 0.40, 1.20)));
     float goldScale = clamp(0.68 + goldRatio * 0.85, 0.68, 1.0);
-    vec3 coronaRgb = violetCol * (purpleBand * (0.34 + 0.22 * nFlow.r) * texPurple)
-                   + electricViolet * (purpleBand * arcFilament * 0.34)
-                   + antiqueGoldCol * (goldLimb * 1.08 * texGold * goldScale)
-                   + beadCol * (bailyBeads * (0.92 + 0.38 * coronaTex.b) * goldScale);
+    vec3 coronaRgb = violetCol * (purpleBand * (0.28 + 0.20 * nFlow.r) * texPurple)
+                   + electricViolet * (purpleBand * arcFilament * 0.28)
+                   + antiqueGoldCol * (goldLimb * 0.94 * texGold * goldScale)
+                   + beadCol * (bailyBeads * (0.94 + 0.36 * coronaTex.b) * goldScale);
     coronaRgb *= pulse * dayBoost * hdrGain * baseAlpha * (vis * vis);
     // 球心内部（ndv > 0.34）清零 RGB，避免环境底色或溢光污染死黑核。
     coronaRgb *= step(ndv, 0.34);
-    coronaRgb = clamp(stSanitize(coronaRgb), vec3(0.0), vec3(2.45));
+    coronaRgb = clamp(stSanitize(coronaRgb), vec3(0.0), vec3(2.35));
 
     float outAbsorb = clamp(coreAbsorb * baseAlpha * vis, 0.0, 1.0);
     if (outAbsorb < 0.004 && max(coronaRgb.r, max(coronaRgb.g, coronaRgb.b)) < 0.004) {

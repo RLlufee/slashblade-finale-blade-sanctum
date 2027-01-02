@@ -158,10 +158,24 @@ void main() {
         fract(vUv.x * 2.2 - StTime * 0.58 + vWingMeta.x * 1.9 + (nfA.r - 0.5) * 0.08),
         clamp(1.0 - vUv.y + (nfB.g - 0.5) * 0.07, 0.01, 0.99)
     );
-    vec4 wingFlameTex = textureLod(Sampler1, wingFlameUv, 0.0);
+    vec4 wingFlameTex = textureLod(Sampler1, wingFlameUv, useForm3Tex ? 1.2 : 0.0);
 
     if (vPartType == 4) {
         float edgeSide = smoothstep(0.0, 0.10, vUv.x) * (1.0 - smoothstep(0.90, 1.0, vUv.x));
+        if (useForm3Tex) {
+            // 三态尾裙改为低噪深墨黑焰拖尾，仅贴翼缘留微弱暗靛紫丝
+            float tipFade3 = 1.0 - smoothstep(0.12, 0.76, vUv.y);
+            float inkBase3 = smoothstep(0.14, 0.68, max(wingFlameTex.a, wingFlameTex.r * 0.95));
+            float flameAlpha3 = stSaturate(inkBase3 * (0.42 + 0.58 * edgeSide) * tipFade3 * 0.86 * alpha);
+            if (flameAlpha3 <= 0.015) {
+                discard;
+            }
+            float rootSilk = 1.0 - smoothstep(0.02, 0.38, vUv.y);
+            vec3 bodySmoke3 = vec3(0.0003, 0.00015, 0.0011) * (0.76 + 0.28 * wingFlameTex.r)
+                            + vec3(0.24, 0.010, 1.18) * (stSafePow(wingFlameTex.g, 2.8) * 0.07 * rootSilk);
+            fragColor = vec4(stSanitize(bodySmoke3 * flameAlpha3), flameAlpha3);
+            return;
+        }
         float tipFade = 1.0 - smoothstep(0.22, 0.96, vUv.y);
         float flameAlpha = stSaturate(max(wingFlameTex.a, wingFlameTex.r * 0.95) * (0.45 + 0.55 * edgeSide) * tipFade * 0.92 * alpha);
         if (flameAlpha <= 0.015) {
@@ -246,12 +260,12 @@ void main() {
             vec3 Fm = fresnelSchlick(ndvM, vec3(0.042, 0.036, 0.078));
             vec3 iblM = evalObsidianIbl(Rm, roughM, form) * mix(0.90, 1.32, dayMix);
 
-            float leatherAo = mix(0.42, 1.12, smoothstep(0.14, 0.86, memTex.r)) * boneCreaseAo;
-            vec3 obsLeather = vec3(0.0014, 0.0009, 0.0040) * (0.72 + 0.44 * memTex.r) * leatherAo;
+            float leatherAo = mix(0.36, 1.06, smoothstep(0.16, 0.88, memTex.r)) * boneCreaseAo;
+            vec3 obsLeather = vec3(0.0009, 0.0006, 0.0026) * (0.68 + 0.42 * memTex.r) * leatherAo;
             float veinSurge = 0.56 + 0.44 * stSafePow(0.5 + 0.5 * sin(StTime * (2.8 + combat * 2.2) - vUv.y * 7.2 + vWingMeta.y * 2.6 + memTex.r * 2.2), 2.4);
-            float texPurple = smoothstep(0.06, 0.78, memTex.g);
-            float combinedPurple = stSaturate(texPurple * 1.02 + veinMask * 0.30);
-            float goldAccent = smoothstep(0.08, 0.65, memTex.b);
+            float texPurple = smoothstep(0.10, 0.80, memTex.g);
+            float combinedPurple = stSaturate(texPurple * 1.00 + veinMask * 0.24);
+            float goldAccent = smoothstep(0.10, 0.68, memTex.b);
             float hasGoldTint = smoothstep(0.12, 0.24, vColor.b);
             float thinBacklight = (1.0 - smoothstep(0.74, 1.0, memTex.a) * 0.58) * sssWrap;
             float edgeFray = mix(1.0, smoothstep(0.08, 0.65, memTex.a), smoothstep(0.90, 0.99, vUv.y));
@@ -259,14 +273,14 @@ void main() {
                 discard;
             }
 
-            vec3 violetMain = vec3(0.48, 0.024, 1.88);
-            vec3 antiqueGold = vec3(2.14, 1.24, 0.12);
-            color = obsLeather * (0.24 + 0.78 * ndlKm + 0.30 * ndlRm)
-                  + iblM * Fm * (0.78 * leatherAo)
-                  + vec3(0.42, 0.40, 0.68) * Fm * specKm * (0.28 + ndlKm)
-                  + vec3(0.052, 0.004, 0.155) * (abyssDepth * 0.34 + thinBacklight * 0.40)
-                  + violetMain * (combinedPurple * (0.34 + 0.20 * combat) * veinSurge)
-                  + antiqueGold * ((goldAccent * 1.15 + edgeTrim * 0.42) * hasGoldTint * (0.72 + 0.40 * veinSurge));
+            vec3 violetMain = vec3(0.36, 0.014, 1.66);
+            vec3 antiqueGold = vec3(2.14, 1.22, 0.11);
+            color = obsLeather * (0.22 + 0.76 * ndlKm + 0.28 * ndlRm)
+                  + iblM * Fm * (0.58 * leatherAo)
+                  + vec3(0.38, 0.36, 0.64) * Fm * specKm * (0.26 + ndlKm)
+                  + vec3(0.038, 0.003, 0.125) * (abyssDepth * 0.28 + thinBacklight * 0.34)
+                  + violetMain * (combinedPurple * (0.32 + 0.20 * combat) * veinSurge)
+                  + antiqueGold * ((goldAccent * 1.12 + edgeTrim * 0.40) * hasGoldTint * (0.72 + 0.40 * veinSurge));
 
             float memAlpha = mix(0.97, 0.88, smoothstep(0.40, 0.98, vUv.y)) * edgeFray;
             alpha *= memAlpha;
@@ -310,15 +324,19 @@ void main() {
         float tipMask = smoothstep(0.60, 0.99, vUv.x) * isClawOrBlade;
         float rimEdge = stSafePow(1.0 - ndv, 3.8);
         vec3 accent = evalWingAccent(form, stSaturate(tipMask * 0.96 + slotGlow * 0.42 * isClawOrBlade) * stSaturate(vColor.b));
-        float boneIblScale = useForm3Tex ? mix(0.95, 1.38, dayMix) : 1.05;
-        vec3 boneRimExtra = useForm3Tex ? vec3(0.18, 0.030, 0.52) * (rimEdge * (0.30 + 0.22 * combat)) : vec3(0.0);
-        float f3BladeGold = useForm3Tex ? smoothstep(0.42, 0.92, vUv.x) * isClawOrBlade * smoothstep(0.12, 0.24, vColor.b) : 0.0;
+        float boneIblScale = useForm3Tex ? mix(1.05, 1.52, dayMix) : 1.05;
+        vec3 boneRimExtra = useForm3Tex ? vec3(0.16, 0.022, 0.48) * (rimEdge * (0.26 + 0.20 * combat)) : vec3(0.0);
+        float f3GoldEnable = useForm3Tex ? smoothstep(0.12, 0.24, vColor.b) : 0.0;
+        float f3BladeGold = f3GoldEnable * smoothstep(0.42, 0.92, vUv.x) * isClawOrBlade;
+        // 三态主龙骨外倒角脊线点缀窄古暗金，强化 60 度俯视骨架层次
+        float f3BoneRidgeGold = f3GoldEnable * (1.0 - isClawOrBlade) * smoothstep(0.68, 0.92, ndlK + rimEdge * 0.45) * smoothstep(0.58, 0.88, damStreak) * 0.26;
+        float boneSpecBoost = useForm3Tex ? 1.32 : 1.0;
 
         color = obsIron * (0.26 + 0.92 * ndlK + 0.30 * ndlR)
               + ibl * F * boneIblScale
-              + vec3(0.62, 0.65, 0.86) * F * (specK * (0.26 + ndlK) + specR * (0.20 + ndlR))
+              + vec3(0.68, 0.72, 0.94) * F * (specK * (0.28 + ndlK) + specR * (0.22 + ndlR)) * boneSpecBoost
               + accent * ((slotGlow * 0.24 + tipMask * 0.34) * flowWave + rimEdge * 0.09)
-              + vec3(2.14, 1.24, 0.12) * (f3BladeGold * (0.64 + 0.32 * flowWave))
+              + vec3(2.14, 1.22, 0.11) * ((f3BladeGold * (0.64 + 0.32 * flowWave)) + f3BoneRidgeGold)
               + boneRimExtra;
     }
 

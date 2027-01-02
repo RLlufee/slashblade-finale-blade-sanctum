@@ -171,6 +171,14 @@ void main() {
 
     if (effMat == 9) {
         vec3 amber = nfAmber(nGeom, vDir, vMeta.y, max(vMeta.z, LightMeta.w), StTime, orbPixel, false);
+        // 三态龙珠压暗外壳反差并提纯深琥珀熔核，避免高光泛成亮黄灯泡；二态 form<=0.65 不变
+        float f3Orb = smoothstep(0.65, 0.90, form);
+        if (f3Orb > 0.001) {
+            float orbNdv = clamp(dot(nGeom, vDir), 0.0, 1.0);
+            vec3 darkMolten = amber * mix(0.28, 0.92, pow(orbNdv, 1.65)) * vec3(0.94, 0.80, 0.68)
+                + vec3(0.012, 0.004, 0.022) * (1.0 - orbNdv);
+            amber = mix(amber, darkMolten, f3Orb);
+        }
         float opacity = baseAlpha * guard * clamp(PresenceMeta.y, 0.18, 1.0);
         fragColor = vec4(clamp(stSanitize(amber), vec3(0.0), vec3(2.8)) * opacity, opacity);
         return;
@@ -351,13 +359,13 @@ void main() {
             + vec3(1.12, 0.66, 0.10) * (edgeFres * 0.40)
             + vec3(1.38, 0.82, 0.11) * (emissiveMask * flowRun * (isArmor ? 0.24 : 0.36) * pulse * LightMeta.y);
         if (!isArmor) {
-            colorLin *= mix(1.0, 0.58, smoothstep(0.65, 0.90, form));
+            colorLin *= mix(vec3(1.0), vec3(0.46, 0.36, 0.22), smoothstep(0.65, 0.90, form));
         }
     } else if (effMat == 13) {
-        // 三态黑蚀吸光曜石 (MAT_ECLIPSE_OBSIDIAN)：低反射暗黑曜底 + 帝王魔紫奔流雷脉 + 少量古金锋脊
-        vec3 albedo = vec3(0.0028, 0.0018, 0.0085);
-        float rough = 0.11 + 0.10 * (1.0 - scaleTex.r);
-        vec3 f0 = vec3(0.14, 0.12, 0.26);
+        // 三态黑蚀吸光曜石 (MAT_ECLIPSE_OBSIDIAN)：深黑曜冷金属折面 + 窄缝内燃深靛紫脉 + 窄暗金锋棱
+        vec3 albedo = vec3(0.0018, 0.0012, 0.0052);
+        float rough = 0.22 + 0.14 * (1.0 - scaleTex.r);
+        vec3 f0 = vec3(0.14, 0.12, 0.24);
 
         float ndlKey = max(dot(n, keyDir), 0.0);
         float ndlRim = max(dot(n, rimLightDir), 0.0);
@@ -366,30 +374,33 @@ void main() {
 
         vec3 fresKey = fresnelSchlick(max(dot(halfKey, vDir), 0.0), f0);
         vec3 fresView = fresnelSchlick(ndv, f0);
-        float specKey = ggxDistribution(ndhKey, rough) * (0.24 + 0.76 * ndlKey) * 0.42;
-        float specRim = ggxDistribution(ndhRim, rough * 1.12) * (0.22 + 0.78 * ndlRim) * 0.30;
-        vec3 ibl = evalObsidianIbl(reflDir, rough, form, dayMix * 0.45);
+        // 限制高俯视水平顶面的镜面与天顶反射峰值，保留深黑曜紫金属质感而不泛白
+        float specKey = min(ggxDistribution(ndhKey, rough) * (0.24 + 0.76 * ndlKey) * 0.24, 0.52);
+        float specRim = min(ggxDistribution(ndhRim, rough * 1.15) * (0.22 + 0.78 * ndlRim) * 0.20, 0.38);
+        vec3 ibl = min(evalObsidianIbl(reflDir, max(rough, 0.34), form, dayMix * 0.20), vec3(0.16, 0.14, 0.30));
 
-        float underFill = max(-n.y, 0.0) * 0.22;
-        vec3 lit = albedo * (0.26 + 0.68 * ndlKey) * mix(0.76, 0.94, dayMix)
-            + vec3(0.026, 0.004, 0.074) * underFill
-            + fresKey * vec3(0.76, 0.72, 1.12) * specKey
-            + fresView * vec3(0.56, 0.42, 1.08) * specRim
-            + ibl * fresView * 0.72;
+        float underFill = max(-n.y, 0.0) * 0.16;
+        vec3 lit = albedo * (0.22 + 0.62 * ndlKey) * mix(0.76, 0.92, dayMix)
+            + vec3(0.016, 0.003, 0.052) * underFill
+            + fresKey * vec3(0.36, 0.32, 0.72) * specKey
+            + fresView * vec3(0.30, 0.20, 0.74) * specRim
+            + ibl * fresView * 0.52;
 
+        // 收紧为高反差窄裂隙脉流，保留大面漆黑黑曜金属切面
         float vein = evalObsidianVein(materialPos, vUv, vMeta.y, vMeta.w, PresenceMeta.w);
-        float tipSharp = smoothstep(0.56, 0.96, emissiveMask) * smoothstep(0.76, 0.98, vMeta.w);
-        float violetStrength = clamp(vein * (0.44 + 0.48 * emissiveMask) + tipSharp * 0.36, 0.0, 1.04);
-        vec3 violetCol = mix(vec3(0.46, 0.020, 1.72), vec3(0.74, 0.080, 2.22), smoothstep(0.45, 0.95, nFine.r * 0.5 + vUv.y * 0.5));
-        lit += violetCol * (violetStrength * 0.62 * pulse * LightMeta.y);
+        float narrowVein = smoothstep(0.32, 0.92, vein);
+        float tipSharp = smoothstep(0.64, 0.97, emissiveMask) * smoothstep(0.80, 0.98, vMeta.w);
+        float violetStrength = clamp(narrowVein * (0.34 + 0.42 * emissiveMask) + tipSharp * 0.28, 0.0, 0.92);
+        vec3 violetCol = mix(vec3(0.32, 0.010, 1.52), vec3(0.56, 0.042, 2.08), smoothstep(0.45, 0.95, nFine.r * 0.5 + vUv.y * 0.5));
+        lit += violetCol * (violetStrength * 0.44 * pulse * LightMeta.y);
 
-        // 古金由棱角与掠射角门控，大面维持黑曜与魔紫雷脉、仅棱边与尖峰勾暗金
+        // 古暗金限定于棱角与掠射锋尖，大面维持冷黑曜金属质感
         float goldRidge = smoothstep(0.88, 0.99, vMeta.w) * smoothstep(0.66, 0.98, vUv.y)
                         * (0.22 + 0.78 * stSafePow(1.0 - ndv, 2.2));
-        vec3 antiqueGold = vec3(2.08, 1.20, 0.12);
-        vec3 grazeTint = mix(vec3(0.58, 0.18, 1.48), antiqueGold, goldRidge * 0.72);
-        lit += grazeTint * (grazeBand * grazeGate * 0.34)
-            + antiqueGold * (goldRidge * (0.22 + 0.12 * emissiveMask) * pulse * LightMeta.y);
+        vec3 antiqueGold = vec3(1.88, 1.04, 0.09);
+        vec3 grazeTint = mix(vec3(0.36, 0.24, 0.82), antiqueGold, goldRidge * 0.72);
+        lit += grazeTint * (grazeBand * grazeGate * 0.26)
+            + antiqueGold * (goldRidge * (0.24 + 0.14 * emissiveMask) * pulse * LightMeta.y);
 
         if (heat > 0.01) {
             vec3 hotIron = mix(vec3(1.25, 0.26, 0.02), vec3(1.85, 0.92, 0.10), stSaturate(heat * 0.85 + nFine.r * 0.35));
@@ -397,8 +408,8 @@ void main() {
             lit = mix(lit, hotIron, clamp(heatMask * 0.78, 0.0, 0.88));
         }
 
-        float edgeFres = stSafePow(1.0 - ndv, 3.2) * (0.32 + 0.68 * vMeta.w);
-        lit += vec3(0.56, 0.10, 1.68) * (edgeFres * 0.46);
+        float edgeFres = stSafePow(1.0 - ndv, 3.8) * (0.26 + 0.74 * vMeta.w);
+        lit += vec3(0.44, 0.065, 1.48) * (edgeFres * 0.26);
         colorLin = lit;
     } else {
         // matId 0: 精锻镜面黑曜 | matId 1: 深渊玄黑寒铁 | matId 4: 炽红热链

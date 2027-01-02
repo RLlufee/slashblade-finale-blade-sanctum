@@ -226,36 +226,40 @@ vec4 nfFloorEclipseForm3(
         * smoothstep(0.24, 0.84, sin(ang * 9.0 - StTime * 6.4 + nArc * 5.0) * 0.5 + 0.5) * (1.0 - distant);
 
     float purpleTotal = clamp(
-        purpleInk * 1.12 + riftLightning * 0.86 + outerRim * 0.64 + innerRim * 0.42 + thunderRing * 0.96,
-        0.0, 1.28
+        purpleInk * 1.06 + riftLightning * 0.82 + outerRim * 0.62 + innerRim * 0.40 + thunderRing * 0.90,
+        0.0, 1.24
     );
-    float goldTotal = clamp(goldSpark * 1.32 + outerRim * goldSpark * 0.42, 0.0, 1.24);
+    float goldTotal = clamp(goldSpark * 1.26 + outerRim * goldSpark * 0.40, 0.0, 1.20);
 
     float distBand = nfFloorBand(r - 0.72, 0.16, pixel);
-    purpleTotal = mix(purpleTotal, 0.48 * distBand, distant);
+    purpleTotal = mix(purpleTotal, 0.46 * distBand, distant);
     goldTotal = mix(goldTotal, 0.12 * distBand, distant);
 
     float lineMask = min(1.0, max(purpleTotal, goldTotal) + 0.20 * min(purpleTotal, goldTotal)) * env;
-    float goldWeight = clamp(goldTotal / max(purpleTotal * 0.65 + goldTotal, 0.001), 0.0, 0.94) * smoothstep(0.05, 0.20, goldTotal);
+    float goldWeight = clamp(goldTotal / max(purpleTotal * 0.68 + goldTotal, 0.001), 0.0, 0.92) * smoothstep(0.05, 0.20, goldTotal);
 
-    vec3 purpleCol = mix(vec3(0.36, 0.018, 1.42), vec3(0.76, 0.095, 2.22), smoothstep(0.25, 0.92, purpleTotal));
-    vec3 goldCol = mix(vec3(1.88, 1.08, 0.10), vec3(2.34, 1.35, 0.13), smoothstep(0.25, 0.92, goldTotal));
+    vec3 purpleCol = mix(vec3(0.22, 0.005, 1.24), vec3(0.44, 0.020, 1.84), smoothstep(0.25, 0.92, purpleTotal));
+    vec3 goldCol = mix(vec3(1.82, 1.02, 0.08), vec3(2.24, 1.28, 0.11), smoothstep(0.25, 0.92, goldTotal));
     vec3 hue = mix(purpleCol, goldCol, goldWeight);
 
-    float breath = 0.90 + 0.10 * sin(cycle * 1375.0 + 4.0 * r) + 0.24 * pulse;
-    float energy = breath * lightGain * 1.06;
+    float breath = 0.90 + 0.10 * sin(cycle * 1375.0 + 4.0 * r) + 0.22 * pulse;
+    float energy = breath * lightGain * 0.84;
 
     if (mode == 0) {
-        float obsidianPad = clamp(max(darkBase * mix(0.58, 0.82, light), smoothstep(0.05, 0.32, lineMask) * 0.86), 0.0, 0.92);
-        float outAlpha = clamp(max(obsidianPad, lineMask * 0.96), 0.0, 0.97);
-        vec3 rgb = vec3(0.0035, 0.0012, 0.011) * obsidianPad + hue * (lineMask * energy);
-        return vec4(clamp(stSanitize(rgb * alpha), vec3(0.0), vec3(2.8)), stSanitize1(outAlpha * alpha));
+        // 内圈 r<0.72 铺设柔和黑曜焦土暗晕衬底，抑制白昼草地透绿，外缘随裂隙平滑融进贴地暗影
+        float innerScorch = (1.0 - smoothstep(0.46, 0.92, r)) * (0.86 + 0.14 * nSurge) * fade;
+        float scorchPad = innerScorch * mix(0.68, 0.84, light);
+        float riftEdgeFade = 1.0 - smoothstep(0.84, 0.97, r) * (1.0 - riftMask * 0.65);
+        float obsidianPad = clamp(max(max(darkBase * mix(0.58, 0.80, light), scorchPad) * riftEdgeFade, smoothstep(0.05, 0.34, lineMask) * 0.86), 0.0, 0.88);
+        float outAlpha = clamp(max(obsidianPad, lineMask * 0.94), 0.0, 0.95);
+        vec3 rgb = vec3(0.0014, 0.0005, 0.0050) * obsidianPad + hue * (lineMask * energy);
+        return vec4(clamp(stSanitize(rgb * alpha), vec3(0.0), vec3(1.95)), stSanitize1(outAlpha * alpha));
     }
 
-    float hiLine = smoothstep(0.26, 0.92, lineMask) * lineMask;
-    float surgeFocus = (riftLightning * 0.52 + thunderRing * 0.78 + goldSpark * 0.56) * env;
-    float power = (hiLine * 0.74 + surgeFocus) * energy * alpha * FloorMeta.w;
-    vec3 emit = clamp(stSanitize(hue * power), vec3(0.0), vec3(2.8));
+    float hiLine = smoothstep(0.30, 0.92, lineMask) * lineMask;
+    float surgeFocus = (riftLightning * 0.36 + thunderRing * 0.56 + goldSpark * 0.52) * env;
+    float power = (hiLine * 0.44 + surgeFocus) * energy * alpha * FloorMeta.w;
+    vec3 emit = clamp(stSanitize(hue * power), vec3(0.0), vec3(1.45));
     if (max(emit.r, max(emit.g, emit.b)) < 0.004) {
         discard;
     }
@@ -309,8 +313,10 @@ void main() {
 
         float nSmoke = sampleNoiseVal(vec3(vLocal * 1.6, StTime * 0.18));
         float edgeMask = 1.0 - smoothstep(0.64, 1.00, r);
-        float shadowDensity = clamp((coreDisk * 0.44 + wingShape * 0.56) * (0.88 + 0.20 * nSmoke) * edgeMask * softFade * FloorMeta.w, 0.0, 0.66);
-        vec3 coldTint = vec3(0.020, 0.004, 0.056) * shadowDensity;
+        float shadowCap = mix(0.66, 0.78, t23);
+        float shadowBoost = mix(1.0, 1.18, t23);
+        float shadowDensity = clamp((coreDisk * 0.44 + wingShape * 0.56) * (0.88 + 0.20 * nSmoke) * edgeMask * softFade * FloorMeta.w * shadowBoost, 0.0, shadowCap);
+        vec3 coldTint = vec3(0.016, 0.003, 0.048) * shadowDensity;
         fragColor = stSanitize4(vec4(coldTint, 1.0 - shadowDensity));
         return;
     }
